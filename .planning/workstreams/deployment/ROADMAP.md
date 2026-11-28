@@ -985,7 +985,7 @@ Plans:
   3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
   4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
   5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
-**Plans:** 4/19 plans executed
+**Plans:** 5/19 plans executed
 
 Plans:
 **Wave 1**
@@ -999,7 +999,7 @@ Plans:
 - [x] 189.1.2-04-PLAN.md — bootstrap and seed check on `secret_key` and `SUPABASE_SECRET_KEY`; probe and load check on `SUPABASE_PUBLISHABLE_KEY` (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 189.1.2-05-PLAN.md — the frontend's code on `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: resolver, factories, `REQUIRED_ENV`, unit fixtures (wave 4)
+- [x] 189.1.2-05-PLAN.md — the frontend's code on `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: resolver, factories, `REQUIRED_ENV`, unit fixtures (wave 4)
 - [ ] 189.1.2-08-PLAN.md — the sitting self-test library; the local `.env` sitting and script A0 with its read-only probe of the secret key, written and rehearsed (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
