@@ -280,6 +280,7 @@ describe('a complete run directory', () => {
     expect(hb['0-150s']).toEqual({ beats: 3, maxLateMs: 30, p95LateMs: 30 });
     expect(hb['150-300s']).toEqual({ beats: 2, maxLateMs: 400, p95LateMs: 400 });
     expect(hb['300s+']).toEqual({ beats: 1, maxLateMs: 7, p95LateMs: 7 });
+    expect(hb.beforeRunStart).toEqual({ beats: 1 });
   });
 
   it('lists the host state in the window of each failed result', () => {
