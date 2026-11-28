@@ -13,6 +13,7 @@
   **What:** in bash, a function call with a redirection (`other_lines "$ENV_FILE" > "$L/s2-other.txt"` in 189.1.2-12-local-env-sitting.sh, `scrub ... > ...` in 189.1.2-14-switch-keys-sitting.sh) redirects the shell itself, so an INT or TERM handled during it writes "Interrupted.", the printed reply and "Saved to" into that file, which the clean-up then removes. The reply file itself is still saved under tmp/189.1.2/. Found in plan 10, whose script B calls Terraform through such a function and keeps its output on descriptors 4 and 5 for the traps (the interrupt-after-apply scenario).
   **Risk:** low: the redirected calls in those two scripts are text helpers that finish in milliseconds.
   **Fix when touched:** `exec 4>&1 5>&2` after the terminal is opened, and `exec 1>&4 2>&5` first in both traps, as script B does.
+  **Progress:** fixed in 189.1.2-12-local-env-sitting.sh by plan 12 Task 1, with the self-test scenario interrupt-in-redirected-helper (a grep that forwards to the real one sends TERM inside step 2's redirected other_lines; red on the old script with 13 failed checks, green after). Still open for 189.1.2-14-switch-keys-sitting.sh, which plan 14 fixes when it touches the script.
 
 - The Edge Functions read only the `default` entry of the platform's key dictionaries, so the key named `default` cannot be rotated by the create-switch-delete procedure
   status: open

@@ -310,4 +310,48 @@ st_check "no backup" test "$(count_backups)" = 0
 st_assert_not_called '^yarn'
 st_general $SECRETS
 
+# ---- 9: an interrupt inside a helper whose output goes to a log -------------
+# A grep that forwards to the real one sends TERM to the sitting while step 2
+# runs other_lines with its output redirected to a log the clean-up removes.
+# The reply must still reach the terminal, the clipboard and the reply file.
+# This grep is not left in the stub directory after the scenario: every other
+# scenario runs the real one.
+
+st_scenario interrupt-in-redirected-helper
+make_root
+write_stale_env
+st_tty n
+REAL_GREP=$(PATH=$ST_REAL_PATH command -v grep)
+cat > "$ST_STUBS/grep" <<STUB
+#!/bin/bash
+if [ "\$1" = -Ev ] && [ ! -e "\$ST_STATE/killed" ]; then
+  : > "\$ST_STATE/killed"
+  kill -TERM "\$PPID"
+fi
+exec "$REAL_GREP" "\$@"
+STUB
+chmod 700 "$ST_STUBS/grep"
+rm -f "$ST_STATE/killed"
+st_run interrupt "$SITTING" --attempt "$A"
+rm -f "$ST_STUBS/grep"
+st_check "the interrupt arrived inside the redirected helper" \
+  test -e "$ST_STATE/killed"
+st_assert_status 130
+st_assert_out 'Interrupted.'
+st_assert_out '---- the reply ----'
+st_assert_out 'The sitting stopped at step 2.'
+st_check "the reply was saved and named in the output" \
+  test -n "$ST_REPLY" -a -f "$ST_REPLY"
+st_check "the clipboard holds the reply" \
+  cmp -s "$ST_STATE/clipboard" "$ST_REPLY"
+for l in s2_env_present=yes s2_retired_names=3 stopped_at=2 \
+  temp_removed=yes; do
+  st_assert_line "$l"
+done
+st_assert_no_line s3_
+st_check "the file is untouched" cmp -s "$ENV" "$ST_SCRATCH/original.env"
+st_check "no backup" test "$(count_backups)" = 0
+st_assert_not_called '^yarn'
+st_general $SECRETS
+
 st_end

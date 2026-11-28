@@ -87,6 +87,9 @@ cd "$ROOT" || exit 2
 
 TTY=${SITTING_TTY:-/dev/tty}
 exec 3< "$TTY" || { echo "cannot read the terminal $TTY" >&2; exit 2; }
+# The script's own output, kept on 4 and 5: an interrupt during a function
+# whose output goes to a log runs the traps with that log as the output.
+exec 4>&1 5>&2
 
 ENV_FILE=${SITTING_ENV_FILE:-$ROOT/.env}
 FUNC_ENV=$ROOT/apps/supabase/supabase/functions/.env
@@ -223,6 +226,7 @@ confirm() {
 
 finish() {
   trap - EXIT INT TERM
+  exec 1>&4 2>&5
   [ -z "$STOPPED" ] && [ "$DONE" != yes ] && STOPPED=$CUR
   local body gone=no stamp reply n=1
   body=$(test -s "$L/reply.txt" && sed 's/^/answer_/' "$L/reply.txt")
@@ -257,7 +261,7 @@ finish() {
   fi
 }
 trap finish EXIT
-trap 'echo; echo "Interrupted."; exit 130' INT TERM
+trap 'exec 1>&4 2>&5; echo; echo "Interrupted."; exit 130' INT TERM
 
 shape_of() {
   case $1 in
