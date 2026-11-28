@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 import nodemailer from 'npm:nodemailer@10.0.11';
+import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
 import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
@@ -95,7 +96,7 @@ async function handleRequest(req: Request): Promise<Response> {
     }
 
     // Verify the token is valid server-side via getUser()
-    const callerClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    const callerClient = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
       global: { headers: { Authorization: authHeader } }
     });
 
@@ -128,7 +129,7 @@ async function handleRequest(req: Request): Promise<Response> {
     // -------------------------------------------------------------------------
     // 3. Create admin client (service_role) and resolve template variables
     // -------------------------------------------------------------------------
-    const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, secretKey());
 
     // The project whose entity names may be rendered into these messages comes from configuration ONLY, and is never defaulted: a deployment that has not chosen a project refuses to run rather than resolving variables out of a project nobody picked. The request body's project_id is therefore not a selection but a claim, and is honoured only when it names that same project. It is REQUIRED rather than optional because there is no safe reading of its absence: the rpc below needs a project, and supplying the configured one on behalf of a caller that named none would let a caller who has not thought about scoping keep sending.
     // The check sits AFTER the admin verification above rather than beside the body validation at the top, so that the difference between "wrong project" and "right project" is not an answer an unauthenticated caller can read off this endpoint. The refusal is a fixed string echoing neither the submitted nor the configured value, for the same reason the catch arm at the bottom of this file returns one.

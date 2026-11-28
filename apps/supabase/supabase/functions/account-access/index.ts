@@ -228,7 +228,7 @@ async function codeSignIn(request: CodeSignInRequest): Promise<Response> {
     }
     if (typeof claimant !== 'string' || claimant === '') return answer(INVALID_CREDENTIALS_BODY, 200);
 
-    // A client of its own for this request, with the public key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
+    // A client of its own for this request, with the publishable key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
     const visitor = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -378,7 +378,7 @@ function linkIssueDeps(): LinkIssueDeps {
 /**
  * The effects of one address confirmation, each wired to the auth service, the database or the mail transport.
  *
- * The caller is read with the public key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
+ * The caller is read with the publishable key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
  */
 function addressConfirmationDeps(): AddressConfirmationDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
