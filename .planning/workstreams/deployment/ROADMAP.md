@@ -985,7 +985,7 @@ Plans:
   3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
   4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
   5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
-**Plans:** 11/19 plans executed
+**Plans:** 12/19 plans executed
 
 Plans:
 **Wave 1**
@@ -1014,7 +1014,7 @@ Plans:
 - [x] 189.1.2-18-PLAN.md — CI's key writer and `main.yaml`, and the local production-build tooling, on the new names (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 189.1.2-07-PLAN.md — the retired-name guard and its wirings; dev-seed and the E2E wrapper on `SUPABASE_SECRET_KEY` (wave 8)
+- [x] 189.1.2-07-PLAN.md — the retired-name guard and its wirings; dev-seed and the E2E wrapper on `SUPABASE_SECRET_KEY` (wave 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 189.1.2-11-PLAN.md — docs, READMEs and runbooks on the new names; key rotation rewritten; the rename made impossible to miss (wave 9)
