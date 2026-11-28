@@ -812,8 +812,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.clickContinue();
       // Return to overview and confirm round-trip of the edited values.
       await page.goto('/en/contestant/questions');
+      // A full page load: the list shows its cards only once the question data has reached the page after hydration, as in step 17.
       const q1CardEdited = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
-      await expect(q1CardEdited.first()).toContainText(OPEN_ANSWER_1_EDITED);
+      await expect(q1CardEdited.first()).toContainText(OPEN_ANSWER_1_EDITED, { timeout: TIMEOUTS.slowPage });
     });
 
     // ============== Step 18.5: multi-choice type-specific ========
