@@ -158,7 +158,7 @@ Plans:
 **Requirements**: A11Y-09, A11Y-10, A11Y-11, A11Y-12
 **Success Criteria** (what must be TRUE):
   1. Form-control edges on the shaded page measure at least 3:1 against it, in light and dark themes, by a computed-contrast test (A11Y-09).
-  2. The prevent-navigation modal and the empty-answer candidate states are in the axe scan and pass (A11Y-10).
+  2. The logout modal's unsaved-changes state, reached over a dirty profile, a dirty question and the dirty nomination-details editor (the three routes that raise the navigation guard), and the empty-answer candidate states are in the axe scan and pass; the native `window.confirm` of PreventNavigation is a stated limit no axe scan can reach, covered by the behaviour tests (A11Y-10) (amended 2026-11-28 by operator ruling: the prevent-navigation prompt is a native confirm).
   3. The Tabs component has the tablist/tab/tabpanel roles, a roving tabindex, and arrow, Home and End keys, shown by a keyboard test (A11Y-11).
   4. The Expander is a disclosure: a button with `aria-expanded` controlling its region, operable by Enter and Space, shown by a keyboard test (A11Y-12).
 **Operator**: none (the manual checks are in Phase 206).
