@@ -1368,7 +1368,7 @@ FROM
 -- - otherwise the row whose address, lower-cased, equals p_placeholder_email lower-cased: the placeholder account an earlier sign-in of the identity created, whose metadata the auth service may not have written yet.
 -- A null argument matches nothing on its side. Where several rows match one side, the oldest is answered.
 --
--- Each side is one indexed probe: the match value through private.identity_match_values, the address through the auth service's own index on `(instance_id, lower(email))` under the nil instance id.
+-- Each side is one indexed probe: the match value through private.identity_match_values, each holder's age read from auth.users by its primary key, and the address through the auth service's own index on `(instance_id, lower(email))` under the nil instance id.
 --
 -- The identity-callback Edge Function asks it before it creates an account and again after a failed invite, so a request that lost the race to create the account goes on with the one another request made. A placeholder account answered by its address may be bound to another identity; identity_entity_find_or_create refuses that account for any other match value.
 --
@@ -1381,12 +1381,11 @@ SET
   FROM auth.users u
   WHERE u.id = COALESCE(
     (
-      SELECT u1.id
+      SELECT m.user_id
       FROM private.identity_match_values m
-      JOIN auth.users u1 ON u1.id = m.user_id
       WHERE p_match_value IS NOT NULL
         AND m.match_value = p_match_value
-      ORDER BY u1.created_at, u1.id
+      ORDER BY (SELECT u1.created_at FROM auth.users u1 WHERE u1.id = m.user_id), m.user_id
       LIMIT 1
     ),
     (

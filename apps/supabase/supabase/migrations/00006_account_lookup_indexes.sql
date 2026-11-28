@@ -92,12 +92,11 @@ SET
   FROM auth.users u
   WHERE u.id = COALESCE(
     (
-      SELECT u1.id
+      SELECT m.user_id
       FROM private.identity_match_values m
-      JOIN auth.users u1 ON u1.id = m.user_id
       WHERE p_match_value IS NOT NULL
         AND m.match_value = p_match_value
-      ORDER BY u1.created_at, u1.id
+      ORDER BY (SELECT u1.created_at FROM auth.users u1 WHERE u1.id = m.user_id), m.user_id
       LIMIT 1
     ),
     (
