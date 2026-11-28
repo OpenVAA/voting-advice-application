@@ -26,7 +26,7 @@
 #   1. Neutralises the environment -- unsets the three EPERM07_ forcing knobs and CI -- and records the resulting retry/worker posture as evidence
 #   2. Records provenance: UTC start timestamp, git HEAD, working-tree cleanliness
 #   3. Holds a sleep assertion for the life of the run where `caffeinate` exists (macOS), so that an idle host is not put to sleep under the suite, and records in env-posture.txt whether it does. Then starts the host-suspend heartbeat: a background loop that sleeps a fixed interval and compares the wall-clock time that passed with that interval. A process that is not scheduled does not see time pass, so a gap far beyond the interval means the wrapper was not scheduled for that long, a suspended host (a laptop asleep, a paused virtual machine) being the usual cause, and every deadline Playwright measures on the wall clock has been running through it. On such a gap the run ends as VOID: the marker file VOID-host-suspend.txt is written into the run directory, Playwright is stopped through the teardown of step 9, and the wrapper exits 8. Every beat is recorded in heartbeat.log, one line each: the wall clock in epoch milliseconds, then the milliseconds by which the beat was late. The host's load averages and the processes using the most CPU are recorded in env-posture.txt at the start of the run and again at the start of teardown, and copied into the void marker beside the macOS sleep log of the gap; they decide nothing
-#   4. Prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it), with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container; its output lands in witness.log
+#   4. Refuses a root .env that still assigns a retired Supabase key variable (scripts/assert-env-names-current.mjs, whose lines name each one and its replacement), then prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it), with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container; its output lands in witness.log
 #   5. POLLS REST + Storage for readiness and asserts the `public-assets` bucket is listed -- `db:status` passing is NOT readiness -- then prepares the identity provider's test environment, starts the mock OIDC issuer and serves `identity-callback` with that environment (see "The identity provider's environment" below)
 #   6. ASSERTS $FRONTEND_PORT has no listener, then spawns the frontend dev server -- root `yarn dev` without its `yarn db:start`, so the stack's status and keys are never printed into the log -- with its stdout+stderr redirected into the run directory as devserver.log, and waits for the port to accept connections. It refuses to adopt a foreign listener, and at teardown it kills only processes in its own spawned process group. The dev server is given the identity provider's test environment and trusts the mock issuer's committed certificate through NODE_EXTRA_CA_CERTS
 #   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output
@@ -49,12 +49,13 @@
 #   1    Playwright reported failures; under --self-test, a case failed.
 #   2    usage error.
 #   3    database preparation failed -- `yarn db:reset`, or `yarn db:start` under --no-db-reset, or installing the link-request witness.
-#   4    the readiness poll timed out (or the service-role key it needs is unavailable).
+#   4    the readiness poll timed out (or the secret key it needs, SUPABASE_SECRET_KEY, is unavailable).
 #   5    the dev server never started listening, or the port was already occupied before the spawn (this wrapper SPAWNS AND OWNS its server; adopting a foreign one is not evidence).
 #   6    the run produced one or more preflight failures, or produced no preflight SUCCESS line at all (an unconfirmed run is not evidence either way).
 #   7    the wrapper's preflight literals do not match tests/tests/support/preflight.ts, so its preflight verdict cannot be trusted.
 #   8    the run is VOID: the wrapper was not scheduled for SUSPEND_THRESHOLD_MS or more while it ran, as a rule because the host was suspended. Neither a pass nor a test failure, whatever Playwright had reported by then, and it overrides every other status in this table. The run directory holds VOID-host-suspend.txt, which records the gap, the host's state at the start of the run and at the start of teardown and, on macOS, the sleep log inside the gap; the run is made again under a new run directory, and its test failures are not diagnosed.
 #   9    the identity provider's environment could not be prepared -- the E2E project id did not resolve, the key server had no address to bind to, or the edge runtime did not reach it, among the rest -- or the shared stack could not be restored afterwards (restore.txt names the check that failed). It overrides 0 and 1: a run whose stack was not put back is not evidence of a green suite, and a preparation failure is not a test failure. Status 8 still overrides it.
+#   10   the root .env still assigns a Supabase key variable that was retired when the keys became publishable and secret keys. The run stops before the database is prepared; the wrapper's output and env-names.log name each such line and its replacement.
 #   130  the run was INTERRUPTED (SIGINT/SIGTERM). Never 0: a caller counting consecutive green runs must record an abort as an abort, not as a green.
 
 set -euo pipefail
@@ -1137,6 +1138,13 @@ HEARTBEAT_PID=$!
 
 # --- 4. database preparation -----------------------------------------------------------
 
+# A root .env that still assigns a retired key variable would fail later and obscurely: the readiness poll would find no secret key, and the dev server no publishable one. The guard reads names only and names each line to change.
+if ! node "$REPO_ROOT/scripts/assert-env-names-current.mjs" "$REPO_ROOT/.env" 2> "$RUN_DIR/env-names.log"; then
+  cat "$RUN_DIR/env-names.log" >&2
+  echo "e2e-run.sh: FATAL -- the root .env assigns a retired Supabase key variable (lines above); rename or delete each one, then run again." >&2
+  exit 10
+fi
+
 # `yarn db:reset` is `yarn db:start && ... reset`, so it is ALSO what starts Supabase. A --no-db-reset that merely skipped this block would leave nothing to poll in step 5, turning a clean exit 3 into an exit 4 readiness timeout that names the wrong cause. The no-reset branch therefore still starts Supabase, and keeps exit 3 for a database-preparation failure.
 #
 # Starting Supabase ends with the stack's status, keys included, and the run directory is evidence that gets attached to a report or uploaded from CI. Both commands are therefore written through withhold-stack-keys.mjs, which copies everything else unchanged. The pipeline's status is the first failing command's (`pipefail`, set above), so a failed filter fails this step exactly as a failed start does, and nothing unfiltered is written in either case.
@@ -1182,9 +1190,9 @@ read_env_var() {
   printf '%s' "$value"
 }
 
-SERVICE_ROLE_KEY="$(read_env_var SUPABASE_SERVICE_ROLE_KEY)"
-if [ -z "$SERVICE_ROLE_KEY" ]; then
-  echo "e2e-run.sh: FATAL -- SUPABASE_SERVICE_ROLE_KEY not in the environment or $REPO_ROOT/.env;" >&2
+SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"
+if [ -z "$SECRET_KEY" ]; then
+  echo "e2e-run.sh: FATAL -- SUPABASE_SECRET_KEY not in the environment or $REPO_ROOT/.env;" >&2
   echo "            the public-assets readiness assertion cannot run, and skipping it silently" >&2
   echo "            is what wedges an unattended batch." >&2
   exit 4
@@ -1196,7 +1204,7 @@ readiness_deadline=$(( $(date +%s) + READINESS_TIMEOUT_S ))
 ready=false
 while [ "$(date +%s)" -lt "$readiness_deadline" ]; do
   rest_code="$(curl -s -o /dev/null -w '%{http_code}' "$SUPABASE_URL/rest/v1/" || echo 000)"
-  buckets="$(curl -s -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  buckets="$(curl -s -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" \
     "$SUPABASE_URL/storage/v1/bucket" || true)"
   # 2xx OR 4xx both prove the endpoint is answering (a 401/404 is a live service).
   if [[ "$rest_code" =~ ^[24] ]] && printf '%s' "$buckets" | grep -qF 'public-assets'; then
