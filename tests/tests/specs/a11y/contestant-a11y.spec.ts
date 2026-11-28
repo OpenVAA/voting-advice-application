@@ -447,18 +447,10 @@ const CONFIRM_PAGE_SIGNED_IN_ROUTES: ReadonlyArray<EntryAxeRoute> = [
 ];
 
 /**
- * Expand EVERY category expander on the questions overview.
- *
- * Mirrors `contestantQuestionsOverviewPage.goToQuestion`'s first step rather than reaching for a private helper: an already-open expander's checkbox is left checked by `check()`, so this is idempotent. The loop is bounded by a count read once up front — no polling, no fixed-duration wait.
+ * Expand EVERY category expander on the questions overview, through the overview fixture's `expandAllCategories`: it opens each disclosure button that reads `aria-expanded="false"` and asserts every one reads "true", so it is idempotent.
  */
 async function expandEveryCategory(page: Page): Promise<void> {
-  const expanders = page.getByTestId(testIds.contestant.questions.categoryExpander);
-  const expanderCount = await expanders.count();
-  for (let index = 0; index < expanderCount; index++) {
-    const checkbox = expanders.nth(index).getByRole('checkbox').first();
-    await checkbox.check();
-    await expect(checkbox).toBeChecked();
-  }
+  await createContestantQuestionsOverviewPage(page).expandAllCategories();
 }
 
 for (const entry of CONTESTANT_AXE_ROUTES) {

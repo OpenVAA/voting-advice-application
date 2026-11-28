@@ -10,7 +10,8 @@
  *  - expectNoContinuePrompt()              — assert the contestant-questions-continue button is absent (every question answered).
  *  - clickContinuePrompt()                 — click contestant-questions-continue.
  *  - expectCompletionMessage()             — assert the contestant-questions-home button is visible AND the completion ingress text is shown.
- *  - getCategoryExpander(name)             — returns an object with click() + expectExpanded(state) methods scoped to the matching category.
+ *  - expandAllCategories()                 — open every category's disclosure button that reads aria-expanded="false", then assert every one reads "true".
+ *  - getCategoryExpander(name)             — returns an object with click() + expectExpanded(state) methods scoped to the matching category's disclosure button.
  *  - getQuestionCard(label)                — returns the Locator for the matching question card (label-based per general API principle).
  *  - clickEditQuestion(textOrNth)          — polymorphic dispatch:
  *                                              number → 0-indexed nth edit button
@@ -31,6 +32,15 @@ import type { Locator, Page } from '@playwright/test';
 export interface CategoryExpanderHandle {
   click(): Promise<void>;
   expectExpanded(state: boolean): Promise<void>;
+}
+
+/**
+ * The disclosure button of a category expander. A card inside an open category holds buttons of its own, so the toggle is the first button carrying `aria-expanded`.
+ */
+function disclosureToggle(expander: Locator): Locator {
+  // reason: the disclosure contract is the `aria-expanded` attribute, which is locale-stable; getByRole cannot select on the attribute's presence regardless of its value.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  return expander.locator('button[aria-expanded]').first();
 }
 
 export function createContestantQuestionsOverviewPage(page: Page) {
@@ -60,9 +70,11 @@ export function createContestantQuestionsOverviewPage(page: Page) {
     const expanders = page.getByTestId(testIds.contestant.questions.categoryExpander);
     const expanderCount = await expanders.count();
     for (let i = 0; i < expanderCount; i++) {
-      const checkbox = expanders.nth(i).getByRole('checkbox').first();
-      await checkbox.check();
-      await expect(checkbox).toBeChecked();
+      const toggle = disclosureToggle(expanders.nth(i));
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+        await toggle.click();
+      }
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     }
   }
 
@@ -84,6 +96,8 @@ export function createContestantQuestionsOverviewPage(page: Page) {
     },
 
     expectPageVisible,
+
+    expandAllCategories,
 
     /**
      * Click the empty-state primary action.
@@ -138,11 +152,11 @@ export function createContestantQuestionsOverviewPage(page: Page) {
         .first();
       return {
         async click(): Promise<void> {
-          // The Expander widget exposes a clickable header (the inner checkbox toggles open/closed state). Click the inner checkbox to flip state. The Expander wraps a single role=checkbox per collapse.
-          await expander.getByRole('checkbox').first().click();
+          // The Expander's header is a disclosure button whose `aria-expanded` carries the state; a click flips it.
+          await disclosureToggle(expander).click();
         },
         async expectExpanded(state: boolean): Promise<void> {
-          await expect(expander.getByRole('checkbox').first()).toBeChecked({ checked: state });
+          await expect(disclosureToggle(expander)).toHaveAttribute('aria-expanded', String(state));
         }
       };
     },

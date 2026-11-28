@@ -662,7 +662,7 @@ test.describe('voter journey', () => {
       await expect.soft(heroFigure).toContainText('🗳️');
       const infoButton = page.getByTestId(testIds.voter.questions.infoButton);
       await expect(infoButton).toBeVisible({ timeout: TIMEOUTS.element });
-      // Click the Expander to reveal the info body (Expander is a checkbox input inside the wrapper div carrying the testid; clicking the wrapper toggles the checkbox).
+      // Click the Expander to reveal the info body. While collapsed, the wrapper carrying the testid holds only the disclosure button, so the click lands on it.
       await infoButton.click({ timeout: TIMEOUTS.click });
       await expect.soft(infoButton).toContainText(/\[qu-opin-base-1-info\]/i, { timeout: TIMEOUTS.element });
 
