@@ -100,9 +100,9 @@ Plans:
 
 Plans:
 - [ ] 197-01-PLAN.md — Wrapper instrumentation: in-run host sampler (host-state.log with PSI), `--vite-debug`, `--grep`, `--workers`, self-test cases
-- [ ] 197-02-PLAN.md — Post-run analysis `e2e-timing.mjs` (ratio by phase, first-request latency, crawl end, reloads, failure-window samples) and the `cold-reopen` annotation in `signInFromCold`
-- [ ] 197-03-PLAN.md — Cold-start burst control as a `@probe` spec run alone through the wrapper
-- [ ] 197-04-PLAN.md — Evidence batch on an idle box (overhead pair, baseline full run, burst K=3/K=6, 6-worker stressor) and the named cause in 197-DIAGNOSIS.md
+- [ ] 197-02-PLAN.md — Post-run analysis `e2e-timing.mjs` (ratio by phase, first-request latency, crawl end, reloads, failure-window samples) and the `cold-reopen` annotation in `signInFromCold` (wave 2, after 197-01)
+- [ ] 197-03-PLAN.md — Cold-start burst control as a `@probe` spec run alone through the wrapper (wave 2, after 197-01)
+- [ ] 197-04-PLAN.md — Evidence batch on an idle box (overhead pair, baseline full run, burst K=3, then K=5, then the --workers 6 stressor) and the named cause in 197-DIAGNOSIS.md
 - [ ] 197-05-PLAN.md — Operator decision on cause and fix route, the fix as separate commit(s), targeted green runs
 - [ ] 197-06-PLAN.md — Negative control alternated A,B,A,B (fix reverted / applied) on a pinned HEAD
 - [ ] 197-07-PLAN.md — N = 3 consecutive green full runs, criterion-4 record, todo closed
