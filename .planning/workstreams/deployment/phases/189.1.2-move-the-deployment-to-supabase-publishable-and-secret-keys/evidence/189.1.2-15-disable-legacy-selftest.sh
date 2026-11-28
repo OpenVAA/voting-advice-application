@@ -8,8 +8,12 @@
 # terraform (the init, the plans, the plan JSON from fixture files that hold
 # a marked sensitive value, the apply of a saved plan, and the dns-mail
 # root's outputs; every call records the GODEBUG it was given and checks the
-# variables it carries), aws, psql, curl, gh, git, node (the probe), sleep
-# and pbcopy. jq, shasum, base64 and the text tools run for real. No AWS,
+# variables it carries), aws (the session, the parameters, the service and
+# its task definition), psql (an in-memory database with Storage objects and
+# pg_net's response rows), curl (the served page, the REST reads by key,
+# account-access, the auth admin read and Storage, each checking the headers
+# it is sent), gh (the runs, the dispatch and the wait), git, node (the
+# probe), uuidgen, sleep and pbcopy. jq, shasum, base64 and the text tools run for real. No AWS,
 # GitHub, Supabase or Terraform call leaves this script, and the fixture
 # keys, values and hosts are built here at run time.
 
@@ -49,6 +53,8 @@ DEPLOY=$(printf 'a%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
 HEAD_SHA=$(printf '%s' "$DEPLOY" | tr a c)
 REF=cofbsatfrdysyphajsky
 PID=00000000-0000-0000-0000-000000000001
+CAND=5a0c1f2e-3d4b-4c6a-8e9f-0a1b2c3d4e5f
+OBJ="$PID/candidates/$CAND/0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9.png"
 URL="https://$REF.supabase.co"
 ADDR=module.supabase.supabase_project.this
 for v in pub:FX_PUB sec:FX_SEC host:FX_HOST url:URL token:FX_TOKEN \
@@ -57,7 +63,7 @@ for v in pub:FX_PUB sec:FX_SEC host:FX_HOST url:URL token:FX_TOKEN \
   eval "printf '%s' \"\$${v#*:}\" > \"\$ST_STATE/fx-${v%%:*}\""
 done
 DB=$ST_STATE/db
-export SC_SERVED_BUILD=$DEPLOY SC_HEAD=$HEAD_SHA
+export SC_SERVED_BUILD=$DEPLOY SC_HEAD=$HEAD_SHA SC_BRANCH_HEAD=$DEPLOY
 
 # ---- the plan JSON fixtures -------------------------------------------------
 
@@ -304,6 +310,33 @@ case $q in
     fi
     [ -f "$db/row_secret_key" ] && echo "d_digest=$(dig "$db/row_secret_key")"
     echo "d_url=$(cat "$db/url")" ;;
+  candidate) cat "$db/candidate" ;;
+  object)
+    name=$(printf "%s\n" "$sql" | sed -n "s/.*name = .\(.*\).;$/\1/p")
+    grep -cxF "$name" "$db/objects" ;;
+  pgnet-max) tail -n 1 "$db/pgnet" | cut -d" " -f1 ;;
+  delete)
+    path=$(printf "%s\n" "$sql" \
+      | sed -n "s/.*delete_storage_object(.public-assets., .\(.*\).);$/\1/p")
+    id=$(( $(tail -n 1 "$db/pgnet" | cut -d" " -f1) + 1 ))
+    if [ "${SC_PGNET_STATUS:-200}" = 200 ]; then
+      grep -vxF "$path" "$db/objects" > "$db/objects.new"
+      mv "$db/objects.new" "$db/objects"
+      echo "$id 200 {\"message\":\"Successfully deleted\"}" >> "$db/pgnet"
+    else
+      echo "$id $SC_PGNET_STATUS {\"statusCode\":\"403\",\"error\":\"Unauthorized\"}" \
+        >> "$db/pgnet"
+    fi
+    echo ;;
+  pgnet-wait)
+    after=$(printf "%s\n" "$sql" | sed -n "s/.*where id > \([0-9]*\) .*/\1/p" \
+      | head -n 1)
+    row=$(awk -v a="$after" "\$1 > a { print; exit }" "$db/pgnet")
+    if [ -n "$row" ]; then
+      echo "d_status=$(echo "$row" | cut -d" " -f2)"
+      echo "d_content=$(echo "$row" | cut -d" " -f3-)"
+      echo "d_error="
+    fi ;;
   *) echo "psql stub: unexpected query" >&2; exit 97 ;;
 esac
 exit 0'
@@ -359,24 +392,87 @@ case $url in
       fi
     elif [ "$h" = "apikey: $(fx pub)" ]; then
       echo publishable >> "$ST_STATE/rest-reads"
-      if [ "${SC_PUB_STATUS:-206}" = 206 ]; then
+      st=206
+      [ "$legacy" = disabled ] && st=${SC_PUB_AFTER_STATUS:-206}
+      if [ "$st" = 206 ]; then
         printf "[{\"id\":\"n1\"}]" | reply 206
       else
-        printf "{\"message\":\"Invalid API key\"}" | reply "$SC_PUB_STATUS"
+        printf "{\"message\":\"Invalid API key\"}" | reply "$st"
       fi
     else
       printf "{\"message\":\"No API key found in request\"}" | reply 401
+    fi ;;
+  "$(fx url)/functions/v1/account-access")
+    want=$(printf "apikey: %s\nAuthorization: Bearer %s" "$(fx pub)" "$(fx pub)")
+    b=${data#@}
+    if [ "$method" = POST ] && [ "$h" = "$want" ] && [ "$(mode "$hdr")" = 600 ] \
+      && jq -e ".operation == \"check-code\" and (has(\"witness\") | not)
+        and .project_id == \"00000000-0000-0000-0000-000000000001\"" "$b" > /dev/null
+    then
+      echo ok >> "$ST_STATE/function-calls"
+      st=${SC_FUNCTION_STATUS:-200}
+      if [ "$st" = 200 ]; then
+        printf "{\"status\":\"unknown\"}" | reply 200
+      else
+        printf "{\"error\":\"internal\"}" | reply "$st"
+      fi
+    else
+      printf "{\"error\":\"bad-request\"}" | reply 400
+    fi ;;
+  "$(fx url)/auth/v1/admin/users?page=1&per_page=1")
+    if [ "$h" = "apikey: $(fx sec)" ] && [ "$(mode "$hdr")" = 600 ]; then
+      printf "{\"users\":[]}" | reply 200
+    else
+      printf "{\"message\":\"Invalid API key\"}" | reply 401
+    fi ;;
+  "$(fx url)"/storage/v1/object/public-assets/*)
+    path=${url#*/public-assets/}
+    if [ "$h" = "apikey: $(fx sec)" ]; then
+      echo "ok $(mode "$hdr")" > "$ST_STATE/storage-headers-$method"
+    fi
+    if [ "$method" = POST ]; then
+      echo "$path" >> "$db/objects"
+      printf "{\"Key\":\"public-assets/%s\"}" "$path" | reply 200
+    elif [ "$method" = DELETE ]; then
+      grep -vxF "$path" "$db/objects" > "$db/objects.new"
+      mv "$db/objects.new" "$db/objects"
+      printf "[]" | reply 200
     fi ;;
   *) echo "curl stub: unexpected URL" >&2; printf "000"; exit 6 ;;
 esac'
 
 st_stub gh '
+legacy=$(cat "$ST_STATE/legacy")
 case "$1 $2" in
   "auth status") exit 0 ;;
   "variable get")
     [ "$*" = "variable get SUPABASE_POOLER_HOST --env staging" ] || exit 97
     cat "$ST_STATE/fx-host"; echo ;;
-  "run list") cat "$ST_STATE/runs.json" ;;
+  "api repos/{owner}/{repo}/git/ref/heads/deploy/staging") echo "$SC_BRANCH_HEAD" ;;
+  "run list")
+    if [ "${SC_OPEN_RUN_AFTER:-no}" = yes ] && [ "$legacy" = disabled ]; then
+      jq --arg h "$SC_BRANCH_HEAD" \
+        ". + [{databaseId: 8900, headSha: \$h, status: \"in_progress\"}]" \
+        "$ST_STATE/runs.json"
+    else
+      cat "$ST_STATE/runs.json"
+    fi ;;
+  "workflow run")
+    [ "$*" = "workflow run deploy.yml --ref deploy/staging" ] || exit 97
+    f=". + [{databaseId: 9001, headSha: \$h, status: \"queued\"}]"
+    jq --arg h "$SC_BRANCH_HEAD" "$f" "$ST_STATE/runs.json" > "$ST_STATE/runs.new"
+    mv "$ST_STATE/runs.new" "$ST_STATE/runs.json" ;;
+  "run view")
+    n=$(($(cat "$ST_STATE/polls" 2> /dev/null || echo 0) + 1))
+    echo "$n" > "$ST_STATE/polls"
+    if [ "$n" -lt 2 ] || [ "${SC_RUN_UNFINISHED:-no}" = yes ]; then
+      jq -n --arg h "$SC_BRANCH_HEAD" --arg r "$3" "{status: \"in_progress\",
+        conclusion: \"\", headSha: \$h, url: (\"https://github.com/o/r/actions/runs/\" + \$r)}"
+    else
+      jq -n --arg h "$SC_BRANCH_HEAD" --arg c "${SC_RUN_CONCLUSION:-success}" \
+        --arg r "$3" "{status: \"completed\", conclusion: \$c, headSha: \$h,
+        url: (\"https://github.com/o/r/actions/runs/\" + \$r)}"
+    fi ;;
   *) echo "gh stub: unexpected call" >&2; exit 97 ;;
 esac'
 st_stub git '
@@ -409,9 +505,10 @@ case "$*" in
     exit "${SC_PROBE_RC:-0}" ;;
   *) echo "node stub: unexpected call" >&2; exit 97 ;;
 esac'
+st_stub uuidgen 'echo 0F1E2D3C-4B5A-4978-8695-A4B3C2D1E0F9'
 st_stub sleep 'exit 0'
 st_stub pbcopy 'cat > "$ST_STATE/clipboard"'
-st_require terraform aws psql curl gh git node sleep pbcopy
+st_require terraform aws psql curl gh git node uuidgen sleep pbcopy
 
 # ---- the fixture root -------------------------------------------------------
 
@@ -454,18 +551,52 @@ fresh() {
   mkdir -p "$DB"
   printf '%s' "$URL" > "$DB/url"
   printf '%s' "$FX_SEC" > "$DB/row_secret_key"
+  echo "$CAND" > "$DB/candidate"
+  : > "$DB/objects"
+  echo "41 200 {}" > "$DB/pgnet"
   echo enabled > "$ST_STATE/legacy"
+  services 1 PRIMARY COMPLETED
+  taskdef PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  rm -rf "$FIX/tmp"
   : > "$ST_STATE/former-param"
   printf '[{"databaseId": 8800, "headSha": "%s", "status": "completed",' "$DEPLOY" \
     > "$ST_STATE/runs.json"
   printf ' "conclusion": "success"}]\n' >> "$ST_STATE/runs.json"
   rm -f "$ST_STATE/tf-env" "$ST_STATE/tf-bad" "$ST_STATE/applied" \
-    "$ST_STATE/probe-env" "$ST_STATE/rest-reads"
+    "$ST_STATE/probe-env" "$ST_STATE/rest-reads" "$ST_STATE/polls" \
+    "$ST_STATE/function-calls" "$ST_STATE"/storage-headers-*
+}
+
+# services N STATUS ROLLOUT: the service with N deployments, the first with
+# STATUS and ROLLOUT.
+services() {
+  jq -n --argjson n "$1" --arg s "$2" --arg r "$3" '{services: [{
+    serviceName: "openvaa-staging-frontend",
+    deployments: ([range(0; $n)] | map({status: (if . == 0 then $s else "ACTIVE" end),
+      rolloutState: (if . == 0 then $r else "IN_PROGRESS" end),
+      taskDefinition: ("arn:aws:ecs:eu-north-1:471112560111:task-definition/"
+        + "openvaa-staging-task:" + (12 - . | tostring))}))}]}' \
+    > "$ST_STATE/services.json"
+}
+
+# taskdef NAME...: the task definition whose container's secrets are NAMEs.
+taskdef() {
+  printf '%s\n' "$@" | jq -R . | jq -s '{taskDefinition: {containerDefinitions: [
+    {name: "frontend", secrets: map({name: ., valueFrom: ("arn:aws:ssm:eu-north-1:"
+      + "471112560111:parameter/openvaa/staging/frontend/" + .)})}]}}' \
+    > "$ST_STATE/taskdef.json"
 }
 applied_count() { grep -c . "$ST_STATE/applied" 2> /dev/null || echo 0; }
 legacy_is() { test "$(cat "$ST_STATE/legacy")" = "$1"; }
 reply_matches() { grep -qE "$1" "$ST_REPLY"; }
 APPLY='^terraform -chdir=infra/envs/staging/supabase apply'
+DELETE='^aws ssm delete-parameter --name /openvaa/staging/frontend/PUBLIC_SUPABASE_ANON_KEY$'
+DISPATCH='^gh workflow run'
+UPLOAD="^curl .* -X POST .*/storage/v1/object/public-assets/$OBJ\$"
+deletions() { grep -c "$DELETE" "$ST_CALLS"; }
+former_present() { test -f "$ST_STATE/former-param"; }
+no_objects() { test ! -s "$DB/objects"; }
+run_file() { cat "$FIX/tmp/189.1.2/disable-legacy-run-$A.txt" 2> /dev/null; }
 KEYS() { st_tty "$FX_TOKEN" "$FX_DBPASS" "$FX_PUB" "$FX_SEC" "$FX_LEGACY" "$@"; }
 
 # godebug_every_call: every stubbed Terraform call carried
@@ -498,7 +629,7 @@ run() { st_run "$1" "$SITTING" --attempt "$A" --deploy-commit "$DEPLOY" "${@:2}"
 
 st_scenario happy-path
 fresh
-KEYS y
+KEYS y y y y
 run happy
 st_assert_status 0
 for l in s0_terraform=v1.16.5 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
@@ -521,11 +652,48 @@ for l in s0_terraform=v1.16.5 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
   s6_facts_exit=0 s6_changed_resources=1 "s6_changed_address=$ADDR" \
   s6_actions=update s6_changed_attributes=legacy_api_keys_enabled \
   s6_after=false s7_confirmed=yes s7_apply_exit=0 s7_plan_after_exit=0 \
+  "s1_service=openvaa-staging openvaa-staging-frontend" \
+  s1_former_param_name=/openvaa/staging/frontend/PUBLIC_SUPABASE_ANON_KEY \
+  s1_task_list_exit=0 s1_task_key_entries=1 \
+  s1_task_key_name=PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+  s8_function_curl_exit=0 s8_function_status=200 s8_legacy_status=401 \
+  s8_legacy_tries=1 "s8_legacy_message=Legacy API keys are disabled" \
+  s8_publishable_status=206 s8_privileged_status=200 s9_probe_exit=0 \
+  s9_probe_failed=0 s9_legacy_state=disabled s10_candidate_exit=0 \
+  s10_candidate_read=yes s10_path_admitted=yes s10_confirmed=yes \
+  s10_upload_curl_exit=0 s10_upload_status=200 s10_object_rows_before_exit=0 \
+  s10_object_rows_before=1 s10_pgnet_max_exit=0 s10_delete_call_exit=0 \
+  s10_wait_exit=0 s10_delete_status=200 s10_object_gone=yes \
+  s11_branch_read_exit=0 s11_branch_head_ok=yes s11_runs_read_exit=0 \
+  s11_confirmed=yes s11_dispatch_exit=0 s11_run_id=9001 s11_run_view_exit=0 \
+  "s11_run_head=$DEPLOY" s11_run_status=completed s11_run_conclusion=success \
+  s12_service_read_exit=0 s12_deployments=1 s12_deployment_status=PRIMARY \
+  s12_rollout=COMPLETED s12_taskdef_read_exit=0 s12_former_name_in_taskdef=no \
+  s12_new_name_in_taskdef=yes s12_describe_exit=0 s12_confirmed=yes \
+  s12_delete_exit=0 s12_former_param_present=no s13_rollback_printed=yes \
   temp_removed=yes; do
   st_assert_line "$l"
 done
+st_check "the reply records how long the refusal took" \
+  reply_matches '^answer_s8_legacy_refused_after_s=[0-9]+$'
 st_assert_no_line stopped_at=
 st_assert_no_line s7_already=
+st_assert_no_line s10_cleanup_status=
+st_check "one account-access call, with the publishable key and no witness" \
+  test "$(cat "$ST_STATE/function-calls" 2> /dev/null)" = ok
+st_check "the upload sent the secret key as apikey alone, from a mode-600 file" \
+  test "$(cat "$ST_STATE/storage-headers-POST" 2> /dev/null)" = "ok 600"
+st_check "no object is left in public-assets" no_objects
+st_check "one dispatch" test "$(grep -c "$DISPATCH" "$ST_CALLS")" = 1
+st_check "the run file names the dispatched run" test "$(run_file)" = run_id=9001
+st_check "one deletion, and the former parameter is gone" \
+  test "$(deletions)" = 1 -a ! -f "$ST_STATE/former-param"
+st_assert_called "$UPLOAD"
+st_assert_called 'psql-q delete'
+st_assert_called '^aws ecs describe-services --cluster openvaa-staging --services openvaa-staging-frontend$'
+st_assert_not_called 'put-parameter'
+st_assert_out 'parameter /openvaa/staging/frontend/PUBLIC_SUPABASE_ANON_KEY created again'
+st_assert_out 'An image from before this phase could not start without this parameter'
 st_check "one apply, of the gated disable plan" \
   test "$(cat "$ST_STATE/applied" 2> /dev/null)" = disable-one
 st_check "the legacy keys are disabled" legacy_is disabled
@@ -650,7 +818,7 @@ general
 
 st_scenario plan-json-kept-nowhere
 fresh
-KEYS y
+KEYS y y y y
 run json
 st_assert_status 0
 st_check "the marked sensitive value is in the fixture plan the stub served" \
@@ -658,6 +826,181 @@ st_check "the marked sensitive value is in the fixture plan the stub served" \
 st_assert_not_out "$FX_MARK"
 st_assert_not_out 'resource_changes'
 st_check "no reply line holds the plan's JSON" test -z "$(grep -E '[{}]' "$ST_REPLY")"
+general
+
+# ---- 13: the function answers 500 after the apply ---------------------------
+
+st_scenario function-500
+fresh
+KEYS y n
+SC_FUNCTION_STATUS=500 run fn500
+st_assert_status 1
+st_assert_line s8_function_status=500
+st_check "the reply holds the function's scrubbed answer" reply_matches \
+  '^answer_s8_function_line=.*internal'
+st_assert_line stopped_at=8
+st_assert_out 'a function may still be on a key the apply has just disabled'
+st_check "the rollback's command line is shown with the mismatch and at the exit" \
+  test "$(grep -c -- '--rollback' "$ST_OUT")" -ge 2
+st_assert_not_called "$DELETE"
+general
+
+# ---- 14: the legacy key still served when the wait ends ---------------------
+
+st_scenario legacy-still-served
+fresh
+KEYS y n
+SC_LEGACY_SERVED=yes run served
+st_assert_status 1
+st_assert_line s8_legacy_status=206
+st_assert_line s8_legacy_tries=24
+st_assert_line s8_legacy_refused_after_s=none
+st_assert_line stopped_at=8
+st_assert_out '--rollback'
+st_assert_not_called "$DELETE"
+general
+
+# ---- 15: the publishable key refused after the apply ------------------------
+
+st_scenario publishable-refused
+fresh
+KEYS y n
+SC_PUB_AFTER_STATUS=401 run pubrefused
+st_assert_status 1
+st_assert_line s8_publishable_status=401
+st_assert_line stopped_at=8
+st_assert_out '--rollback'
+st_assert_not_called "$DELETE"
+general
+
+# ---- 16: the probe still reads the legacy keys enabled ----------------------
+
+st_scenario probe-reads-enabled
+fresh
+KEYS y n
+SC_PROBE_STUCK=yes run probestuck
+st_assert_status 1
+st_assert_line s9_legacy_state=enabled
+st_assert_line stopped_at=9
+st_assert_not_called "$UPLOAD"
+st_assert_not_called "$DELETE"
+general
+
+# ---- 17: the deploy run concludes in failure --------------------------------
+
+st_scenario run-failure
+fresh
+# y at step 11's gate and two spare y: a gate at step 12 that asked would
+# get them and delete.
+KEYS y y y y y y
+SC_RUN_CONCLUSION=failure run redrun
+st_assert_status 1
+st_assert_line s11_run_conclusion=failure
+st_assert_line stopped_at=12
+st_check "no deletion" test "$(deletions)" = 0
+st_check "the former parameter is still there" former_present
+general
+
+# ---- 18 and 19: an unfinished rollout -----------------------------------------
+
+st_scenario two-deployments
+fresh
+services 2 PRIMARY IN_PROGRESS
+KEYS y y y y y
+run twodeps
+st_assert_status 1
+st_assert_line s12_deployments=2
+st_assert_line s12_rollout=IN_PROGRESS
+st_assert_line stopped_at=12
+st_check "no deletion" test "$(deletions)" = 0
+st_check "the former parameter is still there" former_present
+general
+
+st_scenario taskdef-names-former
+fresh
+taskdef PUBLIC_SUPABASE_ANON_KEY PUBLIC_POSTHOG_KEY
+KEYS y y y y y
+run oldtd
+st_assert_status 1
+st_assert_line s12_former_name_in_taskdef=yes
+st_assert_line s12_new_name_in_taskdef=no
+st_assert_line stopped_at=12
+st_check "no deletion" test "$(deletions)" = 0
+general
+
+# ---- 20: a resume at the deletion -------------------------------------------
+
+st_scenario resume-from-12
+fresh
+echo disabled > "$ST_STATE/legacy"
+mkdir -p "$FIX/tmp/189.1.2"
+echo run_id=9001 > "$FIX/tmp/189.1.2/disable-legacy-run-$A.txt"
+echo 1 > "$ST_STATE/polls"
+st_tty y
+run from12 --from 12
+st_assert_status 0
+for l in s0_resumed_from=12 s3_account_ok=yes s12_run_recorded=yes \
+  s11_run_id=9001 s11_run_conclusion=success s12_deployments=1 \
+  s12_confirmed=yes s12_delete_exit=0 s12_former_param_present=no \
+  s13_rollback_printed=yes; do
+  st_assert_line "$l"
+done
+st_assert_no_line s2_
+st_assert_no_line s3_conn_exit=
+st_assert_not_out 'access token:'
+st_assert_not_called '^psql -X'
+st_assert_not_called '^terraform -chdir'
+st_assert_not_called '^curl'
+st_check "one deletion" test "$(deletions)" = 1
+general
+
+# ---- 21: the former parameter already absent --------------------------------
+
+st_scenario parameter-already-absent
+fresh
+rm -f "$ST_STATE/former-param"
+KEYS y y y
+run absent
+st_assert_status 0
+st_assert_line s12_already=yes
+st_assert_line s12_former_param_present=no
+st_assert_no_line s12_confirmed=
+st_check "no deletion" test "$(deletions)" = 0
+general
+
+# ---- 22: a deploy run already open ------------------------------------------
+
+st_scenario run-already-open
+fresh
+KEYS y y y
+SC_OPEN_RUN_AFTER=yes run open
+st_assert_status 0
+st_assert_line s11_already=yes
+st_assert_line s11_run_id=8900
+st_assert_line s11_run_conclusion=success
+st_assert_not_called "$DISPATCH"
+st_check "one deletion" test "$(deletions)" = 1
+general
+
+# ---- 23: a resume of the wait -------------------------------------------------
+
+st_scenario resume-from-11
+fresh
+echo disabled > "$ST_STATE/legacy"
+mkdir -p "$FIX/tmp/189.1.2"
+echo run_id=9001 > "$FIX/tmp/189.1.2/disable-legacy-run-$A.txt"
+KEYS y
+run from11 --from 11
+st_assert_status 0
+st_assert_line s4_disable_seen=yes
+st_assert_line s4_legacy_status=401
+st_assert_line s11_resumed_run=yes
+st_assert_line s11_run_id=9001
+st_assert_line s11_run_conclusion=success
+st_assert_not_called "$DISPATCH"
+st_assert_not_called "$APPLY"
+st_assert_not_called "$UPLOAD"
+st_check "one deletion" test "$(deletions)" = 1
 general
 
 st_end
