@@ -9,6 +9,8 @@
  *
  * Two more stored sessions, both written by `data-setup-entity-selection` and both READ-ONLY for the run, are swapped in the same way, each by its own `describe`: `MULTI_ENTITY_STORAGE_STATE`, the session of a user who edits two candidates and an organization, for the profile selection screen and for the menu of the entity homes that user reaches; and `NO_ENTITY_STORAGE_STATE`, the session of a user who edits nothing, for the "nothing to edit" view. No scan under either accepts, saves, changes a grant or signs out.
  *
+ * One test under the project's own session is not a scan: it opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names. It toggles only disclosure state, which is not persisted.
+ *
  * The confirm page belongs to neither app, so its scan is declared through `declareEntryScans` of `tests/tests/utils/entryAxeScan.ts`, whose reach proof is a marker and the page's own address, rather than through `declareScans`, whose proof requires an address inside the Contestant App. It runs under the project's own session, the base candidate's, and opens a link mailed to a user its `describe` creates under its own address prefix; the link is never confirmed, and the `describe` removes the user and the user's invitation.
  *
  * A fifth stored session, `PASSWORDLESS_STORAGE_STATE`, written by `data-setup-passwordless-session` and READ-ONLY for the run, is swapped in by the last `describe`: the session of a user who signed in through a mailed link and has never set a password, for the set-password view. The account was made by the application's own link request, never registered with a password, so the view scanned is the one such a user meets. No scan under it saves a password or signs out.
@@ -98,7 +100,7 @@ import { createContestantSetPasswordGate } from '../../fixtures/contestant/conte
 import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contestantTermsOfUsePage.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { serverAnswersTimeout, TIMEOUTS } from '../../helpers';
+import { serverAnswersTimeout, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { declareScans } from '../../utils/contestantAxeScan';
 import { contestantHomeUrlRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { declareEntryScans } from '../../utils/entryAxeScan';
@@ -456,6 +458,26 @@ async function expandEveryCategory(page: Page): Promise<void> {
 for (const entry of CONTESTANT_AXE_ROUTES) {
   declareScans(entry);
 }
+
+// axe checks the disclosure's markup but never presses a key; the keys are pressed here. The test only toggles disclosure state, which is not persisted, so the shared session and the candidate's answers are left as they are.
+test('the category expander of the questions list opens and closes with Enter and Space', async ({ page }) => {
+  const overview = createContestantQuestionsOverviewPage(page);
+  await overview.goToPage();
+  await waitForNavigationFocusReset(page);
+  await overview.expandAllCategories();
+  await overview.expectCategoryOpen(0);
+
+  const toggle = overview.getCategoryToggle(0);
+  await toggle.focus();
+  await expect(toggle).toBeFocused();
+
+  await toggle.press('Enter');
+  await overview.expectCategoryClosed(0);
+  await expect(toggle).toBeFocused();
+
+  await toggle.press('Space');
+  await overview.expectCategoryOpen(0);
+});
 
 // The session is scoped HERE rather than on the project. The project's session belongs to a user who has accepted the terms of use; the terms-of-use view is reached only by one who has not. The path is declared once, in `testCredentials.ts`, and imported by the setup that writes the file and by this spec, so no session path is spelled in this file.
 test.describe(() => {
