@@ -6,7 +6,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 
 **Phases 181 to 189, planned.**
 
-**Milestone goal:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one. The milestone has 92 requirements (INFRA 20, SUPA 15, PIPE 12, OBS 13, RELAY 23, DOCS 9) in 9 phases.
+**Milestone goal:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one. The milestone has 99 requirements (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9, FUT 1) in 9 phases.
 
 **Sources.** `REQUIREMENTS.md` in this directory is the source of truth. It follows the operator's 28 rulings, recorded in `v2.17-DISCUSSION-POINTS.md` under "Rulings as read, 2026-10-11". The phase structure is ruling E4: phases 181 to 189 as `research/SUMMARY.md` proposes. That file's phase sketches were written before the rulings, so where a sketch and a requirement differ, the requirement wins. The largest difference is in phase 182: the sketch removes the consent components, and RELAY-11 keeps them, with consent asked by default.
 
@@ -52,7 +52,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 
 - The baseline cutover (SUPA-10, C1). The single migration is frozen at a commit agreed with the v2.16 session. From that commit on, a schema change in either stream is an appended, numbered migration. The v2.16 rule that the schema changes in place because nothing is deployed ends at that commit.
 - RELAY-19 puts tracking calls and a terms-of-use paragraph into the Contestant app, which the v2.16 stream is changing. The phase 182 discussion settles how the two meet at merge.
-- FUT-02, the move to publishable keys, is queued for right after both streams merge (C5). It is not in this roadmap.
+- FUT-02, the move to publishable keys, was queued for right after both streams merge (C5); the operator pulled it forward on 2026-11-25 as phase 189.1.2, which closes it.
 
 **Research flags.** Carried from `research/SUMMARY.md`, with the items the rulings added after the research. Each phase's detail section names its topics.
 
@@ -847,12 +847,17 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase. The file 
 | 189 | DOCS-01 to DOCS-08 | 8 |
 | 189.1 | OBS-12, OBS-13, PIPE-11 | 3 |
 | 189.1.1 | RELAY-22, RELAY-23, PIPE-12, DOCS-09, INFRA-20, SUPA-15 | 6 |
+| 189.1.2 | FUT-02 | 1 |
 | 190 | INFRA-21 to INFRA-24, PIPE-13, PIPE-14 | 6 |
-| Total | | 92 |
+| Total | | 99 |
 
 Phase 189.1 adds three ids, OBS-12, OBS-13 and PIPE-11, from the tech debt of `v2.17-MILESTONE-AUDIT.md`, which brings the file to 86.
 
 Phase 189.1.1 adds six ids, RELAY-22, RELAY-23, PIPE-12, DOCS-09, INFRA-20 and SUPA-15, from the 2026-11-23 re-audit of `v2.17-MILESTONE-AUDIT.md` and 189.1's UAT todos, which brings the file to 92.
+
+Phase 190 adds six ids, INFRA-21 to INFRA-24, PIPE-13 and PIPE-14, the multi-deployment bootstrap, which brings the file to 98.
+
+Phase 189.1.2 promotes FUT-02 from the future requirements, the move to Supabase publishable and secret keys pulled forward by the operator on 2026-11-25, which brings the file to 99.
 
 Phases 181 and 186 each close one requirement because most of what they build is proven later, on the hosted stack or in the pipeline. Their success criteria and their **Builds toward** lines carry that work.
 
@@ -972,8 +977,14 @@ Plans:
 ### Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02) (INSERTED)
 
 **Goal:** The deployment runs on Supabase's publishable and secret keys, and staging works with its legacy `anon` and `service_role` keys disabled, before Supabase retires them (the staging dashboard read "early 2027" on 2026-11-11; Supabase's migration guide says "by the end of 2026"). Covers the frontend clients, the three Edge Functions, the storage cleanup trigger and its `storage_config` row (a new migration), the bootstrap, the Terraform outputs, GitHub secrets and task environment, the environment-variable registries and reference, the probe and the operator tooling. Pulled forward from FUT-02 by the operator on 2026-11-25, no longer waiting for the v2.16/v2.17 merge.
-**Requirements**: FUT-02 (to be promoted into this milestone's requirements)
+**Requirements**: FUT-02
 **Depends on:** Phase 189.1.1 (staging is shared; runs after it closes)
+**Success Criteria** (what must be TRUE):
+  1. Staging's frontend, Edge Functions and storage cleanup run on publishable and secret keys: the served page's key has the publishable prefix, the stored `storage_config` row's key has the secret prefix, a storage object is deleted through the trigger, and the deployed smoke run is green.
+  2. Staging works with the legacy keys disabled by a Terraform apply whose plan held exactly one change: the legacy anon key is refused with 401, the publishable key is served, the probe reads the legacy keys disabled, and the deployed smoke run is green afterwards.
+  3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
+  4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
+  5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
 **Plans:** 1/19 plans executed
 
 Plans:
