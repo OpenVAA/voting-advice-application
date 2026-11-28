@@ -47,7 +47,9 @@ INSERT INTO
     updated_at
   )
 SELECT
-  ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+  (
+    '00000000-0000-4000-8000-' || lpad(g::text, 12, '0')
+  )::uuid,
   '00000000-0000-0000-0000-000000000000',
   'perf-' || g || '@load.test',
   '',
@@ -141,7 +143,9 @@ WHERE
 INSERT INTO
   public.grants (user_id, scope, target_type, target_id, role)
 SELECT
-  ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid,
+  (
+    '00000000-0000-4000-8000-' || lpad(g::text, 12, '0')
+  )::uuid,
   'project',
   NULL,
   test_id ('project_b'),
@@ -233,7 +237,12 @@ SELECT
 
 SELECT
   is (
-    pg_temp.scan_delta ('recovery-before', 'recovery-after', 'auth.users', 'seq'),
+    pg_temp.scan_delta (
+      'recovery-before',
+      'recovery-after',
+      'auth.users',
+      'seq'
+    ),
     0::bigint,
     'ACCOUNT-LOOKUP: the grant-holder lookup of a recovery request makes no sequential scan of auth.users'
   );
@@ -260,7 +269,12 @@ SELECT
 
 SELECT
   is (
-    pg_temp.scan_delta ('match-before', 'match-after', 'auth.users', 'seq'),
+    pg_temp.scan_delta (
+      'match-before',
+      'match-after',
+      'auth.users',
+      'seq'
+    ),
     0::bigint,
     'ACCOUNT-LOOKUP: the match-value arm of identity_account_find makes no sequential scan of auth.users'
   );
@@ -287,7 +301,12 @@ SELECT
 
 SELECT
   is (
-    pg_temp.scan_delta ('placeholder-before', 'placeholder-after', 'auth.users', 'seq'),
+    pg_temp.scan_delta (
+      'placeholder-before',
+      'placeholder-after',
+      'auth.users',
+      'seq'
+    ),
     0::bigint,
     'ACCOUNT-LOOKUP: the placeholder-address arm of identity_account_find makes no sequential scan of auth.users'
   );
@@ -325,7 +344,11 @@ SELECT
   pg_temp.mark ('pending-before');
 
 SELECT
-  set_test_user ('authenticated', test_user_id ('candidate_a'), '[]'::jsonb);
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    '[]'::jsonb
+  );
 
 SELECT
   is (
@@ -342,7 +365,12 @@ SELECT
 
 SELECT
   is (
-    pg_temp.scan_delta ('pending-before', 'pending-after', 'auth.users', 'seq'),
+    pg_temp.scan_delta (
+      'pending-before',
+      'pending-after',
+      'auth.users',
+      'seq'
+    ),
     0::bigint,
     'ACCOUNT-LOOKUP: the pending-address check makes no sequential scan of auth.users'
   );
@@ -398,7 +426,12 @@ SELECT
 
 SELECT
   ok (
-    pg_temp.scan_delta ('match-before', 'match-after', 'private.identity_match_values', 'idx') >= 1,
+    pg_temp.scan_delta (
+      'match-before',
+      'match-after',
+      'private.identity_match_values',
+      'idx'
+    ) >= 1,
     'ACCOUNT-LOOKUP: the match-value arm of identity_account_find scans private.identity_match_values by an index'
   );
 
@@ -625,7 +658,12 @@ SELECT
 
 SELECT
   ok (
-    pg_temp.scan_delta ('control-before', 'control-after', 'private.identity_match_values', 'seq') >= 1,
+    pg_temp.scan_delta (
+      'control-before',
+      'control-after',
+      'private.identity_match_values',
+      'seq'
+    ) >= 1,
     'ACCOUNT-LOOKUP: without the match-value index the match arm scans private.identity_match_values sequentially'
   );
 
