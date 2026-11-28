@@ -44,7 +44,7 @@ created: 2026-11-28
 | OPS-02 | Phases 178/179 `[x]` in the root ROADMAP, progress rows Complete, VERIFICATION `status: passed` | record check | `196-check.sh` B1.* | ❌ W0 | ⬜ pending |
 | OPS-02 | Tree holds their delivered code | content check | `196-check.sh` B3.*, `node scripts/assert-e2e-coverage-tags.mjs` | partly | ⬜ pending |
 | Criterion 3 | Workstream STATE records both prerequisites with dates and sources | record check | `196-check.sh` C1; Task 3 verify greps STATE.md for the sources | ❌ W0 | ⬜ pending |
-| Phase end (PASS path) | One complete full-suite E2E run on this branch is green and non-void before any tick | full E2E | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/196-full --no-db-reset --no-watch`; Task 3 verify requires `PHASE_E2E=green` | ✅ wrapper exists | ⬜ pending |
+| Phase end (PASS path) | One complete full-suite E2E run on this branch is green and non-void before any tick | full E2E | `yarn build`, `openvaa-stack-up`, then `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/196-full --no-db-reset --no-watch`; judged against `189.1.2-16-closing-e2e.md` (`E2E_FULL_RUN=`, `E2E_PASSED=`); Task 3 verify requires `PHASE_E2E=green` in the last `## Run` section | ✅ wrapper exists | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -65,7 +65,7 @@ created: 2026-11-28
 |----------|-------------|------------|-------------------|
 | Operator accepts 178/179 open UAT items so their verifications reach `passed` | OPS-02 | Operator decision, made in the v2.16 session | Done upstream; Phase 196 only checks the resulting `status: passed` |
 
-**E2E:** no targeted runs (no code, spec, fixture or route change). On the PASS path only, Task 3 makes the phase-end full-suite run on this branch before ticking: green required (no failed, no did-not-run), void runs (exit 8) re-run under a new run dir; it does not wait for the PERF-05 close gate (196 is exempt). On the BLOCKED path no run is made. 189.1.2's own closing run (`E2E_GATE=green`) is still checked (A2_3b).
+**E2E:** no targeted runs (no code, spec, fixture or route change). On the PASS path only, Task 3 runs `yarn build` (required by `--no-watch`) and `openvaa-stack-up`, then makes the phase-end full-suite run on this branch before ticking, judged against 189.1.2's phase-end run (`evidence/189.1.2-16-closing-e2e.md`, `E2E_FULL_RUN=`/`E2E_PASSED=`; deltas 0): green required (no failed, no did-not-run), void runs (exit 8) re-run under a new run dir; it does not wait for the PERF-05 close gate (196 is exempt). On the BLOCKED path no run is made. A red phase-end run is a valid blocked outcome (BLOCKED record § Phase-end E2E, STATE Status pointing at it, nothing ticked); a later green close marks the BLOCKED record `SUPERSEDED_BY=`. 189.1.2's own closing run (`E2E_GATE=green`) is still checked (A2_3b).
 
 ---
 
