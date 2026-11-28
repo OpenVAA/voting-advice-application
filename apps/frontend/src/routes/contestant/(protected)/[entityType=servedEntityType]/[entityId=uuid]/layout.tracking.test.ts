@@ -1,7 +1,7 @@
 /**
- * The entity-level load of the Contestant App's protected tree depends on the two entity params and on nothing else of the URL, the route or the params.
+ * The entity-level load of the Contestant App's protected tree depends on the two entity params, on its own dependency key and on nothing else of the URL, the route or the params.
  *
- * SvelteKit reruns a load whenever a `url` property, `route.id` or a param it read TRACKED changes. This load reads the entity the URL names, so it reads `entityType` and `entityId` and reruns when the selected entity changes. Any other tracked read, of `questionId` above all, would rerun it, and with it the entity and question reads, on every navigation between the pages of one entity. It takes `fetch`, `locals`, `params` and `parent` from the request event and nothing else.
+ * SvelteKit reruns a load whenever a `url` property, `route.id` or a param it read TRACKED changes, or a key it registered with `depends` is invalidated. This load reads the entity the URL names, so it reads `entityType` and `entityId` and reruns when the selected entity changes. It registers `CONTESTANT_ENTITY_DEPENDENCY`, which the entity layout invalidates when it wants the entity read again. Any other tracked read, of `questionId` above all, would rerun it on every navigation between the pages of one entity whether the layout asks or not. It takes five members from the request event: `depends`, `fetch`, `locals`, `params` and `parent`.
  *
  * The load is driven DIRECTLY with a fake event that is itself a recording Proxy, and whose members are instruments:
  * - `url` records every property read that happens outside the event's own `untrack`;
@@ -16,6 +16,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { CONTESTANT_ENTITY_DEPENDENCY } from '$lib/contestant/utils/entityDependency';
 import { load } from './+layout.server';
 import { recordingEvent } from '../../loadTracking.testUtils';
 
@@ -51,7 +52,7 @@ const ENTITY_PARAMS = { entityType: 'candidate', entityId: CANDIDATE_ID };
 const ENTITY_HOME = `/contestant/candidate/${CANDIDATE_ID}`;
 
 /** The members of the event beside the instruments and `parent`. */
-const EVENT_MEMBERS = { fetch: vi.fn(), locals: { supabase: { auth: { signOut: vi.fn() } } } };
+const EVENT_MEMBERS = { depends: vi.fn(), fetch: vi.fn(), locals: { supabase: { auth: { signOut: vi.fn() } } } };
 
 /** The user-level load's data for an ungated user who is listed with one served entity. */
 async function ungatedParent() {
@@ -97,8 +98,12 @@ describe('contestant/(protected)/[entityType]/[entityId]/+layout.server.ts load 
       ).not.toContain('questionId');
       expect(
         [...new Set(eventReads)].sort(),
-        'the load takes fetch, locals, params and parent from the event and nothing else'
-      ).toEqual(['fetch', 'locals', 'params', 'parent']);
+        'the load takes depends, fetch, locals, params and parent from the event and nothing else'
+      ).toEqual(['depends', 'fetch', 'locals', 'params', 'parent']);
+      expect(
+        EVENT_MEMBERS.depends,
+        'the entity layout reruns this load by invalidating its key'
+      ).toHaveBeenCalledWith(CONTESTANT_ENTITY_DEPENDENCY);
       // The load ran to its end, so every stage had the chance to read.
       expect(result).toEqual({ questionData: QUESTION_DATA, contestantUserData: ENTITY_DATA });
     }
