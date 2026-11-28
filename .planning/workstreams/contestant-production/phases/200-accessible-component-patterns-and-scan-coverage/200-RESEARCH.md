@@ -386,14 +386,18 @@ Targets: the email and password fields (`/contestant/login/email`), the code fie
 | A4 | `--color-secondary` as the edge colour is acceptable visually | Pattern 4 | Medium. A visible grey edge on every form in both apps. The todo said "decide with the operator", but the ROADMAP says Operator: none. The planner either takes this as Claude's discretion or adds a short checkpoint |
 | A5 | Tailwind `border` on `Radio` resolves to 1px | Controls table | Low. The contrast test measures it anyway |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **What "the prevent-navigation modal" means in A11Y-10.**
    - What we know: `PreventNavigation` raises `window.confirm`. Its only DOM-rendered sibling is the logout modal's unsaved-changes state, which consults the same guard registry (`navigationGuards.ts`).
    - Recommendation: scan the logout modal over a dirty profile and a dirty question (both themes), state the native confirm as an unscannable limit in the spec docblock and the plan, and close both 147 todos on that record.
+   - RESOLVED: adopted as recommended (plan 200-04). The logout modal's unsaved-changes state is scanned over a dirty profile and a dirty question page in both themes; the native `window.confirm` on profile, question and nomination details is recorded as a stated limit in the `contestant-a11y.spec.ts` docblock beside its behaviour tests; both 147 todos close on that record.
 2. **The boundary colour token** (A4). Recommendation: a `secondary`-derived edge. If the planner wants operator sign-off, one `checkpoint:human-verify` with before/after screenshots of login/email and the profile is enough.
+   - RESOLVED: `--control-edge-color: var(--color-secondary)` under `:root`, 1px, applied through one un-sublayered `.vaa-control-edge` utility (plan 200-03). No checkpoint: the roadmap says Operator: none, so the visual sign-off is carried to Phase 206's manual sitting. Disabled and locked controls keep the edge (SC 1.4.11 exempts them, but one consistent shape is kept).
 3. **Whether to fix the dead `[data-theme='dark']` block now.** Recommendation: file a todo unless the token work naturally moves the block. Changing `--line-color` in dark alters dividers app-wide, which is outside A11Y-09.
+   - RESOLVED: not fixed here; plan 200-03 files `.planning/todos/pending/2026-11-28-dark-theme-custom-variables-never-apply.md`, and the new token is kept out of that block.
 4. **Scope of todo #341 extras** (title snippet, edge-to-edge). Recommendation: include them, small, because Phase 205 consumes Expander. Otherwise split them out before closing the todo.
+   - RESOLVED: included in plan 200-02 (`title: string | Snippet`, `edgeToEdge` on wrapper, button and content); no `headingLevel` prop, which the todo does not ask for. The todo closes with no remainder.
 
 ## Environment Availability
 

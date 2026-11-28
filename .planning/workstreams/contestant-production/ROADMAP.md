@@ -162,7 +162,13 @@ Plans:
   3. The Tabs component has the tablist/tab/tabpanel roles, a roving tabindex, and arrow, Home and End keys, shown by a keyboard test (A11Y-11).
   4. The Expander is a disclosure: a button with `aria-expanded` controlling its region, operable by Enter and Space, shown by a keyboard test (A11Y-12).
 **Operator**: none (the manual checks are in Phase 206).
-**Plans**: TBD
+**Plans**: 4 plans in 2 waves (200-03 executes after Phase 199's plans that edit `input/`)
+
+Plans:
+- [ ] 200-01-PLAN.md — Tabs to the APG tabs pattern, tabpanels in both consumers, focus reset leaves a focused tab alone, keyboard tests (A11Y-11)
+- [ ] 200-02-PLAN.md — Expander to the disclosure pattern with title snippet and edgeToEdge, test sites moved to the button, Enter/Space test (A11Y-12)
+- [ ] 200-03-PLAN.md — Secondary-derived 1px control edge and computed-contrast tests on the shaded entry screens (A11Y-09)
+- [ ] 200-04-PLAN.md — Unsaved-changes logout modal and questions empty state scanned, profile edge measured, docs and todos, phase full run (A11Y-10, A11Y-09)
 **UI hint**: yes
 
 ### Phase 201: Nomination Editor Integrity
