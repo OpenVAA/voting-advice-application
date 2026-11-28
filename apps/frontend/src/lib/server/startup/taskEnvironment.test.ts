@@ -30,7 +30,7 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../../../', import.meta.
 /** The four required names, restated locally so the fixture cases assert against the contract rather than against the implementation's own export. */
 const REQUIRED_NAMES: ReadonlyArray<string> = [
   'PUBLIC_SUPABASE_URL',
-  'PUBLIC_SUPABASE_ANON_KEY',
+  'PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   'PUBLIC_PROJECT_ID',
   'ORIGIN'
 ];
@@ -400,7 +400,7 @@ function entry(name: string, source: string, required: boolean): FixtureEntry {
 /** A sound fixture list: the required names, then the analytics names, with the secret-named ones from the parameter store. */
 const SOUND_ENTRIES: ReadonlyArray<FixtureEntry> = [
   entry('PUBLIC_SUPABASE_URL', 'value', true),
-  entry('PUBLIC_SUPABASE_ANON_KEY', 'parameter', true),
+  entry('PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'parameter', true),
   entry('PUBLIC_PROJECT_ID', 'value', true),
   entry('ORIGIN', 'value', true),
   entry('ANALYTICS_PROVIDER', 'value', false),
@@ -574,6 +574,15 @@ describe('taskEnvironmentProblems', () => {
 
   it('names SUPABASE_SERVICE_ROLE_KEY when the list holds it, whatever its source', () => {
     const name = 'SUPABASE_SERVICE_ROLE_KEY';
+    const problems = fixtureProblems(
+      [...SOUND_ENTRIES, entry(name, 'parameter', false)],
+      `${SOUND_ENV_EXAMPLE}\n${name}=x`
+    );
+    expect(problems).toEqual([expect.stringContaining(name)]);
+  });
+
+  it('names SUPABASE_SECRET_KEY when the list holds it, whatever its source', () => {
+    const name = 'SUPABASE_SECRET_KEY';
     const problems = fixtureProblems(
       [...SOUND_ENTRIES, entry(name, 'parameter', false)],
       `${SOUND_ENV_EXAMPLE}\n${name}=x`
