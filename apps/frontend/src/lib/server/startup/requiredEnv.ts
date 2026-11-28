@@ -10,7 +10,7 @@ export type StartupRule = (env: StartupEnv) => Array<string>;
 /**
  * The variables the server cannot run without. `ORIGIN` is among them because without it the Node adapter takes each request's origin from headers the client sets.
  */
-export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'ORIGIN'];
+export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'ORIGIN'];
 
 /**
  * The rules the start-up check applies, in order. A requirement that depends on more than one variable is a further rule in this list.
