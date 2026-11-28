@@ -1,7 +1,7 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation inside the entity invalidates the entity load's key, and no other navigation does. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data: the cases drive it through the captured `afterNavigate` callback and a fake `invalidate` that applies the new data before it settles, as SvelteKit does.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity invalidates the entity load's key; the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data: the cases drive it through the captured `afterNavigate` callback and a fake `invalidate` that applies the new data before it settles, as SvelteKit does.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -245,6 +245,7 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
 
   it.each([
     ['the entry into the application', 'enter', null, entityPage(HOME_ROUTE)],
+    ['a Back through the browser history', 'popstate', entityPage(NOMINATIONS_ROUTE), entityPage(HOME_ROUTE)],
     ['a change of entity', 'link', entityPage(HOME_ROUTE), entityPage(HOME_ROUTE, {}, OTHER_ID)],
     [
       'a navigation out of the entity tree',
