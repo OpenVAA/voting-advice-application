@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolvePublishableKey } from './publishableKey';
+
+/**
+ * Specification for `resolvePublishableKey`: it returns the trimmed public key every Supabase client factory is created with, and when the key is unset it throws an error that names the variable and how to set it, in every mode, holding no value.
+ */
+
+/** The `constants` the resolver reads, replaced per case. */
+const { constants } = vi.hoisted(() => ({ constants: { PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' } }));
+
+vi.mock('$lib/utils/constants', () => ({ constants }));
+
+/**
+ * Run the resolver and return the message of the error it throws.
+ * @returns The message, or the empty string when nothing was thrown.
+ */
+function thrownMessage(): string {
+  try {
+    resolvePublishableKey();
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return '';
+}
+
+describe('resolvePublishableKey', () => {
+  beforeEach(() => {
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = '';
+  });
+
+  it('returns the key when one is set', () => {
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'value-of-publishable-key';
+    expect(resolvePublishableKey()).toBe('value-of-publishable-key');
+  });
+
+  it('returns the key trimmed of surrounding whitespace', () => {
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = '  value-of-publishable-key \n';
+    expect(resolvePublishableKey()).toBe('value-of-publishable-key');
+  });
+
+  it.each([
+    ['empty', ''],
+    ['only spaces', '   '],
+    ['only a tab and a newline', '\t\n']
+  ])('throws an error naming the variable when the key is %s', (_label, value) => {
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = value;
+    expect(() => resolvePublishableKey()).toThrow(Error);
+    expect(thrownMessage().startsWith('PUBLIC_SUPABASE_PUBLISHABLE_KEY is required but not set. ')).toBe(true);
+  });
+
+  it('names the root `.env`, `.env.example` and the PUBLISHABLE_KEY line of `supabase status -o env` as the remedy', () => {
+    const message = thrownMessage();
+    expect(message).toContain('`.env`');
+    expect(message).toContain('`.env.example`');
+    expect(message).toContain('`supabase status -o env`');
+    expect(message).toContain('PUBLISHABLE_KEY');
+  });
+
+  it('holds no value of the environment, and no name of a legacy key', () => {
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = '   ';
+    const blank = thrownMessage();
+    constants.PUBLIC_SUPABASE_PUBLISHABLE_KEY = '';
+    // The same message for two different blank values: nothing of the value is interpolated.
+    expect(thrownMessage()).toBe(blank);
+    expect(blank).not.toMatch(/ANON|SERVICE_ROLE/);
+  });
+});
