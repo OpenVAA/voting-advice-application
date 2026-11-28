@@ -380,13 +380,15 @@ async function assertDrawerTabsFollowKeys(page: Page): Promise<void> {
   const tabs = dialog.getByRole('tablist').getByRole('tab');
   await expect(tabs.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
   expect(await tabs.count(), 'the drawer shows more than one tab').toBeGreaterThan(1);
-  // The drawer moves focus into itself shortly after it opens; a tab focused before that would lose focus to it.
+  // Opening the dialog first focuses its untabbable backdrop button; the drawer then moves focus to its first tabbable element. A tab focused before that move would lose focus to it.
   await expect
     .poll(
-      () => page.evaluate(() => document.querySelector('dialog[open]')?.contains(document.activeElement) === true),
-      {
-        timeout: TIMEOUTS.slowPage
-      }
+      () =>
+        page.evaluate(() => {
+          const active = document.activeElement as HTMLElement | null;
+          return !!active?.closest('dialog[open]') && active.tabIndex >= 0;
+        }),
+      { timeout: TIMEOUTS.slowPage }
     )
     .toBe(true);
 
