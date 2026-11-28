@@ -1,7 +1,7 @@
 import { createServerClient, isBrowser } from '@supabase/ssr';
 import { constants } from '$lib/utils/constants';
-import { resolvePublishableKey } from './publishableKey';
 import { createSupabaseBrowserClient } from './browser';
+import { resolvePublishableKey } from './publishableKey';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
 

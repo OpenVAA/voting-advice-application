@@ -12,9 +12,6 @@ let browserClient: ReturnType<typeof createBrowserClient<SupabaseDatabase>> | nu
  */
 export function createSupabaseBrowserClient() {
   if (browserClient) return browserClient;
-  browserClient = createBrowserClient<SupabaseDatabase>(
-    constants.PUBLIC_SUPABASE_URL,
-    resolvePublishableKey()
-  );
+  browserClient = createBrowserClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey());
   return browserClient;
 }
