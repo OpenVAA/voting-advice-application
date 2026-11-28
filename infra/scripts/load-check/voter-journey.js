@@ -9,8 +9,8 @@
  *   STEP_SECONDS       The length of every step, in seconds.
  *   BASE_URL           The origin the pages and the relay posts are requested from.
  *   JOURNEY            The path of the journey file inside the container.
- *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to
- *                             the journey's Supabase host only. Required only when the journey holds a data request.
+ *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
+ *                             Required only when the journey holds a data request.
  *
  * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds the step rates and the step length the figure is computed with.
  */
