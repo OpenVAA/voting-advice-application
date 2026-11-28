@@ -165,7 +165,7 @@ SELECT
         public.storage_config
       WHERE
         key = 'secret_key'
-          AND value LIKE 'eyJ%'
+        AND value LIKE 'eyJ%'
     ),
     1,
     'storage_config holds the cleanup key in one row keyed secret_key, here a JWT'
