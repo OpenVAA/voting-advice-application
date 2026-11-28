@@ -14,6 +14,9 @@
 #                      --project the run is the full gate suite, invoked exactly as the root `test:e2e` script does (including --grep-invert @probe).
 #   --no-db-reset      OPTIONAL. Skip the database reset; Supabase is still started (via `yarn db:start`) so the readiness poll below has something to poll. Use it to run against a database a previous run left behind -- the suite creates and owns its own project, so a reset is not a precondition of a correct run.
 #   --no-watch         OPTIONAL. Start only the frontend dev server (`yarn dev:clean && yarn workspace @openvaa/frontend dev`), not `yarn _dev:concurrent`, which adds the shared-package watcher under `concurrently --kill-others-on-fail`. The Vite process is the same one either starts, so the preflight and the project scoping are unchanged. The packages must already be built (`yarn build`); CI passes it because its build step does that and nothing changes them during the run.
+#   --vite-debug       OPTIONAL. Start the dev server with DEBUG=vite:time,vite:deps, which adds to devserver.log, ISO-stamped, Vite's request durations (logged when a response ends, so a request that is never answered leaves no line) and the dependency optimizer's events. Recorded in env-posture.txt as vite_debug.
+#   --grep <pattern>   OPTIONAL. Passed to Playwright as --grep <pattern>, to run only the tests whose title matches. Recorded in env-posture.txt as grep.
+#   --workers <n>      OPTIONAL. A positive whole number, passed to Playwright as --workers=<n>, overriding the config's worker count. Recorded in env-posture.txt as workers_override.
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
 # Prerequisites:
@@ -91,6 +94,9 @@ PW_STOP_GRACE_S=15
 
 RUN_DIR=""
 PROJECT=""
+VITE_DEBUG=false
+GREP=""
+WORKERS=""
 DB_RESET=true
 WATCH=true
 SELF_TEST=false
@@ -692,6 +698,27 @@ while [ $# -gt 0 ]; do
       WATCH=false
       shift
       ;;
+    --vite-debug)
+      VITE_DEBUG=true
+      shift
+      ;;
+    --grep)
+      require_value --grep $#
+      GREP="$2"
+      shift 2
+      ;;
+    --workers)
+      require_value --workers $#
+      case "$2" in
+        '' | *[!0-9]* | 0 | 0*)
+          echo "e2e-run.sh: --workers takes a positive whole number, not '$2'" >&2
+          usage >&2
+          exit 2
+          ;;
+      esac
+      WORKERS="$2"
+      shift 2
+      ;;
     --self-test)
       SELF_TEST=true
       shift
@@ -709,7 +736,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ "$SELF_TEST" = true ]; then
-  if [ -n "$RUN_DIR" ] || [ -n "$PROJECT" ] || [ "$DB_RESET" != true ] || [ "$WATCH" != true ]; then
+  if [ -n "$RUN_DIR" ] || [ -n "$PROJECT" ] || [ "$DB_RESET" != true ] || [ "$WATCH" != true ] || [ "$VITE_DEBUG" != false ] || [ -n "$GREP" ] || [ -n "$WORKERS" ]; then
     echo "e2e-run.sh: --self-test takes no other argument" >&2
     exit 2
   fi
@@ -1248,6 +1275,9 @@ HOST_AT_START="$(host_snapshot start)"
   echo "frontend_port=$FRONTEND_PORT"
   echo "db_reset=$DB_RESET"
   echo "package_watcher=$WATCH"
+  echo "vite_debug=$VITE_DEBUG"
+  echo "grep=${GREP:-none}"
+  echo "workers_override=${WORKERS:-none}"
   echo "expected_retries=0"
   echo "expected_workers=$( [ "${GITHUB_ACTIONS:-}" = true ] && echo 4 || echo 6 )"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
@@ -1409,6 +1439,9 @@ set -m # job control: the background job gets its own process group, so the trap
   # shellcheck source=/dev/null
   . "$IDP_DIR/frontend.env"
   export NODE_EXTRA_CA_CERTS="$MOCK_CERT"
+  if [ "$VITE_DEBUG" = true ]; then
+    export DEBUG='vite:time,vite:deps'
+  fi
   # The stack is already up (step 4) and root `yarn dev` would start it again, printing its keys into devserver.log; `_dev:concurrent` is that script without the start.
   if [ "$WATCH" = true ]; then
     yarn _dev:concurrent
@@ -1450,6 +1483,12 @@ if [ -n "$PROJECT" ]; then
 else
   # No --project: the FULL gate suite, invoked exactly as the root `test:e2e` does.
   PW_ARGS+=("$TESTS_DIR" --grep-invert @probe)
+fi
+if [ -n "$GREP" ]; then
+  PW_ARGS+=(--grep "$GREP")
+fi
+if [ -n "$WORKERS" ]; then
+  PW_ARGS+=(--workers="$WORKERS")
 fi
 PW_ARGS+=(--reporter=html,json)
 
