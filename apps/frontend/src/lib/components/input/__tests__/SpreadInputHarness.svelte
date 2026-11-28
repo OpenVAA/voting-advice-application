@@ -20,10 +20,10 @@
   // svelte-ignore state_referenced_locally
   let label = $state(initial.label);
   // svelte-ignore state_referenced_locally
-  const props = $derived({ ...initial, label } as InputProps);
+  const inputProps = $derived({ ...initial, label } as InputProps);
 
   // svelte-ignore state_referenced_locally
   onReady?.((l) => (label = l));
 </script>
 
-<Input {...props} />
+<Input {...inputProps} />

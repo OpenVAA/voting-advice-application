@@ -39,9 +39,9 @@ const OPTIONS = [
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
 let errors: Array<unknown>;
-const collectError = (e: ErrorEvent): void => {
+function collectError(e: ErrorEvent): void {
   errors.push(e.error ?? e.message);
-};
+}
 
 function mountHarness(initial: InputProps): (label: string) => void {
   errors = [];
