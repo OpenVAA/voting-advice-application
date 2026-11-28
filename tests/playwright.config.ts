@@ -25,7 +25,7 @@ export { ADMIN_STORAGE_STATE };
  * The `_probes` project's `testMatch` (see the project definition below).
  * Hoisted so the orphan check can compare the directory against it.
  */
-const PROBE_TEST_MATCH = /(defaultTemplateResults)\.probe\.spec\.ts$/;
+const PROBE_TEST_MATCH = /(defaultTemplateResults|coldStartBurst)\.probe\.spec\.ts$/;
 
 /**
  * ORPHAN-PROBE GUARD.
