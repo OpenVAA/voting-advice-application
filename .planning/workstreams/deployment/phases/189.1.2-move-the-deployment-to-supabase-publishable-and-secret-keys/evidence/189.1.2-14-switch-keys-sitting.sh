@@ -39,19 +39,53 @@
 #      the shell), no row under the former key, the address and
 #      behind_cloudflare unchanged, and the deployment-settings and seed
 #      checks by their exit statuses.
+#   6  WRITES, only after you type y: the storage round trip, the only
+#      hosted proof of the cleanup trigger's sb_ branch. A candidate of the
+#      project is read; one 1x1 PNG is uploaded to public-assets under
+#      <project>/candidates/<candidate>/<fresh uuid>.png, a path the
+#      trigger's whitelist admits, with the secret key as apikey alone;
+#      public.delete_storage_object is called on it as the table owner;
+#      pg_net's newer response row must read 200 (its content's first line
+#      is reported when it does not); the object must be gone from
+#      storage.objects. The clean-up deletes the object directly when it is
+#      still there at the end.
+#   7  the send-email dry run (D-04), read-only: the users holding
+#      project.edit_entities on the project are counted. At zero the step
+#      records s7_send_email=skipped and its reason and grants nothing.
+#      Otherwise you type one such administrator's address and password
+#      without echo; the script signs in with the publishable key, calls
+#      send-email with dry_run true and that user as the one recipient,
+#      checks status 200 and a dry-run answer, and signs out. Neither the
+#      address nor the session is printed.
+#   8  read-only: the conformance probe with SUPABASE_PUBLISHABLE_KEY, which
+#      must exit 0 with its key-model note reading the legacy keys enabled;
+#      then one read of the functions' logs through the Management API with
+#      the access token, counting the key helper's source lines for the
+#      secret key since the deploy run: s8_function_source=dictionary,
+#      legacy, or unreadable (token refused, route gone, or no such line).
+#      legacy stops the sitting: functions on the fallback would break at
+#      the disable. unreadable goes on; script B proves the source by a call
+#      straight after its apply. No log line is printed.
+#   9  WRITES, only after you type y: gh workflow run deploy.yml on
+#      deploy/staging, whose head must be the deploy commit, and the new
+#      run's id and head commit. When a run of deploy.yml for the deploy
+#      commit is already queued or in progress it records s9_already=yes
+#      with its id and dispatches nothing.
 #
 # --from N (1 to 9) resumes a stopped sitting at step N. Steps 0 to 4
 # (tools, target, secrets, connection, the read-only preconditions) always
-# run; the writing step 5 runs only when N is at most 5, so a resume after
-# the bootstrap never runs it again.
+# run; steps 5 to 9 run only when N is at most their number, so a resume
+# never runs the bootstrap, the upload or the dispatch of a step below N
+# again, and step 9 itself dispatches nothing while a run is open.
 #
 # Secrets are read with read -rs from the terminal, live only in this
-# script's process, reach a command only through its environment or a
-# mode-600 file in a umask 077 temporary directory, and are never printed.
-# The clean-up runs on every exit, an interrupt too: the temporary
-# directory is removed and the reply is printed, copied to the clipboard,
-# and saved to tmp/189.1.2/switch-keys-reply-<attempt>-<UTC time>.txt (Git
-# ignores tmp/).
+# script's process, reach a command only through its environment, standard
+# input or a mode-600 file in a umask 077 temporary directory, and are never
+# printed. The clean-up runs on every exit, an interrupt too: the test
+# object is deleted when it is still there, the temporary directory is
+# removed and the reply is printed, copied to the clipboard, and saved to
+# tmp/189.1.2/switch-keys-reply-<attempt>-<UTC time>.txt (Git ignores
+# tmp/).
 #
 # SITTING_TTY and SITTING_ROOT replace the terminal and the repository
 # root for the self-test; an operator sets neither.
@@ -115,7 +149,14 @@ TOKEN=
 DB_PASS=
 PUB_KEY=
 SEC_KEY=
+ADMIN_ADDR=
+ADMIN_PASS=
 STORAGE_URL=
+OBJ=
+OBJ_LEFT=no
+UUID_RE='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+PIXEL=iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAC
+PIXEL=${PIXEL}hwGA60e6kgAAAABJRU5ErkJggg==
 
 rl() {
   printf '%s\n' "$*" >> "$L/reply.txt"
@@ -228,11 +269,29 @@ confirm() {
   fi
 }
 
+# cleanup_object: the test object of step 6 deleted directly, with the
+# secret key's header file, when it may still be there.
+cleanup_object() {
+  local code
+  [ "$OBJ_LEFT" = yes ] && [ -s "$L/s6.h" ] || return 0
+  code=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code}' -X DELETE \
+    -H @"$L/s6.h" "$STORAGE_URL/storage/v1/object/public-assets/$OBJ" \
+    2> /dev/null)
+  rl "s6_cleanup_status=${code:-000}"
+  if [ "$code" = 200 ]; then
+    OBJ_LEFT=no
+  else
+    echo "  The test object public-assets/$OBJ may still be there; delete"
+    echo "  it in the dashboard (Storage, public-assets)."
+  fi
+}
+
 finish() {
   trap - EXIT INT TERM
   [ -z "$STOPPED" ] && [ "$DONE" != yes ] && STOPPED=$CUR
   local body gone=no stamp reply n=1
-  unset TOKEN DB_PASS PUB_KEY SEC_KEY PGPASSWORD
+  cleanup_object
+  unset TOKEN DB_PASS PUB_KEY SEC_KEY PGPASSWORD ADMIN_ADDR ADMIN_PASS
   body=$(test -s "$L/reply.txt" && sed 's/^/answer_/' "$L/reply.txt")
   test -n "$L" && rm -rf "$L" && gone=yes
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -299,6 +358,19 @@ typed_digest() {
 
 is_sha() {
   printf '%s' "$1" | grep -Eq '^[0-9a-f]{40}$'
+}
+
+is_uuid() {
+  printf '%s' "$1" | grep -Eq "^$UUID_RE\$"
+}
+
+# object_rows FILE: how many rows of storage.objects hold the test object.
+object_rows() {
+  psql -X -w -At > "$1" 2> "$1.err" <<SQL
+-- q:object
+select count(*) from storage.objects
+where bucket_id = 'public-assets' and name = '$OBJ';
+SQL
 }
 
 # ---- Step 0: the tools ------------------------------------------------------
@@ -568,12 +640,362 @@ if [ "$(value_of s5_already)" = yes ]; then
 else
   set -- 's5_confirmed=yes' 's5_bootstrap_exit=0'
 fi
-gate 5 "the end of the sitting" "$@" \
+gate 5 "Step 6 (the storage round trip)" "$@" \
   's5_after_exit=0' 's5_row_shape=sb_secret' 's5_row_equals_typed=yes' \
   's5_former_row=absent' 's5_storage_url_same=yes' 's5_behind_cloudflare=true' \
   's5_settings_exit=0' 's5_seed_exit=0'
 
 fi
+
+# ---- Step 6: the storage round trip -----------------------------------------
+if want 6; then
+
+CUR=6
+say "Step 6: the storage round trip through the cleanup trigger"
+is_uuid "$PID" || { rl "s6_refused=project_id"; STOPPED=6; exit 1; }
+psql -X -w -At > "$L/s6-cand.out" 2> "$L/s6-cand.err" <<SQL
+-- q:candidate
+select id from public.candidates where project_id = '$PID' order by id limit 1;
+SQL
+S=$?
+rl "s6_candidate_exit=$S"
+[ "$S" -ne 0 ] && errline s6_candidate_line "$L/s6-cand.err"
+CAND=$(head -n 1 "$L/s6-cand.out")
+is_uuid "$CAND" && rl "s6_candidate_read=yes" || rl "s6_candidate_read=no"
+NEW=$(uuidgen | tr 'A-F' 'a-f')
+OBJ=$PID/candidates/$CAND/$NEW.png
+printf '%s' "$OBJ" | grep -Eq "^$UUID_RE/candidates/$UUID_RE/$UUID_RE[.]png\$" \
+  && rl "s6_path_admitted=yes" || rl "s6_path_admitted=no"
+gate 6 "the upload (WRITES one test object)" \
+  's6_candidate_exit=0' 's6_candidate_read=yes' 's6_path_admitted=yes'
+confirm 6 "Step 6 WRITES to staging's Storage: one 1x1 PNG is uploaded to" \
+  "  public-assets/$OBJ" \
+  "with the secret key as apikey alone; public.delete_storage_object is then" \
+  "called on it, so the cleanup trigger deletes it through its sb_ branch." \
+  "The clean-up deletes it directly if it is still there at the end."
+printf '%s' "$PIXEL" | base64 --decode > "$L/pixel.png" 2> /dev/null
+(umask 077; printf 'apikey: %s\n' "$SEC_KEY" > "$L/s6.h")
+OBJ_LEFT=yes
+CODE=$(curl -sS -o "$L/s6-up.json" --max-time 30 -w '%{http_code}' -X POST \
+  -H @"$L/s6.h" -H 'Content-Type: image/png' --data-binary @"$L/pixel.png" \
+  "$STORAGE_URL/storage/v1/object/public-assets/$OBJ" 2> "$L/s6-up.err")
+S=$?
+rl "s6_upload_curl_exit=$S"
+rl "s6_upload_status=${CODE:-000}"
+if [ "$S" -ne 0 ]; then
+  errline s6_upload_line "$L/s6-up.err"
+elif [ "$CODE" != 200 ]; then
+  OBJ_LEFT=no
+  errline s6_upload_line "$L/s6-up.json"
+fi
+if [ "$CODE" = 200 ]; then
+  object_rows "$L/s6-before.out"
+  rl "s6_object_rows_before=$(head -n 1 "$L/s6-before.out")"
+  psql -X -w -At > "$L/s6-max.out" 2> "$L/s6-max.err" <<'SQL'
+-- q:pgnet-max
+select coalesce(max(id), 0) from net._http_response;
+SQL
+  rl "s6_pgnet_max_exit=$?"
+  BEFORE_ID=$(head -n 1 "$L/s6-max.out")
+  case $BEFORE_ID in '' | *[!0-9]*) BEFORE_ID=0 ;; esac
+  psql -X -w -At > "$L/s6-del.out" 2> "$L/s6-del.err" <<SQL
+-- q:delete
+\set ON_ERROR_STOP on
+select public.delete_storage_object('public-assets', '$OBJ');
+SQL
+  S=$?
+  rl "s6_delete_call_exit=$S"
+  [ "$S" -ne 0 ] && errline s6_delete_call_line "$L/s6-del.err"
+  W=$(scrub "$L/s6-del.err" | grep -m 1 WARNING)
+  [ -n "$W" ] && rl "s6_delete_warning=$W"
+  STATUS=none
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    psql -X -w -At > "$L/s6-wait.out" 2> "$L/s6-wait.err" <<SQL
+-- q:pgnet-wait
+select 'd_status=' || coalesce(status_code::text, 'none')
+from net._http_response where id > $BEFORE_ID order by id limit 1;
+select 'd_content=' || coalesce(replace(left(content, 300), E'\n', ' '), '')
+from net._http_response where id > $BEFORE_ID order by id limit 1;
+select 'd_error=' || coalesce(error_msg, '')
+from net._http_response where id > $BEFORE_ID order by id limit 1;
+SQL
+    if grep -q '^d_status=' "$L/s6-wait.out"; then
+      STATUS=$(dline d_status "$L/s6-wait.out")
+      break
+    fi
+    sleep 2
+  done
+  rl "s6_delete_status=$STATUS"
+  if [ "$STATUS" != 200 ]; then
+    { dline d_content "$L/s6-wait.out"; dline d_error "$L/s6-wait.out"; } \
+      > "$L/s6-content.txt"
+    X=$(scrub "$L/s6-content.txt" | head -n 1)
+    rl "s6_delete_line=${X:-(no response row after 30 s)}"
+  fi
+  object_rows "$L/s6-after.out"
+  N=$(head -n 1 "$L/s6-after.out")
+  rl "s6_object_rows_after=${N:-none}"
+  if [ "$N" = 0 ]; then
+    rl "s6_object_gone=yes"
+    OBJ_LEFT=no
+    rm -f "$L/s6.h"
+  else
+    rl "s6_object_gone=no"
+  fi
+fi
+gate 6 "Step 7 (the send-email dry run, D-04)" \
+  's6_confirmed=yes' 's6_upload_curl_exit=0' 's6_upload_status=200' \
+  's6_object_rows_before=1' 's6_pgnet_max_exit=0' 's6_delete_call_exit=0' \
+  's6_delete_status=200' 's6_object_gone=yes'
+
+fi
+
+# ---- Step 7: the send-email dry run (D-04) ----------------------------------
+if want 7; then
+
+CUR=7
+say "Step 7: the send-email dry run, only for an existing holder (D-04)"
+psql -X -w -At > "$L/s7-holders.out" 2> "$L/s7-holders.err" <<SQL
+-- q:holders
+\set ON_ERROR_STOP on
+select count(distinct g.user_id) from public.grants g
+join public.projects p on p.id = '$PID'
+where 'project.edit_entities'
+    = any (public.grant_role_permissions(g.scope, g.role, g.target_type))
+  and (g.scope = 'global'
+    or (g.scope = 'account' and g.target_id = p.account_id)
+    or (g.scope = 'project' and g.target_id = p.id));
+SQL
+S=$?
+rl "s7_holders_exit=$S"
+[ "$S" -ne 0 ] && errline s7_holders_line "$L/s7-holders.err"
+N=$(head -n 1 "$L/s7-holders.out")
+case $N in '' | *[!0-9]*) N=none ;; esac
+rl "s7_holders=$N"
+if [ "$N" = 0 ]; then
+  rl "s7_send_email=skipped"
+  rl "s7_skip_reason=no user holds project.edit_entities on the project," \
+    "and D-04 grants none for this check"
+  echo "  The dry run is skipped; nothing was granted."
+  gate 7 "Step 8 (the probe)" 's7_holders_exit=0' 's7_send_email=skipped'
+elif [ "$N" != none ]; then
+  echo "  $N user(s) hold project.edit_entities on the project. Type one"
+  echo "  such administrator's sign-in address and password; nothing is"
+  echo "  echoed, and neither is printed or kept."
+  printf 'address: '
+  read -rs ADMIN_ADDR <&3 || ADMIN_ADDR=
+  echo
+  printf 'password: '
+  read -rs ADMIN_PASS <&3 || ADMIN_PASS=
+  echo
+  (umask 077; printf 'apikey: %s\n' "$PUB_KEY" > "$L/s7-pub.h")
+  CODE=$(ADMIN_ADDR=$ADMIN_ADDR ADMIN_PASS=$ADMIN_PASS \
+    jq -n '{email: env.ADMIN_ADDR, password: env.ADMIN_PASS}' \
+    | curl -sS -o "$L/s7-token.json" --max-time 20 -w '%{http_code}' -X POST \
+      -H @"$L/s7-pub.h" -H 'Content-Type: application/json' --data-binary @- \
+      "https://$REF.supabase.co/auth/v1/token?grant_type=password" \
+      2> "$L/s7-signin.err")
+  unset ADMIN_ADDR ADMIN_PASS
+  rl "s7_signin_status=${CODE:-000}"
+  if [ "$CODE" = 200 ]; then
+    ADMIN_ID=$(jq -r '.user.id // ""' "$L/s7-token.json" 2> /dev/null)
+    (umask 077
+     { printf 'apikey: %s\n' "$PUB_KEY"
+       jq -r '"Authorization: Bearer \(.access_token)"' "$L/s7-token.json"
+     } > "$L/s7-call.h" 2> /dev/null)
+    rm -f "$L/s7-token.json"
+    jq -n --arg pid "$PID" --arg uid "$ADMIN_ID" '{
+      templates: {en: {subject: "Dry run", body: "Dry run"}},
+      recipient_user_ids: [$uid], project_id: $pid, dry_run: true}' \
+      > "$L/s7-body.json"
+    CODE=$(curl -sS -o "$L/s7-answer.json" --max-time 30 -w '%{http_code}' \
+      -X POST -H @"$L/s7-call.h" -H 'Content-Type: application/json' \
+      --data-binary @"$L/s7-body.json" \
+      "https://$REF.supabase.co/functions/v1/send-email" 2> "$L/s7-call.err")
+    rl "s7_send_email=${CODE:-000}"
+    rl "s7_dry_run_answer=$(jq -r \
+      'if .success == true and .dry_run == true then "yes" else "no" end' \
+      "$L/s7-answer.json" 2> /dev/null || echo no)"
+    rl "s7_dry_run_results=$(jq -r '.results | length' "$L/s7-answer.json" \
+      2> /dev/null || echo none)"
+    [ "$CODE" != 200 ] && errline s7_send_email_line "$L/s7-answer.json"
+    rm -f "$L/s7-answer.json"
+    CODE=$(curl -sS -o /dev/null --max-time 20 -w '%{http_code}' -X POST \
+      -H @"$L/s7-call.h" "https://$REF.supabase.co/auth/v1/logout" \
+      2> /dev/null)
+    rl "s7_signout_status=${CODE:-000}"
+    ADMIN_ID=
+  else
+    errline s7_signin_line "$L/s7-token.json"
+  fi
+  rm -f "$L/s7-token.json" "$L/s7-call.h" "$L/s7-pub.h" "$L/s7-body.json"
+  gate 7 "Step 8 (the probe)" 's7_holders_exit=0' 's7_signin_status=200' \
+    's7_send_email=200' 's7_dry_run_answer=yes' 's7_dry_run_results=1' \
+    's7_signout_status=204'
+else
+  gate 7 "Step 8 (the probe)" 's7_holders_exit=0' 's7_holders=[0-9]*'
+fi
+
+fi
+
+# ---- Step 8: the probe and the functions' key source ------------------------
+if want 8; then
+
+CUR=8
+say "Step 8: the probe, and the key source the deployed functions logged"
+SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_PUBLISHABLE_KEY=$PUB_KEY \
+  node infra/scripts/probe-hosted.mjs --root infra/envs/staging/supabase \
+  > "$L/s8-probe.out" 2> "$L/s8-probe.err"
+S=$?
+rl "s8_probe_exit=$S"
+rl "s8_probe_passed=$(grep -c '^PASS ' "$L/s8-probe.out")"
+rl "s8_probe_failed=$(grep -c '^FAIL ' "$L/s8-probe.out")"
+grep -E '^(FAIL|COULD NOT RUN) ' "$L/s8-probe.out" > "$L/s8-bad.txt"
+scrub "$L/s8-bad.txt" > "$L/s8-bad-scrubbed.txt"
+while IFS= read -r x; do rl "s8_probe_line=$x"; done < "$L/s8-bad-scrubbed.txt"
+NOTE=$(grep -m 1 '^NOTE key-model:' "$L/s8-probe.out")
+case $NOTE in
+  *'legacy keys enabled'*) X=enabled ;;
+  *'legacy keys disabled'*) X=disabled ;;
+  *'legacy keys endpoint gone'*) X=gone ;;
+  *'legacy keys not read'*) X=unread ;;
+  *) X=none ;;
+esac
+rl "s8_legacy_state=$X"
+
+SINCE=$(gh run list --workflow deploy.yml --branch deploy/staging \
+  --json createdAt,headSha --limit 50 2> /dev/null \
+  | jq -r --arg c "$DEPLOY" \
+    '[.[] | select(.headSha == $c) | .createdAt] | min // ""' 2> /dev/null)
+if [ -n "$SINCE" ]; then
+  rl "s8_logs_since=deploy-run"
+else
+  SINCE=$(date -u -v-24H +%Y-%m-%dT%H:%M:%SZ 2> /dev/null \
+    || date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)
+  rl "s8_logs_since=24h"
+fi
+UNTIL=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+Q="select event_message from function_logs"
+Q="$Q where event_message like '%[api-keys] the secret key is read from%'"
+Q="$Q order by timestamp desc limit 200"
+(umask 077; printf 'Authorization: Bearer %s\n' "$TOKEN" > "$L/s8-mgmt.h")
+CODE=$(curl -sS -G -o "$L/s8-logs.json" --max-time 30 -w '%{http_code}' \
+  -H @"$L/s8-mgmt.h" --data-urlencode "sql=$Q" \
+  --data-urlencode "iso_timestamp_start=$SINCE" \
+  --data-urlencode "iso_timestamp_end=$UNTIL" \
+  "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
+  2> "$L/s8-logs.err")
+rm -f "$L/s8-mgmt.h"
+rl "s8_logs_status=${CODE:-000}"
+SRC=unreadable
+if [ "$CODE" = 200 ] \
+  && jq -e '(.error // null) == null' "$L/s8-logs.json" > /dev/null 2>&1; then
+  ND=$(jq '[.result[]? | .event_message // "" | select(contains(
+    "the secret key is read from SUPABASE_SECRET_KEYS"))] | length' \
+    "$L/s8-logs.json" 2> /dev/null)
+  NL=$(jq '[.result[]? | .event_message // "" | select(contains(
+    "the secret key is read from SUPABASE_SERVICE_ROLE_KEY"))] | length' \
+    "$L/s8-logs.json" 2> /dev/null)
+  rl "s8_source_lines_dictionary=${ND:-none}"
+  rl "s8_source_lines_legacy=${NL:-none}"
+  if [ "${NL:-0}" -gt 0 ] 2> /dev/null; then
+    SRC=legacy
+  elif [ "${ND:-0}" -gt 0 ] 2> /dev/null; then
+    SRC=dictionary
+  fi
+fi
+rm -f "$L/s8-logs.json"
+rl "s8_function_source=$SRC"
+if [ "$SRC" = legacy ]; then
+  echo "  A deployed function logged that it reads the secret key from"
+  echo "  SUPABASE_SERVICE_ROLE_KEY, the legacy fallback. It would break when"
+  echo "  the legacy keys are disabled, so the sitting stops here."
+  STOPPED=8
+  exit 1
+fi
+if [ "$SRC" = unreadable ]; then
+  rl "s8_source_note=script B proves the source by a call straight after its apply"
+fi
+gate 8 "Step 9 (the deploy run)" \
+  's8_probe_exit=0' 's8_probe_failed=0' 's8_legacy_state=enabled' \
+  's8_function_source=dictionary|unreadable'
+
+fi
+
+# ---- Step 9: the deploy run that repeats the smoke --------------------------
+if want 9; then
+
+CUR=9
+say "Step 9: the deploy run that repeats the smoke"
+gh api 'repos/{owner}/{repo}/git/ref/heads/deploy/staging' --jq .object.sha \
+  > "$L/s9-head.out" 2> "$L/s9-head.err"
+S=$?
+rl "s9_branch_read_exit=$S"
+[ "$S" -ne 0 ] && errline s9_branch_line "$L/s9-head.err"
+[ "$(head -n 1 "$L/s9-head.out")" = "$DEPLOY" ] && rl "s9_branch_head_ok=yes" \
+  || rl "s9_branch_head_ok=no"
+gh run list --workflow deploy.yml --branch deploy/staging \
+  --json databaseId,headSha,status --limit 20 \
+  > "$L/s9-runs.json" 2> "$L/s9-runs.err"
+S=$?
+rl "s9_runs_read_exit=$S"
+[ "$S" -ne 0 ] && errline s9_runs_line "$L/s9-runs.err"
+OPEN=$(jq -r --arg c "$DEPLOY" '[.[] | select(.headSha == $c and (.status
+  | IN("queued", "in_progress", "waiting", "pending", "requested")))]
+  | .[0].databaseId // ""' "$L/s9-runs.json" 2> /dev/null)
+gate 9 "the dispatch" \
+  's9_branch_read_exit=0' 's9_branch_head_ok=yes' 's9_runs_read_exit=0'
+if [ -n "$OPEN" ]; then
+  rl "s9_already=yes"
+  rl "s9_run_id=$OPEN"
+  rl "s9_run_head=$DEPLOY"
+  echo "  A run of deploy.yml for the deploy commit is already open; nothing"
+  echo "  is dispatched."
+  gate 9 "the end of the sitting" 's9_already=yes' 's9_run_id=[0-9]*' \
+    "s9_run_head=$DEPLOY"
+else
+  MAXID=$(jq '[.[].databaseId] | max // 0' "$L/s9-runs.json" 2> /dev/null)
+  case $MAXID in '' | *[!0-9]*) MAXID=0 ;; esac
+  confirm 9 "Step 9 STARTS a deploy run: gh workflow run deploy.yml" \
+    "--ref deploy/staging. It deploys the commit already served again and" \
+    "runs the deployed smoke against the switched values. Its deploy job" \
+    "waits for the staging environment's approval, given in the GitHub UI."
+  gh workflow run deploy.yml --ref deploy/staging > "$L/s9-dispatch.out" 2>&1
+  S=$?
+  rl "s9_dispatch_exit=$S"
+  [ "$S" -ne 0 ] && errline s9_dispatch_line "$L/s9-dispatch.out"
+  RUN=
+  RHEAD=
+  if [ "$S" -eq 0 ]; then
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      sleep 3
+      gh run list --workflow deploy.yml --branch deploy/staging \
+        --event workflow_dispatch --json databaseId,headSha --limit 5 \
+        > "$L/s9-new.json" 2> /dev/null
+      RUN=$(jq -r --argjson m "$MAXID" '[.[] | select(.databaseId > $m)]
+        | sort_by(.databaseId) | last | .databaseId // ""' \
+        "$L/s9-new.json" 2> /dev/null)
+      if [ -n "$RUN" ]; then
+        RHEAD=$(jq -r --argjson r "$RUN" \
+          '.[] | select(.databaseId == $r) | .headSha' "$L/s9-new.json")
+        break
+      fi
+    done
+  fi
+  rl "s9_run_id=${RUN:-none}"
+  is_sha "$RHEAD" && rl "s9_run_head=$RHEAD" || rl "s9_run_head=none"
+  gate 9 "the end of the sitting" 's9_confirmed=yes' 's9_dispatch_exit=0' \
+    's9_run_id=[0-9]*' "s9_run_head=$DEPLOY"
+fi
+
+fi
+
+say "The sitting is complete"
+echo "While the legacy keys are enabled, the cleanup row can be put back on"
+echo "the legacy service-role JWT: run infra/scripts/bootstrap.sql again, as"
+echo "Step 20 of infra/envs/staging/supabase/README.md runs it, with"
+echo "SUPABASE_SECRET_KEY set to that JWT; the trigger then takes its JWT"
+echo "branch. Script B disables the legacy keys only after this sitting."
 
 CUR=10
 DONE=yes
