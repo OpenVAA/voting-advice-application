@@ -1523,7 +1523,10 @@ describe('probe-hosted.mjs', () => {
   });
 
   it('exits 2 naming SUPABASE_PUBLISHABLE_KEY as the replacement when only the retired SUPABASE_ANON_KEY is set, before any request', async () => {
-    const run = await runProbe(['--root', fixtureRoot], { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_ANON_KEY: ANON_KEY });
+    const run = await runProbe(['--root', fixtureRoot], {
+      SUPABASE_ACCESS_TOKEN: TEST_TOKEN,
+      SUPABASE_ANON_KEY: ANON_KEY
+    });
     expect(run.code).toBe(2);
     expect(run.stdout).toMatch(/^COULD NOT RUN public: SUPABASE_PUBLISHABLE_KEY is not set.*SUPABASE_ANON_KEY/m);
     expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);

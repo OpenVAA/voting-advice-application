@@ -193,7 +193,7 @@ function readWholeCheck(served) {
     return {
       pass: false,
       finding:
-        "no nominations of the root's public_project_id are readable with the anon key (Content-Range */0): the project may be closed for voters, or hold no nominations"
+        "no nominations of the root's public_project_id are readable with the publishable key (Content-Range */0): the project may be closed for voters, or hold no nominations"
     };
   if (range === null)
     return {

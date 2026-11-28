@@ -10,7 +10,7 @@
  *   The key model is read last, for a note that is not a check: `type` and `name` of each entry of `GET /v1/projects/{ref}/api-keys?reveal=false`, and `enabled` of `GET /v1/projects/{ref}/api-keys/legacy`, where a 404 means the endpoint is gone. A failure of either read is recorded in the note, never thrown, so the key model never changes what the probe reports or how it exits.
  *   The base address is `PROBE_MANAGEMENT_API_URL` when set (a test seam pointed at a local stub) and `https://api.supabase.com` otherwise.
  *
- * - `public`: the project's own API, with the key in `SUPABASE_ANON_KEY` only. Before any request the key is inspected: an unset key, a secret key (`sb_secret_`) and a JWT whose role is `service_role` are refused, because the probe never takes the service-role key. Preflight: `GET /auth/v1/settings` with the `apikey` header answers 200. Each read sends `apikey` and `Authorization: Bearer <anon key>`, the call shape of the frontend, except where stated:
+ * - `public`: the project's own API, with the publishable key in `SUPABASE_PUBLISHABLE_KEY` only; an anon JWT is accepted there too, since the gateway maps both to the same role. Before any request the key is inspected: an unset key, a secret key (`sb_secret_`) and a JWT whose role is `service_role` are refused, because the probe never takes a key that bypasses row-level security, and a shell that sets only the retired `SUPABASE_ANON_KEY` is refused naming the replacement. Preflight: `GET /auth/v1/settings` with the `apikey` header answers 200. Each read sends `apikey` and `Authorization: Bearer <publishable key>`, the call shape of the frontend, except where stated:
  *   - `GET /auth/v1/settings`: `disable_signup`, `mailer_autoconfirm`.
  *   - `GET /rest/v1/nominations?select=id&project_id=eq.<public_project_id>` with `Prefer: count=exact`: the status, the `Content-Range` header and the number of rows in the body.
  *   - `POST /functions/v1/account-access`, a `check-code` of a random code: the status and the kind of body.
@@ -284,15 +284,25 @@ async function readRows(base, headers, projectId, fetchImpl) {
 }
 
 const NEVER_SERVICE_ROLE = 'the probe never takes the service-role key';
+const KEY_VARIABLE = 'SUPABASE_PUBLISHABLE_KEY';
+const RETIRED_KEY_VARIABLE = 'SUPABASE_ANON_KEY';
 
 /**
- * The anon key from `SUPABASE_ANON_KEY`, refused before any request when it is a key that bypasses row-level security: a secret key (`sb_secret_`), or a JWT whose role is `service_role`. A JWT whose payload cannot be read is refused too, since its role cannot be checked.
+ * The publishable key from `SUPABASE_PUBLISHABLE_KEY`, refused before any request when it is a key that bypasses row-level security: a secret key (`sb_secret_`), or a JWT whose role is `service_role`. A JWT whose payload cannot be read is refused too, since its role cannot be checked. A key given only under the retired variable is not read, and the refusal names the variable to set in its place.
  */
-function anonKey(env) {
-  const key = env.SUPABASE_ANON_KEY;
-  if (typeof key !== 'string' || key === '') throw new SourceError('public', 'SUPABASE_ANON_KEY is not set');
+function publishableKey(env) {
+  const key = env.SUPABASE_PUBLISHABLE_KEY;
+  if (typeof key !== 'string' || key === '') {
+    const retired = env[RETIRED_KEY_VARIABLE];
+    throw new SourceError(
+      'public',
+      typeof retired === 'string' && retired !== ''
+        ? `${KEY_VARIABLE} is not set, and ${RETIRED_KEY_VARIABLE} is no longer read: give the key as ${KEY_VARIABLE}`
+        : `${KEY_VARIABLE} is not set`
+    );
+  }
   if (key.startsWith('sb_secret_'))
-    throw new SourceError('public', `SUPABASE_ANON_KEY holds a secret key, and ${NEVER_SERVICE_ROLE}`);
+    throw new SourceError('public', `${KEY_VARIABLE} holds a secret key, and ${NEVER_SERVICE_ROLE}`);
   const segments = key.split('.');
   if (segments.length === 3) {
     let payload;
@@ -304,12 +314,12 @@ function anonKey(env) {
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload))
       throw new SourceError(
         'public',
-        `SUPABASE_ANON_KEY is a JWT whose payload cannot be read, so its role cannot be checked, and ${NEVER_SERVICE_ROLE}`
+        `${KEY_VARIABLE} is a JWT whose payload cannot be read, so its role cannot be checked, and ${NEVER_SERVICE_ROLE}`
       );
     if (payload.role === 'service_role')
       throw new SourceError(
         'public',
-        `SUPABASE_ANON_KEY holds a JWT whose role is service_role, and ${NEVER_SERVICE_ROLE}`
+        `${KEY_VARIABLE} holds a JWT whose role is service_role, and ${NEVER_SERVICE_ROLE}`
       );
   }
   return key;
@@ -487,7 +497,7 @@ const SOURCES = {
   },
   public: {
     setup({ expected, env }) {
-      const key = anonKey(env);
+      const key = publishableKey(env);
       if (expected.publicProjectId === null)
         throw new SourceError(
           'public',
