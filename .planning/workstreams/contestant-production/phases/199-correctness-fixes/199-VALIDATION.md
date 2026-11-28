@@ -29,7 +29,7 @@ Docker is not started at boot: run `openvaa-stack-up` from the repo root before 
 
 **Targeted project sets are derived, not chosen:** each E2E-running plan lists the changed module's importers up to the routes, the specs that reach those routes, and their projects (`npx playwright test --list --reporter=json`), and records the commands and output. For the shared `Layout.svelte` (199-04) and `t()` (199-06) the derivation reaches every page, so those plans run every spec project, one locked wrapper run each.
 
-**Comment hygiene:** every source-touching plan's verification runs `git diff <plan start> -- apps/frontend/src tests/tests | grep -E '^\+.*(Phase [0-9]|D-[0-9A-Z]|CR-[0-9]|FIX-[0-9]|DISC-[0-9]|PERF-[0-9]|\.planning/|[0-9]{3}(\.[0-9]+)?-[0-9]{2})'` and expects no output.
+**Comment hygiene:** every source-touching plan's verification runs `git diff <plan start> -- apps/frontend/src tests/tests | grep -E '^\+.*(Phase [0-9]|D-[0-9A-Z]|CR-[0-9]|FIX-[0-9]|DISC-[0-9]|PERF-[0-9]|\.planning/|(^|[^0-9A-Fa-f-])[0-9]{3}(\.[0-9]+)?-[0-9]{2}([^0-9]|$))'` and expects no output.
 
 ---
 
@@ -46,7 +46,7 @@ A red or "did not run" test in a targeted run blocks the plan. A run that exits 
 
 ## Per-Task Verification Map
 
-Task ids are final (plans 199-01 … 199-07). Plans 01, 02, 03, 05, 06 are wave 1; 04 is wave 2 (shares `contestant-journey.spec.ts` with 02); 07 is wave 3 (closing full run, gated on Phase 197).
+Task ids are final (plans 199-01 … 199-07). Plans 01, 02, 03, 05 are wave 1; 04 (shares `contestant-journey.spec.ts` with 02) and 06 (its every-project runs start after wave 1 lands) are wave 2; 07 is wave 3 (closing full run, gated on Phase 197).
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
@@ -61,8 +61,8 @@ Task ids are final (plans 199-01 … 199-07). Plans 01, 02, 03, 05, 06 are wave 
 | 199-04-02 | 04 | 2 | FIX-08 | — | Journey closes the drawer with Escape, focus on `nav-menu-toggle` | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-04-contestant-journey --no-db-reset --no-watch --project contestant-journey` (+ every spec project: `Layout.svelte` renders every page) | ✅ extend | ⬜ pending |
 | 199-05-01 | 05 | 1 | FIX-09 | T-199-08 | Two links → two anchors; invalid and hostile items render no link and no handler attribute (red) | component | `cd apps/frontend && yarn vitest run src/lib/components/infoAnswer/InfoAnswer.svelte.test.ts` | ❌ W0 (created in task) | ⬜ pending |
 | 199-05-02 | 05 | 1 | FIX-09 | T-199-08 | Same tests green; consumers green | component + E2E | `cd apps/frontend && yarn vitest run src/lib/components/infoAnswer/` (+ every project derived from `InfoAnswer`'s importers, locked) | ✅ | ⬜ pending |
-| 199-06-01 | 06 | 1 | FIX-10 | T-199-11 | Omitted param → no `undefined` on the Paraglide path | unit | `cd apps/frontend && yarn vitest run src/lib/i18n/` | ❌ W0 (created in task) | ⬜ pending |
-| 199-06-02 | 06 | 1 | FIX-10 | T-199-10 | Overrides: no raw `{x}`; parse/format error or missing date → `undefined` (fallback); catalogue guard over every compiled message | unit + E2E | `cd apps/frontend && yarn vitest run src/lib/i18n/` (+ every spec project: `t()` serves every page; locked) | ✅ rewrite one case | ⬜ pending |
+| 199-06-01 | 06 | 2 | FIX-10 | T-199-11 | Omitted param → no `undefined` on the Paraglide path | unit | `cd apps/frontend && yarn vitest run src/lib/i18n/` | ❌ W0 (created in task) | ⬜ pending |
+| 199-06-02 | 06 | 2 | FIX-10 | T-199-10 | Overrides: no raw `{x}`; parse/format error or missing date → `undefined` (fallback); catalogue guard over every compiled message | unit + E2E | `cd apps/frontend && yarn vitest run src/lib/i18n/` (+ every spec project: `t()` serves every page; locked) | ✅ rewrite one case | ⬜ pending |
 | 199-07-01 | 07 | 3 | all | T-199-13 | Gate: Phase 197 green, SUMMARYs 01-06 present | check | `grep -E "^GATE=(open|waiting-for-197)$" evidence/199-07-full-run.md` | ❌ created in task | ⬜ pending |
 | 199-07-02 | 07 | 3 | all | T-199-13, T-199-14 | Full run green and reconciled (+4 perm-unnominated-entities, +4 contestant-entry-phone); 0 `reading 'map'` in the dev-server log; unit suite green | E2E (full) | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-final --no-db-reset --no-watch` | ✅ | ⬜ pending |
 
