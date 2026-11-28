@@ -1,4 +1,5 @@
 ---
+superseded_by: 2026-11-28-immediate-dependency-bump-supabase-cli-3.md
 title: "Re-check every release Phase 169 held under the age rule (D-03): 7-day patch holds clear 2026-10-04 … 10-09, new-major holds 2026-10-15 … 10-31"
 created: 2026-10-03
 source_phase: 169-dependency-bump-to-latest-safe-versions
