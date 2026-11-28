@@ -595,6 +595,14 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantHomePage.expectPreview('closed');
     });
 
+    // ============== Steps 12-13: no unhandled error on the profile =======
+    // The profile carries an ordered multiple-choice info question the candidate has not answered; any later change on the page, such as the portrait upload, must not raise an unhandled error from its input.
+    const profileErrors: Array<string> = [];
+    function collectProfileError(err: Error): void {
+      profileErrors.push(err.message);
+    }
+    page.on('pageerror', collectProfileError);
+
     // ============== Step 12: the nomination on its view + profile static info + filtered partition ====
 
     await test.step('12. nominations view: the nomination; profile: no nominations section + static info + filtered questions partition + required badge', async () => {
@@ -690,6 +698,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
         questions: 'incomplete'
       });
       await contestantHomePage.expectPreview('closed');
+      expect(profileErrors.filter((message) => /reading '(map|includes)'/.test(message))).toEqual([]);
+      page.off('pageerror', collectProfileError);
     });
 
     // ============== Step 13.5: invalid URL → invalidUrl error ============
