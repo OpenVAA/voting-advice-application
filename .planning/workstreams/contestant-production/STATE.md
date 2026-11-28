@@ -5,8 +5,8 @@ milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 20
 current_plan: N/A
 status: executing
 stopped_at: Roadmap created
-last_updated: "2026-11-28T17:20:57.033Z"
-last_activity: 2026-11-28 -- Phase 197 planning complete
+last_updated: "2026-11-28T17:28:36.030Z"
+last_activity: 2026-11-28 -- Phase 200 planning complete
 progress:
   total_phases: 15
   completed_phases: 0
@@ -27,9 +27,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 196 (Prerequisites Verified), 1 of 15; wave A (196–200) can start in parallel
-Plan: — (not planned)
+Plan: wave A planned — 196 (1 plan), 197 (7), 198 (3), 199 (7), 200 (4); 22 plans, none executed
 Status: Ready to execute
-Last activity: 2026-11-28 -- Phase 197 planning complete
+Last activity: 2026-11-28 -- Phase 200 planning complete
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -50,6 +50,12 @@ Progress: [░░░░░░░░░░] 0%
 - PERF-04 sits with LOAD-05/06 in Phase 207 (one staging session, PERF-04 before the load run); LOAD follows PERF-02/03 (198) and the UX work (205), and precedes the runbook (210). ADMIN-04 is Phase 208 (wave C), ADMIN-05/06 Phase 209 (wave D). OPS-04 is last (210).
 - A11Y-10 sits in automated Phase 200; A11Y-13 joins the manual sitting of Phase 206 with I18N-10, I18N-11 and A11Y-08.
 
+- Wave A planned 2026-11-28 on branch `feat/v2.18-contestant-production` (operator: a feat branch, since execution follows). No CONTEXT.md for 196–200 (operator chose to plan without discuss-phase) and no UI-SPEC for 199/200; each plan records its discretionary choices.
+- Cross-phase execution conventions, written into every E2E-running plan: (1) every `tests/scripts/e2e-run.sh`, `openvaa-stack-up`, `yarn db:reset` and every red-step revert/stash-run-restore of a served file runs under `flock "$HOME/.openvaa-e2e.lock"`; (2) tree-state rule: a green run is evidence only if it starts with no uncommitted source edits and no plan in any phase holding an open red window, otherwise it is re-made, not diagnosed; (3) test-count deltas include the named deltas of sibling plans already in HEAD; (4) planning-id diff grep with the anchored plan-number form.
+- Operator ruling 2026-11-28: A11Y-10 / Phase 200 SC2 amended to name the logout modal's unsaved-changes state (profile, question, nomination-details editors) plus empty states; PreventNavigation's native `window.confirm` is a stated limit.
+- FIX-05 is planned in its strict reading: every in-entity navigation (question→question included) refreshes the entity.
+- Execution ordering beyond the roadmap: 200-03 waits (pre-flight gate) for 199-02/199-03; 200-04 for 199-01/199-03. Phase 197's evidence batches (plans 04, 06, 07) need sibling sessions paused and an idle box.
+
 ### Blockers / Concerns
 
 - Phase 196 waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md`.
@@ -57,6 +63,6 @@ Progress: [░░░░░░░░░░] 0%
 
 ## Session Continuity
 
-**Stopped At:** Roadmap created
+**Stopped At:** Wave A (Phases 196–200) planned and plan-checked
 **Resume File:** None
-**Next:** `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel)
+**Next:** `/gsd:execute-phase <196..200> --ws contestant-production` (196 expected to end BLOCKED until 189.1.2 and 178/179 close; 197 needs operator checkpoints)
