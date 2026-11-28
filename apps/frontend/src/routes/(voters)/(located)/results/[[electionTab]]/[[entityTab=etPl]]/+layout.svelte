@@ -79,10 +79,11 @@ When the active entity type cannot be resolved — no nominations for the active
   ////////////////////////////////////////////////////////////////////
 
   // `noScroll: true`: the entity-type tabs sit in the lower half of the page, so SvelteKit's default scroll-to-top would throw a voter who has scrolled down to reach them back up to the intro on every switch.
+  // `keepFocus: true`: the switch changes the tab panel in place, so focus stays on the tab, as the tabs pattern expects, rather than being reset to the document body.
   function handleEntityTabChange(tab: EntityTab): void {
     const plural = pluralForEntityType(tab.id);
     if (!plural) return;
-    goto(buildListRoute(activeElectionId, plural, page), { noScroll: true });
+    goto(buildListRoute(activeElectionId, plural, page), { noScroll: true, keepFocus: true });
     track('results_changeTab', { entityType: tab.id });
   }
 </script>
