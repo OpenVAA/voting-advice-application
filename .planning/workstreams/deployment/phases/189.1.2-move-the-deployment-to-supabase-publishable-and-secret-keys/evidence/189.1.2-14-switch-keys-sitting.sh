@@ -127,6 +127,9 @@ cd "$ROOT" || exit 2
 
 TTY=${SITTING_TTY:-/dev/tty}
 exec 3< "$TTY" || { echo "cannot read the terminal $TTY" >&2; exit 2; }
+# The script's own output, kept on 4 and 5: an interrupt during a function
+# whose output goes to a log runs the traps with that log as the output.
+exec 4>&1 5>&2
 
 SB_VARS=$ROOT/infra/envs/staging/supabase/terraform.tfvars
 CA=infra/certs/supabase-root-2021-ca.crt
@@ -288,6 +291,7 @@ cleanup_object() {
 
 finish() {
   trap - EXIT INT TERM
+  exec 1>&4 2>&5
   [ -z "$STOPPED" ] && [ "$DONE" != yes ] && STOPPED=$CUR
   local body gone=no stamp reply n=1
   cleanup_object
@@ -322,7 +326,7 @@ finish() {
   fi
 }
 trap finish EXIT
-trap 'echo; echo "Interrupted."; exit 130' INT TERM
+trap 'exec 1>&4 2>&5; echo; echo "Interrupted."; exit 130' INT TERM
 
 shape_word() {
   case $1 in
