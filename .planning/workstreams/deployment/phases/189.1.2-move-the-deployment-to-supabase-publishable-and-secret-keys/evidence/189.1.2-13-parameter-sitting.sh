@@ -331,6 +331,9 @@ REGION=$(tfvar aws_region "$AWS_VARS")
 REF=$(tfvar project_ref "$SB_VARS")
 jq -r '.variables[] | select(.name | test("^PUBLIC_SUPABASE_.*KEY$"))
   | "\(.name) \(.source)"' "$TASK_ENV" > "$L/s1-entries.txt" 2> "$L/s1-jq.err"
+S=$?
+rl "s1_task_list_exit=$S"
+[ "$S" -ne 0 ] && errline s1_task_list_line "$L/s1-jq.err"
 rl "s1_task_key_entries=$(grep -c . "$L/s1-entries.txt")"
 ENTRY=$(head -n 1 "$L/s1-entries.txt" | cut -d' ' -f1)
 rl "s1_task_key_name=${ENTRY:-none}"
@@ -348,7 +351,8 @@ test -n "$EV" && test "$EV" = "$DEPLOY" && rl "s1_deploy_commit_ok=yes" \
   || rl "s1_deploy_commit_ok=no"
 EV=
 gate 1 "Step 2 (the AWS session)" \
-  's1_task_key_entries=1' 's1_task_key_name=PUBLIC_SUPABASE_PUBLISHABLE_KEY' \
+  's1_task_list_exit=0' 's1_task_key_entries=1' \
+  's1_task_key_name=PUBLIC_SUPABASE_PUBLISHABLE_KEY' \
   's1_task_key_source=parameter' \
   's1_param_name=/openvaa/staging/frontend/PUBLIC_SUPABASE_PUBLISHABLE_KEY' \
   's1_former_param_name=/openvaa/staging/frontend/PUBLIC_SUPABASE_ANON_KEY' \
@@ -496,8 +500,11 @@ param_state s7
 [ "$PSHAPE" = publishable ] && rl "s7_param_shape=ok" \
   || rl "s7_param_shape=$PSHAPE"
 [ "$PSTATE" = error ] && errline s7_param_line "$L/s7.err"
-param_present "$FORMER" && rl "s7_former_param_present=yes" \
+param_present "$FORMER"
+S=$?
+[ "$S" -eq 0 ] && rl "s7_former_param_present=yes" \
   || rl "s7_former_param_present=no"
+[ "$S" -eq 2 ] && errline s7_former_param_line "$L/describe.err"
 gate 7 "Step 8 (the read-only probe with the secret key)" \
   's7_describe_exit=0' 's7_param_present=yes' 's7_param_type=SecureString' \
   's7_param_key_alias=alias/aws/ssm' 's7_param_shape=ok' \

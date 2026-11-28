@@ -194,7 +194,8 @@ st_tty "$FX_PUB" y "$FX_SEC" approve
 run approve
 st_assert_status 0
 for l in s0_aws=yes s0_jq=yes s0_curl=yes s0_git=yes s0_gh_signed_in=yes \
-  s0_attempt_shape=ok s0_deploy_commit_shape=ok s1_task_key_entries=1 \
+  s0_attempt_shape=ok s0_deploy_commit_shape=ok s1_task_list_exit=0 \
+  s1_task_key_entries=1 \
   s1_task_key_name=PUBLIC_SUPABASE_PUBLISHABLE_KEY s1_task_key_source=parameter \
   "s1_param_name=$PN" "s1_former_param_name=$FORMER" s1_region=eu-north-1 \
   s1_project_ref=cofbsatfrdysyphajsky s1_deploy_commit_ok=yes \
