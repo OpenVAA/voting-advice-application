@@ -163,7 +163,7 @@ async function startServer({ stubUrl, keepAliveUrl }) {
     PORT: String(port),
     ORIGIN: `http://${LOOPBACK}:${port}`,
     PUBLIC_SUPABASE_URL: stubUrl,
-    PUBLIC_SUPABASE_ANON_KEY: 'shutdown-check',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'shutdown-check',
     PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001',
     SHUTDOWN_TIMEOUT: String(SHUTDOWN_TIMEOUT_SECONDS)
   };

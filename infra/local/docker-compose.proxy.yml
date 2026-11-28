@@ -22,7 +22,7 @@ services:
       XFF_DEPTH: ${PROXY_CHECK_XFF_DEPTH:-1}
       # The default names a closed port: the server starts, and every read of the backend fails.
       PUBLIC_SUPABASE_URL: ${PROXY_CHECK_SUPABASE_URL:-http://127.0.0.1:9}
-      PUBLIC_SUPABASE_ANON_KEY: ${PROXY_CHECK_SUPABASE_ANON_KEY:-unset-anon-key}
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY:-unset-publishable-key}
       PUBLIC_PROJECT_ID: ${PROXY_CHECK_PROJECT_ID:-00000000-0000-0000-0000-000000000001}
       DEPLOYMENT_DIAGNOSTICS: ${PROXY_CHECK_DIAGNOSTICS:-}
   proxy:
