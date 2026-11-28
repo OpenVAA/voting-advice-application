@@ -55,7 +55,7 @@ import {
 } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabaseServiceRoleKey } from '../../utils/supabaseServiceRoleKey';
+import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { SeededInvitation } from '@openvaa/dev-seed';
 import type { Page, Route } from '@playwright/test';
@@ -491,7 +491,7 @@ export function createInvitationFlow(
     /**
      * Run an action in which a page asks the function for a link, give that request a completion witness, and return what the request's background work did.
      *
-     * What it changes of the request: the first request the page sends to the function whose body names the operation `request-link` or `request-recovery` goes out with the same body plus the one member `witness`, and with the service role's key as its bearer, without which the function ignores a witness. Nothing else of it is touched — not its other headers, its address or any other member — and every other request the page makes is passed on as it is. The function's answer does not depend on a witness, so the page is answered exactly as it would be without this step.
+     * What it changes of the request: the first request the page sends to the function whose body names the operation `request-link` or `request-recovery` goes out with the same body plus the one member `witness`, and with the secret key as its bearer, without which the function ignores a witness. Nothing else of it is touched — not its other headers, its address or any other member — and every other request the page makes is passed on as it is. The function's answer does not depend on a witness, so the page is answered exactly as it would be without this step.
      *
      * The step fails when the page sent no such request by the time expectations stop waiting, and when it sent more than one: a second request would carry no witness, and nothing could be concluded about its work.
      *
@@ -516,7 +516,7 @@ export function createInvitationFlow(
         witnessed += 1;
         return route.continue({
           postData: JSON.stringify({ ...body, witness }),
-          headers: { ...request.headers(), authorization: `Bearer ${supabaseServiceRoleKey()}` }
+          headers: { ...request.headers(), authorization: `Bearer ${supabaseSecretKey()}` }
         });
       };
 

@@ -23,8 +23,8 @@ import { expect, test } from '@playwright/test';
 import * as jose from 'jose';
 import { userEntities, verifyTokenHash } from '../../utils/authApi';
 import { buildTestIdToken } from '../../utils/buildTestIdToken';
-import { supabaseAnonKey } from '../../utils/supabaseAnonKey';
-import { supabaseServiceRoleKey } from '../../utils/supabaseServiceRoleKey';
+import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
+import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { getTestKeys } from '../../utils/testKeys';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
@@ -118,7 +118,7 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
   test.describe.configure({ mode: 'serial' });
 
   let adminClient: SupabaseClient;
-  let anonKey: string;
+  let publishableKey: string;
   let secret: string;
   let testKeys: Awaited<ReturnType<typeof getTestKeys>>;
   let userId: string;
@@ -126,7 +126,7 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
   let organizationId: string;
 
   /**
-   * POST a body to the function as the frontend server does: the anonymous key, and the server's secret in the credential header.
+   * POST a body to the function as the frontend server does: the publishable key, and the server's secret in the credential header.
    *
    * @param credential - The value of the credential header, or null to send none.
    */
@@ -138,8 +138,8 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${anonKey}`,
-        apikey: anonKey,
+        Authorization: `Bearer ${publishableKey}`,
+        apikey: publishableKey,
         ...(credential === null ? {} : { [SERVER_CREDENTIAL_HEADER]: credential })
       },
       body: JSON.stringify(body)
@@ -255,8 +255,8 @@ test.describe('candidate bank authentication', { tag: ['@bank-auth'] }, () => {
 
   test.beforeAll(async () => {
     // Built through dev-seed's guarded factory, which refuses a non-local SUPABASE_URL before any service-role request is sent.
-    adminClient = createServiceRoleClient(supabaseUrl(), supabaseServiceRoleKey());
-    anonKey = supabaseAnonKey();
+    adminClient = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
+    publishableKey = supabasePublishableKey();
     secret = serverSecret();
     testKeys = await getTestKeys();
 
