@@ -2,7 +2,7 @@
 phase: 198
 slug: account-lookups-and-session-round-trip
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-11-28
 ---
@@ -19,7 +19,7 @@ created: 2026-11-28
 |----------|-------|
 | **Framework** | pgTAP (`supabase test db`, Supabase CLI ^2.118.0), vitest ^5.0.2 (frontend), Playwright (E2E wrapper `tests/scripts/e2e-run.sh`) |
 | **Config file** | `apps/supabase/supabase/tests/database/*.test.sql`; `apps/frontend/vitest.config.ts`; `tests/playwright.config.ts` |
-| **Quick run command** | `yarn workspace @openvaa/frontend vitest run src/routes/contestant/\(protected\)/getUserRoundTrip.test.ts src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.test.ts src/lib/supabase/safeGetSession.test.ts` (adjust the first path if the count test is placed inside the adapter-boundary allowlist; see 198-PATTERNS.md) |
+| **Quick run command** | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase/getUserRoundTrip.test.ts src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.test.ts src/lib/api/dataProvider.test.ts src/lib/supabase/safeGetSession.test.ts` |
 | **DB run command** | `openvaa-stack-up && yarn db:reset && yarn workspace @openvaa/supabase test:db` |
 | **Full suite command** | `yarn test:unit`; `yarn db:lint:sql`; `yarn assert:migrations-frozen`; `yarn check:schema-equivalence`; `yarn lint:check`; E2E full run at phase close |
 | **Estimated runtime** | quick vitest ~30 s; `test:db` ~3-5 min; targeted E2E project ~2-6 min each; full E2E ~42 min on this host (`E2E_SLOW_HOST=1`) |
@@ -37,19 +37,15 @@ created: 2026-11-28
 
 ## Per-Task Verification Map
 
-Task IDs are placeholders until the planner assigns plans; the requirement, behaviour and command columns are fixed by RESEARCH.md § Validation Architecture.
-
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 198-00-01 | 00 | 0 | PERF-02 | — | N/A (probe: ANALYZE privilege, `pg_stat_xact_all_tables` columns, old/new predicate plans at 5000 rows; recorded as evidence) | probe | `openvaa-stack-up` then psql as `postgres` | ❌ W0 | ⬜ pending |
-| 198-01-01 | 01 | 1 | PERF-02 | DoS (anonymous request flood causing seq scans) | The link and recovery request grant-holder lookup makes no seq scan of `auth.users` (5000 seeded users); red on today's schema | pgTAP | `yarn workspace @openvaa/supabase test:db` (new `60-account-lookup-indexes.test.sql`) | ❌ W0 | ⬜ pending |
-| 198-01-02 | 01 | 1 | PERF-02 | DoS | `identity_account_find` match arm and placeholder arm use indexes; red when `idx_identity_match_values_match_value` is dropped in-test | pgTAP | same | ❌ W0 | ⬜ pending |
-| 198-01-03 | 01 | 1 | PERF-02 | Information disclosure (enumeration via side table); DoS (trigger failure blocking sign-up) | Side table follows insert, update, removal and malformed (array) metadata; backfill matches; RLS on, no privilege for anon/authenticated/service_role; trigger function EXECUTE revoked | pgTAP | same | ❌ W0 | ⬜ pending |
-| 198-01-04 | 01 | 1 | PERF-02 | — | Existing behaviour unchanged (59, 39c/d/e, 49, 36 PET cases) | pgTAP | `yarn workspace @openvaa/supabase test:db` | ✅ | ⬜ pending |
-| 198-01-05 | 01 | 1 | PERF-02 | — | The migration lints, is frozen and matches `schema/`; no `CREATE INDEX ... ON auth.users` | lint | `yarn db:lint:sql && yarn assert:migrations-frozen && yarn check:schema-equivalence` | ✅ | ⬜ pending |
-| 198-02-01 | 02 | 1 | PERF-03 | — | A protected Contestant request makes exactly 1 `getUser` (red at 2 on today's code); same for the Admin App protected layout | vitest | quick run command | ❌ W0 | ⬜ pending |
-| 198-02-02 | 02 | 1 | PERF-03 | Elevation of privilege (forged `sb-*` cookie with self-minted admin claim) | A forged or unverified session never yields grants or a role through the `verifySession` path; claims are read only from the verified session, never from storage | vitest | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.test.ts src/lib/api/dataProvider.test.ts` | ✅ file / ❌ cases | ⬜ pending |
-| 198-03-01 | 03 | 2 | PERF-02 + PERF-03 | DoS (trigger failure blocking sign-up) | Real sign-in, protected pages and bank sign-in still work | E2E targeted | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-<p> --no-db-reset --no-watch --project <p>` for `contestant-journey`, `contestant-entity-selection`, `contestant-identity-provider`, `bank-auth`, `contestant-password-recovery`, `contestant-email-registration`, `contestant-code-registration`, `invitation-contract`, `admin-access`, `admin-account-flows` (one wrapper run each) | ✅ | ⬜ pending |
+| 198-01-01 | 01 | 1 | PERF-02 | T-198-01 | Probe recorded (ANALYZE privilege, nested-scan visibility of `pg_stat_xact_all_tables`, old/new predicate plans at 5000 rows); file 60 written and seen red on today's schema (email arm seq-scans, side table missing) | probe + pgTAP (red) | `openvaa-stack-up && yarn db:reset && yarn workspace @openvaa/supabase test:db` | ❌ W0 (created by this task) | ⬜ pending |
+| 198-01-02 | 01 | 1 | PERF-02 | T-198-01..07 | Lookups in GoTrue's indexed form; `private.identity_match_values` with RLS on and all API roles revoked; definer trigger with no RAISE and EXECUTE revoked; no `CREATE INDEX` on `auth.*`; appended migration + manifest | static + gate | `yarn assert:migrations-frozen` and the negated `CREATE INDEX ... ON auth.` grep | ✅ | ⬜ pending |
+| 198-01-03 | 01 | 1 | PERF-02 | T-198-01..05 | [BLOCKING] local apply; file 60 green: zero seq scans of `auth.users` for both lookups (5000 users), match arm by index, red when the side-table index is dropped in-test, side table follows insert/update/removal/array metadata, privileges; existing 59, 39c/d/e, 49, 36 green; GoTrue admin-API smoke through the trigger | pgTAP + lint | `yarn db:lint:sql && yarn workspace @openvaa/supabase test:db && yarn check:schema-equivalence && yarn assert:migrations-frozen` | ✅ (after 198-01-01) | ⬜ pending |
+| 198-02-01 | 02 | 1 | PERF-03 | T-198-08, T-198-09 | Count test (Contestant and Admin protected loads over the real `createSafeGetSession` and real writer) red at 2; writer `verifySession` cases (null pair with forged storage, candidate pair with forged admin storage, user without session) and provider forwarding case red | vitest (red) | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase/getUserRoundTrip.test.ts src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.test.ts src/lib/api/dataProvider.test.ts` | ❌ W0 (created by this task) | ⬜ pending |
+| 198-02-02 | 02 | 1 | PERF-03 | T-198-08..12 | Exactly 1 `getUser` per protected load; claims only from the verified pair; mutant (claim from `getSession()`) seen red; browser/client arms keep own verification; `yarn test:unit`, `yarn lint:check` green | vitest + lint | same quick command plus `src/lib/supabase/safeGetSession.test.ts src/lib/server/admin/requireAdminIdentity.test.ts`; `yarn test:unit && yarn lint:check` | ✅ (after 198-02-01) | ⬜ pending |
+| 198-03-01 | 03 | 2 | PERF-02 + PERF-03 | T-198-13, T-198-14, T-198-15 | Real sign-in, bank sign-in, link/recovery requests and protected pages still work; one green non-void wrapper run per affected project (18 listed + derivation), deltas 0 | E2E targeted | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-<p> --no-db-reset --no-watch --project <p>` per project | ✅ | ⬜ pending |
+| 198-03-02 | 03 | 2 | PERF-02 + PERF-03 | T-198-15 | Phase-close full run, gated on Phase 197 green, judged against the last full run with summed delta 0; todos closed | E2E full | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-full --no-db-reset --no-watch` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -57,9 +53,9 @@ Task IDs are placeholders until the planner assigns plans; the requirement, beha
 
 ## Wave 0 Requirements
 
-- [ ] Probe: as `postgres`, check ANALYZE on `auth.users`, the `pg_stat_xact_all_tables` columns (including scans nested in function calls), and the plans of the old and new predicates at 5000 rows. Record as evidence.
-- [ ] `apps/supabase/supabase/tests/database/60-account-lookup-indexes.test.sql`, red on today's schema.
-- [ ] `apps/frontend/src/routes/contestant/(protected)/getUserRoundTrip.test.ts` (or its allowlisted placement under `src/lib/api/adapters/supabase/` or `src/lib/supabase/`, so it can use the real `createSafeGetSession`), red at 2 on today's code.
+- [ ] (198-01-01) Probe: as `postgres`, check ANALYZE on `auth.users`, the `pg_stat_xact_all_tables` columns (including scans nested in function calls), and the plans of the old and new predicates at 5000 rows. Record as evidence.
+- [ ] (198-01-01) `apps/supabase/supabase/tests/database/60-account-lookup-indexes.test.sql`, red on today's schema.
+- [ ] (198-02-01) `apps/frontend/src/lib/api/adapters/supabase/getUserRoundTrip.test.ts` (allowlisted placement, so it uses the real `createSafeGetSession`), red at 2 on today's code.
 
 ---
 
@@ -74,11 +70,11 @@ Task IDs are placeholders until the planner assigns plans; the requirement, beha
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 300s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 300s
+- [x] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending

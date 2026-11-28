@@ -371,18 +371,22 @@ The patterns above carry the code. The tested baseline it must not break:
 | A5 | PG 17 has no B-tree skip scan | Pitfall 2 | None. Giving `instance_id` explicitly is correct regardless. |
 | A6 | Every hosted GoTrue user has `instance_id = uuid.Nil` | Pattern 1 | Low. GoTrue's own lookup requires it. Verify on staging in Phase 207 with `SELECT DISTINCT instance_id FROM auth.users`. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **The ANALYZE privilege and plan stability at 5000 rows locally.**
    - What we know: the tests can insert into `auth.users`.
    - What's unclear: whether ANALYZE runs, and whether the natural plan is stable.
    - Recommendation: a Wave 0 probe task (`openvaa-stack-up`, then psql as `postgres`: seed, ANALYZE, EXPLAIN old and new predicates). Record the output as evidence.
+   - RESOLVED: 198-01 Task 1 Part A probes ANALYZE, nested-scan visibility in `pg_stat_xact_all_tables` and both predicates' plans at 5000 rows into `evidence/198-01-probe.md` before the test's assertions are fixed; if the counters miss nested scans, the primary check falls back to `EXPLAIN (FORMAT JSON)` plus a function-definition text guard.
 2. **Fold in `caller_pending_email_taken`?**
    - Recommendation: yes, in the same migration. It is the same class of lookup, on the protected page load, and nearly free. Mark it as discretion beyond PERF-02's wording.
+   - RESOLVED: yes. 198-01 Task 2 rewrites `private.caller_pending_email_taken` to the indexable predicate in the same migration (recorded as planner discretion), and file 60 asserts its answer and zero seq scans.
 3. **Should the success criterion's "check fails when the index is dropped" cover the email arm?**
    - The `auth.users` index cannot be dropped by the project.
    - Recommendation: for the email arm, the red-before-migration run is the negative control. For the match arm, drop the project-owned index in-test.
+   - RESOLVED: as recommended. 198-01 Task 1 records file 60 red on today's schema (email arm control); file 60 ends with an in-test `DROP INDEX private.idx_identity_match_values_match_value` and asserts the match arm then seq-scans the side table.
 4. **Edits to `account-access` and `hooks.server.ts`.** Not needed by this design. Tell the 203 and 204 planners that 198 leaves both files untouched, unless the planner chooses the `handle`-driven test, which edits no source either.
+   - RESOLVED: neither file is edited. 198-02 drives the hook gate's `safeGetSession()` call directly (not the exported `handle`) from a test placed in the adapter-boundary allowlist; the ROADMAP Phase 198 section carries a note for Phases 203 and 204.
 
 ## Environment Availability
 

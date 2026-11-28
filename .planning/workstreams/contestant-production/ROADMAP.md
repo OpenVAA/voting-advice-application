@@ -108,7 +108,14 @@ Plans:
   2. A protected Contestant App page load makes exactly one `getUser()` round trip, shown by a test that counts the calls and fails on two (PERF-03).
   3. The new indexes arrive as an appended migration that `yarn db:lint:sql` passes.
 **Operator**: none (measured locally; the hosted effect is re-measured in Phase 207).
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 198-01-PLAN.md — PERF-02: red-first pgTAP index-use proof over 5000 users; indexable email predicates, `private.identity_match_values` + trigger on `auth.users`, one appended migration; local apply, types, lint (wave 1)
+- [ ] 198-02-PLAN.md — PERF-03: red-at-2 request-level `getUser()` count test; server writer verifies through `locals.safeGetSession`; forged-token and mutant controls (wave 1)
+- [ ] 198-03-PLAN.md — Targeted E2E runs per affected project, then the phase-close full run once Phase 197 is green; todos closed (wave 2)
+
+Note for Phases 203 and 204: Phase 198's plans edit neither `account-access` nor `hooks.server.ts`.
 
 ### Phase 199: Correctness Fixes
 **Goal**: The bugs candidates and voters would hit in the 2027 deployment are gone, each pinned by a test that fails without its fix.
