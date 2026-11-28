@@ -6,6 +6,7 @@
 -- Storage cleanup configuration for pg_net triggers These settings allow triggers to call the Supabase Storage API for automatic file cleanup on entity delete and image column update.
 --
 -- Values below are the default Supabase local dev settings (not secrets -- they are identical for every local Supabase instance).
+-- `secret_key` holds the local stack's legacy service-role JWT rather than its `sb_secret_` key, which is not committed, so the cleanup triggers send it as `Authorization: Bearer`.
 -- A hosted project's two rows are written by `infra/scripts/bootstrap.sql`.
 --------------------------------------------------------------------------------
 INSERT INTO
@@ -13,7 +14,7 @@ INSERT INTO
 VALUES
   ('supabase_url', 'http://kong:8000'),
   (
-    'service_role_key',
+    'secret_key',
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU'
   )
 ON CONFLICT (key) DO UPDATE

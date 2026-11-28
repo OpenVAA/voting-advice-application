@@ -54,7 +54,7 @@ class ProbeClient extends SupabaseAdminClient {
 function makeReadClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? `http://127.0.0.1:${LOCAL_SUPABASE_API_PORT}`;
   const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    process.env.SUPABASE_SECRET_KEY ??
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
   return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
 }
@@ -151,7 +151,7 @@ describe('project-id defaults at the two construction sites', () => {
       .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
       .join('\n');
     expect(code).toContain('resolveE2eProjectId()');
-    expect(code.replace(/\s+/g, ' ')).toContain('super(url, serviceRoleKey, projectId ?? resolveE2eProjectId())');
+    expect(code.replace(/\s+/g, ' ')).toContain('super(url, secretKey, projectId ?? resolveE2eProjectId())');
   });
 
   it('the dev-seed base constructor default is left alone', () => {

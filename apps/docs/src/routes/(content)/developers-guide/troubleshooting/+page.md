@@ -26,9 +26,29 @@ The Supabase adapter throws this when `PUBLIC_PROJECT_ID` is empty, and a simila
 
 A fresh or reset database holds the default project but no elections or questions. Load the demo data with `yarn db:seed:default`. If the app is still empty, check that `PUBLIC_PROJECT_ID` names the project you seeded: `yarn db:seed` writes into the default project.
 
-## `SUPABASE_SERVICE_ROLE_KEY env var is required but not set`
+## A `.env` line is no longer read
 
-`yarn db:seed` needs the local stack's service-role key in the root `.env`. Print the keys with `yarn workspace @openvaa/supabase supabase status -o env` and copy `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`, as in the [Quick start](/developers-guide/quick-start).
+`yarn dev`, `yarn db:seed`, `yarn db:seed:teardown`, `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh` stop at once, with a line such as:
+
+```text
+.env:12: PUBLIC_SUPABASE_ANON_KEY is no longer read: rename it to PUBLIC_SUPABASE_PUBLISHABLE_KEY (the value may stay)
+```
+
+Your root `.env` predates the move to publishable and secret keys. The guard `scripts/assert-env-names-current.mjs`, which runs first in each of these commands, prints one line for each retired name and never a value. Change each line it names:
+
+- `PUBLIC_SUPABASE_ANON_KEY`: rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.
+- `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY`. The value may stay.
+- `SUPABASE_ANON_KEY`: delete it. The frontend and the tests read `PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+The E2E wrapper exits with status 10 in this case, and writes the same lines to `env-names.log` in its run directory.
+
+## `PUBLIC_SUPABASE_PUBLISHABLE_KEY is required but not set`
+
+The frontend throws this when it creates a Supabase client and the root `.env` has no publishable key. Set `PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the `PUBLISHABLE_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env`, as in the [Quick start](/developers-guide/quick-start). A `.env` that still names the key `PUBLIC_SUPABASE_ANON_KEY` is stopped earlier, by the guard above.
+
+## `SUPABASE_SECRET_KEY is required but not set`
+
+`yarn db:seed` needs the local stack's secret key in the root `.env`. Print the keys with `yarn workspace @openvaa/supabase supabase status -o env` and copy the `SECRET_KEY` line's value into `SUPABASE_SECRET_KEY`, as in the [Quick start](/developers-guide/quick-start). The message also says that `SUPABASE_SERVICE_ROLE_KEY` is no longer read: rename that line if you have it.
 
 ## An Edge Function answers `{"error":"Internal server error"}`
 

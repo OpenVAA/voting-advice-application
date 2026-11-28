@@ -124,7 +124,7 @@ run_bounded() {
 
 # Removes the two values that must not be written anywhere from the text on standard input, then every other credential print_redacted recognises.
 scrub() {
-  SCRUB_KEY="${PROXY_CHECK_SUPABASE_ANON_KEY:-}" SCRUB_PASSWORD="${PROXY_CHECK_LOGIN_PASSWORD:-}" awk '
+  SCRUB_KEY="${PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY:-}" SCRUB_PASSWORD="${PROXY_CHECK_LOGIN_PASSWORD:-}" awk '
     (ENVIRON["SCRUB_KEY"] != "" && index($0, ENVIRON["SCRUB_KEY"])) ||
     (ENVIRON["SCRUB_PASSWORD"] != "" && index($0, ENVIRON["SCRUB_PASSWORD"])) {
       print "<a line holding the key or the password was removed>"

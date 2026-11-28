@@ -535,35 +535,82 @@ describe('CORS_HEADERS', () => {
 });
 
 describe('admitWitness', () => {
-  /** A stand-in for the service role's key; the function compares it as an opaque string. */
-  const SERVICE_KEY = 'service-role-key-of-this-deployment';
+  /** Stand-ins for the deployment's keys, built by concatenation; the function compares them as opaque strings. */
+  const SECRET_KEY = 'sb_' + 'secret_' + 'defaultKeyOfThisDeployment0123';
+  const LEGACY_SERVICE_KEY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'serviceRolePayload.serviceRoleSignature';
+  const PUBLISHABLE_KEY = 'sb_' + 'publishable_' + 'defaultKeyOfThisDeployment0123';
+  const LEGACY_ANON_KEY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'anonPayload.anonSignature';
+  const PRIVILEGED = [SECRET_KEY, LEGACY_SERVICE_KEY] as const;
+  const NO_HEADERS = { authorization: null, apikey: null };
   const LINK = parseAccountAccessRequest({ ...REQUEST_LINK, witness: WITNESS })!;
   const RECOVERY = parseAccountAccessRequest({ ...REQUEST_RECOVERY, witness: WITNESS })!;
 
-  it.each([
-    ['a link request', LINK],
-    ['a recovery request', RECOVERY]
-  ])('keeps the witness of %s whose bearer is the service role key', (_name, request) => {
-    expect(admitWitness(request, `Bearer ${SERVICE_KEY}`, SERVICE_KEY)).toEqual(request);
+  /** The key with its last character changed. */
+  function offByOne(key: string): string {
+    return `${key.slice(0, -1)}${key.endsWith('x') ? 'y' : 'x'}`;
+  }
+
+  describe.each([
+    ['the secret key', SECRET_KEY],
+    ['the legacy service-role key', LEGACY_SERVICE_KEY]
+  ])('with %s', (_keyName, key) => {
+    it.each([
+      ['a link request', LINK],
+      ['a recovery request', RECOVERY]
+    ])('keeps the witness of %s whose bearer is the key', (_name, request) => {
+      expect(admitWitness(request, { authorization: `Bearer ${key}`, apikey: null }, PRIVILEGED)).toEqual(request);
+    });
+
+    it.each([
+      ['a link request', LINK],
+      ['a recovery request', RECOVERY]
+    ])('keeps the witness of %s whose apikey is the key', (_name, request) => {
+      expect(admitWitness(request, { authorization: null, apikey: key }, PRIVILEGED)).toEqual(request);
+    });
+
+    it.each([
+      ['a bearer differing in one character', { authorization: `Bearer ${offByOne(key)}`, apikey: null }],
+      ['an apikey differing in one character', { authorization: null, apikey: offByOne(key) }],
+      ['the key without the Bearer scheme', { authorization: key, apikey: null }],
+      ['the key as bearer with a suffix', { authorization: `Bearer ${key}x`, apikey: null }],
+      ['the Bearer scheme on the apikey', { authorization: null, apikey: `Bearer ${key}` }]
+    ])('drops the witness of a link and a recovery request with %s', (_name, headers) => {
+      expect(admitWitness(LINK, headers, PRIVILEGED)).toEqual({ ...LINK, witness: null });
+      expect(admitWitness(RECOVERY, headers, PRIVILEGED)).toEqual({ ...RECOVERY, witness: null });
+    });
+
+    it('drops the witness when the deployment has no privileged key', () => {
+      const headers = { authorization: `Bearer ${key}`, apikey: key };
+      expect(admitWitness(LINK, headers, [])).toEqual({ ...LINK, witness: null });
+    });
   });
 
   it.each([
-    ['no Authorization', null, SERVICE_KEY],
-    ['another bearer, as the anon key is', 'Bearer some-other-key', SERVICE_KEY],
-    ['the key without the Bearer scheme', SERVICE_KEY, SERVICE_KEY],
-    ['the key with a suffix', `Bearer ${SERVICE_KEY}x`, SERVICE_KEY],
-    ['a key the deployment does not set', `Bearer ${SERVICE_KEY}`, undefined],
-    ['an empty key on both sides', 'Bearer ', '']
-  ])(
-    'drops the witness of a link and a recovery request with %s, and changes nothing else',
-    (_name, authorization, key) => {
-      expect(admitWitness(LINK, authorization, key)).toEqual({ ...LINK, witness: null });
-      expect(admitWitness(RECOVERY, authorization, key)).toEqual({ ...RECOVERY, witness: null });
-    }
-  );
+    ['no Authorization and no apikey', NO_HEADERS],
+    [
+      'the publishable key as bearer and apikey',
+      { authorization: `Bearer ${PUBLISHABLE_KEY}`, apikey: PUBLISHABLE_KEY }
+    ],
+    [
+      'the legacy anon key as bearer and apikey',
+      { authorization: `Bearer ${LEGACY_ANON_KEY}`, apikey: LEGACY_ANON_KEY }
+    ],
+    ['an empty bearer and an empty apikey', { authorization: 'Bearer ', apikey: '' }]
+  ])('drops the witness of a link and a recovery request with %s, and changes nothing else', (_name, headers) => {
+    expect(admitWitness(LINK, headers, PRIVILEGED)).toEqual({ ...LINK, witness: null });
+    expect(admitWitness(RECOVERY, headers, PRIVILEGED)).toEqual({ ...RECOVERY, witness: null });
+  });
 
-  it('returns an operation that carries no witness as it is', () => {
+  it('admits nothing on an empty key in the list', () => {
+    expect(admitWitness(LINK, { authorization: 'Bearer ', apikey: '' }, [''])).toEqual({ ...LINK, witness: null });
+  });
+
+  it.each([
+    ['no headers', NO_HEADERS],
+    ['the secret key as bearer and apikey', { authorization: `Bearer ${SECRET_KEY}`, apikey: SECRET_KEY }],
+    ['the publishable key', { authorization: null, apikey: PUBLISHABLE_KEY }]
+  ])('returns an operation that carries no witness as it is, with %s', (_name, headers) => {
     const check = parseAccountAccessRequest(CHECK_CODE)!;
-    expect(admitWitness(check, null, SERVICE_KEY)).toBe(check);
+    expect(admitWitness(check, headers, PRIVILEGED)).toBe(check);
   });
 });

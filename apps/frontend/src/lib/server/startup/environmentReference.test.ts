@@ -39,7 +39,7 @@ const VARIABLE_TOKEN = /^[A-Z][A-Z0-9_]*[A-Z0-9]$/;
 /** The four required names, restated locally so the fixture cases assert against the contract rather than against the implementation's own export. */
 const REQUIRED_NAMES: ReadonlyArray<string> = [
   'PUBLIC_SUPABASE_URL',
-  'PUBLIC_SUPABASE_ANON_KEY',
+  'PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   'PUBLIC_PROJECT_ID',
   'ORIGIN'
 ];
@@ -368,6 +368,13 @@ describe('environmentReferenceProblems', () => {
     const page = pageListing([...SOUND_NAMES, 'SMTP_USER']);
     expect(fixtureProblems({ page })).toEqual([]);
     expect(fixtureProblems({ page, functionsSources: [] })).toEqual([expect.stringContaining('SMTP_USER')]);
+  });
+
+  it('names a variable the page still lists once the template that declared it no longer does', () => {
+    const page = pageListing([...SOUND_NAMES, 'PUBLIC_RETIRED_KEY']);
+    const rootTemplate = `${SOUND_ROOT_TEMPLATE}PUBLIC_RETIRED_KEY=<value>\n`;
+    expect(fixtureProblems({ page, rootTemplate })).toEqual([]);
+    expect(fixtureProblems({ page })).toEqual([expect.stringContaining('PUBLIC_RETIRED_KEY')]);
   });
 
   it('does not take a prefix such as PUBLIC_ for a variable', () => {

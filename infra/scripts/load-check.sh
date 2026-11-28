@@ -16,16 +16,18 @@
 #   - the staging URL without --confirm-target, or with a --confirm-target that is not the base URL;
 #   - steps that do not rise strictly, or a step above --max-rate;
 #   - a journey whose base is not the base URL, or that holds a request to any host but the base host and one <ref>.supabase.co host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
-#   - a journey with a data request when SUPABASE_ANON_KEY is empty;
+#   - a journey with a data request when SUPABASE_PUBLISHABLE_KEY is empty;
+#   - a shell that sets the retired SUPABASE_ANON_KEY and leaves SUPABASE_PUBLISHABLE_KEY empty, with a message naming the replacement;
+#   - a SUPABASE_PUBLISHABLE_KEY that is a secret key (`sb_secret_`), a JWT whose role is `service_role` or a JWT whose payload cannot be read, since the load check never takes a key that bypasses row-level security;
 #   - an --out that already exists.
 #
-# What it does not record: the anon key reaches k6 through the environment, `-e SUPABASE_ANON_KEY` with no value on the command line, and is never printed or written. No response body and no header is written anywhere.
+# What it does not record: the publishable key, or a legacy anon JWT, reaches k6 through the environment, `-e SUPABASE_PUBLISHABLE_KEY` with no value on the command line, and is never printed or written. No response body and no header is written anywhere.
 #
 # Usage:
 #   ```sh
 #   infra/scripts/load-check.sh --base-url http://host.docker.internal:5275 \
 #     --journey infra/scripts/load-check/local-journey.json --steps 1 --step-seconds 60 --max-rate 5 --out tmp/run
-#   SUPABASE_ANON_KEY=... infra/scripts/load-check.sh --base-url https://staging.openvaa.org \
+#   SUPABASE_PUBLISHABLE_KEY=... infra/scripts/load-check.sh --base-url https://staging.openvaa.org \
 #     --confirm-target https://staging.openvaa.org --journey <journey.json> --steps 5,10,20 --max-rate 20 --out <dir>
 #   infra/scripts/load-check.sh --self-test
 #   ```
@@ -98,9 +100,28 @@ journey.requests.forEach((entry, index) => {
   if ((entry.kind === "page" || entry.kind === "asset") && !onBase) stop(`${entry.kind} request ${index} is not on the base host`);
   if (entry.kind === "data" && !onSupabase) stop(`data request ${index} is not on the Supabase host`);
   if (!["page", "asset", "data"].includes(entry.kind)) stop(`request ${index} has kind ${entry.kind}`);
-  if (entry.kind === "data" && keyPresent !== "yes") stop("the journey holds a data request and SUPABASE_ANON_KEY is empty");
+  if (entry.kind === "data" && keyPresent !== "yes") stop("the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty");
 });
 if (supabaseOrigins.size > 1) stop("the journey holds requests to more than one Supabase host");
+'
+
+# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security.
+KEY_CHECK_JS='
+const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
+const never = "the load check never takes a key that bypasses row-level security";
+function stop(reason) {
+  console.error(reason);
+  process.exit(1);
+}
+if (key.startsWith("sb_secret_")) stop(`SUPABASE_PUBLISHABLE_KEY holds a secret key, and ${never}`);
+const segments = key.split(".");
+if (segments.length === 3) {
+  let payload = null;
+  try { payload = JSON.parse(Buffer.from(segments[1], "base64url").toString("utf8")); } catch { payload = null; }
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload))
+    stop(`SUPABASE_PUBLISHABLE_KEY is a JWT whose payload cannot be read, so its role cannot be checked, and ${never}`);
+  if (payload.role === "service_role") stop(`SUPABASE_PUBLISHABLE_KEY holds a JWT whose role is service_role, and ${never}`);
+}
 '
 
 check_arguments() {
@@ -137,7 +158,13 @@ check_arguments() {
   [ -n "$JOURNEY" ] || usage_error "--journey is required"
   [ -f "$JOURNEY" ] || usage_error "--journey is not a file"
   command -v node > /dev/null 2>&1 || usage_error "node is not on the PATH"
-  [ -z "${SUPABASE_ANON_KEY:-}" ] || key_present=yes
+  if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ] && [ -n "${SUPABASE_ANON_KEY:-}" ]; then
+    usage_error "SUPABASE_ANON_KEY is no longer read: give the key as SUPABASE_PUBLISHABLE_KEY"
+  fi
+  if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+    key_present=yes
+    reason="$(node -e "$KEY_CHECK_JS" 2>&1)" || usage_error "key refused: $reason"
+  fi
   reason="$(node -e "$JOURNEY_CHECK_JS" "$JOURNEY" "$BASE_URL" "$key_present" 2>&1)" || usage_error "journey refused: $reason"
 }
 
@@ -150,7 +177,7 @@ run_check() {
   journey_abs="$(cd "$(dirname "$JOURNEY")" && pwd -P)/$(basename "$JOURNEY")"
 
   # The key is named without a value, so docker reads it from this environment and it never appears in a process list.
-  SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}" docker run --rm -i \
+  SUPABASE_PUBLISHABLE_KEY="${SUPABASE_PUBLISHABLE_KEY:-}" docker run --rm -i \
     --user "$(id -u):$(id -g)" \
     -v "$K6_DIR:/scripts:ro" \
     -v "$journey_abs:/journey/journey.json:ro" \
@@ -159,7 +186,7 @@ run_check() {
     -e STEP_SECONDS="$STEP_SECONDS" \
     -e BASE_URL="$BASE_URL" \
     -e JOURNEY=/journey/journey.json \
-    -e SUPABASE_ANON_KEY \
+    -e SUPABASE_PUBLISHABLE_KEY \
     -e K6_NO_USAGE_REPORT=true \
     "$K6_IMAGE" run /scripts/voter-journey.js < /dev/null || k6_exit=$?
 
@@ -204,6 +231,11 @@ st_refused() {
   fi
 }
 
+# A JWT-shaped value of the given payload text; the signature is not checked.
+st_jwt() {
+  printf '%s.%s.c2ln' "$(printf '{"alg":"HS256"}' | base64 | tr '+/' '-_' | tr -d '=\n')" "$(printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '=\n')"
+}
+
 st_journey() {
   local file="$1" base="$2"
   shift 2
@@ -221,6 +253,9 @@ st_journey() {
 
 self_test() {
   local local_url="http://host.docker.internal:5275" supabase="https://abcdefghijklmnop.supabase.co" args
+
+  # Each case sets the key variables it needs; none is taken from the calling shell.
+  unset SUPABASE_PUBLISHABLE_KEY SUPABASE_ANON_KEY
 
   ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-load-check-test.XXXXXX")"
   trap st_cleanup EXIT
@@ -293,25 +328,33 @@ STUB
     --base-url "http://127.0.0.1:5275" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/f"
   st_refused "journey-base-that-differs-is-refused" "the journey base is not the base URL" \
     --base-url "http://host.docker.internal:5276" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/g"
-  SUPABASE_ANON_KEY=st-fake-key st_refused "auth-path-in-journey-is-refused" "asks a refused path" \
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "auth-path-in-journey-is-refused" "asks a refused path" \
     --base-url "$local_url" --journey "$ST/auth.json" --steps 1 --max-rate 5 --out "$ST/runs/h"
-  SUPABASE_ANON_KEY=st-fake-key st_refused "function-path-in-journey-is-refused" "asks a refused path" \
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "function-path-in-journey-is-refused" "asks a refused path" \
     --base-url "$local_url" --journey "$ST/function.json" --steps 1 --max-rate 5 --out "$ST/runs/i"
   st_refused "asset-off-base-host-is-refused" "asset request 1 is not on the base host" \
     --base-url "$local_url" --journey "$ST/asset-off-base.json" --steps 1 --max-rate 5 --out "$ST/runs/l"
   st_refused "unknown-kind-is-refused" "has kind font" \
     --base-url "$local_url" --journey "$ST/unknown-kind.json" --steps 1 --max-rate 5 --out "$ST/runs/m"
-  SUPABASE_ANON_KEY=st-fake-key st_refused "second-supabase-host-is-refused" "more than one Supabase host" \
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "second-supabase-host-is-refused" "more than one Supabase host" \
     --base-url "$local_url" --journey "$ST/two-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/j"
-  SUPABASE_ANON_KEY="" st_refused "data-request-without-key-is-refused" "SUPABASE_ANON_KEY is empty" \
+  SUPABASE_PUBLISHABLE_KEY="" st_refused "data-request-without-key-is-refused" "SUPABASE_PUBLISHABLE_KEY is empty" \
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/k"
+  SUPABASE_ANON_KEY=st-fake-key st_refused "retired-key-name-only-is-refused" "give the key as SUPABASE_PUBLISHABLE_KEY" \
+    --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/n"
+  SUPABASE_PUBLISHABLE_KEY="sb_secret_""st-fake" st_refused "secret-key-is-refused" "holds a secret key" \
+    --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/o"
+  SUPABASE_PUBLISHABLE_KEY="$(st_jwt '{"role":"service_role"}')" st_refused "service-role-jwt-is-refused" "role is service_role" \
+    --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/p"
+  SUPABASE_PUBLISHABLE_KEY="$(st_jwt 'not-json')" st_refused "unreadable-jwt-is-refused" "payload cannot be read" \
+    --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/q"
 
-  SUPABASE_ANON_KEY=st-fake-key-value st_run \
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key-value st_run \
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --step-seconds 60 --max-rate 5 --out "$ST/runs/ok"
   args="$(cat "$ST/docker-args" 2> /dev/null || true)"
   if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then st_result "valid-run-calls-docker" pass; else st_result "valid-run-calls-docker" fail; fi
   if printf '%s\n' "$args" | grep -qx "$K6_IMAGE"; then st_result "valid-run-uses-pinned-image" pass; else st_result "valid-run-uses-pinned-image" fail; fi
-  if printf '%s\n' "$args" | grep -qx 'SUPABASE_ANON_KEY'; then st_result "valid-run-names-key-without-value" pass; else st_result "valid-run-names-key-without-value" fail; fi
+  if printf '%s\n' "$args" | grep -qx 'SUPABASE_PUBLISHABLE_KEY'; then st_result "valid-run-names-key-without-value" pass; else st_result "valid-run-names-key-without-value" fail; fi
   case "$args$(cat "$ST/run.out")" in
     *st-fake-key-value*) st_result "valid-run-keeps-key-off-command-line-and-output" fail ;;
     *) st_result "valid-run-keeps-key-off-command-line-and-output" pass ;;

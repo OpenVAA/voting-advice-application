@@ -107,8 +107,8 @@ item before you leave the terminal.
 
 ## What the operator gives
 
-- **The values of the two parameters**, typed at the prompts of Step 2: the Supabase project's anon key
-  and the PostHog project key.
+- **The values of the two parameters**, typed at the prompts of Step 2: the Supabase project's
+  publishable key and the PostHog project key.
 - **The apply of the execution role**, bootstrap's Step 8, in a sitting of its own, once the
   parameters exist (Step 3).
 - **The alert address**, exported as `TF_VAR_alert_email` from a file outside the repository that the
@@ -126,7 +126,8 @@ item before you leave the terminal.
   given for one shell session as
   [`../supabase/README.md`](../supabase/README.md) describes, because a plan of the Supabase root
   needs them, and the SMTP pair, read from the `dns-mail` root's outputs in the same shell. The same
-  session runs Step 15's cleanup over `psql` and, with the anon key, Step 16's conformance probe.
+  session runs Step 15's cleanup over `psql` and, with the publishable key, Step 16's conformance
+  probe.
 - **For Step 17, the confirmation of the new subscription**, which the re-created topic sends.
 
 ## Before you start
@@ -324,20 +325,34 @@ value reaches no command line and no file. The status line is the CLI's own, bec
 last command of the pipe. The CLI refuses a whole request read as `--cli-input-json` from a pipe
 (`Invalid JSON received`), so only the value travels that way.
 
-1. The Supabase project's anon key, as the Supabase dashboard shows it under the project's API keys:
+1. The Supabase project's publishable key, `sb_publishable_` followed by its token, as the Supabase
+   dashboard shows it under the project's API keys. The key's prefix is checked first, and the put
+   runs only when it holds; the check prints a word, never the value. `WRONG` means another key was
+   typed, the secret key perhaps, which must never reach this parameter: nothing was written.
 
    ```bash
-   printf 'anon key: '; read -rs PARAMETER_VALUE; echo
-   printf '%s' "$PARAMETER_VALUE" \
-     | aws ssm put-parameter \
-       --name "$P/PUBLIC_SUPABASE_ANON_KEY" \
-       --type SecureString --value file:///dev/stdin \
-       --tags Key=Project,Value=openvaa \
-         Key=Environment,Value=staging \
-       > "$L/s2-anon.json" 2> "$L/s2-anon.err"
-   echo "s2_anon_put_exit=$?"
+   printf 'publishable key: '; read -rs PARAMETER_VALUE; echo
+   case "$PARAMETER_VALUE" in
+     sb_publishable_*)
+       echo "s2_publishable_shape=ok"
+       printf '%s' "$PARAMETER_VALUE" \
+         | aws ssm put-parameter \
+           --name "$P/PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+           --type SecureString --value file:///dev/stdin \
+           --tags Key=Project,Value=openvaa \
+             Key=Environment,Value=staging \
+           > "$L/s2-publishable.json" 2> "$L/s2-publishable.err"
+       echo "s2_publishable_put_exit=$?" ;;
+     *) echo "s2_publishable_shape=WRONG" ;;
+   esac
    unset PARAMETER_VALUE
    ```
+
+   On staging, where the frontend's former parameter `PUBLIC_SUPABASE_ANON_KEY` held the legacy anon
+   key, the new parameter is created by the parameter sitting script,
+   `.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/189.1.2-13-parameter-sitting.sh`, which makes the same prefix check before its put; the
+   legacy-key disable sitting, `189.1.2-15-disable-legacy-sitting.sh` beside it, deletes the former
+   parameter as its last step.
 
 2. The PostHog project key. If there is no PostHog project yet, type a stand-in such as `stand-in`:
    the task receives the parameter but reads it only once `ANALYTICS_PROVIDER` is `posthog`, and ECS
@@ -364,7 +379,7 @@ last command of the pipe. The CLI refuses a whole request read as `--cli-input-j
 
    ```bash
    grep -ho -E 'ParameterAlreadyExists|AccessDenied[A-Za-z]*' \
-     "$L/s2-anon.err" "$L/s2-posthog.err" \
+     "$L/s2-publishable.err" "$L/s2-posthog.err" \
      | sed 's/^/s2_put_error=/'
    ```
 
@@ -377,7 +392,7 @@ last command of the pipe. The CLI refuses a whole request read as `--cli-input-j
    echo "s2_describe_exit=$?"
    jq -r '.Parameters[] | "s2_parameter=\(.Name) \(.Type) \(.KeyId)"' \
      "$L/s2-describe.json"
-   for x in anon:PUBLIC_SUPABASE_ANON_KEY \
+   for x in publishable:PUBLIC_SUPABASE_PUBLISHABLE_KEY \
      posthog:ANALYTICS_POSTHOG_KEY; do
      l=${x%%:*} n=${x#*:}
      aws ssm list-tags-for-resource --resource-type Parameter \
@@ -394,7 +409,7 @@ last command of the pipe. The CLI refuses a whole request read as `--cli-input-j
    ```
 
    Expected: two `s2_parameter=` lines, `/openvaa/staging/frontend/ANALYTICS_POSTHOG_KEY` and
-   `/openvaa/staging/frontend/PUBLIC_SUPABASE_ANON_KEY`, each `SecureString alias/aws/ssm`; both
+   `/openvaa/staging/frontend/PUBLIC_SUPABASE_PUBLISHABLE_KEY`, each `SecureString alias/aws/ssm`; both
    `s2_tag_names_` lines `Environment,Project`; and `s2_ssm_key_exit=0`.
 
 4. Last item, also when you stop early or a command failed:
@@ -657,7 +672,7 @@ B=deploy-evidence/185-image
    docker run --rm -d --name openvaa-health-check \
      -p 127.0.0.1:3186:3000 \
      -e PUBLIC_SUPABASE_URL=http://127.0.0.1:9 \
-     -e PUBLIC_SUPABASE_ANON_KEY=stand-in \
+     -e PUBLIC_SUPABASE_PUBLISHABLE_KEY=stand-in \
      -e PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001 \
      -e ORIGIN=http://127.0.0.1:3186 \
      "$U:$SHA" > "$L/s4-run.txt" 2>&1
@@ -2520,7 +2535,7 @@ destroy. They are best run in one sitting of the operator's, Step 13 first.
 ### Step 13: The feedback limit, by client
 
 The voter app's feedback form writes straight from the browser to the Supabase REST API, with the
-anon key every page carries, as an insert into `public.feedback`. No route of this stack is on that
+publishable key every page carries, as an insert into `public.feedback`. No route of this stack is on that
 path, so the limit is the database's own: a trigger admits five inserts per client in a window of five
 minutes and refuses the sixth with SQLSTATE `P0001`, which the REST API answers with status 400. On
 hosted Supabase the client is the address Cloudflare, in front of the project, gives the connecting
@@ -2546,8 +2561,9 @@ T=infra/envs/staging/aws
 U=https://staging.openvaa.org
 ```
 
-1. The page, the anon key it carries, and the insert the browser makes. The key is read from the page
-   into a variable, never printed, and handed to `curl` as a configuration on a file descriptor:
+1. The page, the publishable key it carries, and the insert the browser makes. The key is read from
+   the page into a variable, never printed, and handed to `curl` as a configuration on a file
+   descriptor, as `apikey` alone:
 
    ```bash
    SB=$(sed -n 's/^ *PUBLIC_SUPABASE_URL *= *"\(.*\)"/\1/p' \
@@ -2557,12 +2573,11 @@ U=https://staging.openvaa.org
    curl -sS --max-time 20 -L -o "$L/s13-page.html" \
      -w 's13_page_http=%{http_code}\n' "$U/" 2> "$L/s13-page.err"
    echo "s13_page_curl_exit=$?"
-   K=$(sed -nE 's/.*PUBLIC_SUPABASE_ANON_KEY"?:"([^"]+)".*/\1/p' \
+   K=$(sed -nE 's/.*PUBLIC_SUPABASE_PUBLISHABLE_KEY"?:"([^"]+)".*/\1/p' \
      "$L/s13-page.html" | head -1)
-   test -n "$K"; echo "s13_anon_key_found_exit=$?"
+   test -n "$K"; echo "s13_publishable_key_found_exit=$?"
    keys() {
      printf 'header = "apikey: %s"\n' "$K"
-     printf 'header = "Authorization: Bearer %s"\n' "$K"
    }
    fb() {
      jq -n --arg p "$P" --arg u "$U/" \
@@ -2680,12 +2695,11 @@ U=https://staging.openvaa.org
    curl -sS --max-time 20 -L -o "$L/s14-page.html" "$U/" \
      2> "$L/s14-page.err"
    echo "s14_page_curl_exit=$?"
-   K=$(sed -nE 's/.*PUBLIC_SUPABASE_ANON_KEY"?:"([^"]+)".*/\1/p' \
+   K=$(sed -nE 's/.*PUBLIC_SUPABASE_PUBLISHABLE_KEY"?:"([^"]+)".*/\1/p' \
      "$L/s14-page.html" | head -1)
-   test -n "$K"; echo "s14_anon_key_found_exit=$?"
+   test -n "$K"; echo "s14_publishable_key_found_exit=$?"
    keys() {
      printf 'header = "apikey: %s"\n' "$K"
-     printf 'header = "Authorization: Bearer %s"\n' "$K"
    }
    jq -n --arg p "$P" '{p_project_id: $p}' \
      | curl -sS --max-time 20 -o "$L/s14-config.json" \
@@ -3231,7 +3245,7 @@ T=infra/envs/staging/aws
 7. **The operator's:** the `supabase` root's plan and the conformance probe, which show that the
    destroy left the hosted project, its data and its settings alone. In a terminal of your own, run
    "The lines that begin each sitting of this part" of [`../supabase/README.md`](../supabase/README.md)
-   with `R=staging`, giving `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_ANON_KEY`,
+   with `R=staging`, giving `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PUBLISHABLE_KEY`,
    `TF_VAR_database_password` and the SMTP pair, and items 1 to 3 of its Step 15. Then:
 
    ```bash

@@ -660,16 +660,35 @@ printf 'database password: '; read -rs SUPABASE_DB_PASSWORD; echo
 export SUPABASE_DB_PASSWORD PGPASSWORD="$SUPABASE_DB_PASSWORD"
 ```
 
-Where a step needs them, also these. The database password of the Terraform root is the same
-project's password.
+Where a step needs them, also these: the project's publishable key and its secret key, each
+checked by its prefix, which prints a word and never the value. A line that prints `WRONG` stops
+the sitting: the key typed is not the one the step needs, and a secret key typed where the
+publishable key belongs would reach every request that sends it. The database password of the
+Terraform root is the same project's password.
 
 ```bash
-printf 'anon key: '; read -rs SUPABASE_ANON_KEY; echo
-export SUPABASE_ANON_KEY
-printf 'service-role key: '; read -rs SUPABASE_SERVICE_ROLE_KEY
-echo; export SUPABASE_SERVICE_ROLE_KEY
+printf 'publishable key: '; read -rs SUPABASE_PUBLISHABLE_KEY
+echo; export SUPABASE_PUBLISHABLE_KEY
+case "$SUPABASE_PUBLISHABLE_KEY" in
+  sb_publishable_*) echo "publishable_key_shape=ok" ;;
+  *) echo "publishable_key_shape=WRONG" ;;
+esac
+printf 'secret key: '; read -rs SUPABASE_SECRET_KEY
+echo; export SUPABASE_SECRET_KEY
+case "$SUPABASE_SECRET_KEY" in
+  sb_secret_*) echo "secret_key_shape=ok" ;;
+  *) echo "secret_key_shape=WRONG" ;;
+esac
 export TF_VAR_database_password="$SUPABASE_DB_PASSWORD"
 ```
+
+The move of staging from the legacy keys to these two runs as three sitting scripts in
+`.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/`, each of which reads the secrets it needs itself, checks each key's prefix before any
+call, and prints a key nowhere: `189.1.2-13-parameter-sitting.sh` creates the publishable key's
+parameter in the AWS account, `189.1.2-14-switch-keys-sitting.sh` stores the secret key for the
+storage cleanup (Step 20), and `189.1.2-15-disable-legacy-sitting.sh` disables the legacy keys
+through the root's `legacy_api_keys_enabled`, or with `--rollback` enables them again. Each one's
+self-test sits beside it.
 
 The SMTP user name and password come from the outputs of the `staging/dns-mail` root, read into
 the variables and never printed. That root's state is in the bucket, so this needs the AWS CLI
@@ -1068,7 +1087,7 @@ changes nothing on the project and is admitted; the plans after its apply no lon
 
 ← guide: [Deployment § The Supabase project](https://openvaa.org/developers-guide/deployment#the-supabase-project)
 
-The bootstrap sends the service-role key as a bound parameter and keeps it out of the log entry of a
+The bootstrap sends the secret key as a bound parameter and keeps it out of the log entry of a
 statement that fails. A server that logs the parameters of a statement that succeeds, or of a slow
 one, logs the key all the same, and the script cannot change that. These seven settings say whether
 the server would. A setting of a module the server has not loaded reads as `(null)`.
@@ -1130,7 +1149,11 @@ every migration push and stops the run unless this step has left `behind_cloudfl
 ([`../../../README.md` § The gated job and its order](../../../README.md#the-gated-job-and-its-order)).
 
 Secrets: `SUPABASE_DB_PASSWORD` (as `PGPASSWORD`, with Step 15's variables) and
-`SUPABASE_SERVICE_ROLE_KEY`.
+`SUPABASE_SECRET_KEY`, which the script stores as the `secret_key` row of `public.storage_config`.
+It refuses a shell that sets only the former variable, `SUPABASE_SERVICE_ROLE_KEY`. On staging, the
+run that switches the stored key from the legacy service-role JWT to the secret key is a step of
+the key-switch sitting script, `.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/189.1.2-14-switch-keys-sitting.sh`, which runs the bootstrap
+with the stored address and `behind_cloudflare` unchanged.
 
 1. The environment the script reads. `BOOTSTRAP_BEHIND_CLOUDFLARE` is `true` or `false` as the dated
    record of the headers that reach a function and a database request, in "Observations", decides;
@@ -1242,8 +1265,8 @@ The user is created in the dashboard and the grant is written by
 `infra/scripts/grant-project-admin.sql`; a sign-in then shows the claims the access-token hook puts
 into the token. On the throwaway project the user is a disposable one, with your own address.
 
-Secrets: `SUPABASE_DB_PASSWORD` (as `PGPASSWORD`, with Step 15's variables) and `SUPABASE_ANON_KEY`.
-The address is read into the shell and never pasted; the password is read without echoing it, and
+Secrets: `SUPABASE_DB_PASSWORD` (as `PGPASSWORD`, with Step 15's variables) and
+`SUPABASE_PUBLISHABLE_KEY`. The address is read into the shell and never pasted; the password is read without echoing it, and
 neither it nor the token is ever printed or pasted.
 
 1. Create the user in the dashboard: Authentication, Users, Add user, create a new user, with the
@@ -1280,14 +1303,14 @@ neither it nor the token is ever printed or pasted.
    ```
 
 4. A password sign-in. The body is built by `jq` from the environment and given to `curl` on its
-   standard input; the answer, which holds the token, goes to `$L`. The anon key is the public key
-   every page of the application carries.
+   standard input; the answer, which holds the token, goes to `$L`. The publishable key is the public
+   key every page of the application carries, sent as `apikey` alone.
 
    ```bash
    jq -n '{email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD}' \
      | curl -sS -o "$L/s21-token.json" \
        -w 's21_signin_http=%{http_code}\n' \
-       -H "apikey: $SUPABASE_ANON_KEY" \
+       -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
        -H 'Content-Type: application/json' --data-binary @- \
        "https://$REF.supabase.co/auth/v1/token?grant_type=password"
    unset ADMIN_PASSWORD
@@ -1327,7 +1350,7 @@ the conformance probe reads more than 1000 rows of it in one request. The seed t
 minutes, nearly all of it the candidates' portrait uploads, at about two a second. It is removed with
 `yarn db:seed:teardown --prefix smoke_ --allow-remote`, with the same two variables exported.
 
-Secrets: `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`.
+Secrets: `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY`.
 
 1. The seed. dev-seed reads the repository's `.env` at start, where the local stack's address is,
    and a variable exported in the shell wins over it; so export both here, or the dataset lands on
@@ -1335,7 +1358,7 @@ Secrets: `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`.
 
    ```bash
    export SUPABASE_URL="https://$REF.supabase.co"
-   export SUPABASE_SERVICE_ROLE_KEY
+   export SUPABASE_SECRET_KEY
    yarn db:seed --template smoke --allow-remote \
      > "$L/s22-seed.log" 2>&1
    echo "s22_seed_exit=$?"
@@ -1349,8 +1372,7 @@ Secrets: `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`.
    Q="select=id&project_id=eq.$P&limit=1"
    curl -sS -o /dev/null -D "$L/s22-headers.txt" \
      -w 's22_read_http=%{http_code}\n' \
-     -H "apikey: $SUPABASE_ANON_KEY" \
-     -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+     -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
      -H 'Prefer: count=exact' \
      "https://$REF.supabase.co/rest/v1/nominations?$Q"
    tr -d '\r' < "$L/s22-headers.txt" \
@@ -1378,14 +1400,15 @@ output directory, in the page snapshot of `error-context.md`, so that directory 
 secret on every run, green or red, and is never published, uploaded or attached. The sitting ends
 with a dated row in "Observations".
 
-Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `PGPASSWORD` with Step 15's variables.
+Secrets: `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, and `PGPASSWORD` with Step 15's
+variables.
 
 3. The ref, and the unset of every credential this part does not name:
 
    ```bash
    test "$REF" = cofbsatfrdysyphajsky \
      && echo "s22c_ref=ok"
-   unset SUPABASE_ACCESS_TOKEN SUPABASE_SECRET_KEY \
+   unset SUPABASE_ACCESS_TOKEN SUPABASE_SERVICE_ROLE_KEY \
      SUPABASE_DB_PASSWORD TF_VAR_database_password \
      TF_VAR_smtp_user TF_VAR_smtp_password
    ```
@@ -1475,15 +1498,14 @@ Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `PGPASSWORD` with
    It must print `s22c_password_length=43`. The hosted policy accepts it: `password_min_length` is 8
    and `password_required_characters` is empty in `infra/modules/supabase/hosted-settings.json`.
 
-8. The user, created through the Auth Admin API with the address confirmed. The key goes into a
-   header file in `$L` and the body, built by `jq` from the environment, goes to `curl` on its
+8. The user, created through the Auth Admin API with the address confirmed. The secret key goes
+   into a header file in `$L`, as `apikey` alone, and the body, built by `jq` from the environment, goes to `curl` on its
    standard input; the answer, which holds the address, goes to `$L`:
 
    ```bash
    (umask 077
-    printf 'apikey: %s\nAuthorization: Bearer %s\n' \
-      "$SUPABASE_SERVICE_ROLE_KEY" \
-      "$SUPABASE_SERVICE_ROLE_KEY" > "$L/s22c-service.h")
+    printf 'apikey: %s\n' \
+      "$SUPABASE_SECRET_KEY" > "$L/s22c-service.h")
    jq -n '{email: env.SMOKE_CONTESTANT_EMAIL,
      password: env.SMOKE_CONTESTANT_PASSWORD,
      email_confirm: true}' \
@@ -1527,7 +1549,7 @@ Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `PGPASSWORD` with
       password: env.SMOKE_CONTESTANT_PASSWORD}' \
       | curl -sS -o "$L/s22c-token.json" \
         -w 's22c_signin_http=%{http_code}\n' \
-        -H "apikey: $SUPABASE_ANON_KEY" \
+        -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
         -H 'Content-Type: application/json' \
         --data-binary @- \
         "https://$REF.supabase.co/auth/v1/token?grant_type=password"
@@ -1543,7 +1565,7 @@ Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `PGPASSWORD` with
        "$L/s22c-token.json" > "$L/s22c-user.h")
     curl -sS -o /dev/null -X POST \
       -w 's22c_logout_http=%{http_code}\n' \
-      -H "apikey: $SUPABASE_ANON_KEY" \
+      -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
       -H @"$L/s22c-user.h" \
       "https://$REF.supabase.co/auth/v1/logout"
     rm -f "$L/s22c-token.json" "$L/s22c-user.h"
@@ -1570,16 +1592,16 @@ Secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `PGPASSWORD` with
 
     It must print `s22c_keychain_stored=yes`.
 
-12. Step 20's seed check, with the service-role key unset first, then the unset of both contestant
-    variables and the anon key:
+12. Step 20's seed check, with the secret key unset first, then the unset of both contestant
+    variables and the publishable key:
 
     ```bash
-    unset SUPABASE_SERVICE_ROLE_KEY
+    unset SUPABASE_SECRET_KEY
     psql -X -f infra/scripts/check-seed.sql \
       > "$L/s22c-check-seed.log" 2>&1
     echo "s22c_check_seed_exit=$?"
     unset SMOKE_CONTESTANT_EMAIL \
-      SMOKE_CONTESTANT_PASSWORD SUPABASE_ANON_KEY
+      SMOKE_CONTESTANT_PASSWORD SUPABASE_PUBLISHABLE_KEY
     ```
 
     It must print `s22c_check_seed_exit=0`.
@@ -1622,9 +1644,8 @@ database). Begin with the lines of the sitting,
 
    ```bash
    (umask 077
-    printf 'apikey: %s\nAuthorization: Bearer %s\n' \
-      "$SUPABASE_SERVICE_ROLE_KEY" \
-      "$SUPABASE_SERVICE_ROLE_KEY" > "$L/s22c-service.h")
+    printf 'apikey: %s\n' \
+      "$SUPABASE_SECRET_KEY" > "$L/s22c-service.h")
    curl -sS -o /dev/null -X DELETE \
      -w 's22c_delete_http=%{http_code}\n' \
      -H @"$L/s22c-service.h" \
@@ -1658,7 +1679,7 @@ database). Begin with the lines of the sitting,
      > /dev/null 2>&1
    test "$?" = 44 && echo "s22c_keychain_removed=yes"
    unset U N SMOKE_CONTESTANT_EMAIL \
-     SUPABASE_SERVICE_ROLE_KEY
+     SUPABASE_SECRET_KEY
    ```
 
    It must print `s22c_keychain_removed=yes`.
@@ -1676,11 +1697,13 @@ database). Begin with the lines of the sitting,
 
 ← guide: [Operations § Restoring to a new project](https://openvaa.org/developers-guide/deployment/operations#restoring-to-a-new-project)
 
-← guide: [Operations § The service-role key and the anon key](https://openvaa.org/developers-guide/deployment/operations#the-service-role-key-and-the-anon-key)
+← guide: [Operations § The publishable key and the secret key](https://openvaa.org/developers-guide/deployment/operations#the-publishable-key-and-the-secret-key)
 
 `infra/scripts/probe-hosted.mjs` compares what the project serves with what the repository declares
-for it, through the Management API, the project's public API with the anon key only, and the
-catalog over psql. It writes nothing to the project and never takes the service-role key. Each line
+for it, through the Management API, the project's public API with the publishable key only, and
+the catalog over psql. It writes nothing to the project, and it refuses a key that bypasses
+row-level security under `SUPABASE_PUBLISHABLE_KEY`, a secret key or a service-role JWT, before
+any request. Each line
 it prints is `PASS <check>` or `FAIL <check>: <finding>`, then one `NOTE key-model:` line; a source
 that cannot be read gives one `COULD NOT RUN <source>: <reason>` line and no check line. Its status is
 0 when every check passed, 1 when one failed and 2 when it could not run.
@@ -1689,7 +1712,7 @@ The two calls of `functions.identity-callback-unverified` carry no key at all, n
 `Authorization`, because that is how the identity provider's browser redirect arrives, and because
 a publishable key in `apikey` passes the gateway's JWT check (see "Observations", 2026-11-11).
 
-Secrets: `SUPABASE_ACCESS_TOKEN` and `SUPABASE_ANON_KEY`, never `SUPABASE_SERVICE_ROLE_KEY`. The
+Secrets: `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PUBLISHABLE_KEY`, never `SUPABASE_SECRET_KEY`. The
 catalog connection is Step 15's host and port, with the user and the password of the role ruled for
 the probe: `postgres` (`postgres.<ref>` through the pooler) with the database password, or the role
 named with the ruling. The role must bypass row-level security, or the seed check reads no rows.

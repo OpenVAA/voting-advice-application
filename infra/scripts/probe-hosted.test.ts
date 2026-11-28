@@ -30,7 +30,8 @@ const STUB_KEYS = [
   { type: 'legacy', name: 'anon', value: 'stub-anon-key-value-do-not-print-91d0' },
   { type: 'legacy', name: 'service_role', value: 'stub-service-role-value-do-not-print-3e5a' },
   { type: 'publishable', name: 'default', value: 'sb_publishable_stubvaluedonotprint' },
-  { type: 'secret', name: 'default', value: 'sb_secret_stubvaluedonotprint' }
+  // Concatenated, so that no secret-key-shaped literal sits in a tracked file.
+  { type: 'secret', name: 'default', value: 'sb_secret_' + 'stubvaluedonotprint' }
 ];
 
 /** A JWT of the given payload, as the platform's legacy keys are written; the signature is not checked by the probe. */
@@ -41,9 +42,10 @@ function stubJwt(payload: Record<string, unknown>): string {
   return `${segment({ alg: 'HS256', typ: 'JWT' })}.${segment(payload)}.c3R1Yi1zaWduYXR1cmUtZG8tbm90LXByaW50`;
 }
 
-const ANON_KEY = stubJwt({ iss: 'supabase', ref: REF, role: 'anon' });
+const ANON_JWT = stubJwt({ iss: 'supabase', ref: REF, role: 'anon' });
+const PUBLISHABLE_KEY = 'sb_publishable_' + 'stubpublishablevaluedonotprint';
 const SERVICE_ROLE_JWT = stubJwt({ iss: 'supabase', ref: REF, role: 'service_role' });
-const SECRET_KEY = 'sb_secret_stubsecretvaluedonotprint';
+const SECRET_KEY = 'sb_secret_' + 'stubsecretvaluedonotprint';
 /** A value of the JWT's shape whose payload is not JSON, so its role cannot be read. */
 const UNREADABLE_JWT = `${Buffer.from('{"alg":"HS256"}').toString('base64url')}.bm90LWpzb24.c3R1Yi1zaWc`;
 
@@ -1229,7 +1231,7 @@ function seedStderr(classes: Array<string>): string {
     'local address':
       'local address: the supabase_url row of public.storage_config names a local host (http://kong:8000)',
     'demo key':
-      'demo key: the service_role_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'
+      'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'
   };
   return [
     `psql:infra/scripts/check-seed.sql:97: ERROR:  check-seed: ${classes.length} finding(s)`,
@@ -1305,7 +1307,7 @@ function runProbe(args: Array<string>, env: Record<string, string> = {}): Promis
   });
 }
 
-const withToken = { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_ANON_KEY: ANON_KEY };
+const withToken = { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_PUBLISHABLE_KEY: ANON_JWT };
 
 function expectNoSecret(run: Run): void {
   for (const secret of [
@@ -1313,7 +1315,8 @@ function expectNoSecret(run: Run): void {
     STUB_SMTP_PASS,
     STUB_SMTP_USER,
     TEST_TOKEN,
-    ANON_KEY,
+    ANON_JWT,
+    PUBLISHABLE_KEY,
     SERVICE_ROLE_JWT,
     SECRET_KEY,
     FIXTURE_ADMIN_EMAIL,
@@ -1447,18 +1450,18 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('reads the public API with the anon key in the shape the frontend sends, and keeps only named facts', async () => {
+  it('reads the public API with an anon JWT under SUPABASE_PUBLISHABLE_KEY in the shape the frontend sends, and keeps only named facts', async () => {
     const responses = await collect({
       sources: ['public'],
       expected: fixtureExpected,
-      env: { SUPABASE_ANON_KEY: ANON_KEY, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
+      env: { SUPABASE_PUBLISHABLE_KEY: ANON_JWT, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
     });
     expect(responses.public).toEqual(correctResponses(fixtureExpected).public);
     const rows = stub.log.find((r) => r.url.startsWith(`${PROJECT_PREFIX}/rest/v1/nominations`));
     expect(rows?.prefer).toContain('count=exact');
-    expect(rows?.authorization).toBe(`Bearer ${ANON_KEY}`);
+    expect(rows?.authorization).toBe(`Bearer ${ANON_JWT}`);
     const keyed = stub.log.filter((r) => r.url !== `${PROJECT_PREFIX}/functions/v1/identity-callback`);
-    expect(keyed.every((r) => r.apikey === ANON_KEY)).toBe(true);
+    expect(keyed.every((r) => r.apikey === ANON_JWT)).toBe(true);
     const check = stub.log.find((r) => r.url === `${PROJECT_PREFIX}/functions/v1/account-access`);
     const sent = JSON.parse(check?.body ?? '{}');
     expect(sent.operation).toBe('check-code');
@@ -1489,10 +1492,21 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('exits 2 with COULD NOT RUN public and no request when SUPABASE_ANON_KEY is a service-role JWT, a secret key or an unreadable JWT', async () => {
+  it('reads the public API with a publishable key under SUPABASE_PUBLISHABLE_KEY', async () => {
+    const responses = await collect({
+      sources: ['public'],
+      expected: fixtureExpected,
+      env: { SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
+    });
+    expect(responses.public).toEqual(correctResponses(fixtureExpected).public);
+    const keyed = stub.log.filter((r) => r.url !== `${PROJECT_PREFIX}/functions/v1/identity-callback`);
+    expect(keyed.every((r) => r.apikey === PUBLISHABLE_KEY)).toBe(true);
+  });
+
+  it('exits 2 with COULD NOT RUN public and no request when SUPABASE_PUBLISHABLE_KEY is a service-role JWT, a secret key or an unreadable JWT', async () => {
     for (const key of [SERVICE_ROLE_JWT, SECRET_KEY, UNREADABLE_JWT]) {
       stub.log = [];
-      const run = await runProbe(['--root', fixtureRoot], { ...withToken, SUPABASE_ANON_KEY: key });
+      const run = await runProbe(['--root', fixtureRoot], { ...withToken, SUPABASE_PUBLISHABLE_KEY: key });
       expect(run.code).toBe(2);
       expect(run.stdout).toMatch(/^COULD NOT RUN public: .*never takes the service-role key/m);
       expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
@@ -1501,11 +1515,23 @@ describe('probe-hosted.mjs', () => {
     }
   });
 
-  it('exits 2 when SUPABASE_ANON_KEY is not set, before any request', async () => {
+  it('exits 2 naming SUPABASE_PUBLISHABLE_KEY when neither key variable is set, before any request', async () => {
     const run = await runProbe(['--root', fixtureRoot], { SUPABASE_ACCESS_TOKEN: TEST_TOKEN });
     expect(run.code).toBe(2);
-    expect(run.stdout).toContain('COULD NOT RUN public: SUPABASE_ANON_KEY is not set');
+    expect(run.stdout).toContain('COULD NOT RUN public: SUPABASE_PUBLISHABLE_KEY is not set');
     expect(stub.log).toEqual([]);
+  });
+
+  it('exits 2 naming SUPABASE_PUBLISHABLE_KEY as the replacement when only the retired SUPABASE_ANON_KEY is set, before any request', async () => {
+    const run = await runProbe(['--root', fixtureRoot], {
+      SUPABASE_ACCESS_TOKEN: TEST_TOKEN,
+      SUPABASE_ANON_KEY: ANON_JWT
+    });
+    expect(run.code).toBe(2);
+    expect(run.stdout).toMatch(/^COULD NOT RUN public: SUPABASE_PUBLISHABLE_KEY is not set.*SUPABASE_ANON_KEY/m);
+    expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+    expect(stub.log).toEqual([]);
+    expectNoSecret(run);
   });
 
   it('exits 2 when the root sets no public_project_id, before any request', async () => {

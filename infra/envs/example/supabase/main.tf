@@ -11,6 +11,7 @@ terraform {
   }
 
   # Replace the bucket with your own state bucket. The name here is never read, because validation initialises with -backend=false. The S3 backend reads AWS credentials from the operator's shell by itself, so this root declares no AWS provider.
+  # A copy under infra/envs/<key>/ sets this key to hand/<key>/supabase/terraform.tfstate, with its own deployment key in place of example.
   backend "s3" {
     bucket       = "REPLACE-ME-tfstate"
     key          = "hand/example/supabase/terraform.tfstate"
@@ -48,6 +49,8 @@ module "supabase" {
   identity_provider                 = var.identity_provider
   identity_provider_decryption_jwks = var.identity_provider_decryption_jwks
   identity_callback_server_secret   = var.identity_callback_server_secret
+
+  legacy_api_keys_enabled = var.legacy_api_keys_enabled
 }
 
 output "project_ref" {

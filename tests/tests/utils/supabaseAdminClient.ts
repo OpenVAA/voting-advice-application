@@ -166,11 +166,11 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
    * An argument-less client here targets the E2E project, while the base class keeps targeting the default project — which is why `yarn db:seed` and `yarn db:reset-with-data` still fill the project a local development session reads.
    *
    * @param url - Supabase URL. Defaults to the base class's local-development value.
-   * @param serviceRoleKey - Service-role key. Defaults to the base class's local-development value.
+   * @param secretKey - Secret key. Defaults to the base class's local-development value.
    * @param projectId - Explicit project. Defaults to the resolved E2E project.
    */
-  constructor(url?: string, serviceRoleKey?: string, projectId?: string) {
-    super(url, serviceRoleKey, projectId ?? resolveE2eProjectId());
+  constructor(url?: string, secretKey?: string, projectId?: string) {
+    super(url, secretKey, projectId ?? resolveE2eProjectId());
   }
 
   /**

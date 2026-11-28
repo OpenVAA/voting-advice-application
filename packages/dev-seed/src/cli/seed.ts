@@ -34,13 +34,13 @@ import type { Template } from '../template/types';
 import type { Overrides } from '../types';
 
 // Load repo-root .env if present (Node 22+ built-in). Silent no-op if missing.
-// The monorepo convention keeps Supabase URL/keys in the root .env, shared with the frontend. SvelteKit exposes them as PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY; server-only tools use SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY. URL is identical between the two namespaces.
+// The monorepo convention keeps Supabase URL/keys in the root .env, shared with the frontend. SvelteKit exposes them as PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_PUBLISHABLE_KEY; server-only tools use SUPABASE_URL / SUPABASE_SECRET_KEY. URL is identical between the two namespaces.
 try {
   process.loadEnvFile(new URL('../../../../.env', import.meta.url).pathname);
 } catch {
   // no .env at repo root — env must be exported manually
 }
-// Fall back to PUBLIC_SUPABASE_URL when SUPABASE_URL is absent — the URL is not sensitive, only the service_role key is. Dev ergonomics: the single `.env` shared with the frontend works for seed too.
+// Fall back to PUBLIC_SUPABASE_URL when SUPABASE_URL is absent — the URL is not sensitive, only the secret key is. Dev ergonomics: the single `.env` shared with the frontend works for seed too.
 if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
   process.env.SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL;
 }

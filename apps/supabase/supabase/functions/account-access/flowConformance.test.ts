@@ -153,8 +153,10 @@ describe('account-access flow conformance', () => {
       expect(carrying[0]).toContain('email_confirm');
     });
 
-    it('verifies no token with the service role’s key: the effects of the address confirmation name neither the key nor an Authorization header', () => {
-      expect(functionBody('addressConfirmationDeps')).not.toMatch(/SERVICE_ROLE|Authorization/);
+    it('verifies no token with the secret key: the effects of the address confirmation name neither the key nor an Authorization header', () => {
+      expect(functionBody('addressConfirmationDeps')).not.toMatch(
+        /SERVICE_ROLE|SECRET_KEYS|secretKey|privilegedKeys|Authorization/
+      );
     });
   });
 
@@ -213,11 +215,14 @@ describe('account-access flow conformance', () => {
       expect(CODE).not.toMatch(/['"`](origin|referer|host|x-forwarded-host|x-forwarded-for|x-real-ip)['"`]/i);
     });
 
-    it('reads no request header but Authorization, and no answer header but the Location of the redirect question', () => {
+    it('reads no request header but Authorization and apikey, and no answer header but the Location of the redirect question', () => {
       const headerReads = Array.from(CODE.matchAll(/(\w+)\.headers\.get\(\s*'([^']*)'\s*\)/g)).map(
         (match) => `${match[1]}:${match[2]}`
       );
-      expect(headerReads.sort()).toEqual(['req:Authorization', 'response:location']);
+      expect(headerReads.sort()).toEqual(['req:Authorization', 'req:apikey', 'response:location']);
+      expect(CODE).toContain(
+        "admitWitness(parsed, { authorization, apikey: req.headers.get('apikey') }, privilegedKeys());"
+      );
       expect(count(CODE, '.headers.get(')).toBe(headerReads.length);
       expect(CODE).not.toMatch(/\breq\s*\[/);
       expect(CODE).not.toMatch(/\brequest\.headers\b/);
@@ -321,7 +326,7 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the project', () => {
-    it('reads nothing from its environment but the deployment’s project, the site, the mail transport and the platform’s three', () => {
+    it('reads nothing from its environment but the deployment’s project, the site, the mail transport and the platform’s address', () => {
       const literalReads = Array.from(CODE.matchAll(/Deno\.env\.get\(\s*'([A-Z0-9_]+)'\s*\)/g)).map(
         (match) => match[1]
       );
@@ -334,10 +339,19 @@ describe('account-access flow conformance', () => {
         'SMTP_PASS',
         'SMTP_PORT',
         'SMTP_USER',
-        'SUPABASE_ANON_KEY',
-        'SUPABASE_SERVICE_ROLE_KEY',
         'SUPABASE_URL'
       ]);
+    });
+
+    it('takes its keys from the shared key helper alone: the visitor clients the publishable key, the admin client the secret key', () => {
+      expect(CODE).toMatch(/import \{[^}]*\bpublishableKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
+      expect(CODE).toMatch(/import \{[^}]*\bsecretKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
+      expect(functionBody('createAdminClient')).toContain('secretKey()');
+      expect(functionBody('codeSignIn')).toContain('publishableKey()');
+      for (const deps of ['linkIssueDeps', 'addressConfirmationDeps']) {
+        expect(functionBody(deps), deps).toContain('apikey: publishableKey()');
+      }
+      expect(CODE).not.toMatch(/\b(anonKey|serviceRoleKey)\b/);
     });
 
     it('serves the deployment’s project alone: the configured project is required, and compared with the parsed request before any operation is answered', () => {
@@ -370,10 +384,10 @@ describe('account-access flow conformance', () => {
       expect(sessionless).toHaveLength(count(CODE, 'createClient('));
     });
 
-    it('checks no password with the service role’s key, and never answers with the claimant', () => {
+    it('checks no password with the secret key, and never answers with the claimant', () => {
       const signIn = functionBody('codeSignIn');
       expect(signIn).toContain('signInWithPassword(');
-      expect(signIn).not.toContain('SERVICE_ROLE');
+      expect(signIn).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey|privilegedKeys/);
       expect(signIn).not.toMatch(/answer\([^)]*claimant/);
     });
 

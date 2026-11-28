@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (47);
+  plan (54);
 
 SELECT
   create_test_data ();
@@ -131,7 +131,7 @@ SELECT
             FROM
               public.storage_config
             WHERE
-              key = 'service_role_key'
+              key = 'secret_key'
           )
         FROM
           net.http_request_queue q
@@ -152,7 +152,37 @@ SELECT
       ),
       FALSE
     ),
-    'D-11: the DELETE carries exactly one header, Authorization: Bearer <storage_config.service_role_key>'
+    'D-11: with a JWT in storage_config.secret_key, the DELETE carries exactly one header, Authorization: Bearer <secret_key>'
+  );
+
+-- The key the cleanup sends lives in the row `secret_key`. The seed writes the local stack's legacy service-role JWT there, so the case above is the JWT branch.
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::int
+      FROM
+        public.storage_config
+      WHERE
+        key = 'secret_key'
+        AND value LIKE 'eyJ%'
+    ),
+    1,
+    'storage_config holds the cleanup key in one row keyed secret_key, here a JWT'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::int
+      FROM
+        public.storage_config
+      WHERE
+        key = 'service_role_key'
+    ),
+    0,
+    'storage_config holds no row under the former key service_role_key'
   );
 
 -- =====================================================================
@@ -189,6 +219,22 @@ SELECT
       FALSE
     ),
     'revoke: authenticated lacks EXECUTE on public.delete_storage_object (text, text)'
+  );
+
+SELECT
+  ok (
+    coalesce(
+      (
+        SELECT
+          NOT has_function_privilege('public', p.oid, 'EXECUTE')
+        FROM
+          pg_proc p
+        WHERE
+          p.oid = to_regprocedure('public.delete_storage_object(text, text)')
+      ),
+      FALSE
+    ),
+    'revoke: PUBLIC lacks EXECUTE on public.delete_storage_object (text, text)'
   );
 
 SELECT
@@ -1104,6 +1150,129 @@ SELECT
       FALSE
     ),
     'D-13: cleanup_old_answer_files exists and never reads questions (detection is by value shape)'
+  );
+
+-- =====================================================================
+-- THE KEY'S TWO SHAPES: a secret key (`sb_...`) in `apikey` alone, any other value as a Bearer
+-- =====================================================================
+-- Storage refuses a secret key sent as a Bearer, since it is not a JWT, and accepts it in `apikey`. The fake key is built by concatenation, so no secret-key-shaped literal sits in this file.
+UPDATE public.storage_config
+SET
+  value = 'sb_' || 'secret_' || 'pgtapnotarealkey'
+WHERE
+  key = 'secret_key';
+
+SELECT
+  pg_temp.set_image (
+    jsonb_build_object(
+      'path',
+      pg_temp.own_folder () || '31310000-0000-4000-8000-0000000003a1.jpg'
+    )
+  );
+
+SELECT
+  pg_temp.q_mark ('sb-key');
+
+SELECT
+  pg_temp.set_image (
+    jsonb_build_object(
+      'path',
+      pg_temp.own_folder () || '31310000-0000-4000-8000-0000000003a2.jpg'
+    )
+  );
+
+SELECT
+  is (
+    pg_temp.q_exact (
+      'sb-key',
+      'public-assets',
+      pg_temp.own_folder () || '31310000-0000-4000-8000-0000000003a1.jpg'
+    ),
+    1,
+    'with a secret key in storage_config.secret_key, replacing an image still enqueues one DELETE of the old object'
+  );
+
+SELECT
+  ok (
+    coalesce(
+      (
+        SELECT
+          array_agg(
+            k.key
+            ORDER BY
+              k.key
+          ) = ARRAY['apikey']
+          AND q.headers ->> 'apikey' = 'sb_' || 'secret_' || 'pgtapnotarealkey'
+        FROM
+          net.http_request_queue q
+          CROSS JOIN LATERAL jsonb_object_keys(q.headers) AS k (key)
+        WHERE
+          q.id > (
+            SELECT
+              b.id
+            FROM
+              q_base b
+            WHERE
+              b.label = 'sb-key'
+          )
+          AND q.method::text = 'DELETE'
+        GROUP BY
+          q.id,
+          q.headers
+      ),
+      FALSE
+    ),
+    'with a secret key in storage_config.secret_key, the DELETE carries exactly one header, apikey: <secret_key>, and no Authorization'
+  );
+
+-- Without a `secret_key` row, a row under the former key is not read: the cleanup sends nothing and warns that it skipped.
+DELETE FROM public.storage_config
+WHERE
+  key = 'secret_key';
+
+INSERT INTO
+  public.storage_config (key, value)
+VALUES
+  ('service_role_key', 'eyJ' || 'pgtapnotarealjwt')
+ON CONFLICT (key) DO UPDATE
+SET
+  value = EXCLUDED.value;
+
+SELECT
+  pg_temp.q_mark ('former-key');
+
+SELECT
+  pg_temp.set_image (
+    jsonb_build_object(
+      'path',
+      pg_temp.own_folder () || '31310000-0000-4000-8000-0000000003a3.jpg'
+    )
+  );
+
+SELECT
+  is (
+    pg_temp.q_since ('former-key'),
+    0,
+    'with no secret_key row, a row under the former key service_role_key alone enqueues nothing'
+  );
+
+SELECT
+  ok (
+    coalesce(
+      (
+        SELECT
+          strpos(
+            p.prosrc,
+            'Storage cleanup skipped: missing supabase_url or secret_key in storage_config'
+          ) > 0
+        FROM
+          pg_proc p
+        WHERE
+          p.oid = to_regprocedure('public.delete_storage_object(text, text)')
+      ),
+      FALSE
+    ),
+    'delete_storage_object''s skipped warning names the row secret_key'
   );
 
 SELECT

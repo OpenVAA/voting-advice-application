@@ -342,7 +342,7 @@ The frontend ships as a Docker container to AWS: an ECS service behind CloudFron
 - **Database issues**: `yarn db:reset` resets the database only; `yarn dev:reset` resets it and relaunches the full stack.
 - **Port conflicts**: 54321 (Supabase API), 54323 (Supabase Studio) and the frontend port (5173 by default) must be free. `yarn dev` uses `strictPort` and fails loudly rather than silently moving to the next port.
 - **TypeScript errors in the IDE**: `yarn build` to rebuild all packages.
-- **Frontend can't reach the backend**: verify `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `PUBLIC_PROJECT_ID` in `.env`.
+- **Frontend can't reach the backend**: verify `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `PUBLIC_PROJECT_ID` in `.env`.
 
 ## Code Review
 

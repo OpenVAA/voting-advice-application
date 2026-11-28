@@ -1,7 +1,7 @@
 /**
- * Guards on `.github/workflows/deploy.yml`, the gated staging deploy.
+ * Guards on `.github/workflows/deploy.yml`, the gated deploy of the deployment the resolve job picks.
  *
- * The workflow applies to the staging account and pushes migrations to the persistent Supabase project, and its log is public, so its triggers, its gate, the order of its stages, where each secret reaches and its alert are checked here rather than by its first run. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file are shown red below on mutated copies of its text.
+ * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gate, the order of its stages, where each secret reaches and its alert are checked here rather than by its first run. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file are shown red below on mutated copies of its text.
  */
 
 import { existsSync } from 'node:fs';
@@ -16,6 +16,30 @@ const REPO_ROOT = resolve(HERE, '../..');
 const WORKFLOW = join(REPO_ROOT, '.github', 'workflows', 'deploy.yml');
 
 const { doc, text } = loadWorkflow(WORKFLOW);
+
+/** The resolve job's output naming the AWS root of the resolved deployment. */
+const RESOLVED_AWS_ROOT = '${{ needs.resolve.outputs.aws_root }}';
+/** The outputs of the resolve job, in the order the resolver prints them. */
+const RESOLVE_OUTPUTS = [
+  'key',
+  'environment',
+  'destroy_environment',
+  'domain',
+  'aws_account_id',
+  'aws_region',
+  'state_bucket',
+  'aws_root',
+  'supabase_root',
+  'state_key',
+  'supabase_state_key',
+  'deploy_role_arn',
+  'plan_role_arn',
+  'topic_arn',
+  'cluster_name',
+  'service_name',
+  'destroy_branch',
+  'destroy_confirm'
+];
 
 /** The ids of the gated job's stage steps, in the order they must run. */
 const STAGE_ORDER = [
@@ -56,6 +80,7 @@ const SETTINGS_ENV = {
 const MIGRATIONS_ENV = {
   REF: '${{ steps.link.outputs.ref }}',
   WORKDIR: '${{ steps.link.outputs.workdir }}',
+  DEPLOYMENT_KEY: '${{ needs.resolve.outputs.key }}',
   OPENVAA_DEPLOY_ENVIRONMENT: '${{ vars.DEPLOY_ENVIRONMENT }}',
   PGHOST: '${{ vars.SUPABASE_POOLER_HOST }}',
   PGPORT: '5432',
@@ -227,11 +252,11 @@ describe('deploy.yml and the shared rules', () => {
 describe('the triggers and the concurrency of deploy.yml', () => {
   const on = doc.on as Record<string, unknown>;
 
-  it('runs on a push to deploy/staging and to deploy-evidence branches but the destroy branch, and on a dispatch', () => {
+  it('runs on a push to any deploy branch and to deploy-evidence branches but the destroy branches, and on a dispatch', () => {
     expect((on.push as Record<string, unknown>).branches).toEqual([
-      'deploy/staging',
+      'deploy/*',
       'deploy-evidence/**',
-      '!deploy-evidence/destroy-staging'
+      '!deploy-evidence/destroy-*'
     ]);
     expect('workflow_dispatch' in on).toBe(true);
     expect(Object.keys(on).sort()).toEqual(['push', 'workflow_dispatch']);
@@ -244,8 +269,51 @@ describe('the triggers and the concurrency of deploy.yml', () => {
     expect((on.push as Record<string, unknown>).branches).not.toContain('main');
   });
 
-  it('shares the staging-aws group with the destroy workflow and never cancels a running deploy', () => {
-    expect(doc.concurrency).toEqual({ group: 'staging-aws', 'cancel-in-progress': false });
+  it('shares the aws-pipeline group with the destroy workflow and never cancels a running deploy', () => {
+    expect(doc.concurrency).toEqual({ group: 'aws-pipeline', 'cancel-in-progress': false });
+  });
+});
+
+describe('the resolve job of deploy.yml', () => {
+  const resolveJob = jobOf(doc, 'resolve');
+  const steps = jobSteps(resolveJob);
+  const step = stepWithId(steps, 'resolve');
+
+  it('is the first job, with exactly contents: read, no environment and no id-token', () => {
+    expect(workflowJobs(doc)[0][0]).toBe('resolve');
+    expect(resolveJob.permissions).toEqual({ contents: 'read' });
+    expect('environment' in resolveJob).toBe(false);
+    expect('needs' in resolveJob).toBe(false);
+    expect(resolveJob['runs-on']).toBe('ubuntu-24.04');
+    expect(resolveJob['timeout-minutes']).toBe(5);
+  });
+
+  it('checks out without persisted credentials and runs the resolver in deploy mode with the repository id and the ref', () => {
+    expect(steps).toHaveLength(2);
+    expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
+    expect(steps[0].with).toEqual({ 'persist-credentials': false });
+    expect(envOf(step)).toEqual({
+      REPOSITORY_ID: '${{ github.repository_id }}',
+      REF_NAME: '${{ github.ref_name }}'
+    });
+    expect(runOf(step).replace(/\\\n\s*/g, '')).toContain(
+      'infra/scripts/resolve-deployment.sh --mode deploy --repository-id "$REPOSITORY_ID" --ref "$REF_NAME" --github-output "$GITHUB_OUTPUT" || resolve_exit=$?'
+    );
+  });
+
+  it('maps every output of the resolver to a job output', () => {
+    expect(resolveJob.outputs).toEqual(
+      Object.fromEntries(RESOLVE_OUTPUTS.map((name) => [name, `\${{ steps.resolve.outputs.${name} }}`]))
+    );
+  });
+
+  it('is red when it is given id-token: write', () => {
+    const mutated = mutate(
+      text,
+      /( {2}resolve:\n[\s\S]*? {4}permissions:\n {6}contents: read\n)/,
+      '$1      id-token: write\n'
+    );
+    expect(jobOf(parseWorkflow(mutated), 'resolve').permissions).not.toEqual({ contents: 'read' });
   });
 });
 
@@ -258,22 +326,29 @@ describe('the checks job of deploy.yml', () => {
     expect('environment' in checks).toBe(false);
   });
 
-  it('formats, validates the staging AWS root and runs the unit tests of the infrastructure scripts', () => {
+  it('needs the resolve job', () => {
+    expect(checks.needs).toBe('resolve');
+  });
+
+  it('formats, validates the resolved AWS root and runs the unit tests of the infrastructure scripts', () => {
     expect(scripts).toContain('terraform fmt -check -recursive');
-    expect(scripts).toContain(
-      'terraform -chdir=infra/envs/staging/aws init -backend=false -input=false -lockfile=readonly'
-    );
-    expect(scripts).toContain('terraform -chdir=infra/envs/staging/aws validate');
+    expect(scripts).toContain('terraform -chdir="$AWS_ROOT" init -backend=false -input=false -lockfile=readonly');
+    expect(scripts).toContain('terraform -chdir="$AWS_ROOT" validate');
     expect(scripts).toContain('yarn test:unit:infra');
+    const validate = jobSteps(checks).find((step) => runOf(step).includes('validate'));
+    expect(envOf(validate as WorkflowStep)).toEqual({ AWS_ROOT: RESOLVED_AWS_ROOT });
   });
 });
 
 describe('the gate of the deploy job', () => {
   const deploy = jobOf(doc, 'deploy');
 
-  it('needs the checks job and runs in the staging environment', () => {
-    expect(deploy.needs).toBe('checks');
-    expect(deploy.environment).toEqual({ name: 'staging', url: 'https://staging.openvaa.org' });
+  it('needs the resolve and checks jobs and runs in the resolved environment, at the resolved domain', () => {
+    expect(deploy.needs).toEqual(['resolve', 'checks']);
+    expect(deploy.environment).toEqual({
+      name: '${{ needs.resolve.outputs.environment }}',
+      url: 'https://${{ needs.resolve.outputs.domain }}'
+    });
   });
 
   it('runs on the arm runner with a timeout above the longest observed apply', () => {
@@ -292,18 +367,121 @@ describe('the gate of the deploy job', () => {
     expect(granted.map(([id]) => id)).toEqual(['deploy']);
   });
 
-  it('assumes the deploy role from the environment variable, in the staging account only', () => {
+  it('assumes the resolved deploy role, in the resolved account and region only', () => {
     const assumes = jobSteps(deploy).filter(
       (step) => typeof step.uses === 'string' && step.uses.startsWith('aws-actions/configure-aws-credentials@')
     );
     expect(assumes.length).toBeGreaterThanOrEqual(3);
     for (const step of assumes) {
       expect(step.with).toMatchObject({
-        'role-to-assume': '${{ vars.AWS_DEPLOY_ROLE_ARN }}',
-        'aws-region': 'eu-north-1',
-        'allowed-account-ids': '471112560111'
+        'role-to-assume': '${{ needs.resolve.outputs.deploy_role_arn }}',
+        'aws-region': '${{ needs.resolve.outputs.aws_region }}',
+        'allowed-account-ids': '${{ needs.resolve.outputs.aws_account_id }}'
       });
     }
+  });
+});
+
+/** The settings check's step id. */
+const RESOLVED_SETTINGS = 'resolved-settings';
+
+/** The exact environment of the settings check: the resolved key and role, and the environment's two settings. */
+const RESOLVED_SETTINGS_ENV = {
+  KEY: '${{ needs.resolve.outputs.key }}',
+  RESOLVED_ROLE_ARN: '${{ needs.resolve.outputs.deploy_role_arn }}',
+  DEPLOY_ENVIRONMENT: '${{ vars.DEPLOY_ENVIRONMENT }}',
+  CONFIGURED_ROLE_ARN: '${{ vars.AWS_DEPLOY_ROLE_ARN }}',
+  SUPABASE_ROOT: '${{ needs.resolve.outputs.supabase_root }}',
+  DOMAIN: '${{ needs.resolve.outputs.domain }}'
+};
+
+/**
+ * The violations of the rule `resolved-settings` in a workflow text: the deploy job checks, before its first assume of a role, that DEPLOY_ENVIRONMENT is set and equals the resolved key, that a configured role ARN equals the resolved one and that the resolved Supabase root's public_origin is https://<domain>, ending the step with status 1 on each.
+ */
+function resolvedSettingsViolations(source: string): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), 'deploy');
+  const index = steps.findIndex((step) => step.id === RESOLVED_SETTINGS);
+  if (index < 0) return ['resolved-settings: the deploy job has no settings check'];
+  const violations: Array<string> = [];
+  const firstAssume = steps.findIndex(assumesRole);
+  if (firstAssume < 0 || index > firstAssume)
+    violations.push('resolved-settings: the check runs after a role is assumed');
+  const step = steps[index];
+  if (JSON.stringify(envOf(step)) !== JSON.stringify(RESOLVED_SETTINGS_ENV)) {
+    violations.push(`resolved-settings: the check has the env ${JSON.stringify(envOf(step))}`);
+  }
+  if ('if' in step || 'continue-on-error' in step) violations.push('resolved-settings: the check can be skipped');
+  const script = runOf(step);
+  for (const [label, test] of [
+    [
+      'an unset DEPLOY_ENVIRONMENT',
+      /^if \[ -z "\$DEPLOY_ENVIRONMENT" \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi$/m
+    ],
+    [
+      'a DEPLOY_ENVIRONMENT other than the key',
+      /^if \[ "\$DEPLOY_ENVIRONMENT" != "\$KEY" \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi$/m
+    ],
+    [
+      'a configured role other than the resolved one',
+      /^if \[ -n "\$CONFIGURED_ROLE_ARN" \] && \[ "\$CONFIGURED_ROLE_ARN" != "\$RESOLVED_ROLE_ARN" \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi$/m
+    ],
+    [
+      'a public_origin other than https://<domain>',
+      /^origin=\$\(sed -n 's\/\^public_origin [^\n]*' "\$SUPABASE_ROOT\/terraform\.tfvars"\)\n[\s\S]*?^\s*if \[ "\$origin" != "https:\/\/\$DOMAIN" \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi$/m
+    ]
+  ] as const) {
+    if (!test.test(script)) violations.push(`resolved-settings: the check does not fail on ${label}`);
+  }
+  return violations;
+}
+
+describe('the settings check of the deploy job', () => {
+  it('runs before the first assume of the deploy role and fails on a missing or other environment or role', () => {
+    expect(resolvedSettingsViolations(text)).toEqual([]);
+  });
+
+  it('is the only step that reads the configured role ARN', () => {
+    expect(text.split('vars.AWS_DEPLOY_ROLE_ARN')).toHaveLength(2);
+  });
+
+  it.each([
+    ['removed', (source: string) => mutate(source, `id: ${RESOLVED_SETTINGS}\n`, 'id: settings-gone\n')],
+    [
+      'moved after the first assume',
+      (source: string) =>
+        mutate(
+          source,
+          /( {6}# The environment's settings[\s\S]*?)( {6}- name: "Assume the deploy role"\n[\s\S]*?allowed-account-ids: [^\n]*\n\n)/,
+          '$2$1'
+        )
+    ],
+    [
+      'without the key comparison',
+      (source: string) => mutate(source, /^ *if \[ "\$DEPLOY_ENVIRONMENT" != "\$KEY" \]; then\n.*\n.*\n *fi\n/m, '')
+    ],
+    [
+      'without the role comparison',
+      (source: string) => mutate(source, /^ *if \[ -n "\$CONFIGURED_ROLE_ARN" \].*\n.*\n.*\n *fi\n/m, '')
+    ],
+    [
+      'without the public_origin comparison',
+      (source: string) => mutate(source, /^ *if \[ "\$origin" != "https:\/\/\$DOMAIN" \]; then\n.*\n.*\n *fi\n/m, '')
+    ],
+    [
+      'comparing public_origin with a literal origin',
+      (source: string) => mutate(source, '"https://$DOMAIN" ]; then', '"https://staging.openvaa.org" ]; then')
+    ],
+    [
+      'with an exit 0 for an unset environment',
+      (source: string) => mutate(source, /(it must be \$KEY\."\n *)exit 1/, '$1exit 0')
+    ],
+    [
+      'given continue-on-error',
+      (source: string) =>
+        mutate(source, `id: ${RESOLVED_SETTINGS}\n`, `id: ${RESOLVED_SETTINGS}\n        continue-on-error: true\n`)
+    ]
+  ])('is red when the check is %s', (_label, mutation) => {
+    expect(resolvedSettingsViolations(mutation(text)).length).toBeGreaterThan(0);
   });
 });
 
@@ -330,11 +508,12 @@ describe('the stages of the deploy job', () => {
     expect(runOf(plan)).toContain('-var "image_digest=$DIGEST"');
     expect(runOf(plan)).toContain('-out="$RUNNER_TEMP/tfplan"');
     expect(envOf(plan)).toEqual({
+      AWS_ROOT: RESOLVED_AWS_ROOT,
       DIGEST: '${{ steps.build.outputs.digest }}',
       TF_VAR_alert_email: '${{ secrets.ALERT_EMAIL }}'
     });
     expect(runOf(stepWithId(steps, 'apply'))).toContain(
-      'terraform -chdir=infra/envs/staging/aws apply -input=false -no-color "$RUNNER_TEMP/tfplan"'
+      'terraform -chdir="$AWS_ROOT" apply -input=false -no-color "$RUNNER_TEMP/tfplan"'
     );
   });
 
@@ -346,10 +525,33 @@ describe('the stages of the deploy job', () => {
     expect(text).not.toMatch(/show\s+-json/);
   });
 
-  it('runs Terraform in the staging AWS root only', () => {
+  it('runs Terraform in the resolved AWS root only, bound in the env of every step that names it', () => {
     const roots = [...text.matchAll(/terraform -chdir=(\S+)/g)].map(([, root]) => root);
     expect(roots.length).toBeGreaterThan(0);
-    expect(new Set(roots)).toEqual(new Set(['infra/envs/staging/aws']));
+    expect(new Set(roots)).toEqual(new Set(['"$AWS_ROOT"']));
+    const naming = workflowJobs(doc).flatMap(([, job]) =>
+      jobSteps(job).filter((step) => runOf(step).includes('$AWS_ROOT'))
+    );
+    expect(naming.length).toBeGreaterThan(0);
+    for (const step of naming) expect(envOf(step).AWS_ROOT, String(step.name)).toBe(RESOLVED_AWS_ROOT);
+  });
+
+  it('reads the tfvars of the resolved roots only, and names no root of infra/envs outside a comment', () => {
+    const uncommented = text
+      .split('\n')
+      .filter((line) => !/^\s*#/.test(line))
+      .join('\n');
+    expect(uncommented).not.toMatch(/infra\/envs\//);
+    expect(runOf(stepWithId(steps, 'build'))).toContain('"$AWS_ROOT/terraform.tfvars"');
+    expect(runOf(stepWithId(steps, 'stable'))).toContain('"$AWS_ROOT/terraform.tfvars"');
+    expect(runOf(stepWithId(steps, 'link'))).toContain('"$SUPABASE_ROOT/terraform.tfvars"');
+    expect(envOf(stepWithId(steps, 'link')).SUPABASE_ROOT).toBe('${{ needs.resolve.outputs.supabase_root }}');
+  });
+
+  it('is red when a step names the AWS root without binding it', () => {
+    const mutated = mutate(text, /(id: apply\n {8}env:\n) {10}AWS_ROOT: [^\n]*\n/, '$1          OTHER: x\n');
+    const apply = stepWithId(stepsOf(parseWorkflow(mutated), 'deploy'), 'apply');
+    expect(envOf(apply).AWS_ROOT).toBeUndefined();
   });
 
   it('assumes the credentials again right before the apply', () => {
@@ -372,10 +574,11 @@ describe('the stages of the deploy job', () => {
     expect(rolloutPollViolations(runOf(stepWithId(steps, 'stable')), timeout)).toEqual([]);
   });
 
-  it('runs the deployed smoke entry with the commit, the contestant secrets and the caller limit and nothing privileged', () => {
+  it('runs the deployed smoke entry for the resolved deployment with the commit, the contestant secrets and the caller limit and nothing privileged', () => {
     const smoke = stepWithId(steps, 'smoke');
     const env = envOf(smoke);
     expect(env).toEqual({
+      SMOKE_DEPLOYMENT: '${{ needs.resolve.outputs.key }}',
       SMOKE_EXPECTED_SHA: '${{ github.sha }}',
       SMOKE_CONTESTANT_EMAIL: '${{ secrets.SMOKE_CONTESTANT_EMAIL }}',
       SMOKE_CONTESTANT_PASSWORD: '${{ secrets.SMOKE_CONTESTANT_PASSWORD }}',
@@ -393,11 +596,11 @@ describe('the stages of the deploy job', () => {
     expect('inputs' in ((doc.on as Record<string, unknown>).workflow_dispatch ?? {})).toBe(false);
   });
 
-  it('fails after the smoke run when /api/health no longer serves the commit', () => {
-    const script = runOf(stepWithId(steps, 'served-build'));
-    expect(script).toContain(
-      'curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" https://staging.openvaa.org/api/health'
-    );
+  it("fails after the smoke run when the resolved domain's /api/health no longer serves the commit", () => {
+    const served = stepWithId(steps, 'served-build');
+    expect(envOf(served)).toEqual({ DOMAIN: '${{ needs.resolve.outputs.domain }}' });
+    const script = runOf(served);
+    expect(script).toContain('curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$DOMAIN/api/health"');
     expect(script).toContain('[ "$served" != "$GITHUB_SHA" ]');
   });
 
@@ -442,7 +645,7 @@ describe('the migrations and the functions of the deploy job', () => {
 
   it('links a work directory under $RUNNER_TEMP to the project ref of the Supabase root', () => {
     const script = runOf(link);
-    expect(script).toContain('infra/envs/staging/supabase/terraform.tfvars');
+    expect(script).toContain('"$SUPABASE_ROOT/terraform.tfvars"');
     expect(script).toContain('^[a-z]{20}$');
     expect(script).toContain('workdir="$RUNNER_TEMP/supabase-linked/$ref"');
     expect(script).toContain('for p in config.toml migrations functions; do');
@@ -458,10 +661,9 @@ describe('the migrations and the functions of the deploy job', () => {
 
   it('pushes the migrations through push-migrations.sh with the confirmed ref, over the session pooler verifying the server', () => {
     const script = runOf(migrations);
-    expect(script).toContain(
-      'infra/scripts/push-migrations.sh --ref "$REF" --workdir "$WORKDIR" --confirmed-ref "$REF"'
+    expect(script).toMatch(
+      /^ *infra\/scripts\/push-migrations\.sh --ref "\$REF" --workdir "\$WORKDIR" --confirmed-ref "\$REF" \\\n +--deployment "\$DEPLOYMENT_KEY" --log-dir "\$RUNNER_TEMP\/push-migrations" \|\| push_exit=\$\?$/m
     );
-    expect(script).toContain('--log-dir "$RUNNER_TEMP/push-migrations"');
     expect(script).toContain('export PGUSER="postgres.$REF"');
     expect(script).toContain('push_exit=$?');
     expect(envOf(migrations)).toEqual(MIGRATIONS_ENV);
@@ -603,6 +805,29 @@ describe('the credentials of the deploy job', () => {
   });
 });
 
+/**
+ * The violations of the rule `alert-target` in a workflow text: the alert publishes once, to the resolved topic, with a subject and a message that name the resolved key and no literal deployment.
+ */
+function alertViolations(source: string): Array<string> {
+  const alert = stepWithId(stepsOf(parseWorkflow(source), 'deploy'), 'alert');
+  const env = envOf(alert);
+  const script = runOf(alert);
+  const violations: Array<string> = [];
+  if (env.TOPIC_ARN !== '${{ needs.resolve.outputs.topic_arn }}')
+    violations.push('alert-target: TOPIC_ARN is not the resolved topic');
+  if (env.DEPLOYMENT_KEY !== '${{ needs.resolve.outputs.key }}')
+    violations.push('alert-target: DEPLOYMENT_KEY is not the resolved key');
+  if (script.match(/^\s*aws sns publish /gm)?.length !== 1) violations.push('alert-target: not one aws sns publish');
+  if (!script.includes('--topic-arn "$TOPIC_ARN"')) violations.push('alert-target: the topic is not $TOPIC_ARN');
+  if (!script.includes('--subject "openvaa $DEPLOYMENT_KEY deploy failed at $stage"'))
+    violations.push('alert-target: the subject does not name $DEPLOYMENT_KEY and the stage');
+  if (!/printf 'The %s deploy failed at %s\.\\n[^']*' \\\n\s+"\$DEPLOYMENT_KEY" "\$stage" /.test(script))
+    violations.push('alert-target: the message does not name $DEPLOYMENT_KEY and the stage');
+  if (/staging|arn:aws:sns:/.test(script))
+    violations.push('alert-target: the script names a literal deployment or topic');
+  return violations;
+}
+
 describe('the alert of the deploy job', () => {
   const steps = stepsOf(doc, 'deploy');
   const alert = stepWithId(steps, 'alert');
@@ -645,6 +870,7 @@ describe('the alert of the deploy job', () => {
 
   it('names the stage of each step by what it follows, not by the first stage', () => {
     expect(stageOf('checkout')).toBe('setup');
+    expect(stageOf('resolved-settings')).toBe('setup');
     expect(stageOf('credentials')).toBe('setup');
     expect(stageOf('init')).toBe('plan');
     expect(stageOf('show')).toBe('plan');
@@ -655,10 +881,8 @@ describe('the alert of the deploy job', () => {
     expect(stageOf('playwright')).toBe('smoke');
   });
 
-  it('publishes one message naming the stage, the commit, the trigger and the run to the deployment topic', () => {
-    expect(script.match(/^\s*aws sns publish /gm)).toHaveLength(1);
-    expect(script).toContain('--topic-arn arn:aws:sns:eu-north-1:471112560111:openvaa-staging-frontend-deployments');
-    expect(script).toContain('--subject "openvaa staging deploy failed at $stage"');
+  it("publishes one message naming the deployment, the stage, the commit, the trigger and the run to the deployment's topic", () => {
+    expect(alertViolations(text)).toEqual([]);
     for (const name of [
       '$GITHUB_SHA',
       '$GITHUB_EVENT_NAME',
@@ -671,6 +895,65 @@ describe('the alert of the deploy job', () => {
 
   it('holds no secret in its environment', () => {
     expect(Object.values(envOf(alert)).filter((value) => String(value).includes('secrets.'))).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a literal topic',
+      (source: string) =>
+        mutate(
+          source,
+          '--topic-arn "$TOPIC_ARN"',
+          '--topic-arn arn:aws:sns:eu-north-1:471112560111:openvaa-staging-frontend-deployments'
+        )
+    ],
+    [
+      'a literal staging in the subject',
+      (source: string) =>
+        mutate(source, '--subject "openvaa $DEPLOYMENT_KEY deploy', '--subject "openvaa staging deploy')
+    ],
+    [
+      'a literal staging in the message',
+      (source: string) => mutate(source, "'The %s deploy failed", "'The staging deploy failed")
+    ],
+    [
+      'the topic read from another output',
+      (source: string) =>
+        mutate(source, 'TOPIC_ARN: ${{ needs.resolve.outputs.topic_arn }}', 'TOPIC_ARN: ${{ vars.TOPIC_ARN }}')
+    ]
+  ])('is red with %s', (_label, mutation) => {
+    expect(alertViolations(mutation(text)).length).toBeGreaterThan(0);
+  });
+});
+
+/** The text of a workflow with its comment lines removed. */
+function uncommentedText(source: string): string {
+  return source
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
+}
+
+describe('the deployment deploy.yml names', () => {
+  it('names staging in comments only', () => {
+    expect(uncommentedText(text)).not.toMatch(/staging/);
+  });
+
+  it.each([
+    [
+      'a step named for staging',
+      (source: string) => mutate(source, '"Initialise the AWS root"', '"Initialise the staging AWS root"')
+    ],
+    [
+      'a literal URL',
+      (source: string) => mutate(source, '"https://$DOMAIN/api/health"', 'https://staging.openvaa.org/api/health')
+    ],
+    [
+      'the workflow named for staging',
+      (source: string) => mutate(source, /^name: "Deploy"$/m, 'name: "Deploy staging"')
+    ]
+  ])('is red with %s', (_label, mutation) => {
+    expect(uncommentedText(mutation(text))).toMatch(/staging/);
   });
 });
 

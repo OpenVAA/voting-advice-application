@@ -9,8 +9,8 @@
  *   STEP_SECONDS       The length of every step, in seconds.
  *   BASE_URL           The origin the pages and the relay posts are requested from.
  *   JOURNEY            The path of the journey file inside the container.
- *   SUPABASE_ANON_KEY  The anon key, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
- *                      Required only when the journey holds a data request.
+ *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
+ *                             Required only when the journey holds a data request.
  *
  * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds the step rates and the step length the figure is computed with.
  */
@@ -67,7 +67,7 @@ const STEP_SECONDS = Number(__ENV.STEP_SECONDS);
 if (!Number.isInteger(STEP_SECONDS) || STEP_SECONDS < 1) fail('STEP_SECONDS is not a positive whole number');
 const BASE_URL = String(__ENV.BASE_URL ?? '').replace(/\/$/, '');
 const BASE = parseOrigin(BASE_URL);
-const ANON_KEY = __ENV.SUPABASE_ANON_KEY ?? '';
+const PUBLISHABLE_KEY = __ENV.SUPABASE_PUBLISHABLE_KEY ?? '';
 
 const JOURNEY = JSON.parse(open(__ENV.JOURNEY));
 if (JOURNEY.base !== BASE_URL) fail('the journey base is not BASE_URL');
@@ -83,7 +83,7 @@ const REQUESTS = JOURNEY.requests.map((entry, index) => {
   } else if (entry.kind === 'data') {
     if (!origin.startsWith('https://') || !SUPABASE_HOST.test(host))
       fail(`data request ${index} is not on a Supabase host`);
-    if (ANON_KEY === '') fail('the journey holds a data request and SUPABASE_ANON_KEY is empty');
+    if (PUBLISHABLE_KEY === '') fail('the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty');
   } else {
     fail(`request ${index} has kind ${entry.kind}, not page, asset or data`);
   }
@@ -159,8 +159,8 @@ function relayBody(id) {
 function send(entry) {
   const headers = {};
   if (entry.kind === 'data') {
-    headers.apikey = ANON_KEY;
-    headers.Authorization = `Bearer ${ANON_KEY}`;
+    headers.apikey = PUBLISHABLE_KEY;
+    headers.Authorization = `Bearer ${PUBLISHABLE_KEY}`;
     if (entry.body !== null) headers['Content-Type'] = 'application/json';
   }
   http.request(entry.method, entry.url, entry.body, { headers, tags: { kind: entry.kind } });

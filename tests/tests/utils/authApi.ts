@@ -1,13 +1,13 @@
 /**
  * The calls a signed-in visitor's own session makes: to the auth service, and to the RPCs a signed-in user calls about their own account: the claim of invitations, the account's state and the entities the user edits.
  *
- * Every call carries the anon key, and a user's own access token where the user is the caller. None uses the service role.
+ * Every call carries the publishable key, and a user's own access token where the user is the caller. None uses the service role.
  *
  * Nothing here logs or throws a token or a password. An error names the operation, the status and the service's error code.
  */
 
 import * as jose from 'jose';
-import { supabaseAnonKey } from './supabaseAnonKey';
+import { supabasePublishableKey } from './supabasePublishableKey';
 import { supabaseUrl } from './supabaseUrl';
 import type { GrantClaim } from '../../../apps/frontend/src/lib/auth/roles';
 
@@ -24,7 +24,7 @@ export interface RpcAnswer {
 }
 
 /**
- * One JSON request with the anon key as `apikey`, and as bearer unless a user's token is given.
+ * One JSON request with the publishable key as `apikey`, and as bearer unless a user's token is given.
  *
  * @param method - The HTTP method.
  * @param route - The route under the stack's URL, beginning with a slash.
@@ -32,7 +32,7 @@ export interface RpcAnswer {
  * @param bearer - A user's access token.
  */
 async function call(method: string, route: string, body: unknown, bearer?: string): Promise<Response> {
-  const key = supabaseAnonKey();
+  const key = supabasePublishableKey();
   return fetch(`${supabaseUrl()}${route}`, {
     method,
     headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${bearer ?? key}` },

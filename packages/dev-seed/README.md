@@ -393,8 +393,13 @@ Requires:
 
 - `SUPABASE_URL` (e.g. `http://127.0.0.1:54321`) — set automatically by
   `supabase start`.
-- `SUPABASE_SERVICE_ROLE_KEY` — set automatically by `supabase start`;
-  readable via `yarn db:status`.
+- `SUPABASE_SECRET_KEY` — the local stack's secret key: the `SECRET_KEY` line of
+  `yarn workspace @openvaa/supabase supabase status -o env`, set in the
+  repo-root `.env`. A stack that prints only the legacy JWTs can be given its
+  `SERVICE_ROLE_KEY` under this name. It replaces `SUPABASE_SERVICE_ROLE_KEY`,
+  which is no longer read: `yarn db:seed` and `yarn db:seed:teardown` refuse a
+  root `.env` that still assigns that name (or `PUBLIC_SUPABASE_ANON_KEY` or
+  `SUPABASE_ANON_KEY`), through `scripts/assert-env-names-current.mjs`.
 
 Optional:
 
@@ -407,7 +412,7 @@ Missing env → `seed` exits 1 with an actionable message: the `Writer`
 constructor enforces both at construction time (NF-02), before any client is
 built. **`seed:teardown` does not go through the `Writer`** — it constructs
 `SupabaseAdminClient` directly, and that module falls back to
-`http://localhost:54321` and the published Supabase CLI demo service-role key
+`http://localhost:54321` and the published Supabase CLI demo service-role JWT
 when either variable is unset. So an unset environment makes teardown act on the
 local instance rather than fail; it never makes it act on nothing.
 

@@ -1,6 +1,6 @@
 # Tracked on purpose: the public record of this root's inputs. Nothing secret belongs here.
 #
-# The two values the task reads from the parameter store, the Supabase anon key and the PostHog key, are named in the module's task-environment.json and created by the operator under parameter_path, never here. environment_overrides, omit_environment and debug_ingress_cidrs are given on the command line for one observation and never in this file. alert_email is given as TF_VAR_alert_email from the operator's shell. The image's digest is given per plan as -var image_digest= and is never written here.
+# The two values the task reads from the parameter store, the Supabase publishable key and the PostHog key, are named in the module's task-environment.json and created by the operator under parameter_path, never here. environment_overrides, omit_environment and debug_ingress_cidrs are given on the command line for one observation and never in this file. alert_email is given as TF_VAR_alert_email from the operator's shell. The image's digest is given per plan as -var image_digest= and is never written here.
 aws_account_id = "471112560111"
 aws_region     = "eu-north-1"
 environment    = "staging"

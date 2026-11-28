@@ -1,5 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 import { constants } from '$lib/utils/constants';
+import { resolvePublishableKey } from './publishableKey';
 import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
 
 let browserClient: ReturnType<typeof createBrowserClient<SupabaseDatabase>> | null = null;
@@ -11,9 +12,6 @@ let browserClient: ReturnType<typeof createBrowserClient<SupabaseDatabase>> | nu
  */
 export function createSupabaseBrowserClient() {
   if (browserClient) return browserClient;
-  browserClient = createBrowserClient<SupabaseDatabase>(
-    constants.PUBLIC_SUPABASE_URL,
-    constants.PUBLIC_SUPABASE_ANON_KEY
-  );
+  browserClient = createBrowserClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey());
   return browserClient;
 }

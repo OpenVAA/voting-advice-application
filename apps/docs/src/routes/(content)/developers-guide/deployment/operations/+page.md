@@ -138,7 +138,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$SUPABASE_ACCESS_TOKEN" \
 Expected: status 201, and the dashboard's notice once the restore is done. Afterwards, from what the database holds and what it does not:
 
 - Migrations pushed after the backup's time are gone, and so are their rows in the migration history, so `infra/scripts/push-migrations.sh` lists them as pending again and pushes them ([§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide); the next deploy pushes them too.
-- The rows `infra/scripts/bootstrap.sql` writes are back at their values of the backup's time. Run the script again if the service-role key or the project's address has changed since.
+- The rows `infra/scripts/bootstrap.sql` writes are back at their values of the backup's time. Run the script again if the secret key or the project's address has changed since.
 - Accounts created after the backup's time are gone with it.
 - Objects uploaded after the backup's time stay in the buckets with no row pointing at them, and objects deleted after it stay deleted.
 - The project's auth and API settings, its functions and their secrets are not in the database and stay as they were, and a plan of the Supabase root is the check: it reads `No changes`.
@@ -151,10 +151,10 @@ The new project is then brought up in the repository's order, the order of [§ T
 
 1. **The Supabase root.** Write the new project's ref and name into the root's `terraform.tfvars` and commit it; the deploy workflow reads the ref from that file. Take the old project out of the root's state with `terraform state rm module.supabase.supabase_project.this`, which deletes nothing on Supabase. Then plan and apply as in the guide: the root's `import` block imports the new project, and the apply writes its auth and API settings, its hooks, the function secrets and, only while the send-email hook is off, the auth service's SMTP settings. Read the plan first: it destroys no project.
 2. **The functions.** Deploy them from a work directory linked to the new ref.
-3. **`bootstrap.sql`**, with `BOOTSTRAP_STORAGE_URL` and the service-role key of the new project, before the new project takes any write. The copied `storage_config` rows still hold the old project's address and key, and the storage cleanup triggers send their deletes there through `pg_net`.
+3. **`bootstrap.sql`**, with `BOOTSTRAP_STORAGE_URL` and the secret key of the new project as `SUPABASE_SECRET_KEY`, before the new project takes any write. The copied `storage_config` rows still hold the old project's address and key, and the storage cleanup triggers send their deletes there through `pg_net`.
 4. **The Storage objects.** Check that both buckets, `public-assets` and `private-assets`, exist. The migration that creates them is recorded as applied in the copy and does not run again, so a missing bucket is created by hand with the settings of `apps/supabase/supabase/schema/400-storage.sql`. Then copy the objects of both buckets from the old project to the new one, for example with the Supabase CLI's `storage cp`, downloading from one and uploading to the other.
 
-Last, point the frontend at the new project: overwrite the anon key parameter as in [§ The two parameters](#the-two-parameters), set `PUBLIC_SUPABASE_URL` in the AWS root's `environment_values`, and deploy. The conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) is the check that the new project serves what the repository declares.
+Last, point the frontend at the new project: overwrite the publishable key parameter with the new project's publishable key as in [§ The two parameters](#the-two-parameters), set `PUBLIC_SUPABASE_URL` in the AWS root's `environment_values`, and deploy. The conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) is the check that the new project serves what the repository declares.
 
 ## Secret rotation
 
@@ -164,13 +164,13 @@ Each procedure below says what the secret protects, where it lives, how it reach
 
 ### The two parameters
 
-`PUBLIC_SUPABASE_ANON_KEY`, the Supabase project's anon key, and `ANALYTICS_POSTHOG_KEY`, the PostHog project key the analytics relay forwards events with, are SecureStrings of the AWS parameter store under `/openvaa/<your-environment>/frontend/`, created by hand outside Terraform. Both are `parameter` entries of [`task-environment.json`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/modules/frontend-service/task-environment.json), and the module's `container_secrets` in `infra/modules/frontend-service/main.tf` gives the task definition each parameter's unversioned ARN. ECS reads the value **when a task starts**, so a running task keeps the value it started with, and a new value reaches only tasks started after it was written.
+`PUBLIC_SUPABASE_PUBLISHABLE_KEY`, the Supabase project's publishable key, and `ANALYTICS_POSTHOG_KEY`, the PostHog project key the analytics relay forwards events with, are SecureStrings of the AWS parameter store under `/openvaa/<your-environment>/frontend/`, created by hand outside Terraform. Both are `parameter` entries of [`task-environment.json`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/modules/frontend-service/task-environment.json), and the module's `container_secrets` in `infra/modules/frontend-service/main.tf` gives the task definition each parameter's unversioned ARN. ECS reads the value **when a task starts**, so a running task keeps the value it started with, and a new value reaches only tasks started after it was written.
 
 1. Overwrite the value, typed at the prompt. AWS refuses tags on an overwrite, and the parameter keeps its own:
 
    ```bash
    P=/openvaa/<your-environment>/frontend
-   N=PUBLIC_SUPABASE_ANON_KEY   # or ANALYTICS_POSTHOG_KEY
+   N=PUBLIC_SUPABASE_PUBLISHABLE_KEY   # or ANALYTICS_POSTHOG_KEY
    printf '%s: ' "$N"; read -rs V; echo
    printf '%s' "$V" | aws ssm put-parameter --name "$P/$N" \
      --type SecureString --value file:///dev/stdin --overwrite
@@ -187,7 +187,7 @@ Each procedure below says what the secret protects, where it lives, how it reach
    echo "stable_exit=$?"
    ```
 
-In between, tasks started before step 1 hold the old value, and tasks started after it, by a scale-out or by the rollout, the new one; a rollout runs both side by side for a while. If the old value no longer works once the new one is issued, as the anon key after a new JWT secret, the old tasks fail with it until the rollout has replaced them. Expected afterwards: the rollout steady, `/api/health` answering 200 through the public name, and a plan of the AWS root with the running digest reading `No changes.`. See [Step 2 of the AWS runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-2-the-two-parameters).
+In between, tasks started before step 1 hold the old value, and tasks started after it, by a scale-out or by the rollout, the new one; a rollout runs both side by side for a while. If the old value stops working before the rollout has replaced the old tasks, as a publishable key deleted too early does, the old tasks fail with it until then. Expected afterwards: the rollout steady, `/api/health` answering 200 through the public name, and a plan of the AWS root with the running digest reading `No changes.`. See [Step 2 of the AWS runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-2-the-two-parameters).
 
 ### The origin header secret
 
@@ -239,7 +239,7 @@ L=$(umask 077; mktemp -d)
 (umask 077; openssl rand -hex 32 > "$L/callback")
 ```
 
-1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` under the AWS root's `parameter_path` with the file's value, as the anon key is overwritten in [§ The two parameters](#the-two-parameters).
+1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` under the AWS root's `parameter_path` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters).
 2. In the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan and apply the root. Expected: the plan updates `supabase_edge_function_secrets.this` in place and nothing else.
 3. Start new tasks, as in [§ The two parameters](#the-two-parameters).
 
@@ -258,16 +258,28 @@ The password of the `postgres` role lives in the Supabase project. The Supabase 
 
 A deploy between the two steps fails at the link of the migrations, so make none. Expected afterwards: `psql` connects with the new password read at a prompt, and the next deploy passes its migrations step.
 
-### The service-role key and the anon key
+### The publishable key and the secret key
 
-The service-role key bypasses row-level security. It is in no task and no workflow: `infra/scripts/bootstrap.sql` writes it into the `service_role_key` row of `public.storage_config`, for the storage cleanup triggers to send to the Storage API, and the platform gives the functions their own copy. The anon key is the parameter above. Both are the legacy keys, JWTs signed with the project's legacy JWT secret, so **they rotate only with the JWT secret, and only together**. Supabase's page on [JWT signing keys](https://supabase.com/docs/guides/auth/signing-keys), read on 2026-11-21, says that with the legacy JWT secret the users signed in at the time of a rotation are signed out at once, and that the anon and service-role keys must be rotated simultaneously.
+A Supabase project has two kinds of API key. Neither is a JWT, so neither touches the project's JWT signing key: rotating one signs nobody out, and each kind rotates on its own. The gateway maps each to a Postgres role:
 
-1. Make a new legacy JWT secret in the project's JWT settings in the dashboard. From here, **every user is signed out**, and the old anon and service-role keys stop working.
-2. Overwrite the anon key parameter with the new anon key and start new tasks, as in [§ The two parameters](#the-two-parameters). Until the new tasks serve, the old ones send the old key, which the project refuses, so the application serves no data.
-3. Run `infra/scripts/bootstrap.sql` again with the new service-role key typed at the prompt, as in the guide's bootstrap; its header says that a rotated key is applied by running it again. Until then the storage cleanup's deletes are refused, so a deleted row leaves its object behind.
-4. The functions need nothing: the platform sets their keys itself.
+- **The publishable key**, `sb_publishable_` followed by its token, acts as the `anon` role. It is public by design. Every browser holds it, from the page the frontend serves, and the frontend task holds it through one parameter, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` of [§ The two parameters](#the-two-parameters).
+- **The secret key**, `sb_secret_` followed by its token, acts as the `service_role` role and bypasses row-level security. It is in no task and no workflow. `infra/scripts/bootstrap.sql` writes it, from `SUPABASE_SECRET_KEY` in the operator's shell, into the `secret_key` row of `public.storage_config`, which the storage cleanup triggers send to the Storage API. An operator's shell holds it for a sitting that needs it, and nowhere else.
 
-Make all four steps in one sitting, at an hour with few users. Expected afterwards: voter pages show their data, and the conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) passes. The future path is the publishable and secret keys, which are not JWTs: [Supabase's page on API keys](https://supabase.com/docs/guides/api/api-keys), read on 2026-11-21, says it is deprecating the anon and service-role keys by the end of 2026, its page on [rotating a leaked key](https://supabase.com/docs/guides/security/rotate-leaked-api-keys) rotates a secret key by creating a new one and deleting the old one, and the signing keys page says that a rotation of signing keys signs no user out. Moving the deployment to them is future work (FUT-02).
+The Edge Functions take both kinds from the platform: each reads the `default` entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS`, and only when that entry is missing the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY` (`apps/supabase/supabase/functions/_shared/apiKeys.ts`). There is nothing to switch for them, as long as a key named `default` exists. Deleting the key named `default` leaves the functions on the legacy key, and once the legacy keys are disabled, with no key at all.
+
+[Supabase's page on API keys](https://supabase.com/docs/guides/api/api-keys), read on 2026-11-25, says that the gateway answers `401` to a request that carries a secret key and whose `User-Agent` is a browser's, on `localhost` too. The local stack's gateway does not make this check, so a secret key misplaced into browser code is refused only on a hosted project. Never put the secret key where the publishable key belongs.
+
+[Supabase's page on rotating a leaked key](https://supabase.com/docs/guides/security/rotate-leaked-api-keys), read on 2026-11-21, rotates a key by creating a new one and deleting the old one. For each kind, the consumer is switched in between:
+
+1. Create a new key of that kind, under a name of its own, in the project's API keys settings in the dashboard. The old key keeps working.
+2. Switch the consumer:
+   - **The publishable key:** overwrite the parameter `PUBLIC_SUPABASE_PUBLISHABLE_KEY` with the new key and start new tasks, as in [§ The two parameters](#the-two-parameters). A page a browser loaded before the switch keeps sending the old key until it is reloaded.
+   - **The secret key:** run `infra/scripts/bootstrap.sql` again with the new key as `SUPABASE_SECRET_KEY`, typed at the prompt, as in the guide's bootstrap. It replaces the `secret_key` row. The script refuses a shell that sets only the former variable, `SUPABASE_SERVICE_ROLE_KEY`.
+3. Delete the old key in the same settings, once the rollout is steady or the bootstrap run has ended. From here, anything still holding it is refused: a browser page loaded before step 2, or a storage cleanup delete from a row that was not replaced, which then leaves its object behind.
+
+A key named `default` is the functions' key, so it is not deleted in step 3 while a function runs on it. When the leaked key is the one named `default`, this procedure is not enough, and this page has no tested procedure for it. Expected afterwards: voter pages show their data, and the conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) passes.
+
+**The legacy keys.** The legacy `anon` and `service_role` keys, JWTs signed with the project's legacy JWT secret, are enabled or disabled by the Supabase root's variable `legacy_api_keys_enabled` and an apply of that root, never in the dashboard: `false` disables them, `true` enables them again, and leaving it unset (`null`) leaves the project's state unmanaged, so Terraform writes nothing. The Supabase module passes it to `supabase_project.this`, which is then the switch's only writer. Supabase's [migration guide](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys), read on 2026-11-25, says that a disable can be undone by enabling the keys again. The provider marks the field deprecated, to be removed once the transition to publishable and secret keys is complete; the declaration goes in the provider upgrade that drops it. On staging, the disable sitting script `189.1.2-15-disable-legacy-sitting.sh`, kept with the phase's planning record, has a `--rollback` mode that enables them again by the same route: a plan with the variable overridden to `true`, gated to that one change, then an apply. Its self-test covers that mode.
 
 ### The Supabase access token
 

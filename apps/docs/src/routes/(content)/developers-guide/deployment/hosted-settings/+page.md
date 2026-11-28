@@ -96,14 +96,14 @@ Each hook has a switch in every root's `terraform.tfvars`, `enable_access_token_
 
 ## How to verify
 
-The conformance probe compares what the project serves with what the repository declares for it, through the Management API, the project's public API with the anon key, and the catalog over `psql`. It writes nothing to the project and never takes the service-role key. Run it as [Step 23 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) describes:
+The conformance probe compares what the project serves with what the repository declares for it, through the Management API, the project's public API with the publishable key, and the catalog over `psql`. It writes nothing to the project and refuses a key that bypasses row-level security. Run it as [Step 23 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) describes:
 
 ```bash
 node infra/scripts/probe-hosted.mjs \
   --root "infra/envs/<env>/supabase"
 ```
 
-It needs `SUPABASE_ACCESS_TOKEN`, `SUPABASE_ANON_KEY` and a catalog connection in the shell. Each line it prints is `PASS <check>` or `FAIL <check>: <finding>`, and its status is 0 when every check passed, 1 when one failed and 2 when it could not run. The check names in the table are the names those lines print.
+It needs `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PUBLISHABLE_KEY` and a catalog connection in the shell. Each line it prints is `PASS <check>` or `FAIL <check>: <finding>`, and its status is 0 when every check passed, 1 when one failed and 2 when it could not run. The check names in the table are the names those lines print.
 
 Where the probe does not reach, the table names one of two other reads. A plan of the Supabase root that reads `No changes` shows that the values in state are the ones the root and the shell give. The read-back of [Step 18](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) prints the served auth and API settings and lists the function secrets by name, never with a value.
 
