@@ -46,7 +46,7 @@ const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted((
     PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
     PUBLIC_DEBUG: false,
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 

@@ -39,7 +39,7 @@ vi.mock('$env/dynamic/public', () => ({
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-idura-client',
     PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 

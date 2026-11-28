@@ -39,7 +39,7 @@ const { mockConstants, mockPublicConstants } = vi.hoisted(() => ({
     PUBLIC_DEBUG: false,
     PUBLIC_LOG_LEVEL: '',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
     PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
   }
 }));

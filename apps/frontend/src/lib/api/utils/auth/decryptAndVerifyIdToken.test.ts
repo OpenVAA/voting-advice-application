@@ -45,7 +45,7 @@ const { localJwksState, mockConstants, mockPublicConstants } = vi.hoisted(() => 
     PUBLIC_IDENTITY_PROVIDER_TYPE: 'signicat-ftn',
     PUBLIC_DEBUG: false,
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -57,7 +57,7 @@ vi.mock('$env/dynamic/public', () => ({
   env: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 

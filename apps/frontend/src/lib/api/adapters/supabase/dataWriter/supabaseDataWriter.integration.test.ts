@@ -21,7 +21,7 @@
  *
  * Gating: `describe.skipIf(!process.env.SUPABASE_URL)`. The file skips where no local Supabase is declared, which includes the default unit run. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `CONTESTANT_WRITER_INTEGRATION_REQUIRED=1`, which makes the file throw at import when `SUPABASE_URL` is unset, so it cannot skip silently.
  *
- * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… CONTESTANT_WRITER_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration`.
+ * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=… CONTESTANT_WRITER_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration`.
  *
  * It works in the default project of `seed.sql`, under identifiers unique to the run, and leaves nothing behind: the teardown removes the grants, the users, any stored object, the two nominations with their election, constituency and constituency group, the four entity rows and the one question with its category whether or not an assertion failed, and fails the run if any of them is still there. The nominations group and the invitation group remove their own rows in the same way, and the nominations group leaves the default project's settings as it found them: the one case that turns the nominations lock on turns it back in a `finally`.
  *
@@ -39,15 +39,15 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DesiredNomination, LocalizedAnswers } from '$lib/api/base/dataWriter.type';
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
-const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? '';
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
+const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
+const SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? '';
 const hasSupabase = Boolean(process.env.SUPABASE_URL);
 
 if (process.env.CONTESTANT_WRITER_INTEGRATION_REQUIRED === '1' && !hasSupabase) {
   throw new Error(
     'CONTESTANT_WRITER_INTEGRATION_REQUIRED=1 but SUPABASE_URL is unset. This file is required to EXECUTE in this run; ' +
       'skipping it would silently drop the adapter-level proof of an organization save and of the refused writes. ' +
-      'Start Supabase and export SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY, or unset the variable.'
+      'Start Supabase and export SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY, or unset the variable.'
   );
 }
 
@@ -113,7 +113,7 @@ async function createEditor(
   if (grantError) throw new Error(`insert grant failed: ${grantError.message}`);
 
   // Signed in after the grant was written, so the token the session carries holds it.
-  const client = createClient<Database>(SUPABASE_URL, ANON_KEY, {
+  const client = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { error: signInError } = await client.auth.signInWithPassword({ email, password: PASSWORD });
@@ -221,7 +221,7 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter against the local database', (
   }
 
   beforeAll(async () => {
-    service = createClient<Database>(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    service = createClient<Database>(SUPABASE_URL, SECRET_KEY, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
 
@@ -1019,7 +1019,7 @@ describe.skipIf(!hasSupabase)(
     }
 
     beforeAll(async () => {
-      service = createClient<Database>(SUPABASE_URL, SERVICE_ROLE_KEY, {
+      service = createClient<Database>(SUPABASE_URL, SECRET_KEY, {
         auth: { persistSession: false, autoRefreshToken: false }
       });
 
@@ -1538,7 +1538,7 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter and the invitation contract ag
   const cookieWrites = new Array<Array<string>>();
 
   beforeAll(async () => {
-    service = createClient<Database>(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    service = createClient<Database>(SUPABASE_URL, SECRET_KEY, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
 
@@ -1569,7 +1569,7 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter and the invitation contract ag
       .eq('id', invitationId);
     if (claimError) throw new Error(`marking the invitation claimed failed: ${claimError.message}`);
 
-    client = createServerClient<Database>(SUPABASE_URL, ANON_KEY, {
+    client = createServerClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
       cookies: {
         getAll: () => [...jar].map(([name, value]) => ({ name, value })),
         setAll: (cookies) => {
@@ -1654,7 +1654,7 @@ describe.skipIf(!hasSupabase)('SupabaseDataWriter and the invitation contract ag
       expect(session?.user.id).toBe(userId);
 
       // The next request holds only the cookies: a client reading nothing else is the signed-in user, verified by the auth service.
-      const nextRequest = createServerClient<Database>(SUPABASE_URL, ANON_KEY, {
+      const nextRequest = createServerClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
         cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: () => undefined }
       });
       const {
