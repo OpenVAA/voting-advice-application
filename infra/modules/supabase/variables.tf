@@ -149,3 +149,9 @@ variable "identity_callback_server_secret" {
     error_message = "identity_provider is set, so identity_callback_server_secret must be set too, at least 32 characters: export TF_VAR_identity_callback_server_secret in the shell that plans."
   }
 }
+
+variable "legacy_api_keys_enabled" {
+  description = "Whether the project's legacy anon and service_role JWT keys are enabled. False disables them and true enables them again. Null, the default, leaves the project's state unmanaged: nothing is written."
+  type        = bool
+  default     = null
+}

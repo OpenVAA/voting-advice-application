@@ -41,6 +41,8 @@ module "supabase" {
   identity_provider                 = var.identity_provider
   identity_provider_decryption_jwks = var.identity_provider_decryption_jwks
   identity_callback_server_secret   = var.identity_callback_server_secret
+
+  legacy_api_keys_enabled = var.legacy_api_keys_enabled
 }
 
 output "project_ref" {

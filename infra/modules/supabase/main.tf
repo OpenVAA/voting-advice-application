@@ -9,7 +9,9 @@ terraform {
   }
 }
 
-# The project is created by hand and imported; this module never creates it. Each value comes from what the import shows. Neither the instance size nor the deprecated legacy-keys switch is declared: a declared instance size that differs from the imported one would plan a compute change.
+# The project is created by hand and imported; this module never creates it. Each value comes from what the import shows. The instance size is not declared: a declared instance size that differs from the imported one would plan a compute change.
+#
+# The legacy-keys switch is declared only when `legacy_api_keys_enabled` is set: null leaves the attribute unmanaged and nothing is written, while false or true makes this resource the switch's only writer. The provider marks the field deprecated, so the declaration is removed in the provider upgrade that drops it. The module reads no API key, neither through the provider's key data source nor through its key resource, so no key value is in state.
 #
 # An import leaves no database password in state, because the provider never reads it back. Without the ignore below, the first apply after an import would send whatever value the shell exported to the password-update endpoint. The variable is still required by the provider's schema, and it is never sent.
 #
@@ -20,6 +22,8 @@ resource "supabase_project" "this" {
   name              = var.project_name
   region            = var.region
   database_password = var.database_password
+
+  legacy_api_keys_enabled = var.legacy_api_keys_enabled
 
   lifecycle {
     prevent_destroy = true
