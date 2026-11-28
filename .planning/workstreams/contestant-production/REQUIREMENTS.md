@@ -56,7 +56,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 - [ ] **A11Y-08**: The whole candidate entry flow is walked by keyboard alone and with a screen reader, in fi and en, and every defect found is fixed (`2026-10-16-178-the-entry-flow-by-keyboard-and-with-a-screen-reader.md`)
 - [ ] **A11Y-09**: Form-control edges on the shaded page meet 3:1 contrast (`2026-10-16-178-control-edge-contrast-on-the-shaded-page.md`)
-- [ ] **A11Y-10**: The prevent-navigation modal and the empty-answer states are covered by the axe scan (`2026-08-27-147-prevent-navigation-modal-unscanned.md`, `2026-08-27-147-empty-answer-candidate-states-unscanned.md`)
+- [ ] **A11Y-10**: The logout modal's unsaved-changes state, reached over a dirty profile, a dirty question and the dirty nomination-details editor (the three routes that raise the navigation guard), and the empty-answer candidate states are covered by the axe scan; the native `window.confirm` that PreventNavigation raises is a stated limit no axe scan can reach, covered by the behaviour tests (amended 2026-11-28 by operator ruling: the prevent-navigation prompt is a native confirm) (`2026-08-27-147-prevent-navigation-modal-unscanned.md`, `2026-08-27-147-empty-answer-candidate-states-unscanned.md`)
 - [ ] **A11Y-11**: The Tabs component follows the APG tabs pattern (roles, roving tabindex, arrow keys) (`2026-11-28-tabs-component-apg-keyboard-pattern.md`)
 - [ ] **A11Y-12**: The Expander follows the disclosure pattern (`2026-11-28-expander-disclosure-pattern-refactor.md`)
 - [ ] **A11Y-13**: A password a major browser suggests on the set-password view passes the rule list (`2026-10-16-178-browser-suggested-passwords-against-the-rule-list.md`)
