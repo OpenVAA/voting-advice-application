@@ -956,6 +956,69 @@ describe('SupabaseDataWriter', () => {
       expect(mockSupabase.auth.getSession).not.toHaveBeenCalled();
     });
 
+    // A writer given the request's own verification, `locals.safeGetSession` on the server, reads the claim from the session of the pair it returns and makes no auth call of its own. Storage holds a forged global-admin token in every case, so a claim read from `getSession()` would make the caller an admin.
+    describe('with the request verification configured', () => {
+      const forgedAdminToken = `header.${btoa(
+        JSON.stringify({ grants: [{ scope: 'global', target_type: null, target_id: null, role: 'admin' }] })
+      )}.forged-signature`;
+      const candidateToken = `header.${btoa(
+        JSON.stringify({ grants: [{ scope: 'entity', target_type: 'candidate', target_id: 'uuid1', role: 'editor' }] })
+      )}.signature`;
+      const verifiedUser = { id: 'user-1', email: 'cand@test.com', app_metadata: {}, user_metadata: {} };
+
+      /**
+       * A writer over the shared mock client whose verification resolves `pair`, with storage holding the forged admin token.
+       * @param pair - What the request's verification resolves.
+       * @returns The writer and the verification stub.
+       */
+      function writerVerifyingWith(pair: {
+        session: Record<string, unknown> | null;
+        user: Record<string, unknown> | null;
+      }) {
+        mockSupabase.auth.getSession.mockResolvedValue({
+          data: { session: { user: { id: 'attacker' }, access_token: forgedAdminToken } },
+          error: null
+        });
+        const verifySession = vi.fn(async () => pair);
+        // reason: the stub stands in for `locals.safeGetSession`, whose session and user types carry members no case reads.
+        const config = {
+          fetch: vi.fn(),
+          client: asSupabaseMock(mockSupabase),
+          verifySession
+        } as unknown as SupabaseAdapterConfig;
+        return { verifiedWriter: new SupabaseDataWriter(config), verifySession };
+      }
+
+      it('rejects when the verification found no session, and reads no grants from storage', async () => {
+        const { verifiedWriter, verifySession } = writerVerifyingWith({ session: null, user: null });
+
+        await expect(verifiedWriter.getBasicUserData()).rejects.toThrow('No active session');
+        expect(verifySession).toHaveBeenCalledTimes(1);
+        expect(mockSupabase.auth.getUser).not.toHaveBeenCalled();
+        expect(mockSupabase.auth.getSession).not.toHaveBeenCalled();
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      });
+
+      it("reads the role from the verified session's token, not from the forged token in storage", async () => {
+        const { verifiedWriter } = writerVerifyingWith({
+          session: { user: verifiedUser, access_token: candidateToken },
+          user: verifiedUser
+        });
+
+        const result = await verifiedWriter.getBasicUserData();
+        expect(result.role).toBe('contestant');
+        expect(result.id).toBe('user-1');
+        expect(mockSupabase.auth.getUser).not.toHaveBeenCalled();
+      });
+
+      it('rejects a verification that answers a user without a session', async () => {
+        const { verifiedWriter } = writerVerifyingWith({ session: null, user: verifiedUser });
+
+        await expect(verifiedWriter.getBasicUserData()).rejects.toThrow('No active session');
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      });
+    });
+
     describe('terms-of-use acceptance', () => {
       /** A verified session of a user holding no grant, which is all the acceptance read needs. */
       function setupSession() {

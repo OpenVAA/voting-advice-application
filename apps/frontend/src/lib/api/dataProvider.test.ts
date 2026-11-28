@@ -28,6 +28,15 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     expect(config.fetch).toBe(globalThis.fetch);
   });
 
+  it("forwards the request's own verification from the `locals` arm, and no other arm carries one", () => {
+    const client = fakeClient('per-request');
+    const safeGetSession = vi.fn(async () => ({ session: null, user: null }));
+    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, safeGetSession } });
+    expect(config.verifySession).toBe(safeGetSession);
+    expect(resolveAdapterConfig({ fetch: globalThis.fetch, client }).verifySession).toBeUndefined();
+    expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true }).verifySession).toBeUndefined();
+  });
+
   it('takes the finished client from the `client` arm', () => {
     const client = fakeClient('from-parent');
     const config = resolveAdapterConfig({ fetch: globalThis.fetch, client });
