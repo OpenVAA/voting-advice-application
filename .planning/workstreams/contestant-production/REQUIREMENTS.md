@@ -97,5 +97,44 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| OPS-01 | Phase 196 | Pending |
+| OPS-02 | Phase 196 | Pending |
+| FIX-04 | Phase 203 | Pending |
+| FIX-05 | Phase 199 | Pending |
+| FIX-06 | Phase 199 | Pending |
+| FIX-07 | Phase 199 | Pending |
+| FIX-08 | Phase 199 | Pending |
+| FIX-09 | Phase 199 | Pending |
+| FIX-10 | Phase 199 | Pending |
+| NOM-09 | Phase 201 | Pending |
+| NOM-10 | Phase 201 | Pending |
+| NOM-11 | Phase 201 | Pending |
+| NOM-12 | Phase 201 | Pending |
+| PERF-02 | Phase 198 | Pending |
+| PERF-03 | Phase 198 | Pending |
+| PERF-04 | Phase 207 | Pending |
+| PERF-05 | Phase 197 | Pending |
+| LOAD-05 | Phase 207 | Pending |
+| LOAD-06 | Phase 207 | Pending |
+| I18N-08 | Phase 202 | Pending |
+| I18N-09 | Phase 202 | Pending |
+| I18N-10 | Phase 206 | Pending |
+| I18N-11 | Phase 206 | Pending |
+| I18N-12 | Phase 203 | Pending |
+| A11Y-08 | Phase 206 | Pending |
+| A11Y-09 | Phase 200 | Pending |
+| A11Y-10 | Phase 200 | Pending |
+| A11Y-11 | Phase 200 | Pending |
+| A11Y-12 | Phase 200 | Pending |
+| A11Y-13 | Phase 206 | Pending |
+| UX-01 | Phase 205 | Pending |
+| UX-02 | Phase 205 | Pending |
+| UX-03 | Phase 205 | Pending |
+| UX-04 | Phase 205 | Pending |
+| OPS-03 | Phase 204 | Pending |
+| OPS-04 | Phase 210 | Pending |
+| ADMIN-04 | Phase 208 | Pending |
+| ADMIN-05 | Phase 209 | Pending |
+| ADMIN-06 | Phase 209 | Pending |
 
-*(filled by the roadmap)*
+**Coverage:** 39 v1 requirements, 39 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210).
