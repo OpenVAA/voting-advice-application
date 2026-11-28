@@ -60,8 +60,8 @@ export class Writer {
    * THROWS if `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing from `process.env`, or if `SUPABASE_URL` is not local and neither `opts.allowRemote` nor `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement at construction means the pure generators stay env-free.
    *
    * @throws Error when either required env var is missing. Error messages
-   *         name the env var and point to `supabase start` / `supabase status -o env`;
-   *         the secret key's names the retired variable it replaces.
+   *         name the env var and point to `supabase start` / `supabase status -o env`.
+   *         The secret key's also names the retired variable it replaces.
    * @throws Error when `SUPABASE_URL` is not local and no opt-out is set.
    */
   constructor(opts: WriterOptions = {}) {

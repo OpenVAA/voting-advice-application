@@ -93,9 +93,7 @@ export function resolveE2eProjectId(): string {
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://localhost:54321';
 
 /**
- * Default secret key for local development (supabase start): `SUPABASE_SECRET_KEY`, else the
- * public demo JWT for the `service_role` role that the Supabase CLI publishes and every local stack
- * accepts. It is not a secret and authenticates against no hosted project.
+ * Default secret key for local development (supabase start): `SUPABASE_SECRET_KEY`, else the public demo JWT for the `service_role` role that the Supabase CLI publishes and every local stack accepts. It is not a secret and authenticates against no hosted project.
  */
 const SUPABASE_SECRET_KEY =
   process.env.SUPABASE_SECRET_KEY ??

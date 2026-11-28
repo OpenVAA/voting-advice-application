@@ -164,7 +164,6 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
     delete env.SUPABASE_URL;
     delete env.PUBLIC_SUPABASE_URL;
     delete env.SUPABASE_SECRET_KEY;
-    delete env.SUPABASE_SERVICE_ROLE_KEY;
     delete env.DEV_SEED_ALLOW_REMOTE;
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', SIMULATE_ROOT_ENV, cli, ...cliArgs], {
       cwd: PACKAGE_ROOT,
