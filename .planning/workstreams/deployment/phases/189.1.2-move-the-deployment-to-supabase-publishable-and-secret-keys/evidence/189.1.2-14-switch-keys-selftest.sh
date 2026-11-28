@@ -427,12 +427,15 @@ for l in s0_psql_major=17 s0_node=v24 s0_jq=yes s0_curl=yes s0_shasum=yes \
   s5_behind_cloudflare=true s5_settings_exit=0 s5_seed_exit=0 \
   s6_candidate_exit=0 s6_candidate_read=yes s6_path_admitted=yes \
   s6_confirmed=yes s6_upload_curl_exit=0 s6_upload_status=200 \
-  s6_object_rows_before=1 s6_pgnet_max_exit=0 s6_delete_call_exit=0 \
-  s6_delete_status=200 s6_object_rows_after=0 s6_object_gone=yes \
-  s7_holders_exit=0 s7_holders=1 s7_signin_status=200 s7_send_email=200 \
+  s6_object_rows_before_exit=0 s6_object_rows_before=1 s6_pgnet_max_exit=0 \
+  s6_delete_call_exit=0 s6_wait_exit=0 s6_delete_status=200 \
+  s6_object_rows_after_exit=0 s6_object_rows_after=0 s6_object_gone=yes \
+  s7_holders_exit=0 s7_holders=1 s7_signin_curl_exit=0 s7_signin_status=200 \
+  s7_send_email_curl_exit=0 s7_send_email=200 \
   s7_dry_run_answer=yes s7_dry_run_results=1 s7_signout_status=204 \
   s8_probe_exit=0 s8_probe_passed=2 s8_probe_failed=0 s8_legacy_state=enabled \
-  s8_logs_since=deploy-run s8_logs_status=200 s8_source_lines_dictionary=1 \
+  s8_logs_since=deploy-run s8_logs_curl_exit=0 s8_logs_status=200 \
+  s8_source_lines_dictionary=1 \
   s8_source_lines_legacy=0 s8_function_source=dictionary \
   s9_branch_read_exit=0 s9_branch_head_ok=yes s9_runs_read_exit=0 \
   s9_confirmed=yes s9_dispatch_exit=0 s9_run_id=9001 "s9_run_head=$DEPLOY" \
@@ -692,6 +695,20 @@ st_assert_called 'functions/v1/send-email'
 st_assert_called 'auth/v1/logout'
 st_general $SECRETS
 
+# ---- 17b: D-04, a holder whose sign-in is refused ---------------------------
+
+st_scenario send-email-sign-in-refused
+fresh_db
+KEYS y y "$FX_ADDR" wrong-password n
+run signin
+st_assert_status 1
+st_assert_line s7_signin_status=400
+st_check "the reply holds the refusal's text" reply_matches \
+  '^answer_s7_signin_line=.*invalid_credentials'
+st_assert_not_called 'functions/v1/send-email'
+st_assert_line stopped_at=7
+st_general $SECRETS
+
 # ---- 18: the probe exits 1 --------------------------------------------------
 
 st_scenario probe-exit-1
@@ -729,6 +746,8 @@ KEYS y y "$FX_ADDR" "$FX_APASS" y
 SC_LOGS=refused run unreadable
 st_assert_status 0
 st_assert_line s8_logs_status=401
+st_check "the reply holds the refusal's text" reply_matches \
+  '^answer_s8_logs_line=.*Unauthorized'
 st_assert_line s8_function_source=unreadable
 st_assert_line "s8_source_note=script B proves the source by a call straight after its apply"
 st_assert_line s9_dispatch_exit=0

@@ -364,13 +364,19 @@ is_uuid() {
   printf '%s' "$1" | grep -Eq "^$UUID_RE\$"
 }
 
-# object_rows FILE: how many rows of storage.objects hold the test object.
+# object_rows NAME FILE: how many rows of storage.objects hold the test
+# object, as NAME_exit= and NAME=, with NAME_line= when the read fails.
 object_rows() {
-  psql -X -w -At > "$1" 2> "$1.err" <<SQL
+  local s
+  psql -X -w -At > "$2" 2> "$2.err" <<SQL
 -- q:object
 select count(*) from storage.objects
 where bucket_id = 'public-assets' and name = '$OBJ';
 SQL
+  s=$?
+  rl "$1_exit=$s"
+  [ "$s" -ne 0 ] && errline "$1_line" "$2.err"
+  rl "$1=$(head -n 1 "$2")"
 }
 
 # ---- Step 0: the tools ------------------------------------------------------
@@ -689,13 +695,14 @@ elif [ "$CODE" != 200 ]; then
   errline s6_upload_line "$L/s6-up.json"
 fi
 if [ "$CODE" = 200 ]; then
-  object_rows "$L/s6-before.out"
-  rl "s6_object_rows_before=$(head -n 1 "$L/s6-before.out")"
+  object_rows s6_object_rows_before "$L/s6-before.out"
   psql -X -w -At > "$L/s6-max.out" 2> "$L/s6-max.err" <<'SQL'
 -- q:pgnet-max
 select coalesce(max(id), 0) from net._http_response;
 SQL
-  rl "s6_pgnet_max_exit=$?"
+  S=$?
+  rl "s6_pgnet_max_exit=$S"
+  [ "$S" -ne 0 ] && errline s6_pgnet_max_line "$L/s6-max.err"
   BEFORE_ID=$(head -n 1 "$L/s6-max.out")
   case $BEFORE_ID in '' | *[!0-9]*) BEFORE_ID=0 ;; esac
   psql -X -w -At > "$L/s6-del.out" 2> "$L/s6-del.err" <<SQL
@@ -719,12 +726,15 @@ from net._http_response where id > $BEFORE_ID order by id limit 1;
 select 'd_error=' || coalesce(error_msg, '')
 from net._http_response where id > $BEFORE_ID order by id limit 1;
 SQL
+    WAIT_EXIT=$?
     if grep -q '^d_status=' "$L/s6-wait.out"; then
       STATUS=$(dline d_status "$L/s6-wait.out")
       break
     fi
     sleep 2
   done
+  rl "s6_wait_exit=$WAIT_EXIT"
+  [ "$WAIT_EXIT" -ne 0 ] && errline s6_wait_line "$L/s6-wait.err"
   rl "s6_delete_status=$STATUS"
   if [ "$STATUS" != 200 ]; then
     { dline d_content "$L/s6-wait.out"; dline d_error "$L/s6-wait.out"; } \
@@ -732,9 +742,8 @@ SQL
     X=$(scrub "$L/s6-content.txt" | head -n 1)
     rl "s6_delete_line=${X:-(no response row after 30 s)}"
   fi
-  object_rows "$L/s6-after.out"
+  object_rows s6_object_rows_after "$L/s6-after.out"
   N=$(head -n 1 "$L/s6-after.out")
-  rl "s6_object_rows_after=${N:-none}"
   if [ "$N" = 0 ]; then
     rl "s6_object_gone=yes"
     OBJ_LEFT=no
@@ -745,7 +754,8 @@ SQL
 fi
 gate 6 "Step 7 (the send-email dry run, D-04)" \
   's6_confirmed=yes' 's6_upload_curl_exit=0' 's6_upload_status=200' \
-  's6_object_rows_before=1' 's6_pgnet_max_exit=0' 's6_delete_call_exit=0' \
+  's6_object_rows_before_exit=0' 's6_object_rows_before=1' \
+  's6_pgnet_max_exit=0' 's6_delete_call_exit=0' 's6_wait_exit=0' \
   's6_delete_status=200' 's6_object_gone=yes'
 
 fi
@@ -795,7 +805,9 @@ elif [ "$N" != none ]; then
       -H @"$L/s7-pub.h" -H 'Content-Type: application/json' --data-binary @- \
       "https://$REF.supabase.co/auth/v1/token?grant_type=password" \
       2> "$L/s7-signin.err")
+  S=$?
   unset ADMIN_ADDR ADMIN_PASS
+  rl "s7_signin_curl_exit=$S"
   rl "s7_signin_status=${CODE:-000}"
   if [ "$CODE" = 200 ]; then
     ADMIN_ID=$(jq -r '.user.id // ""' "$L/s7-token.json" 2> /dev/null)
@@ -812,19 +824,27 @@ elif [ "$N" != none ]; then
       -X POST -H @"$L/s7-call.h" -H 'Content-Type: application/json' \
       --data-binary @"$L/s7-body.json" \
       "https://$REF.supabase.co/functions/v1/send-email" 2> "$L/s7-call.err")
+    S=$?
+    rl "s7_send_email_curl_exit=$S"
     rl "s7_send_email=${CODE:-000}"
     rl "s7_dry_run_answer=$(jq -r \
       'if .success == true and .dry_run == true then "yes" else "no" end' \
       "$L/s7-answer.json" 2> /dev/null || echo no)"
     rl "s7_dry_run_results=$(jq -r '.results | length' "$L/s7-answer.json" \
       2> /dev/null || echo none)"
-    [ "$CODE" != 200 ] && errline s7_send_email_line "$L/s7-answer.json"
+    if [ "$S" -ne 0 ]; then
+      errline s7_send_email_line "$L/s7-call.err"
+    elif [ "$CODE" != 200 ]; then
+      errline s7_send_email_line "$L/s7-answer.json"
+    fi
     rm -f "$L/s7-answer.json"
     CODE=$(curl -sS -o /dev/null --max-time 20 -w '%{http_code}' -X POST \
       -H @"$L/s7-call.h" "https://$REF.supabase.co/auth/v1/logout" \
       2> /dev/null)
     rl "s7_signout_status=${CODE:-000}"
     ADMIN_ID=
+  elif [ "$S" -ne 0 ]; then
+    errline s7_signin_line "$L/s7-signin.err"
   else
     errline s7_signin_line "$L/s7-token.json"
   fi
@@ -853,6 +873,8 @@ rl "s8_probe_failed=$(grep -c '^FAIL ' "$L/s8-probe.out")"
 grep -E '^(FAIL|COULD NOT RUN) ' "$L/s8-probe.out" > "$L/s8-bad.txt"
 scrub "$L/s8-bad.txt" > "$L/s8-bad-scrubbed.txt"
 while IFS= read -r x; do rl "s8_probe_line=$x"; done < "$L/s8-bad-scrubbed.txt"
+[ "$S" -ne 0 ] && [ ! -s "$L/s8-bad-scrubbed.txt" ] \
+  && errline s8_probe_line "$L/s8-probe.err"
 NOTE=$(grep -m 1 '^NOTE key-model:' "$L/s8-probe.out")
 case $NOTE in
   *'legacy keys enabled'*) X=enabled ;;
@@ -885,8 +907,15 @@ CODE=$(curl -sS -G -o "$L/s8-logs.json" --max-time 30 -w '%{http_code}' \
   --data-urlencode "iso_timestamp_end=$UNTIL" \
   "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
   2> "$L/s8-logs.err")
+S=$?
 rm -f "$L/s8-mgmt.h"
+rl "s8_logs_curl_exit=$S"
 rl "s8_logs_status=${CODE:-000}"
+if [ "$S" -ne 0 ]; then
+  errline s8_logs_line "$L/s8-logs.err"
+elif [ "$CODE" != 200 ]; then
+  errline s8_logs_line "$L/s8-logs.json"
+fi
 SRC=unreadable
 if [ "$CODE" = 200 ] \
   && jq -e '(.error // null) == null' "$L/s8-logs.json" > /dev/null 2>&1; then
