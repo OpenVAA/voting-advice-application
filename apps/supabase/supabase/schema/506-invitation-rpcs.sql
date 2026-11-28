@@ -16,6 +16,8 @@
 -- - email_confirmation_release() - give back the address's slot of a confirmation that mailed nothing
 -- - email_invitation_hold() - which hold an open invitation of a project has on an address: one the project would honour, one it would not, or none
 -- - invitation_code_claimant_email() - the claimant's address of a used code, under an attempt limit
+-- - private.identity_match_values - the `identity_match_value` each account's app metadata holds, indexed for identity_account_find
+-- - private.sync_identity_match_value() - the trigger on auth.users that keeps private.identity_match_values
 -- - identity_account_find() - the account an identity provider's identity resolves to, by its match value or its placeholder address
 -- - identity_entity_find_or_create() - the entity an identity provider's user registered in a project, found or created
 -- - access_caller_take() - count one anonymous account-access operation against the limit of the address it came from
@@ -916,7 +918,7 @@ FROM
 --
 -- True when a user whose address equals p_email and is confirmed holds a project-scope grant on p_project_id, an entity-scope grant on one of its entities, any global-scope grant, or an account-scope grant on the account p_project_id belongs to, whatever the grant's role. An account grant on another account, a grant in another project only and an unconfirmed address answer false. The reach of one grant is private.grant_reaches_project's, in 301-auth-functions.sql, which the frontend's app-entry gates read through get_user_project_grants.
 --
--- The stored address is trimmed and lower-cased before it is compared. p_email is compared as given, so the callers pass it trimmed and lower-cased.
+-- The stored address is compared lower-cased under the nil instance id, the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. p_email is compared as given: both callers pass it trimmed and lower-cased.
 --
 -- It runs as its caller. The two callers are definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -926,7 +928,8 @@ SET
   SELECT EXISTS (
     SELECT 1
     FROM auth.users u
-    WHERE lower(btrim(u.email)) = p_email
+    WHERE u.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
+      AND lower(u.email) = p_email
       AND u.email_confirmed_at IS NOT NULL
       AND EXISTS (
         SELECT 1
@@ -1294,12 +1297,78 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
+-- identity_match_values: the identity match value each account holds
+--
+-- One row per account of auth.users whose app metadata holds an `identity_match_value`: that value, as the metadata holds it. The trigger sync_identity_match_value below writes it on every insert of an account and every write of its app metadata, and the row goes with its account. identity_account_find reads it to find an identity's account by an index; the index lives here because the auth schema's tables take no index of the project's.
+--
+-- Only the SECURITY DEFINER functions of this file read it: row-level security is enabled with no policy and every API role's privileges are revoked.
+--------------------------------------------------------------------------------
+CREATE TABLE private.identity_match_values (
+  user_id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+  match_value text NOT NULL
+);
+
+CREATE INDEX idx_identity_match_values_match_value ON private.identity_match_values (match_value);
+
+ALTER TABLE private.identity_match_values ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE private.identity_match_values
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- sync_identity_match_value: keep private.identity_match_values in step with an account's app metadata
+--
+-- Fires after an insert into auth.users and after an update that writes `raw_app_meta_data`. A non-null `identity_match_value`, as text, is upserted as the account's row, a changed value replaces it and an unchanged one writes nothing; no value, a JSON null or app metadata that is not an object deletes the row.
+--
+-- SECURITY DEFINER because the auth service's role, which writes auth.users, holds nothing on the private table. It runs inside the auth service's own write, so it raises nothing and reads no other table: an error here would fail a sign-up or a sign-in.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.sync_identity_match_value () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_match text := NEW.raw_app_meta_data ->> 'identity_match_value';
+BEGIN
+  IF v_match IS NULL THEN
+    DELETE FROM private.identity_match_values m
+    WHERE m.user_id = NEW.id;
+  ELSE
+    INSERT INTO private.identity_match_values AS m (user_id, match_value)
+    VALUES (NEW.id, v_match)
+    ON CONFLICT (user_id) DO UPDATE
+    SET match_value = EXCLUDED.match_value
+    WHERE m.match_value IS DISTINCT FROM EXCLUDED.match_value;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER sync_identity_match_value
+AFTER INSERT OR UPDATE OF raw_app_meta_data ON auth.users FOR EACH ROW
+EXECUTE FUNCTION private.sync_identity_match_value ();
+
+-- Not an RPC: only the trigger calls it.
+REVOKE
+EXECUTE ON FUNCTION private.sync_identity_match_value ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
 -- identity_account_find: the account an identity provider's identity resolves to
 --
 -- Answers `{"id", "email", "raw_app_meta_data"}` of one row of auth.users, or SQL null when none matches:
 -- - the row whose app metadata `identity_match_value` equals p_match_value exactly, when there is one;
 -- - otherwise the row whose address, lower-cased, equals p_placeholder_email lower-cased: the placeholder account an earlier sign-in of the identity created, whose metadata the auth service may not have written yet.
 -- A null argument matches nothing on its side. Where several rows match one side, the oldest is answered.
+--
+-- Each side is one indexed probe: the match value through private.identity_match_values, the address through the auth service's own index on `(instance_id, lower(email))` under the nil instance id.
 --
 -- The identity-callback Edge Function asks it before it creates an account and again after a failed invite, so a request that lost the race to create the account goes on with the one another request made. A placeholder account answered by its address may be bound to another identity; identity_entity_find_or_create refuses that account for any other match value.
 --
@@ -1310,13 +1379,26 @@ SET
   search_path = '' AS $$
   SELECT jsonb_build_object('id', u.id, 'email', u.email, 'raw_app_meta_data', u.raw_app_meta_data)
   FROM auth.users u
-  WHERE (p_match_value IS NOT NULL AND u.raw_app_meta_data ->> 'identity_match_value' = p_match_value)
-     OR (p_placeholder_email IS NOT NULL AND lower(u.email) = lower(p_placeholder_email))
-  ORDER BY
-    (p_match_value IS NOT NULL AND u.raw_app_meta_data ->> 'identity_match_value' = p_match_value) DESC NULLS LAST,
-    u.created_at,
-    u.id
-  LIMIT 1;
+  WHERE u.id = COALESCE(
+    (
+      SELECT u1.id
+      FROM private.identity_match_values m
+      JOIN auth.users u1 ON u1.id = m.user_id
+      WHERE p_match_value IS NOT NULL
+        AND m.match_value = p_match_value
+      ORDER BY u1.created_at, u1.id
+      LIMIT 1
+    ),
+    (
+      SELECT u2.id
+      FROM auth.users u2
+      WHERE p_placeholder_email IS NOT NULL
+        AND u2.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
+        AND lower(u2.email) = lower(p_placeholder_email)
+      ORDER BY u2.created_at, u2.id
+      LIMIT 1
+    )
+  );
 $$;
 
 --------------------------------------------------------------------------------

@@ -24,6 +24,10 @@
     {
       "file": "00005_drop_invitation_caller_take.sql",
       "sha256": "0598f3bccac3e89c52e529d49208b5392cf9ead05aeac2165cc1652ab5cd57ec"
+    },
+    {
+      "file": "00006_account_lookup_indexes.sql",
+      "sha256": "a8e89563955adc676a8056b8257ffb2113a85176571572520541013659b2bf0c"
     }
   ]
 }

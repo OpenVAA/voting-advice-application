@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 64 files planning 2940 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 66 files planning 3042 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -10,8 +10,11 @@ targets:
 
 ## Backend Overview
 
-Supabase backend with a PostgreSQL schema of 21 tables in `public` and 4 in `private`, multi-tenant
-via accounts and projects.
+Supabase backend with a PostgreSQL schema of 21 tables in `public` and 5 in `private`, multi-tenant
+via accounts and projects. `auth.users` carries one trigger of the project's, `sync_identity_match_value`,
+which keeps `private.identity_match_values` (the `identity_match_value` of each account's app metadata,
+indexed for `identity_account_find`); the project adds no index to an `auth` table, which hosted
+Supabase refuses.
 All content tables reference `projects` via `project_id` FK with `ON DELETE CASCADE`.
 
 Every count in this section was measured on 2026-11-20; § _Freshness Record_ names the command behind
@@ -31,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 64 pgTAP files: 63 declare plans summing to 2940, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (62,480 lines in all)
+- 66 pgTAP files: 65 declare plans summing to 3042, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (64,414 lines in all; measured 2026-11-28)
 - Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -464,7 +467,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      of exactly two keys: `password_set`, whether the caller's own account holds a password, answered by
      `private.caller_password_set()`, and `pending_email_taken`, whether the address the caller's own
      account is changing to (`auth.users.email_change`, non-empty) is already another account's address,
-     compared trimmed and lower-cased, answered by `private.caller_pending_email_taken()` (false with no
+     the pending address trimmed and lower-cased, the other account's address as `lower(email)` under
+     the nil instance id (the auth service's indexed form), answered by `private.caller_pending_email_taken()` (false with no
      pending address and with no caller). It is SECURITY INVOKER and `authenticated` alone may execute
      it; the two helpers are in `301-auth-functions.sql`, SECURITY DEFINER with an empty search_path,
      executable by `authenticated` alone, and take no argument, so neither says anything about an
@@ -1066,8 +1070,8 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **63** declare plans summing to
-   **2940**, `00z` included. A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **65** declare plans summing to
+   **3042**, `00z` included (measured 2026-11-28). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (44)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -1183,7 +1187,7 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `identity-callback/`, `send-email/`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (64 files, `00-helpers` through `59-identity-provider-entry`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (66 files, `00-helpers` through `60-account-lookup-indexes`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the four private write rules `nomination_list_checked`, `nomination_object_checked`, `parent_nomination_resolved` and `nomination_parent_target`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
@@ -1507,6 +1511,27 @@ its test's catalogue read); `7034cab9` moved the frontend's call of `identity-ca
 and `flowConformance.test.ts` now reads both. Service Patterns § 1 names the label and § 7 the two
 frontend files. No schema, policy, function or pgTAP file changed, so no count was re-measured and
 `schema-reference.md` and `rls-policy-map.md` are unchanged.
+
+**Updated 2026-11-28** (Phase 198, plan 198-01): the account lookups use indexes. Migration
+`00006_account_lookup_indexes.sql` adds `private.identity_match_values` (one row per account holding an
+`identity_match_value`, indexed on it, RLS with no policy, every API role revoked), the definer trigger
+function `private.sync_identity_match_value` and the trigger `sync_identity_match_value` on `auth.users`
+(after insert and after an update of `raw_app_meta_data`), and backfills the table. `identity_account_find`
+probes that table and the auth service's `users_instance_id_email_idx`; `private.email_holds_grant_in_project`
+and `private.caller_pending_email_taken` compare `lower(email)` under the nil instance id so that index
+serves them. `60-account-lookup-indexes.test.sql` proves it over 5000 accounts with
+`pg_stat_xact_all_tables` deltas; `39c`'s private-table listing names the new table. Backend Overview,
+§ 9's `get_caller_account_state` paragraph and the pgTAP counts are updated; `schema-reference.md` carries
+the table and the three rows. Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 66, 65 of them with a plan | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
+| planned pgTAP assertions | 3042 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
+| lines of the pgTAP files | 64,414 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
+| tables the schema creates in `public` and `private` | 21 and 5 (`access_throttle`, `deployment_settings`, `feedback_rate_limits`, `identity_match_values`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
+| functions the schema creates in `private` | 44 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
+| schema files, migration files | 30, 6 | `git ls-files apps/supabase/supabase/schema \| wc -l`; the same over `migrations` |
 
 ### What changed under the targets, and what it did to this skill
 
