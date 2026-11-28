@@ -47,7 +47,7 @@ In each copy replace every stand-in: the account id `000000000000` with `<accoun
 
 `infra/bootstrap` holds what every other root rests on: the state bucket, the GitHub OIDC provider and the monthly budget with its alert, once for the account, and for each entry of the deployment map `infra/bootstrap/deployments.auto.tfvars.json` the image registry, the plan and deploy roles and the frontend's execution role. The entry's key names the deployment's roots `infra/envs/<key>/`, its pipeline state key and its roles, and the workflows act only on the entries whose repository id is their repository's own ([Step 11](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/bootstrap/README.md#step-11-the-deployment-map)). Its first apply runs on local state through an untracked backend override, because the bucket its backend names does not exist yet; the state then moves into that bucket.
 
-The execution role's policy names the parameter store's AWS-managed key `alias/aws/ssm`, which AWS creates only when a SecureString parameter first uses it, and the plan of this root fails on reading that key until then ([Step 8](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/bootstrap/README.md#step-8-the-frontend-execution-role), its precondition). On a new account, run `put ANALYTICS_POSTHOG_KEY` of [The two parameters](#the-two-parameters) before this root's first plan; a stand-in value serves, and the anon key follows once the Supabase project exists.
+The execution role's policy names the parameter store's AWS-managed key `alias/aws/ssm`, which AWS creates only when a SecureString parameter first uses it, and the plan of this root fails on reading that key until then ([Step 8](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/bootstrap/README.md#step-8-the-frontend-execution-role), its precondition). On a new account, run `put ANALYTICS_POSTHOG_KEY` of [The two parameters](#the-two-parameters) before this root's first plan; a stand-in value serves, and the publishable key follows once the Supabase project exists.
 
 ```bash
 cd infra/bootstrap
@@ -124,15 +124,15 @@ echo "deploy_exit=$?"
 
 When the direct host does not resolve from your workstation, use the session pooler on port 5432 with the user `postgres.<project-ref>`, never port 6543 ([Step 15](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-15-the-connection-psql-uses)). The migrations create both storage buckets, `public-assets` (public) and `private-assets` (private), with their policies, so no bucket is created by hand; observed on staging, 2026-11-11, after the push. The CLI deploys each function with the `verify_jwt` its block of `config.toml` sets: `identity-callback` and `account-access` run without JWT verification, `send-email` with it. Observed on staging, 2026-11-11: the Management API listed the three functions `ACTIVE`, `verify_jwt` false for the first two; and with `account-access` so deployed, a `check-code` call carrying the anon key in `apikey` alone, with no `Authorization` header and no user token, reached the function and was answered 200 ([Step 16](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-16-the-migrations), [Step 17](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-17-the-functions), [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations)). [Edge Functions](/developers-guide/backend/edge-functions) describes each function.
 
-**The bootstrap.** The script `infra/scripts/bootstrap.sql`, not the account-level root `infra/bootstrap`, writes the rows a deployment needs that no migration can write: the account, the project named by `PUBLIC_PROJECT_ID` and its settings row, the two `storage_config` rows the storage cleanup reads, `behind_cloudflare` and, when `BOOTSTRAP_ACCESS_CALLER_MAX` is set, the per-caller limit of `account-access`. It takes its values from the shell, and [Bootstrap](/developers-guide/configuration/environmental-variables#bootstrap) lists each `BOOTSTRAP_*` variable with its default. `BOOTSTRAP_CANDIDATE_REGISTRATION_MODES` names the modes by which a candidate may claim an invitation, any of `identity_provider`, `email` and `code`; without it no candidate invitation can be claimed, and the script writes it only into a settings row it creates, so set it on the first run. An invitation mailed to a candidate needs `email`. Read the server's seven logging settings first, because a server that logs the parameters of a statement would log the service-role key ([Step 19](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-19-the-servers-logging-settings)). In the same shell:
+**The bootstrap.** The script `infra/scripts/bootstrap.sql`, not the account-level root `infra/bootstrap`, writes the rows a deployment needs that no migration can write: the account, the project named by `PUBLIC_PROJECT_ID` and its settings row, the two `storage_config` rows the storage cleanup reads, `behind_cloudflare` and, when `BOOTSTRAP_ACCESS_CALLER_MAX` is set, the per-caller limit of `account-access`. It takes its values from the shell, and [Bootstrap](/developers-guide/configuration/environmental-variables#bootstrap) lists each `BOOTSTRAP_*` variable with its default. `BOOTSTRAP_CANDIDATE_REGISTRATION_MODES` names the modes by which a candidate may claim an invitation, any of `identity_provider`, `email` and `code`; without it no candidate invitation can be claimed, and the script writes it only into a settings row it creates, so set it on the first run. An invitation mailed to a candidate needs `email`. Read the server's seven logging settings first, because a server that logs the parameters of a statement would log the secret key ([Step 19](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-19-the-servers-logging-settings)). In the same shell:
 
 ```bash
 export PUBLIC_PROJECT_ID=<public_project_id of the root's terraform.tfvars>
 export BOOTSTRAP_STORAGE_URL="https://$REF.supabase.co"
 export BOOTSTRAP_BEHIND_CLOUDFLARE=true
 export BOOTSTRAP_CANDIDATE_REGISTRATION_MODES=email
-printf 'service-role key: '; read -rs SUPABASE_SERVICE_ROLE_KEY; echo
-export SUPABASE_SERVICE_ROLE_KEY
+printf 'secret key: '; read -rs SUPABASE_SECRET_KEY; echo
+export SUPABASE_SECRET_KEY
 psql -X -f infra/scripts/bootstrap.sql; echo "bootstrap_exit=$?"
 ```
 
@@ -149,7 +149,7 @@ Observed on staging, 2026-11-11: the administrator signed in with a password, an
 
 ### The two parameters
 
-The task reads two values from the AWS parameter store, both SecureStrings under `/openvaa/<your-environment>/frontend/`: the project's anon key and the PostHog project key. They are created outside Terraform, each typed at a prompt so that it reaches no command line and no file:
+The task reads two values from the AWS parameter store, both SecureStrings under `/openvaa/<your-environment>/frontend/`: the project's publishable key and the PostHog project key. They are created outside Terraform, each typed at a prompt so that it reaches no command line and no file:
 
 ```bash
 P=/openvaa/<your-environment>/frontend
@@ -161,7 +161,7 @@ put() {
   echo "put_exit=$?"; unset V
 }
 put ANALYTICS_POSTHOG_KEY
-put PUBLIC_SUPABASE_ANON_KEY
+put PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ```
 
 The status is the CLI's own, because the CLI is the last command of the pipe.
@@ -191,7 +191,7 @@ curl -s "https://<your-domain>/api/health"
 
 `/api/health` answers 200 with `status` `ok` and the commit id as `build`. Confirm the alert topic's subscription from the mail the apply sends to the alert address ([Step 6](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-6-the-operators-confirmations); observed on staging, 2026-11-13, about ten minutes after the apply). Observed on staging, 2026-11-13: the first plan read `Plan: 40 to add, 0 to change, 0 to destroy.`, the plan after the apply and its follow-up showed no change, and `/api/health` answered 200 through CloudFront with the image's commit as `build` ([Step 4](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-4-the-image), [Step 5](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-5-the-first-plan-and-the-one-apply), [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#observations)).
 
-The task receives exactly the variables of `task-environment.json`, the identity-provider entries only when bank authentication is on. `SUPABASE_SERVICE_ROLE_KEY` is never one of them: it bypasses row-level security, and it belongs to the bootstrap run and the Supabase project alone; `taskEnvironment.test.ts` refuses any name that contains `SERVICE_ROLE`.
+The task receives exactly the variables of `task-environment.json`, the identity-provider entries only when bank authentication is on. `SUPABASE_SECRET_KEY` is never one of them: it bypasses row-level security, and it belongs to the bootstrap run and the Supabase project alone; `taskEnvironment.test.ts` refuses any name that contains `SUPABASE_SECRET_KEY` or `SERVICE_ROLE`.
 
 ### Identity provider settings
 
@@ -263,7 +263,7 @@ This path has not been run against a live provider on AWS: after the apply, sign
 
 ### Checking the instance
 
-Two checks, both from a workstation. The conformance probe compares what the Supabase project serves with what the repository declares for it, through the Management API, the public API with the anon key and the catalog over `psql`; it writes nothing and never takes the service-role key. With `SUPABASE_ACCESS_TOKEN`, `SUPABASE_ANON_KEY` and the connection variables of the Supabase stage set:
+Two checks, both from a workstation. The conformance probe compares what the Supabase project serves with what the repository declares for it, through the Management API, the public API with the publishable key and the catalog over `psql`; it writes nothing and refuses a key that bypasses row-level security. With `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PUBLISHABLE_KEY` and the connection variables of the Supabase stage set:
 
 ```bash
 node infra/scripts/probe-hosted.mjs --root infra/envs/<your-environment>/supabase
@@ -340,10 +340,10 @@ The Supabase root's settings resource, `supabase_settings.this` of `infra/module
 - **Secure email change** is required by the address confirmation of an identity-provider account. The `confirm-address` operation confirms the placeholder's side of the change itself and mails only the typed address's link, which relies on the auth service asking for both confirmations. With the setting off, confirming the placeholder's side completes the change at once, without the typed address being proved; the operation then puts the placeholder back, mails nothing and answers `refused`, so no identity-provider account can prove an address on that project. `yarn assert:hosted-settings-parity` holds the Terraform module's `mailer_secure_email_change_enabled` equal to the local value.
 - **The Send Email hook** is where it is adopted: with it the auth service sends no mail of its own, and the application's mails go out through the `account-access` function alone. Without it the auth service's own one-time-code and recovery endpoints mail its default English text to any address a caller names. The function is created by the schema, executable by `supabase_auth_admin` alone; the module's `hook_send_email_uri` points the hook at it while the root's `enable_send_email_hook` is `true`, as it is in each root. See [Email](/developers-guide/backend/email#supabase-auth-sends-no-mail).
 
-To read what a project serves, request its auth settings with the project's anon key:
+To read what a project serves, request its auth settings with the project's publishable key:
 
 ```bash
-curl -s -H "apikey: <anon key>" "<project url>/auth/v1/settings"
+curl -s -H "apikey: <publishable key>" "<project url>/auth/v1/settings"
 ```
 
 The answer must hold `"disable_signup": true` and `"mailer_autoconfirm": false`. It holds neither the other settings nor the hook. The full check is the conformance probe of [Checking the instance](#checking-the-instance), which reads every setting the module sends through the Management API: its `auth.signup-closed`, `auth.email-confirm`, `auth.other-settings` and `auth.send-email-hook` lines cover the seven above. Observed on staging, 2026-11-20: the probe passed all twenty-two checks on the persistent project ([Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe), [Observations](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations)).
@@ -416,7 +416,7 @@ yarn db:start
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-The app is then on port 3000. The compose file reaches the local API at `http://host.docker.internal:54321` unless `PUBLIC_SUPABASE_URL` says otherwise, and takes `PUBLIC_SUPABASE_ANON_KEY` from your environment.
+The app is then on port 3000. The compose file reaches the local API at `http://host.docker.internal:54321` unless `PUBLIC_SUPABASE_URL` says otherwise, and takes `PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your environment.
 
 To build and run the production frontend without Docker, run `yarn build` at the repository root, which builds the shared packages and the frontend, and then start the server with the variables set:
 
