@@ -97,6 +97,12 @@ describe('load-check.sh', () => {
       'unknown-kind-is-refused',
       'auth-path-in-journey-is-refused',
       'function-path-in-journey-is-refused',
+      'data-request-without-key-is-refused',
+      'retired-key-name-only-is-refused',
+      'secret-key-is-refused',
+      'service-role-jwt-is-refused',
+      'unreadable-jwt-is-refused',
+      'valid-run-names-key-without-value',
       'valid-run-uses-pinned-image',
       'valid-run-keeps-key-off-command-line-and-output'
     ]) {
@@ -296,7 +302,8 @@ describe('voter-journey.js', () => {
   });
 
   it('holds no literal key', () => {
-    expect(text).toContain('__ENV.SUPABASE_ANON_KEY');
+    expect(text).toContain('__ENV.SUPABASE_PUBLISHABLE_KEY');
+    expect(text).not.toContain('SUPABASE_ANON_KEY');
     expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}/);
     expect(text).not.toMatch(/sb_(publishable|secret)_[A-Za-z0-9_-]+/);
   });
@@ -317,7 +324,7 @@ describe('voter-journey.js', () => {
 
 const BASE = 'https://staging.openvaa.org';
 const SUPABASE = 'https://abcdefghijklmnop.supabase.co';
-const FAKE_KEY = 'fixture-fake-anon-key-0123456789';
+const FAKE_KEY = 'fixture-fake-publishable-key-0123456789';
 const FAKE_COOKIE = 'sb-fixture-auth-token=fixture-cookie-value';
 
 /** One trace line: a resource snapshot of one request, with the headers and cookies a browser sends. */

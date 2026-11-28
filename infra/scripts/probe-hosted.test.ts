@@ -42,7 +42,7 @@ function stubJwt(payload: Record<string, unknown>): string {
   return `${segment({ alg: 'HS256', typ: 'JWT' })}.${segment(payload)}.c3R1Yi1zaWduYXR1cmUtZG8tbm90LXByaW50`;
 }
 
-const ANON_KEY = stubJwt({ iss: 'supabase', ref: REF, role: 'anon' });
+const ANON_JWT = stubJwt({ iss: 'supabase', ref: REF, role: 'anon' });
 const PUBLISHABLE_KEY = 'sb_publishable_' + 'stubpublishablevaluedonotprint';
 const SERVICE_ROLE_JWT = stubJwt({ iss: 'supabase', ref: REF, role: 'service_role' });
 const SECRET_KEY = 'sb_secret_' + 'stubsecretvaluedonotprint';
@@ -1307,7 +1307,7 @@ function runProbe(args: Array<string>, env: Record<string, string> = {}): Promis
   });
 }
 
-const withToken = { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_PUBLISHABLE_KEY: ANON_KEY };
+const withToken = { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_PUBLISHABLE_KEY: ANON_JWT };
 
 function expectNoSecret(run: Run): void {
   for (const secret of [
@@ -1315,7 +1315,7 @@ function expectNoSecret(run: Run): void {
     STUB_SMTP_PASS,
     STUB_SMTP_USER,
     TEST_TOKEN,
-    ANON_KEY,
+    ANON_JWT,
     PUBLISHABLE_KEY,
     SERVICE_ROLE_JWT,
     SECRET_KEY,
@@ -1454,14 +1454,14 @@ describe('probe-hosted.mjs', () => {
     const responses = await collect({
       sources: ['public'],
       expected: fixtureExpected,
-      env: { SUPABASE_PUBLISHABLE_KEY: ANON_KEY, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
+      env: { SUPABASE_PUBLISHABLE_KEY: ANON_JWT, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
     });
     expect(responses.public).toEqual(correctResponses(fixtureExpected).public);
     const rows = stub.log.find((r) => r.url.startsWith(`${PROJECT_PREFIX}/rest/v1/nominations`));
     expect(rows?.prefer).toContain('count=exact');
-    expect(rows?.authorization).toBe(`Bearer ${ANON_KEY}`);
+    expect(rows?.authorization).toBe(`Bearer ${ANON_JWT}`);
     const keyed = stub.log.filter((r) => r.url !== `${PROJECT_PREFIX}/functions/v1/identity-callback`);
-    expect(keyed.every((r) => r.apikey === ANON_KEY)).toBe(true);
+    expect(keyed.every((r) => r.apikey === ANON_JWT)).toBe(true);
     const check = stub.log.find((r) => r.url === `${PROJECT_PREFIX}/functions/v1/account-access`);
     const sent = JSON.parse(check?.body ?? '{}');
     expect(sent.operation).toBe('check-code');
@@ -1525,7 +1525,7 @@ describe('probe-hosted.mjs', () => {
   it('exits 2 naming SUPABASE_PUBLISHABLE_KEY as the replacement when only the retired SUPABASE_ANON_KEY is set, before any request', async () => {
     const run = await runProbe(['--root', fixtureRoot], {
       SUPABASE_ACCESS_TOKEN: TEST_TOKEN,
-      SUPABASE_ANON_KEY: ANON_KEY
+      SUPABASE_ANON_KEY: ANON_JWT
     });
     expect(run.code).toBe(2);
     expect(run.stdout).toMatch(/^COULD NOT RUN public: SUPABASE_PUBLISHABLE_KEY is not set.*SUPABASE_ANON_KEY/m);
