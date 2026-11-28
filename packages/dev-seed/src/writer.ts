@@ -10,7 +10,7 @@
  *     candidates, nominations) — flow through `bulkImport` → `importAnswers`
  *     → `linkQuestionScopes`, the three-pass sequence.
  *
- * Env enforcement: the constructor reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `process.env` and THROWS with a descriptive error if either is missing. The admin client it then builds refuses a non-local `SUPABASE_URL` unless `WriterOptions.allowRemote` or `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement is intentionally at construction (not at module import) so pure generators remain env-free — `yarn test:unit` can exercise them without an env fixture. Callers that need the write path (the CLI, and the tests/ subclass integration tests) see a loud, actionable error before any admin client is created.
+ * Env enforcement: the constructor reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `process.env` and THROWS with a descriptive error if either is missing. The admin client it then builds refuses a non-local `SUPABASE_URL` unless `WriterOptions.allowRemote` or `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement is intentionally at construction (not at module import) so pure generators remain env-free — `yarn test:unit` can exercise them without an env fixture. Callers that need the write path (the CLI, and the tests/ subclass integration tests) see a loud, actionable error before any admin client is created.
  *
  * Rollback semantics:
  *   - `bulk_import` runs as a SINGLE PL/pgSQL transaction (SECURITY INVOKER; migration line 2738). A mid-collection FK / constraint violation aborts the RPC and nothing commits — the 10 bulk-import tables roll back atomically.
@@ -57,10 +57,11 @@ export class Writer {
   /**
    * Construct a Writer.
    *
-   * THROWS if `SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` is missing from `process.env`, or if `SUPABASE_URL` is not local and neither `opts.allowRemote` nor `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement at construction means the pure generators stay env-free.
+   * THROWS if `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing from `process.env`, or if `SUPABASE_URL` is not local and neither `opts.allowRemote` nor `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement at construction means the pure generators stay env-free.
    *
    * @throws Error when either required env var is missing. Error messages
-   *         name the env var and point to `supabase start` / `supabase status`.
+   *         name the env var and point to `supabase start` / `supabase status -o env`;
+   *         the secret key's names the retired variable it replaces.
    * @throws Error when `SUPABASE_URL` is not local and no opt-out is set.
    */
   constructor(opts: WriterOptions = {}) {
@@ -72,18 +73,16 @@ export class Writer {
           'Expected format: http://127.0.0.1:54321'
       );
     }
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!process.env.SUPABASE_SECRET_KEY) {
       throw new Error(
-        'SUPABASE_SERVICE_ROLE_KEY env var is required but not set. ' +
-          'Run `supabase status` to obtain the local service_role key.'
+        'SUPABASE_SECRET_KEY is required but not set. ' +
+          'It replaces SUPABASE_SERVICE_ROLE_KEY, which is no longer read: rename that variable. ' +
+          'For a local stack the value is the SECRET_KEY line of `supabase status -o env`.'
       );
     }
-    this.client = new SupabaseAdminClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-      opts.projectId,
-      { allowRemote: opts.allowRemote }
-    );
+    this.client = new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, opts.projectId, {
+      allowRemote: opts.allowRemote
+    });
     this.logger = opts.logger ?? (() => {});
   }
 

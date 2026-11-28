@@ -3,7 +3,7 @@
  *
  * gating: `describe.skipIf(!process.env.SUPABASE_URL)` — the test skips in envs without `supabase start`. Developers run `yarn db:start` (or `supabase start` directly) before `yarn test:unit` to exercise it.
  *
- * WHERE THIS RUNS IN CI: the dedicated `dev-seed-integration` job in `.github/workflows/main.yaml` — NOT the `frontend-and-shared-module-validation` job. That job runs `yarn test:unit` with no Supabase and no repo-root `.env`, so this file skips there and always has. While that was the ONLY job reaching this file, the operation budget never executed in CI at all. The dedicated job starts Supabase and exports `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` from `supabase status -o env`, and sets `DEV_SEED_INTEGRATION_REQUIRED=1` so a lost wiring is a red build rather than a silent skip (see the guard below).
+ * WHERE THIS RUNS IN CI: the dedicated `dev-seed-integration` job in `.github/workflows/main.yaml` — NOT the `frontend-and-shared-module-validation` job. That job runs `yarn test:unit` with no Supabase and no repo-root `.env`, so this file skips there and always has. While that was the ONLY job reaching this file, the operation budget never executed in CI at all. The dedicated job starts Supabase and exports `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY` from `supabase status -o env`, and sets `DEV_SEED_INTEGRATION_REQUIRED=1` so a lost wiring is a red build rather than a silent skip (see the guard below).
  *
  * Covers:
  *   - Row counts across the bulk-import tables (in-memory + DB-level)
@@ -131,7 +131,7 @@ describe('integration tier wiring (always runs — never skipped)', () => {
 function makeReadClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
   const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    process.env.SUPABASE_SECRET_KEY ??
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false }
@@ -143,12 +143,12 @@ function makeReadClient(): SupabaseClient {
  *
  * `makeReadClient` authenticates as **service_role, which BYPASSES RLS**. Every other assertion in this file therefore reads the database from the privileged side of the boundary, and is structurally blind to whether the voter app — which reads as `anon` — can see the rows the write path just produced. This client is the only thing in the repository that crosses that boundary, which is why the assertion built on it also asserts the credential's own identity (see the `accounts` role control in the second `it`).
  *
- * The fallback literal is the published local `supabase start` demo **anon** key — the same env-var-with-literal-fallback idiom `makeReadClient` uses one function above, and `src/supabaseAdminClient.ts` uses for the service-role key. It is deliberately NOT read from the repository-root `.env`: this file runs under vitest, which does not load that file (only the seed CLI does), and `.env` may be write-denied in a development environment. CI overrides it from the running instance via `SUPABASE_ANON_KEY` (see the `Export Supabase connection env` step of the `dev-seed-integration` job).
+ * The fallback literal is the published local `supabase start` demo **anon** key — the same env-var-with-literal-fallback idiom `makeReadClient` uses one function above, and `src/supabaseAdminClient.ts` uses for the service-role key. It is deliberately NOT read from the repository-root `.env`: this file runs under vitest, which does not load that file (only the seed CLI does), and `.env` may be write-denied in a development environment. CI overrides it from the running instance via `SUPABASE_PUBLISHABLE_KEY` (see the `Export Supabase connection env` step of the `dev-seed-integration` job).
  */
 function makeAnonClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
   const key =
-    process.env.SUPABASE_ANON_KEY ??
+    process.env.SUPABASE_PUBLISHABLE_KEY ??
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false }
@@ -419,7 +419,7 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
   it('the seeded dataset is readable by the ANON client — the voter app path (TMPL-03)', async () => {
     const anonClient = makeAnonClient();
 
-    // --- Guard-of-the-guard: prove this client is really anon. ------------- The failure mode this closes: if `SUPABASE_ANON_KEY` were ever set to the service-role key — a copy-paste from the factory three functions above, or a CI export that silently picked up the wrong variable — every assertion below would pass FOREVER without ever crossing the RLS boundary. That is the exact blindness class this test exists to end, and reproducing it inside the check built to prevent it would be worse than having no check at all. `accounts` carries no anon SELECT policy, so a genuinely-anon credential must see zero rows there while service_role sees the bootstrap row. Measured pre-fix: anon 0, service_role 1.
+    // --- Guard-of-the-guard: prove this client is really anon. ------------- The failure mode this closes: if `SUPABASE_PUBLISHABLE_KEY` were ever set to the secret key — a copy-paste from the factory three functions above, or a CI export that silently picked up the wrong variable — every assertion below would pass FOREVER without ever crossing the RLS boundary. That is the exact blindness class this test exists to end, and reproducing it inside the check built to prevent it would be worse than having no check at all. `accounts` carries no anon SELECT policy, so a genuinely-anon credential must see zero rows there while service_role sees the bootstrap row. Measured pre-fix: anon 0, service_role 1.
     const { data: anonAccounts } = await anonClient.from('accounts').select('id');
     expect((anonAccounts ?? []).length, 'anon accounts rowcount (role control)').toBe(0);
     const { data: svcAccounts } = await readClient.from('accounts').select('id');
