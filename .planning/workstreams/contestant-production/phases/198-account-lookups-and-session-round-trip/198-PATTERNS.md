@@ -12,7 +12,7 @@ All paths are relative to `/home/user/voting-advice-application`.
 |-------------------|------|-----------|----------------|---------------|
 | `apps/supabase/supabase/schema/506-invitation-rpcs.sql` (modify: `email_holds_grant_in_project`, `identity_account_find`; add `private.identity_match_values`, `private.sync_identity_match_value`, trigger) | schema / model | CRUD + event-driven (trigger) | same file: `private.identity_registrations` (l.1275-1294), `private.access_throttle` + `access_throttle_take` (l.614-678), `cleanup_access_throttle_on_delete` trigger (l.800-833) | exact |
 | `apps/supabase/supabase/schema/301-auth-functions.sql` (optional, Open Q2: `caller_pending_email_taken`) | schema / function | request-response | same function, l.943-979 | exact |
-| `apps/supabase/supabase/migrations/00006_<name>.sql` (new) | migration | batch (DDL + backfill) | `migrations/00004_access_caller_limit.sql` (header + `CREATE OR REPLACE` + `REVOKE`), `migrations/00003_invitation_caller_limit.sql` | exact |
+| `apps/supabase/supabase/migrations/<NNNNN>_account_lookup_indexes.sql` (new; number taken at execution) | migration | batch (DDL + backfill) | `migrations/00004_access_caller_limit.sql` (header + `CREATE OR REPLACE` + `REVOKE`), `migrations/00003_invitation_caller_limit.sql` | exact |
 | `apps/supabase/supabase/migrations.manifest.json` (modify) | config | n/a | its own last entry | exact |
 | `apps/supabase/supabase/tests/database/60-account-lookup-indexes.test.sql` (new) | test (pgTAP) | request-response + seeded batch | `tests/database/59-identity-provider-entry.test.sql` (frame, `auth.users` inserts, `identity_account_find` calls); `39c-invitations-service-helpers.test.sql` l.1560-1609 (private-table RLS/privilege listing) | role-match (no existing file uses `pg_stat_xact_*` or `EXPLAIN`) |
 | `apps/supabase/supabase/tests/database/39c-invitations-service-helpers.test.sql` (optional modify: add `identity_match_values` to the private-table listing) | test (pgTAP) | n/a | itself, l.1560-1609 | exact |
@@ -163,7 +163,7 @@ Keep the existing `REVOKE ... FROM PUBLIC, anon;` + `GRANT ... TO authenticated;
 
 ---
 
-### `apps/supabase/supabase/migrations/00006_<name>.sql` (migration, batch)
+### `apps/supabase/supabase/migrations/<NNNNN>_account_lookup_indexes.sql` (migration, batch)
 
 **Analog:** `migrations/00004_access_caller_limit.sql` (l.1-8 header, then bare DDL), `00005_drop_invitation_caller_take.sql` (shortest form).
 
@@ -180,7 +180,7 @@ Keep the existing `REVOKE ... FROM PUBLIC, anon;` + `GRANT ... TO authenticated;
 
 Rules from `apps/supabase/README.md` l.26-35: one-line title, `WHAT IT ADDS.` or `WHAT IT CHANGES.` paragraph, `WHAT IT LEAVES.` paragraph; the full description of a re-issued function stays in `schema/`, so the migration's `CREATE OR REPLACE` bodies carry no long banner (00004 l.9 onward goes straight to `CREATE OR REPLACE FUNCTION ...` followed by its `REVOKE`). Order inside the migration: table -> index -> RLS -> revoke -> trigger function -> revoke -> trigger -> backfill `INSERT ... SELECT` -> the rewritten functions (`email_holds_grant_in_project`, `identity_account_find`, optionally `caller_pending_email_taken`). `yarn check:schema-equivalence` compares the built databases, so the migration's definitions must be byte-equivalent in effect to the `schema/` ones (same comments are not required, same objects and privileges are).
 
-The number is taken at merge in wave order (ROADMAP standing rule; RESEARCH Pitfall 6). Today's highest: `00005`.
+The number is taken at execution: the next free one after the highest present (today `00005`; another phase also plans a migration, so assume no fixed number). Refer to the file by its name, `*_account_lookup_indexes.sql`.
 
 ---
 
@@ -193,7 +193,7 @@ The number is taken at merge in wave order (ROADMAP standing rule; RESEARCH Pitf
       "sha256": "0598f3bccac3e89c52e529d49208b5392cf9ead05aeac2165cc1652ab5cd57ec"
     }
 ```
-with `00006_<name>.sql` and `shasum -a 256 <file>`. Gate: `yarn assert:migrations-frozen`.
+with `<NNNNN>_account_lookup_indexes.sql` and `shasum -a 256 <file>`. Gate: `yarn assert:migrations-frozen`.
 
 ---
 
@@ -526,9 +526,9 @@ No historical narrative, no `.planning` paths or D-NN ids in code/SQL comments; 
 
 | File / part | Role | Data Flow | Reason |
 |-------------|------|-----------|--------|
-| Trigger on `auth.users` (part of 506 + 00006) | trigger | event-driven | No trigger on any `auth.*` table exists in `schema/`. Use the `cleanup_access_throttle_on_delete` shape plus RESEARCH § Pattern 2; the risk notes in RESEARCH Pitfall 4 apply. |
+| Trigger on `auth.users` (part of 506 + the `*_account_lookup_indexes.sql` migration) | trigger | event-driven | No trigger on any `auth.*` table exists in `schema/`. Use the `cleanup_access_throttle_on_delete` shape plus RESEARCH § Pattern 2; the risk notes in RESEARCH Pitfall 4 apply. |
 | Index-use assertions in `60-account-lookup-indexes.test.sql` | test | n/a | No pgTAP file uses `pg_stat_xact_all_tables` or `EXPLAIN`. Use RESEARCH § Pattern 3; confirm in the Wave 0 probe. |
-| Backfill `INSERT ... SELECT` in `00006` | migration | batch | Migrations 00002-00005 contain no data backfill. Plain `INSERT INTO private.identity_match_values ... SELECT ... FROM auth.users WHERE ... IS NOT NULL`, placed after the trigger is created (the trigger does not fire for this insert, which targets the side table). |
+| Backfill `INSERT ... SELECT` in the `*_account_lookup_indexes.sql` migration | migration | batch | Migrations 00002-00005 contain no data backfill. Plain `INSERT INTO private.identity_match_values ... SELECT ... FROM auth.users WHERE ... IS NOT NULL`, placed after the trigger is created (the trigger does not fire for this insert, which targets the side table). |
 
 ## Metadata
 
