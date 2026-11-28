@@ -3,7 +3,7 @@
 -- apps/supabase/supabase/seed.sql is for a local stack only. It creates users with a published password, and writes the local stack's address and the public demo key into public.storage_config. This check fails when it finds any of that, and names each finding:
 --   - a seed user: a row of auth.users whose address is in the `openvaa.test` domain, or whose id is one of the two the seed uses
 --   - a local address: the `supabase_url` row of public.storage_config is absent, does not begin with `https://`, or names `kong`, `localhost`, `127.0.0.1` or `host.docker.internal`. A name counts only as a whole word, so a host that merely contains one of them inside a longer word is not refused.
---   - the demo key: the `service_role_key` row of public.storage_config holds a JWT whose issuer is `supabase-demo`
+--   - the demo key: the `secret_key` row of public.storage_config holds a JWT whose issuer is `supabase-demo`
 --
 -- It reads and never writes, and it never prints a key. Of a seed user it prints the id, and the address only when the address is in the seed's domain.
 --
@@ -30,7 +30,7 @@ DECLARE
   seed_user_count bigint;
   seed_user_list text;
   storage_url text;
-  service_key text;
+  secret_key text;
   payload text;
   issuer text;
 BEGIN
@@ -74,12 +74,12 @@ BEGIN
     findings := findings || format('local address: the supabase_url row of public.storage_config names a local host (%s)', storage_url);
   END IF;
 
-  SELECT value INTO service_key FROM public.storage_config WHERE key = 'service_role_key';
+  SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
 
   -- A JWT is three base64url segments. The second is decoded to read its issuer; a value that does not decode is not the demo key.
-  IF service_key ~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$' THEN
+  IF secret_key ~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$' THEN
     BEGIN
-      payload := translate(split_part(service_key, '.', 2), '-_', '+/');
+      payload := translate(split_part(secret_key, '.', 2), '-_', '+/');
       payload := payload || repeat('=', (4 - length(payload) % 4) % 4);
       issuer := convert_from(decode(payload, 'base64'), 'UTF8')::jsonb ->> 'iss';
     EXCEPTION
@@ -88,7 +88,7 @@ BEGIN
     END;
 
     IF issuer = 'supabase-demo' THEN
-      findings := findings || 'demo key: the service_role_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'::text;
+      findings := findings || 'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'::text;
     END IF;
   END IF;
 

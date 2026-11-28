@@ -2,7 +2,7 @@
 --
 -- A migration is the same text for every deployment, and two of these rows hold a deployment's own address and key. This script writes them in one transaction:
 --   - the account `00000000-0000-0000-0000-000000000001`, the project named by PUBLIC_PROJECT_ID and that project's settings row. A row that already exists is left exactly as it is, so a second run never undoes what an administrator has changed since, `open_for_voters` included.
---   - the two rows of public.storage_config and the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again. The one exception is `access_caller_max`, which a run writes only when BOOTSTRAP_ACCESS_CALLER_MAX is set, and otherwise leaves at its current value, 30 on a new database.
+--   - the two rows of public.storage_config, `supabase_url` and `secret_key`, and the row of private.deployment_settings. These are overwritten on every run, so a rotated key or a corrected address is applied by running the script again. The one exception is `access_caller_max`, which a run writes only when BOOTSTRAP_ACCESS_CALLER_MAX is set, and otherwise leaves at its current value, 30 on a new database. A storage_config row under the former key name `service_role_key` is deleted.
 --
 -- It does not create the first administrator. That is a separate, one-off step.
 --
@@ -19,7 +19,7 @@
 --   Required:
 --     PUBLIC_PROJECT_ID:           The project's id, a uuid. The frontend is scoped to the same value under the same name.
 --     BOOTSTRAP_STORAGE_URL:       The address the database uses to reach the Storage API, stored as the storage_config key `supabase_url`. On a hosted project it is the project's own URL; on a local stack it is the gateway's address inside the Docker network, the value seed.sql writes.
---     SUPABASE_SERVICE_ROLE_KEY:   The key the storage cleanup triggers send to the Storage API.
+--     SUPABASE_SECRET_KEY:         The project's secret key, or a legacy service-role JWT where a deployment still uses one, stored as the storage_config key `secret_key`. The storage cleanup triggers send it to the Storage API. It replaces SUPABASE_SERVICE_ROLE_KEY, which the script does not read: a shell that sets only that name is refused, with both names on standard error.
 --     BOOTSTRAP_BEHIND_CLOUDFLARE: `true` when every request reaches the API through Cloudflare, otherwise `false`.
 --   Optional, with the value used when not set:
 --     BOOTSTRAP_ACCOUNT_NAME:      Default Account
@@ -59,11 +59,11 @@ SET log_parameter_max_length_on_error = 0;
   \set storage_url ''
 \endif
 
-\unset service_role_key
-\getenv service_role_key SUPABASE_SERVICE_ROLE_KEY
-\if :{?service_role_key}
+\unset secret_key
+\getenv secret_key SUPABASE_SECRET_KEY
+\if :{?secret_key}
 \else
-  \set service_role_key ''
+  \set secret_key ''
 \endif
 
 \unset behind_cloudflare
@@ -131,7 +131,7 @@ SELECT
   btrim(:'access_caller_max') !~ '^([1-9][0-9]{0,8})?$' AS access_caller_max_malformed
 \gset
 
-SELECT btrim($1) = '' AS service_role_key_missing \bind :service_role_key \gset
+SELECT btrim($1) = '' AS secret_key_missing \bind :secret_key \gset
 
 \if :project_id_missing
   \warn 'bootstrap: PUBLIC_PROJECT_ID is not set'
@@ -141,8 +141,8 @@ SELECT btrim($1) = '' AS service_role_key_missing \bind :service_role_key \gset
   \warn 'bootstrap: BOOTSTRAP_STORAGE_URL is not set'
   \set missing true
 \endif
-\if :service_role_key_missing
-  \warn 'bootstrap: SUPABASE_SERVICE_ROLE_KEY is not set'
+\if :secret_key_missing
+  \warn 'bootstrap: SUPABASE_SECRET_KEY is not set (it replaces SUPABASE_SERVICE_ROLE_KEY, which this script does not read)'
   \set missing true
 \endif
 \if :behind_cloudflare_missing
@@ -206,10 +206,13 @@ INSERT INTO public.storage_config (key, value)
 VALUES ('supabase_url', :'storage_url')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
--- The key is a bound parameter: the statement's text holds `$1` and never the key. `:service_role_key` is given unquoted, because the quoted form would store the quote characters with it.
+-- The key is a bound parameter: the statement's text holds `$1` and never the key. `:secret_key` is given unquoted, because the quoted form would store the quote characters with it. The row 'secret_key' is the one public.delete_storage_object reads.
 INSERT INTO public.storage_config (key, value)
-VALUES ('service_role_key', $1)
-ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value \bind :service_role_key \g
+VALUES ('secret_key', $1)
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value \bind :secret_key \g
+
+-- No reader is left for a row under the former key name, so a key it still holds is deleted rather than kept beside the new row.
+DELETE FROM public.storage_config WHERE key = 'service_role_key';
 
 INSERT INTO private.deployment_settings (singleton, behind_cloudflare)
 VALUES (true, :'behind_cloudflare'::boolean)
