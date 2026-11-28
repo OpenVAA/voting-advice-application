@@ -100,10 +100,9 @@ describe('contestant/(protected)/[entityType]/[entityId]/+layout.server.ts load 
         [...new Set(eventReads)].sort(),
         'the load takes depends, fetch, locals, params and parent from the event and nothing else'
       ).toEqual(['depends', 'fetch', 'locals', 'params', 'parent']);
-      expect(
-        EVENT_MEMBERS.depends,
-        'the entity layout reruns this load by invalidating its key'
-      ).toHaveBeenCalledWith(CONTESTANT_ENTITY_DEPENDENCY);
+      expect(EVENT_MEMBERS.depends, 'the entity layout reruns this load by invalidating its key').toHaveBeenCalledWith(
+        CONTESTANT_ENTITY_DEPENDENCY
+      );
       // The load ran to its end, so every stage had the chance to read.
       expect(result).toEqual({ questionData: QUESTION_DATA, contestantUserData: ENTITY_DATA });
     }
