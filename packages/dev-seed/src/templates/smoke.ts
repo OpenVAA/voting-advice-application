@@ -1,7 +1,7 @@
 /**
  * `smoke` built-in template.
  *
- * A dataset large enough that an anonymous read of more than 1000 rows can be observed whole: 1001 candidates, each with one nomination, in a single project. It is meant to be seeded once on a hosted project from an operator's shell, with `--allow-remote`, and left there for the checks that read it.
+ * A dataset large enough that an anonymous read of more than 1000 rows can be observed whole: 1001 candidates, each with one nomination, in a single project. It is meant to be seeded once on a hosted project from an operator's shell, with `--allow-remote` and `--project-id`, and left there for the checks that read it.
  *
  * Shape:
  *   - 1 election, 1 constituency group, 1 constituency and 4 organizations, all synthetic
@@ -10,7 +10,7 @@
  *   - the minimal application settings the perm datasets state, so the voter app has a settings tree to read on a project whose bootstrapped settings row is empty
  *   - a fixed seed and English only
  *
- * It creates no auth user, no account and no storage-configuration row, so a project seeded with it still passes a check that no seed user exists. It targets the default project `00000000-0000-0000-0000-000000000001`, and it does not change whether that project is open for voters: openness is set when the project is bootstrapped, and an anonymous read of these rows needs it open.
+ * It creates no auth user, no account and no storage-configuration row, so a project seeded with it still passes a check that no seed user exists. It sets no `projectId`: the project comes from the seed CLI's `--project-id`, which a run with `--allow-remote` must pass, set to the deployment's `public_project_id`; without the flag a local run seeds the default project `00000000-0000-0000-0000-000000000001`. It does not change whether that project is open for voters: openness is set when the project is bootstrapped, and an anonymous read of these rows needs it open.
  *
  * Every row carries the external id prefix `smoke_`; `yarn db:seed:teardown --prefix smoke_` removes exactly its content rows. Like every teardown, it keeps the settings row it merged into and leaves the project open for voters.
  */

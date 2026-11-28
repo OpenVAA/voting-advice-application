@@ -50,7 +50,12 @@ Accesses `AppContext` for the translations and `setDataConsent`.
 </script>
 
 <!-- bind: keep — modalRef is plain let Modal; single ref read in onMount and the choice handler -->
-<Modal bind:this={modalRef} title={t('common.privacy.dataCollection.title')} {...restProps} onClose={handleClose}>
+<Modal
+  bind:this={modalRef}
+  title={t('common.privacy.dataCollection.title')}
+  data-testid="voter-consent-prompt"
+  {...restProps}
+  onClose={handleClose}>
   <div class="gap-md grid grid-flow-row">
     <p class="my-0">{t('dynamic.privacy.dataConsentIntro.popup')}</p>
     <DataConsentInfoButton class="!inline" />

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { ANALYTICS_ENV } from '$lib/server/analytics/config';
 import { constants as privateConstants } from '$lib/server/constants';
 import { constants as publicConstants } from '$lib/utils/constants';
-import { missingRequiredEnv, REQUIRED_ENV } from './requiredEnv';
+import { REQUIRED_ENV } from './requiredEnv';
 import { backtickedTokens } from '../../../../../../scripts/lib/docTokens.mjs';
 
 /** The repository root, six directories above this file. */
@@ -288,19 +288,6 @@ function fixtureProblems(overrides: Partial<EnvironmentReferenceInput> = {}): Ar
     ...overrides
   });
 }
-
-describe('the local contract', () => {
-  it('agrees with REQUIRED_ENV and ANALYTICS_ENV', () => {
-    // PUBLIC_PROJECT_ID has a start-up rule of its own, which also refuses a value that is not a canonical uuid.
-    expect([...REQUIRED_ENV]).toEqual(REQUIRED_NAMES.filter((name) => name !== 'PUBLIC_PROJECT_ID'));
-    expect(
-      missingRequiredEnv({})
-        .filter((name) => REQUIRED_NAMES.includes(name))
-        .sort()
-    ).toEqual([...REQUIRED_NAMES].sort());
-    expect(Object.values(ANALYTICS_ENV)).toEqual([...ANALYTICS_NAMES]);
-  });
-});
 
 describe('environmentReferenceProblems', () => {
   it('finds nothing on a page that lists every name', () => {

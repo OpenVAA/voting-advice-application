@@ -4,6 +4,8 @@ title: Migrate to Supabase publishable keys, right after v2.16 and v2.17 are mer
 area: supabase / keys
 severity: major
 source: operator, 2026-10-11 (note under C5 of v2.17-DISCUSSION-POINTS.md, workstream deployment)
+tags: [frontend, supabase, infra, improvement]
+keywords: [supabase-keys, publishable-key, secret-key, legacy-keys, migration]
 ---
 
 ## Problem
@@ -89,3 +91,5 @@ Unchanged by phase 184: the deployment stays on the legacy keys (C5, D-12), and 
 queued as the first work after v2.16 and v2.17 are merged. No other todo was created for it.
 
 **2026-11-25:** pulled forward by the operator ("I want the move done as soon as possible"): phase 189.1.2 of workstream `deployment`, run right after 189.1.1, no longer waiting for the merge.
+
+**2026-11-27:** marked by the operator as the next work once the PR #912 review fixes are pushed: execute phase 189.1.2 (planned, 19 plans, none executed) and retire the legacy `anon` and `service_role` keys on staging before the "early 2027" retirement the dashboard shows. The review fixes do not touch the key model, so the plans need no revision for them beyond the deleted `infra/scripts/load-check.sh`, which plans 189.1.2-04 and 189.1.2-11 name.

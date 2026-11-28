@@ -11,10 +11,10 @@ name: "Deploy"
 #      with that digest into a saved plan and prints it; pushes the migrations to the deployment's Supabase project;
 #      checks its deployment settings, failing unless the project trusts cf-connecting-ip; deploys its functions;
 #      applies the saved plan; waits until the service's primary deployment, on the task definition just applied, has
-#      completed its rollout; runs the deployed smoke entry against the deployment's domain; and reads /api/health
-#      again to confirm the commit is still the one served. A failed step stops every later one but the cleanup and
-#      the alert. When a step fails or the run is cancelled, the last step mails the operator through the
-#      deployment's topic, naming the deployment and the stage.
+#      completed its rollout; when the entry sets smoke, runs the deployed smoke entry against the deployment's
+#      domain; and reads /api/health again to confirm the commit is still the one served. A failed step stops every
+#      later one but the cleanup and the alert. When a step fails or the run is cancelled, the last step mails the
+#      operator through the deployment's topic, naming the deployment and the stage.
 #
 # A push to a deployment's `deploy/<key>` branch and a push to a `deploy-evidence/*` branch both deploy and apply, when
 # the deployment lists the branch. The environment's branch policy matches one path segment only, so an evidence
@@ -57,9 +57,10 @@ jobs:
       contents: read
     outputs:
       key: ${{ steps.resolve.outputs.key }}
-      environment: ${{ steps.resolve.outputs.environment }}
-      destroy_environment: ${{ steps.resolve.outputs.destroy_environment }}
+      github_environment: ${{ steps.resolve.outputs.github_environment }}
+      github_destroy_environment: ${{ steps.resolve.outputs.github_destroy_environment }}
       domain: ${{ steps.resolve.outputs.domain }}
+      smoke: ${{ steps.resolve.outputs.smoke }}
       aws_account_id: ${{ steps.resolve.outputs.aws_account_id }}
       aws_region: ${{ steps.resolve.outputs.aws_region }}
       state_bucket: ${{ steps.resolve.outputs.state_bucket }}
@@ -151,7 +152,7 @@ jobs:
       contents: read
       id-token: write
     environment:
-      name: ${{ needs.resolve.outputs.environment }}
+      name: ${{ needs.resolve.outputs.github_environment }}
       url: https://${{ needs.resolve.outputs.domain }}
 
     steps:
@@ -189,7 +190,11 @@ jobs:
             echo "::error::The variable AWS_DEPLOY_ROLE_ARN is $CONFIGURED_ROLE_ARN, not the resolved deploy role $RESOLVED_ROLE_ARN."
             exit 1
           fi
-          origin=$(sed -n 's/^public_origin *= *"\(.*\)"$/\1/p' "$SUPABASE_ROOT/terraform.tfvars")
+          . scripts/lib/cli.sh
+          origin=$(tfvar_value "$SUPABASE_ROOT/terraform.tfvars" public_origin) || {
+            echo "::error::public_origin is not assigned exactly once as a quoted string in $SUPABASE_ROOT/terraform.tfvars."
+            exit 1
+          }
           echo "public_origin=$origin"
           if [ "$origin" != "https://$DOMAIN" ]; then
             echo "::error::public_origin of $SUPABASE_ROOT/terraform.tfvars is '$origin', not https://$DOMAIN."
@@ -214,7 +219,8 @@ jobs:
           AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
         run: |
           set -uo pipefail
-          url=$(sed -n 's/^registry_url *= *"\(.*\)"$/\1/p' "$AWS_ROOT/terraform.tfvars")
+          . scripts/lib/cli.sh
+          url=$(tfvar_value "$AWS_ROOT/terraform.tfvars" registry_url) || url=""
           if [ -z "$url" ]; then
             echo "::error::$AWS_ROOT/terraform.tfvars has no registry_url."
             exit 1
@@ -359,7 +365,8 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -uo pipefail
-          ref=$(sed -n 's/^project_ref *= *"\(.*\)"$/\1/p' "$SUPABASE_ROOT/terraform.tfvars")
+          . scripts/lib/cli.sh
+          ref=$(tfvar_value "$SUPABASE_ROOT/terraform.tfvars" project_ref) || ref=""
           if ! [[ "$ref" =~ ^[a-z]{20}$ ]]; then
             echo "::error::project_ref of $SUPABASE_ROOT/terraform.tfvars is not 20 lower-case letters."
             exit 1
@@ -448,7 +455,8 @@ jobs:
       # The per-caller limit of account-access and the feedback limit trust cf-connecting-ip only when
       # private.deployment_settings.behind_cloudflare is true, which the operator's bootstrap writes and no migration
       # can. This step reads it after the push, so it sees the state the functions and the rollout will see, and stops
-      # the run before both unless it is true. It writes nothing. Status 3 with an error beginning
+      # the run before both unless it is true. It writes nothing to the database. It passes the row's access_caller_max
+      # to the smoke run as the step's output, so the caller-limit spec counts against the limit the project enforces. Status 3 with an error beginning
       # `check-deployment-settings:` is a finding; status 3 with any other error means the check could not run. The
       # step holds the database password as PGPASSWORD alone. PGSSLMODE=verify-full verifies the server against the
       # Supabase root committed under infra/certs and pinned by supabase-ca.test.ts, refusing a server that root did not
@@ -476,22 +484,30 @@ jobs:
           export PGUSER="postgres.$REF"
           unset PGHOSTADDR PGSERVICE
           settings_exit=0
-          psql -X -f infra/scripts/check-deployment-settings.sql || settings_exit=$?
+          psql -X -f infra/scripts/check-deployment-settings.sql > "$RUNNER_TEMP/settings.txt" || settings_exit=$?
+          cat "$RUNNER_TEMP/settings.txt"
           echo "settings_exit=$settings_exit"
           if [ "$settings_exit" -ne 0 ]; then
             echo "::error::check-deployment-settings.sql exited $settings_exit."
             exit 1
           fi
+          limit=$(sed -n 's/^access_caller_max=\([1-9][0-9]*\)$/\1/p' "$RUNNER_TEMP/settings.txt")
+          if [ -z "$limit" ]; then
+            echo "::error::check-deployment-settings.sql printed no access_caller_max= line."
+            exit 1
+          fi
+          echo "access_caller_max=$limit" >> "$GITHUB_OUTPUT"
 
       # The functions are deployed from the linked work directory, so the CLI reads each one's verify_jwt from
-      # config.toml. The read-back fails unless the project serves three ACTIVE functions, each with verify_jwt as
-      # config.toml says, true for a function it names no block for, and their slugs are the function directories of
-      # the commit. The token reaches curl on standard input, and the list call is cut off after 20 seconds.
+      # config.toml. The read-back is the conformance probe's two function checks, reading the Management API alone:
+      # the served slugs must be the function directories of the commit, each ACTIVE, with verify_jwt as config.toml
+      # says, true for a function it names no block for.
       - name: "Deploy the functions"
         id: functions
         env:
           REF: ${{ steps.link.outputs.ref }}
           WORKDIR: ${{ steps.link.outputs.workdir }}
+          SUPABASE_ROOT: ${{ needs.resolve.outputs.supabase_root }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set -uo pipefail
@@ -504,51 +520,11 @@ jobs:
             echo "::error::supabase functions deploy exited $deploy_exit."
             exit 1
           fi
-          curl_exit=0
-          curl -sS --max-time 20 -K - -o "$RUNNER_TEMP/functions.json" -w '%{http_code}' \
-            "https://api.supabase.com/v1/projects/$REF/functions" > "$RUNNER_TEMP/functions-http.txt" \
-            <<< "header = \"Authorization: Bearer $SUPABASE_ACCESS_TOKEN\"" || curl_exit=$?
-          http=$(cat "$RUNNER_TEMP/functions-http.txt")
-          echo "functions_list_http=$http"
-          if [ "$curl_exit" -ne 0 ] || [ "$http" != 200 ]; then
-            echo "::error::The function list could not be read: curl exited $curl_exit with HTTP status $http."
-            exit 1
-          fi
-          jq_exit=0
-          jq -r 'sort_by(.slug)[] | "\(.slug) \(.status) \(.verify_jwt)"' "$RUNNER_TEMP/functions.json" \
-            > "$RUNNER_TEMP/functions.txt" || jq_exit=$?
-          if [ "$jq_exit" -ne 0 ]; then
-            echo "::error::The function list is not the expected JSON."
-            exit 1
-          fi
-          expected_verify_jwt() {
-            awk -v header="[functions.$1]" '
-              $0 == header { inside = 1; next }
-              /^\[/ { inside = 0 }
-              inside && /^verify_jwt *= */ { sub(/^verify_jwt *= */, ""); print; exit }
-            ' apps/supabase/supabase/config.toml
-          }
-          count=0
-          mismatched=0
-          while read -r slug status verify_jwt; do
-            expected=$(expected_verify_jwt "$slug")
-            expected="${expected:-true}"
-            echo "function=$slug status=$status verify_jwt=$verify_jwt expected_verify_jwt=$expected"
-            count=$((count + 1))
-            if [ "$status" != ACTIVE ] || [ "$verify_jwt" != "$expected" ]; then
-              mismatched=$((mismatched + 1))
-            fi
-          done < "$RUNNER_TEMP/functions.txt"
-          if [ "$count" -ne 3 ] || [ "$mismatched" -ne 0 ]; then
-            echo "::error::The project serves $count functions, $mismatched of them not ACTIVE or with another verify_jwt than config.toml; expected 3, all ACTIVE and matching."
-            exit 1
-          fi
-          expected_slugs=$(find apps/supabase/supabase/functions -mindepth 1 -maxdepth 1 -type d ! -name '_*' -exec basename {} \; | sort)
-          served_slugs=$(awk '{ print $1 }' "$RUNNER_TEMP/functions.txt" | sort)
-          echo "functions_expected=${expected_slugs//$'\n'/ }"
-          echo "functions_served=${served_slugs//$'\n'/ }"
-          if [ -z "$expected_slugs" ] || [ "$served_slugs" != "$expected_slugs" ]; then
-            echo "::error::The project serves other functions than the directories of apps/supabase/supabase/functions."
+          probe_exit=0
+          node infra/scripts/probe-hosted.mjs --root "$SUPABASE_ROOT" --check functions.deployed --check functions.verify-jwt || probe_exit=$?
+          echo "functions_probe_exit=$probe_exit"
+          if [ "$probe_exit" -ne 0 ]; then
+            echo "::error::probe-hosted.mjs exited $probe_exit."
             exit 1
           fi
 
@@ -658,6 +634,7 @@ jobs:
 
       - name: "Install Playwright's Chromium"
         id: playwright
+        if: needs.resolve.outputs.smoke == 'true'
         run: yarn playwright install --with-deps chromium
 
       # No report and no output directory of this step is ever uploaded: a run that signs the contestant in can hold
@@ -665,12 +642,13 @@ jobs:
       # removed below. The AWS credentials are taken out of the smoke run's environment, which needs none.
       - name: "Run the deployed smoke entry"
         id: smoke
+        if: needs.resolve.outputs.smoke == 'true'
         env:
           SMOKE_DEPLOYMENT: ${{ needs.resolve.outputs.key }}
           SMOKE_EXPECTED_SHA: ${{ github.sha }}
           SMOKE_CONTESTANT_EMAIL: ${{ secrets.SMOKE_CONTESTANT_EMAIL }}
           SMOKE_CONTESTANT_PASSWORD: ${{ secrets.SMOKE_CONTESTANT_PASSWORD }}
-          SMOKE_ACCESS_CALLER_MAX: ${{ vars.SMOKE_ACCESS_CALLER_MAX }}
+          SMOKE_ACCESS_CALLER_MAX: ${{ steps.settings.outputs.access_caller_max }}
         run: |
           set -uo pipefail
           smoke_exit=0
@@ -711,10 +689,9 @@ jobs:
         run: >-
           rm -rf
           "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.txt" "$RUNNER_TEMP/smoke-output"
-          "$RUNNER_TEMP/build-push.txt" "$RUNNER_TEMP/service.json" "$RUNNER_TEMP/health.json"
+          "$RUNNER_TEMP/build-push.txt" "$RUNNER_TEMP/service.json" "$RUNNER_TEMP/health.json" "$RUNNER_TEMP/settings.txt"
           "$RUNNER_TEMP/supabase-linked" "$RUNNER_TEMP/supabase-link.log" "$RUNNER_TEMP/push-migrations"
-          "$RUNNER_TEMP/functions-deploy.log" "$RUNNER_TEMP/functions.json" "$RUNNER_TEMP/functions-http.txt"
-          "$RUNNER_TEMP/functions.txt"
+          "$RUNNER_TEMP/functions-deploy.log"
 
       - name: "Assume the deploy role again for the alert"
         if: failure() || cancelled()

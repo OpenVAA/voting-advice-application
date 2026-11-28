@@ -19,9 +19,8 @@ The overview of every root, the order of first applies and the rules that hold f
   shows the project as a creation is never applied.
 - **A plan that shows a destroy, a replacement or a change of the database password is never
   applied**, because each of them changes what the project holds or how it is reached, and none can be
-  undone by applying again. There are two exceptions, and neither ever touches a project: a fault
-  step of the throwaway root may destroy or replace a settings resource (see "Fault steps on the
-  throwaway project"), and Step 18 admits the destroy of the SMTP credential settings resource,
+  undone by applying again. There is one exception, and it never touches a project: Step 18 admits
+  the destroy of the SMTP credential settings resource,
   `module.supabase.supabase_settings.smtp_secret[0]`, while the root's send-email hook is on.
 - **A plan and its apply are two separate steps**: you make the plan, save it, paste its named lines,
   and wait for the go-ahead before you apply that saved file, because only a plan someone has read
@@ -1356,10 +1355,15 @@ Secrets: `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY`.
    and a variable exported in the shell wins over it; so export both here, or the dataset lands on
    the local stack.
 
+   The seed writes into the project `--project-id` names, the deployment's `public_project_id`; with
+   `--allow-remote` the flag is required.
+
    ```bash
    export SUPABASE_URL="https://$REF.supabase.co"
    export SUPABASE_SECRET_KEY
-   yarn db:seed --template smoke --allow-remote \
+   P=$(sed -n 's/^public_project_id *= *"\([0-9a-f-]*\)".*/\1/p' \
+     "infra/envs/$R/supabase/terraform.tfvars")
+   yarn db:seed --template smoke --allow-remote --project-id "$P" \
      > "$L/s22-seed.log" 2>&1
    echo "s22_seed_exit=$?"
    ```
@@ -1367,8 +1371,6 @@ Secrets: `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY`.
 2. An anonymous read of the project's nominations, which asks for the total and one row:
 
    ```bash
-   P=$(sed -n 's/^public_project_id *= *"\([0-9a-f-]*\)".*/\1/p' \
-     "infra/envs/$R/supabase/terraform.tfvars")
    Q="select=id&project_id=eq.$P&limit=1"
    curl -sS -o /dev/null -D "$L/s22-headers.txt" \
      -w 's22_read_http=%{http_code}\n' \
@@ -1785,62 +1787,6 @@ Secrets: `SUPABASE_ACCESS_TOKEN`, and no other.
    ```bash
    test -n "$L" && rm -rf "$L" && echo "s24_logs_removed=yes"
    ```
-
-### Fault steps on the throwaway project
-
-The probe's red run, and any trial of a setting, plants a value on the throwaway project through its
-root. These rules hold for every such step:
-
-- **A fault or a trial value is given only on the command line**, with `-var fault_set=redirect` or
-  `-var fault_set=all`, or with a `-var-file` that points into `$L`, and only in the scratch root,
-  `infra/envs/scratch/supabase`. It is never written to a tracked file, and this root never gets one.
-- **The plan is saved, into `$L`, and its named lines are printed** with the step's prefix: each
-  resource heading with its action, and the `Plan:` line.
-- **It is applied in the same step only when those lines equal, exactly, the lines the step gives.**
-  A line more, a line less or another action is a stop: nothing is applied, the plan file goes with
-  `$L`, and the lines are pasted.
-- **A plan that creates, destroys or replaces `supabase_project` is never applied**, whatever the
-  step gives. A settings resource may be destroyed or replaced in a fault step; that exception to
-  the second rule of this root holds in the scratch root only.
-- **The revert** is a plan with `-var fault_set=none -replace=module.supabase.supabase_settings.this`,
-  read and applied the same way. Destroying the fault resource changes nothing on the project; only
-  the replaced module resource sends the correct values again. Its named lines are
-  `# module.supabase.supabase_settings.this will be replaced, as requested`,
-  `# supabase_settings.faults[0] will be destroyed` and `Plan: 1 to add, 0 to change, 2 to destroy.`,
-  with the reason line `# (because index [0] is out of range for count)`.
-- **The replaced resource sends only the module's keys.** A planted value whose key the module does
-  not send stays after the revert. The OAuth server's two flags are such keys: they are turned off
-  again by a Management API update of `/config/auth` that sends both flags `false` together with
-  `oauth_server_authorization_path`, which the API requires.
-- **A bucket deleted in the dashboard loses its policies.** After the `private-assets` bucket was
-  deleted in the dashboard and its row was inserted again with the migration's values, the seven
-  policies on `storage.objects` that name it were missing. So the revert of a bucket fault also runs
-  those seven `CREATE POLICY` statements, copied from the migration, in one transaction. The probe
-  does not read storage policies, so the revert is checked with the drift check, which sees them.
-- **A second plan made straight after an apply may still show the settings resource.** The served
-  settings can lag the apply by a few seconds, so a read or a plan made at once may see the old value.
-  Read the served value again after about 20 seconds and plan again; apply nothing on the first
-  plan's word. Only a plan that still shows the change after that is a stop.
-
-For example, with the lines of a sitting and `R=scratch`:
-
-```bash
-T=infra/envs/scratch/supabase
-terraform -chdir="$T" plan -input=false -no-color \
-  -var fault_set=all -out="$L/fault.tfplan" \
-  > "$L/fault-plan.log" 2>&1
-echo "s1_plan_exit=$?"
-grep -E '^  # |^Plan:' "$L/fault-plan.log" \
-  | sed 's/^/s1_plan_line=/'
-```
-
-and only when the step's lines match:
-
-```bash
-terraform -chdir="$T" apply -input=false -no-color \
-  "$L/fault.tfplan" > "$L/fault-apply.log" 2>&1
-echo "s1_apply_exit=$?"
-```
 
 ## Settings and their guard
 

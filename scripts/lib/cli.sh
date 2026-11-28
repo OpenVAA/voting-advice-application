@@ -78,6 +78,25 @@ toml_value() {
   ' "$1"
 }
 
+# Prints the quoted string value of one `terraform.tfvars` assignment, read by the line rules of scripts/lib/tfvars.mjs: a line `name = "value"`, with optional leading whitespace and an optional trailing `#` comment, the value holding no `"` and no `\`. Returns 1 and prints nothing unless the name is assigned exactly once, in that form. $1 = file, $2 = name, a plain identifier.
+tfvar_value() {
+  awk -v name="$2" '
+    $0 ~ ("^[[:space:]]*" name "[[:space:]]*=") {
+      count++
+      line = $0
+      sub(/^[^=]*=[[:space:]]*/, "", line)
+      if (line !~ /^"[^"\\]*"[[:space:]]*(#.*)?$/) { unreadable = 1; next }
+      sub(/^"/, "", line)
+      sub(/"[[:space:]]*(#.*)?$/, "", line)
+      value = line
+    }
+    END {
+      if (count != 1 || unreadable) exit 1
+      print value
+    }
+  ' "$1"
+}
+
 # A TCP connection that opens on either loopback address means something listens there.
 port_has_listener() {
   (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && return 0

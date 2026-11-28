@@ -28,6 +28,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 import nodemailer from 'npm:nodemailer@10.0.11';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { privilegedKeys, publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
   callerTokenRefused,
@@ -180,10 +181,7 @@ function servesProject(request: AccountAccessRequest): boolean {
 
 /** A JSON answer with the CORS headers. */
 function answer(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', ...extraHeaders }
-  });
+  return jsonAnswer(body, status, { ...CORS_HEADERS, ...extraHeaders });
 }
 
 /** The answer to a caller over the per-caller limit, with the seconds until its window ends. */

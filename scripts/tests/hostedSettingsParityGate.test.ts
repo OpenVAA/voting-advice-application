@@ -3,7 +3,7 @@
  *
  * The guard compares the security-relevant API and auth settings of the local `config.toml` with the hosted settings the Terraform module sends, and fails when they disagree. It is only worth anything on the days it runs and on the days it can still fail: a guard deleted from the `lint:check` chain keeps passing when run by hand, and a guard that stopped comparing keeps reporting green on a clean tree. This spec holds both properties, wiring by reading `package.json`, teeth by running the guard on a hosted settings file that disagrees on one key and on an environments directory that holds no origin.
  *
- * The guard is run as a child process and never imported, so no copy of its classification exists here to drift from the real one.
+ * The guard is run as a child process, so no copy of its classification exists here to drift from the real one. Its fixture cases, `scripts/fixtures/hosted-settings-parity/cases.mjs`, are in-memory edits of a correct set of inputs, the tracked files scanned for a second writer among them, which no flag of the command line can supply: they are run through the guard's exported `check`.
  *
  * The invariant on the chain is MEMBERSHIP of the `&&` chain, never position, never the whole string, never the link count. Guards are appended to the chain freely, and an assertion on position or length reddens a correct append.
  */
@@ -21,7 +21,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { SpawnSyncReturns } from 'node:child_process';
 
@@ -256,13 +256,59 @@ describe('the hosted-settings parity guard still has teeth', () => {
     expect(result.stdout).toContain('module/local.auth');
   });
 
-  it('reproduces its fixture cases in self-test mode', () => {
-    expect(runGuard(['--self-test']).status).toBe(0);
-  });
-
   it('refuses an unknown argument with a usage error', () => {
     const result = runGuard(['--no-such-flag']);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('usage:');
+  });
+});
+
+interface ParityResult {
+  channelErrors: Array<unknown>;
+  findings: Array<{ file: string; id: string }>;
+  census?: { hookOff: Record<string, Array<string>> };
+}
+
+interface ParityCase {
+  name: string;
+  edit: (inputs: unknown) => void;
+  expected: Array<string>;
+  hookOff?: Record<string, Array<string>>;
+  files?: Array<string>;
+}
+
+// Imported by URL, so that the type checker does not follow into the untyped modules.
+const { check, HOOK_SWITCHES } = (await import(pathToFileURL(resolve(REPO_ROOT, GUARD_PATH)).href)) as {
+  check: (inputs: unknown) => ParityResult;
+  HOOK_SWITCHES: Array<{ variable: string }>;
+};
+const { CASES, correctInputs } = (await import(
+  pathToFileURL(resolve(REPO_ROOT, 'scripts/fixtures/hosted-settings-parity/cases.mjs')).href
+)) as { CASES: Array<ParityCase>; correctInputs: () => unknown };
+
+describe('the hosted-settings parity check over its fixture cases', () => {
+  const correct = JSON.stringify(correctInputs());
+
+  /** The roots named as not applying a hook, per switch, as one comparable line. */
+  function offLine(off: Record<string, Array<string> | undefined>): string {
+    return HOOK_SWITCHES.map(({ variable }) => {
+      const roots = (off[variable] ?? []).join(',');
+      return roots === '' ? '' : `${variable}=${roots}`;
+    })
+      .filter((part) => part !== '')
+      .join(' ');
+  }
+
+  it.each(CASES.map((testCase, index) => [testCase.name, index] as const))('%s', (_name, index) => {
+    const { edit, expected, hookOff = {}, files } = CASES[index];
+    const inputs = correctInputs();
+    edit(inputs);
+    // An edit that changes nothing tests nothing.
+    if (index > 0) expect(JSON.stringify(inputs)).not.toBe(correct);
+    const result = check(inputs);
+    const observed = result.channelErrors.length > 0 ? ['(channel)'] : result.findings.map((f) => f.id);
+    expect([...observed].sort()).toEqual([...expected].sort());
+    if (result.census) expect(offLine(result.census.hookOff)).toBe(offLine(hookOff));
+    if (files !== undefined) expect([...new Set(result.findings.map((f) => f.file))].sort()).toEqual([...files].sort());
   });
 });

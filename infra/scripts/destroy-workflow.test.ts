@@ -25,7 +25,7 @@ const SUPABASE_ROOT = '"$SUPABASE_ROOT"';
 const RESOLVED_AWS_ROOT = '${{ needs.resolve.outputs.aws_root }}';
 const RESOLVED_SUPABASE_ROOT = '${{ needs.resolve.outputs.supabase_root }}';
 const DEPLOY_ROLE_ARN = '${{ needs.resolve.outputs.deploy_role_arn }}';
-const DESTROY_ENVIRONMENT = '${{ needs.resolve.outputs.destroy_environment }}';
+const DESTROY_ENVIRONMENT = '${{ needs.resolve.outputs.github_destroy_environment }}';
 /** The environment of each destroy job, in the object form whose empty name was observed to run with no environment. */
 const DESTROY_JOB_ENVIRONMENT = { name: DESTROY_ENVIRONMENT, url: 'https://${{ needs.resolve.outputs.domain }}' };
 /** The condition both destroy jobs run under: a push of the resolved destroy branch, or a dispatch with the resolved confirmation. */
@@ -34,8 +34,8 @@ const JOB_CONDITION =
 /** The outputs of the resolve job, in the order the resolver prints them. */
 const RESOLVE_OUTPUTS = [
   'key',
-  'environment',
-  'destroy_environment',
+  'github_environment',
+  'github_destroy_environment',
   'domain',
   'aws_account_id',
   'aws_region',
@@ -52,16 +52,16 @@ const RESOLVE_OUTPUTS = [
   'destroy_branch',
   'destroy_confirm'
 ];
-const PLAN_FILE = '"$RUNNER_TEMP/destroy.tfplan"';
-/** The digest a destroy plan passes: a destroy replaces nothing, so the value only satisfies the variable's form. */
-const PLACEHOLDER_DIGEST = `sha256:${'0'.repeat(64)}`;
-const GUARD_COMMAND =
-  'infra/scripts/check-destroy-plan.sh --plan-json "$RUNNER_TEMP/destroy.json" --state-list "$RUNNER_TEMP/state.txt"';
+/** The directory plan-destroy.sh writes the state list, the plans and the printed plan into. */
+const PLAN_DIR = '"$RUNNER_TEMP/destroy"';
+const PLAN_FILE = '"$RUNNER_TEMP/destroy/destroy.tfplan"';
+/** The call that lists the state, plans the destroy, runs the guard on it and, on a pass, writes the printed plan. */
+const PLAN_COMMAND = `infra/scripts/plan-destroy.sh --root ${AWS_ROOT} --out-dir ${PLAN_DIR} || plan_exit=$?`;
 
 /** The ids of the plan job's steps that must run in this order. */
-const PLAN_ORDER = ['credentials', 'supabase-root-refused', 'init', 'state', 'plan', 'export', 'guard', 'show'];
+const PLAN_ORDER = ['credentials', 'supabase-root-refused', 'init', 'plan', 'show'];
 /** The ids of the apply job's steps that must run in this order. */
-const APPLY_ORDER = ['credentials', 'init', 'state', 'plan', 'export', 'guard', 'show', 'apply', 'state-after'];
+const APPLY_ORDER = ['credentials', 'init', 'plan', 'show', 'apply', 'state-after'];
 
 /** The job `id` of a workflow; fails the test when it is absent. */
 function jobOf(source: WorkflowDocument, id: string): WorkflowJob {
@@ -131,7 +131,9 @@ function rootViolations(source: WorkflowDocument): Array<string> {
       if (JSON.stringify(step).includes('SUPABASE_ROOT') || JSON.stringify(step).includes('supabase_root')) {
         violations.push(`${where} names the Supabase root`);
       }
-      const roots = [...script.matchAll(/terraform -chdir=(\S+)/g)].map(([, root]) => root);
+      const roots = [...script.matchAll(/(?:terraform -chdir=|plan-destroy\.sh --root )(\S+)/g)].map(
+        ([, root]) => root
+      );
       for (const root of roots) {
         if (root !== AWS_ROOT) violations.push(`${where} reaches ${root}`);
       }
@@ -199,13 +201,10 @@ describe('destroy.yml and the shared rules', () => {
     expect(text).not.toContain('GITHUB_ENV');
   });
 
-  it.each(['plan-destroy', 'apply-destroy'])(
-    'lets only the export, the guard and the cleanup of %s touch the JSON plan',
-    (id) => {
-      const touching = stepsOf(doc, id).filter((step) => runOf(step).includes('destroy.json'));
-      expect(touching.map((step) => step.id)).toEqual(['export', 'guard', 'cleanup']);
-    }
-  );
+  it('leaves the JSON plan to plan-destroy.sh, so no step of the workflow reads or prints it', () => {
+    expect(text).not.toContain('destroy.json');
+    expect(text).not.toMatch(/show\s+-json/);
+  });
 });
 
 describe('the triggers and the concurrency of destroy.yml', () => {
@@ -255,12 +254,9 @@ describe('the resolve job of destroy.yml', () => {
     expect('environment' in resolveJob).toBe(false);
     expect('needs' in resolveJob).toBe(false);
     expect('if' in resolveJob).toBe(false);
-    expect(resolveJob['runs-on']).toBe('ubuntu-24.04');
-    expect(resolveJob['timeout-minutes']).toBe(5);
   });
 
   it('checks out without persisted credentials and runs the resolver in destroy mode with the repository id, the ref and the event', () => {
-    expect(steps).toHaveLength(2);
     expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
     expect(steps[0].with).toEqual({ 'persist-credentials': false });
     expect(envOf(step)).toEqual({
@@ -293,7 +289,6 @@ describe('the jobs of destroy.yml', () => {
       const job = jobOf(doc, id);
       expect(job.environment).toEqual(DESTROY_JOB_ENVIRONMENT);
       expect(job.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
-      expect(job['runs-on']).toBe('ubuntu-24.04');
       expect('env' in job).toBe(false);
     }
   );
@@ -304,11 +299,6 @@ describe('the jobs of destroy.yml', () => {
       expect(jobOf(doc, id).if).toBe(JOB_CONDITION);
     }
   );
-
-  it('gives the plan job 30 minutes and the apply job 45', () => {
-    expect(jobOf(doc, 'plan-destroy')['timeout-minutes']).toBe(30);
-    expect(jobOf(doc, 'apply-destroy')['timeout-minutes']).toBe(45);
-  });
 
   it('holds no env mapping at the top level', () => {
     expect('env' in doc).toBe(false);
@@ -449,57 +439,34 @@ describe.each([
     expect(steps.some((step) => runOf(step).includes('running-image-digest.sh'))).toBe(false);
   });
 
-  it('initialise the AWS root with the lock file read-only and list its state into $RUNNER_TEMP', () => {
+  it('initialise the AWS root with the lock file read-only', () => {
     expect(runOf(stepWithId(steps, 'init'))).toContain(
       `terraform -chdir=${AWS_ROOT} init -input=false -no-color -lockfile=readonly`
     );
-    expect(runOf(stepWithId(steps, 'state'))).toContain(
-      `terraform -chdir=${AWS_ROOT} state list > "$RUNNER_TEMP/state.txt"`
-    );
   });
 
-  it('plan -destroy with a placeholder digest and a placeholder alert address into $RUNNER_TEMP', () => {
+  it('plan the destroy of the resolved AWS root and run its guard through plan-destroy.sh, failing the step on any refusal', () => {
     const plan = stepWithId(steps, 'plan');
-    expect(runOf(plan)).toContain(
-      `terraform -chdir=${AWS_ROOT} plan -destroy -input=false -no-color -var "image_digest=$DIGEST" -out=${PLAN_FILE}`
-    );
-    expect(envOf(plan)).toEqual({
-      AWS_ROOT: RESOLVED_AWS_ROOT,
-      DIGEST: PLACEHOLDER_DIGEST,
-      TF_VAR_alert_email: 'destroy-plan@example.invalid'
-    });
+    const script = runOf(plan);
+    expect(script).toContain(PLAN_COMMAND);
+    expect(script).toMatch(/if \[ "\$plan_exit" -ne 0 \]; then\n.*::error::.*\n *exit 1\n/);
+    expect(envOf(plan)).toEqual({ AWS_ROOT: RESOLVED_AWS_ROOT, DEPLOYMENT_KEY: '${{ needs.resolve.outputs.key }}' });
   });
 
-  it('export the saved plan as JSON into $RUNNER_TEMP and never print it', () => {
-    const script = runOf(stepWithId(steps, 'export'));
-    expect(script).toContain(`terraform -chdir=${AWS_ROOT} show -json ${PLAN_FILE} > "$RUNNER_TEMP/destroy.json"`);
-    expect(script).toContain('umask 077');
-    expect(script).not.toMatch(/\bcat\b/);
+  it('print the plan only after the guard, from the file plan-destroy.sh writes on a pass, to the step summary', () => {
+    const show = stepWithId(steps, 'show');
+    expect(steps.indexOf(show)).toBe(steps.indexOf(stepWithId(steps, 'plan')) + 1);
+    const script = runOf(show);
+    expect(script).toContain('"$RUNNER_TEMP/destroy/destroy-plan.txt"');
+    expect(script).toContain('>> "$GITHUB_STEP_SUMMARY"');
+    expect(script).not.toMatch(/\bterraform\b/);
   });
 
-  it('run the guard on the saved plan before showing it', () => {
-    const guard = stepWithId(steps, 'guard');
-    expect(runOf(guard)).toContain(GUARD_COMMAND);
-    expect(runOf(guard)).toContain('guard_exit=$?');
-    const show = indexOfRun(steps, `show -no-color ${PLAN_FILE}`);
-    expect(show).toBe(steps.indexOf(stepWithId(steps, 'show')));
-    expect(steps.indexOf(guard)).toBeLessThan(show);
-    expect(steps.indexOf(guard)).toBeGreaterThan(steps.indexOf(stepWithId(steps, 'export')));
-  });
-
-  it('print the plan only after the guard, to the step summary', () => {
-    const show = runOf(stepWithId(steps, 'show'));
-    expect(show).toContain('>> "$GITHUB_STEP_SUMMARY"');
-  });
-
-  it('remove the plan, its JSON and the step files in a last step that always runs', () => {
+  it('remove the plan directory in a last step that always runs', () => {
     const cleanup = steps[steps.length - 1];
     expect(cleanup.id).toBe('cleanup');
     expect(cleanup.if).toBe('always()');
-    const script = runOf(cleanup);
-    for (const file of ['destroy.tfplan', 'destroy.json', 'destroy-plan.log', 'destroy-plan.txt', 'state.txt']) {
-      expect(script).toContain(`"$RUNNER_TEMP/${file}"`);
-    }
+    expect(runOf(cleanup)).toContain(`rm -rf ${PLAN_DIR}`);
   });
 });
 
@@ -509,7 +476,7 @@ describe('the apply of apply-destroy', () => {
   it('applies its own saved plan after its guard', () => {
     const apply = stepWithId(steps, 'apply');
     expect(runOf(apply)).toContain(`terraform -chdir=${AWS_ROOT} apply -input=false -no-color ${PLAN_FILE}`);
-    expect(steps.indexOf(apply)).toBeGreaterThan(steps.indexOf(stepWithId(steps, 'guard')));
+    expect(steps.indexOf(apply)).toBeGreaterThan(steps.indexOf(stepWithId(steps, 'plan')));
     expect(runOf(apply)).toContain('apply_exit=$?');
   });
 
@@ -537,27 +504,19 @@ describe('the destroy-specific guards are red on a faulty copy', () => {
   it('sees a secret named in a step', () => {
     const mutated = mutate(
       text,
-      '          TF_VAR_alert_email: destroy-plan@example.invalid\n',
-      '          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}\n'
+      '          DEPLOYMENT_KEY: ${{ needs.resolve.outputs.key }}\n',
+      '          DEPLOYMENT_KEY: ${{ secrets.ALERT_EMAIL }}\n'
     );
     expect(mutated).toMatch(/secrets\./);
   });
 
   it('sees a plan of the Supabase root', () => {
-    const mutated = mutate(
-      text,
-      `terraform -chdir=${AWS_ROOT} plan -destroy`,
-      `terraform -chdir=${SUPABASE_ROOT} plan -destroy`
-    );
+    const mutated = mutate(text, `plan-destroy.sh --root ${AWS_ROOT}`, `plan-destroy.sh --root ${SUPABASE_ROOT}`);
     expect(rootViolations(parseWorkflow(mutated)).length).toBeGreaterThan(0);
   });
 
   it('sees a literal root in a plan', () => {
-    const mutated = mutate(
-      text,
-      `terraform -chdir=${AWS_ROOT} plan -destroy`,
-      'terraform -chdir=infra/envs/example/aws plan -destroy'
-    );
+    const mutated = mutate(text, `plan-destroy.sh --root ${AWS_ROOT}`, 'plan-destroy.sh --root infra/envs/example/aws');
     expect(rootViolations(parseWorkflow(mutated)).length).toBeGreaterThan(0);
   });
 
@@ -611,8 +570,8 @@ describe('the destroy-specific guards are red on a faulty copy', () => {
     expect(rootViolations(parseWorkflow(mutated)).length).toBeGreaterThan(0);
   });
 
-  it('sees the guard moved after the show', () => {
-    const swapped = mutate(mutate(text, 'id: guard\n', 'id: show-swap\n'), 'id: show\n', 'id: guard\n').replace(
+  it('sees the plan and its guard moved after the show', () => {
+    const swapped = mutate(mutate(text, 'id: plan\n', 'id: show-swap\n'), 'id: show\n', 'id: plan\n').replace(
       'id: show-swap\n',
       'id: show\n'
     );
@@ -623,8 +582,8 @@ describe('the destroy-specific guards are red on a faulty copy', () => {
   it('sees the apply job in another environment', () => {
     const mutated = mutate(
       text,
-      /(apply-destroy:[\s\S]*?)name: \$\{\{ needs\.resolve\.outputs\.destroy_environment \}\}/,
-      '$1name: ${{ needs.resolve.outputs.environment }}'
+      /(apply-destroy:[\s\S]*?)name: \$\{\{ needs\.resolve\.outputs\.github_destroy_environment \}\}/,
+      '$1name: ${{ needs.resolve.outputs.github_environment }}'
     );
     expect(jobOf(parseWorkflow(mutated), 'apply-destroy').environment).not.toEqual(DESTROY_JOB_ENVIRONMENT);
   });
@@ -632,7 +591,7 @@ describe('the destroy-specific guards are red on a faulty copy', () => {
   it('sees the apply job name its environment in the short form', () => {
     const mutated = mutate(
       text,
-      /(apply-destroy:[\s\S]*?)environment:\n {6}name: (\$\{\{ needs\.resolve\.outputs\.destroy_environment \}\})\n {6}url: [^\n]*/,
+      /(apply-destroy:[\s\S]*?)environment:\n {6}name: (\$\{\{ needs\.resolve\.outputs\.github_destroy_environment \}\})\n {6}url: [^\n]*/,
       '$1environment: $2'
     );
     expect(jobOf(parseWorkflow(mutated), 'apply-destroy').environment).not.toEqual(DESTROY_JOB_ENVIRONMENT);

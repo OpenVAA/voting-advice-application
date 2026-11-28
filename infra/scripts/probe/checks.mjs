@@ -8,6 +8,325 @@
  * This module has no side effect on import.
  */
 
+/** @type {Array<{ name: string, source: string, run: (expected: object, responses: object) => { pass: true } | { pass: false, finding: string } }>} */
+export const CHECKS = [
+  /** The served `max_rows` is a number equal to `api.max_rows` of the JSON and to `pageSize`. */
+  {
+    name: 'api.max-rows',
+    source: 'management',
+    run(expected, responses) {
+      const { json, pageSize } = expected.maxRows;
+      if (json !== pageSize)
+        return {
+          pass: false,
+          finding: `hosted-settings.json sets max_rows ${json} but staticSettings.ts sets pageSize ${pageSize}, so no served value can agree with both`
+        };
+      const served = responses.management.postgrest.max_rows;
+      if (typeof served !== 'number')
+        return {
+          pass: false,
+          finding: `the served max_rows is ${jsonType(served)}, not the number ${json} that hosted-settings.json and pageSize give`
+        };
+      if (served !== json)
+        return {
+          pass: false,
+          finding: `the served max_rows is ${served}, not the ${json} that hosted-settings.json and pageSize give`
+        };
+      return { pass: true };
+    }
+  },
+  /** With the root's `enable_access_token_hook` on, the hook's enabled flag and URI are the JSON's `auth_hook`; with it off, the flag is false. */
+  {
+    name: 'auth.access-token-hook',
+    source: 'management',
+    run(expected, responses) {
+      return hookCheck(
+        expected.hooks.accessToken,
+        'enable_access_token_hook',
+        'hook_custom_access_token_enabled',
+        expected.authHook,
+        responses.management.auth
+      );
+    }
+  },
+  /** The same for the send-email hook, `enable_send_email_hook` and `auth_send_email_hook`. */
+  {
+    name: 'auth.send-email-hook',
+    source: 'management',
+    run(expected, responses) {
+      return hookCheck(
+        expected.hooks.sendEmail,
+        'enable_send_email_hook',
+        'hook_send_email_enabled',
+        expected.authSendEmailHook,
+        responses.management.auth
+      );
+    }
+  },
+  /** `site_url` is the root's `public_origin`. */
+  {
+    name: 'auth.site-url',
+    source: 'management',
+    run(expected, responses) {
+      return verdict([
+        compare('site_url', responses.management.auth.site_url, expected.publicOrigin, "the root's public_origin")
+      ]);
+    }
+  },
+  /** `uri_allow_list` is exactly the string the module builds: the origin followed by each of the JSON's `redirect_callback_paths`, joined by commas, in order and without spaces. */
+  {
+    name: 'auth.redirects',
+    source: 'management',
+    run(expected, responses) {
+      return redirectCheck(expected, responses.management.auth.uri_allow_list);
+    }
+  },
+  /** `disable_signup` is the JSON's. */
+  {
+    name: 'auth.signup-closed',
+    source: 'management',
+    run(expected, responses) {
+      const served = responses.management.auth.disable_signup;
+      return verdict([compare('disable_signup', served, expected.auth.disable_signup, JSON_FILE)]);
+    }
+  },
+  /** `mailer_autoconfirm` is the JSON's. */
+  {
+    name: 'auth.email-confirm',
+    source: 'management',
+    run(expected, responses) {
+      const served = responses.management.auth.mailer_autoconfirm;
+      return verdict([compare('mailer_autoconfirm', served, expected.auth.mailer_autoconfirm, JSON_FILE)]);
+    }
+  },
+  /** Host, port, sender address and sender name are the root's `smtp` object, and an SMTP user name is set. A root without an `smtp` object fails it. */
+  {
+    name: 'auth.smtp',
+    source: 'management',
+    run(expected, responses) {
+      return smtpCheck(expected, responses.management.auth);
+    }
+  },
+  /** `oauth_server_enabled` and `oauth_server_allow_dynamic_registration` are `enabled` and `allow_dynamic_registration` of `[auth.oauth_server]` in config.toml. */
+  {
+    name: 'auth.oauth-server',
+    source: 'management',
+    run(expected, responses) {
+      const served = responses.management.auth;
+      function origin(key) {
+        return `config.toml [auth.oauth_server] ${key}`;
+      }
+      return verdict([
+        compare('oauth_server_enabled', served.oauth_server_enabled, expected.oauthServer.enabled, origin('enabled')),
+        compare(
+          'oauth_server_allow_dynamic_registration',
+          served.oauth_server_allow_dynamic_registration,
+          expected.oauthServer.allow_dynamic_registration,
+          origin('allow_dynamic_registration')
+        )
+      ]);
+    }
+  },
+  /** Every other key of the JSON's `auth` group is served with its JSON value. */
+  {
+    name: 'auth.other-settings',
+    source: 'management',
+    run(expected, responses) {
+      const served = responses.management.auth;
+      return verdict(
+        Object.keys(expected.auth)
+          .filter((key) => !AUTH_KEYS_CHECKED_ALONE.includes(key))
+          .map((key) => compare(key, served[key], expected.auth[key], JSON_FILE))
+      );
+    }
+  },
+  /** `db_schema` and `db_extra_search_path` are the JSON's. */
+  {
+    name: 'api.schemas',
+    source: 'management',
+    run(expected, responses) {
+      const served = responses.management.postgrest;
+      return verdict(
+        ['db_schema', 'db_extra_search_path'].map((key) => compare(key, served[key], expected.api[key], JSON_FILE))
+      );
+    }
+  },
+  /** The deployed slugs are exactly the function directories of the repository (a directory under apps/supabase/supabase/functions/ holding an index.ts), each one ACTIVE. A slug beyond them, such as a temporary function left behind, fails it. Slugs are compared as sets and named in sorted order. */
+  {
+    name: 'functions.deployed',
+    source: 'management',
+    run(expected, responses) {
+      return deployedCheck(expected, responses.management.functions);
+    }
+  },
+  /** Each of those functions that is deployed serves the `verify_jwt` its `[functions.<slug>]` table of config.toml declares, `true` when it declares none. */
+  {
+    name: 'functions.verify-jwt',
+    source: 'management',
+    run(expected, responses) {
+      return verifyJwtCheck(expected, responses.management.functions);
+    }
+  },
+  /** The anon `/auth/v1/settings` serves `disable_signup` and `mailer_autoconfirm` as the JSON's. */
+  {
+    name: 'auth.public-settings',
+    source: 'public',
+    run(expected, responses) {
+      const served = responses.public.settings;
+      return verdict(AUTH_KEYS_CHECKED_ALONE.map((key) => compare(key, served[key], expected.auth[key], JSON_FILE)));
+    }
+  },
+  /** One anon read of the nominations of the root's `public_project_id` returns them all: `Content-Range` is `0-(N-1)/N`, the body holds N rows, and N is more than 1000, the hosted default page. A range that stops short is a truncation; an unsatisfied range with a total of 0 means no row is readable, so the project may be closed for voters or hold no nominations. */
+  {
+    name: 'rows.read-whole',
+    source: 'public',
+    run(expected, responses) {
+      return readWholeCheck(responses.public.rows);
+    }
+  },
+  /** `account-access` answers a `check-code` with 200 and a status, and `send-email` answers a GET with 405 and its own method-not-allowed body: each function, not the gateway, answered. */
+  {
+    name: 'functions.served',
+    source: 'public',
+    run(expected, responses) {
+      const served = responses.public.functions;
+      return verdict([
+        answerClause('account-access', served.accountAccess, 200, 'status-object'),
+        answerClause('send-email', served.sendEmail, 405, 'method-not-allowed')
+      ]);
+    }
+  },
+  /** Called with no `apikey` and no `Authorization`, as the identity provider's browser redirect arrives, `identity-callback` answers a GET with 400 and its own `{"result":"bad_request"}`, so the gateway demands no JWT, and a POST of `{}` without the frontend server's credential header with 401 and its own `{"result":"refused"}`, so an unverified caller is refused with a fixed body and no detail. */
+  {
+    name: 'functions.identity-callback-unverified',
+    source: 'public',
+    run(expected, responses) {
+      const served = responses.public.functions;
+      return verdict([
+        answerClause(
+          'identity-callback, called by GET with no key,',
+          served.identityCallbackGet,
+          400,
+          'bad-request-result'
+        ),
+        answerClause(
+          'identity-callback, called by POST of an empty object with no key,',
+          served.identityCallbackPost,
+          401,
+          'refused-result'
+        )
+      ]);
+    }
+  },
+  /** The served bucket ids are exactly the `[storage.buckets.<id>]` tables of config.toml, each with its `public` flag. The bucket list is read from the Management API. */
+  {
+    name: 'storage.buckets',
+    source: 'management',
+    run(expected, responses) {
+      return bucketsCheck(expected, responses.management.buckets);
+    }
+  },
+  /** The functions the JSON's two hook URIs name exist, as `<schema>.<name>(jsonb)`. */
+  {
+    name: 'db.hook-functions',
+    source: 'catalog',
+    run(expected, responses) {
+      const served = responses.catalog.hooks;
+      return verdict(
+        expected.hookFunctions.map((signature) =>
+          served[signature] === true ? null : `${signature} is not in the database`
+        )
+      );
+    }
+  },
+  /** The `statement_timeout` of `anon` is the one the last `ALTER ROLE anon` of the migrations sets. */
+  {
+    name: 'db.anon-timeout',
+    source: 'catalog',
+    run(expected, responses) {
+      return anonTimeoutCheck(expected, responses.catalog.anonConfig);
+    }
+  },
+  /** The server's major version is `[db] major_version` of config.toml. */
+  {
+    name: 'db.postgres-major',
+    source: 'catalog',
+    run(expected, responses) {
+      return verdict([
+        compare(
+          'the server major version',
+          responses.catalog.major,
+          expected.postgresMajor,
+          'config.toml [db] major_version'
+        )
+      ]);
+    }
+  },
+  /** `infra/scripts/check-seed.sql` exits 0: no seed user, no local address and no demo key. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run. */
+  {
+    name: 'no-seed',
+    source: 'catalog',
+    run(expected, responses) {
+      return noSeedCheck(responses.catalog.seed);
+    }
+  }
+];
+
+/** The keys of the JSON `auth` group that a check of their own compares. */
+const AUTH_KEYS_CHECKED_ALONE = ['disable_signup', 'mailer_autoconfirm'];
+
+/**
+ * Runs the given checks, every registered check by default.
+ *
+ * @param expected - The expected values `readExpected` read.
+ * @param responses - What the sources served, by source name; it must hold every source the checks read.
+ * @param checks - The entries of `CHECKS` to run, in registry order.
+ * @returns `[{ name, pass, finding }]` in registry order; `finding` is `null` for a check that passes. A finding that
+ *   does not pass `pasteSafe` is replaced by a fixed line that does.
+ */
+export function runChecks(expected, responses, checks = CHECKS) {
+  return checks.map(({ name, run }) => {
+    const result = run(expected, responses);
+    if (result.pass) return { name, pass: true, finding: null };
+    const finding = typeof result.finding === 'string' && pasteSafe(result.finding) ? result.finding : WITHHELD;
+    return { name, pass: false, finding };
+  });
+}
+
+const WITHHELD = 'the finding was withheld because it fails the paste screen';
+
+/**
+ * The one line that reports the key model, printed after the check lines.
+ *
+ * @param keys - The key model the management source read: `{ issued, issuedError?, legacy, legacyError? }`.
+ * @returns `NOTE key-model: issued <type/name, ...>; legacy keys <enabled|disabled|endpoint gone>`, with `not read
+ *   (<reason>)` in place of a part whose read failed. A line that fails `pasteSafe` is replaced by a fixed line.
+ */
+export function keyModelNote(keys) {
+  const issued =
+    keys.issued === null
+      ? `issued not read (${keys.issuedError})`
+      : `issued ${keys.issued.length === 0 ? 'none' : keys.issued.map(keyLabel).sort().join(', ')}`;
+  const legacy =
+    keys.legacy === null
+      ? `legacy keys not read (${keys.legacyError})`
+      : `legacy keys ${keys.legacy === 'gone' ? 'endpoint gone' : keys.legacy}`;
+  const line = `NOTE key-model: ${issued}; ${legacy}`;
+  return pasteSafe(line) ? line : NOTE_WITHHELD;
+}
+
+/** A key's type or name as the note names it, in a plain alphabet. */
+function plainLabel(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : '(unnamed)';
+}
+
+/** An issued key as the note names it: its type and its name. */
+function keyLabel({ type, name }) {
+  return `${plainLabel(type)}/${plainLabel(name)}`;
+}
+
+const NOTE_WITHHELD = 'NOTE key-model: withheld because it fails the paste screen';
+
 const SECRET_WORD_LABEL =
   /(?:^|[^A-Za-z])(?:secrets?|password|passwd|pass|pwd|tokens?|keys?|credentials?|bearer|authorization)[:=]/i;
 
@@ -286,298 +605,4 @@ function noSeedCheck(seed) {
     pass: false,
     finding: `check-seed reported ${seed.classes.length} finding(s) of the local seed: ${seed.classes.join(', ')}`
   };
-}
-
-/** The keys of the JSON `auth` group that a check of their own compares. */
-const AUTH_KEYS_CHECKED_ALONE = ['disable_signup', 'mailer_autoconfirm'];
-
-/** @type {Array<{ name: string, source: string, run: (expected: object, responses: object) => { pass: true } | { pass: false, finding: string } }>} */
-export const CHECKS = [
-  {
-    name: 'api.max-rows',
-    source: 'management',
-    run(expected, responses) {
-      const { json, pageSize } = expected.maxRows;
-      if (json !== pageSize)
-        return {
-          pass: false,
-          finding: `hosted-settings.json sets max_rows ${json} but staticSettings.ts sets pageSize ${pageSize}, so no served value can agree with both`
-        };
-      const served = responses.management.postgrest.max_rows;
-      if (typeof served !== 'number')
-        return {
-          pass: false,
-          finding: `the served max_rows is ${jsonType(served)}, not the number ${json} that hosted-settings.json and pageSize give`
-        };
-      if (served !== json)
-        return {
-          pass: false,
-          finding: `the served max_rows is ${served}, not the ${json} that hosted-settings.json and pageSize give`
-        };
-      return { pass: true };
-    }
-  },
-  {
-    name: 'auth.access-token-hook',
-    source: 'management',
-    run(expected, responses) {
-      return hookCheck(
-        expected.hooks.accessToken,
-        'enable_access_token_hook',
-        'hook_custom_access_token_enabled',
-        expected.authHook,
-        responses.management.auth
-      );
-    }
-  },
-  {
-    name: 'auth.send-email-hook',
-    source: 'management',
-    run(expected, responses) {
-      return hookCheck(
-        expected.hooks.sendEmail,
-        'enable_send_email_hook',
-        'hook_send_email_enabled',
-        expected.authSendEmailHook,
-        responses.management.auth
-      );
-    }
-  },
-  {
-    name: 'auth.site-url',
-    source: 'management',
-    run(expected, responses) {
-      return verdict([
-        compare('site_url', responses.management.auth.site_url, expected.publicOrigin, "the root's public_origin")
-      ]);
-    }
-  },
-  {
-    name: 'auth.redirects',
-    source: 'management',
-    run(expected, responses) {
-      return redirectCheck(expected, responses.management.auth.uri_allow_list);
-    }
-  },
-  {
-    name: 'auth.signup-closed',
-    source: 'management',
-    run(expected, responses) {
-      const served = responses.management.auth.disable_signup;
-      return verdict([compare('disable_signup', served, expected.auth.disable_signup, JSON_FILE)]);
-    }
-  },
-  {
-    name: 'auth.email-confirm',
-    source: 'management',
-    run(expected, responses) {
-      const served = responses.management.auth.mailer_autoconfirm;
-      return verdict([compare('mailer_autoconfirm', served, expected.auth.mailer_autoconfirm, JSON_FILE)]);
-    }
-  },
-  {
-    name: 'auth.smtp',
-    source: 'management',
-    run(expected, responses) {
-      return smtpCheck(expected, responses.management.auth);
-    }
-  },
-  {
-    name: 'auth.oauth-server',
-    source: 'management',
-    run(expected, responses) {
-      const served = responses.management.auth;
-      function origin(key) {
-        return `config.toml [auth.oauth_server] ${key}`;
-      }
-      return verdict([
-        compare('oauth_server_enabled', served.oauth_server_enabled, expected.oauthServer.enabled, origin('enabled')),
-        compare(
-          'oauth_server_allow_dynamic_registration',
-          served.oauth_server_allow_dynamic_registration,
-          expected.oauthServer.allow_dynamic_registration,
-          origin('allow_dynamic_registration')
-        )
-      ]);
-    }
-  },
-  {
-    name: 'auth.other-settings',
-    source: 'management',
-    run(expected, responses) {
-      const served = responses.management.auth;
-      return verdict(
-        Object.keys(expected.auth)
-          .filter((key) => !AUTH_KEYS_CHECKED_ALONE.includes(key))
-          .map((key) => compare(key, served[key], expected.auth[key], JSON_FILE))
-      );
-    }
-  },
-  {
-    name: 'api.schemas',
-    source: 'management',
-    run(expected, responses) {
-      const served = responses.management.postgrest;
-      return verdict(
-        ['db_schema', 'db_extra_search_path'].map((key) => compare(key, served[key], expected.api[key], JSON_FILE))
-      );
-    }
-  },
-  {
-    name: 'functions.deployed',
-    source: 'management',
-    run(expected, responses) {
-      return deployedCheck(expected, responses.management.functions);
-    }
-  },
-  {
-    name: 'functions.verify-jwt',
-    source: 'management',
-    run(expected, responses) {
-      return verifyJwtCheck(expected, responses.management.functions);
-    }
-  },
-  {
-    name: 'auth.public-settings',
-    source: 'public',
-    run(expected, responses) {
-      const served = responses.public.settings;
-      return verdict(AUTH_KEYS_CHECKED_ALONE.map((key) => compare(key, served[key], expected.auth[key], JSON_FILE)));
-    }
-  },
-  {
-    name: 'rows.read-whole',
-    source: 'public',
-    run(expected, responses) {
-      return readWholeCheck(responses.public.rows);
-    }
-  },
-  {
-    name: 'functions.served',
-    source: 'public',
-    run(expected, responses) {
-      const served = responses.public.functions;
-      return verdict([
-        answerClause('account-access', served.accountAccess, 200, 'status-object'),
-        answerClause('send-email', served.sendEmail, 405, 'method-not-allowed')
-      ]);
-    }
-  },
-  {
-    name: 'functions.identity-callback-unverified',
-    source: 'public',
-    run(expected, responses) {
-      const served = responses.public.functions;
-      return verdict([
-        answerClause(
-          'identity-callback, called by GET with no key,',
-          served.identityCallbackGet,
-          400,
-          'bad-request-result'
-        ),
-        answerClause(
-          'identity-callback, called by POST of an empty object with no key,',
-          served.identityCallbackPost,
-          401,
-          'refused-result'
-        )
-      ]);
-    }
-  },
-  {
-    name: 'storage.buckets',
-    source: 'management',
-    run(expected, responses) {
-      return bucketsCheck(expected, responses.management.buckets);
-    }
-  },
-  {
-    name: 'db.hook-functions',
-    source: 'catalog',
-    run(expected, responses) {
-      const served = responses.catalog.hooks;
-      return verdict(
-        expected.hookFunctions.map((signature) =>
-          served[signature] === true ? null : `${signature} is not in the database`
-        )
-      );
-    }
-  },
-  {
-    name: 'db.anon-timeout',
-    source: 'catalog',
-    run(expected, responses) {
-      return anonTimeoutCheck(expected, responses.catalog.anonConfig);
-    }
-  },
-  {
-    name: 'db.postgres-major',
-    source: 'catalog',
-    run(expected, responses) {
-      return verdict([
-        compare(
-          'the server major version',
-          responses.catalog.major,
-          expected.postgresMajor,
-          'config.toml [db] major_version'
-        )
-      ]);
-    }
-  },
-  {
-    name: 'no-seed',
-    source: 'catalog',
-    run(expected, responses) {
-      return noSeedCheck(responses.catalog.seed);
-    }
-  }
-];
-
-/** A key's type or name as the note names it, in a plain alphabet. */
-function plainLabel(value) {
-  return typeof value === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? value : '(unnamed)';
-}
-
-/** An issued key as the note names it: its type and its name. */
-function keyLabel({ type, name }) {
-  return `${plainLabel(type)}/${plainLabel(name)}`;
-}
-
-const NOTE_WITHHELD = 'NOTE key-model: withheld because it fails the paste screen';
-
-/**
- * The one line that reports the key model, printed after the check lines.
- *
- * @param keys - The key model the management source read: `{ issued, issuedError?, legacy, legacyError? }`.
- * @returns `NOTE key-model: issued <type/name, ...>; legacy keys <enabled|disabled|endpoint gone>`, with `not read
- *   (<reason>)` in place of a part whose read failed. A line that fails `pasteSafe` is replaced by a fixed line.
- */
-export function keyModelNote(keys) {
-  const issued =
-    keys.issued === null
-      ? `issued not read (${keys.issuedError})`
-      : `issued ${keys.issued.length === 0 ? 'none' : keys.issued.map(keyLabel).sort().join(', ')}`;
-  const legacy =
-    keys.legacy === null
-      ? `legacy keys not read (${keys.legacyError})`
-      : `legacy keys ${keys.legacy === 'gone' ? 'endpoint gone' : keys.legacy}`;
-  const line = `NOTE key-model: ${issued}; ${legacy}`;
-  return pasteSafe(line) ? line : NOTE_WITHHELD;
-}
-
-const WITHHELD = 'the finding was withheld because it fails the paste screen';
-
-/**
- * Runs every registered check.
- *
- * @returns `[{ name, pass, finding }]` in registry order; `finding` is `null` for a check that passes. A finding that
- *   does not pass `pasteSafe` is replaced by a fixed line that does.
- */
-export function runChecks(expected, responses) {
-  return CHECKS.map(({ name, run }) => {
-    const result = run(expected, responses);
-    if (result.pass) return { name, pass: true, finding: null };
-    const finding = typeof result.finding === 'string' && pasteSafe(result.finding) ? result.finding : WITHHELD;
-    return { name, pass: false, finding };
-  });
 }

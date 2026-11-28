@@ -11,8 +11,8 @@ import {
   constants,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -53,10 +53,20 @@ const LOCAL_UTILITIES = [
 /** The absolute path of `bash`, from the test process's own `PATH`. */
 const BASH = findOnPath('bash');
 
-/** The absolute path of each local utility, resolved once with `command -v`. */
-const UTILITY_PATHS: Record<string, string> = Object.fromEntries(
+/**
+ * Every distinct executable of each local utility's name on the test process's `PATH`, in `PATH` order, resolved once with `type -ap`. The first is the one a step runs; the later ones stay reachable behind it, because a host may put a wrapper first that hands over to the next utility of its name on `PATH`, as a session's `rm` guard does.
+ */
+const UTILITY_CHAINS: Record<string, Array<string>> = Object.fromEntries(
   LOCAL_UTILITIES.map((name) => [name, resolveUtility(name)])
 );
+
+/** The absolute path of each local utility a step runs: the first of its chain. */
+const UTILITY_PATHS: Record<string, string> = Object.fromEntries(
+  Object.entries(UTILITY_CHAINS).map(([name, chain]) => [name, chain[0]])
+);
+
+/** How many `utils` directories a run puts on `PATH`: one for each place in the longest chain. */
+const UTILITY_TIERS = Math.max(...Object.values(UTILITY_CHAINS).map((chain) => chain.length));
 
 /** The first executable `name` on the test process's `PATH`; throws naming it when there is none. */
 function findOnPath(name: string): string {
@@ -73,15 +83,23 @@ function findOnPath(name: string): string {
   throw new Error(`${name} is not on the test process's PATH`);
 }
 
-/** The absolute path `command -v` gives for a utility; throws naming the utility when it cannot be resolved. */
-function resolveUtility(name: string): string {
-  const result = spawnSync(BASH, ['-c', 'command -v "$1"', '_', name], {
+/** The absolute paths `type -ap` gives for a utility, one per distinct file; throws naming the utility when it cannot be resolved. */
+function resolveUtility(name: string): Array<string> {
+  const result = spawnSync(BASH, ['-c', 'type -ap "$1"', '_', name], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH ?? '' }
   });
-  const path = result.stdout.trim();
-  if (result.status !== 0 || !path.startsWith('/')) throw new Error(`the utility ${name} could not be resolved`);
-  return path;
+  const seen = new Set<string>();
+  const chain: Array<string> = [];
+  for (const path of result.stdout.split('\n')) {
+    if (!path.startsWith('/')) continue;
+    const real = realpathSync(path);
+    if (seen.has(real)) continue;
+    seen.add(real);
+    chain.push(path);
+  }
+  if (result.status !== 0 || chain.length === 0) throw new Error(`the utility ${name} could not be resolved`);
+  return chain;
 }
 
 /** A file put into the case's working directory; an executable one is a stub, run by the absolute `bash`. */
@@ -300,10 +318,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** A copy of every shell library of this repository a script sources from the checkout root, as `. scripts/lib/<name>.sh`: it defines functions only, so a case runs it as the runner would. */
+function sourcedLibraries(script: string): Record<string, WorkspaceFile> {
+  return Object.fromEntries(
+    [...script.matchAll(/^[ \t]*\. (scripts\/lib\/[A-Za-z0-9_-]+\.sh)$/gm)].map(([, path]) => [
+      path,
+      { content: readFileSync(join(REPO_ROOT, path), 'utf8') }
+    ])
+  );
+}
+
 /**
  * Run a step's script as a GitHub-hosted runner runs a `run:` step with no `shell:`, as `bash -e <file>`.
  *
- * The run gets a temporary root holding `ws/` (its working directory and `GITHUB_WORKSPACE`), `runner-temp/` (`RUNNER_TEMP`, which also holds `GITHUB_OUTPUT`, `GITHUB_ENV` and `GITHUB_STEP_SUMMARY`), `stubs/` and `utils/`. Its `PATH` names those last two only, and its environment holds nothing else of the host's. The root is removed when the run ends.
+ * The run gets a temporary root holding `ws/` (its working directory and `GITHUB_WORKSPACE`), `runner-temp/` (`RUNNER_TEMP`, which also holds `GITHUB_OUTPUT`, `GITHUB_ENV` and `GITHUB_STEP_SUMMARY`), `stubs/` and the `utils` directories. `ws/` holds the case's files and a copy of each shell library the script sources; `utils/` links the first executable of each local utility's name, and `utils-2/` onwards the later ones of its chain. Its `PATH` names `stubs/` and those directories only, in that order, and its environment holds nothing else of the host's. The root is removed when the run ends.
  *
  * @param script - The step's script.
  * @param options - The stubs, the working directory's files and the case's own variables.
@@ -315,14 +343,18 @@ function runUnderRunnerShell(script: string, options: RunnerShellOptions = {}): 
     const ws = join(root, 'ws');
     const runnerTemp = join(root, 'runner-temp');
     const stubs = join(root, 'stubs');
-    const utils = join(root, 'utils');
-    for (const directory of [ws, runnerTemp, stubs, utils]) mkdirSync(directory);
-    for (const [name, path] of Object.entries(UTILITY_PATHS)) symlinkSync(path, join(utils, name));
+    const utils = Array.from({ length: UTILITY_TIERS }, (_, tier) =>
+      join(root, tier === 0 ? 'utils' : `utils-${tier + 1}`)
+    );
+    for (const directory of [ws, runnerTemp, stubs, ...utils]) mkdirSync(directory);
+    for (const [name, chain] of Object.entries(UTILITY_CHAINS))
+      chain.forEach((path, tier) => symlinkSync(path, join(utils[tier], name)));
     for (const [name, body] of Object.entries(options.stubs ?? {})) {
       writeFileSync(join(stubs, name), stubText(body));
       chmodSync(join(stubs, name), 0o755);
     }
-    for (const [relative, file] of Object.entries(options.files ?? {})) {
+    const files = { ...sourcedLibraries(script), ...options.files };
+    for (const [relative, file] of Object.entries(files)) {
       const target = join(ws, relative);
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, file.executable ? stubText(file.content) : file.content);
@@ -340,7 +372,7 @@ function runUnderRunnerShell(script: string, options: RunnerShellOptions = {}): 
       encoding: 'utf8',
       timeout: 30_000,
       env: {
-        PATH: `${stubs}:${utils}`,
+        PATH: [stubs, ...utils].join(':'),
         HOME: root,
         RUNNER_TEMP: runnerTemp,
         GITHUB_WORKSPACE: ws,
@@ -558,53 +590,45 @@ describe('the Supabase-root step of destroy.yml under bash -e', () => {
   });
 });
 
-describe('a command whose status a step does not read still ends the step under bash -e', () => {
-  describe('the functions step of deploy.yml, when config.toml cannot be read', () => {
-    const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Deploy the functions');
-    const config = 'apps/supabase/supabase/config.toml';
-    const functions = readdirSync(join(REPO_ROOT, 'apps/supabase/supabase/functions'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
-      .map((entry) => entry.name);
-    const list = JSON.stringify(functions.map((slug) => ({ slug, status: 'ACTIVE', verify_jwt: true })));
-    const options = {
-      stubs: {
-        curl: [
-          'out=',
-          'while [ "$#" -gt 0 ]; do',
-          '  if [ "$1" = -o ]; then out="$2"; shift; fi',
-          '  shift',
-          'done',
-          `printf '%s' '${list}' > "$out"`,
-          'printf 200'
-        ].join('\n'),
-        awk: selectiveStub('awk', 'config.toml')
-      },
-      files: {
-        [config]: { content: readFileSync(join(REPO_ROOT, config), 'utf8') },
-        'node_modules/.bin/supabase': { content: 'exit 0', executable: true },
-        ...Object.fromEntries(
-          functions.map((slug) => [`apps/supabase/supabase/functions/${slug}/.keep`, { content: '' }])
-        )
-      },
+describe('the functions step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Deploy the functions');
+
+  /** A run with the deploy passing and the probe answering with `probe`, a stub body for `node`. */
+  function runWithProbe(probe: string): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { node: probe },
+      files: { 'node_modules/.bin/supabase': { content: 'exit 0', executable: true } },
       env: standInEnv(step, script)
-    };
-
-    it('holds three function directories', () => {
-      expect(functions).toHaveLength(3);
     });
+  }
 
-    it('stops at the failed read instead of taking verify_jwt as true', () => {
-      const run = runUnderRunnerShell(script, options);
-      expect(lines(run.stdout).filter((line) => line.startsWith('function='))).toEqual([]);
-      expect(run.status).not.toBe(0);
-    });
-
-    it('would go on with verify_jwt taken as true if errexit were off, the control', () => {
-      const run = runUnderRunnerShell(withErrexitOff(script), options);
-      expect(lines(run.stdout).filter((line) => line.startsWith('function='))).not.toEqual([]);
-    });
+  it('passes when the probe passes both function checks', () => {
+    const run = runWithProbe("echo 'PASS functions.deployed'\necho 'PASS functions.verify-jwt'\nexit 0");
+    expect(lines(run.stdout)).toContain('functions_probe_exit=0');
+    expect(run.status).toBe(0);
   });
 
+  it('prints the finding and its own error line and exits 1 when a function check fails', () => {
+    const run = runWithProbe("echo 'FAIL functions.deployed: not deployed: send-email'\nexit 1");
+    for (const line of [
+      'FAIL functions.deployed: not deployed: send-email',
+      'functions_probe_exit=1',
+      '::error::probe-hosted.mjs exited 1.'
+    ]) {
+      expect(lines(run.stdout)).toContain(line);
+    }
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 when the probe cannot read config.toml, never taking a verify_jwt as given', () => {
+    const run = runWithProbe("echo 'COULD NOT RUN expected: config.toml could not be read'\nexit 2");
+    expect(lines(run.stdout)).toContain('functions_probe_exit=2');
+    expect(lines(run.stdout)).toContain('::error::probe-hosted.mjs exited 2.');
+    expect(run.status).toBe(1);
+  });
+});
+
+describe('a command whose status a step does not read still ends the step under bash -e', () => {
   describe('the plan print of deploy.yml, when the printed plan cannot be read', () => {
     const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Show the plan');
     const heading = `### Plan of ${HARNESS_AWS_ROOT}`;

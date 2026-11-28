@@ -1,7 +1,7 @@
 /**
- * The self-test inputs and cases of `scripts/assert-hosted-settings-parity.mjs`: a correct set of inputs, the edits
- * the cases apply to a fresh copy of it, and each case's expected findings. The guard's `--self-test` runs every case
- * through its check.
+ * The test inputs and cases of `scripts/assert-hosted-settings-parity.mjs`: a correct set of inputs, the edits the
+ * cases apply to a fresh copy of it, and each case's expected findings. `scripts/tests/hostedSettingsParityGate.test.ts`
+ * runs every case through the guard's `check`.
  *
  * This directory is excluded from the guard's second-writer scan by path, so the push command may appear here.
  */
@@ -362,7 +362,7 @@ const ROOT_MAIN_TF_MODULE_DEFAULTS = `module "supabase" {
 `;
 
 /**
- * The inputs the self-test edits: two roots, one passing both hook switches through from its terraform.tfvars and one
+ * The inputs the cases edit: two roots, one passing both hook switches through from its terraform.tfvars and one
  * leaving them to the module's defaults.
  */
 export function correctInputs() {
@@ -469,7 +469,7 @@ function pushLine(separator = ' ') {
 }
 
 /**
- * The self-test cases: an edit of the correct inputs, the finding ids the check must report (in any order), and,
+ * The cases: an edit of the correct inputs, the finding ids the check must report (in any order), and,
  * where it matters, the roots the census must name as not applying a hook, per switch variable, and the files the
  * findings must name.
  */

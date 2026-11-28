@@ -198,9 +198,9 @@ describe('the infra-validate job is read whole', () => {
     expect(WORKFLOW_LINES.filter((line) => line === JOB_HEADER)).toHaveLength(1);
   });
 
-  it('reaches the last step of the job, the module tests', () => {
+  it('reaches the last step of the job, the test of the bootstrap root', () => {
     // A slice cut short would pass the absence tests on what it did not read.
-    expect(JOB_BLOCK).toContain(`run: ${CHECKS_SCRIPT} test-modules`);
+    expect(JOB_BLOCK).toContain(`run: ${CHECKS_SCRIPT} test-bootstrap`);
   });
 });
 
@@ -228,7 +228,9 @@ describe('the infra-validate job checks what it claims to check', () => {
     const later = steps.slice(formatting + 1);
     expect(later.map(({ name }) => name)).toEqual([
       'Validate every Terraform root',
-      'Test every Terraform module that has tests'
+      'Test every Terraform module that has tests',
+      'Plan the example roots with mock providers',
+      'Test the bootstrap root with a mock provider'
     ]);
     for (const { name, block } of later) expect(block, name).toMatch(/^\s*if: \$\{\{ !cancelled\(\) \}\}\s*$/m);
     expect(JOB_BLOCK.match(/if: \$\{\{ !cancelled\(\) \}\}/g) ?? []).toHaveLength(later.length);

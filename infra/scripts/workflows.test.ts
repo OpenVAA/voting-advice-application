@@ -7,7 +7,7 @@
  * - **no-main-push** — no push branch pattern of `deploy.yml` or `destroy.yml` can match `main`. A merge to the default branch must deploy and destroy nothing.
  * - **shared-concurrency** — `deploy.yml` and `destroy.yml` share the one constant group `aws-pipeline` and never cancel a running job, so no deploy and destroy of the repository write AWS state at the same time and no apply is cut short holding its lock.
  * - **deploy-role-arn** — no workflow file holds a literal IAM role ARN. Every role `deploy.yml` and `destroy.yml` assume is the resolve job's `deploy_role_arn` output, and every role `infra-plan.yml` assumes is the `plan_role_arn` of its matrix entry, so each role comes from the deployment map through the resolver, whose derivation `resolve-deployment.test.ts` pins against the real map. A role read from a repository variable could name a role of another deployment, or one that does not exist.
- * - **environments** — the deploy job of `deploy.yml` names the resolve job's `environment` output, in the object form with a `url`, and the jobs of `destroy.yml` name its `destroy_environment` output; `infra-plan.yml` names none and no job of the three names a literal environment, since an environment's name is the subject the deploy role trusts.
+ * - **environments** — the deploy job of `deploy.yml` names the resolve job's `github_environment` output, in the object form with a `url`, and the jobs of `destroy.yml` name its `github_destroy_environment` output; `infra-plan.yml` names none and no job of the three names a literal environment, since an environment's name is the subject the deploy role trusts.
  * - **needs-resolve** — `deploy.yml` and `destroy.yml` each have a job `resolve`, and every other job of theirs lists it in `needs`, so a run whose ref matches no deployment of the map ends at that job, before any job names an environment or assumes a role.
  * - **arm-lock** — every root a job on an ARM runner initialises has a lock whose every provider carries one `h1:` hash per platform of `LOCK_PLATFORMS`. `init -lockfile=readonly` on that runner installs packages whose `h1:` hashes it cannot record, and the plan then refuses them. A hash does not name its platform, so the rule counts them. A root written `"$AWS_ROOT"` in a step that binds `AWS_ROOT` to the resolve job's `aws_root` output, or to `matrix.deployment.aws_root` in a job whose matrix is the resolve job's `deployments` list, stands for the AWS root of every deployment of the map that has one. A job that initialises Terraform on a runner, or in a root, that the rule cannot read is a violation.
  * - **lock-platforms** — every root lock under `infra/` carries one `h1:` hash per platform of `LOCK_PLATFORMS` for each provider, and locks that select the same provider version carry the same hashes, so a lock written for other platforms differs from its siblings. The module directories are left out: the one tracked module lock, `infra/modules/supabase`'s, is read only by that module's test init.
@@ -59,8 +59,8 @@ const WRITING_WORKFLOWS = ['deploy.yml', 'destroy.yml'] as const;
 const SHARED_CONCURRENCY = { group: 'aws-pipeline', 'cancel-in-progress': false };
 /** The environments each pipeline workflow names, and the files that may name none. */
 const EXPECTED_ENVIRONMENTS: Record<string, Array<string>> = {
-  'deploy.yml': ['${{ needs.resolve.outputs.environment }}'],
-  'destroy.yml': ['${{ needs.resolve.outputs.destroy_environment }}'],
+  'deploy.yml': ['${{ needs.resolve.outputs.github_environment }}'],
+  'destroy.yml': ['${{ needs.resolve.outputs.github_destroy_environment }}'],
   'infra-plan.yml': []
 };
 /** The jobs that name a resolved environment, each in the object form with a url: for a deployment with no GitHub Environment the name is empty, and only that form was observed to run with no environment. */
@@ -131,8 +131,10 @@ function stepEnv(step: Record<string, unknown>): Record<string, unknown> {
   return isRecord(step.env) ? step.env : {};
 }
 
-/** Every `run:` script of a workflow, with the scripts it calls, where it stands and its step's `env`. */
-function runScripts(doc: WorkflowDocument): Array<{ where: string; script: string; env: Record<string, unknown> }> {
+/** Every `run:` script of a workflow, with the scripts it calls, where it stands, its own text and its step's `env`. */
+function runScripts(
+  doc: WorkflowDocument
+): Array<{ where: string; script: string; own: string; env: Record<string, unknown> }> {
   return workflowJobs(doc).flatMap(([jobId, job]) =>
     jobSteps(job).flatMap((step, index) =>
       typeof step.run === 'string'
@@ -140,6 +142,7 @@ function runScripts(doc: WorkflowDocument): Array<{ where: string; script: strin
             {
               where: `job ${jobId} step ${String(step.id ?? step.name ?? `#${index + 1}`)}`,
               script: withCalledScripts(step.run),
+              own: step.run,
               env: stepEnv(step)
             }
           ]
@@ -178,26 +181,40 @@ function isMutating(words: Array<string>): boolean {
   return subcommand === 'plan' && words.includes('-destroy');
 }
 
-/** A mutating Terraform command of a workflow: where it stands, its words and its step's `env`. */
-type MutatingCommand = { name: string; where: string; words: Array<string>; env: Record<string, unknown> };
+/** A mutating Terraform command of a workflow: where it stands, its words, the step's own script and the step's `env`. */
+type MutatingCommand = {
+  name: string;
+  where: string;
+  words: Array<string>;
+  own: string;
+  env: Record<string, unknown>;
+};
 
 /** The mutating Terraform commands of every workflow. */
 function mutatingCommands(files: Array<WorkflowFile>): Array<MutatingCommand> {
   return files.flatMap(({ name, text }) =>
-    runScripts(parseWorkflow(text)).flatMap(({ where, script, env }) =>
+    runScripts(parseWorkflow(text)).flatMap(({ where, script, own, env }) =>
       terraformCommands(script)
         .filter(isMutating)
-        .map((words) => ({ name, where, words, env }))
+        .map((words) => ({ name, where, words, own, env }))
     )
   );
 }
 
-/** The violations of apply-root: a mutating Terraform command not run in the resolved AWS root. */
+/** How a step hands its resolved root to a called script whose commands run in `-chdir="$AWS_ROOT"`. */
+const CALLED_ROOT_ARGUMENT = '--root "$AWS_ROOT"';
+
+/**
+ * The violations of apply-root: a mutating Terraform command not run in the resolved AWS root. A command of a script the step calls runs in the root the step passes it, so the step's own script must pass it `--root "$AWS_ROOT"`.
+ */
 function applyRootViolations(files: Array<WorkflowFile>): Array<string> {
-  return mutatingCommands(files).flatMap(({ name, where, words, env }) => {
+  return mutatingCommands(files).flatMap(({ name, where, words, own, env }) => {
     const at = `apply-root: ${name} ${where} runs ${words.join(' ')}`;
     if (!words.includes(APPLY_CHDIR)) return [at];
     if (env.AWS_ROOT !== RESOLVED_AWS_ROOT) return [`${at} with AWS_ROOT ${JSON.stringify(env.AWS_ROOT)}`];
+    const inOwnScript = terraformCommands(own).some((ownWords) => ownWords.join(' ') === words.join(' '));
+    if (!inOwnScript && !own.includes(CALLED_ROOT_ARGUMENT))
+      return [`${at} from a script not given ${CALLED_ROOT_ARGUMENT}`];
     return [];
   });
 }
@@ -546,8 +563,8 @@ describe('apply-root: no workflow applies or destroys anything but the resolved 
     {
       fault: 'the destroy plans the destroy of the Supabase root',
       name: 'destroy.yml',
-      pattern: `terraform ${APPLY_CHDIR} plan -destroy`,
-      replacement: 'terraform -chdir="$SUPABASE_ROOT" plan -destroy'
+      pattern: `plan-destroy.sh ${CALLED_ROOT_ARGUMENT}`,
+      replacement: 'plan-destroy.sh --root "$SUPABASE_ROOT"'
     },
     {
       fault: "the destroy's apply binds AWS_ROOT to the Supabase root output",
@@ -563,7 +580,7 @@ describe('apply-root: no workflow applies or destroys anything but the resolved 
     },
     {
       fault: 'a check job applies after a cd, with no -chdir',
-      name: 'infra-plan.yml',
+      name: 'main.yaml',
       pattern: 'run: terraform fmt -check -recursive -diff infra',
       replacement: 'run: cd infra/envs/example/aws && terraform apply -auto-approve'
     },
@@ -736,27 +753,27 @@ describe('environments: the resolved environment in deploy.yml, the resolved des
       fault: 'the destroy apply job names a literal staging-destroy',
       name: 'destroy.yml',
       pattern:
-        /name: \$\{\{ needs\.resolve\.outputs\.destroy_environment \}\}(?![\s\S]*name: \$\{\{ needs\.resolve\.outputs\.destroy_environment)/,
+        /name: \$\{\{ needs\.resolve\.outputs\.github_destroy_environment \}\}(?![\s\S]*name: \$\{\{ needs\.resolve\.outputs\.github_destroy_environment)/,
       replacement: 'name: staging-destroy'
     },
     {
       fault: 'the destroy apply job names its environment in the short form',
       name: 'destroy.yml',
       pattern:
-        /environment:\n {6}name: (\$\{\{ needs\.resolve\.outputs\.destroy_environment \}\})\n {6}url: [^\n]*(?![\s\S]*name: \$\{\{ needs\.resolve\.outputs\.destroy_environment)/,
+        /environment:\n {6}name: (\$\{\{ needs\.resolve\.outputs\.github_destroy_environment \}\})\n {6}url: [^\n]*(?![\s\S]*name: \$\{\{ needs\.resolve\.outputs\.github_destroy_environment)/,
       replacement: 'environment: $1'
     },
     {
       fault: 'the deploy job names a literal staging',
       name: 'deploy.yml',
-      pattern: 'name: ${{ needs.resolve.outputs.environment }}\n',
+      pattern: 'name: ${{ needs.resolve.outputs.github_environment }}\n',
       replacement: 'name: staging\n'
     },
     {
       fault: 'the deploy job names the destroy environment output',
       name: 'deploy.yml',
-      pattern: 'name: ${{ needs.resolve.outputs.environment }}\n',
-      replacement: 'name: ${{ needs.resolve.outputs.destroy_environment }}\n'
+      pattern: 'name: ${{ needs.resolve.outputs.github_environment }}\n',
+      replacement: 'name: ${{ needs.resolve.outputs.github_destroy_environment }}\n'
     },
     {
       fault: 'the deploy job names its environment without a url',
@@ -854,19 +871,19 @@ describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash
     ]);
   });
 
-  it('reports a red copy of infra-plan.yml whose checks job runs on ubuntu-24.04-arm, naming a root it cannot read', () => {
+  it('reports a red copy of main.yaml whose infra-validate job runs on ubuntu-24.04-arm, naming a root it cannot read', () => {
     const files = withMutation(
       FILES,
-      'infra-plan.yml',
-      '  checks:\n    runs-on: ubuntu-24.04\n',
-      '  checks:\n    runs-on: ubuntu-24.04-arm\n'
+      'main.yaml',
+      '  infra-validate:\n    runs-on: ubuntu-latest\n',
+      '  infra-validate:\n    runs-on: ubuntu-24.04-arm\n'
     );
     const violations = armLockViolations(files, readRepoLock, MAP_TEXT).filter((v) =>
-      v.startsWith('arm-lock: infra-plan.yml ')
+      v.startsWith('arm-lock: main.yaml ')
     );
     expect(violations).toContainEqual(
       expect.stringMatching(
-        /^arm-lock: infra-plan\.yml job checks initialises a root the rule cannot read: .*-chdir="\$root"/
+        /^arm-lock: main\.yaml job infra-validate initialises a root the rule cannot read: .*-chdir="\$root"/
       )
     );
   });
@@ -881,12 +898,13 @@ describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash
   it('reads "$AWS_ROOT" bound to the matrix entry\'s root, in a job over the resolve job\'s list, as every AWS root of the map', () => {
     const { deployments } = JSON.parse(MAP_TEXT) as { deployments: Record<string, unknown> };
     const wider = JSON.stringify({ deployments: { ...deployments, example: {} } });
-    const roots = (mapText: string): Set<string | undefined> =>
-      new Set(
+    function roots(mapText: string): Set<string | undefined> {
+      return new Set(
         terraformInits(FILES, mapText)
           .filter(({ name, jobId }) => name === 'infra-plan.yml' && jobId === 'plan')
           .map(({ root }) => root)
       );
+    }
     expect(roots(MAP_TEXT)).toEqual(new Set([OWNED_AWS_ROOT]));
     expect(roots(wider)).toEqual(new Set(['infra/envs/example/aws', OWNED_AWS_ROOT]));
   });

@@ -22,9 +22,10 @@ type Entry = {
   github_repository_id: string;
   deploy_branches: Array<string>;
   domain: string;
-  environment?: string;
-  destroy_environment?: string;
+  github_environment?: string;
+  github_destroy_environment?: string;
   iam_name_prefix?: string;
+  smoke?: boolean;
 };
 
 interface RunResult {
@@ -39,14 +40,14 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** An entry of repository `id` listing `branches`, with both environments named after `key`. */
+/** An entry of repository `id` listing `branches`, with both GitHub Environments named after `key`. */
 function entry(id: string, key: string, branches: Array<string>): Entry {
   return {
     github_repository_id: id,
     deploy_branches: branches,
     domain: `${key}.example.org`,
-    environment: key,
-    destroy_environment: `${key}-destroy`
+    github_environment: key,
+    github_destroy_environment: `${key}-destroy`
   };
 }
 
@@ -118,9 +119,10 @@ function plan(id: string): Array<string> {
 
 const STAGING_LINES = [
   'key=staging',
-  'environment=staging',
-  'destroy_environment=staging-destroy',
+  'github_environment=staging',
+  'github_destroy_environment=staging-destroy',
   'domain=staging.openvaa.org',
+  'smoke=true',
   'aws_account_id=471112560111',
   'aws_region=eu-north-1',
   'state_bucket=openvaa-tfstate-471112560111',
@@ -164,9 +166,10 @@ describe('resolve-deployment.sh in deploy mode', () => {
     const { status, stdout } = resolve(deploy('111', 'deploy/alpha'));
     expect(lines(stdout)).toEqual({
       key: 'alpha',
-      environment: 'alpha',
-      destroy_environment: 'alpha-destroy',
+      github_environment: 'alpha',
+      github_destroy_environment: 'alpha-destroy',
       domain: 'alpha.example.org',
+      smoke: 'false',
       aws_account_id: '471112560111',
       aws_region: 'eu-north-1',
       state_bucket: 'openvaa-tfstate-471112560111',
@@ -195,11 +198,32 @@ describe('resolve-deployment.sh in deploy mode', () => {
     expect(status).toBe(0);
   });
 
-  it('prints empty environments for an entry that names none', () => {
-    const { environment: _e, destroy_environment: _d, ...bare } = MAP.deployments.alpha;
+  it('prints empty GitHub Environments for an entry that names none', () => {
+    const { github_environment: _e, github_destroy_environment: _d, ...bare } = MAP.deployments.alpha;
     const { status, stdout } = resolve(deploy('111', 'deploy/alpha'), { deployments: { alpha: bare } });
-    expect(stdout).toContain('\nenvironment=\ndestroy_environment=\n');
+    expect(stdout).toContain('\ngithub_environment=\ngithub_destroy_environment=\n');
     expect(status).toBe(0);
+  });
+
+  it('prints smoke=true only for an entry that sets smoke to true', () => {
+    const on = resolve(deploy('111', 'deploy/alpha'), {
+      deployments: { alpha: { ...MAP.deployments.alpha, smoke: true } }
+    });
+    expect(lines(on.stdout).smoke).toBe('true');
+    expect(on.status).toBe(0);
+    const off = resolve(deploy('111', 'deploy/alpha'), {
+      deployments: { alpha: { ...MAP.deployments.alpha, smoke: false } }
+    });
+    expect(lines(off.stdout).smoke).toBe('false');
+    expect(off.status).toBe(0);
+  });
+
+  it('refuses an entry whose smoke is not a boolean', () => {
+    const { status, stdout } = resolve(deploy('111', 'deploy/alpha'), {
+      deployments: { alpha: { ...MAP.deployments.alpha, smoke: 'yes' } }
+    });
+    expect(stdout).toBe('failed=bad_map\n');
+    expect(status).toBe(1);
   });
 
   it('matches a one-segment pattern', () => {
@@ -295,7 +319,7 @@ describe('resolve-deployment.sh in deploy mode', () => {
 describe('resolve-deployment.sh in destroy mode', () => {
   it("resolves a push to an owned entry's destroy branch", () => {
     const { status, stdout } = resolve(destroy('111', 'deploy-evidence/destroy-alpha', 'push'));
-    expect(lines(stdout)).toMatchObject({ key: 'alpha', destroy_environment: 'alpha-destroy' });
+    expect(lines(stdout)).toMatchObject({ key: 'alpha', github_destroy_environment: 'alpha-destroy' });
     expect(status).toBe(0);
   });
 

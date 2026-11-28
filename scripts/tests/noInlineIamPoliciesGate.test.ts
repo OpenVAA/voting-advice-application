@@ -23,6 +23,7 @@ const REPO_ROOT = resolve(HERE, '../..');
 const GUARD_PATH = 'scripts/assert-no-inline-iam-policies.mjs';
 const FIXTURE_VIOLATIONS = 'scripts/fixtures/no-inline-iam-policies/violations';
 const FIXTURE_OK = 'scripts/fixtures/no-inline-iam-policies/ok';
+const FIXTURE_EXPECTED = 'scripts/fixtures/no-inline-iam-policies/expected.violations';
 
 /** The finding names the guard prints on the violating fixture root, one per banned form. */
 const FINDING_NAMES = [
@@ -110,8 +111,19 @@ describe('the no-inline-IAM-policies guard still has teeth', () => {
     expect(result.stdout).toContain('linked.tf: path matches symbolic link');
   });
 
-  it('reproduces its committed findings in self-test mode', () => {
-    expect(runGuard(['--self-test']).status).toBe(0);
+  it('reports exactly the committed findings on the violating fixture root, and reads both fixture roots', () => {
+    const expected = readFileSync(resolve(REPO_ROOT, FIXTURE_EXPECTED), 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '' && !line.startsWith('#'));
+    const bad = runGuard(['--root', FIXTURE_VIOLATIONS]);
+    expect(
+      bad.stdout
+        .split('\n')
+        .filter((line) => line !== '')
+        .sort()
+    ).toEqual([...expected].sort());
+    expect(bad.stderr).toMatch(/ [1-9]\d* \.tf file\(s\) read under /);
+    expect(runGuard(['--root', FIXTURE_OK]).stderr).toMatch(/ [1-9]\d* \.tf file\(s\) read under /);
   });
 
   it('refuses an unknown argument with a usage error', () => {

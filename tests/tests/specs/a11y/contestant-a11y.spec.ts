@@ -98,7 +98,7 @@ import { createContestantSetPasswordGate } from '../../fixtures/contestant/conte
 import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contestantTermsOfUsePage.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { TIMEOUTS } from '../../helpers';
+import { serverAnswersTimeout, TIMEOUTS } from '../../helpers';
 import { declareScans } from '../../utils/contestantAxeScan';
 import { contestantHomeUrlRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { declareEntryScans } from '../../utils/entryAxeScan';
@@ -129,8 +129,8 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     contentTestId: testIds.contestant.home.statusMessage,
     postLoginTestId: testIds.contestant.home.logout,
     reach: async (page) => {
-      // reason: after a cold document load the main action names its next step only once the page has hydrated and the candidate's questions and answers have loaded, which a slow runner stretches past the render bucket, so the test's own ceiling bounds it.
-      await createContestantHomePage(page).expectNextStep('preview', { timeout: TIMEOUTS.testMax });
+      // reason: after a cold document load the main action names its next step only once three server answers have come in a row, the page, the candidate's questions and the candidate's answers, so the wait has the budget of that chain.
+      await createContestantHomePage(page).expectNextStep('preview', { timeout: serverAnswersTimeout(3) });
     }
   },
   {

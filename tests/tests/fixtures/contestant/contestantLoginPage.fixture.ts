@@ -60,8 +60,8 @@
 import { expect } from '@playwright/test';
 import {
   IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT,
-  serverAnswersTimeout,
   SIGN_IN_REDIRECT_TIMEOUT,
+  SIGN_IN_TO_TARGET_TIMEOUT,
   SIGN_OUT_TIMEOUT,
   TIMEOUTS,
   waitForNavigationFocusReset
@@ -331,7 +331,7 @@ export function createContestantLoginPage(page: Page) {
     async expectOnEntry(): Promise<void> {
       const entryPath = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
       // A sign-out, or a page's data answered with a redirect, is followed by the login page's data: two answers.
-      await expect(page).toHaveURL((url) => url.pathname === entryPath, { timeout: serverAnswersTimeout(2) });
+      await expect(page).toHaveURL((url) => url.pathname === entryPath, { timeout: SIGN_OUT_TIMEOUT });
       await expect(page.getByTestId(ids.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
@@ -353,7 +353,7 @@ export function createContestantLoginPage(page: Page) {
       const settings = buildRoute({ route: 'ContestantAppSettings', locale: 'en' });
       // A sign-in that carries the settings as its redirect target reaches them after the form's post and the settings' data: two answers.
       await expect(page).toHaveURL((url) => url.pathname.replace(/^\/en(?=\/)/, '') === settings, {
-        timeout: serverAnswersTimeout(2)
+        timeout: SIGN_IN_TO_TARGET_TIMEOUT
       });
       await expect(page.getByTestId(testIds.contestant.settings.updateButton)).toBeVisible({
         timeout: TIMEOUTS.slowPage

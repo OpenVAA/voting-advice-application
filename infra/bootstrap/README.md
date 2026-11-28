@@ -1251,8 +1251,9 @@ Return: every `s9_` and `s9a_` to `s9e_` line, in order, and `answer_step9=appli
 
 ← guide: [Deployment § The deploy pipeline](https://openvaa.org/developers-guide/deployment#the-deploy-pipeline)
 
-The deploy role trusts every job that names `staging` or `staging-destroy`, the subjects of
-`deploy_subjects`, an attribute of the deployment's entry in the map of Step 11. GitHub creates an
+The deploy role trusts every job that names `staging` or `staging-destroy`, the
+`github_environment` and `github_destroy_environment` of the deployment's entry in the map of
+Step 11. GitHub creates an
 environment that a job names and that does not exist yet, with no protection rule at all, so both
 are created here before any push carries a workflow naming them. Each gets the operator as its required reviewer, self-review allowed, no administrator bypass, and a
 custom deployment branch policy that admits `deploy/staging` and `deploy-evidence/*` only, which
@@ -1367,12 +1368,14 @@ role and the deploy role with their policies, the image registry, and the fronte
 role. The map is the variable `deployments`, set by
 [`deployments.auto.tfvars.json`](deployments.auto.tfvars.json); the variable's description in
 [`variables.tf`](variables.tf) says what each attribute of an entry holds. The repository and owner
-ids, the plan and deploy subjects, the deploy branches, the hosted zone and the domain of a
-deployment, its GitHub Environment and the name of its registry are attributes of its entry, and the
+ids, the prefix the plan and deploy subjects derive from, the deploy branches, the hosted zone and
+the domain of a deployment, its GitHub Environments and the name of its registry are attributes of
+its entry, and the
 key of the entry names its pipeline state key `pipeline/<key>/aws/terraform.tfstate`, its parameter
 path `/openvaa/<key>/` and its `Environment` tag. The account-wide values, the alert address, the
 budget and the name prefix, stay in [`terraform.tfvars`](terraform.tfvars). The OIDC provider is the
-account's one, in the module `github_oidc_provider`.
+account's one, in the module `github_oidc_provider`, and each deployment's plan and deploy roles are
+in the module `pipeline_roles`.
 
 The outputs are per deployment too. `terraform output -json deployments` prints, under each key, the
 plan and deploy roles' ARNs and names, the registry's URL and ARN, and the execution role's ARN, which
@@ -1396,6 +1399,11 @@ addresses, which then also fails on any update or create, and `--new-key <key>` 
 the entry `<key>`, under which it may create. Read its status directly, never through a pipe, and
 apply only the saved plan file it read.
 
+**The rename of the roles' module.** [`moves.tf`](moves.tf) also moves `module.github_oidc["staging"]`
+onto `module.pipeline_roles["staging"]`, chained after the move onto the map, so a state at either
+earlier address reaches the module's present name. A plan of such a state shows the roles and their
+policies as moved and changes nothing, and passes the guard under `--pure-move`.
+
 **The move onto the map.** An account whose state holds the per-deployment modules at their single
 addresses moves them onto the map's keys once, with the `moved` blocks of [`moves.tf`](moves.tf). The
 move creates, changes and destroys nothing. Run it in one sitting, with the opening lines of Step 9's
@@ -1405,7 +1413,7 @@ brings it, and both are checked out in worktrees outside your working copy. Befo
 workstation's own platform; with any other version or architecture, install the pinned build first.
 
 1. The precondition: a plan of the tree before the map reads no change, so the state matches the tree the
-   offline check of the move starts from.
+   move starts from.
 
    ```bash
    REPO=$(git rev-parse --show-toplevel)
@@ -1419,7 +1427,7 @@ workstation's own platform; with any other version or architecture, install the 
    ```
 
    Go on only on `s11_base_plan_exit=0` with `No changes.`. Any other line means the live state is not
-   the tree the offline check of the move started from: stop.
+   the tree the move starts from: stop.
 
 2. Initialise the map's tree, which installs the module `github_oidc_provider`, plan it into a saved
    file and run the guard with `--pure-move`:
@@ -1437,8 +1445,7 @@ workstation's own platform; with any other version or architecture, install the 
    echo "s11_guard_exit=$?"
    ```
 
-   > **Apply only on `s11_guard_exit=0`, `bootstrap_plan_guard=pass`, `bootstrap_plan_moved=` equal
-   > to the count `check-bootstrap-moves.sh --base` prints offline for `BASE`, and
+   > **Apply only on `s11_guard_exit=0`, `bootstrap_plan_guard=pass` and
    > `s11_plan_line=Plan: 0 to add, 0 to change, 0 to destroy.`**
    > An update in the plan, the budget's above all, is often an alert address other than the one the
    > budget holds; export the right one and plan again. Anything else: run item 4 and stop.
@@ -1550,10 +1557,11 @@ Return: every `s12_` and `bootstrap_plan_` line, in order, the `answer_deploy_` 
 A deployment is added as one entry of the map, in a pull request to the upstream repository, and one
 hand apply of this root that creates resources under the new key only.
 
-1. Fix the entry's subjects from a token. The trusts compare `sub` exactly, so copy it from a token
-   minted in the repository that deploys the new entry, by a job shaped as its deploy job will be: one
-   that names its GitHub Environment gives `...:environment:<name>`, one with no environment
-   `...:ref:refs/heads/<branch>`. A job with `permissions: id-token: write` prints the claims the
+1. Fix the entry's subject prefix from a token. The trusts compare `sub` exactly, so copy it from a
+   token minted in the repository that deploys the new entry, by a job shaped as its deploy job will
+   be: one that names its GitHub Environment gives `<prefix>:environment:<name>`, one with no
+   environment `<prefix>:ref:refs/heads/<branch>`. The entry's `subject_prefix` is the part before
+   that claim, `repo:OWNER/REPO` or `repo:OWNER@<owner id>/REPO@<repository id>`. A job with `permissions: id-token: write` prints the claims the
    entry needs and nothing secret:
 
    ```bash
@@ -1564,8 +1572,9 @@ hand apply of this root that creates resources under the new key only.
    ```
 
 2. Add the entry to [`deployments.auto.tfvars.json`](deployments.auto.tfvars.json) in a pull request
-   to the upstream repository: the two ids and the subjects from item 1, the deploy branches, the
-   hosted zone and the domain, and the environment names when its jobs name them. The root's
+   to the upstream repository: the two ids and the subject prefix from item 1, the deploy branches,
+   the hosted zone and the domain, and the GitHub Environment names, `github_environment` and
+   `github_destroy_environment`, both or neither, when its jobs name them. The root's
    validations refuse a malformed entry at plan time, and its tests run in the pull request's checks.
 
 3. Once it is merged, plan the merged tree as in Step 11, item 2, with the guard given the new key:

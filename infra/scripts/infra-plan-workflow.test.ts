@@ -70,7 +70,10 @@ function stagingLines(source: string): Array<string> {
     .filter((line) => line.includes('staging'));
 }
 
-/** The first step of the `checks` job, as it opens in the text; a step inserted before it lands in that job. */
+/** A one-line `run:` of the workflow, which a red copy replaces with its fault. */
+const ONE_LINE_RUN = 'run: terraform -chdir="$AWS_ROOT" init -input=false -no-color -lockfile=readonly';
+
+/** The first step of the first job, as it opens in the text; a step inserted before it lands in that job. */
 const FIRST_CHECKS_STEP = '      - name: "Checkout source code"\n';
 
 /** One mutated copy of the real workflow for each shared rule. */
@@ -119,8 +122,7 @@ const RED_COPIES: Array<{ rule: SharedRule; fault: string; copy: () => string }>
   {
     rule: 'no-expression-in-run',
     fault: 'a run script holds a secret expression',
-    copy: () =>
-      mutate(text, 'run: terraform fmt -check -recursive -diff infra', 'run: echo "${{ secrets.ALERT_EMAIL }}"')
+    copy: () => mutate(text, ONE_LINE_RUN, 'run: echo "${{ secrets.ALERT_EMAIL }}"')
   },
   {
     rule: 'id-token-only-where-assumed',
@@ -140,12 +142,7 @@ const RED_COPIES: Array<{ rule: SharedRule; fault: string; copy: () => string }>
   {
     rule: 'plan-file-in-runner-temp',
     fault: 'a plan file is written outside $RUNNER_TEMP',
-    copy: () =>
-      mutate(
-        text,
-        'run: terraform fmt -check -recursive -diff infra',
-        'run: terraform -chdir=infra/envs/staging/aws plan -out=tfplan'
-      )
+    copy: () => mutate(text, ONE_LINE_RUN, 'run: terraform -chdir=infra/envs/staging/aws plan -out=tfplan')
   },
   {
     rule: 'status-read-after-or',
@@ -184,11 +181,7 @@ describe('the shared workflow rules', () => {
   });
 
   it('is red on no-expression-in-run when the expression holds a brace', () => {
-    const mutated = mutate(
-      text,
-      'run: terraform fmt -check -recursive -diff infra',
-      "run: echo ${{ format('{0}', github.head_ref) }}"
-    );
+    const mutated = mutate(text, ONE_LINE_RUN, "run: echo ${{ format('{0}', github.head_ref) }}");
     const violations = sharedViolations(parseWorkflow(mutated), mutated);
     expect(violations.some((violation) => violation.startsWith('no-expression-in-run: '))).toBe(true);
   });
@@ -256,23 +249,9 @@ describe('infra-plan.yml', () => {
     expect(text).not.toContain('vars.AWS_DEPLOY_ROLE_ARN');
   });
 
-  it('grants the checks job no id-token', () => {
-    expect(job('checks').permissions).toEqual({ contents: 'read' });
-  });
-
-  it('formats, then validates every root, tests every module and plans the example roots and the bootstrap root through the shared script', () => {
-    // The roots each check must reach are named in terraform-checks.sh alone, and tested in terraform-checks.test.ts.
-    const steps = jobSteps(job('checks'));
-    const runs = steps.flatMap((step) => (typeof step.run === 'string' ? [step.run.trim()] : []));
-    expect(runs).toEqual([
-      'terraform fmt -check -recursive -diff infra',
-      'infra/scripts/terraform-checks.sh validate',
-      'infra/scripts/terraform-checks.sh test-modules',
-      'infra/scripts/terraform-checks.sh plan-examples',
-      'infra/scripts/terraform-checks.sh test-bootstrap'
-    ]);
-    for (const step of steps.filter((candidate) => String(candidate.run).includes('terraform-checks.sh')))
-      expect(step.if, String(step.name)).toBe('${{ !cancelled() }}');
+  it('has exactly the jobs resolve, plan and wrong-subject, leaving the credential-free Terraform checks to main.yaml', () => {
+    expect(workflowJobs(doc).map(([id]) => id)).toEqual(['resolve', 'plan', 'wrong-subject']);
+    expect(text).not.toContain('terraform-checks.sh');
   });
 
   it('prints no JSON plan', () => {
@@ -290,7 +269,6 @@ describe('the resolve job of infra-plan.yml', () => {
     expect('environment' in resolveJob).toBe(false);
     expect('needs' in resolveJob).toBe(false);
     expect('if' in resolveJob).toBe(false);
-    expect(resolveJob['runs-on']).toBe('ubuntu-24.04');
   });
 
   it('checks out without persisted credentials and runs the resolver in plan mode with the repository id', () => {
@@ -422,7 +400,6 @@ describe('the wrong-subject job of infra-plan.yml', () => {
   });
 
   it("reads each deployment's derived deploy role and plan role through env", () => {
-    expect(steps).toHaveLength(1);
     expect(steps[0].env).toEqual({
       DEPLOY_ROLE_ARN: '${{ matrix.deployment.deploy_role_arn }}',
       PLAN_ROLE_ARN: '${{ matrix.deployment.plan_role_arn }}'

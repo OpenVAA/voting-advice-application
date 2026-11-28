@@ -36,7 +36,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { serverAnswersTimeout, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
@@ -87,8 +87,8 @@ export function createContestantTermsOfUsePage(page: Page) {
     async open(): Promise<void> {
       await page.goto(buildEntityLessRoute({ route: 'ContestantAppHome', locale: 'en' }));
       await expect(page.getByTestId(testIds.contestant.terms.submit)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      // reason: the first wait after a cold document load spans the page's hydration, which a slow runner stretches past the route-transition buckets, so the test's own ceiling bounds it.
-      await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.testMax });
+      // reason: the first wait after a cold document load spans the page's hydration, which waits on two server answers in a row, the page's script and the root layout's data the browser reads again, so the wait has the budget of that chain.
+      await waitForNavigationFocusReset(page, { timeout: serverAnswersTimeout(2) });
     },
 
     /**

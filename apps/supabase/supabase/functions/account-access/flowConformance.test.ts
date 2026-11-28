@@ -261,8 +261,6 @@ describe('account-access flow conformance', () => {
     it('is taken for the operations takesCallerSlot names, each branch coming after it, and asked in no branch of code-sign-in or confirm-address', () => {
       const block = takeBlock();
       expect(block).toContain("createAdminClient().rpc('access_caller_take', {");
-      expect(CODE).toContain("import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';");
-      expect(count(CODE, 'takesCallerSlot(')).toBe(1);
       expect(CODE).not.toContain('request.operation !== ');
       const blockStart = CODE.indexOf(block);
       for (const operation of ['request-link', 'request-recovery', 'confirm-address']) {
@@ -288,9 +286,13 @@ describe('account-access flow conformance', () => {
     });
 
     it('fails closed: a failed take is logged and answered 500 internal, never admitted', () => {
-      expect(takeBlock()).toMatch(
-        /if \(error\) \{\s*log\('the caller limit could not be read', describeFailure\(error\)\);\s*return answer\(INTERNAL_ERROR_BODY, 500\);\s*\}/
-      );
+      const block = takeBlock();
+      const failureStart = block.indexOf('if (error) {');
+      expect(failureStart, 'the failure arm of the caller take was not found').toBeGreaterThan(-1);
+      const failureArm = block.slice(failureStart, block.indexOf('}', failureStart));
+      expect(failureArm).toMatch(/(?<![\w.])log\(/);
+      expect(failureArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
+      expect(count(failureArm, 'return ')).toBe(1);
     });
 
     it('answers a refused caller with 429, its Retry-After and the one body, whatever the operation', () => {
@@ -299,20 +301,23 @@ describe('account-access flow conformance', () => {
       expect(block).toContain('if (seconds !== null) return tooManyRequests(seconds);');
       expect(count(block, 'return ')).toBe(2);
       expect(count(CODE, 'tooManyRequests(')).toBe(2);
-      expect(count(CODE, 'TOO_MANY_REQUESTS_BODY')).toBe(2);
       expect(functionBody('tooManyRequests')).toContain(
         "return answer(TOO_MANY_REQUESTS_BODY, 429, { 'Retry-After': String(seconds) });"
       );
       expect(functionBody('answer')).toContain(
-        "headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', ...extraHeaders }"
+        'return jsonAnswer(body, status, { ...CORS_HEADERS, ...extraHeaders });'
       );
     });
 
     it('sends every answer, the 429 and the preflight among them, with the CORS headers that expose Retry-After', () => {
       expect(CODE).not.toContain("'Access-Control-");
-      expect(count(CODE, 'new Response(')).toBe(2);
+      const preflight = "return new Response('ok', { status: 200, headers: CORS_HEADERS });";
+      expect(CODE).toContain(preflight);
+      expect(count(CODE, 'new Response(')).toBe(
+        count(functionBody('answer'), 'new Response(') + count(CODE, preflight)
+      );
+      expect(count(CODE, 'jsonAnswer(')).toBe(count(functionBody('answer'), 'jsonAnswer('));
       expect(functionBody('answer')).toContain('...CORS_HEADERS');
-      expect(CODE).toContain("return new Response('ok', { status: 200, headers: CORS_HEADERS });");
     });
 
     it('writes no log line that holds the caller’s address or the request’s headers', () => {

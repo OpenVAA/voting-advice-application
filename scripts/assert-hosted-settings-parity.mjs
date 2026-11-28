@@ -94,7 +94,8 @@
  * keys under it count as unclassified. A value is read only when its form can be read exactly: a bare boolean, an
  * integer, a double-quoted string without `#` or `\`, or a one-line array that `JSON.parse` accepts. Any other form,
  * and a key written twice in one table, is a finding. The hosted settings are parsed as JSON. `pageSize` is a line
- * read inside the `dataAdapter` block, through `scripts/lib/static-settings.mjs`, and each `terraform.tfvars` and every variable default are line reads. The `.tf`
+ * read inside the `dataAdapter` block, through `scripts/lib/static-settings.mjs`, each `terraform.tfvars` is a line read through
+ * `scripts/lib/tfvars.mjs`, and every variable default is a line read. The `.tf`
  * files of the module and of each root are read as text through `scripts/lib/hcl-text.mjs`: comments are removed
  * outside double-quoted strings, blocks are found by counting braces outside strings, and a module call's arguments are
  * the lines written directly in its block; heredoc strings are not recognised. The files scanned for a second writer
@@ -103,7 +104,6 @@
  *
  * Usage:
  *   node scripts/assert-hosted-settings-parity.mjs                      # gate over the repository's files
- *   node scripts/assert-hosted-settings-parity.mjs --self-test          # run the same check over the fixture cases
  *   node scripts/assert-hosted-settings-parity.mjs [--config <file>] [--settings <file>]
  *                                                  [--static-settings <file>] [--envs-dir <dir>]
  *                                                  [--module-dir <dir>]
@@ -113,19 +113,19 @@
  * Findings go to stdout as `<file>: <table>/<key>: <what and why>`; the summary and the census go to stderr.
  *
  * Exit codes:
- *   0 - every key holds; or --self-test passed
- *   1 - at least one finding, or a channel could not be read; or --self-test found a difference
+ *   0 - every key holds
+ *   1 - at least one finding, or a channel could not be read
  *   2 - usage error
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CASES, correctInputs } from './fixtures/hosted-settings-parity/cases.mjs';
 import { plainHeaders, readConfig, UNREADABLE_TABLE } from './lib/config-toml.mjs';
-import { asWord, blocks, hclCode, lineAt } from './lib/hcl-text.mjs';
+import { asWord, blocks, blocksAt, callArguments, hclCode, lineAt, topLevelArguments } from './lib/hcl-text.mjs';
 import { readPageSize } from './lib/static-settings.mjs';
 import { trackedFiles } from './lib/text-guard.mjs';
+import { readTfvarsBool, readTfvarsString } from './lib/tfvars.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = 'scripts/assert-hosted-settings-parity.mjs';
@@ -458,7 +458,7 @@ const HOOK_OFF_REASON = /^hook off until\s+\S/;
  * The variables by which a root can switch a compared key off: each hook's switch, the local key it turns off, and the
  * name the census uses. Each is held to the same rule.
  */
-const HOOK_SWITCHES = [
+export const HOOK_SWITCHES = [
   { variable: 'enable_access_token_hook', id: 'auth.hook.custom_access_token/enabled', label: 'access-token hook' },
   { variable: 'enable_send_email_hook', id: 'auth.hook.send_email/enabled', label: 'send-email hook' }
 ];
@@ -741,7 +741,7 @@ function display(absolute) {
  *   scanned for a second writer (any outside the scope are skipped).
  * @returns `channelErrors` (when not empty, no comparison was made), `findings` as `{ file, id, what }`, and `census`.
  */
-function check(inputs) {
+export function check(inputs) {
   const channelErrors = [];
   for (const channel of ['config', 'settings', 'staticSettings', 'variables'])
     if (typeof inputs[channel].text !== 'string')
@@ -992,160 +992,21 @@ function readBoolDefault(files, variable) {
 }
 
 /**
- * `public_origin` and each hook switch of one root's variable file, by line reads.
+ * `public_origin` and each hook switch of one root's variable file, by the line reads of `scripts/lib/tfvars.mjs`.
  *
  * @returns `origin` (a string or null), `hooks` (per switch variable, `{ value, comment }` or null) and `problems`.
  */
 function readRootVariables(text) {
   const problems = [];
-  const origins = [];
-  const assigned = Object.fromEntries(HOOK_SWITCHES.map((h) => [h.variable, []]));
-  for (const line of text.split('\n')) {
-    if (/^\s*public_origin\s*=/.test(line)) {
-      const m = /^\s*public_origin\s*=\s*"([^"\\]*)"\s*(?:#.*)?$/.exec(line);
-      if (m) origins.push(m[1]);
-      else
-        problems.push({
-          id: 'auth/site_url',
-          what: `the line '${line.trim()}' is not a public_origin the line read can read`
-        });
-    }
-    for (const { variable, id } of HOOK_SWITCHES) {
-      if (!new RegExp(`^\\s*${variable}\\s*=`).test(line)) continue;
-      const m = new RegExp(`^\\s*${variable}\\s*=\\s*(true|false)\\s*(?:#\\s*(.*?))?\\s*$`).exec(line);
-      if (m) assigned[variable].push({ value: m[1] === 'true', comment: m[2] ?? '' });
-      else problems.push({ id, what: `the line '${line.trim()}' is not a ${variable} the line read can read` });
-    }
-  }
-  if (origins.length > 1)
-    problems.push({ id: 'auth/site_url', what: `public_origin is assigned ${origins.length} times` });
+  const origin = readTfvarsString(text, 'public_origin');
+  if (!origin.ok) problems.push({ id: 'auth/site_url', what: origin.what });
   const hooks = {};
   for (const { variable, id } of HOOK_SWITCHES) {
-    const list = assigned[variable];
-    if (list.length > 1) problems.push({ id, what: `${variable} is assigned ${list.length} times` });
-    hooks[variable] = list.length === 1 ? list[0] : null;
+    const hook = readTfvarsBool(text, variable);
+    if (!hook.ok) problems.push({ id, what: hook.what });
+    hooks[variable] = hook.ok && hook.value !== null ? { value: hook.value, comment: hook.comment } : null;
   }
-  return { origin: origins.length === 1 ? origins[0] : null, hooks, problems };
-}
-
-/**
- * As `blocks`, with each block's header match and the offset of its opening brace.
- *
- * @param code - Code from `hclCode`.
- * @param header - The source of a regular expression that ends with the opening brace.
- * @returns `[{ match, open, body }]`, one per matching header, in order; `body` is null when its braces do not close.
- */
-function blocksAt(code, header) {
-  const re = new RegExp(header, 'g');
-  return blocks(code, header).map((body) => {
-    const match = re.exec(code);
-    return { match, open: match.index + match[0].length - 1, body };
-  });
-}
-
-/**
- * The arguments written directly in a block, not in a block or a value nested inside it: one per line whose depth at
- * its start is the block's own, as `{ name, value, line }`. A value that spans lines is read up to the end of its first
- * line.
- *
- * @param body - A block from `blocksAt`, starting at its opening brace.
- * @param firstLine - The line number of the opening brace.
- */
-function topLevelArguments(body, firstLine) {
-  const found = [];
-  let depth = 1;
-  let inString = false;
-  let line = firstLine;
-  let lineDepth = 1;
-  let lineStart = 1;
-  let text = '';
-  function flush() {
-    const m = lineDepth === 1 ? /^\s*([A-Za-z0-9_-]+)\s*=\s*(.*?)\s*$/.exec(text) : null;
-    if (m)
-      found.push({
-        name: m[1],
-        value: m[2],
-        line,
-        expression: fullExpression(body, lineStart + text.indexOf('=') + 1)
-      });
-  }
-  for (let i = 1; i < body.length; i += 1) {
-    const c = body[i];
-    if (c === '\n') {
-      flush();
-      line += 1;
-      lineDepth = depth;
-      lineStart = i + 1;
-      inString = false;
-      text = '';
-      continue;
-    }
-    if (inString) {
-      if (c === '\\') {
-        text += c + (body[i + 1] ?? '');
-        i += 1;
-        continue;
-      }
-      if (c === '"') inString = false;
-    } else if (c === '"') inString = true;
-    else if ('{[('.includes(c)) depth += 1;
-    else if ('}])'.includes(c)) {
-      depth -= 1;
-      if (depth === 0) break;
-    }
-    text += c;
-  }
-  flush();
-  return found;
-}
-
-/**
- * The whole expression that starts at `start`, across lines: up to the first line end, or the block's closing brace,
- * at which every bracket opened since `start` is closed again.
- */
-function fullExpression(body, start) {
-  let depth = 0;
-  let inString = false;
-  let i = start;
-  for (; i < body.length; i += 1) {
-    const c = body[i];
-    if (inString) {
-      if (c === '\\') i += 1;
-      else if (c === '"' || c === '\n') inString = false;
-    } else if (c === '"') inString = true;
-    else if ('{[('.includes(c)) depth += 1;
-    else if ('}])'.includes(c)) {
-      if (depth === 0) break;
-      depth -= 1;
-    } else if (c === '\n' && depth === 0) break;
-  }
-  return body.slice(start, i).trim();
-}
-
-/** The arguments of a call written as its whole text, `name(a, b, ...)`, split at its top-level commas; null otherwise. */
-function callArguments(expression, name) {
-  const m = new RegExp(`^${name}\\s*\\(([\\s\\S]*)\\)$`).exec(expression);
-  if (!m) return null;
-  const args = [];
-  let depth = 0;
-  let inString = false;
-  let from = 0;
-  const inner = m[1];
-  for (let i = 0; i < inner.length; i += 1) {
-    const c = inner[i];
-    if (inString) {
-      if (c === '\\') i += 1;
-      else if (c === '"') inString = false;
-    } else if (c === '"') inString = true;
-    else if ('{[('.includes(c)) depth += 1;
-    else if ('}])'.includes(c)) depth -= 1;
-    else if (c === ',' && depth === 0) {
-      args.push(inner.slice(from, i).trim());
-      from = i + 1;
-    }
-  }
-  args.push(inner.slice(from).trim());
-  return args.filter((a) => a !== '');
+  return { origin: origin.ok ? origin.value : null, hooks, problems };
 }
 
 /** A module source that names the Supabase module. */
@@ -1642,57 +1503,12 @@ function censusLine(census) {
   );
 }
 
-// ── Self-test ──
-
-/** Runs every case of the fixture module through `check`. */
-function selfTest() {
-  let ok = true;
-  const correct = JSON.stringify(correctInputs());
-  for (const [index, { name, edit, expected, hookOff = {}, files }] of CASES.entries()) {
-    const inputs = correctInputs();
-    edit(inputs);
-    if (index > 0 && JSON.stringify(inputs) === correct) {
-      console.log(`self-test: FAIL  ${name}: the case inputs equal the correct ones, so it tests nothing`);
-      ok = false;
-      continue;
-    }
-    const result = check(inputs);
-    const observed = result.channelErrors.length > 0 ? ['(channel)'] : result.findings.map((f) => f.id);
-    const sortedObserved = [...observed].sort();
-    const sortedExpected = [...expected].sort();
-    let same =
-      sortedObserved.length === sortedExpected.length && sortedObserved.every((o, i) => o === sortedExpected[i]);
-    // The roots named as not applying a hook, per switch, as one comparable line.
-    const offLine = (off) =>
-      HOOK_SWITCHES.map(({ variable }) => (off[variable] ?? []).join(','))
-        .map((roots, i) => (roots === '' ? '' : `${HOOK_SWITCHES[i].variable}=${roots}`))
-        .filter((part) => part !== '')
-        .join(' ');
-    const observedOff = result.census ? offLine(result.census.hookOff) : '';
-    const expectedOff = offLine(hookOff);
-    if (same && result.census && observedOff !== expectedOff) same = false;
-    const observedFiles = [...new Set(result.findings.map((f) => f.file))].sort().join(', ');
-    const expectedFiles = files === undefined ? null : [...files].sort().join(', ');
-    if (same && expectedFiles !== null && observedFiles !== expectedFiles) same = false;
-    console.log(
-      `self-test: ${same ? 'pass' : 'FAIL'}  ${name}: reported [${observed.join(', ')}], expected [${expected.join(', ')}]` +
-        (observedOff !== '' || expectedOff !== ''
-          ? `; hook not applied in [${observedOff}], expected [${expectedOff}]`
-          : '') +
-        (expectedFiles !== null ? `; in [${observedFiles}], expected [${expectedFiles}]` : '')
-    );
-    if (!same) ok = false;
-  }
-  console.error(`Hosted-settings parity guard — self-test ${ok ? 'passed' : 'FAILED'}: ${CASES.length} case(s).`);
-  process.exitCode = ok ? 0 : 1;
-}
-
 // ── Arguments ──
 
 function usage(message) {
   console.error(`${SELF}: ${message}`);
   console.error(
-    `usage: node ${SELF} [--self-test | [--config <file>] [--settings <file>] [--static-settings <file>] [--envs-dir <dir>] [--module-dir <dir>]]`
+    `usage: node ${SELF} [--config <file>] [--settings <file>] [--static-settings <file>] [--envs-dir <dir>] [--module-dir <dir>]`
   );
   process.exitCode = 2;
 }
@@ -1704,27 +1520,22 @@ const FLAGS = {
   '--envs-dir': 'envsDir',
   '--module-dir': 'moduleDir'
 };
-const argv = process.argv.slice(2);
-const given = {};
-let selfTestMode = false;
-let usageError = null;
-for (let i = 0; i < argv.length && usageError === null; i += 1) {
-  const a = argv[i];
-  if (a === '--self-test') selfTestMode = true;
-  else if (a in FLAGS) {
+/** Parses the arguments and runs the gate. */
+function main(argv) {
+  const given = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (!(a in FLAGS)) return usage(`unexpected argument '${a}'`);
     const value = argv[i + 1];
     i += 1;
-    if (value === undefined || value.startsWith('--')) usageError = `${a} requires a path`;
-    else if (FLAGS[a] in given) usageError = `${a} given twice`;
-    else given[FLAGS[a]] = path.resolve(process.cwd(), value);
-  } else usageError = `unexpected argument '${a}'`;
-}
-if (usageError === null && selfTestMode && Object.keys(given).length > 0)
-  usageError = '--self-test takes no other flag';
-
-if (usageError !== null) usage(usageError);
-else if (selfTestMode) selfTest();
-else {
+    if (value === undefined || value.startsWith('--')) return usage(`${a} requires a path`);
+    if (FLAGS[a] in given) return usage(`${a} given twice`);
+    given[FLAGS[a]] = path.resolve(process.cwd(), value);
+  }
   const paths = Object.fromEntries(Object.entries(DEFAULT_PATHS).map(([k, v]) => [k, path.resolve(REPO_ROOT, v)]));
   gate({ ...paths, ...given });
 }
+
+// Imported, the module only provides `check`; run, it is the gate.
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
+  main(process.argv.slice(2));

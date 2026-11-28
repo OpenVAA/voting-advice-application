@@ -15,7 +15,7 @@ import path from 'path';
 import { createContestantHomePage } from '../fixtures/contestant/contestantHomePage.fixture';
 import { createContestantLoginPage } from '../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantLogoutButton } from '../fixtures/contestant/contestantLogoutButton.fixture';
-import { TIMEOUTS } from '../helpers';
+import { SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS } from '../helpers';
 import { readSmokeDeployment, requireCredentialOrigin, requireSmokeInputs } from '../utils/deployedTarget';
 import { testIds } from '../utils/testIds';
 import { TESTS_DIR } from '../utils/testsDir';
@@ -51,7 +51,7 @@ test('a contestant signs in with a password, sees a complete home and signs out'
  */
 async function emptyFormUnlessSignedIn(page: Page): Promise<void> {
   const signedIn = await page
-    .waitForURL((url) => !/login/.test(url.href), { timeout: TIMEOUTS.slowPage, waitUntil: 'commit' })
+    .waitForURL((url) => !/login/.test(url.href), { timeout: SIGN_IN_REDIRECT_TIMEOUT, waitUntil: 'commit' })
     .then(
       () => true,
       () => false

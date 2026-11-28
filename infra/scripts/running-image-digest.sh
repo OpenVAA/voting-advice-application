@@ -7,10 +7,10 @@
 # What it does, in this order:
 #   1. Reads the task definition the service names, with `aws ecs describe-services`, and prints `running_task_definition=<arn>`.
 #   2. Reads the image of that definition's first container, with `aws ecs describe-task-definition` and a `--query` that selects the image field alone. No other field of the definition is read, so the task's environment never leaves the CLI call.
-#   3. When the image ends in `@sha256:<digest>`, prints `running_image_reference=digest` and takes that digest. A service whose definition was registered before the switch to digests names `<host>/<repository>:<tag>`: then it prints `running_image_reference=tag` and reads the tag's digest from the registry with `aws ecr describe-images`.
+#   3. Takes the digest after the image's `@`: the pipeline registers every task definition by `image_digest`, so the image is `<host>/<repository>@sha256:<digest>`. An image named any other way, such as by a tag, fails at image-form.
 #   4. Checks the digest's form, `sha256:` and 64 lower-case hexadecimal characters, and prints `running_image_digest=<digest>`.
 #
-# A step that fails prints one `failed=<step>` line, the step being describe-services, describe-task-definition, image-form, describe-images or digest-form, and exits 1. A service that does not exist, or names no task definition, fails at describe-services; a tag the registry does not hold fails at describe-images.
+# A step that fails prints one `failed=<step>` line, the step being describe-services, describe-task-definition, image-form or digest-form, and exits 1. A service that does not exist, or names no task definition, fails at describe-services.
 #
 # Usage (from a shell signed in to the account, with the AWS CLI on the PATH):
 #
@@ -22,9 +22,9 @@
 #   --service <name>  REQUIRED. The ECS service, the staging AWS root's output service_name.
 #   -h, --help        Print this header and exit 0.
 #
-# For a caller: read the status directly, never through a pipe. Status 0 prints three lines, `running_task_definition=`, `running_image_reference=digest|tag` and `running_image_digest=`. Status 1 prints the lines of the steps that passed and one `failed=` line. Progress and the error code of a failed AWS call go to standard error; the error's message does not, because it can name the caller's session.
+# For a caller: read the status directly, never through a pipe. Status 0 prints two lines, `running_task_definition=` and `running_image_digest=`. Status 1 prints the lines of the steps that passed and one `failed=` line. Progress and the error code of a failed AWS call go to standard error; the error's message does not, because it can name the caller's session.
 #
-# Environment: AWS_REGION (default eu-north-1) is the region of the service and of the registry.
+# Environment: AWS_REGION (default eu-north-1) is the region of the service.
 #
 # Exit codes:
 #   0:  the digest was read and printed
@@ -60,7 +60,7 @@ on_exit() {
 }
 
 read_digest() {
-  local arn image rest repository tag digest rc
+  local arn image digest rc
 
   rc=0
   arn="$(aws ecs describe-services --region "$REGION" --cluster "$CLUSTER" --services "$SERVICE" \
@@ -81,33 +81,8 @@ read_digest() {
   esac
 
   case "$image" in
-    *@*)
-      echo "running_image_reference=digest"
-      digest="${image##*@}"
-      ;;
-    */*:*)
-      rest="${image#*/}"
-      repository="${rest%:*}"
-      tag="${rest##*:}"
-      case "$repository" in
-        "" | *@* | *:*) fail_step image-form "the image names no repository and tag" ;;
-      esac
-      [ -n "$tag" ] || fail_step image-form "the image names no tag"
-      echo "running_image_reference=tag"
-      note "the image is named by its tag; reading the tag's digest from the registry"
-      rc=0
-      digest="$(aws ecr describe-images --region "$REGION" --repository-name "$repository" \
-        --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text \
-        2> "$WORK/images.err")" || rc=$?
-      [ "$rc" -eq 0 ] || fail_step describe-images \
-        "the registry could not be read ($(error_code "$WORK/images.err"))"
-      case "$digest" in
-        "" | None) fail_step describe-images "the registry does not hold the tag" ;;
-      esac
-      ;;
-    *)
-      fail_step image-form "the image names neither a digest nor a tag"
-      ;;
+    *@sha256:*) digest="${image##*@}" ;;
+    *) fail_step image-form "the image is not named by a digest" ;;
   esac
 
   is_digest "$digest" || fail_step digest-form "the digest is not sha256: and 64 lower-case hexadecimal characters"

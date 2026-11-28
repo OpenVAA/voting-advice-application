@@ -392,16 +392,15 @@ describe('identity-callback flow conformance', () => {
 
   describe('the answers', () => {
     it('builds every answer body with resultBody, in one place', () => {
-      expect(occurrences('new Response(')).toBe(
-        occurrences("new Response('ok'") + occurrences('new Response(JSON.stringify(resultBody(')
-      );
-      expect(occurrences('JSON.stringify(')).toBe(occurrences('JSON.stringify(resultBody('));
+      expect(occurrences('new Response(')).toBe(occurrences("new Response('ok'"));
+      expect(occurrences('jsonAnswer(')).toBe(occurrences('jsonAnswer(resultBody('));
+      expect(occurrences('JSON.stringify(')).toBe(0);
 
       const respondAt = firstAt('function respond(');
       const respondEnd = CODE.indexOf('\n}\n', respondAt);
       const respondBody = CODE.slice(respondAt, respondEnd);
       expect(respondBody).toContain('resultBody(result, token)');
-      expect(respondBody).toContain('new Response(JSON.stringify(');
+      expect(respondBody).toContain('jsonAnswer(resultBody(result, token), resultStatus(result), corsHeaders)');
       expect(respondBody).toContain('resultStatus(result)');
     });
 
