@@ -587,8 +587,14 @@ describe('admitWitness', () => {
 
   it.each([
     ['no Authorization and no apikey', NO_HEADERS],
-    ['the publishable key as bearer and apikey', { authorization: `Bearer ${PUBLISHABLE_KEY}`, apikey: PUBLISHABLE_KEY }],
-    ['the legacy anon key as bearer and apikey', { authorization: `Bearer ${LEGACY_ANON_KEY}`, apikey: LEGACY_ANON_KEY }],
+    [
+      'the publishable key as bearer and apikey',
+      { authorization: `Bearer ${PUBLISHABLE_KEY}`, apikey: PUBLISHABLE_KEY }
+    ],
+    [
+      'the legacy anon key as bearer and apikey',
+      { authorization: `Bearer ${LEGACY_ANON_KEY}`, apikey: LEGACY_ANON_KEY }
+    ],
     ['an empty bearer and an empty apikey', { authorization: 'Bearer ', apikey: '' }]
   ])('drops the witness of a link and a recovery request with %s, and changes nothing else', (_name, headers) => {
     expect(admitWitness(LINK, headers, PRIVILEGED)).toEqual({ ...LINK, witness: null });
