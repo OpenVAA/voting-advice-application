@@ -279,7 +279,7 @@ kid: …`).
   `IDENTITY_CALLBACK_SERVER_SECRET`: give the root `.env` and the function's environment the
   same value (Steps 2 and 3).
 - **Edge Function 401 on standalone serve** → keep `--no-verify-jwt` (the
-  frontend invoke passes the anon key, but standalone serving defaults to
+  frontend invoke passes the publishable key, but standalone serving defaults to
   requiring a JWT).
 - **Secure cookies on `http://localhost`** → fine (localhost is a secure
   context); a custom `*.local` host would not be.
