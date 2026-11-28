@@ -34,7 +34,7 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yarn db:start`               | Starts the local Supabase stack (`supabase start` in `@openvaa/supabase`).                                                                     |
 | `yarn db:stop`                | Stops it.                                                                                                                                      |
-| `yarn db:status`              | Prints the running stack's URLs and keys. Keep this output to yourself: it includes the secret key.                                      |
+| `yarn db:status`              | Prints the running stack's URLs and keys. Keep this output to yourself: it includes the secret key.                                            |
 | `yarn db:reset`               | Starts the stack, then recreates the database from the migrations and runs `seed.sql`. **All data is lost.**                                   |
 | `yarn db:seed`                | Runs the `@openvaa/dev-seed` CLI. Pass `--template <name>` to choose a template.                                                               |
 | `yarn db:seed:default`        | Seeds the `default` demo template.                                                                                                             |
