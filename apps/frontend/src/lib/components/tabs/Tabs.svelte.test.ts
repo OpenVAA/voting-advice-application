@@ -1,10 +1,12 @@
 /**
- * `Tabs.svelte` marks the tab whose `id ?? label` equals `activeTab`, falls back to the first tab, and hands the activated tab to `onChange`.
+ * `Tabs.svelte` marks the tab whose `id ?? label` equals `activeTab`, falls back to the first tab, hands the activated tab to `onChange`,
+ * and follows the WAI-ARIA tabs pattern: roles, a roving tabindex and the Arrow/Home/End keys with automatic activation.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tabKey } from './tabKey';
+import { tabPanelAttributes } from './tabPanel';
 import Tabs from './Tabs.svelte';
 import type { Tab } from './Tabs.type';
 
@@ -25,7 +27,7 @@ afterEach(() => {
   target?.remove();
 });
 
-function render(props: { activeTab?: string; onChange?: (tab: TestTab) => void }): Array<HTMLElement> {
+function render(props: { activeTab?: string; id?: string; onChange?: (tab: TestTab) => void }): Array<HTMLElement> {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(Tabs<TestTab>, { target, props: { tabs: TABS, ...props } });
   flushSync();
@@ -33,7 +35,22 @@ function render(props: { activeTab?: string; onChange?: (tab: TestTab) => void }
 }
 
 function activeLabels(tabs: Array<HTMLElement>): Array<string> {
-  return tabs.filter((tab) => tab.classList.contains('bg-base-100')).map((tab) => tab.textContent!.trim());
+  return tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => tab.textContent!.trim());
+}
+
+function selection(tabs: Array<HTMLElement>): Array<string | null> {
+  return tabs.map((tab) => tab.getAttribute('aria-selected'));
+}
+
+function tabIndexes(tabs: Array<HTMLElement>): Array<number> {
+  return tabs.map((tab) => tab.tabIndex);
+}
+
+function press(tab: HTMLElement, key: string): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  tab.dispatchEvent(event);
+  flushSync();
+  return event;
 }
 
 describe('tabKey', () => {
@@ -72,12 +89,75 @@ describe('Tabs', () => {
     expect(activeLabels(tabs)).toEqual(['Opinions']);
   });
 
-  it('activates a tab from the keyboard', () => {
+  it('renders a tablist of native tab buttons controlling one panel', () => {
+    const tabs = render({ id: 'x' });
+    expect(target.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(tabs).toHaveLength(3);
+    tabs.forEach((tab, index) => {
+      expect(tab.tagName).toBe('BUTTON');
+      expect(tab.getAttribute('type')).toBe('button');
+      expect(tab.id).toBe(`x-tab-${index}`);
+      expect(tab.getAttribute('aria-controls')).toBe('x-panel');
+    });
+  });
+
+  it('selects the active tab and gives only it a tab stop', () => {
+    const tabs = render({ activeTab: 'opinions' });
+    expect(selection(tabs)).toEqual(['false', 'true', 'false']);
+    expect(tabIndexes(tabs)).toEqual([-1, 0, -1]);
+  });
+
+  it('moves focus and selection to the next tab on ArrowRight', () => {
     const onChange = vi.fn();
     const tabs = render({ onChange });
-    tabs[2].dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
-    flushSync();
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(TABS[2]);
+    tabs[0].focus();
+    press(tabs[0], 'ArrowRight');
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(selection(tabs)).toEqual(['false', 'true', 'false']);
+    expect(tabIndexes(tabs)).toEqual([-1, 0, -1]);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(TABS[1]);
+  });
+
+  it('wraps with the arrow keys and jumps with Home and End', () => {
+    const tabs = render({});
+    tabs[0].focus();
+    press(tabs[0], 'ArrowLeft');
+    expect(document.activeElement).toBe(tabs[2]);
     expect(activeLabels(tabs)).toEqual(['Unkeyed']);
+    press(tabs[2], 'ArrowRight');
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(activeLabels(tabs)).toEqual(['Basic info']);
+    press(tabs[0], 'End');
+    expect(document.activeElement).toBe(tabs[2]);
+    expect(activeLabels(tabs)).toEqual(['Unkeyed']);
+    press(tabs[2], 'Home');
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(activeLabels(tabs)).toEqual(['Basic info']);
+  });
+
+  it('ignores other keys', () => {
+    const onChange = vi.fn();
+    const tabs = render({ onChange });
+    tabs[0].focus();
+    const event = press(tabs[0], 'a');
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(activeLabels(tabs)).toEqual(['Basic info']);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('tabPanelAttributes', () => {
+  it('labels the panel by the active tab', () => {
+    expect(tabPanelAttributes('x', TABS, tabKey(TABS[2]))).toEqual({
+      role: 'tabpanel',
+      id: 'x-panel',
+      'aria-labelledby': 'x-tab-2',
+      tabindex: 0
+    });
+  });
+
+  it('labels the panel by the first tab when the key matches no tab', () => {
+    expect(tabPanelAttributes('x', TABS, 'missing')['aria-labelledby']).toBe('x-tab-0');
   });
 });
