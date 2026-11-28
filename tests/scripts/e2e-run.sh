@@ -25,13 +25,13 @@
 # The script automatically:
 #   1. Neutralises the environment -- unsets the three EPERM07_ forcing knobs and CI -- and records the resulting retry/worker posture as evidence
 #   2. Records provenance: UTC start timestamp, git HEAD, working-tree cleanliness
-#   3. Holds a sleep assertion for the life of the run where `caffeinate` exists (macOS), so that an idle host is not put to sleep under the suite, and records in env-posture.txt whether it does. Then starts the host-suspend heartbeat: a background loop that sleeps a fixed interval and compares the wall-clock time that passed with that interval. A process that is not scheduled does not see time pass, so a gap far beyond the interval means the wrapper was not scheduled for that long, a suspended host (a laptop asleep, a paused virtual machine) being the usual cause, and every deadline Playwright measures on the wall clock has been running through it. On such a gap the run ends as VOID: the marker file VOID-host-suspend.txt is written into the run directory, Playwright is stopped through the teardown of step 9, and the wrapper exits 8. Every beat is recorded in heartbeat.log, one line each: the wall clock in epoch milliseconds, then the milliseconds by which the beat was late. The host's load averages and the processes using the most CPU are recorded in env-posture.txt at the start of the run and again at the start of teardown, and copied into the void marker beside the macOS sleep log of the gap; they decide nothing
+#   3. Holds a sleep assertion for the life of the run where `caffeinate` exists (macOS), so that an idle host is not put to sleep under the suite, and records in env-posture.txt whether it does. Then starts the host-suspend heartbeat: a background loop that sleeps a fixed interval and compares the wall-clock time that passed with that interval. A process that is not scheduled does not see time pass, so a gap far beyond the interval means the wrapper was not scheduled for that long, a suspended host (a laptop asleep, a paused virtual machine) being the usual cause, and every deadline Playwright measures on the wall clock has been running through it. On such a gap the run ends as VOID: the marker file VOID-host-suspend.txt is written into the run directory, Playwright is stopped through the teardown of step 9, and the wrapper exits 8. Every beat is recorded in heartbeat.log, one line each: the wall clock in epoch milliseconds, then the milliseconds by which the beat was late. The host's load averages and the processes using the most CPU are recorded in env-posture.txt at the start of the run and again at the start of teardown, and copied into the void marker beside the macOS sleep log of the gap; they decide nothing. Beside the heartbeat a host sampler writes host-state.log, one line of key=value fields every HOST_STATE_INTERVAL_S seconds (default 5) from before the database preparation to the end of teardown: load averages, available memory, used swap, Linux pressure stall information and the executables using the most CPU; it decides nothing either
 #   4. Prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it), with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container; its output lands in witness.log
 #   5. POLLS REST + Storage for readiness and asserts the `public-assets` bucket is listed -- `db:status` passing is NOT readiness -- then prepares the identity provider's test environment, starts the mock OIDC issuer and serves `identity-callback` with that environment (see "The identity provider's environment" below)
 #   6. ASSERTS $FRONTEND_PORT has no listener, then spawns the frontend dev server -- root `yarn dev` without its `yarn db:start`, so the stack's status and keys are never printed into the log -- with its stdout+stderr redirected into the run directory as devserver.log, and waits for the port to accept connections. It refuses to adopt a foreign listener, and at teardown it kills only processes in its own spawned process group. The dev server is given the identity provider's test environment and trusts the mock issuer's committed certificate through NODE_EXTRA_CA_CERTS
 #   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output
 #   8. Captures the served-application preflight verdict by counting its fixed failure headline in the captured stdout
-#   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the shared stack's edge runtime, and releases the sleep assertion
+#   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the shared stack's edge runtime, stops the host sampler, and releases the sleep assertion
 #   10. Records the UTC end timestamp and the wrapper's own exit status (wrapper-exit)
 #
 # The identity provider's environment, described in full in tests/README.md § The identity provider's environment. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one `send-email` reads.
@@ -69,6 +69,8 @@ FRONTEND_PORT="${FRONTEND_PORT:-5273}"
 SUPABASE_URL="${SUPABASE_URL:-http://127.0.0.1:54321}"
 READINESS_TIMEOUT_S="${READINESS_TIMEOUT_S:-120}"
 DEVSERVER_TIMEOUT_S="${DEVSERVER_TIMEOUT_S:-180}"
+# The in-run host sampler writes one line into host-state.log every HOST_STATE_INTERVAL_S seconds.
+HOST_STATE_INTERVAL_S="${HOST_STATE_INTERVAL_S:-5}"
 
 # The preflight's headlines are deliberately FIXED so they can be grepped, and both are EXPORTED CONSTANTS in tests/tests/support/preflight.ts so this wrapper can assert it is still grepping for strings that exist (see the drift guard below). Do not parse anything else out of human output.
 #
@@ -81,6 +83,7 @@ HEARTBEAT_INTERVAL_S=2
 SUSPEND_THRESHOLD_MS=3000
 VOID_MARKER='VOID-host-suspend.txt'
 HEARTBEAT_LOG='heartbeat.log'
+HOST_STATE_LOG='host-state.log'
 # A snapshot of the host's state lists the HOST_SNAPSHOT_TOP processes using the most CPU.
 HOST_SNAPSHOT_TOP=10
 # How long Playwright gets to shut down on SIGINT -- close its browsers, write its reports -- before its process group is killed.
@@ -93,6 +96,7 @@ WATCH=true
 SELF_TEST=false
 DEV_PID=""
 HEARTBEAT_PID=""
+HOST_STATE_PID=""
 HOST_AT_START=""
 SLEEP_ASSERTION_PID=""
 PW_PID=""
@@ -243,6 +247,66 @@ host_sleep_log_in_gap() {
   fi
 }
 
+# One line of host state for host-state.log, as space-separated key=value fields: ms (epoch milliseconds), load1/load5/load15, mem_avail_kb, swap_used_kb, the avg10 of the some and full lines of Linux pressure stall information for cpu, memory and io (psi_<resource>_<some|full>_avg10), and top, the HOST_SNAPSHOT_TOP processes using the most CPU as <%cpu>:<executable> joined by commas. A source this host does not have gives `na`. The executable alone is listed, never its arguments, which can hold secrets of other processes on the host.
+host_state_line() {
+  local load="" l1=na l5=na l15=na mem=na swap=na psi="" res res_key kind v top
+  if [ -r /proc/loadavg ]; then
+    load="$(cut -d' ' -f1-3 /proc/loadavg 2> /dev/null)" || load=""
+  else
+    load="$(sysctl -n vm.loadavg 2> /dev/null | tr -d '{}')" || load=""
+  fi
+  # shellcheck disable=SC2086 # split into the three averages on purpose
+  set -- $load
+  if [ $# -ge 3 ]; then
+    l1="$1" l5="$2" l15="$3"
+  fi
+  if [ -r /proc/meminfo ]; then
+    mem="$(LC_ALL=C awk '$1 == "MemAvailable:" { print $2 }' /proc/meminfo 2> /dev/null)" || mem=""
+    swap="$(LC_ALL=C awk '$1 == "SwapTotal:" { t = $2 } $1 == "SwapFree:" { f = $2 } END { if (t != "" && f != "") print t - f }' /proc/meminfo 2> /dev/null)" || swap=""
+    [ -n "$mem" ] || mem=na
+    [ -n "$swap" ] || swap=na
+  fi
+  for res in cpu memory io; do
+    for kind in some full; do
+      v=""
+      if [ -r "/proc/pressure/$res" ]; then
+        v="$(LC_ALL=C awk -v k="$kind" '$1 == k { for (i = 2; i <= NF; i++) if ($i ~ /^avg10=/) { sub(/^avg10=/, "", $i); print $i } }' "/proc/pressure/$res" 2> /dev/null)" || v=""
+      fi
+      case "$res" in memory) res_key=mem ;; *) res_key="$res" ;; esac
+      psi="$psi psi_${res_key}_${kind}_avg10=${v:-na}"
+    done
+  done
+  top="$({ LC_ALL=C ps -Ao pcpu=,pid=,comm= 2> /dev/null | LC_ALL=C sort -rn | head -n "$HOST_SNAPSHOT_TOP" | LC_ALL=C awk '{ c = $3; for (i = 4; i <= NF; i++) c = c "_" $i; printf "%s%s:%s", (NR > 1 ? "," : ""), $1, substr(c, 1, 100) }'; } || true)"
+  echo "ms=$(now_ms) load1=$l1 load5=$l5 load15=$l15 mem_avail_kb=$mem swap_used_kb=$swap${psi} top=${top:-na}"
+}
+
+# SIGTERM is how the owner stops the sampler: it stops the sleep it waits for, writes one last line and exits 0.
+host_state_stop() {
+  kill "$HS_SLEEPER" 2> /dev/null
+  host_state_line >> "$HS_DIR/$HOST_STATE_LOG" 2> /dev/null
+  exit 0
+}
+
+# The host sampler loop, beside the heartbeat. Run it in a background subshell: `( host_state_sampler <owner pid> <directory> ) &`.
+#
+# $1 = the process whose death ends the loop, so a wrapper that was killed outright leaves no sampler behind.
+# $2 = the directory host-state.log is written into.
+#
+# It records and decides nothing: it never signals the owner and never writes the void marker, so it changes no exit status. The sleep runs in the background and is waited for, so that SIGTERM ends it at once.
+host_state_sampler() {
+  set +e
+  HS_OWNER="$1"
+  HS_DIR="$2"
+  HS_SLEEPER=""
+  trap host_state_stop TERM
+  while kill -0 "$HS_OWNER" 2> /dev/null; do
+    host_state_line >> "$HS_DIR/$HOST_STATE_LOG" 2> /dev/null
+    sleep "$HOST_STATE_INTERVAL_S" &
+    HS_SLEEPER=$!
+    wait "$HS_SLEEPER"
+  done
+}
+
 # --- the key server's address ------------------------------------------------------------
 
 # Defined before the self-test, which exercises the bind decision.
@@ -328,12 +392,12 @@ st_cleanup() {
   set +e
   # shellcheck disable=SC2086 # a list of pids, split on purpose
   kill -KILL $ST_PIDS 2> /dev/null
-  # The scratch directory holds one directory per case and, in each, only the files a heartbeat writes. They are removed by name and the directories with rmdir, so nothing is ever deleted recursively.
+  # The scratch directory holds one directory per case and, in each, only the files a heartbeat or a host sampler writes and the pid list of the void-path case. They are removed by name and the directories with rmdir, so nothing is ever deleted recursively.
   local dir
   if [ -n "$ST_SCRATCH" ] && [ -d "$ST_SCRATCH" ]; then
     for dir in "$ST_SCRATCH"/*/; do
       [ -d "$dir" ] || continue
-      rm -f "$dir$HEARTBEAT_LOG" "$dir$VOID_MARKER" "$dir.void-marker.tmp"
+      rm -f "$dir$HEARTBEAT_LOG" "$dir$VOID_MARKER" "$dir.void-marker.tmp" "$dir$HOST_STATE_LOG" "${dir}pids"
       rmdir "$dir"
     done
     rmdir "$ST_SCRATCH"
@@ -344,6 +408,7 @@ st_cleanup() {
 self_test() {
   set +e
   local awake_s busy hold_short_s hold_long_s settle_s i loops beats waited gap children child alive kernel bind s
+  local owner hs lines bad gone wrapper_status hb_pid hs_pid
   awake_s="${HEARTBEAT_SELF_TEST_AWAKE_S:-15}"
   busy="${HEARTBEAT_SELF_TEST_BUSY_LOOPS:-$(getconf _NPROCESSORS_ONLN 2> /dev/null || echo 4)}"
   for i in "$awake_s" "$busy"; do
@@ -470,7 +535,89 @@ self_test() {
     st_case FAIL "held for ${hold_long_s} s, then stopped by its owner before the next beat" "marker $(st_marker), gap_ms=${gap:-none}, signals $ST_SIGNALS"
   fi
 
-  # 6. The key server's bind address on macOS: the loopback, decided on this host when it is one, where Docker Desktop forwards `host.docker.internal` to it.
+  # 6. The host sampler writes contract-shaped lines, ends on SIGTERM, and ends by itself when its owner dies.
+  ST_DIR="$ST_SCRATCH/host-state"
+  mkdir -p "$ST_DIR"
+  sleep 30 &
+  owner=$!
+  ST_PIDS="$ST_PIDS $owner"
+  (HOST_STATE_INTERVAL_S=1 host_state_sampler "$owner" "$ST_DIR") &
+  hs=$!
+  ST_PIDS="$ST_PIDS $hs"
+  sleep 3
+  lines="$(wc -l < "$ST_DIR/$HOST_STATE_LOG" 2> /dev/null | tr -d ' ')"
+  bad="$(LC_ALL=C awk '!/^ms=[0-9]+ load1=/ || !/ psi_cpu_some_avg10=/ || !/ top=/' "$ST_DIR/$HOST_STATE_LOG" 2> /dev/null | wc -l | tr -d ' ')"
+  kill -TERM "$hs" 2> /dev/null
+  wait "$hs" 2> /dev/null
+  if [ "${lines:-0}" -ge 2 ] && [ "$bad" = 0 ] && ! kill -0 "$hs" 2> /dev/null; then
+    st_case pass "the host sampler at a 1 s interval, stopped by SIGTERM" "${lines} contract-shaped line(s), the sampler is gone"
+  else
+    st_case FAIL "the host sampler at a 1 s interval, stopped by SIGTERM" "${lines:-0} line(s), ${bad} malformed, sampler $(kill -0 "$hs" 2> /dev/null && echo still running || echo gone)"
+  fi
+  (HOST_STATE_INTERVAL_S=1 host_state_sampler "$owner" "$ST_DIR") &
+  hs=$!
+  ST_PIDS="$ST_PIDS $hs"
+  sleep 1
+  kill -KILL "$owner" 2> /dev/null
+  wait "$owner" 2> /dev/null
+  gone=false
+  waited=0
+  while [ "$waited" -lt 4 ]; do
+    if ! is_running "$hs"; then
+      gone=true
+      break
+    fi
+    sleep 0.5
+    waited=$((waited + 1))
+  done
+  wait "$hs" 2> /dev/null
+  if [ "$gone" = true ]; then
+    st_case pass "the host sampler whose owner dies" "gone within 2 intervals"
+  else
+    st_case FAIL "the host sampler whose owner dies" "still running 2 intervals after its owner died"
+  fi
+
+  # 7. The void path with a host sampler alongside: an owner that tears down as the wrapper does on a suspend (SIGUSR1, then the sampler stopped, then exit 8) leaves no sampler behind.
+  ST_DIR="$ST_SCRATCH/host-state-void"
+  mkdir -p "$ST_DIR"
+  (
+    set +e
+    owner="$(exec sh -c 'echo "$PPID"')"
+    (suspend_heartbeat "$owner" "$ST_DIR") &
+    hb_pid=$!
+    (host_state_sampler "$owner" "$ST_DIR") &
+    hs_pid=$!
+    echo "$hb_pid $hs_pid" > "$ST_DIR/pids"
+    trap 'kill -TERM "$hs_pid" 2> /dev/null; wait "$hs_pid" 2> /dev/null; kill -TERM "$hb_pid" 2> /dev/null' EXIT
+    trap 'exit 8' USR1
+    while :; do
+      sleep 1 &
+      wait $!
+    done
+  ) &
+  owner=$!
+  ST_PIDS="$ST_PIDS $owner"
+  waited=0
+  while [ ! -s "$ST_DIR/pids" ] && [ "$waited" -lt 10 ]; do
+    sleep 1
+    waited=$((waited + 1))
+  done
+  read -r hb_pid hs_pid < "$ST_DIR/pids"
+  ST_PIDS="$ST_PIDS $hb_pid $hs_pid"
+  sleep "$settle_s"
+  kill -STOP "$hb_pid"
+  sleep "$hold_long_s"
+  kill -CONT "$hb_pid"
+  wait "$owner" 2> /dev/null
+  wrapper_status=$?
+  sleep 1
+  if [ "$(st_marker)" = present ] && [ "$wrapper_status" = 8 ] && ! is_running "$hs_pid" && ! is_running "$hb_pid"; then
+    st_case pass "the void path with a host sampler alongside, held with SIGSTOP for ${hold_long_s} s" "marker written, owner exited 8, no sampler and no heartbeat left behind"
+  else
+    st_case FAIL "the void path with a host sampler alongside, held with SIGSTOP for ${hold_long_s} s" "marker $(st_marker), owner status ${wrapper_status}, sampler $(is_running "$hs_pid" && echo still running || echo gone), heartbeat $(is_running "$hb_pid" && echo still running || echo gone)"
+  fi
+
+  # 8. The key server's bind address on macOS: the loopback, decided on this host when it is one, where Docker Desktop forwards `host.docker.internal` to it.
   kernel="$(uname -s)"
   if [ "$kernel" = Darwin ]; then
     bind="$(idp_jwks_bind_address)"
@@ -484,7 +631,7 @@ self_test() {
     st_case FAIL "the key server's bind address on macOS (this host: $kernel)" "status $s, address '${bind}'"
   fi
 
-  # 7. On Linux, the address `host.docker.internal` resolves to inside the edge-runtime container, its first field.
+  # 9. On Linux, the address `host.docker.internal` resolves to inside the edge-runtime container, its first field.
   st_lookup_bridge() { printf '172.17.0.1      host.docker.internal\n'; }
   bind="$(idp_jwks_bind_address Linux st_lookup_bridge)"
   s=$?
@@ -494,7 +641,7 @@ self_test() {
     st_case FAIL "the key server's bind address on Linux" "status $s, address '${bind}'"
   fi
 
-  # 8. On Linux, a lookup that answers no address refuses with status 1, rather than binding to every interface.
+  # 10. On Linux, a lookup that answers no address refuses with status 1, rather than binding to every interface.
   st_lookup_none() { return 2; }
   bind="$(idp_jwks_bind_address Linux st_lookup_none)"
   s=$?
@@ -504,7 +651,7 @@ self_test() {
     st_case FAIL "the key server's bind address on Linux, with no address for host.docker.internal" "status $s, address '${bind}'"
   fi
 
-  # 9. On Linux, a lookup that answers the unspecified address refuses with status 1 too: it would listen on every interface.
+  # 11. On Linux, a lookup that answers the unspecified address refuses with status 1 too: it would listen on every interface.
   st_lookup_unspecified() { printf '%s.%s.%s.%s host.docker.internal\n' 0 0 0 0; }
   bind="$(idp_jwks_bind_address Linux st_lookup_unspecified)"
   s=$?
@@ -1052,6 +1199,11 @@ cleanup() {
       echo "::error title=E2E run VOID (host suspended)::The runner did not run for about $(((gap_ms + 500) / 1000)) s during the E2E run. The run is void, not a test failure: re-run the job."
     fi
   fi
+  # The host sampler is stopped once the teardown is done, so that its samples cover the teardown. It writes nothing that decides the status.
+  if [ -n "$HOST_STATE_PID" ]; then
+    kill -TERM "$HOST_STATE_PID" 2> /dev/null
+    wait "$HOST_STATE_PID" 2> /dev/null
+  fi
   # The assertion is released last, so that it covers the teardown too.
   if [ -n "$SLEEP_ASSERTION_PID" ]; then
     kill -TERM "$SLEEP_ASSERTION_PID" 2> /dev/null
@@ -1090,6 +1242,7 @@ HOST_AT_START="$(host_snapshot start)"
   echo "# Written BEFORE the run; the observed_* lines are appended from results.json AFTER it,"
   echo "# so the posture is auditable rather than asserted. The heartbeat_beats and"
   echo "# heartbeat_max_late_ms lines and the host_end_ snapshot are appended at teardown."
+  echo "# The host-state samples taken through the run are in host-state.log."
   echo "ci_env=unset"
   echo "eperm07_knobs=unset"
   echo "frontend_port=$FRONTEND_PORT"
@@ -1099,6 +1252,8 @@ HOST_AT_START="$(host_snapshot start)"
   echo "expected_workers=$( [ "${GITHUB_ACTIONS:-}" = true ] && echo 4 || echo 6 )"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
   echo "suspend_threshold_ms=$SUSPEND_THRESHOLD_MS"
+  echo "host_state_interval_s=$HOST_STATE_INTERVAL_S"
+  echo "host_state_log=$HOST_STATE_LOG"
   # Machine capacity at run start. Recorded, never enforced: a run is not refused for a busy machine, but an outlier can then be attributed from the run directory instead of reconstructed from outside it.
   echo "cpu_count=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo unknown)"
   echo "containers_running=$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')"
@@ -1134,6 +1289,11 @@ rm -f "$RUN_DIR/$VOID_MARKER" "$RUN_DIR/.void-marker.tmp"
 : > "$RUN_DIR/$HEARTBEAT_LOG"
 (suspend_heartbeat "$$" "$RUN_DIR") &
 HEARTBEAT_PID=$!
+# The host sampler covers the same span and the teardown after it; its PID is recorded so that a run directory can show it is gone.
+: > "$RUN_DIR/$HOST_STATE_LOG"
+(host_state_sampler "$$" "$RUN_DIR") &
+HOST_STATE_PID=$!
+echo "host_state_pid=$HOST_STATE_PID" >> "$RUN_DIR/env-posture.txt"
 
 # --- 4. database preparation -----------------------------------------------------------
 
