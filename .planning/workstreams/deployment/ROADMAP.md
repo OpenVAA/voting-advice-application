@@ -985,12 +985,12 @@ Plans:
   3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
   4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
   5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
-**Plans:** 1/19 plans executed
+**Plans:** 2/19 plans executed
 
 Plans:
 **Wave 1**
 - [x] 189.1.2-02-PLAN.md — migration 00006: the cleanup key's row as `secret_key`, the trigger's `apikey` branch; pgTAP, equivalence, `storage-cleanup` (wave 1)
-- [ ] 189.1.2-03-PLAN.md — Terraform's `legacy_api_keys_enabled`, unmanaged by default; FUT-02 promoted; the phase-start E2E baseline (wave 1)
+- [x] 189.1.2-03-PLAN.md — Terraform's `legacy_api_keys_enabled`, unmanaged by default; FUT-02 promoted; the phase-start E2E baseline (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 189.1.2-01-PLAN.md — the functions' shared key helper, which logs its source's name; the witness admitted with either key shape; function-driving E2E projects; B4 measured (wave 2)
