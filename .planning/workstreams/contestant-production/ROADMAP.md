@@ -80,7 +80,10 @@ Operator touchpoints are concentrated in wave C (all review, walk, browser and s
   2. Phases 178 and 179 are ticked in `.planning/ROADMAP.md`, each with a passed verification on record, and the tree contains their delivered code (OPS-02).
   3. The workstream's STATE.md records both facts with their dates and sources, and no requirement of this milestone cites a v2.16 or v2.17 item that is still open.
 **Operator**: none in this phase. If the root record is not yet ticked, the phase reports it to the v2.16 session rather than editing the root files.
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [ ] 196-01-PLAN.md — Read-only prerequisite checker (189.1.2 keys move; 178/179 closure), then a BLOCKED record naming owners or the dated close record
 
 ### Phase 197: Slow First Route Load Fixed
 **Goal**: Full E2E runs are green repeatably, because the intermittent slow first route load has a named root cause and a fix.
@@ -316,7 +319,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 
 | Phase | Wave | Plans Complete | Status | Completed |
 |-------|------|----------------|--------|-----------|
-| 196. Prerequisites Verified | A | 0/0 | Not started | - |
+| 196. Prerequisites Verified | A | 0/1 | Planned | - |
 | 197. Slow First Route Load Fixed | A | 0/0 | Not started | - |
 | 198. Account Lookups and Session Round Trip | A | 0/0 | Not started | - |
 | 199. Correctness Fixes | A | 0/0 | Not started | - |
