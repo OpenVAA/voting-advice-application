@@ -185,7 +185,6 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
 
 const CANDIDATE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_ID = '44444444-4444-4444-8444-444444444444';
-const QUESTION_DATA = { categories: [], questions: [] };
 
 /** Usable load data of the candidate, built afresh on every call so that identical data never shares an object. */
 function resolvedData(nominations: Array<Record<string, string>> = []): Record<string, unknown> {
