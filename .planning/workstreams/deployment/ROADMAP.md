@@ -985,7 +985,7 @@ Plans:
   3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
   4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
   5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
-**Plans:** 9/19 plans executed
+**Plans:** 10/19 plans executed
 
 Plans:
 **Wave 1**
@@ -1008,7 +1008,7 @@ Plans:
 - [x] 189.1.2-10-PLAN.md — script B (disable the legacy keys) with its `--rollback` mode, written and rehearsed (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 189.1.2-06-PLAN.md — the E2E harness and the deployed smoke's helpers on the new names; the smoke's import closure kept free of workspace packages (wave 6)
+- [x] 189.1.2-06-PLAN.md — the E2E harness and the deployed smoke's helpers on the new names; the smoke's import closure kept free of workspace packages (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 189.1.2-18-PLAN.md — CI's key writer and `main.yaml`, and the local production-build tooling, on the new names (wave 7)
