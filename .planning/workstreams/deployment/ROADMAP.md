@@ -974,11 +974,11 @@ Plans:
 **Goal:** The deployment runs on Supabase's publishable and secret keys, and staging works with its legacy `anon` and `service_role` keys disabled, before Supabase retires them (the staging dashboard read "early 2027" on 2026-11-11; Supabase's migration guide says "by the end of 2026"). Covers the frontend clients, the three Edge Functions, the storage cleanup trigger and its `storage_config` row (a new migration), the bootstrap, the Terraform outputs, GitHub secrets and task environment, the environment-variable registries and reference, the probe and the operator tooling. Pulled forward from FUT-02 by the operator on 2026-11-25, no longer waiting for the v2.16/v2.17 merge.
 **Requirements**: FUT-02 (to be promoted into this milestone's requirements)
 **Depends on:** Phase 189.1.1 (staging is shared; runs after it closes)
-**Plans:** 19 plans
+**Plans:** 1/19 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 189.1.2-02-PLAN.md — migration 00006: the cleanup key's row as `secret_key`, the trigger's `apikey` branch; pgTAP, equivalence, `storage-cleanup` (wave 1)
+- [x] 189.1.2-02-PLAN.md — migration 00006: the cleanup key's row as `secret_key`, the trigger's `apikey` branch; pgTAP, equivalence, `storage-cleanup` (wave 1)
 - [ ] 189.1.2-03-PLAN.md — Terraform's `legacy_api_keys_enabled`, unmanaged by default; FUT-02 promoted; the phase-start E2E baseline (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
