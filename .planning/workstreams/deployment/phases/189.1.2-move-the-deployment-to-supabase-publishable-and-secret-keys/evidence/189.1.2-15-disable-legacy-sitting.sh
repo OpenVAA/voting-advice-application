@@ -10,6 +10,8 @@
 #
 # Run it at the repository root, or from any directory:
 #   bash <path to this file> --attempt ID --deploy-commit SHA [--from N]
+# or, to enable the legacy keys again (the rollback mode, below):
+#   bash <path to this file> --attempt ID --rollback
 #
 # Steps:
 #   0  the tools: terraform, aws, psql 16 or later, Node 24, jq, curl,
@@ -112,19 +114,51 @@
 # clipboard, and saved to tmp/189.1.2/disable-legacy-reply-<attempt>-<UTC
 # time>.txt (Git ignores tmp/).
 #
+# The rollback mode, --rollback, enables the legacy keys again by the same
+# route and to the same rules. It runs steps 0, 1, 2 and 3 with only the
+# access token, the database password and the legacy anon key typed (an
+# anon JWT), and no database connection; then:
+#   rollback 5  terraform init as step 5 does it, and one plan with
+#               legacy_api_keys_enabled overridden to true on the command
+#               line, saved to the temporary directory, with
+#               -detailed-exitcode; it must exit 2, and its JSON, read
+#               through a pipe, must show one changed resource,
+#               module.supabase.supabase_project.this, with the single action
+#               update, differing in legacy_api_keys_enabled alone, with an
+#               after of true. Anything else stops before the apply. A plan
+#               that exits 0 records rb_already=yes and applies nothing.
+#   rollback 6  WRITES, only after you type y: terraform apply of that saved
+#               plan, then a second plan with the same override, which must
+#               exit 0.
+#   rollback 7  read-only: step 4's read with the legacy anon key, repeated
+#               for up to two minutes until it is served (200 or 206).
+# It ends by printing what is left for a person: the terraform.tfvars line,
+# and the former parameter for an image from before this phase. Its reply
+# is saved to tmp/189.1.2/disable-legacy-rollback-reply-<attempt>-<UTC
+# time>.txt, with the lines named rb_.
+#
 # SITTING_TTY and SITTING_ROOT replace the terminal and the repository root
 # for the self-test; an operator sets neither.
 
 usage() {
   echo "usage: bash $0 --attempt ID --deploy-commit SHA [--from N]" >&2
+  echo "       bash $0 --attempt ID --rollback" >&2
   exit 2
 }
 
 ATTEMPT=
 DEPLOY=
 FROM=1
+FROM_GIVEN=no
+MODE=forward
 while [ $# -gt 0 ]; do
+  if [ "$1" = --rollback ]; then
+    MODE=rollback
+    shift
+    continue
+  fi
   [ $# -ge 2 ] || usage
+  [ "$1" = --from ] && FROM_GIVEN=yes
   case $1 in
     --attempt) ATTEMPT=$2 ;;
     --deploy-commit) DEPLOY=$2 ;;
@@ -134,7 +168,11 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 case $ATTEMPT in '' | *[!A-Za-z0-9.]*) usage ;; esac
-case $DEPLOY in '' | *[!0-9a-f]*) usage ;; esac
+if [ "$MODE" = rollback ]; then
+  [ -z "$DEPLOY" ] && [ "$FROM_GIVEN" = no ] || usage
+else
+  case $DEPLOY in '' | *[!0-9a-f]*) usage ;; esac
+fi
 case $FROM in
   [1-9] | 1[0-2]) ;;
   *) echo "--from takes a step from 1 to 12" >&2; exit 2 ;;
@@ -161,6 +199,9 @@ cd "$ROOT" || exit 2
 
 TTY=${SITTING_TTY:-/dev/tty}
 exec 3< "$TTY" || { echo "cannot read the terminal $TTY" >&2; exit 2; }
+# The script's own output, kept on 4 and 5: an interrupt during a function
+# whose output goes to a log runs the traps with that log as the output.
+exec 4>&1 5>&2
 
 T=infra/envs/staging/supabase
 MODULE=infra/modules/supabase
@@ -172,6 +213,8 @@ CA=infra/certs/supabase-root-2021-ca.crt
 PROJECT_ADDR=module.supabase.supabase_project.this
 FORMER_NAME=PUBLIC_SUPABASE_ANON_KEY
 REPLY_DIR=$ROOT/tmp/189.1.2
+REPLY_BASE=disable-legacy-reply
+[ "$MODE" = rollback ] && REPLY_BASE=disable-legacy-rollback-reply
 RUN_FILE=$REPLY_DIR/disable-legacy-run-$ATTEMPT.txt
 
 # Only the values this script sets reach Terraform, the probe and psql.
@@ -305,9 +348,9 @@ gate() {
 }
 
 # confirm STEP TEXT...: the red announcement of a writing step; only y
-# goes on.
+# goes on. Its line is s<STEP>_confirmed, or CONFIRM_NAME when set.
 confirm() {
-  local step=$1 ans
+  local step=$1 ans name=${CONFIRM_NAME:-s${1}_confirmed}
   shift
   printf '\n'
   printf '\033[1;31m%s\033[0m\n' "$@"
@@ -315,9 +358,9 @@ confirm() {
   read -r ans <&3 || ans=
   echo
   if [ "$ans" = y ]; then
-    rl "s${step}_confirmed=yes"
+    rl "$name=yes"
   else
-    rl "s${step}_confirmed=no"
+    rl "$name=no"
     STOPPED=$step
     exit 1
   fi
@@ -360,6 +403,7 @@ cleanup_object() {
 
 finish() {
   trap - EXIT INT TERM
+  exec 1>&4 2>&5
   [ -z "$STOPPED" ] && [ "$DONE" != yes ] && STOPPED=$CUR
   local body gone=no stamp reply n=1
   cleanup_object
@@ -369,10 +413,10 @@ finish() {
   test -n "$L" && rm -rf "$L" && gone=yes
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   (umask 077; mkdir -p "$REPLY_DIR")
-  reply=$REPLY_DIR/disable-legacy-reply-$ATTEMPT-$stamp.txt
+  reply=$REPLY_DIR/$REPLY_BASE-$ATTEMPT-$stamp.txt
   while [ -e "$reply" ]; do
     n=$((n + 1))
-    reply=$REPLY_DIR/disable-legacy-reply-$ATTEMPT-$stamp-$n.txt
+    reply=$REPLY_DIR/$REPLY_BASE-$ATTEMPT-$stamp-$n.txt
   done
   (umask 077
    {
@@ -396,7 +440,7 @@ finish() {
   fi
 }
 trap finish EXIT
-trap 'echo; echo "Interrupted."; exit 130' INT TERM
+trap 'exec 1>&4 2>&5; echo; echo "Interrupted."; exit 130' INT TERM
 
 shape_word() {
   case $1 in
@@ -592,6 +636,7 @@ probe() {
 CUR=0
 say "Step 0: the tools"
 export GODEBUG=asyncpreemptoff=1
+rl "s0_mode=$MODE"
 [ "$FROM" -gt 1 ] && rl "s0_resumed_from=$FROM"
 TF_VERSION=$(terraform version 2> /dev/null | head -n 1 | sed -n 's/^Terraform //p')
 rl "s0_terraform=${TF_VERSION:-none}"
@@ -607,8 +652,12 @@ gh auth status > /dev/null 2>&1 && rl "s0_gh_signed_in=yes" \
   || rl "s0_gh_signed_in=no"
 printf '%s' "$ATTEMPT" | grep -Eq '^[0-9]{8}T[0-9]{6}Z[.][0-9a-f]{4,40}$' \
   && rl "s0_attempt_shape=ok" || rl "s0_attempt_shape=bad"
-is_sha "$DEPLOY" && rl "s0_deploy_commit_shape=ok" \
-  || rl "s0_deploy_commit_shape=bad"
+if [ "$MODE" = forward ]; then
+  is_sha "$DEPLOY" && rl "s0_deploy_commit_shape=ok" \
+    || rl "s0_deploy_commit_shape=bad"
+else
+  rl "s0_deploy_commit_shape=ok"
+fi
 gate 0 "Step 1 (the target)" \
   's0_terraform=v1.16.*' 's0_godebug=asyncpreemptoff=1' \
   's0_psql_major=1[6-9]|[2-9][0-9]' 's0_node=v24' 's0_aws=yes' 's0_jq=yes' \
@@ -658,9 +707,17 @@ rl "s1_status_exit=$S"
 [ "$S" -eq 0 ] && [ ! -s "$L/s1-status.out" ] && rl "s1_tree_clean=yes" \
   || rl "s1_tree_clean=no"
 rl "s1_uncommitted_files=$(grep -c . "$L/s1-status.out")"
-HEAD_SHA=$(git -C "$ROOT" rev-parse HEAD 2> /dev/null)
+HEAD_SHA=$(git -C "$ROOT" rev-parse HEAD 2> "$L/s1-head.err")
+S=$?
+rl "s1_head_read_exit=$S"
+[ "$S" -ne 0 ] && errline s1_head_line "$L/s1-head.err"
 is_sha "$HEAD_SHA" && rl "s1_head=$HEAD_SHA" || rl "s1_head=none"
-gate 1 "Step 2 (typing the five secrets)" \
+if [ "$MODE" = forward ]; then
+  set -- 's1_tfvars_false=yes' 's1_tree_clean=yes'
+else
+  set --
+fi
+gate 1 "Step 2 (typing the secrets)" "$@" \
   's1_service=openvaa-staging openvaa-staging-frontend' \
   's1_former_param_name=/openvaa/staging/frontend/PUBLIC_SUPABASE_ANON_KEY' \
   's1_task_list_exit=0' 's1_task_key_entries=1' \
@@ -669,8 +726,8 @@ gate 1 "Step 2 (typing the five secrets)" \
   's1_project_id=00000000-0000-0000-0000-000000000001' \
   's1_public_origin=https://staging.openvaa.org' 's1_region=eu-north-1' \
   's1_parameter_path=/openvaa/staging/frontend' 's1_account_read=yes' \
-  's1_probe_present=yes' 's1_tfvars_false=yes' 's1_status_exit=0' \
-  's1_tree_clean=yes' 's1_head=[0-9a-f]*'
+  's1_probe_present=yes' 's1_status_exit=0' 's1_head_read_exit=0' \
+  's1_head=[0-9a-f]*'
 
 # ---- Step 2: the secrets ----------------------------------------------------
 if want 2; then
@@ -686,12 +743,18 @@ echo
 printf 'database password: '
 read -rs DB_PASS <&3 || DB_PASS=
 echo
-printf 'publishable key (sb_publishable_...): '
-read -rs PUB_KEY <&3 || PUB_KEY=
-echo
-printf 'secret key (sb_secret_...): '
-read -rs SEC_KEY <&3 || SEC_KEY=
-echo
+WANT_N=3
+W1=publishable
+W2=secret
+if [ "$MODE" = forward ]; then
+  WANT_N=5
+  printf 'publishable key (sb_publishable_...): '
+  read -rs PUB_KEY <&3 || PUB_KEY=
+  echo
+  printf 'secret key (sb_secret_...): '
+  read -rs SEC_KEY <&3 || SEC_KEY=
+  echo
+fi
 printf 'legacy anon key (a JWT, eyJ...): '
 read -rs LEGACY_KEY <&3 || LEGACY_KEY=
 echo
@@ -701,19 +764,23 @@ for x in "$TOKEN" "$DB_PASS" "$PUB_KEY" "$SEC_KEY" "$LEGACY_KEY"; do
 done
 x=
 rl "s2_secrets_read=$N"
-W1=$(shape_word "$PUB_KEY")
-W2=$(shape_word "$SEC_KEY")
+set -- "s2_secrets_read=$WANT_N"
+if [ "$MODE" = forward ]; then
+  W1=$(shape_word "$PUB_KEY")
+  W2=$(shape_word "$SEC_KEY")
+  [ "$W1" = publishable ] && rl "s2_publishable_shape=ok" \
+    || rl "s2_publishable_shape=$W1"
+  [ "$W2" = secret ] && rl "s2_privileged_shape=ok" \
+    || rl "s2_privileged_shape=$W2"
+  set -- "$@" 's2_publishable_shape=ok' 's2_privileged_shape=ok'
+fi
 W3=$(shape_word "$LEGACY_KEY")
-[ "$W1" = publishable ] && rl "s2_publishable_shape=ok" \
-  || rl "s2_publishable_shape=$W1"
-[ "$W2" = secret ] && rl "s2_privileged_shape=ok" \
-  || rl "s2_privileged_shape=$W2"
 rl "s2_legacy_shape=$W3"
 ROLE=none
 [ "$W3" = jwt ] && ROLE=$(role_of "$LEGACY_KEY")
 case $ROLE in '' | *[!a-z_]*) ROLE=none ;; esac
 rl "s2_legacy_role=$ROLE"
-if [ "$N" -ne 5 ] || [ "$W1" != publishable ] || [ "$W2" != secret ] \
+if [ "$N" -ne "$WANT_N" ] || [ "$W1" != publishable ] || [ "$W2" != secret ] \
   || [ "$ROLE" != anon ]; then
   unset TOKEN DB_PASS PUB_KEY SEC_KEY LEGACY_KEY
   echo "  A value is missing or a key has the wrong shape. Nothing was sent"
@@ -721,8 +788,7 @@ if [ "$N" -ne 5 ] || [ "$W1" != publishable ] || [ "$W2" != secret ] \
   STOPPED=2
   exit 1
 fi
-gate 2 "Step 3 (the verified connection and the AWS session)" \
-  's2_secrets_read=5' 's2_publishable_shape=ok' 's2_privileged_shape=ok' \
+gate 2 "Step 3 (the connection and the AWS session)" "$@" \
   's2_legacy_shape=jwt' 's2_legacy_role=anon'
 
 fi
@@ -732,7 +798,7 @@ fi
 CUR=3
 say "Step 3: the connection, the AWS session and the root's other inputs"
 set --
-if want 2; then
+if [ "$MODE" = forward ] && want 2; then
 PGHOST=$(gh variable get SUPABASE_POOLER_HOST --env staging 2> "$L/s3-gh.err")
 S=$?
 rl "s3_pooler_read_exit=$S"
@@ -795,6 +861,106 @@ if want 5; then
     's3_smtp_read=yes' 's3_identity_read_exit=0' 's3_identity_values_read=yes'
 fi
 gate 3 "the next step" "$@"
+
+# ---- The rollback mode ------------------------------------------------------
+if [ "$MODE" = rollback ]; then
+
+CUR=5
+say "Rollback 5: terraform init, and the plan of legacy_api_keys_enabled = true"
+tf init -input=false -no-color -lockfile=readonly > "$L/rb-init.log" 2>&1
+S=$?
+rl "rb_init_exit=$S"
+[ "$S" -ne 0 ] && errline rb_init_line "$L/rb-init.log"
+if [ "$S" -eq 0 ]; then
+  tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
+    -var 'legacy_api_keys_enabled=true' -out="$L/enable.tfplan" \
+    > "$L/rb-plan.log" 2>&1
+  S=$?
+  rl "rb_plan_exit=$S"
+  case $S in
+    0 | 2) plan_facts rb "$L/enable.tfplan" ;;
+    *) errline rb_plan_line "$L/rb-plan.log" ;;
+  esac
+fi
+if [ "$(value_of rb_plan_exit)" = 0 ]; then
+  set -- 'rb_plan_exit=0' 'rb_show_exit=0' 'rb_facts_exit=0' \
+    'rb_changed_resources=0' 'rb_after=true'
+else
+  set -- 'rb_plan_exit=2' 'rb_show_exit=0' 'rb_facts_exit=0' \
+    'rb_changed_resources=1' "rb_changed_address=$PROJECT_ADDR" \
+    'rb_actions=update' 'rb_changed_attributes=legacy_api_keys_enabled' \
+    'rb_after=true'
+fi
+HARD=yes gate 5 "Rollback 6 (ENABLING the legacy keys)" 'rb_init_exit=0' "$@"
+
+CUR=6
+say "Rollback 6: the legacy keys enabled, by the apply of the saved plan"
+if [ "$(value_of rb_plan_exit)" = 0 ]; then
+  rl "rb_already=yes"
+  echo "  The plan holds no change: the legacy keys are already enabled, and"
+  echo "  nothing is applied."
+  set -- 'rb_already=yes'
+else
+  CONFIRM_NAME=rb_confirmed confirm 6 \
+    "Rollback 6 ENABLES the legacy anon and service_role keys of staging again:" \
+    "terraform apply of the plan rollback 5 saved and checked, whose one change" \
+    "is module.supabase.supabase_project.this's legacy_api_keys_enabled, false" \
+    "to true."
+  tf apply -input=false -no-color -lock-timeout=60s "$L/enable.tfplan" \
+    > "$L/rb-apply.log" 2>&1
+  S=$?
+  rl "rb_apply_exit=$S"
+  [ "$S" -ne 0 ] && errline rb_apply_line "$L/rb-apply.log"
+  set -- 'rb_confirmed=yes' 'rb_apply_exit=0'
+fi
+rm -f "$L/enable.tfplan"
+tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
+  -var 'legacy_api_keys_enabled=true' > "$L/rb-after.log" 2>&1
+S=$?
+rl "rb_plan_after_exit=$S"
+[ "$S" -ne 0 ] && [ "$S" -ne 2 ] && errline rb_plan_after_line "$L/rb-after.log"
+HARD=yes gate 6 "Rollback 7 (the legacy key read back)" "$@" 'rb_plan_after_exit=0'
+
+CUR=7
+say "Rollback 7: the legacy anon key read back served"
+(umask 077
+ printf 'apikey: %s\nAuthorization: Bearer %s\n' "$LEGACY_KEY" "$LEGACY_KEY" \
+   > "$L/legacy.h")
+T0=$SECONDS
+TRIES=0
+while :; do
+  TRIES=$((TRIES + 1))
+  CODE=$(rest_code "$L/legacy.h" rb-legacy)
+  case $CODE in 200 | 206) break ;; esac
+  [ "$TRIES" -ge 24 ] && break
+  sleep 5
+done
+rm -f "$L/rb-legacy.json"
+rl "rb_legacy_status=$CODE"
+rl "rb_legacy_tries=$TRIES"
+[ -s "$L/rb-legacy.err" ] && errline rb_legacy_line "$L/rb-legacy.err"
+case $CODE in
+  200 | 206) rl "rb_legacy_served_after_s=$((SECONDS - T0))" ;;
+  *) rl "rb_legacy_served_after_s=none" ;;
+esac
+gate 7 "the end of the rollback" 'rb_legacy_status=200|206'
+
+say "The rollback is complete"
+echo "What is left for a person:"
+echo "- infra/envs/staging/supabase/terraform.tfvars still sets"
+echo "  legacy_api_keys_enabled = false, and a plan of the root without the"
+echo "  override would disable the keys again. Commit the line changed to true,"
+echo "  or the revert of the commit that set it, so the tree says what was"
+echo "  applied."
+echo "- An image from before this phase also needs the former parameter"
+echo "  $FORMER, if it was deleted:"
+echo "  created again (SecureString, alias/aws/ssm) with the legacy anon key."
+rl "rb_left_printed=yes"
+CUR=8
+DONE=yes
+exit 0
+
+fi
 
 # ---- Step 4: the prechecks, read-only ---------------------------------------
 if want 4; then

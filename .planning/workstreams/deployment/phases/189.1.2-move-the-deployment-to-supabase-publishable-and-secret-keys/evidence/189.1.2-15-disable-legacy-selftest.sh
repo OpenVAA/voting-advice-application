@@ -383,6 +383,7 @@ case $url in
     [ "$(mode "$hdr")" = 600 ] || { printf "{}" | reply 400; exit 0; }
     if [ "$h" = "$(printf "apikey: %s\nAuthorization: Bearer %s" "$(fx legacy)" "$(fx legacy)")" ]; then
       echo legacy >> "$ST_STATE/rest-reads"
+      [ "${SC_LEGACY_REFUSED:-no}" = yes ] && legacy=disabled
       if [ "$legacy" = enabled ] || [ "${SC_LEGACY_SERVED:-no}" = yes ]; then
         printf "[{\"id\":\"n1\"}]" | reply 206
       else
@@ -624,6 +625,8 @@ general() {
 st_attempt 189.1.2-10-b-selftest
 A=$ST_ATTEMPT_ID
 run() { st_run "$1" "$SITTING" --attempt "$A" --deploy-commit "$DEPLOY" "${@:2}"; }
+runrb() { st_run "$1" "$SITTING" --attempt "$A" --rollback; }
+RBKEYS() { st_tty "$FX_TOKEN" "$FX_DBPASS" "$FX_LEGACY" "$@"; }
 
 # ---- 1: the happy path ------------------------------------------------------
 
@@ -1002,5 +1005,114 @@ st_assert_not_called "$APPLY"
 st_assert_not_called "$UPLOAD"
 st_check "one deletion" test "$(deletions)" = 1
 general
+
+# ---- 24: an interrupt after the apply ---------------------------------------
+
+st_scenario interrupt-after-apply
+fresh
+KEYS y
+SC_KILL_AT=plan-after run interrupt
+st_assert_status 130
+st_assert_out 'Interrupted.'
+st_assert_line s7_apply_exit=0
+st_assert_line stopped_at=7
+st_assert_out '--rollback'
+st_check "the rollback's command line comes after the saved reply" \
+  test "$(sed -n '/^Saved to /,$p' "$ST_OUT" | grep -c -- '--rollback')" = 1
+general
+
+# ---- 25: the rollback's happy path ------------------------------------------
+
+st_scenario rollback-happy-path
+fresh
+echo disabled > "$ST_STATE/legacy"
+RBKEYS y
+runrb rollback
+st_assert_status 0
+for l in s0_mode=rollback s2_secrets_read=3 s2_legacy_role=anon \
+  s3_account_ok=yes s3_smtp_read=yes s3_identity_values_read=yes \
+  rb_init_exit=0 rb_plan_exit=2 rb_show_exit=0 rb_facts_exit=0 \
+  rb_changed_resources=1 "rb_changed_address=$ADDR" rb_actions=update \
+  rb_changed_attributes=legacy_api_keys_enabled rb_after=true \
+  rb_confirmed=yes rb_apply_exit=0 rb_plan_after_exit=0 rb_legacy_status=206 \
+  rb_legacy_tries=1 rb_left_printed=yes temp_removed=yes; do
+  st_assert_line "$l"
+done
+st_assert_no_line stopped_at=
+st_assert_no_line s2_publishable_shape=
+st_assert_no_line s3_conn_exit=
+st_check "one apply, of the gated rollback plan" \
+  test "$(cat "$ST_STATE/applied" 2> /dev/null)" = rb-one
+st_check "the legacy keys are enabled" legacy_is enabled
+st_assert_called '^terraform -chdir=infra/envs/staging/supabase plan .*-detailed-exitcode -var legacy_api_keys_enabled=true -out=.*/enable[.]tfplan$'
+st_assert_called '^terraform -chdir=infra/envs/staging/supabase plan .*-detailed-exitcode -var legacy_api_keys_enabled=true$'
+st_assert_not_called '^psql -X'
+st_assert_not_called "$DELETE"
+st_check "the reply is saved under the rollback's name" \
+  test -n "$(printf '%s' "$ST_REPLY" | grep '/disable-legacy-rollback-reply-')"
+st_assert_out 'or the revert of the commit that set it'
+general
+
+# ---- 26 to 28: the rollback plan's refusals ---------------------------------
+
+rbrefusal() {
+  st_scenario "$1"
+  fresh
+  echo disabled > "$ST_STATE/legacy"
+  RBKEYS
+  SC_RB_VARIANT=$2 runrb "$1"
+  st_assert_status 1
+  st_assert_line rb_plan_exit=2
+  st_assert_line "$3"
+  st_assert_line stopped_at=5
+  st_assert_not_called "$APPLY"
+  st_check "nothing applied, the legacy keys still disabled" legacy_is disabled
+  general
+}
+rbrefusal rollback-two-resources rb-two rb_changed_resources=2
+rbrefusal rollback-second-attribute rb-attr \
+  rb_changed_attributes=legacy_api_keys_enabled,name
+rbrefusal rollback-after-false rb-after-false rb_after=false
+
+# ---- 29: the legacy key still refused after the rollback --------------------
+
+st_scenario rollback-legacy-still-refused
+fresh
+echo disabled > "$ST_STATE/legacy"
+RBKEYS y n
+SC_LEGACY_REFUSED=yes runrb rbrefused
+st_assert_status 1
+st_assert_line rb_apply_exit=0
+st_assert_line rb_legacy_status=401
+st_assert_line rb_legacy_tries=24
+st_assert_line rb_legacy_served_after_s=none
+st_assert_line stopped_at=7
+general
+
+# ---- 30: the legacy keys already enabled ------------------------------------
+
+st_scenario rollback-already-enabled
+fresh
+RBKEYS
+runrb rbalready
+st_assert_status 0
+st_assert_line rb_plan_exit=0
+st_assert_line rb_changed_resources=0
+st_assert_line rb_already=yes
+st_assert_line rb_plan_after_exit=0
+st_assert_line rb_legacy_status=206
+st_assert_no_line rb_confirmed=
+st_assert_not_called "$APPLY"
+general
+
+# ---- 31: the rollback mode refuses forward-mode arguments --------------------
+
+st_scenario rollback-with-a-resume
+fresh
+RBKEYS
+st_run rbfrom "$SITTING" --attempt "$A" --rollback --from 5
+st_assert_status 2
+st_assert_out 'bash'
+st_check "nothing ran" test ! -s "$ST_CALLS"
 
 st_end

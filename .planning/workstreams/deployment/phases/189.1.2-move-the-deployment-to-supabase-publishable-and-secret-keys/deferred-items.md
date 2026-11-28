@@ -7,3 +7,9 @@
   **Evidence:** evidence/189.1.2-01-functions.md, section "contestant-identity-provider". The run directories are tests/e2e-runs/189.1.2-01-contestant-identity-provider-*.
   **Diagnosis:** UNCONFIRMED. Timing defects in the long dependency graph, exposed by host load (load average 20 to 39 on 14 cores, another repository's tests running), are suspected. A cause in plan 01's change is not excluded by measurement.
   **Blocks:** plan 189.1.2-01 Task 3. Under CLAUDE.md's E2E rule, a red run cannot be retried until it is green.
+
+- The sittings of plans 08 and 09 run their traps with a log as the output when an interrupt arrives inside a function called with its output redirected
+  status: open
+  **What:** in bash, a function call with a redirection (`other_lines "$ENV_FILE" > "$L/s2-other.txt"` in 189.1.2-12-local-env-sitting.sh, `scrub ... > ...` in 189.1.2-14-switch-keys-sitting.sh) redirects the shell itself, so an INT or TERM handled during it writes "Interrupted.", the printed reply and "Saved to" into that file, which the clean-up then removes. The reply file itself is still saved under tmp/189.1.2/. Found in plan 10, whose script B calls Terraform through such a function and keeps its output on descriptors 4 and 5 for the traps (the interrupt-after-apply scenario).
+  **Risk:** low: the redirected calls in those two scripts are text helpers that finish in milliseconds.
+  **Fix when touched:** `exec 4>&1 5>&2` after the terminal is opened, and `exec 1>&4 2>&5` first in both traps, as script B does.
