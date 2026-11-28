@@ -321,7 +321,7 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the project', () => {
-    it('reads nothing from its environment but the deployment’s project, the site, the mail transport and the platform’s three', () => {
+    it('reads nothing from its environment but the deployment’s project, the site, the mail transport and the platform’s address', () => {
       const literalReads = Array.from(CODE.matchAll(/Deno\.env\.get\(\s*'([A-Z0-9_]+)'\s*\)/g)).map(
         (match) => match[1]
       );
@@ -334,10 +334,19 @@ describe('account-access flow conformance', () => {
         'SMTP_PASS',
         'SMTP_PORT',
         'SMTP_USER',
-        'SUPABASE_ANON_KEY',
-        'SUPABASE_SERVICE_ROLE_KEY',
         'SUPABASE_URL'
       ]);
+    });
+
+    it('takes its keys from the shared key helper alone: the visitor clients the publishable key, the admin client the secret key', () => {
+      expect(CODE).toMatch(/import \{[^}]*\bpublishableKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
+      expect(CODE).toMatch(/import \{[^}]*\bsecretKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
+      expect(functionBody('createAdminClient')).toContain('secretKey()');
+      expect(functionBody('codeSignIn')).toContain('publishableKey()');
+      for (const deps of ['linkIssueDeps', 'addressConfirmationDeps']) {
+        expect(functionBody(deps), deps).toContain('apikey: publishableKey()');
+      }
+      expect(CODE).not.toMatch(/\b(anonKey|serviceRoleKey)\b/);
     });
 
     it('serves the deployment’s project alone: the configured project is required, and compared with the parsed request before any operation is answered', () => {
