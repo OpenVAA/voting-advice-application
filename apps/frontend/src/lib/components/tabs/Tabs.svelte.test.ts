@@ -1,6 +1,5 @@
 /**
- * `Tabs.svelte` marks the tab whose `id ?? label` equals `activeTab`, falls back to the first tab, hands the activated tab to `onChange`,
- * and follows the WAI-ARIA tabs pattern: roles, a roving tabindex and the Arrow/Home/End keys with automatic activation.
+ * `Tabs.svelte` marks the tab whose `id ?? label` equals `activeTab`, falls back to the first tab, hands the activated tab to `onChange`, and follows the WAI-ARIA tabs pattern: roles, a roving tabindex and the Arrow/Home/End keys with automatic activation.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
