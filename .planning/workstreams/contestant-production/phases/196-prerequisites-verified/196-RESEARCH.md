@@ -291,16 +291,21 @@ A negative control is cheap and satisfies the standing rule that "a guard counts
 | A3 | Phase 196 needs no full E2E run of its own | Validation | The operator may want one per the 2026-11-09 ruling. Q3 |
 | A4 | `assert-no-preregister.mjs` removal was not recorded anywhere | Pitfall 4 | Only `.planning/**/*.md` was searched. Commit history is unreachable in the shallow clone |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **What counts as "a passed verification" for 178/179?**
    - Known: both are `human_needed`. 177 became `passed` via `operator_acceptance`. 178's human items are largely routed to todos, 4 of them to this milestone.
    - Unclear: will the operator accept 178's 11 items wholesale, including truth 7 (password managers, routed to an unmapped todo), or require a re-verification?
    - Recommendation: the check accepts `status: passed` only. The blocker report hands the v2.16 session the table in § Current State B, so it can write the acceptance in one sitting.
+   - RESOLVED: DISC-1 (196-01-PLAN). Only frontmatter `status: passed` counts; whether the operator accepts wholesale or re-verifies is the v2.16 session's choice, and Phase 196 needs no answer from the operator to proceed.
 2. **Do the 178-tagged todos violate criterion 3?** Recommendation: no. They are this milestone's requirements by design. The verifier should state this explicitly so it isn't re-litigated.
+   - RESOLVED: DISC-2 (196-01-PLAN). C1 allow-lists the closed note; Task 3 records the DISC-2 line in STATE.md.
 3. **Does Phase 196 owe a closing full-suite E2E run?** It is exempt from the PERF-05 close gate, and it changes no code. Recommendation: none. Record the full runs it relies on (189.1.2-16, 178-24-final, 179 review-fix-final). Confirm with the operator if the planner prefers certainty.
+   - RESOLVED: DISC-3 (196-01-PLAN, orchestrator decision after plan check; overrides the recommendation above). On the PASS path only, Task 3 makes one complete full-suite run on this branch (`openvaa-stack-up`, then `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/196-full --no-db-reset --no-watch`), green and non-void, before ticking; void runs are re-run. On the BLOCKED path no run is made. It does not wait for the PERF-05 close gate (196 is exempt per STATE.md).
 4. **Does OPS-01 cover the `nuorten-2027` hosted project?** No. 189.1.2 moves staging only. The downstream's impact report (`deploy-nuortenvaalikone/.planning/workstreams/nuorten-2027/quick/261128-e1f-…/261128-e1f-IMPACT.md` § (c)) says Phase 195 must not go live on legacy keys alone. Recommendation: Phase 196 records OPS-01 as staging-scoped and notes the instance's own key move as belonging to the downstream (Phases 193/195) and Phase 210's pre-launch checks. Don't widen OPS-01.
+   - RESOLVED: DISC-4 (196-01-PLAN).
 5. **Single plan or one per requirement?** Recommendation: single plan. Both preconditions are owned elsewhere. The phase can only close when both hold, and one checker re-run covers both.
+   - RESOLVED: DISC-5 (196-01-PLAN).
 
 ## Environment Availability
 
