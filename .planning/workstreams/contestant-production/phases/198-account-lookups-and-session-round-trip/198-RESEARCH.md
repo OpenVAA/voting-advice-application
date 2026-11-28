@@ -45,7 +45,7 @@ The fix: let the writer, on the server `{ fetch, locals }` arm, verify through t
 
 - A schema change is **one commit with three parts**:
   1. the `schema/` edit;
-  2. a new `supabase/migrations/<00006>_<name>.sql` that opens with `WHAT IT ADDS.`/`WHAT IT CHANGES.` and `WHAT IT LEAVES.`;
+  2. a new `supabase/migrations/<NNNNN>_<name>.sql` (number taken at execution) that opens with `WHAT IT ADDS.`/`WHAT IT CHANGES.` and `WHAT IT LEAVES.`;
   3. its manifest line in `supabase/migrations.manifest.json`, with its sha256.
 
   A listed migration is never edited. `yarn assert:migrations-frozen` gates this. Then run `yarn check:schema-equivalence` (Docker), `yarn db:types` (commit its output) and `yarn db:lint:sql` (plpgsql_check plus `lint-schema.mjs`, including its unindexed-foreign-key advisor). [CITED: apps/supabase/README.md]

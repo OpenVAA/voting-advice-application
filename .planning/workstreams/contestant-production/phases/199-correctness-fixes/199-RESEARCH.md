@@ -88,7 +88,7 @@ SvelteKit client navigate() ──► load_route: entity-level server load NOT r
 afterNavigate (entity +layout.svelte)
    ├─ type === 'enter'                       → skip (the load just ran)
    ├─ from/to not the same entity            → skip (the load reran for the param change)
-   ├─ [planner decision] param-only change of the same route (question → question) → skip
+   ├─ (no route filter: question → question invalidates too; strict reading of FIX-05 chosen, see A1)
    └─ otherwise → invalidate(CONTESTANT_ENTITY_DEPENDENCY)
                 │
 __data.json request: server runs the user-level load (via parent()), the entity load (fresh entity + nominations + questions)
@@ -163,9 +163,10 @@ The E2E runs share one local Supabase stack, and the wrapper restarts it at the 
 3. In the entity `+layout.svelte`: `afterNavigate(({ type, from, to }) => { … invalidate(CONTESTANT_ENTITY_DEPENDENCY) })` under the filter in the diagram. `afterNavigate` and `invalidate` come from `$app/navigation`; the test mock at `src/lib/testing/__mocks__/app-navigation.ts` already exports both. Same-entity test: `from?.params?.entityId === to?.params?.entityId && from?.params?.entityType === to?.params?.entityType`, both defined.
 4. The apply-if-changed guard in the existing `$effect`: keep the last applied question data and user data as serialized snapshots (or a cheap signature) in plain non-reactive variables. Skip `setDataRoot(... provideQuestionData)` when the questions are equal, and skip `userData.init` when user data and userId are equal. Keep the `untrack` around `init`.
 5. **Decision for the planner [ASSUMED]:** skip param-only navigations of the question page (`to.route.id === from.route.id`), so the answering flow keeps its current load profile (LOAD-06 in Phase 207). The cost: the menu opened on a question page stays stale until the candidate leaves the question pages. If the operator reads "next navigation" strictly, drop this filter. The guard then keeps the extra refreshes churn-free, at one background request per answer.
+   **RESOLVED (revision 1): the strict reading is chosen; the filter is dropped.** FIX-05 and SC1 say "on their next navigation" with no exception, so question → question navigations invalidate too, and the apply-if-changed guard keeps identical data from re-applying (199-01 DISC-05-A).
 
 **Red-first tests.**
-- Unit, `layout.svelte.test.ts`: mock `$app/navigation` with spies, capture the `afterNavigate` callback, and call it with fake `{ type: 'link', from, to }`. Assert `invalidate` is called with the key for home → nominations of the same entity, and not for `type: 'enter'`, another entity, or question → question (if the filter is taken). Red today: no callback is registered.
+- Unit, `layout.svelte.test.ts`: mock `$app/navigation` with spies, capture the `afterNavigate` callback, and call it with fake `{ type: 'link', from, to }`. Assert `invalidate` is called with the key for home → nominations of the same entity, and for question A → question B of the same entity (strict reading, see A1), and not for `type: 'enter'` or another entity. Red today: no callback is registered.
 - Unit, `layout.tracking.test.ts`: assert `depends` is called with the key. Red today.
 - Unit (guard): a second identical `data` does not call `setDataRoot` or `init` again. A changed `data` calls both.
 - E2E, project `perm-unnominated-entities` (perm chain; dataset helpers in `tests/tests/fixtures/contestant/perm-unnominated-entities.ts`: `setNominationState`, `setAnswers`, `setOrganizationName`). A new test, for example: "follow: a nomination the administrator adds while the home is open is shown after the next in-app navigation, with no full load". Steps: `setNominationState(…,'none')`, open home, `setNominationState(…,'pending')`, `navMenu.openNominations()` (in-app), expect the card listed as pending; then `navMenu.goHome()` and expect the profile entry open. Red today: the view shows the empty state. Add a removal variant (nominated → none: after an in-app navigation the profile entry is closed), and an entity variant with `setAnswers` (the questions badge or count on the home follows).
@@ -309,7 +310,6 @@ export async function load({ depends, fetch, locals, params, parent }) {
     const sameEntity =
       from.params?.entityType === to.params?.entityType && from.params?.entityId === to.params?.entityId;
     if (!sameEntity) return;
-    if (from.route.id === to.route.id) return; // planner decision: param-only (question → question)
     void invalidate(CONTESTANT_ENTITY_DEPENDENCY);
   });
 </script>
@@ -339,7 +339,7 @@ function withEmptyDefaults(params: Record<string, unknown> = {}): Record<string,
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | Skipping question → question navigations in FIX-05 satisfies "next navigation" | FIX-05 step 5 | The operator may read it strictly; then drop the filter (more requests, churn-free because of the guard) |
+| A1 | Skipping question → question navigations in FIX-05 satisfies "next navigation" | FIX-05 step 5 | RESOLVED (revision 1): read strictly; the filter is dropped (one background request per answer, churn-free because of the guard) |
 | A2 | A Svelte effect error reaches Chromium as an uncaught `pageerror` | FIX-06 E2E | The E2E would not be red first; use the console transcript instead |
 | A3 | Falling back to the Paraglide message on an override format error is the right behaviour (instead of the raw template) | FIX-10 | A deployment whose override is broken shows the default text instead of its custom text |
 | A4 | Threshold ≈ 22rem for the multi-text row's two-line layout | FIX-07 | Visual only; adjust after the 320/390/1280 measurement |
@@ -350,7 +350,7 @@ function withEmptyDefaults(params: Record<string, unknown> = {}): Record<string,
 1. **Should a failed background refresh (FIX-05) keep the last good data?**
    - Known: today any rerun failure swaps the page for `ReadFailure` (the same as `invalidateAll` after a save).
    - Recommendation: keep the last good data when the rerun was triggered by `afterNavigate` and the previous state was resolved, log the failure, and test it.
-   - RESOLVED: yes, as recommended (199-01 DISC-05-B): while an `afterNavigate` refresh is in flight and resolved data is shown, a `readFailed`/`error` result keeps the last good data and logs; first entry, an entity change and `rereadPageData` still show the read-failure view. Pinned by a component test.
+   - RESOLVED: yes, as recommended (199-01 DISC-05-B): while an `afterNavigate` refresh is in flight and resolved data is shown, a `readFailed`/`error` result keeps the last good data and logs; first entry, an entity change and `rereadPageData` still show the read-failure view. "In flight" is a plain counter raised from the navigation until one `tick()` after `invalidate` settles, because SvelteKit sets the new data before the promise settles and the re-derive happens in the next flush (revision 1). Pinned by a component test that drives the real invalidate → data → settle order through a mocked `invalidate`.
 2. **FIX-09: keep `@html` (links lose `target="_blank"`) or render with Svelte markup?**
    - Recommendation: the minimal fix pins the requirement. Convert to markup only if the planner wants consistency with the single-link subtype.
    - RESOLVED: keep `@html` with per-item `checkUrl` and `sanitizeHtml` (199-05); hostile-item tests pin the sanitising path. Same-tab opening of link-list links is the subtype's existing behaviour and outside FIX-09.
@@ -358,7 +358,7 @@ function withEmptyDefaults(params: Record<string, unknown> = {}): Record<string,
    - Recommendation: one nomination test (add and remove) and one `setAnswers` test. Add a name test only if the menu title assertion is cheap (`navMenu.expectEntityGroupTitle`).
    - RESOLVED: three `follow:` tests — nomination added, nomination removed, answers changed (questions badge) (199-01 DISC-05-C). No name test.
 
-Assumptions resolved in the plans: A1 → take the filter, narrowed to param-only navigations of one route (same `route.id`, different params); a same-route navigation with identical params still refreshes (199-01 DISC-05-A). A2 → the journey assertion starts on `pageerror` and switches to the console line if not red first (199-02). A3 → fall back to the Paraglide message on an override error; a missing date/time argument also falls back (199-06 DISC-10-A/B). A4 → `@min-[22rem]:`, re-measured at 320/390/1280 (199-03 DISC-07-A). A5 → `contestant-entry-phone` signed-in describe (199-03 DISC-07-B). FIX-08 Term question → `Term.svelte` is not changed (199-04 DISC-08-B).
+Assumptions resolved in the plans: A1 → the strict reading is chosen (revision 1, orchestrator decision): no route filter, so every same-entity navigation other than `enter` invalidates, question → question included; the apply-if-changed guard keeps identical data from re-applying, and a `follow:` E2E test pins the question → question case (199-01 DISC-05-A). A2 → the journey assertion starts on `pageerror` and switches to the console line if not red first (199-02). A3 → fall back to the Paraglide message on an override error; a missing date/time argument also falls back (199-06 DISC-10-A/B). A4 → `@min-[22rem]:`, re-measured at 320/390/1280 (199-03 DISC-07-A). A5 → `contestant-entry-phone` signed-in describe (199-03 DISC-07-B). FIX-08 Term question → `Term.svelte` is not changed (199-04 DISC-08-B).
 
 ## Environment Availability
 
@@ -387,7 +387,7 @@ Assumptions resolved in the plans: A1 → take the filter, narrowed to param-onl
 ### Phase Requirements → Test Map
 | Req ID | Behavior | Test Type | Automated Command | File Exists? |
 |--------|----------|-----------|-------------------|-------------|
-| FIX-05 | `afterNavigate` invalidates the key inside one entity, not on enter, another entity or (opt.) question → question | component | `yarn vitest run "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/layout.svelte.test.ts"` | ✅ extend |
+| FIX-05 | `afterNavigate` invalidates the key on every navigation inside one entity (question → question included), not on enter or another entity | component | `yarn vitest run "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/layout.svelte.test.ts"` | ✅ extend |
 | FIX-05 | load calls `depends(key)`; still no tracked url, no route | unit | `yarn vitest run ".../[entityId=uuid]/layout.tracking.test.ts"` | ✅ extend |
 | FIX-05 | admin adds or removes a nomination → shown after an in-app navigation | E2E | `--project perm-unnominated-entities` | ✅ spec, ❌ new tests |
 | FIX-06 | prop change after mount with no value does not throw (ordered + unordered) | component | `yarn vitest run src/lib/components/input/Input.selectMultiple.svelte.test.ts` | ❌ Wave 0 |

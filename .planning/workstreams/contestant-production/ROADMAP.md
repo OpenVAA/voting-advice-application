@@ -141,7 +141,7 @@ Note for Phases 203 and 204: Phase 198's plans edit neither `account-access` nor
 **Plans**: 7 plans (wave 1: 01, 02, 03, 05, 06; wave 2: 04; wave 3: 07)
 
 Plans:
-- [ ] 199-01-PLAN.md — FIX-05: entity-load dependency key, `afterNavigate` refresh inside one entity with apply-if-changed guard and keep-last-good, three `follow:` E2E tests
+- [ ] 199-01-PLAN.md — FIX-05: entity-load dependency key, `afterNavigate` refresh on every navigation inside one entity (question → question included) with apply-if-changed guard and keep-last-good, four `follow:` E2E tests
 - [ ] 199-02-PLAN.md — FIX-06: guard the `select-multiple` effect in `Input.svelte` against a prop reset; spread-harness component test and journey `pageerror` assertion
 - [ ] 199-03-PLAN.md — FIX-07: multi-text rows on two lines in narrow containers, hidden language label `sr-only`; profile phone tests at 320/390
 - [ ] 199-04-PLAN.md — FIX-08: Escape closes the navigation drawer and returns focus (window handler, `hasOpenDialog` guard); journey assertions
