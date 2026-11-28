@@ -46,3 +46,15 @@ boundary. Phase 167 kept every auth path unchanged; it only pinned `safeGetSessi
 
 - `2026-09-27-adapter-selection-entrypoints.md`: the adapter-boundary redesign this change belongs
   with.
+
+## Resolution
+
+Resolved 2026-11-28 by Phase 198 (PERF-03), plans 198-02 and 198-03.
+
+- **Fix (commit `b7a324b8e`):** on the server, `SupabaseDataWriter._getBasicUserData` takes its session and user from the request's memoised `locals.safeGetSession`. That function is forwarded as the optional `SupabaseAdapterConfig.verifySession` by `resolveAdapterConfig`'s locals arm. The client and browser arms keep the writer's own `getUser()`-then-`getSession()` verification. There is no unverified fallback.
+- **Count test:** `apps/frontend/src/lib/api/adapters/supabase/getUserRoundTrip.test.ts`. It composes the real `createSafeGetSession`, the real writer and provider, and the Contestant and Admin protected loads, and pins `getUser` to one call per protected request.
+  - **Red** at 2 on the old code (`Tests  6 failed | 308 passed (314)`, the 6 new cases, commit `49daeddcd`).
+  - **Green** after the fix (`Tests  354 passed (354)` on the quick command; full frontend suite `8901 passed | 33 skipped`).
+- **Negative control:** a mutant that reads the claim from `getSession()` fails three cases (`Tests  3 failed | 302 passed (305)`). In one of them a forged token resolves as `role: 'admin'`.
+- Evidence for the red, green and mutant runs: `.planning/workstreams/contestant-production/phases/198-account-lookups-and-session-round-trip/evidence/198-02-vitest.md`.
+- **E2E walk of the Contestant and Admin apps:** green on the final code, 750 passed across the 30 affected projects (`evidence/198-03-e2e.md`).
