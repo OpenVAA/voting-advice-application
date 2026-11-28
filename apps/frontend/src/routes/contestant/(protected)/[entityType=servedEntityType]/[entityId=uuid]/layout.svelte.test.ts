@@ -1,10 +1,11 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation inside the entity invalidates the entity load's key, and no other navigation does. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data: the cases drive it through the captured `afterNavigate` callback and a fake `invalidate` that applies the new data before it settles, as SvelteKit does.
  */
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { log } from '@openvaa/app-shared';
+import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
 import { buildRoute } from '$lib/routes';
@@ -33,6 +34,23 @@ const { context } = fakeContestantContext(
     userData: { init, leaveEntity, savedEntityData: undefined }
   })
 );
+
+/** The part of a navigation's `from` and `to` the layout reads. */
+type NavTarget = { params: Record<string, string> | null; route: { id: string | null } };
+type AfterNavigateCallback = (nav: { type: string; from: NavTarget | null; to: NavTarget | null }) => void;
+
+const { afterNavigateCallbacks, invalidate } = vi.hoisted(() => ({
+  afterNavigateCallbacks: [] as Array<AfterNavigateCallback>,
+  invalidate: vi.fn(async (_resource: string) => undefined)
+}));
+
+vi.mock('$app/navigation', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  afterNavigate: (callback: AfterNavigateCallback) => {
+    afterNavigateCallbacks.push(callback);
+  },
+  invalidate
+}));
 
 vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
 vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
@@ -84,9 +102,36 @@ beforeEach(() => {
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  afterNavigateCallbacks.length = 0;
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
+
+/** The props the layout is mounted with, reactive so that a case can hand it new data as SvelteKit does. */
+const props = $state<{ data: Record<string, unknown> }>({ data: {} });
+
+/** Mount the layout over load data a case can replace through `props.data`, and return the element it was mounted into. */
+function renderReactive(data: Record<string, unknown>): HTMLElement {
+  props.data = data;
+  const target = document.createElement('div');
+  document.body.appendChild(target);
+  const children = createRawSnippet(() => ({ render: () => '<p data-testid="the-page">page</p>' }));
+  const component = mount(Layout, {
+    target,
+    props: {
+      get data() {
+        return props.data;
+      },
+      children
+    } as never
+  });
+  flushSync();
+  teardown.push(() => {
+    unmount(component);
+    target.remove();
+  });
+  return target;
+}
 
 /** Mount the layout over the given load data and return the element it was mounted into. */
 function render(data: Record<string, unknown>): HTMLElement {
@@ -135,5 +180,159 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte �
     expect(target.querySelector(READ_FAILURE)).toBeNull();
     expect(setDataRoot).toHaveBeenCalledTimes(1);
     expect(init).toHaveBeenCalledWith(USER_DATA, USER.id);
+  });
+});
+
+const CANDIDATE_ID = '11111111-1111-4111-8111-111111111111';
+const OTHER_ID = '44444444-4444-4444-8444-444444444444';
+
+/** Usable load data of the candidate, built afresh on every call so that identical data never shares an object. */
+function resolvedData(nominations: Array<Record<string, string>> = []): Record<string, unknown> {
+  return {
+    user: { ...USER },
+    questionData: { categories: [], questions: [] },
+    contestantUserData: {
+      entity: { type: 'candidate', id: CANDIDATE_ID },
+      nominations: nominations.map((n) => ({ ...n }))
+    }
+  };
+}
+
+/** A page of an entity, as a navigation's `from` or `to` names it. */
+function entityPage(routeId: string, params: Record<string, string> = {}, entityId = CANDIDATE_ID): NavTarget {
+  return { params: { entityType: 'candidate', entityId, ...params }, route: { id: routeId } };
+}
+
+const HOME_ROUTE = '/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]';
+const NOMINATIONS_ROUTE = `${HOME_ROUTE}/nominations`;
+const QUESTION_ROUTE = `${HOME_ROUTE}/(nominated)/questions/[questionId]`;
+
+/** Call every captured `afterNavigate` callback with the navigation. */
+function navigate(type: string, from: NavTarget | null, to: NavTarget | null): void {
+  for (const callback of afterNavigateCallbacks) callback({ type, from, to });
+}
+
+/** Let a refresh started by a navigation settle: its `invalidate`, and the flush after it. */
+async function settle(): Promise<void> {
+  await invalidate.mock.results.at(-1)?.value?.catch(() => undefined);
+  await tick();
+  await tick();
+}
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte — a refresh on every navigation inside the entity', () => {
+  it.each([
+    ['from the home to the nominations view', 'link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE)],
+    [
+      'from one question to the next',
+      'goto',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
+    ],
+    [
+      'to the same page with the same params',
+      'link',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+    ]
+  ] as const)('invalidates the entity key on a navigation %s', async (_, type, from, to) => {
+    renderReactive(resolvedData());
+    navigate(type, from, to);
+    await settle();
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith('app:contestant-entity');
+  });
+
+  it.each([
+    ['the entry into the application', 'enter', null, entityPage(HOME_ROUTE)],
+    ['a change of entity', 'link', entityPage(HOME_ROUTE), entityPage(HOME_ROUTE, {}, OTHER_ID)],
+    [
+      'a navigation out of the entity tree',
+      'link',
+      entityPage(HOME_ROUTE),
+      { params: {}, route: { id: '/contestant/(protected)/settings' } }
+    ]
+  ] as const)('does not invalidate on %s', async (_, type, from, to) => {
+    renderReactive(resolvedData());
+    navigate(type, from, to);
+    await settle();
+
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte — only what changed is applied', () => {
+  it('applies identical data once, and changed data again', () => {
+    renderReactive(resolvedData());
+    expect(setDataRoot).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(1);
+
+    props.data = resolvedData();
+    flushSync();
+    expect(setDataRoot).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(1);
+
+    props.data = resolvedData([{ electionId: 'election-1', constituencyId: 'constituency-1' }]);
+    flushSync();
+    expect(init).toHaveBeenCalledTimes(2);
+    expect(setDataRoot).toHaveBeenCalledTimes(1);
+
+    props.data = { ...resolvedData(), questionData: { categories: [{ id: 'c-1' }], questions: [] } };
+    flushSync();
+    expect(setDataRoot).toHaveBeenCalledTimes(2);
+    expect(init).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte — a refresh that fails', () => {
+  it('keeps the last good data when the refreshed load answers a failed read', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = { user: USER, entityReadFailed: true };
+    });
+
+    navigate('link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE));
+    await settle();
+
+    // The refresh ran and handed the layout the failed read.
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(props.data.entityReadFailed).toBe(true);
+    expect(target.querySelector(PAGE)).not.toBeNull();
+    expect(target.querySelector(READ_FAILURE)).toBeNull();
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(String(logError.mock.calls[0][0])).toContain('the last good data is kept');
+  });
+
+  it('keeps the last good data and logs the rejection when the refresh rejects', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = { user: USER, entityReadFailed: true };
+      throw new Error('network down');
+    });
+
+    navigate('link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE));
+    await settle();
+
+    // The refresh ran and handed the layout the failed read.
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(props.data.entityReadFailed).toBe(true);
+    expect(target.querySelector(PAGE)).not.toBeNull();
+    expect(target.querySelector(READ_FAILURE)).toBeNull();
+    expect(logError.mock.calls.some(([message]) => String(message).includes('network down'))).toBe(true);
+  });
+
+  it('shows the read-failure view for a failed read that arrives after the refresh has settled', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    navigate('link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE));
+    await settle();
+
+    props.data = { user: USER, entityReadFailed: true };
+    flushSync();
+
+    expect(target.querySelector(READ_FAILURE)).not.toBeNull();
+    expect(target.querySelector(PAGE)).toBeNull();
   });
 });
