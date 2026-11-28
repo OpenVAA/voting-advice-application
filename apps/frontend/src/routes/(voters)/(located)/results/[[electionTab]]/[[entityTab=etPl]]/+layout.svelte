@@ -18,7 +18,7 @@ When the active entity type cannot be resolved — no nominations for the active
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { Tabs } from '$lib/components/tabs';
+  import { tabPanelAttributes, Tabs } from '$lib/components/tabs';
   import { getVoterContext } from '$lib/contexts/voter';
   import { buildListRoute, pluralForEntityType } from '$lib/routes';
   import { ucFirst } from '$lib/utils/text/ucFirst';
@@ -26,6 +26,8 @@ When the active entity type cannot be resolved — no nominations for the active
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();
+
+  const tabsId = $props.id();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -66,6 +68,9 @@ When the active entity type cannot be resolved — no nominations for the active
   // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
 
+  // The panel wrapper is always rendered and only its attributes depend on the tab count, so a change in the count never remounts the list below it.
+  const panel = $derived(entityTabs.length > 1 ? tabPanelAttributes(tabsId, entityTabs, activeEntityType) : {});
+
   // An open drawer is an OVERLAY keyed on `entity` + `id`, not a part of the list hierarchy, and it must mount even when the active entity type cannot be resolved. This carve-out guarantees that an entity URL whose type cannot be resolved still mounts the drawer, over an empty list, rather than a blank page. The reachable case is a bare `/results` whose card links carry no election segment: SvelteKit then slots the PLURAL into the freeform `[[electionTab]]`, no election resolves, and the type goes undefined. `perm-localisation-positive` opens a drawer from exactly that page.
   const drawerVisible = $derived<boolean>(!!(page.params.entity && page.params.id));
 
@@ -85,6 +90,7 @@ When the active entity type cannot be resolved — no nominations for the active
 <div class="pb-safelgb pl-safemdl pr-safemdr match-w-xl:px-0 w-full max-w-xl">
   {#if entityTabs.length > 1}
     <Tabs
+      id={tabsId}
       tabs={entityTabs}
       activeTab={activeEntityType}
       onChange={handleEntityTabChange}
@@ -95,11 +101,13 @@ When the active entity type cannot be resolved — no nominations for the active
   <!--
     Chooser instead of children at this level, with the overlay carve-out the `drawerVisible` derivation above explains: children render when there is something for them to render — a resolvable list, OR a drawer. The innermost page carries its own narrowing gate on the same value, so in the drawer-only case it mounts the opener and no list.
   -->
-  {#if activeEntityType || drawerVisible}
-    {@render children()}
-  {:else}
-    <div class="py-lg text-error text-center text-lg" data-testid="voter-results-no-nominations-warning">
-      {t('error.noNominations')}
-    </div>
-  {/if}
+  <div {...panel}>
+    {#if activeEntityType || drawerVisible}
+      {@render children()}
+    {:else}
+      <div class="py-lg text-error text-center text-lg" data-testid="voter-results-no-nominations-warning">
+        {t('error.noNominations')}
+      </div>
+    {/if}
+  </div>
 </div>
