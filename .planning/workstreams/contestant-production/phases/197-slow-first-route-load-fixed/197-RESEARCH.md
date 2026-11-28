@@ -277,15 +277,19 @@ echo "psi_cpu=$(sed -n 1p /proc/pressure/cpu) psi_mem=$(sed -n 1p /proc/pressure
 | A4 | `server.warmup` files are transformed only after the server listens, and the harness cannot observe their completion | Fix catalogue | Low. It decides only whether a harness-side warm crawl is needed in addition. |
 | A5 | No record of this defect exists on the cloud box | Summary | Low. Based on the planning records read. Cloud run directories (`tests/e2e-runs/`) are not present in this checkout. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **If the cause is outside load (class 3), what fix does the operator accept?**
    - Known: the 179.1-66 session offered record, refuse to start, void on contention, or fewer workers. The operator chose "record", and that recorder is lost from this tree.
    - Unclear: whether a "refuse to start" or "serialise across sessions" gate is acceptable, and that a void class would change CLAUDE.md.
    - Recommendation: a `checkpoint:decision` in the diagnosis plan, entered only if the evidence lands on class 3.
+   - RESOLVED: plan 197-05 Task 1 is a `checkpoint:decision` taken on every outcome. Its `option-class3-gate` lists the gates (refuse to start, box-wide lock, fewer cold-phase workers, record only) without choosing one, and stops the phase for a gap replan, because a new void class or refusal rule changes CLAUDE.md and only the operator can decide that. The same checkpoint also confirms Assumption A3 (a provoked run with the record's signature counts as criterion-1 evidence).
 2. **N for criterion 3.** Recommendation: **N = 3** consecutive complete green full runs (about 2 h of box time at about 40 min each), stated in the plan before the first one starts. A void run is remade and does not break the count, per the wrapper's rule. A red run resets the count and is diagnosed. Statistically, 3 greens cannot prove a 1-in-5 defect gone, so the mechanism-level control carries the proof, as in the unroute precedent.
+   - RESOLVED: N = 3, fixed in plan 197-07 before its first run. Counting rule: a void run is remade and neither counts nor breaks the streak; a red or interrupted run resets the streak and is diagnosed; all three runs use one pinned HEAD and must execute the gate listing's derived count. Plan 197-06's alternated control (A, B, A, B) carries the statistical proof.
 3. **Does the reference for duration ratios exist on this box?** `tests/e2e-runs/` is absent in this checkout. Plan 1 must make its own baseline full run (instrumented) as the reference.
+   - RESOLVED: plan 197-04 Task 2 makes `tests/e2e-runs/197-baseline` (full, `--vite-debug`, pinned HEAD, idle box) as the reference for every duration ratio. If it is red, it is classified as a natural failure and the next green full run becomes the reference.
 4. **Why does a green `devserver.log` print "Forced re-optimization of dependencies"** (172 record) when the cache was wiped? That line prints only when `optimizeDeps.force` is set (`node.js:28247`). Its source was not found in this session. Read it from a run's `devserver.log` with `DEBUG=vite:deps`. It may mean the optimizer always runs fully at start.
+   - RESOLVED: measured, not assumed. Plan 197-04 Task 2 records whether the line prints in `197-baseline/devserver.log` and quotes the `vite:deps` lines around it, and Task 3 records the explanation in 197-DIAGNOSIS.md § Notes. Assumption A1 (`_metadata.json` dependency list) is checked at the same time.
 
 ## Environment Availability
 

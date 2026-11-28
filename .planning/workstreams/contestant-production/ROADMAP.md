@@ -129,7 +129,17 @@ Note for Phases 203 and 204: Phase 198's plans edit neither `account-access` nor
   4. A voter sees each link of a candidate's link-list answer as its own link (FIX-09).
   5. No user-facing string renders "undefined" or a raw `{placeholder}` when a translation parameter is missing, shown by a test over a message with an omitted parameter (FIX-10).
 **Operator**: none.
-**Plans**: TBD
+**Plans**: 7 plans (wave 1: 01, 02, 03, 05, 06; wave 2: 04; wave 3: 07)
+
+Plans:
+- [ ] 199-01-PLAN.md — FIX-05: entity-load dependency key, `afterNavigate` refresh inside one entity with apply-if-changed guard and keep-last-good, three `follow:` E2E tests
+- [ ] 199-02-PLAN.md — FIX-06: guard the `select-multiple` effect in `Input.svelte` against a prop reset; spread-harness component test and journey `pageerror` assertion
+- [ ] 199-03-PLAN.md — FIX-07: multi-text rows on two lines in narrow containers, hidden language label `sr-only`; profile phone tests at 320/390
+- [ ] 199-04-PLAN.md — FIX-08: Escape closes the navigation drawer and returns focus (window handler, `hasOpenDialog` guard); journey assertions
+- [ ] 199-05-PLAN.md — FIX-09: link-list items formatted one by one, sanitising path kept; component tests incl. hostile items
+- [ ] 199-06-PLAN.md — FIX-10: missing translation params filled with `''` on the Paraglide and override paths, override errors fall back; catalogue guard
+- [ ] 199-07-PLAN.md — Phase close: full-suite E2E run after Phase 197 is green, reconciled with the summed deltas; FIX-06 log scan
+
 **UI hint**: yes
 
 ### Phase 200: Accessible Component Patterns and Scan Coverage
@@ -329,7 +339,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 196. Prerequisites Verified | A | 0/1 | Planned | - |
 | 197. Slow First Route Load Fixed | A | 0/0 | Not started | - |
 | 198. Account Lookups and Session Round Trip | A | 0/0 | Not started | - |
-| 199. Correctness Fixes | A | 0/0 | Not started | - |
+| 199. Correctness Fixes | A | 0/7 | Planned | - |
 | 200. Accessible Component Patterns and Scan Coverage | A | 0/0 | Not started | - |
 | 201. Nomination Editor Integrity | B | 0/0 | Not started | - |
 | 202. Finnish Default Locale from One Source | B | 0/0 | Not started | - |

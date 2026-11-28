@@ -345,15 +345,20 @@ function withEmptyDefaults(params: Record<string, unknown> = {}): Record<string,
 | A4 | Threshold ≈ 22rem for the multi-text row's two-line layout | FIX-07 | Visual only; adjust after the 320/390/1280 measurement |
 | A5 | `contestant-entry-phone`'s signed-in describe is an acceptable home for a profile-width test | FIX-07 | The project's scope is entry screens; the alternative is a dataset change in perm-organization-editing |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should a failed background refresh (FIX-05) keep the last good data?**
    - Known: today any rerun failure swaps the page for `ReadFailure` (the same as `invalidateAll` after a save).
    - Recommendation: keep the last good data when the rerun was triggered by `afterNavigate` and the previous state was resolved, log the failure, and test it.
+   - RESOLVED: yes, as recommended (199-01 DISC-05-B): while an `afterNavigate` refresh is in flight and resolved data is shown, a `readFailed`/`error` result keeps the last good data and logs; first entry, an entity change and `rereadPageData` still show the read-failure view. Pinned by a component test.
 2. **FIX-09: keep `@html` (links lose `target="_blank"`) or render with Svelte markup?**
    - Recommendation: the minimal fix pins the requirement. Convert to markup only if the planner wants consistency with the single-link subtype.
+   - RESOLVED: keep `@html` with per-item `checkUrl` and `sanitizeHtml` (199-05); hostile-item tests pin the sanitising path. Same-tab opening of link-list links is the subtype's existing behaviour and outside FIX-09.
 3. **FIX-05 scope of "entity change":** besides nominations, should the admin-changed entity name and confirmed flag be E2E-asserted?
    - Recommendation: one nomination test (add and remove) and one `setAnswers` test. Add a name test only if the menu title assertion is cheap (`navMenu.expectEntityGroupTitle`).
+   - RESOLVED: three `follow:` tests — nomination added, nomination removed, answers changed (questions badge) (199-01 DISC-05-C). No name test.
+
+Assumptions resolved in the plans: A1 → take the filter, narrowed to param-only navigations of one route (same `route.id`, different params); a same-route navigation with identical params still refreshes (199-01 DISC-05-A). A2 → the journey assertion starts on `pageerror` and switches to the console line if not red first (199-02). A3 → fall back to the Paraglide message on an override error; a missing date/time argument also falls back (199-06 DISC-10-A/B). A4 → `@min-[22rem]:`, re-measured at 320/390/1280 (199-03 DISC-07-A). A5 → `contestant-entry-phone` signed-in describe (199-03 DISC-07-B). FIX-08 Term question → `Term.svelte` is not changed (199-04 DISC-08-B).
 
 ## Environment Availability
 
