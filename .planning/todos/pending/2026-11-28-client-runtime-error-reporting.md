@@ -11,6 +11,7 @@ files:
   - apps/frontend/src/hooks.server.ts
   - apps/frontend/src/routes/api/usage/+server.ts
   - apps/frontend/src/lib/server/analytics/relay.ts
+resolves_phase: 204
 ---
 
 # Report client-side runtime errors to the server

@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/lib/components/tabs/Tabs.svelte
   - apps/frontend/src/lib/components/tabs/Tabs.type.ts
   - apps/frontend/src/lib/dynamic-components/entityDetails/EntityDetails.svelte
+resolves_phase: 200
 ---
 
 # Make Tabs component follow the APG tabs pattern

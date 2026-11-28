@@ -9,6 +9,7 @@ files:
   - apps/frontend/src/routes/candidate/(protected)/+layout.server.ts (`locals.safeGetSession()`, then `dataWriter.getCandidateUserData`)
 tags: [contestant, frontend, improvement]
 keywords: [get-user, round-trip, data-writer, safe-get-session, performance]
+resolves_phase: 198
 ---
 
 ## Problem

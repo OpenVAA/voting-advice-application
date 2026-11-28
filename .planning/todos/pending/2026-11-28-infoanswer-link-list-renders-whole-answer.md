@@ -6,6 +6,7 @@ tags: [voter, contestant, frontend, ui, bug]
 keywords: [info-answer, link-list, format-answer, links, entity-details]
 files:
   - apps/frontend/src/lib/components/infoAnswer/InfoAnswer.svelte
+resolves_phase: 199
 ---
 
 # Fix InfoAnswer link list rendering every item as the whole answer

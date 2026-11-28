@@ -11,6 +11,7 @@ files:
   - apps/supabase/supabase/functions/account-access/index.ts
   - apps/supabase/supabase/schema/502-email-helpers.sql
   - packages/app-shared/src/data/schemas/storedCustomization.schema.ts
+resolves_phase: 203
 ---
 
 # Use project customisation in account-access mail texts

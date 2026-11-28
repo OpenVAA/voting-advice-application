@@ -11,6 +11,7 @@ files:
 tags: [contestant, admin, frontend, supabase, app-shared, feat]
 keywords: [admin-ui, questions, app-settings, translation-overrides, contestant-support, deep-merge, admin-editor, customization, admin-app, question-categories, editor, support, edit-answers, impersonation, contestant-app]
 github_issues: [158, 211]
+resolves_phase: [208, 209]
 ---
 
 ## Problem

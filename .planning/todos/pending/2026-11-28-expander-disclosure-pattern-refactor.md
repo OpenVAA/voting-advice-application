@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/lib/components/expander/Expander.svelte
   - apps/frontend/src/lib/components/expander/Expander.type.ts
   - apps/frontend/src/app.css
+resolves_phase: 200
 ---
 
 # Refactor Expander to the disclosure pattern

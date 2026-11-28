@@ -12,6 +12,7 @@ files:
   - apps/supabase/supabase/schema/502-email-helpers.sql
   - apps/supabase/supabase/functions/send-email/index.ts
   - apps/frontend/src/routes/contestant/(protected)/settings/+page.svelte
+resolves_phase: 203
 ---
 
 # Persist contestant's preferred locale in user metadata

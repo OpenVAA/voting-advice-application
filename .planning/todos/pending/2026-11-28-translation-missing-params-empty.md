@@ -11,6 +11,7 @@ files:
   - apps/frontend/src/lib/i18n/overrides.ts
   - apps/frontend/src/lib/i18n/types.ts
   - apps/frontend/tools/translationKey/generateTranslationKeyType.ts
+resolves_phase: 199
 ---
 
 # Render missing translation params as empty, not 'undefined'

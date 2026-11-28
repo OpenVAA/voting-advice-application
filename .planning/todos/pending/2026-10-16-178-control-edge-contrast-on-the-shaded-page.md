@@ -9,6 +9,7 @@ files:
   - packages/app-shared/src/settings/staticSettings.ts
 tags: [contestant, frontend, ui, improvement]
 keywords: [a11y, contrast, wcag, form-controls, theme]
+resolves_phase: 200
 ---
 
 ## Problem

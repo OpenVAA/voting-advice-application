@@ -11,6 +11,7 @@ files:
   - apps/supabase/supabase/functions/identity-callback/index.ts
 tags: [contestant, supabase, infra, improvement]
 keywords: [pre-launch, identity-callback, rate-limit, hosted-supabase, auth, sign-in, password-sign-in]
+resolves_phase: 210
 ---
 
 ## Problem

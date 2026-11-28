@@ -15,6 +15,7 @@ files:
   - packages/dev-seed/src/templates/e2e/perm/perm-contestant-nominations.ts
 tags: [contestant, frontend, tests, improvement]
 keywords: [e2e-coverage, nomination-editor, component-tests, axe-scan, phone-width]
+resolves_phase: 201
 ---
 
 The closing run of Phase 177 holds 97 tests in `perm-contestant-nominations`: thirteen states scanned in both themes, eleven tests at each of 320 and 390 px, and the behaviour tests. What follows is what that leaves.

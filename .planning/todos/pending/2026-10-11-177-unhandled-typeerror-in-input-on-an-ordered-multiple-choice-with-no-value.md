@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
 tags: [contestant, frontend, ui, bug]
 keywords: [input, select-multiple, ordered, typeerror, effect]
+resolves_phase: 199
 ---
 
 ## Finding

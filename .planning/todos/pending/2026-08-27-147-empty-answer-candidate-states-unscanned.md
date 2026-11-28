@@ -11,6 +11,7 @@ files:
   - packages/dev-seed/src/templates/e2e/base.ts
 tags: [contestant, dev-seed, tests, ui, improvement]
 keywords: [a11y, axe, empty-state, questions-intro, scan-coverage]
+resolves_phase: 200
 ---
 
 ## The gap

@@ -10,6 +10,7 @@ files:
   - tests/scripts/e2e-run.sh
 tags: [contestant, frontend, tests, bug]
 keywords: [e2e, flaky, slow-route-load, dev-server, host-load, timeout, contestant-journey, waitforurl, intermittent]
+resolves_phase: 197
 ---
 
 ## Problem

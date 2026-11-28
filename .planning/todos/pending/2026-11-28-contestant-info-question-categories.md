@@ -11,6 +11,7 @@ files:
   - apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts
   - packages/app-shared/src/settings/dynamicSettings.type.ts
   - packages/app-shared/src/settings/dynamicSettings.ts
+resolves_phase: 205
 ---
 
 # Group info questions by category in Contestant App

@@ -8,6 +8,7 @@ files:
   - tests/tests/specs/a11y/candidate-a11y.spec.ts
 tags: [contestant, tests, ui, improvement]
 keywords: [a11y, axe, prevent-navigation, modal, unsaved-changes]
+resolves_phase: 200
 ---
 
 ## The gap

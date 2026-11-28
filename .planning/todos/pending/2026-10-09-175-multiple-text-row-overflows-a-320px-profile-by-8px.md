@@ -14,6 +14,7 @@ files:
   - .planning/todos/pending/assets/2026-10-09-175-multiple-text-row-320px-2.png
 tags: [contestant, frontend, ui, bug]
 keywords: [overflow, 320px, multiple-text, reflow, a11y]
+resolves_phase: 199
 ---
 
 ## Finding

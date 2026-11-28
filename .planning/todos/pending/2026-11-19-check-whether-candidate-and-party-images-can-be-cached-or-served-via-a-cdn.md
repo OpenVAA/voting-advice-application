@@ -11,6 +11,7 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/
 tags: [voter, frontend, infra, improvement]
 keywords: [images, cdn, storage-egress, cache-control, cloudfront]
+resolves_phase: 207
 ---
 
 ## Problem

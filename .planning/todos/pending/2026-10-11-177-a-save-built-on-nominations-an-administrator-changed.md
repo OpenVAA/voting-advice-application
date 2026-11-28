@@ -12,6 +12,7 @@ files:
   - tests/tests/specs/perm/contestant-nominations.spec.ts
 tags: [contestant, frontend, bug]
 keywords: [nomination-editor, lost-update, concurrency, stale-data, admin-change]
+resolves_phase: 201
 ---
 
 ## What happens

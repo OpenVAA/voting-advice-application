@@ -13,6 +13,7 @@ files:
   - apps/frontend/messages/sv/results.json
 tags: [voter, frontend, translations, improvement]
 keywords: [native-speaker-review, danish, swedish, i18n, machine-translation]
+resolves_phase: 206
 ---
 
 ## Problem

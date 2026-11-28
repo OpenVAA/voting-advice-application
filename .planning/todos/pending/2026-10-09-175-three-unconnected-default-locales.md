@@ -15,6 +15,7 @@ files:
   - apps/supabase/supabase/schema/010-utility-functions.sql
 tags: [frontend, supabase, translations, improvement]
 keywords: [default-locale, i18n, projects-table, adapter, paraglide]
+resolves_phase: 202
 ---
 
 ## Finding

@@ -14,6 +14,7 @@ files:
   - apps/frontend/src/lib/components/electionSelector/ElectionSelector.svelte
 tags: [contestant, frontend, ui, translations, improvement]
 keywords: [manual-check, a11y, screen-reader, phone-width, nomination-editor, locales]
+resolves_phase: 201
 ---
 
 Every address below is under `/contestant/<entityType>/<entityId>/nominations`. The E2E suite measures these pages at 320 and 390 px in **English only**, scans thirteen of their states with axe in both themes in **Chromium only**, and runs no screen reader. A local stack with the dataset `perm-contestant-nominations` seeded (`yarn db:seed --template perm-contestant-nominations`) holds what each read needs.

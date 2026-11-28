@@ -8,6 +8,7 @@ suggested_phase: future-i18n-stage-b
 tags: [voter, contestant, frontend, app-shared, translations, improvement]
 keywords: [paraglide, baseLocale, defaultLocale, supportedLocales, url-pattern, dynamicSettings, stage-b, i18n, multi-tenant, base-locale, default-locale, url-strategy, single-locale, url-prefix, baselocale]
 github_issues: [416]
+resolves_phase: 202
 ---
 
 # Reconcile Paraglide compile-time `baseLocale` with runtime `defaultLocale`

@@ -9,6 +9,7 @@ files:
   - tests/tests/specs/contestant/contestant-entry-phone.spec.ts
 tags: [contestant, frontend, ui, translations, improvement]
 keywords: [manual-check, phone-width, locales, entry-flow, overflow]
+resolves_phase: 206
 ---
 
 ## What to do

@@ -10,6 +10,7 @@ files:
   - apps/supabase/supabase/migrations/00023_invitation_caller_limit.sql
 tags: [contestant, supabase, improvement]
 keywords: [invitation-link-request, auth-users, sequential-scan, index, performance]
+resolves_phase: 198
 ---
 
 ## Problem

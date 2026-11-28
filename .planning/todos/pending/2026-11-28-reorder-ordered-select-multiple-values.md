@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/lib/components/input/Input.svelte
   - apps/frontend/src/lib/components/input/parts/SelectMultiplePart.svelte
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
+resolves_phase: 205
 ---
 
 # Add reorder controls to ordered multi-select input

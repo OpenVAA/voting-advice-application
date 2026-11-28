@@ -9,6 +9,7 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions
 tags: [contestant, frontend, feat]
 keywords: [questions, bulk-edit, opinion-answers, contestant-app]
+resolves_phase: 205
 ---
 
 ## The request

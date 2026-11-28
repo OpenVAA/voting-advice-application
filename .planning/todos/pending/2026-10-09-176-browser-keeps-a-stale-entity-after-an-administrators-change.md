@@ -12,6 +12,7 @@ files:
   - apps/frontend/src/lib/contexts/contestant/contestantUserDataState.svelte.ts
 tags: [contestant, frontend, contexts, improvement]
 keywords: [stale-data, invalidate, nominations, entity-load, admin-change]
+resolves_phase: 199
 ---
 
 ## What is so today

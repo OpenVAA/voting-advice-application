@@ -4,6 +4,7 @@ title: Make nominationsEditable required in TaskStateInput
 area: frontend
 tags: [contestant, frontend, improvement]
 keywords: [task-state, nominations-editable, contestant-home, typing]
+resolves_phase: 201
 ---
 
 # Make nominationsEditable required in TaskStateInput
