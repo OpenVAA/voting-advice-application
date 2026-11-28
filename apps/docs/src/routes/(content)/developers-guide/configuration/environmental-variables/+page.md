@@ -37,12 +37,11 @@ A running Edge runtime keeps the environment it started with, so restart the sta
 
 ## Variables that exist twice
 
-Four values are needed by both runtimes. The frontend reads a `PUBLIC_`-prefixed name and the Edge Functions read the same name without the prefix, and the two must hold the same value:
+Three values are needed by both runtimes. The frontend reads a `PUBLIC_`-prefixed name and the Edge Functions read the same name without the prefix, and the two must hold the same value:
 
 | Frontend                             | Edge Functions                |
 | ------------------------------------ | ----------------------------- |
 | `PUBLIC_SUPABASE_URL`                | `SUPABASE_URL`                |
-| `PUBLIC_SUPABASE_ANON_KEY`           | `SUPABASE_ANON_KEY`           |
 | `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` | `IDENTITY_PROVIDER_CLIENT_ID` |
 | `PUBLIC_IDENTITY_PROVIDER_TYPE`      | `IDENTITY_PROVIDER_TYPE`      |
 
@@ -53,6 +52,8 @@ yarn check:env-local
 ```
 
 It compares each pair between the root `.env` and the functions' `.env`, and checks that the functions' `.env` declares every variable the functions require. It prints variable names only, never values. `yarn lint:check` also runs `yarn assert:env-pair-registry`, which fails if a new twin appears in the source without an entry in the pair block of `.env.example`.
+
+No Supabase key is among them. The Edge runtime provides the functions' keys itself, so the root `.env` assigns `PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the frontend and `SUPABASE_SECRET_KEY` for the tooling, each once.
 
 ## Reading variables in the frontend
 
@@ -83,7 +84,7 @@ A production server checks these once, before it answers its first request, and 
 | Variable                   | What it does                                                                                                                                                                                                | Read by                       | When unset         | Set in a deployment                                             |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------ | --------------------------------------------------------------- |
 | `PUBLIC_SUPABASE_URL`      | The Supabase API URL, the project's API URL as the Supabase dashboard shows it (`http://127.0.0.1:54321` locally).                                                                                          | The frontend server, browsers | The server refuses | Task environment, `value`                                       |
-| `PUBLIC_SUPABASE_ANON_KEY` | The anon (publishable) key. It is public by design and reaches every browser, but it is a signed token, so it is kept out of tracked files.                                                                 | The frontend server, browsers | The server refuses | Task environment, `parameter`                                   |
+| `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The project's publishable key, `sb_publishable_` followed by its token, or a legacy anon JWT where a stack still issues one. It is public by design and reaches every browser; a deployment keeps it in the parameter store so an operator sets and rotates it without a commit. | The frontend server, browsers | The server refuses | Task environment, `parameter`                                   |
 | `PUBLIC_PROJECT_ID`        | The project this deployment serves; see the next section.                                                                                                                                                   | See the next section          | The server refuses | Task environment, `value`; a function secret; the bootstrap run |
 | `ORIGIN`                   | The public origin of the deployment as a browser sees it, scheme and host with no trailing slash. Without it the server would take each request's origin from headers the client sets; see [Proxy](#proxy). | The frontend server           | The server refuses | Task environment, `value`                                       |
 
@@ -181,7 +182,7 @@ The functions read these from the secrets of the Supabase project, which the Sup
 | `BOOTSTRAP_CANDIDATE_REGISTRATION_MODES` | no       | none              | A comma-separated list of the modes by which a candidate may claim an invitation: any of `identity_provider`, `email` and `code`. With none, no candidate invitation can be claimed until an administrator allows a mode. Written only when the settings row is created.                                                                                 |
 | `BOOTSTRAP_ACCESS_CALLER_MAX`            | no       | The current value | The requests one caller may make per project per ten minutes to `check-code`, `request-link` and `request-recovery` together, a whole number from 1 to 999999999; 30 on a new database. A malformed value ends the run with status 3. See [The per-caller limit of account-access](/developers-guide/deployment#the-per-caller-limit-of-account-access). |
 
-`SUPABASE_SERVICE_ROLE_KEY` bypasses row-level security. It belongs to the bootstrap run and the Supabase project only: never set it on the frontend service or in its task environment, where `taskEnvironment.test.ts` refuses any name containing `SERVICE_ROLE`. Nothing in the frontend reads it, and it has no `PUBLIC_` twin. Locally the seed tool, the E2E wrapper script and the bank-auth E2E specs read it from the root `.env`.
+`SUPABASE_SECRET_KEY` bypasses row-level security, as the legacy service-role key does. It belongs to the bootstrap run and the Supabase project only: never set it on the frontend service or in its task environment, where `taskEnvironment.test.ts` refuses any name containing `SUPABASE_SECRET_KEY` or `SERVICE_ROLE`. Nothing in the frontend reads it, and it has no `PUBLIC_` twin. Locally the seed tool, the E2E wrapper script and the bank-auth E2E specs read it from the root `.env`.
 
 ## Admin app
 
@@ -192,7 +193,8 @@ The functions read these from the secrets of the Supabase project, which the Sup
 These are read by the development tooling and set in the root `.env`; no deployment sets them.
 
 - `FRONTEND_PORT`: the dev server port (5173 in the template).
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`: the un-prefixed twins, which the local Edge runtime sets for the functions itself. The seed tool uses `SUPABASE_URL`, falling back to `PUBLIC_SUPABASE_URL`.
+- `SUPABASE_URL`: the un-prefixed twin of `PUBLIC_SUPABASE_URL`, which the local Edge runtime sets for the functions itself. The seed tool uses `SUPABASE_URL`, falling back to `PUBLIC_SUPABASE_URL`.
+- `SUPABASE_SECRET_KEY`: the local stack's secret key, which `supabase status -o env` prints, read by the seed tool, the E2E wrapper script and the E2E specs. It bypasses row-level security; see [Bootstrap](#bootstrap).
 - `E2E_PROJECT_ID`: commented out in the template. The E2E harness reads it to override the project its suite owns, `00000000-0000-0000-0000-0000000000e2`. Keep it commented out, as the template says.
 - `LOCAL_DATA_DIR`: the directory of JSON files for the `local` data adapter, read by the frontend server. It is used only when `dataAdapter.type` in the [static settings](/developers-guide/configuration/static-settings) is `local`.
 
