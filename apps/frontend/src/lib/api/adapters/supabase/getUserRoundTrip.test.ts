@@ -8,8 +8,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { defaultLocale } from '$lib/i18n/init';
-import { createSafeGetSession } from '$lib/supabase/safeGetSession';
 import { sessionProjectionLoad } from '$lib/server/auth/accountLoads';
+import { createSafeGetSession } from '$lib/supabase/safeGetSession';
 import { load as adminProtectedLoad } from '../../../../routes/admin/(protected)/+layout.server';
 import { load as contestantProtectedLoad } from '../../../../routes/contestant/(protected)/+layout.server';
 import type { SupabaseClient } from '@supabase/supabase-js';

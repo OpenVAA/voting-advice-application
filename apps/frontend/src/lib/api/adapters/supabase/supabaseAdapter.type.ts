@@ -1,5 +1,5 @@
 import type { Database, TablesInsert, TablesUpdate } from '@openvaa/supabase-types';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { AdapterConfig } from '$lib/api/base/universalAdapter.type';
 import type { tableBuilder } from './supabaseAdapter';
 
@@ -69,6 +69,8 @@ export interface SupabaseAdapterConfig extends AdapterConfig {
   defaultLocale?: string;
   /** Overrides the configured project id; for tests. An empty string is treated as absent and falls back to `constants.PUBLIC_PROJECT_ID`. */
   projectId?: string;
+  /** The request's own verification, `locals.safeGetSession` on the server. When set, user-level reads take their session and user from it instead of verifying the token again. */
+  verifySession?: () => Promise<{ session: Session | null; user: User | null }>;
 }
 
 /**
