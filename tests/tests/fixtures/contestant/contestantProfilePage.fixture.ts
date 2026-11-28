@@ -24,6 +24,7 @@
  *  - expectName / expectShortName (locale, text)  — the value one locale's field shows.
  *  - expectNamesLocked() / expectNamesEditable()  — every rendered field of the two, disabled or enabled.
  *  - expandNameTranslations()                     — show every locale's field of the two.
+ *  - openQuestionTranslations(label)             — show every locale's field of the multilingual question matching `label`.
  *  - expectNameRequiredBadge(present)             — the required badge of the organization's name.
  *  - fillFirstName / fillLastName (text)          — a candidate's two name inputs.
  *  - expectPersonNames(first, last)               — the values the two show.
@@ -271,6 +272,13 @@ export function createContestantProfilePage(page: Page) {
       await expect(nameField).toBeVisible({ timeout: TIMEOUTS.page });
       await multilingual.openTranslations(nameField);
       await multilingual.openTranslations(shortNameField);
+    },
+
+    /**
+     * Show every locale's field of the multilingual question whose displayed label matches `label`.
+     */
+    async openQuestionTranslations(label: string | RegExp): Promise<void> {
+      await multilingual.openTranslations(questionLocator(label).first());
     },
 
     /**

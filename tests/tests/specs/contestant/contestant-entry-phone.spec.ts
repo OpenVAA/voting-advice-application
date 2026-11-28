@@ -3,13 +3,13 @@
  *
  * ## What it measures
  *
- * Eleven screens, each at 320 and at 390 pixels wide under the suite's phone emulation, `phoneUse` of `utils/phoneViewports.ts` (`isMobile` and `hasTouch` over desktop Chrome), in English: the login screen; the sign-in screen; the registration screen with the email option open and with the code option open; the screen that asks for the address of a valid code; the screen that signs in the holder of a used code; the screen that says an email was sent, for an address whose local part is as long as a local part can be; the forgot-password page; the identity provider's error screen in its no-retry class, whose sentence is the longest of the three; the set-password view; and the password-reset page. Each test reaches its screen in page-object steps, which assert the screen's own frame, and then asserts that the document is no wider than its viewport. On the two screens that show an address, the "email sent" screen and the set-password view, the address is also asserted to lie inside the screen's frame and to show its whole text in its box.
+ * Eleven screens, each at 320 and at 390 pixels wide under the suite's phone emulation, `phoneUse` of `utils/phoneViewports.ts` (`isMobile` and `hasTouch` over desktop Chrome), in English: the login screen; the sign-in screen; the registration screen with the email option open and with the code option open; the screen that asks for the address of a valid code; the screen that signs in the holder of a used code; the screen that says an email was sent, for an address whose local part is as long as a local part can be; the forgot-password page; the identity provider's error screen in its no-retry class, whose sentence is the longest of the three; the set-password view; and the password-reset page. The base candidate's profile is measured at the same two widths, once as it opens and once with the translations of its multiple-text info question shown, whose rows carry their buttons beside each field. Each test reaches its screen in page-object steps, which assert the screen's own frame, and then asserts that the document is no wider than its viewport. On the two screens that show an address, the "email sent" screen and the set-password view, the address is also asserted to lie inside the screen's frame and to show its whole text in its box.
  *
  * Two checks of the layout the entry screens share with the Admin App's login page, each at the one width where it was seen to fail: at 390 pixels, in French, the email and password labels of the sign-in screen and of the Admin App's login page are each drawn on one line, the password's beside the toggle that shows what was typed; and at 320 pixels wide, at two heights, the illustration the header paints on the Admin App's login page leaves the header's logo clear, counted in the page as the image's opaque pixels under the logo's box.
  *
  * ## The sessions
  *
- * The signed-out screens are opened with no session. The set-password view is opened under the stored session of the user whose account has no password (`PASSWORDLESS_STORAGE_STATE`), whose address is as long as a local part can be; nothing here saves a password or signs out, because the axe scans of the same view load the same file. The password-reset page is opened under the stored session of the base candidate's user, as it is shown after a mailed recovery link.
+ * The signed-out screens are opened with no session. The set-password view is opened under the stored session of the user whose account has no password (`PASSWORDLESS_STORAGE_STATE`), whose address is as long as a local part can be; nothing here saves a password or signs out, because the axe scans of the same view load the same file. The password-reset page is opened under the stored session of the base candidate's user, as it is shown after a mailed recovery link, and so is the profile; nothing on the profile is saved.
  *
  * ## What it writes
  *
@@ -30,6 +30,7 @@ import { createContestantForgotPasswordPage } from '../../fixtures/contestant/co
 import { createContestantIdentityProviderErrorPage } from '../../fixtures/contestant/contestantIdentityProviderError.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
+import { createContestantProfilePage } from '../../fixtures/contestant/contestantProfilePage.fixture';
 import { createContestantRegisterPage } from '../../fixtures/contestant/contestantRegisterPage.fixture';
 import { createContestantSetPasswordGate } from '../../fixtures/contestant/contestantSetPasswordGate.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
@@ -44,6 +45,9 @@ import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { PASSWORDLESS_STORAGE_STATE, TEST_CANDIDATE_EMAIL, TEST_PASSWORDLESS_EMAIL } from '../../utils/testCredentials';
 import type { Page } from '@playwright/test';
 import type { ContestantRegisterPageFixture } from '../../fixtures/contestant/contestantRegisterPage.fixture';
+
+/** The displayed label of the base dataset's multiple-text info question, whose answer rows carry buttons beside each field. */
+const MULTIPLE_TEXT_QUESTION_LABEL = /\[qu-info-multipleText\]/;
 
 /** The longest local part an email address can have, in characters. */
 const LOCAL_PART_MAX_LENGTH = 64;
@@ -218,6 +222,21 @@ for (const viewport of PHONE_VIEWPORTS) {
       await passwordResetPage.expectShown();
       await passwordResetPage.expectAddress(TEST_CANDIDATE_EMAIL);
       await createPageGeometry(page).expectNoHorizontalOverflow();
+    });
+
+    test(`phone ${width}: the profile does not overflow`, async ({ page }) => {
+      const profilePage = createContestantProfilePage(page);
+      await profilePage.open();
+      await profilePage.expectFitsViewport();
+    });
+
+    test(`phone ${width}: the profile does not overflow with a multiple-text question's translations shown`, async ({
+      page
+    }) => {
+      const profilePage = createContestantProfilePage(page);
+      await profilePage.open();
+      await profilePage.openQuestionTranslations(MULTIPLE_TEXT_QUESTION_LABEL);
+      await profilePage.expectFitsViewport();
     });
   });
 }
