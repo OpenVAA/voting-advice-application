@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 196 (Prerequisites Verified), 1 of 15; wave A (196–200) can start in parallel
 Plan: wave A planned — 196 (1 plan), 197 (7), 198 (3), 199 (7), 200 (4); 22 plans, none executed
-Status: Ready to execute
-Last activity: 2026-11-28 -- Phase 200 planning complete
+Status: Blocked — Phase 196 prerequisites open (see phases/196-prerequisites-verified/evidence/196-01-BLOCKED.md)
+Last activity: 2026-11-28 -- Phase 196 gate run: blocked
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -58,11 +58,12 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Blockers / Concerns
 
-- Phase 196 waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md`.
+- Phase 196 waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md`. (OPS-01; owner: `deployment` workstream session)
+- Phase 196 waits on v2.16 Phases 178 and 179: both VERIFICATION files `status: human_needed`, unticked in `.planning/ROADMAP.md`; `scripts/assert-no-preregister.mjs` (179's REG-14 guard) missing with no recorded retirement (OPS-02; owner: v2.16 session)
 - Phases other than 196 and 197 cannot close until PERF-05 is fixed (cardinal E2E rule).
 
 ## Session Continuity
 
-**Stopped At:** Wave A (Phases 196–200) planned and plan-checked
-**Resume File:** None
+**Stopped At:** Phase 196 gate blocked (196-check.sh: GATE=blocked, 28/33 checks failing; OPS-01 and OPS-02 open)
+**Resume File:** .planning/workstreams/contestant-production/phases/196-prerequisites-verified/evidence/196-01-BLOCKED.md
 **Next:** `/gsd:execute-phase <196..200> --ws contestant-production` (196 expected to end BLOCKED until 189.1.2 and 178/179 close; 197 needs operator checkpoints)
