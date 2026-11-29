@@ -106,6 +106,7 @@ cd /home/user/vaa-wt/p199 && flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /
   - `wrapper-exit` 0, **758 passed** (41.0 min).
   - `results.json` stats: expected 758, unexpected 0, flaky 0, skipped 0.
   - Preflight: 0 failures, 1 success. There is no `VOID-host-suspend.txt`. The shared-stack restore was ok.
+- **A tree change during the run.** Another agent in this worktree committed 4a0ce8b9e `style(199-02): separate the steps 12-13 header from its comment` at 03:33:08 UTC, two minutes after the run started (03:31:04Z). It adds one blank line to `tests/tests/specs/contestant/contestant-journey.spec.ts`. Playwright had already collected and compiled the specs at start-up, and the change is whitespace only, so the run's evidence stands for HEAD ffb37673b. The tree at 4a0ce8b9e differs from it only by that blank line. The closing full run (199-07) runs on the later tree.
 - The run printed one setup warning: the `perm-organization-editing` seed found 2 candidates and 2 organizations in the E2E project that it does not own. No test failed. The warning is recorded only.
 
 ## Test-count deltas and title pins
