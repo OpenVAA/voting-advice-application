@@ -59,7 +59,7 @@ No Supabase key is among them.
 
 A Supabase project has two kinds of API key, and no key is a pair between the two runtimes:
 
-- **The publishable key**, `sb_publishable_` followed by its token, acts as the `anon` role. It is public by design: the frontend server and every browser send it, and row-level security decides what it reaches. The root `.env` assigns it once, as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **The publishable key**, `sb_publishable_` followed by its token, acts as the `anon` role. It is public by design: the frontend server and every browser send it, and row-level security decides what it reaches. The root `.env` assigns it once, as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Because every page publishes that value, the frontend server refuses to start, and a client refuses to be created, when it holds a secret key or a JWT whose role is `service_role`.
 - **The secret key**, `sb_secret_` followed by its token, acts as the `service_role` role and bypasses row-level security. Nothing in the frontend reads it. The root `.env` assigns it once, as `SUPABASE_SECRET_KEY`, for the seed tool, the E2E wrapper and the E2E specs; it has no `PUBLIC_` twin.
 
 Where a stack or a deployment still issues the legacy JWTs, the anon JWT works as `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the service-role JWT as `SUPABASE_SECRET_KEY`.

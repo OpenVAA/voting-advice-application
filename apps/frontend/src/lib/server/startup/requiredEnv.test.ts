@@ -49,6 +49,16 @@ function extraNames(): Array<string> {
   return ['EXTRA_KEY', 'ORIGIN'];
 }
 
+/**
+ * A JWT-shaped string with the given payload and a placeholder header and signature.
+ *
+ * @param payload - The payload's JSON text.
+ * @returns The three dot-separated segments, the payload base64url-encoded.
+ */
+function jwtWithPayload(payload: string): string {
+  return ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(payload, 'utf8').toString('base64url'), 'signature'].join('.');
+}
+
 describe('REQUIRED_ENV', () => {
   it('holds exactly the three required names, in order', () => {
     expect(REQUIRED_ENV).toEqual(REQUIRED_NAMES);
@@ -145,6 +155,25 @@ describe('missingRequiredEnv', () => {
       expect(missingRequiredEnv(env)).toEqual(['IDENTITY_CALLBACK_SERVER_SECRET']);
     }
   );
+
+  // The publishable key is served on every page, so a key that bypasses row-level security must not start the server.
+  it.each([
+    ['a secret key', 'sb_secret_value-of-secret-key'],
+    ['a JWT whose role is service_role', jwtWithPayload('{"role":"service_role"}')],
+    ['a JWT whose payload cannot be read', 'eyJhbGciOiJIUzI1NiJ9.not-json.signature']
+  ])('reports PUBLIC_SUPABASE_PUBLISHABLE_KEY when it holds %s, naming no value', (_label, key) => {
+    const missing = missingRequiredEnv({ ...COMPLETE_ENV, PUBLIC_SUPABASE_PUBLISHABLE_KEY: key });
+    expect(missing).toEqual(['PUBLIC_SUPABASE_PUBLISHABLE_KEY']);
+    expect(missing.join(' ')).not.toContain(key);
+  });
+
+  it.each([
+    ['a publishable key', 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'],
+    ['a JWT whose role is anon', jwtWithPayload('{"role":"anon"}')],
+    ['a padded publishable key', '  sb_publishable_value \n']
+  ])('accepts PUBLIC_SUPABASE_PUBLISHABLE_KEY when it holds %s', (_label, key) => {
+    expect(missingRequiredEnv({ ...COMPLETE_ENV, PUBLIC_SUPABASE_PUBLISHABLE_KEY: key })).toEqual([]);
+  });
 
   it('reports nothing for identity-provider sign-in when a provider is set up with the secret', () => {
     expect(
