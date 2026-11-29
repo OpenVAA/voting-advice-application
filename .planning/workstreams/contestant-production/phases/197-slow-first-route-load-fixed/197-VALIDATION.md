@@ -1,9 +1,9 @@
 ---
 phase: 197
 slug: slow-first-route-load-fixed
-status: draft
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-11-28
 ---
 
@@ -54,25 +54,25 @@ Task IDs are `<plan>-T<n>`. Plan 197-05's fix tasks depend on the named cause; t
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 197-01-T1 (sampler) | 01 | 1 | PERF-05 (SC1) | T-197-01, T-197-03 | Executables only; changes no exit code; no orphan on TERM, owner death or the void path | self-test | `tests/scripts/e2e-run.sh --self-test` | ✅ wrapper (cases W0) | ⬜ pending |
-| 197-01-T2 (vite debug, --grep, --workers) | 01 | 1 | PERF-05 (SC1) | T-197-02 | `DEBUG=vite:time,vite:deps` only in the dev-server subshell; never root `yarn dev`; no key shapes in devserver.log; sampler PID gone after the run (`ps -p` of `host_state_pid`) | flag checks + one-project run | `tests/scripts/e2e-run.sh --self-test --vite-debug` (exit 2); locked proof run `197-01-proof` | ✅ | ⬜ pending |
-| 197-02-T1 (report fields) | 02 | 2 | PERF-05 (SC1) | — | additive fields only; verdicts unchanged | unit | `yarn test:unit:tests e2eReport e2eSpecVerdict` | ✅ | ⬜ pending |
-| 197-02-T2 (analysis) | 02 | 2 | PERF-05 (SC1) | T-197-05, T-197-06 | query strings stripped; writes only timing.json | unit (process-level) | `yarn test:unit:tests e2eTiming` | ❌ W0 (created by the task) | ⬜ pending |
-| 197-02-T3 (cold-reopen) | 02 | 2 | PERF-05 (metric) | T-197-07 | adds no retry, removes none; the 1 ms scratch value exists only inside the locked red run | provoked red + green one-project runs | `flock ... bash -c '<sed "..."> && grep -q "..." || exit 1; openvaa-stack-up && tests/scripts/e2e-run.sh ... --project auth-setup; rc=$?; <restore>; exit $rc'`; `node tests/scripts/e2e-timing.mjs <dir>` | ✅ | ⬜ pending |
-| 197-03-T1 (cold-burst probe) | 03 | 2 | PERF-05 (SC2) | T-197-08..10 | `@probe`, gate listing unchanged; no results route; per-leg timers and budgets; allSettled + inline attachment in finally; locale from staticSettings `isDefault` | listing | `npx playwright test -c tests/playwright.config.ts --list --project _probes --grep @cold-burst` | ❌ W0 (created by the task) | ⬜ pending |
-| 197-03-T2 (instrument run) | 03 | 2 | PERF-05 (SC2) | — | N/A | one-probe run | `flock "$HOME/.openvaa-e2e.lock" bash -c 'openvaa-stack-up && COLD_BURST_CONTEXTS=3 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/197-03-instrument --no-db-reset --no-watch --vite-debug --project _probes --grep @cold-burst'`, then the cold-burst extraction (7 legs per round) | ✅ after T1 | ⬜ pending |
-| 197-04-T2 (baseline + provocation) | 04 | 3 | PERF-05 (SC1, SC3) | T-197-11, T-197-12 | idle box (197-idle-check.sh, names and PIDs only, `stack:` lines not foreign), code tree pinned to EVIDENCE_HEAD, every run locked | full E2E + probe runs + analysis | locked full suite `--vite-debug` → `197-baseline`; burst K=3 (K=5, then `--workers 6` if needed); `node tests/scripts/e2e-timing.mjs` | ✅ | ⬜ pending |
-| 197-04-T3 (diagnosis) | 04 | 3 | PERF-05 (SC1) | T-197-11 | paths only in quotes | record check | heading grep on 197-DIAGNOSIS.md | ❌ W0 (created by the task) | ⬜ pending |
-| 197-05-T2 (fix) | 05 | 4 | PERF-05 (SC2, SC4) | T-197-14..17 | warm step after both gates; no budget/retry change | unit (route-dependent) | `DECISION=` selects the tests (`yarn test:unit:tests warmRoutes` for class-4 warm; frontend build + unit for the optimizer route; the route's own tests otherwise); `git show` of each `FIX_SHAS` commit over the budget files is empty | ❌ W0 (created by the task) | ⬜ pending |
-| 197-05-T3 (targeted green) | 05 | 4 | PERF-05 (SC2) | T-197-17b | idle check before the fixed control, else labelled non-evidence | targeted E2E + fixed control | one locked wrapper run per affected project; locked `197-05-control-fixed` | ✅ | ⬜ pending |
-| 197-06-T2 (control) | 06 | 5 | PERF-05 (SC2) | T-197-18..20 | worktree-only reverse patch that exists only inside the arm's locked shell; code tree pinned to CONTROL_HEAD (`.planning/` excluded) | negative control A,B,A,B | locked control command per arm; `git diff --quiet HEAD -- <fix files>` | ✅ | ⬜ pending |
-| 197-07-T2 (full runs) | 07 | 6 | PERF-05 (SC3) | T-197-21 | counting rule fixed in advance; CLOSING_HEAD vs CONTROL_HEAD compared, one A and one B arm re-run on relevant drift | full E2E x3 | locked full suite command x3 + both verdict scripts + `e2e-timing.mjs` | ✅ | ⬜ pending |
-| 197-07-T2 (zero reopens) | 07 | 6 | PERF-05 (metric) | T-197-22 | N/A | report scan | `coldReopens.count` in each timing.json = 0 | ✅ after 02 | ⬜ pending |
-| 197-07-T3 (no budget) | 07 | 6 | PERF-05 (SC4) | T-197-24 | N/A | static diff check | `git log ba862d9d5..HEAD` (197 commits) + `git show` of the budget files; all-commit `git log`/`git diff ba862d9d5..CLOSING_HEAD` of the budget files with every non-197 hit explained | ✅ git | ⬜ pending |
+| 197-01-T1 (sampler) | 01 | 1 | PERF-05 (SC1) | T-197-01, T-197-03 | Executables only; changes no exit code; no orphan on TERM, owner death or the void path | self-test | `tests/scripts/e2e-run.sh --self-test` | ✅ wrapper (cases W0) | ✅ green (`--self-test`, 197-01-SUMMARY) |
+| 197-01-T2 (vite debug, --grep, --workers) | 01 | 1 | PERF-05 (SC1) | T-197-02 | `DEBUG=vite:time,vite:deps` only in the dev-server subshell; never root `yarn dev`; no key shapes in devserver.log; sampler PID gone after the run (`ps -p` of `host_state_pid`) | flag checks + one-project run | `tests/scripts/e2e-run.sh --self-test --vite-debug` (exit 2); locked proof run `197-01-proof` | ✅ | ✅ green (`tests/e2e-runs/197-01-proof`) |
+| 197-02-T1 (report fields) | 02 | 2 | PERF-05 (SC1) | — | additive fields only; verdicts unchanged | unit | `yarn test:unit:tests e2eReport e2eSpecVerdict` | ✅ | ✅ green (unit, 197-02-SUMMARY) |
+| 197-02-T2 (analysis) | 02 | 2 | PERF-05 (SC1) | T-197-05, T-197-06 | query strings stripped; writes only timing.json | unit (process-level) | `yarn test:unit:tests e2eTiming` | ❌ W0 (created by the task) | ✅ green (unit, 620ff72fd red → b5b3c0d2e green) |
+| 197-02-T3 (cold-reopen) | 02 | 2 | PERF-05 (metric) | T-197-07 | adds no retry, removes none; the 1 ms scratch value exists only inside the locked red run | provoked red + green one-project runs | `flock ... bash -c '<sed "..."> && grep -q "..." || exit 1; openvaa-stack-up && tests/scripts/e2e-run.sh ... --project auth-setup; rc=$?; <restore>; exit $rc'`; `node tests/scripts/e2e-timing.mjs <dir>` | ✅ | ✅ green (provoked red + green auth-setup runs, 197-02-SUMMARY) |
+| 197-03-T1 (cold-burst probe) | 03 | 2 | PERF-05 (SC2) | T-197-08..10 | `@probe`, gate listing unchanged; no results route; per-leg timers and budgets; allSettled + inline attachment in finally; locale from staticSettings `isDefault` | listing | `npx playwright test -c tests/playwright.config.ts --list --project _probes --grep @cold-burst` | ❌ W0 (created by the task) | ✅ green (listing, 197-03-SUMMARY) |
+| 197-03-T2 (instrument run) | 03 | 2 | PERF-05 (SC2) | — | N/A | one-probe run | `flock "$HOME/.openvaa-e2e.lock" bash -c 'openvaa-stack-up && COLD_BURST_CONTEXTS=3 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/197-03-instrument --no-db-reset --no-watch --vite-debug --project _probes --grep @cold-burst'`, then the cold-burst extraction (7 legs per round) | ✅ after T1 | ✅ green (`tests/e2e-runs/197-03-instrument`) |
+| 197-04-T2 (baseline + provocation) | 04 | 3 | PERF-05 (SC1, SC3) | T-197-11, T-197-12 | idle box (197-idle-check.sh, names and PIDs only, `stack:` lines not foreign), code tree pinned to EVIDENCE_HEAD, every run locked | full E2E + probe runs + analysis | locked full suite `--vite-debug` → `197-baseline`; burst K=3 (K=5, then `--workers 6` if needed); `node tests/scripts/e2e-timing.mjs` | ✅ | ✅ green (`tests/e2e-runs/197-baseline` 750/750, burst K=3/K=5 x2, `197-04-w6-1`) |
+| 197-04-T3 (diagnosis) | 04 | 3 | PERF-05 (SC1) | T-197-11 | paths only in quotes | record check | heading grep on 197-DIAGNOSIS.md | ❌ W0 (created by the task) | ⚪ waived (operator decision 2026-11-29): record check green; criterion 1 closed as not reproducible at 3 workers, class 4 leading candidate (197-DIAGNOSIS.md § Operator decision) |
+| 197-05-T2 (fix) | 05 | 4 | PERF-05 (SC2, SC4) | T-197-14..17 | warm step after both gates; no budget/retry change | unit (route-dependent) | `DECISION=` selects the tests (`yarn test:unit:tests warmRoutes` for class-4 warm; frontend build + unit for the optimizer route; the route's own tests otherwise); `git show` of each `FIX_SHAS` commit over the budget files is empty | ❌ W0 (created by the task) | ⚪ waived (operator decision 2026-11-29, plan 05 not executed: no fix) |
+| 197-05-T3 (targeted green) | 05 | 4 | PERF-05 (SC2) | T-197-17b | idle check before the fixed control, else labelled non-evidence | targeted E2E + fixed control | one locked wrapper run per affected project; locked `197-05-control-fixed` | ✅ | ⚪ waived (operator decision 2026-11-29, plan 05 not executed) |
+| 197-06-T2 (control) | 06 | 5 | PERF-05 (SC2) | T-197-18..20 | worktree-only reverse patch that exists only inside the arm's locked shell; code tree pinned to CONTROL_HEAD (`.planning/` excluded) | negative control A,B,A,B | locked control command per arm; `git diff --quiet HEAD -- <fix files>` | ✅ | ⚪ waived (operator decision 2026-11-29, plan 06 not executed: criterion 2 waived, no red arm) |
+| 197-07-T2 (full runs) | 07 | 6 | PERF-05 (SC3) | T-197-21 | counting rule fixed in advance; CLOSING_HEAD vs CONTROL_HEAD compared, one A and one B arm re-run on relevant drift | full E2E x3 | locked full suite command x3 + both verdict scripts + `e2e-timing.mjs` | ✅ | ✅ green (`tests/e2e-runs/197-07-full-1`, `-2`, `-3`: 750/750 each) |
+| 197-07-T2 (zero reopens) | 07 | 6 | PERF-05 (metric) | T-197-22 | N/A | report scan | `coldReopens.count` in each timing.json = 0 | ✅ after 02 | ✅ green (coldReopens.count 0 in all three timing.json) |
+| 197-07-T3 (no budget) | 07 | 6 | PERF-05 (SC4) | T-197-24 | N/A | static diff check | `git log ba862d9d5..HEAD` (197 commits) + `git show` of the budget files; all-commit `git log`/`git diff ba862d9d5..CLOSING_HEAD` of the budget files with every non-197 hit explained | ✅ git | ✅ green (197-DIAGNOSIS.md § Criterion 4) |
 
 The checkpoint tasks (197-04-T1, 197-05-T1, 197-06-T1, 197-07-T1) have no automated verify. No two of them are consecutive without an automated task between them.
 
-*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+*Status: ✅ green · ❌ red · ⚠️ flaky · ⚪ waived by the operator decision of 2026-11-29 (197-DIAGNOSIS.md § Operator decision)*
 
 Threat refs: T-197-01 secrets in sampled process arguments (information disclosure); T-197-02 stack keys or env printed into `devserver.log` (information disclosure). `tests/e2e-runs/` is git-ignored.
 
@@ -80,13 +80,13 @@ Threat refs: T-197-01 secrets in sampled process arguments (information disclosu
 
 ## Wave 0 Requirements
 
-- [ ] In-run host sampler (with Linux PSI, guarded for its absence) in `tests/scripts/e2e-run.sh`, plus its green-path and void-path proof runs
-- [ ] `DEBUG=vite:time,vite:deps` wiring for the dev server in `tests/scripts/e2e-run.sh`, with its overhead measured
-- [ ] `cold-reopen` annotation in `signInFromCold` (`tests/tests/fixtures/contestant/contestantLoginPage.fixture.ts`)
-- [ ] Analysis script `tests/scripts/<analysis>.mjs` (duration ratio by phase against a reference run, first-request latency, crawl-end time, reload/rerun count, PSI and top-CPU in failure windows, `cold-reopen` count) and its unit tests under `tests/tests/utils/`
-- [ ] Cold-start burst control script
-- [ ] Baseline instrumented full run on this box (the reference; `tests/e2e-runs/` is absent in this checkout)
-- [ ] Plan rule for N = 3 serial wrapper runs (197-07). `determinism-batch.sh` is not refreshed: its pinned `EXPECTED_EXECUTED` is the kind of count pin the PR #914 rule forbids, and the expected count is derived from the gate listing at the pinned HEAD instead
+- [x] In-run host sampler (with Linux PSI, guarded for its absence) in `tests/scripts/e2e-run.sh`, plus its green-path and void-path proof runs
+- [x] `DEBUG=vite:time,vite:deps` wiring for the dev server in `tests/scripts/e2e-run.sh`, with its overhead measured
+- [x] `cold-reopen` annotation in `signInFromCold` (`tests/tests/fixtures/contestant/contestantLoginPage.fixture.ts`)
+- [x] Analysis script `tests/scripts/<analysis>.mjs` (duration ratio by phase against a reference run, first-request latency, crawl-end time, reload/rerun count, PSI and top-CPU in failure windows, `cold-reopen` count) and its unit tests under `tests/tests/utils/`
+- [x] Cold-start burst control script
+- [x] Baseline instrumented full run on this box (the reference; `tests/e2e-runs/` is absent in this checkout)
+- [x] Plan rule for N = 3 serial wrapper runs (197-07). `determinism-batch.sh` is not refreshed: its pinned `EXPECTED_EXECUTED` is the kind of count pin the PR #914 rule forbids, and the expected count is derived from the gate listing at the pinned HEAD instead
 
 ---
 
@@ -108,7 +108,7 @@ Threat refs: T-197-01 secrets in sampled process arguments (information disclosu
 - [x] Sampling continuity: no 3 consecutive tasks without automated verify
 - [x] Wave 0 covers all MISSING references
 - [x] No watch-mode flags
-- [ ] Feedback latency < 2400s
+- [ ] Feedback latency < 2400s (not met: the closing full runs took 2511 to 2591 s on this box)
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** complete 2026-11-29 (plan 197-07). Criteria 1 and 2 closed or waived by the operator decision of 2026-11-29; criteria 3 and 4 hold (197-DIAGNOSIS.md § Closing runs, § Criterion 4).
