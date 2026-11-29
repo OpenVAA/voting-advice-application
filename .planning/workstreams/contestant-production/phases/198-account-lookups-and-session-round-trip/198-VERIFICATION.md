@@ -1,7 +1,8 @@
 ---
 phase: 198-account-lookups-and-session-round-trip
 verified: 2026-11-29T16:20:00Z
-status: human_needed
+status: passed
+resolved: 2026-11-29 (human verification item 1 resolved: full run v218-merged-full-2 with 00006 applied, 773/773 at af1af5c2f)
 score: 3/3 must-haves verified
 overrides_applied: 0
 human_verification:
@@ -14,7 +15,7 @@ human_verification:
 
 **Phase Goal:** The sign-in path does not slow down as candidates register: account lookups are indexed and a protected page load makes one auth round trip.
 **Verified:** 2026-11-29T16:20:00Z
-**Status:** human_needed
+**Status:** passed (was human_needed; resolved 2026-11-29, see § Resolution)
 **Re-verification:** No, initial verification
 
 ## Goal Achievement
@@ -86,6 +87,10 @@ Info: `email_holds_grant_in_project` no longer btrims the stored address. This i
 ### Gaps Summary
 
 All three success criteria are met by the code and by directly checkable tests. There is no blocker. One evidence caveat remains: neither full run carried migration 00006, because the shared database is stale. The developer should decide whether to reset and re-run before treating the merged branch as E2E-proven with the migration.
+
+### Resolution
+
+Resolved 2026-11-29. After `yarn db:reset` at `af1af5c2f`, `supabase_migrations.schema_migrations` was confirmed to list 00001..00006 and `auth.users` to carry the `sync_identity_match_value` trigger. The full run `tests/e2e-runs/v218-merged-full-2` then passed 773/773 (0 flaky, 0 skipped), wrapper exit 0, no void marker, head `af1af5c2f`, and the migration level was still 00006 after the run. The merged branch is E2E-proven with this phase's migration applied, so human verification item 1 is closed and the status is passed.
 
 ---
 

@@ -19,7 +19,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 **Standing rules, inherited by every phase below.**
 
 - The cardinal E2E rule holds: no failing E2E test, a test that did not run counts as failed, and there is no known-flaky exemption. Within a phase, plans make targeted per-project runs (each new or rewritten test red first, then green, plus one targeted green run after the plan's last code commit); the phase's final plan, or its verification, makes one complete full-suite run judged against the last full run with the summed test-count deltas (CLAUDE.md, operator ruling of 2026-11-09).
-- **The closing full run of every phase other than 196 and 197 waits for PERF-05 (Phase 197).** Their work runs in parallel with 197; only their close is gated. This is a gate on closing, not a work dependency, so it is not repeated on each **Depends on** line.
+- **The closing full run of every phase other than 196 and 197 waits for PERF-05 (Phase 197).** Their work runs in parallel with 197; only their close is gated. This is a gate on closing, not a work dependency, so it is not repeated on each **Depends on** line. Satisfied 2026-11-29: Phase 197 closed on evidence (operator decision).
 - Every user-facing string this milestone adds ships in all seven locales (`da, en, et, fi, fr, lb, sv`); only fi, sv and en are native-reviewed here (I18N-10), the others are Future Requirements.
 - Every new or changed surface passes the WCAG 2.1 AA axe gate of the authenticated scan family.
 - A guard, test or check this milestone adds counts once it has been seen failing (a negative control).
@@ -39,10 +39,10 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 ## Phases
 
 - [ ] **Phase 196: Prerequisites Verified** - The keys move of v2.17 Phase 189.1.2 and v2.16 Phases 178 and 179 are verified complete and recorded (OPS-01, OPS-02)
-- [ ] **Phase 197: Slow First Route Load Fixed** - The intermittent slow first route load that turns full E2E runs red has a named root cause and a fix shown by a negative control (PERF-05)
-- [ ] **Phase 198: Account Lookups and Session Round Trip** - Sign-in and link-request account lookups use an index, and a protected page load makes one `getUser()` call (PERF-02, PERF-03)
-- [ ] **Phase 199: Correctness Fixes** - Stale entity after an admin change, the ordered-choice crash, 320 px overflow, drawer Escape, link lists and missing translation params are fixed (FIX-05, FIX-06, FIX-07, FIX-08, FIX-09, FIX-10)
-- [ ] **Phase 200: Accessible Component Patterns and Scan Coverage** - Tabs and Expander follow their APG patterns, control edges meet 3:1, and the unscanned modal and empty states are scanned (A11Y-09, A11Y-10, A11Y-11, A11Y-12)
+- [x] **Phase 197: Slow First Route Load Fixed** - The intermittent slow first route load that turns full E2E runs red has a named root cause and a fix shown by a negative control (PERF-05) (completed 2026-11-29, closed on evidence by operator decision: 7/7 plans, 05 and 06 skipped)
+- [x] **Phase 198: Account Lookups and Session Round Trip** - Sign-in and link-request account lookups use an index, and a protected page load makes one `getUser()` call (PERF-02, PERF-03) (completed 2026-11-29)
+- [x] **Phase 199: Correctness Fixes** - Stale entity after an admin change, the ordered-choice crash, 320 px overflow, drawer Escape, link lists and missing translation params are fixed (FIX-05, FIX-06, FIX-07, FIX-08, FIX-09, FIX-10) (completed 2026-11-29)
+- [x] **Phase 200: Accessible Component Patterns and Scan Coverage** - Tabs and Expander follow their APG patterns, control edges meet 3:1, and the unscanned modal and empty states are scanned (A11Y-09, A11Y-10, A11Y-11, A11Y-12) (completed 2026-11-29)
 - [ ] **Phase 201: Nomination Editor Integrity** - A candidate's nomination save never destroys an administrator's concurrent change, the write path is bounded in the database, and the untested editor states are reached (NOM-09, NOM-10, NOM-11, NOM-12)
 - [ ] **Phase 202: Finnish Default Locale from One Source** - A Finnish-default instance serves Finnish unprefixed and sv/en under prefixes, with `projects.default_locale` the one source of the default (I18N-08, I18N-09)
 - [ ] **Phase 203: Candidate Mail in the Candidate's Language and the Instance's Brand** - A candidate's preferred locale is stored and used by every mail sent to them, and account-access mails carry the project's app name and overrides (FIX-04, I18N-12)
@@ -56,7 +56,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 
 ## Parallel waves
 
-A wave's phases have no dependency on each other and can run at the same time. A phase can start as soon as the phases on its **Depends on** line are complete, so a phase may start before its whole previous wave has closed; the waves are the earliest schedule when every phase takes the same time. Every phase of waves A to E closes only after Phase 197 is green (standing rule).
+A wave's phases have no dependency on each other and can run at the same time. A phase can start as soon as the phases on its **Depends on** line are complete, so a phase may start before its whole previous wave has closed; the waves are the earliest schedule when every phase takes the same time. Every phase of waves A to E closes only after Phase 197 is green (standing rule; satisfied 2026-11-29, Phase 197 closed on evidence).
 
 | Wave | Phases | Why they can run together | Overlap watched |
 |------|--------|---------------------------|-----------------|
@@ -96,16 +96,17 @@ Plans:
   3. Consecutive complete full-suite runs, as many as the phase's plan sets in advance, are green with no void marker and no "did not run" test.
   4. No timeout was raised and no retry was added as the fix; the todo `2026-11-01-e2e-intermittent-slow-first-route-load.md` is closed on that record.
 **Operator**: none.
-**Plans**: 7 plans
+**Plans**: 7 plans, complete 2026-11-29 (7/7; 05 and 06 skipped)
+**Closed on evidence** (operator decision 2026-11-29): criterion 1 closed as not reproducible at 3 workers (class 4, cold transforms during concurrent first loads, the leading candidate); criterion 2 waived, no fix made; criteria 3 and 4 met by `197-07-full-1..3` at `8d843c8e7`, 750/750 each.
 
 Plans:
-- [ ] 197-01-PLAN.md — Wrapper instrumentation: in-run host sampler (host-state.log with PSI), `--vite-debug`, `--grep`, `--workers`, self-test cases
-- [ ] 197-02-PLAN.md — Post-run analysis `e2e-timing.mjs` (ratio by phase, first-request latency, crawl end, reloads, failure-window samples) and the `cold-reopen` annotation in `signInFromCold` (wave 2, after 197-01)
-- [ ] 197-03-PLAN.md — Cold-start burst control as a `@probe` spec run alone through the wrapper (wave 2, after 197-01)
-- [ ] 197-04-PLAN.md — Evidence batch on an idle box (overhead pair, baseline full run, burst K=3, then K=5, then the --workers 6 stressor) and the named cause in 197-DIAGNOSIS.md
-- [ ] 197-05-PLAN.md — Operator decision on cause and fix route, the fix as separate commit(s), targeted green runs
-- [ ] 197-06-PLAN.md — Negative control alternated A,B,A,B (fix reverted / applied) on a pinned HEAD
-- [ ] 197-07-PLAN.md — N = 3 consecutive green full runs, criterion-4 record, todo closed
+- [x] 197-01-PLAN.md — Wrapper instrumentation: in-run host sampler (host-state.log with PSI), `--vite-debug`, `--grep`, `--workers`, self-test cases
+- [x] 197-02-PLAN.md — Post-run analysis `e2e-timing.mjs` (ratio by phase, first-request latency, crawl end, reloads, failure-window samples) and the `cold-reopen` annotation in `signInFromCold` (wave 2, after 197-01)
+- [x] 197-03-PLAN.md — Cold-start burst control as a `@probe` spec run alone through the wrapper (wave 2, after 197-01)
+- [x] 197-04-PLAN.md — Evidence batch on an idle box (overhead pair, baseline full run, burst K=3, then K=5, then the --workers 6 stressor) and the named cause in 197-DIAGNOSIS.md
+- [x] 197-05-PLAN.md — (skipped, operator decision 2026-11-29: close 197 on evidence) Operator decision on cause and fix route, the fix as separate commit(s), targeted green runs
+- [x] 197-06-PLAN.md — (skipped, operator decision 2026-11-29: close 197 on evidence) Negative control alternated A,B,A,B (fix reverted / applied) on a pinned HEAD
+- [x] 197-07-PLAN.md — N = 3 consecutive green full runs, criterion-4 record, todo closed
 
 ### Phase 198: Account Lookups and Session Round Trip
 **Goal**: The sign-in path does not slow down as candidates register: account lookups are indexed and a protected page load makes one auth round trip.
@@ -117,12 +118,12 @@ Plans:
   2. A protected Contestant App page load makes exactly one `getUser()` round trip, shown by a test that counts the calls and fails on two (PERF-03).
   3. The new indexes arrive as an appended migration that `yarn db:lint:sql` passes.
 **Operator**: none (measured locally; the hosted effect is re-measured in Phase 207).
-**Plans**: 3 plans
+**Plans**: 3 plans, complete 2026-11-29 (3/3)
 
 Plans:
-- [ ] 198-01-PLAN.md — PERF-02: red-first pgTAP index-use proof over 5000 users; indexable email predicates, `private.identity_match_values` + trigger on `auth.users`, one appended migration; local apply, types, lint (wave 1)
-- [ ] 198-02-PLAN.md — PERF-03: red-at-2 request-level `getUser()` count test; server writer verifies through `locals.safeGetSession`; forged-token and mutant controls (wave 1)
-- [ ] 198-03-PLAN.md — Targeted E2E runs per affected project, then the phase-close full run once Phase 197 is green; todos closed (wave 2)
+- [x] 198-01-PLAN.md — PERF-02: red-first pgTAP index-use proof over 5000 users; indexable email predicates, `private.identity_match_values` + trigger on `auth.users`, one appended migration; local apply, types, lint (wave 1)
+- [x] 198-02-PLAN.md — PERF-03: red-at-2 request-level `getUser()` count test; server writer verifies through `locals.safeGetSession`; forged-token and mutant controls (wave 1)
+- [x] 198-03-PLAN.md — Targeted E2E runs per affected project, then the phase-close full run once Phase 197 is green; todos closed (wave 2)
 
 Note for Phases 203 and 204: Phase 198's plans edit neither `account-access` nor `hooks.server.ts`.
 
@@ -138,16 +139,16 @@ Note for Phases 203 and 204: Phase 198's plans edit neither `account-access` nor
   4. A voter sees each link of a candidate's link-list answer as its own link (FIX-09).
   5. No user-facing string renders "undefined" or a raw `{placeholder}` when a translation parameter is missing, shown by a test over a message with an omitted parameter (FIX-10).
 **Operator**: none.
-**Plans**: 7 plans (wave 1: 01, 02, 03, 05, 06; wave 2: 04; wave 3: 07)
+**Plans**: 7 plans (wave 1: 01, 02, 03, 05, 06; wave 2: 04; wave 3: 07), complete 2026-11-29 (7/7)
 
 Plans:
-- [ ] 199-01-PLAN.md — FIX-05: entity-load dependency key, `afterNavigate` refresh on every navigation inside one entity (question → question included) with apply-if-changed guard and keep-last-good, four `follow:` E2E tests
-- [ ] 199-02-PLAN.md — FIX-06: guard the `select-multiple` effect in `Input.svelte` against a prop reset; spread-harness component test and journey `pageerror` assertion
-- [ ] 199-03-PLAN.md — FIX-07: multi-text rows on two lines in narrow containers, hidden language label `sr-only`; profile phone tests at 320/390
-- [ ] 199-04-PLAN.md — FIX-08: Escape closes the navigation drawer and returns focus (window handler, `hasOpenDialog` guard); journey assertions
-- [ ] 199-05-PLAN.md — FIX-09: link-list items formatted one by one, sanitising path kept; component tests incl. hostile items
-- [ ] 199-06-PLAN.md — FIX-10: missing translation params filled with `''` on the Paraglide and override paths, override errors fall back; catalogue guard
-- [ ] 199-07-PLAN.md — Phase close: full-suite E2E run after Phase 197 is green, reconciled with the summed deltas; FIX-06 log scan
+- [x] 199-01-PLAN.md — FIX-05: entity-load dependency key, `afterNavigate` refresh on every navigation inside one entity (question → question included) with apply-if-changed guard and keep-last-good, four `follow:` E2E tests
+- [x] 199-02-PLAN.md — FIX-06: guard the `select-multiple` effect in `Input.svelte` against a prop reset; spread-harness component test and journey `pageerror` assertion
+- [x] 199-03-PLAN.md — FIX-07: multi-text rows on two lines in narrow containers, hidden language label `sr-only`; profile phone tests at 320/390
+- [x] 199-04-PLAN.md — FIX-08: Escape closes the navigation drawer and returns focus (window handler, `hasOpenDialog` guard); journey assertions
+- [x] 199-05-PLAN.md — FIX-09: link-list items formatted one by one, sanitising path kept; component tests incl. hostile items
+- [x] 199-06-PLAN.md — FIX-10: missing translation params filled with `''` on the Paraglide and override paths, override errors fall back; catalogue guard
+- [x] 199-07-PLAN.md — Phase close: full-suite E2E run after Phase 197 is green, reconciled with the summed deltas; FIX-06 log scan
 
 **UI hint**: yes
 
@@ -162,13 +163,13 @@ Plans:
   3. The Tabs component has the tablist/tab/tabpanel roles, a roving tabindex, and arrow, Home and End keys, shown by a keyboard test (A11Y-11).
   4. The Expander is a disclosure: a button with `aria-expanded` controlling its region, operable by Enter and Space, shown by a keyboard test (A11Y-12).
 **Operator**: none (the manual checks are in Phase 206).
-**Plans**: 4 plans in 2 waves (200-03 executes after Phase 199's plans that edit `input/`)
+**Plans**: 4 plans in 2 waves (200-03 executes after Phase 199's plans that edit `input/`), complete 2026-11-29 (4/4)
 
 Plans:
-- [ ] 200-01-PLAN.md — Tabs to the APG tabs pattern, tabpanels in both consumers, focus reset leaves a focused tab alone, keyboard tests (A11Y-11)
-- [ ] 200-02-PLAN.md — Expander to the disclosure pattern with title snippet and edgeToEdge, test sites moved to the button, Enter/Space test (A11Y-12)
-- [ ] 200-03-PLAN.md — Secondary-derived 1px control edge and computed-contrast tests on the shaded entry screens (A11Y-09)
-- [ ] 200-04-PLAN.md — Unsaved-changes logout modal and questions empty state scanned, profile edge measured, docs and todos, phase full run (A11Y-10, A11Y-09)
+- [x] 200-01-PLAN.md — Tabs to the APG tabs pattern, tabpanels in both consumers, focus reset leaves a focused tab alone, keyboard tests (A11Y-11)
+- [x] 200-02-PLAN.md — Expander to the disclosure pattern with title snippet and edgeToEdge, test sites moved to the button, Enter/Space test (A11Y-12)
+- [x] 200-03-PLAN.md — Secondary-derived 1px control edge and computed-contrast tests on the shaded entry screens (A11Y-09)
+- [x] 200-04-PLAN.md — Unsaved-changes logout modal and questions empty state scanned, profile edge measured, docs and todos, phase full run (A11Y-10, A11Y-09)
 **UI hint**: yes
 
 ### Phase 201: Nomination Editor Integrity
@@ -247,6 +248,7 @@ Plans:
   3. **Needs the operator** (end of phase): the whole candidate entry flow (registration, sign-in, nomination, profile, answers, preview) is walked by keyboard alone and with a screen reader in fi and en, and the walk is recorded; every defect found is fixed and pinned by a test or a scan (A11Y-08).
   4. **Needs the operator** (end of phase, same sitting as the walk): passwords suggested by Chrome, Firefox and Safari (and the operator's password manager) on the set-password view are recorded, and each passes the rule list, or the rule list is changed so that it does, pinned by a test over the recorded shapes (A11Y-13).
 **Operator**: one batched block at the end of the phase: native-speaker review (fi, sv), the keyboard and screen-reader walk (fi, en), the browser-suggested password checks. The agent prepares a walk script and a string export beforehand, and fixes the findings after the block.
+**Carried from Phase 200** (200-04 SUMMARY § Carried to Phase 206's manual sitting): the visual sign-off (edge sign-off) of the secondary-derived control edge (`--control-edge-color`) in both themes on shaded and unshaded pages; the stale opt-in `visual-regression` baselines (`voter-results-*`, `contestant-preview-*` and every baseline containing a form control); the native `window.confirm` of PreventNavigation, an axe-unreachable stated limit whose keyboard and screen-reader behaviour belongs to the manual walk.
 **Plans**: TBD
 **UI hint**: yes
 
@@ -262,6 +264,7 @@ Plans:
   4. **Needs the operator** (attended session 2, only if a limit is below the expected peak): the limit is raised or mitigated (a code change made between the sessions, or a hosted setting changed through Terraform), and a re-run of the same test shows the peak served (LOAD-06).
   5. The test is repeatable from the repository by a documented command, so the runbook can call it before launch.
 **Operator**: one or two attended sessions at the end of the phase, on the operator's machine and AWS session: the Terraform apply of the portrait change, the staging load run, and (if needed) the limit change and re-run.
+**Carried from Phase 199** (199-01 SUMMARY): the answering flow now sends one extra background entity request (`__data.json`) per question-to-question move (FIX-05's refresh), and the full-load hydration of the questions overview measured about 5 to 6 s in dev mode; both belong in the load model (LOAD-05/06).
 **Plans**: TBD
 
 ### Phase 208: Admin Candidate Management
@@ -352,10 +355,10 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | Phase | Wave | Plans Complete | Status | Completed |
 |-------|------|----------------|--------|-----------|
 | 196. Prerequisites Verified | A | 0/1 | Planned | - |
-| 197. Slow First Route Load Fixed | A | 0/0 | Not started | - |
-| 198. Account Lookups and Session Round Trip | A | 0/0 | Not started | - |
-| 199. Correctness Fixes | A | 0/7 | Planned | - |
-| 200. Accessible Component Patterns and Scan Coverage | A | 0/0 | Not started | - |
+| 197. Slow First Route Load Fixed | A | 7/7 (05, 06 skipped) | Complete (closed on evidence, operator decision 2026-11-29) | 2026-11-29 |
+| 198. Account Lookups and Session Round Trip | A | 3/3 | Complete | 2026-11-29 |
+| 199. Correctness Fixes | A | 7/7 | Complete | 2026-11-29 |
+| 200. Accessible Component Patterns and Scan Coverage | A | 4/4 | Complete | 2026-11-29 |
 | 201. Nomination Editor Integrity | B | 0/0 | Not started | - |
 | 202. Finnish Default Locale from One Source | B | 0/0 | Not started | - |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/0 | Not started | - |

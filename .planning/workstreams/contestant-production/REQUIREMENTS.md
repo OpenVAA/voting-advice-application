@@ -18,12 +18,12 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 ### Correctness (FIX)
 
 - [ ] **FIX-04**: A candidate's preferred locale is stored with their account, and mail sent to them by the Admin App or `send-email` uses that locale (`2026-11-28-persist-contestant-preferred-locale.md`)
-- [ ] **FIX-05**: After an administrator changes a candidate's entity or nomination, the candidate's home, menu and task state show the change on their next navigation, without signing out (`2026-10-09-176-browser-keeps-a-stale-entity-after-an-administrators-change.md`)
-- [ ] **FIX-06**: A candidate can open and save an ordered multiple-choice question with no answer without an unhandled error (`2026-10-11-177-unhandled-typeerror-in-input-on-an-ordered-multiple-choice-with-no-value.md`)
-- [ ] **FIX-07**: A profile with a multiple-text info question fits a 320 px viewport without horizontal scrolling (`2026-10-09-175-multiple-text-row-overflows-a-320px-profile-by-8px.md`)
-- [ ] **FIX-08**: The navigation drawer closes on Escape and returns focus to its opener (`2026-10-06-173-nav-drawer-does-not-close-on-escape.md`)
-- [ ] **FIX-09**: A voter sees every link of a candidate's link-list answer as its own link (`2026-11-28-infoanswer-link-list-renders-whole-answer.md`)
-- [ ] **FIX-10**: No user-facing string renders the word "undefined" or a raw `{placeholder}` when a translation parameter is missing (`2026-11-28-translation-missing-params-empty.md`)
+- [x] **FIX-05**: After an administrator changes a candidate's entity or nomination, the candidate's home, menu and task state show the change on their next navigation, without signing out (`2026-10-09-176-browser-keeps-a-stale-entity-after-an-administrators-change.md`)
+- [x] **FIX-06**: A candidate can open and save an ordered multiple-choice question with no answer without an unhandled error (`2026-10-11-177-unhandled-typeerror-in-input-on-an-ordered-multiple-choice-with-no-value.md`)
+- [x] **FIX-07**: A profile with a multiple-text info question fits a 320 px viewport without horizontal scrolling (`2026-10-09-175-multiple-text-row-overflows-a-320px-profile-by-8px.md`)
+- [x] **FIX-08**: The navigation drawer closes on Escape and returns focus to its opener (`2026-10-06-173-nav-drawer-does-not-close-on-escape.md`)
+- [x] **FIX-09**: A voter sees every link of a candidate's link-list answer as its own link (`2026-11-28-infoanswer-link-list-renders-whole-answer.md`)
+- [x] **FIX-10**: No user-facing string renders the word "undefined" or a raw `{placeholder}` when a translation parameter is missing (`2026-11-28-translation-missing-params-empty.md`)
 
 ### Nomination editor (NOM)
 
@@ -34,10 +34,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Scale and performance (PERF)
 
-- [ ] **PERF-02**: Account lookups an identity-provider sign-in and an account-access link request make use an index rather than a scan of `auth.users` (`2026-11-15-invitation-link-request-sequential-scan.md`; the unindexed `identity_match_value` noted when `2026-10-21-179-identity-lookup-pages-every-auth-user.md` was closed)
-- [ ] **PERF-03**: A protected Contestant App page load makes one `getUser()` round trip, not two (`2026-10-02-writer-second-getuser-round-trip.md`)
+- [x] **PERF-02**: Account lookups an identity-provider sign-in and an account-access link request make use an index rather than a scan of `auth.users` (`2026-11-15-invitation-link-request-sequential-scan.md`; the unindexed `identity_match_value` noted when `2026-10-21-179-identity-lookup-pages-every-auth-user.md` was closed)
+- [x] **PERF-03**: A protected Contestant App page load makes one `getUser()` round trip, not two (`2026-10-02-writer-second-getuser-round-trip.md`)
 - [ ] **PERF-04**: Candidate portraits are served with cache headers (or through the CDN) so a results page of hundreds of candidates does not refetch them (`2026-11-19-check-whether-candidate-and-party-images-can-be-cached-or-served-via-a-cdn.md`)
-- [ ] **PERF-05**: The intermittent slow first route load that turns full E2E runs red has a named root cause and a fix shown by a negative control (`2026-11-01-e2e-intermittent-slow-first-route-load.md`)
+- [x] **PERF-05**: The intermittent slow first route load that turns full E2E runs red has a named root cause and a fix shown by a negative control (`2026-11-01-e2e-intermittent-slow-first-route-load.md`) — closed on evidence (operator decision 2026-11-29): criterion 1 closed as not reproducible at 3 workers, criterion 2 (negative control) waived, no fix made; three consecutive green full runs and no timeout or retry as the fix
 
 ### Load and capacity (LOAD)
 
@@ -55,10 +55,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 ### Accessibility sign-off (A11Y)
 
 - [ ] **A11Y-08**: The whole candidate entry flow is walked by keyboard alone and with a screen reader, in fi and en, and every defect found is fixed (`2026-10-16-178-the-entry-flow-by-keyboard-and-with-a-screen-reader.md`)
-- [ ] **A11Y-09**: Form-control edges on the shaded page meet 3:1 contrast (`2026-10-16-178-control-edge-contrast-on-the-shaded-page.md`)
-- [ ] **A11Y-10**: The logout modal's unsaved-changes state, reached over a dirty profile, a dirty question and the dirty nomination-details editor (the three routes that raise the navigation guard), and the empty-answer candidate states are covered by the axe scan; the native `window.confirm` that PreventNavigation raises is a stated limit no axe scan can reach, covered by the behaviour tests (amended 2026-11-28 by operator ruling: the prevent-navigation prompt is a native confirm) (`2026-08-27-147-prevent-navigation-modal-unscanned.md`, `2026-08-27-147-empty-answer-candidate-states-unscanned.md`)
-- [ ] **A11Y-11**: The Tabs component follows the APG tabs pattern (roles, roving tabindex, arrow keys) (`2026-11-28-tabs-component-apg-keyboard-pattern.md`)
-- [ ] **A11Y-12**: The Expander follows the disclosure pattern (`2026-11-28-expander-disclosure-pattern-refactor.md`)
+- [x] **A11Y-09**: Form-control edges on the shaded page meet 3:1 contrast (`2026-10-16-178-control-edge-contrast-on-the-shaded-page.md`)
+- [x] **A11Y-10**: The logout modal's unsaved-changes state, reached over a dirty profile, a dirty question and the dirty nomination-details editor (the three routes that raise the navigation guard), and the empty-answer candidate states are covered by the axe scan; the native `window.confirm` that PreventNavigation raises is a stated limit no axe scan can reach, covered by the behaviour tests (amended 2026-11-28 by operator ruling: the prevent-navigation prompt is a native confirm) (`2026-08-27-147-prevent-navigation-modal-unscanned.md`, `2026-08-27-147-empty-answer-candidate-states-unscanned.md`)
+- [x] **A11Y-11**: The Tabs component follows the APG tabs pattern (roles, roving tabindex, arrow keys) (`2026-11-28-tabs-component-apg-keyboard-pattern.md`)
+- [x] **A11Y-12**: The Expander follows the disclosure pattern (`2026-11-28-expander-disclosure-pattern-refactor.md`)
 - [ ] **A11Y-13**: A password a major browser suggests on the set-password view passes the rule list (`2026-10-16-178-browser-suggested-passwords-against-the-rule-list.md`)
 
 ### Candidate experience (UX)
@@ -100,20 +100,20 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | OPS-01 | Phase 196 | Pending |
 | OPS-02 | Phase 196 | Pending |
 | FIX-04 | Phase 203 | Pending |
-| FIX-05 | Phase 199 | Pending |
-| FIX-06 | Phase 199 | Pending |
-| FIX-07 | Phase 199 | Pending |
-| FIX-08 | Phase 199 | Pending |
-| FIX-09 | Phase 199 | Pending |
-| FIX-10 | Phase 199 | Pending |
+| FIX-05 | Phase 199 | Complete |
+| FIX-06 | Phase 199 | Complete |
+| FIX-07 | Phase 199 | Complete |
+| FIX-08 | Phase 199 | Complete |
+| FIX-09 | Phase 199 | Complete |
+| FIX-10 | Phase 199 | Complete |
 | NOM-09 | Phase 201 | Pending |
 | NOM-10 | Phase 201 | Pending |
 | NOM-11 | Phase 201 | Pending |
 | NOM-12 | Phase 201 | Pending |
-| PERF-02 | Phase 198 | Pending |
-| PERF-03 | Phase 198 | Pending |
+| PERF-02 | Phase 198 | Complete |
+| PERF-03 | Phase 198 | Complete |
 | PERF-04 | Phase 207 | Pending |
-| PERF-05 | Phase 197 | Pending |
+| PERF-05 | Phase 197 | Complete (closed on evidence, operator decision 2026-11-29) |
 | LOAD-05 | Phase 207 | Pending |
 | LOAD-06 | Phase 207 | Pending |
 | I18N-08 | Phase 202 | Pending |
@@ -122,10 +122,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | I18N-11 | Phase 206 | Pending |
 | I18N-12 | Phase 203 | Pending |
 | A11Y-08 | Phase 206 | Pending |
-| A11Y-09 | Phase 200 | Pending |
-| A11Y-10 | Phase 200 | Pending |
-| A11Y-11 | Phase 200 | Pending |
-| A11Y-12 | Phase 200 | Pending |
+| A11Y-09 | Phase 200 | Complete |
+| A11Y-10 | Phase 200 | Complete (as amended 2026-11-28) |
+| A11Y-11 | Phase 200 | Complete |
+| A11Y-12 | Phase 200 | Complete |
 | A11Y-13 | Phase 206 | Pending |
 | UX-01 | Phase 205 | Pending |
 | UX-02 | Phase 205 | Pending |
@@ -137,4 +137,4 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | ADMIN-05 | Phase 209 | Pending |
 | ADMIN-06 | Phase 209 | Pending |
 
-**Coverage:** 39 v1 requirements, 39 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210).
+**Coverage:** 39 v1 requirements, 39 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210). Complete 2026-11-29: 13 of 39 (PERF-02, PERF-03, PERF-05, FIX-05..FIX-10, A11Y-09..A11Y-12).

@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: N/A
-status: executing
-stopped_at: Roadmap created
-last_updated: "2026-11-28T17:28:36.030Z"
-last_activity: 2026-11-28 -- Phase 200 planning complete
+status: ready_to_plan
+stopped_at: Phases 197-200 complete (2026-11-29); Phase 196 blocked; ready to plan Phase 201 (wave B)
+last_updated: 2026-11-29T17:40:41.340Z
+last_activity: 2026-11-29 -- Phases 197, 198, 199 and 200 closed
 progress:
   total_phases: 15
-  completed_phases: 0
+  completed_phases: 4
   total_plans: 22
-  completed_plans: 0
-  percent: 0
+  completed_plans: 21
+  percent: 27
 ---
 
 # Project State
@@ -22,21 +22,22 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Wave A — Phases 196, 197, 198, 199, 200 (no dependencies on each other)
+**Current focus:** Wave B — Phases 201, 202, 203, 204, 205 (all unblocked by 198/199/200); Phase 196 stays blocked on outside work
 
 ## Current Position
 
-Phase: 196 (Prerequisites Verified), 1 of 15; wave A (196–200) can start in parallel
-Plan: wave A planned — 196 (1 plan), 197 (7), 198 (3), 199 (7), 200 (4); 22 plans, none executed
-Status: Blocked — Phase 196 prerequisites open (see phases/196-prerequisites-verified/evidence/196-01-BLOCKED.md)
-Last activity: 2026-11-28 -- Phase 196 gate run: blocked
+Phase: 201 (Nomination Editor Integrity), next; wave A closed except Phase 196 (blocked)
+Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (0/1, blocked). Wave B (201–205) not yet planned
+Status: Ready to plan
+Last activity: 2026-11-29 -- Phases 197–200 closed; all four verifications passed (198 after its human item was resolved)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 27%
 
 ## Progress
 
-**Phases Complete:** 0 of 15
-**Current Plan:** N/A
+**Phases Complete:** 4 of 15 (197, 198, 199, 200, all 2026-11-29)
+**Current Plan:** Not started
+**Last full run on record:** `tests/e2e-runs/v218-merged-full-2`, 773/773 at `af1af5c2f` (feat/v2.18-contestant-production, phases 197–200 merged), 0 flaky, 0 skipped, wrapper exit 0, no void marker, migrations 00001..00006 applied (checked before and after). It is the baseline for the next phase's test-count deltas.
 
 ## Accumulated Context
 
@@ -46,24 +47,92 @@ Progress: [░░░░░░░░░░] 0%
 - OPS-01 is executed in the `deployment` workstream (Phase 189.1.2); Phase 196 only verifies and records it. OPS-02's ticking of v2.16 Phases 178 and 179 belongs to the root record; Phase 196 verifies it.
 - PERF-05 is Phase 197 because every later phase's closing full E2E run depends on it.
 - Operator ruling (2026-11-28): maximise parallelism (explicit true dependencies, five waves A–E) and batch operator interventions (wave C: Phase 206 review/walk/browser sitting and Phase 207 Terraform/AWS staging sessions; wave E: Phase 210 rehearsal, production checks, approval). Terraform/AWS steps are operator-attended sessions on the operator's machine.
-- Every phase except 196 and 197 closes only after PERF-05 (197) is green; their work runs in parallel with it.
+- Every phase except 196 and 197 closes only after PERF-05 (197) is green; their work runs in parallel with it. Satisfied 2026-11-29: Phase 197 closed on evidence.
 - PERF-04 sits with LOAD-05/06 in Phase 207 (one staging session, PERF-04 before the load run); LOAD follows PERF-02/03 (198) and the UX work (205), and precedes the runbook (210). ADMIN-04 is Phase 208 (wave C), ADMIN-05/06 Phase 209 (wave D). OPS-04 is last (210).
 - A11Y-10 sits in automated Phase 200; A11Y-13 joins the manual sitting of Phase 206 with I18N-10, I18N-11 and A11Y-08.
 
 - Wave A planned 2026-11-28 on branch `feat/v2.18-contestant-production` (operator: a feat branch, since execution follows). No CONTEXT.md for 196–200 (operator chose to plan without discuss-phase) and no UI-SPEC for 199/200; each plan records its discretionary choices.
-- Cross-phase execution conventions, written into every E2E-running plan: (1) every `tests/scripts/e2e-run.sh`, `openvaa-stack-up`, `yarn db:reset` and every red-step revert/stash-run-restore of a served file runs under `flock "$HOME/.openvaa-e2e.lock"`; (2) tree-state rule: a green run is evidence only if it starts with no uncommitted source edits and no plan in any phase holding an open red window, otherwise it is re-made, not diagnosed; (3) test-count deltas include the named deltas of sibling plans already in HEAD; (4) planning-id diff grep with the anchored plan-number form.
+- Cross-phase execution conventions, written into every E2E-running plan: (1) every `tests/scripts/e2e-run.sh`, `openvaa-stack-up`, `yarn db:reset` and every red-step revert/stash-run-restore of a served file runs under the E2E lock (see the lock convention below); (2) tree-state rule: a green run is evidence only if it starts with no uncommitted source edits and no plan in any phase holding an open red window, otherwise it is re-made, not diagnosed; (3) test-count deltas include the named deltas of sibling plans already in HEAD; (4) planning-id diff grep with the anchored plan-number form.
+- **E2E lock convention (supersedes the 2026-11-28 form):** `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c '...'`, the re-point form. The old `~/.openvaa-e2e.lock` is held forever by dockerd (it inherited the lock); never use it. `-o` matters because `openvaa-stack-up` can start dockerd inside the locked shell.
 - Operator ruling 2026-11-28: A11Y-10 / Phase 200 SC2 amended to name the logout modal's unsaved-changes state (profile, question, nomination-details editors) plus empty states; PreventNavigation's native `window.confirm` is a stated limit.
 - FIX-05 is planned in its strict reading: every in-entity navigation (question→question included) refreshes the entity.
 - Execution ordering beyond the roadmap: 200-03 waits (pre-flight gate) for 199-02/199-03; 200-04 for 199-01/199-03. Phase 197's evidence batches (plans 04, 06, 07) need sibling sessions paused and an idle box.
 
+**Phase 197 (closed 2026-11-29)**
+
+- **Operator decision 2026-11-29, "Close 197 on evidence":** the slow first load is not reproducible at 3 workers; criterion 1 is closed as not reproducible, with class 4 (cold transforms during concurrent first loads) the leading candidate; no fix was made and criterion 2 (negative control) is waived. Plans 197-05 and 197-06 were skipped. PERF-05 is ticked, annotated "closed on evidence (operator decision 2026-11-29)". Record: `197-DIAGNOSIS.md` § Operator decision.
+- Closing runs `197-07-full-1..3` at `8d843c8e7`: 750/750 each, cold reopens 0, depsChanged 0. Todo `2026-11-01-e2e-intermittent-slow-first-route-load.md` closed.
+- 197-04: `197-baseline` (3 workers, `--vite-debug`) 750/750 is the phase timing reference. No stressor reproduced the signature at `6acf1eed8` (burst K=3/K=5 ×2 each, a 6-worker full run, all green). Closest miss: 6-worker cold first `/contestant` 9075 ms (30 s redirect wait) and first login form 7168 ms (10 s budget); optimizer, reloads, route toggles and outside load ruled out.
+- `e2e-run.sh` writes `host-state.log` (5 s, PSI, verdict-neutral) on every run and has `--vite-debug`, `--grep` and `--workers`.
+- `tests/scripts/e2e-timing.mjs` writes `timing.json` (ratio by phase, Vite first requests, crawl end, reload counts, heartbeat by phase, failed-window host state, cold-reopen count), verdict-neutral. `signInFromCold` annotates every opening whose 10 s wait runs out as `cold-reopen`; zero cold-reopen across closing full runs is a phase metric.
+- The `coldStartBurst` probe (`--project _probes --grep @cold-burst`, `COLD_BURST_CONTEXTS=K` 1..5) is the PERF-05 control: red = any first-round leg over its suite budget or errored.
+
+**Phase 198 (closed 2026-11-29)**
+
+- Migration 00006 is `00006_account_lookup_indexes.sql`; sibling phases take 00007 or later, in wave order.
+- `auth.users` carries one project trigger, `sync_identity_match_value`, which keeps `private.identity_match_values`. The project never adds an index to an auth table.
+- The server writer verifies through `locals.safeGetSession` via the optional `SupabaseAdapterConfig.verifySession`; other arms keep their own `getUser()`-then-`getSession()`.
+- A `--project perm-closed-project` run covers the whole gate suite except `_probes` (129 of 130 projects); use it as the single covering targeted run when a phase's projects span both the identity-provider and the admin-access chains.
+- Verification was `human_needed` only because no full run had 00006 applied; resolved by `v218-merged-full-2` after `yarn db:reset` (see 198-VERIFICATION.md § Resolution).
+- **Lesson:** the closing run of a phase that adds a migration must reset the database, or check the applied migrations (`supabase_migrations.schema_migrations`), before running. 198-full and v218-merged-full were green against a database at 00005.
+- Environment notes: a fresh worktree needs `npx svelte-kit sync` in `apps/frontend` before vitest; run `yarn lint:check` with `TURBO_ENV_MODE=loose` so deno sees `DENO_CERT`.
+
+**Phase 199 (closed 2026-11-29)**
+
+- FIX-05: the entity load registers `app:contestant-entity`; the entity layout invalidates it (`invalidate(CONTESTANT_ENTITY_DEPENDENCY)`) from `afterNavigate` on every in-app navigation inside one entity, question to question included, applying only changed data and keeping the last good data on failure. It does not refresh on enter, on a navigation that changes or leaves the entity, or on Back/Forward.
+- **Operator "Keep as built" for 199-01:** no server read on Back/Forward (`popstate`). Refreshing there broke contestant-entity-selection's pin "Back to the home reads nothing from the server"; `b2a8eaf0e` returns on `popstate`. A Back/Forward shows the browser's copy until the next in-app navigation.
+- Phase 201 can use `invalidate(CONTESTANT_ENTITY_DEPENDENCY)` from `$lib/contestant/utils/entityDependency` instead of `invalidateAll()`. The `contestantQuestionsOverviewPage.expectPageVisible` / `goToPage` wait is `TIMEOUTS.slowPage`.
+- FIX-06: the select-multiple effect is guarded with a local `ids` array and a type-guard filter; no `$bindable([])` default, no write to `value`.
+- FIX-07: `MultipleTextPart` rows use a container query (`@container`, `basis-full @min-[22rem]:basis-0`, buttons `ms-auto`); the hidden language label is `sr-only` (kept for `aria-labelledby`).
+- FIX-08: the shared Layout closes the open drawer on Escape from a `<svelte:window onkeydown>` listener, skipping a `defaultPrevented` key and any open modal via `openDialogs.hasOpenDialog()`; focus returns to the menu button through `closeDrawer()`. One Escape may dismiss a Term popup and the drawer together.
+- FIX-09: fixed minimally — `formatLinkListItem` formats one item, the `@html` path keeps `checkUrl` per item and `sanitizeHtml` on the joined HTML; DOMPurify still strips `target=_blank`.
+- FIX-10: `t()` passes `withEmptyDefaults(params)` (a Proxy answering `''` for absent string keys) to compiled Paraglide messages; `getOverride` fills omitted ICU arguments with `''` and returns `undefined` (fallback to the compiled message) on a missing date/time argument or a parse/format error; a catalogue guard in `compiledMessages.test.ts` holds every compiled message to this.
+- Closing run `199-full` 758/758 at `ffe330b0e`; 0 `reading 'map'` lines in the dev-server log. Phase 199's six todos (`resolves_phase: 199`) moved to `.planning/todos/completed/`.
+
+**Phase 200 (closed 2026-11-29)**
+
+- Tabs: APG automatic activation, one shared `${id}-panel` per instance, consumers mark their panel with `tabPanelAttributes`. A tab-driven `goto()` passes `keepFocus: true`; `focusNavigationTarget` leaves focus on a tab inside a tablist.
+- Expander: a native disclosure button, `aria-controls` only while open, content absent while collapsed; fixtures select a disclosure by `button[aria-expanded]`.
+- Form-control edge: `--control-edge-color: var(--color-secondary)` under `:root`, drawn by the un-sublayered `.vaa-control-edge` utility on input rows, textareas, multiple-text items and Select (disabled controls keep it). Non-text contrast is measured with `measureControlBoundaryContrast` (the visible boundary, not the inner input's border).
+- A11Y-10 as amended: the logout modal's unsaved state is scanned over profile, question and nomination details; the native `window.confirm` of PreventNavigation is a stated limit. Unsaved-logout scans hold the page clock still and route the sign-out to a failure before every press, so a red reach never signs out a stored session.
+- `--project voter-prefs-tracking` covers the whole anchor and the perm chain. Closing run `200-full` 773/773 at `3954fabd3`.
+- **Lesson from 200-02:** a plan that changes a shared component's DOM must run the whole frontend unit suite, not only the component's own tests.
+- New pending todo: `2026-11-28-dark-theme-custom-variables-never-apply.md`.
+
+**Code review 197–200 (2026-11-29)** — `200-*/197-200-REVIEW.md`, `197-200-REVIEW-FIX.md`: WR-02, WR-03, WR-04, WR-05 and WR-07 fixed; WR-01 and WR-06 checked against the code and found wrong (not changed); IN-01..IN-08 filed as todos `.planning/todos/pending/2026-11-29-*.md` (`893c297a3`).
+
+### Carried to later phases
+
+- **Phase 207 (LOAD-05/06):** FIX-05's refresh makes the answering flow send one extra background entity request (`__data.json`) per question-to-question move; full-load hydration of the questions overview measured about 5 to 6 s in dev mode on this box. Both belong in the load model.
+- **Phase 206 (manual sitting):** the visual sign-off of the control edge (`--control-edge-color`) in both themes on shaded and unshaded pages; the stale opt-in `visual-regression` baselines (`voter-results-*`, `contestant-preview-*` and every baseline containing a form control); the native `window.confirm` of PreventNavigation, whose keyboard and screen-reader behaviour is part of the walk.
+
+### Performance Metrics
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| 197-01 | — | 2 | 1 |
+| 197-02 | ~2 h | 3 | 5 |
+| 197-03 | ~35 min | 2 | 2 |
+| 197-04 | ~2 h | 3 | 2 |
+| 197-05 | skipped | 0 | 0 |
+| 197-06 | skipped | 0 | 0 |
+| 197-07 | ~2 h 20 min | 3 | 6 |
+| 198-01 | ~1 h 45 min | 3 | 10 |
+| 198-02 | — | 2 | — |
+| 198-03 | ~1 h 05 min + 42 min run | 2 | 4 |
+| 199-01 | ~250 min | 3 | 13 |
+| 199-02 | ~107 min | 2 | 4 |
+| 199-03 | ~125 min | 2 | 3 |
+| 199-04 | ~65 min | 3 | 5 |
+| 199-05 | ~50 min | 2 | 2 |
+| 199-06 | ~60 min | 2 | 7 |
+
 ### Blockers / Concerns
 
-- Phase 196 waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md`. (OPS-01; owner: `deployment` workstream session)
-- Phase 196 waits on v2.16 Phases 178 and 179: both VERIFICATION files `status: human_needed`, unticked in `.planning/ROADMAP.md`; `scripts/assert-no-preregister.mjs` (179's REG-14 guard) missing with no recorded retirement (OPS-02; owner: v2.16 session)
-- Phases other than 196 and 197 cannot close until PERF-05 is fixed (cardinal E2E rule).
+- Phase 196 BLOCKED: waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md` (OPS-01; owner: `deployment` workstream session), and on v2.16 Phases 178 and 179: both VERIFICATION files `status: human_needed`, unticked in `.planning/ROADMAP.md`; `scripts/assert-no-preregister.mjs` (179's REG-14 guard) missing with no recorded retirement (OPS-02; owner: v2.16 session). Record: `phases/196-prerequisites-verified/evidence/196-01-BLOCKED.md`.
 
 ## Session Continuity
 
-**Stopped At:** Phase 196 gate blocked (196-check.sh: GATE=blocked, 28/33 checks failing; OPS-01 and OPS-02 open)
-**Resume File:** .planning/workstreams/contestant-production/phases/196-prerequisites-verified/evidence/196-01-BLOCKED.md
-**Next:** `/gsd:execute-phase <196..200> --ws contestant-production` (196 expected to end BLOCKED until 189.1.2 and 178/179 close; 197 needs operator checkpoints)
+**Stopped At:** Phases 197–200 closed 2026-11-29 (last full run `v218-merged-full-2`, 773/773 at `af1af5c2f`); Phase 196 blocked
+**Resume File:** None
+**Next:** Phase 201 (Nomination Editor Integrity): `/gsd:plan-phase 201 --ws contestant-production`. Wave B's 201–205 are all unblocked (201, 202, 205 by 199/200; 203, 204 by 198) and can be planned in parallel. Phase 196 resumes when 189.1.2 and 178/179 close.
