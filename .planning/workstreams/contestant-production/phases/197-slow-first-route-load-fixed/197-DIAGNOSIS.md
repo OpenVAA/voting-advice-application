@@ -340,10 +340,33 @@ flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p197 && echo
 | crawl end after optimizer start | +74 ms | +65 ms | +70 ms | +89 ms |
 | median ratio vs baseline, 0-150 s / 150-300 s / 300 s+ | 0.82 / 0.93 / 0.97 | 0.91 / 0.92 / 0.98 | 0.87 / 0.96 / 1.00 | 1 |
 | heartbeat p95 late (ms), 0-150 s / 150-300 s / 300 s+ | 69 / 186 / 48 | 151 / 110 / 50 | 86 / 121 / 47 | 121 / 155 / 52 |
-| host-state load1 max / PSI cpu some max | 15.94 / 75.9 | 18.08 / 78.6 | 16.89 / 77.5 | 15.20 / — |
+| host-state load1 max / PSI cpu some max | 15.94 / 75.9 | 18.08 / 78.6 | 16.89 / 77.5 | 15.20 / 77.1 |
 | first document `/contestant/login/email` / `/contestant` (ms) | 1150 / 1247 | 1400 / 1796 | 1247 / 1398 | 1523 / 1096 |
 | test-title difference vs 197-baseline | none (750 = 750) | none | none | |
 
 - **Streak:** three consecutive non-void green runs, numbers 1 to 3. No void, red or interrupted run happened in between, so no run was remade.
 - **Hidden slow first loads:** none. Across the three runs the cold-reopen count is 0. No devserver.log holds 'optimized dependencies changed', and there were no reloads. The slowest first document loads stayed between 1.1 and 1.8 s, under the baseline's figures or close to them, far inside the 10 s and 30 s waits.
 - **Test-count delta against 197-baseline: 0** in every project. The title sets are identical. This phase's plans add nothing to the gate suite (the probe is `@probe`), and no sibling test landed before CLOSING_HEAD.
+
+## Criterion 4
+
+No commit of this phase raised a timeout or added a retry, reopen or worker change. No commit between the phase base `ba862d9d5` and CLOSING_HEAD `8d843c8e7` changed a budget file without the explanation below. Budget files: `tests/tests/helpers/timeouts.ts`, `tests/playwright.config.ts`, `tests/tests/fixtures/contestant/contestantLoginPage.fixture.ts`, `tests/tests/setup/shared/registerAndStoreSession.ts` (written as `$B` below).
+
+**(a) The phase's commits.** `git log --format='%h %s' ba862d9d5..HEAD | grep '(197-'` lists 19 commits at `c0342a4ab` (the 197-07 docs commits included). Twelve are docs-only (`docs(197-...)`, `docs(197-200)`). The seven code commits are `26ae37cd0`, `387f6d829` (197-01), `c91fcca5d`, `620ff72fd`, `b5b3c0d2e`, `67d454fd3` (197-02) and `c0f6f9107` (197-03). The loop `for s in <phase commits>; do git show --format= $s -- $B; done` prints diffs for two commits only:
+
+- `c0f6f9107` changes `tests/playwright.config.ts` in one line: `PROBE_TEST_MATCH` goes from `/(defaultTemplateResults)\.probe\.spec\.ts$/` to `/(defaultTemplateResults|coldStartBurst)\.probe\.spec\.ts$/`. That is the `_probes` project's file match, not a budget.
+- `67d454fd3` changes `tests/tests/fixtures/contestant/contestantLoginPage.fixture.ts`: it imports `test` and, when a cold opening's form wait has already run out, pushes a `cold-reopen` annotation, then edits the TSDoc to say so. `COLD_SIGN_IN_ATTEMPTS`, `COLD_SIGN_IN_FORM_WAIT_MS` and `SIGN_IN_REDIRECT_TIMEOUT` are referenced but unchanged. No opening is added and none is removed.
+
+No added or changed line in either diff touches a timeout value, `retries`, `workers` or the reopen loop's bounds.
+
+**(b) All commits over the budget files.** `git log --format='%h %s' ba862d9d5..8d843c8e7 -- $B` prints exactly the two phase commits above, `c0f6f9107` and `67d454fd3`. `git diff --stat ba862d9d5..8d843c8e7 -- $B` shows `tests/playwright.config.ts | 2 +-` and `contestantLoginPage.fixture.ts | 10 ++++++++--`, which is the same content. No commit without `(197-` in its subject touched a budget file, so there is nothing further to explain. Sibling phases' commits are not on this branch.
+
+**(c) The fix and probe diffs.** There are no `FIX_SHAS`: plans 05 and 06 were not executed (§ Operator decision). The grep covers the phase's code commits, the probe file included: `git show --format= <sha> | grep -nE '^\+.*(setTimeout\(|timeout:|retries|retry|ATTEMPTS|workers)'`. It finds:
+
+- `c0f6f9107` (`tests/tests/specs/_probes/coldStartBurst.probe.spec.ts`):
+  - `page.goto(..., { waitUntil: 'commit', timeout: capMs })`, `waitFor({ state: 'visible', timeout: remainingMs })` and `waitForURL(..., { timeout: remainingMs })` are the probe's own per-leg timers. They are capped by the suite budgets the probe measures against, and the probe neither raises nor uses them as a suite budget.
+  - `test.setTimeout(PROBE_TEST_MAX)` is the probe's own derived test ceiling. It sits outside the gate suite (`@probe`, excluded by `--grep-invert @probe`).
+- `387f6d829` (`tests/scripts/e2e-run.sh`): an opt-in `--workers <n>` flag, passed to Playwright only when given and recorded as `workers_override`. The config's worker count is unchanged. The three closing runs did not pass it: `env-posture.txt` reads `workers_override=none`, `observed_workers=3`.
+- `67d454fd3`, `b5b3c0d2e`, `c91fcca5d`, `26ae37cd0`: no hit.
+
+None of these is a suite budget raise, a retry or a reopen.

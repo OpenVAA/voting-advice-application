@@ -162,3 +162,19 @@ branch still carries this risk.
 Record the 2026-08-28 step 13.5 failure, its trace path, and the unconfirmed appContext/inheritContextMembers suspect in the surviving todo's record.
 
 The merged todo is kept at `.planning/todos/completed/candidate-journey-135-intermittent.md`.
+
+## Resolution (2026-11-29, phase 197)
+
+**Closed on evidence by operator decision. No fix was made.** The record is `.planning/workstreams/contestant-production/phases/197-slow-first-route-load-fixed/197-DIAGNOSIS.md`: § Named cause, § Operator decision (2026-11-29), § Closing runs and § Criterion 4.
+
+- **Cause:** not reproducible on this box at the suite's 3 workers. Phase 197 sampled host state, `vite:time`/`vite:deps` and the heartbeat through every run, but no failing run was sampled.
+  - Plan 197-04 made eight green runs: baseline, cold burst at K = 3 and K = 5 twice each, and a 6-worker full run at load1 up to 29. None reproduced the signature.
+  - The leading candidate is class 4: cold SSR and client transforms during the concurrent first loads. The optimizer, reloads, route toggles and outside load are ruled out by the logs.
+  - The closest miss is the 6-worker run `tests/e2e-runs/197-04-w6-1`: a cold first `/contestant` load of 9075 ms inside the 30 s redirect wait, and a cold first sign-in form of 7168 ms inside its 10 s budget.
+- **FIX_SHAS:** none. Plans 197-05 (fix) and 197-06 (alternated negative control) were not executed, so there are no control arms (no `tests/e2e-runs/197-06-arm-*`). Criterion 2 is waived by the same decision.
+- **Closing runs:** three consecutive green complete full runs on one pinned code tree, CLOSING_HEAD `8d843c8e7`. Each was 750 of 750, wrapper exit 0, no void, didNotRun 0, cold reopens 0 and no optimizer re-run:
+  - `tests/e2e-runs/197-07-full-1`
+  - `tests/e2e-runs/197-07-full-2`
+  - `tests/e2e-runs/197-07-full-3`
+- **No timeout was raised and no retry was added** by phase 197 (§ Criterion 4). The longer redirect wait of `dd7450857` predates the phase and is unchanged. The 6-worker figure shows it now absorbs a 9 s cold first load, so it stays a candidate to reconsider if the defect recurs.
+- **If the defect recurs:** every wrapper run now writes `host-state.log`, and `--vite-debug` with `tests/scripts/e2e-timing.mjs` reads the first-load latencies and cold reopens. The warm step before the first spec (197-DIAGNOSIS.md § Proposed fix) is the class-4 remedy on record.
