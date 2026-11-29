@@ -9,6 +9,8 @@ files:
 tags: [contestant, tests, ui, improvement]
 keywords: [a11y, axe, prevent-navigation, modal, unsaved-changes]
 resolves_phase: 200
+completed: 2026-11-29
+resolved: 2026-11-29
 ---
 
 ## The gap
@@ -45,3 +47,7 @@ Filed alone: actionable without reading any of the other unscanned-state todos.
 ## Update 2026-10-11 — a third route raises the same confirm; still scanned nowhere (Phase 177 close)
 
 The details step of the nomination editor (`…/nominations/(edit)/details/+page.svelte`) uses `PreventNavigation` and asks before a user leaves with changes that are not saved. In a browser it is the browser's own confirm, outside the page's document, so no axe scan can reach it; the spec asserts the prompt and what staying and leaving do (`leave: leaving with unsaved changes asks first, staying keeps the draft, and Cancel leaves without asking` in `contestant-nominations.spec.ts`). The component is thus raised on three routes and scanned on none. A full page load from that step with a draft meets the browser's `beforeunload` prompt as well; no test does that.
+
+## Resolution
+
+Resolved under A11Y-10 as amended on 2026-11-28 by operator ruling. The prompt `PreventNavigation` raises on the profile, a question page and the nomination details is the browser's own `window.confirm`: it is outside the document, so no axe scan can reach it, and it is recorded as a stated limit in the docblock of `tests/tests/specs/a11y/contestant-a11y.spec.ts`, covered by the behaviour tests (the profile's leave-through-menu test in `perm-organization-editing.spec.ts`, the question page's prompt test in `contestant-entity-selection.spec.ts`, and the `leave:` tests of `perm-contestant-nominations/save-and-leave.spec.ts`). The DOM modal unsaved changes raise is the logout modal in its unsaved-changes state, which consults the same guard registry; it is scanned in both themes over all three routes: `cand-profile-unsaved-logout` and `cand-question-unsaved-logout` in `contestant-a11y-scan`, and `nomination-details-unsaved-logout` in `perm-contestant-nominations`. Each reach holds the page clock still and routes the sign-out request to a failure before the press, so no stored session is signed out. Landed in plan 200-04.

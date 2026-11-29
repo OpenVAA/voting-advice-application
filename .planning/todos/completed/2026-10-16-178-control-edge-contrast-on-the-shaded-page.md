@@ -10,6 +10,8 @@ files:
 tags: [contestant, frontend, ui, improvement]
 keywords: [a11y, contrast, wcag, form-controls, theme]
 resolves_phase: 200
+completed: 2026-11-29
+resolved: 2026-11-29
 ---
 
 ## Problem
@@ -25,3 +27,7 @@ On the entry screens' shaded page the controls' fill against the page computes t
 
 - Which of the boundary's parts carries the identification (border, fill, focus ring).
 - The focus ring's own contrast, which is a separate requirement (2.4.7) and is not this item.
+
+## Resolution
+
+Every text-like control (Input rows, textareas, MultipleTextPart items, Select) draws a 1px edge in `--control-edge-color` (`var(--color-secondary)`) through the `.vaa-control-edge` utility in `apps/frontend/src/app.css` (plan 200-03). The edge is measured by computed contrast in both themes: on the shaded entry screens in `contestant-entry-scan` (the sign-in email and password fields, the registration code field and option radios; 4.60/4.72 and 5.74/6.25 after the change), and on the unshaded profile page in `contestant-a11y-scan` (`a profile field has an edge of at least 3:1 contrast in the light and the dark theme`, plan 200-04). The helper is `measureControlBoundaryContrast` in `tests/tests/utils/nonTextContrast.ts`. The visual acceptability of the edge in both themes is carried to Phase 206's manual sitting.
