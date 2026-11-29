@@ -681,13 +681,12 @@ esac
 export TF_VAR_database_password="$SUPABASE_DB_PASSWORD"
 ```
 
-The move of staging from the legacy keys to these two runs as three sitting scripts in
-`.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/`, each of which reads the secrets it needs itself, checks each key's prefix before any
-call, and prints a key nowhere: `189.1.2-13-parameter-sitting.sh` creates the publishable key's
-parameter in the AWS account, `189.1.2-14-switch-keys-sitting.sh` stores the secret key for the
-storage cleanup (Step 20), and `189.1.2-15-disable-legacy-sitting.sh` disables the legacy keys
-through the root's `legacy_api_keys_enabled`, or with `--rollback` enables them again. Each one's
-self-test sits beside it.
+The move of staging from the legacy keys to these two ran at three operator sittings (see phase
+189.1.2), each of which read the secrets it needed itself, checked each key's prefix before any
+call, and printed a key nowhere. On 2026-11-28 the first created the publishable key's parameter in
+the AWS account and the second stored the secret key for the storage cleanup (Step 20). On
+2026-11-29 the third disabled the legacy keys through the root's `legacy_api_keys_enabled`; the
+variable set back to `true` enables them again.
 
 The SMTP user name and password come from the outputs of the `staging/dns-mail` root, read into
 the variables and never printed. That root's state is in the bucket, so this needs the AWS CLI
@@ -1150,9 +1149,9 @@ every migration push and stops the run unless this step has left `behind_cloudfl
 Secrets: `SUPABASE_DB_PASSWORD` (as `PGPASSWORD`, with Step 15's variables) and
 `SUPABASE_SECRET_KEY`, which the script stores as the `secret_key` row of `public.storage_config`.
 It refuses a shell that sets only the former variable, `SUPABASE_SERVICE_ROLE_KEY`. On staging, the
-run that switches the stored key from the legacy service-role JWT to the secret key is a step of
-the key-switch sitting script, `.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/189.1.2-14-switch-keys-sitting.sh`, which runs the bootstrap
-with the stored address and `behind_cloudflare` unchanged.
+run that switched the stored key from the legacy service-role JWT to the secret key was a step of
+the key-switch sitting of 2026-11-28 (see phase 189.1.2), which ran the bootstrap with the stored
+address and `behind_cloudflare` unchanged.
 
 1. The environment the script reads. `BOOTSTRAP_BEHIND_CLOUDFLARE` is `true` or `false` as the dated
    record of the headers that reach a function and a database request, in "Observations", decides;
