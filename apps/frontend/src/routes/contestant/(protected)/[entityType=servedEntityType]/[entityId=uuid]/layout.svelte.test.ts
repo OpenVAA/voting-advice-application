@@ -1,7 +1,7 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity invalidates the entity load's key; the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data: the cases drive it through the captured `afterNavigate` callback and a fake `invalidate` that applies the new data before it settles, as SvelteKit does.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity invalidates the entity load's key; the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -51,6 +51,24 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   },
   invalidate
 }));
+
+/** The route params `page` answers, replaced whole by a case that moves the URL to another entity. */
+const routeParams = $state<{ current: Record<string, string> }>({
+  current: { entityType: 'candidate', entityId: '11111111-1111-4111-8111-111111111111' }
+});
+
+vi.mock('$app/state', async (importOriginal) => {
+  const original = await importOriginal<{ page: Record<string, unknown> }>();
+  return {
+    ...original,
+    page: {
+      ...original.page,
+      get params() {
+        return routeParams.current;
+      }
+    }
+  };
+});
 
 vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
 vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
@@ -103,6 +121,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   afterNavigateCallbacks.length = 0;
+  routeParams.current = { entityType: 'candidate', entityId: CANDIDATE_ID };
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -322,6 +341,40 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
     expect(target.querySelector(PAGE)).not.toBeNull();
     expect(target.querySelector(READ_FAILURE)).toBeNull();
     expect(logError.mock.calls.some(([message]) => String(message).includes('network down'))).toBe(true);
+  });
+
+  it('logs a kept failure once, however often the failed data is handed over again', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = { user: USER, entityReadFailed: true };
+      flushSync();
+      props.data = { user: USER, entityReadFailed: true };
+      flushSync();
+    });
+
+    navigate('link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE));
+    await settle();
+
+    expect(target.querySelector(PAGE)).not.toBeNull();
+    expect(
+      logError.mock.calls.filter(([message]) => String(message).includes('the last good data is kept'))
+    ).toHaveLength(1);
+  });
+
+  it("does not keep one entity's data for another entity whose read fails while the refresh is in flight", async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      routeParams.current = { entityType: 'candidate', entityId: OTHER_ID };
+      props.data = { user: USER, entityReadFailed: true };
+    });
+
+    navigate('link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE));
+    await settle();
+
+    expect(target.querySelector(READ_FAILURE)).not.toBeNull();
+    expect(target.querySelector(PAGE)).toBeNull();
   });
 
   it('shows the read-failure view for a failed read that arrives after the refresh has settled', async () => {

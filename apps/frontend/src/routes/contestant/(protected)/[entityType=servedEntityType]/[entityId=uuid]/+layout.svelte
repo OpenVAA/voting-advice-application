@@ -7,7 +7,7 @@
   - the user data with the entity and its nominations, to the user-data store, for the signed-in user the user-level load names
 - Renders the read-failure view in place of the page when the load could not read the entity, or when its data is not usable. The view offers to try again, the support block and logout; the user is not signed out.
 - Refreshes the entity's data after every navigation inside the entity that the application makes, a navigation from one question to the next included, by invalidating the entity load's dependency key, so a change an administrator made shows on the user's next navigation. A Back or Forward through the browser's history reads nothing from the server: it shows the page as the browser left it, which is also what keeps the page of a user whose sign-out failed on screen. Only what changed is applied: a refresh that brings the data already applied applies nothing.
-- Keeps the last good data on screen, and logs the failure, when such a refresh fails. A failure on the first entry, on a change of entity or on any other rerun of the load is shown as the read-failure view.
+- Keeps the last good data on screen, and logs the failure, when such a refresh fails, provided that data is of the entity the URL names. A failure on the first entry, on a change of entity or on any other rerun of the load is shown as the read-failure view.
 - Lets go of the entity when the user leaves the entity tree: the user-data store is emptied, and the entity's persisted answer draft is kept.
 -->
 
@@ -15,6 +15,7 @@
   import { log } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { afterNavigate, invalidate } from '$app/navigation';
+  import { page } from '$app/state';
   import { ReadFailure } from '$contestant/components/readFailure';
   import { isValidResult } from '$lib/api/utils/isValidResult';
   import { CONTESTANT_ENTITY_DEPENDENCY } from '$lib/contestant/utils/entityDependency';
@@ -40,20 +41,22 @@
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * The number of refreshes in flight. A refresh counts from its navigation until one flush after its `invalidate` settles: SvelteKit applies the new data before the promise settles, and `validity` is derived again in the flush `tick()` waits for, so that derivation always sees the count raised. Plain, not `$state`: a change of the count alone must not derive `validity` again.
+   * The number of refreshes in flight, per id of the entity each was started for. A refresh counts from its navigation until one flush after its `invalidate` settles: SvelteKit applies the new data before the promise settles, and `view` is derived again in the flush `tick()` waits for, so that derivation always sees the count raised. Plain, not `$state`: a change of a count alone must not derive `view` again.
    */
-  let refreshesInFlight = 0;
+  const refreshesInFlight = new Map<string, number>();
 
-  /** Run the entity load again. A failure is logged here, so the returned promise never rejects. */
-  async function refreshEntity(): Promise<void> {
-    refreshesInFlight++;
+  /** Run the load of the entity with the id `entityId` again. A failure is logged here, so the returned promise never rejects. */
+  async function refreshEntity(entityId: string): Promise<void> {
+    refreshesInFlight.set(entityId, (refreshesInFlight.get(entityId) ?? 0) + 1);
     try {
       await invalidate(CONTESTANT_ENTITY_DEPENDENCY);
     } catch (e) {
       log.error(`[Contestant app entity layout] Error refreshing the entity data: ${(e as Error)?.message}`);
     } finally {
       await tick();
-      refreshesInFlight--;
+      const remaining = (refreshesInFlight.get(entityId) ?? 1) - 1;
+      if (remaining > 0) refreshesInFlight.set(entityId, remaining);
+      else refreshesInFlight.delete(entityId);
     }
   }
 
@@ -64,7 +67,7 @@
     const toParams = to.params ?? {};
     if (!toParams.entityType || !toParams.entityId) return;
     if (fromParams.entityType !== toParams.entityType || fromParams.entityId !== toParams.entityId) return;
-    void refreshEntity();
+    void refreshEntity(toParams.entityId);
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -74,18 +77,22 @@
   /** The last value of `validity` that was resolved, assigned by the effect that applies it. */
   let lastResolved: ResolvedValidity | undefined;
 
-  // A `$derived.by` over the already-resolved loader data: `+layout.server.ts` awaits everything it returns, so there is no promise and no microtask boundary between this and the effects below. Its one read beside the data is the plain count of refreshes in flight, which decides whether a failure keeps the last good data.
-  const validity = $derived.by((): Validity => {
+  // A `$derived.by` over the already-resolved loader data: `+layout.server.ts` awaits everything it returns, so there is no promise and no microtask boundary between this and the effects below. Beside the data it reads the entity id the URL names and the plain counts of refreshes in flight, which together decide whether a failure keeps the last good data.
+  const view = $derived.by((): { validity: Validity; keptOver?: Exclude<Validity['state'], 'resolved'> } => {
     const computed = deriveValidity();
-    // A refresh in flight that fails keeps the data on screen.
-    if (computed.state !== 'resolved' && refreshesInFlight > 0 && lastResolved) {
-      log.error(
-        `[Contestant app entity layout] Refreshing the entity data failed (${computed.state}); the last good data is kept`
-      );
-      return lastResolved;
+    if (computed.state === 'resolved') return { validity: computed };
+    // A failed refresh of the entity on screen keeps its data; the data of another entity is never kept.
+    const entityId = page.params.entityId;
+    if (entityId && lastResolved?.entity.id === entityId && refreshesInFlight.has(entityId)) {
+      return { validity: lastResolved, keptOver: computed.state };
     }
-    return computed;
+    return { validity: computed };
   });
+
+  const validity = $derived(view.validity);
+
+  /** The state of the failed refresh whose data was answered with the last good data, if any. A primitive, so the effect logging it runs once per failure. */
+  const keptOver = $derived(view.keptOver);
 
   /** What the load data says: a failed read, unusable data or the resolved data of the entity. */
   function deriveValidity() {
@@ -153,6 +160,13 @@
 
   $effect(() => {
     if (validity.state === 'error') log.error('Error loading the entity layout data');
+  });
+
+  $effect(() => {
+    if (keptOver)
+      log.error(
+        `[Contestant app entity layout] Refreshing the entity data failed (${keptOver}); the last good data is kept`
+      );
   });
 </script>
 
