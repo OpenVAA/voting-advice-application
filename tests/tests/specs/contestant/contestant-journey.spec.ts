@@ -398,7 +398,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNavMenuItems([...CONTESTANT_NAV_LOGGED_OUT]);
       await assertActiveLocaleItemDisabled(navMenu.menu);
       // Close the drawer so the subsequent registration flow starts clean.
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 3: seed invitation + ask for link + read the mail ==
@@ -945,7 +945,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNominationsItem();
       // The two `nav-menu-item` sets differ (logged-out had Sign in / Register / Forgot Password? which the authenticated menu drops). Compare by regex source so the inequality is a content check, not a reference check.
       expect(CONTESTANT_NAV_LOGGED_IN.map((r) => r.source)).not.toEqual(CONTESTANT_NAV_LOGGED_OUT.map((r) => r.source));
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 20: overview completion message =================
