@@ -183,7 +183,7 @@ See `MultipleTextPart.type.ts`.
   ////////////////////////////////////////////////////////////////////
 
   const rowInputClass =
-    'input input-sm input-ghost grow min-w-0 basis-full @min-[22rem]:basis-0 bg-[var(--inputBgColor)] rounded-lg min-h-touch disabled:border-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
+    'input input-sm input-ghost grow min-w-0 basis-full @min-[22rem]:basis-0 bg-[var(--inputBgColor)] rounded-lg min-h-touch disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
 </script>
 
 <!-- a11y note: each row <input> is associated with the group <label> the owning

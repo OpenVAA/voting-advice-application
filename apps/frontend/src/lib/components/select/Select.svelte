@@ -261,7 +261,9 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  let inputClass = $derived(`w-full max-w-md place-self-center ${onShadedBg ? 'bg-base-100' : 'bg-base-300'}`);
+  let inputClass = $derived(
+    `w-full max-w-md place-self-center vaa-control-edge ${onShadedBg ? 'bg-base-100' : 'bg-base-300'}`
+  );
 </script>
 
 {#if name}
