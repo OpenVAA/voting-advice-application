@@ -985,7 +985,7 @@ Plans:
   3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
   4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
   5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
-**Plans:** 16/19 plans executed
+**Plans:** 17/19 plans executed
 
 Plans:
 **Wave 1**
@@ -1029,7 +1029,7 @@ Plans:
 - [x] 189.1.2-13-PLAN.md — script A0: the new SSM parameter and the A2 probe; the observed deploy of 00006, the functions and the frontend (wave 12, operator sitting and approval)
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 189.1.2-14-PLAN.md — script A: the secret key stored, the trigger proven on staging, the functions' key source, the probe, the smoke run (wave 13, operator sitting)
+- [x] 189.1.2-14-PLAN.md — script A: the secret key stored, the trigger proven on staging, the functions' key source, the probe, the smoke run (wave 13, operator sitting)
 
 **Wave 14** *(blocked on Wave 13 completion)*
 - [ ] 189.1.2-15-PLAN.md — script B: the legacy keys disabled by Terraform, falsified; the former parameter deleted; the rehearsed rollback at hand (wave 14, operator sitting)
