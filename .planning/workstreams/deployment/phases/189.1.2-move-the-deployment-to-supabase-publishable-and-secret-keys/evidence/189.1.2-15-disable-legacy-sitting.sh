@@ -141,8 +141,8 @@
 # for the self-test; an operator sets neither.
 
 usage() {
-  echo "usage: bash $0 --attempt ID --deploy-commit SHA [--from N]" >&2
-  echo "       bash $0 --attempt ID --rollback" >&2
+  echo "usage: bash $0 --attempt ID --deploy-commit SHA [--from N] [--secrets-file F]" >&2
+  echo "       bash $0 --attempt ID --rollback [--secrets-file F]" >&2
   exit 2
 }
 
@@ -151,6 +151,7 @@ DEPLOY=
 FROM=1
 FROM_GIVEN=no
 MODE=forward
+SECRETS_FILE=
 while [ $# -gt 0 ]; do
   if [ "$1" = --rollback ]; then
     MODE=rollback
@@ -163,6 +164,7 @@ while [ $# -gt 0 ]; do
     --attempt) ATTEMPT=$2 ;;
     --deploy-commit) DEPLOY=$2 ;;
     --from) FROM=$2 ;;
+    --secrets-file) SECRETS_FILE=$2 ;;
     *) usage ;;
   esac
   shift 2
@@ -197,8 +199,37 @@ else
 fi
 cd "$ROOT" || exit 2
 
-TTY=${SITTING_TTY:-/dev/tty}
-exec 3< "$TTY" || { echo "cannot read the terminal $TTY" >&2; exit 2; }
+# --secrets-file runs the sitting unattended: the secrets come from that
+# file (NAME=value lines, mode 600, never inside the tree unless ignored),
+# every write confirmation is answered y, and a gate whose lines differ
+# stops the sitting instead of asking.
+UNATTENDED=no
+if [ -n "$SECRETS_FILE" ]; then
+  UNATTENDED=yes
+  [ -f "$SECRETS_FILE" ] && [ -r "$SECRETS_FILE" ] \
+    || { echo "cannot read the secrets file" >&2; exit 2; }
+  case $(stat -f %Lp "$SECRETS_FILE" 2> /dev/null || stat -c %a "$SECRETS_FILE") in
+    600 | 400) ;;
+    *) echo "the secrets file must be mode 600 or 400" >&2; exit 2 ;;
+  esac
+  case $(cd "$(dirname "$SECRETS_FILE")" && pwd -P)/ in
+    "$(cd "$ROOT" && pwd -P)"/*)
+      git -C "$ROOT" check-ignore -q "$SECRETS_FILE" \
+        || { echo "the secrets file is inside the tree and not ignored" >&2; exit 2; } ;;
+  esac
+  exec 3< /dev/null
+else
+  TTY=${SITTING_TTY:-/dev/tty}
+  exec 3< "$TTY" || { echo "cannot read the terminal $TTY" >&2; exit 2; }
+fi
+
+# secret_from_file NAME: the value of NAME= in the secrets file, or nothing.
+secret_from_file() {
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in "$1="*) printf '%s' "${line#*=}"; return 0 ;; esac
+  done < "$SECRETS_FILE"
+}
 # The script's own output, kept on 4 and 5: an interrupt during a function
 # whose output goes to a log runs the traps with that log as the output.
 exec 4>&1 5>&2
@@ -275,7 +306,9 @@ scrub() {
 # scrubbed, as NAME=.
 errline() {
   local x
-  x=$(scrub "$2" | grep -m 1 -i -E 'error|fail|denied|not found|refus|fatal')
+  x=$(scrub "$2" | grep -m 1 -E '^(│ )?Error: ')
+  [ -n "$x" ] && x="$x $(scrub "$2" | grep -A 12 -m 1 -E '^(│ )?Error: ' | sed -n '2,13p' | sed 's/^│ *//' | grep -v '^ *$' | tr '\n' ' ' | cut -c1-400)"
+  [ -n "$x" ] || x=$(scrub "$2" | grep -m 1 -i -E 'error|fail|denied|not found|refus|fatal')
   [ -n "$x" ] || x=$(scrub "$2" | tail -n 1)
   rl "$1=${x:-(no output)}"
 }
@@ -331,7 +364,7 @@ gate() {
     echo "  Every line is what the step must print; going on to $next."
     return 0
   fi
-  if [ "${HARD:-no}" = yes ]; then
+  if [ "${HARD:-no}" = yes ] || [ "$UNATTENDED" = yes ]; then
     printf '  \033[31m%s line(s) differ. This gate does not ask:\033[0m\n' "$bad"
     printf '  \033[31mthe sitting stops here.\033[0m\n'
     STOPPED=$step
@@ -354,9 +387,14 @@ confirm() {
   shift
   printf '\n'
   printf '\033[1;31m%s\033[0m\n' "$@"
-  printf 'Type y to run step %s: ' "$step"
-  read -r ans <&3 || ans=
-  echo
+  if [ "$UNATTENDED" = yes ]; then
+    printf 'Step %s: y (unattended)\n' "$step"
+    ans=y
+  else
+    printf 'Type y to run step %s: ' "$step"
+    read -r ans <&3 || ans=
+    echo
+  fi
   if [ "$ans" = y ]; then
     rl "$name=yes"
   else
@@ -659,7 +697,7 @@ else
   rl "s0_deploy_commit_shape=ok"
 fi
 gate 0 "Step 1 (the target)" \
-  's0_terraform=v1.16.*' 's0_godebug=asyncpreemptoff=1' \
+  's0_terraform=v1.17.*' 's0_godebug=asyncpreemptoff=1' \
   's0_psql_major=1[6-9]|[2-9][0-9]' 's0_node=v24' 's0_aws=yes' 's0_jq=yes' \
   's0_curl=yes' 's0_shasum=yes' 's0_git=yes' 's0_uuidgen=yes' 's0_base64=yes' \
   's0_gh_signed_in=yes' 's0_attempt_shape=ok' 's0_deploy_commit_shape=ok'
@@ -734,6 +772,20 @@ if want 2; then
 
 CUR=2
 say "Step 2: the secrets"
+rl "s2_unattended=$UNATTENDED"
+if [ "$UNATTENDED" = yes ]; then
+  TOKEN=$(secret_from_file SUPABASE_ACCESS_TOKEN)
+  DB_PASS=$(secret_from_file SUPABASE_DB_PASSWORD)
+  WANT_N=3
+  W1=publishable
+  W2=secret
+  if [ "$MODE" = forward ]; then
+    WANT_N=5
+    PUB_KEY=$(secret_from_file SUPABASE_PUBLISHABLE_KEY)
+    SEC_KEY=$(secret_from_file SUPABASE_SECRET_KEY)
+  fi
+  LEGACY_KEY=$(secret_from_file SUPABASE_LEGACY_ANON_KEY)
+else
 echo "Paste each value from your password manager; nothing is echoed."
 echo "The keys are project $REF's (Project Settings, API Keys); the legacy"
 echo "anon key is on the Legacy API Keys tab."
@@ -758,6 +810,7 @@ fi
 printf 'legacy anon key (a JWT, eyJ...): '
 read -rs LEGACY_KEY <&3 || LEGACY_KEY=
 echo
+fi
 N=0
 for x in "$TOKEN" "$DB_PASS" "$PUB_KEY" "$SEC_KEY" "$LEGACY_KEY"; do
   test -n "$x" && N=$((N + 1))
@@ -1068,8 +1121,10 @@ S=$?
 rl "s5_init_exit=$S"
 [ "$S" -ne 0 ] && errline s5_init_line "$L/s5-init.log"
 if [ "$S" -eq 0 ]; then
+  # A var file, not -var: the command line cannot set a bool to null.
+  printf 'legacy_api_keys_enabled = null\n' > "$L/unmanaged.tfvars"
   tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
-    -var 'legacy_api_keys_enabled=null' -out="$L/unmanaged.tfplan" \
+    -var-file="$L/unmanaged.tfvars" -out="$L/unmanaged.tfplan" \
     > "$L/s5-plan.log" 2>&1
   S=$?
   rl "s5_plan_unmanaged_exit=$S"
@@ -1081,7 +1136,7 @@ if [ "$S" -eq 0 ]; then
     *) errline s5_plan_unmanaged_line "$L/s5-plan.log" ;;
   esac
 fi
-rm -f "$L/unmanaged.tfplan"
+rm -f "$L/unmanaged.tfplan" "$L/unmanaged.tfvars"
 HARD=yes gate 5 "Step 6 (the plan of the committed switch)" \
   's5_init_exit=0' 's5_plan_unmanaged_exit=0'
 

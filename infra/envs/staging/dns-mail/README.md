@@ -70,7 +70,7 @@ for one more named line.
 - **The state bucket exists.** The account-level root of [`../../../bootstrap/`](../../../bootstrap/)
   has been applied and its state migrated, because this root's backend names that bucket.
 - **The applying identity**, the same one that applied the account-level root.
-- **Terraform 1.16.5**, the version in `infra/.terraform-version`, and `jq`, `dig` and the AWS CLI.
+- **Terraform 1.17.2**, the version in `infra/.terraform-version`, and `jq`, `dig` and the AWS CLI.
 - **`<your-address>`**, the mailbox you verify for the sandbox in Step 9. You type it in the terminal
   of that step only; it enters no file of this repository and no input of Terraform.
 

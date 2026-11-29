@@ -129,7 +129,7 @@ envok() {
     && [ -z "${TF_VAR_legacy_api_keys_enabled:-}" ]
 }
 case $sub in
-  version) echo "Terraform v${SC_TF_VERSION:-1.16.5}"; echo "on darwin_amd64"; exit 0 ;;
+  version) echo "Terraform v${SC_TF_VERSION:-1.17.2}"; echo "on darwin_amd64"; exit 0 ;;
   init)
     case " $* " in *" -lockfile=readonly "*) ;; *) bad "init without a read-only lock" ;; esac
     case " $* " in *" -reconfigure "* | *" -migrate-state "* | *" -upgrade "*)
@@ -158,6 +158,10 @@ case $sub in
       case $a in
         -out=*) out=${a#-out=} ;;
         legacy_api_keys_enabled=*) var=${a#legacy_api_keys_enabled=} ;;
+        -var-file=*unmanaged.tfvars)
+          grep -qx "legacy_api_keys_enabled = null" "${a#-var-file=}" \
+            || bad "unmanaged var file without the null line"
+          var=null ;;
         -target* | -auto-approve | -replace*) bad "plan with $a" ;;
       esac
     done
@@ -635,7 +639,7 @@ fresh
 KEYS y y y y
 run happy
 st_assert_status 0
-for l in s0_terraform=v1.16.5 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
+for l in s0_terraform=v1.17.2 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
   s0_node=v24 s0_aws=yes s0_gh_signed_in=yes s0_attempt_shape=ok \
   s1_project_ref=$REF s1_project_id=$PID s1_region=eu-north-1 \
   s1_parameter_path=/openvaa/staging/frontend s1_account_read=yes \
@@ -701,7 +705,7 @@ st_check "one apply, of the gated disable plan" \
   test "$(cat "$ST_STATE/applied" 2> /dev/null)" = disable-one
 st_check "the legacy keys are disabled" legacy_is disabled
 st_assert_called '^terraform -chdir=infra/envs/staging/supabase init -input=false -no-color -lockfile=readonly$'
-st_assert_called '^terraform -chdir=infra/envs/staging/supabase plan .*-detailed-exitcode -var legacy_api_keys_enabled=null'
+st_assert_called '^terraform -chdir=infra/envs/staging/supabase plan .*-detailed-exitcode -var-file=.*/unmanaged[.]tfvars -out='
 st_assert_called '^terraform -chdir=infra/envs/staging/supabase show -json .*/disable[.]tfplan$'
 st_assert_called '^terraform -chdir=infra/envs/staging/dns-mail init .*-lockfile=readonly'
 st_check "the probe had the publishable key, the token and no secret key" \
@@ -1114,5 +1118,74 @@ st_run rbfrom "$SITTING" --attempt "$A" --rollback --from 5
 st_assert_status 2
 st_assert_out 'bash'
 st_check "nothing ran" test ! -s "$ST_CALLS"
+
+# ---- 32: unattended, from a secrets file -------------------------------------
+
+SF=$ST_SCRATCH/secrets.env
+secrets_file() {
+  {
+    printf 'SUPABASE_ACCESS_TOKEN=%s\n' "$FX_TOKEN"
+    printf 'SUPABASE_DB_PASSWORD=%s\n' "$FX_DBPASS"
+    printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$FX_PUB"
+    printf 'SUPABASE_SECRET_KEY=%s\n' "$FX_SEC"
+    printf 'SUPABASE_LEGACY_ANON_KEY=%s\n' "${1:-$FX_LEGACY}"
+  } > "$SF"
+  chmod 600 "$SF"
+}
+
+st_scenario unattended-happy-path
+fresh
+secrets_file
+st_tty
+run unattended --secrets-file "$SF"
+st_assert_status 0
+st_assert_line s2_unattended=yes
+st_assert_line s2_secrets_read=5
+st_assert_line s6_changed_resources=1
+st_check "one apply" test "$(applied_count)" = 1
+st_check "one deletion" test "$(deletions)" = 1
+st_assert_out 'y (unattended)'
+st_assert_no_line stopped_at=
+general
+
+# ---- 33: unattended, a gate that differs stops without asking -----------------
+
+st_scenario unattended-mismatch-stops
+fresh
+secrets_file
+st_tty
+SC_FUNCTION_STATUS=500 run unattended500 --secrets-file "$SF"
+st_assert_status 1
+st_assert_line s8_function_status=500
+st_assert_line stopped_at=8
+st_assert_not_out 'anyway\? \[y/n\]'
+st_assert_not_called "$DELETE"
+general
+
+# ---- 34: unattended, a wrong legacy key stops before any write ----------------
+
+st_scenario unattended-legacy-not-anon
+fresh
+secrets_file "$FX_SERVICE"
+st_tty
+run unattendednotanon --secrets-file "$SF"
+st_assert_status 1
+st_assert_line s2_legacy_role=service_role
+st_assert_line stopped_at=2
+st_assert_not_called '^terraform -chdir=infra/envs/staging/supabase'
+general
+
+# ---- 35: a secrets file others can read is refused ----------------------------
+
+st_scenario unattended-file-mode
+fresh
+secrets_file
+chmod 644 "$SF"
+st_tty
+run unattendedmode --secrets-file "$SF"
+st_assert_status 2
+st_assert_out 'mode 600'
+st_check "nothing ran" test ! -s "$ST_CALLS"
+rm -f "$SF"
 
 st_end

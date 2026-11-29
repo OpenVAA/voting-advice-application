@@ -98,7 +98,7 @@ budget. The staging Supabase project is in
 
 ← guide: [Deployment § From an empty account to a tested instance](https://openvaa.org/developers-guide/deployment#from-an-empty-account-to-a-tested-instance)
 
-- Terraform 1.16.5, the version pinned in `infra/.terraform-version`. Check with `terraform version`.
+- Terraform 1.17.2, the version pinned in `infra/.terraform-version`. Check with `terraform version`.
 - The AWS CLI version 2, `jq`, `dig`, `curl`, `shasum` and `git`.
 - An identity that applies by hand and carries no inline policy: an IAM Identity Center permission set
   that uses the AWS-managed `AdministratorAccess` policy, or an IAM user with MFA and managed policies
@@ -214,8 +214,9 @@ roots `infra/envs/<key>/aws` and `infra/envs/<key>/supabase`, the state keys, th
 topic, the cluster and the service. A ref no owned entry matches, two entries matching one ref, a
 malformed key or a missing root end the run at `resolve`, before any job names an environment or
 asks for a token, so no run names an environment the map does not hold. Every later job takes its
-environment, role, account, region and roots from the job's outputs. Upstream the map holds one
-entry, `staging`, deployed from `deploy/staging`, and the examples below use it.
+environment, role, account, region and roots from the job's outputs. The examples below use the
+entry `staging`, deployed from `deploy/staging`; the map also holds the entries of downstream
+repositories.
 
 ### What starts a deploy
 

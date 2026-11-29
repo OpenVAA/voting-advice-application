@@ -9,11 +9,12 @@
   **Blocks:** plan 189.1.2-01 Task 3. Under CLAUDE.md's E2E rule, a red run cannot be retried until it is green.
 
 - The sittings of plans 08 and 09 run their traps with a log as the output when an interrupt arrives inside a function called with its output redirected
-  status: open
+  status: resolved
+  **Resolution:** closed by plan 14 Task 1 before its sitting. 189.1.2-14-switch-keys-sitting.sh had one site, step 8's `scrub "$L/s8-bad.txt" > "$L/s8-bad-scrubbed.txt"` (every other `scrub` runs inside a command substitution). The script now keeps its output on descriptors 4 and 5 and both traps restore them first, as plan 12's fix (8b78bbece) and script B do. Self-test scenario interrupt-in-redirected-helper: a cut that forwards to the real one sends TERM inside that scrub; red on the old script (15 failed checks, only in that scenario), green after (25 scenarios, 419 checks, `/bin/bash` 3.2.57).
   **What:** in bash, a function call with a redirection (`other_lines "$ENV_FILE" > "$L/s2-other.txt"` in 189.1.2-12-local-env-sitting.sh, `scrub ... > ...` in 189.1.2-14-switch-keys-sitting.sh) redirects the shell itself, so an INT or TERM handled during it writes "Interrupted.", the printed reply and "Saved to" into that file, which the clean-up then removes. The reply file itself is still saved under tmp/189.1.2/. Found in plan 10, whose script B calls Terraform through such a function and keeps its output on descriptors 4 and 5 for the traps (the interrupt-after-apply scenario).
   **Risk:** low: the redirected calls in those two scripts are text helpers that finish in milliseconds.
   **Fix when touched:** `exec 4>&1 5>&2` after the terminal is opened, and `exec 1>&4 2>&5` first in both traps, as script B does.
-  **Progress:** fixed in 189.1.2-12-local-env-sitting.sh by plan 12 Task 1, with the self-test scenario interrupt-in-redirected-helper (a grep that forwards to the real one sends TERM inside step 2's redirected other_lines; red on the old script with 13 failed checks, green after). Still open for 189.1.2-14-switch-keys-sitting.sh, which plan 14 fixes when it touches the script.
+  **Progress:** fixed in 189.1.2-12-local-env-sitting.sh by plan 12 Task 1, with the self-test scenario interrupt-in-redirected-helper (a grep that forwards to the real one sends TERM inside step 2's redirected other_lines; red on the old script with 13 failed checks, green after). Then fixed in 189.1.2-14-switch-keys-sitting.sh by plan 14 Task 1 (see Resolution).
 
 - The Edge Functions read only the `default` entry of the platform's key dictionaries, so the key named `default` cannot be rotated by the create-switch-delete procedure
   status: open

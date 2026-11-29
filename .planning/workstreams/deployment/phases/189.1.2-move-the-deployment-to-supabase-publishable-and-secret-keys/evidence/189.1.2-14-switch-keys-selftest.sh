@@ -800,4 +800,53 @@ st_assert_not_called 'psql-q delete'
 st_assert_not_called 'probe-hosted'
 st_general $SECRETS
 
+# ---- 24: an interrupt inside a helper whose output goes to a log ------------
+# A cut that forwards to the real one sends TERM to the sitting while step 8
+# runs scrub with its output redirected to a log the clean-up removes. It
+# fires on the first cut once step 8's s8-bad.txt exists, which is that
+# scrub's: every earlier scrub runs inside a command substitution. The reply
+# must still reach the terminal, the clipboard and the reply file. This cut
+# is not left in the stub directory after the scenario: every other scenario
+# runs the real one.
+
+st_scenario interrupt-in-redirected-helper
+fresh_db
+KEYS y y "$FX_ADDR" "$FX_APASS" y
+REAL_CUT=$(PATH=$ST_REAL_PATH command -v cut)
+cat > "$ST_STUBS/cut" <<STUB
+#!/bin/bash
+if [ "\$1" = -c ] && [ ! -e "\$ST_STATE/killed" ]; then
+  for f in "$ST_SCRATCH"/tmp/openvaa-sitting.*/s8-bad.txt; do
+    if [ -e "\$f" ]; then
+      : > "\$ST_STATE/killed"
+      kill -TERM "\$PPID"
+    fi
+  done
+fi
+exec "$REAL_CUT" "\$@"
+STUB
+chmod 700 "$ST_STUBS/cut"
+rm -f "$ST_STATE/killed"
+run interrupt
+rm -f "$ST_STUBS/cut"
+st_check "the interrupt arrived inside the redirected helper" \
+  test -e "$ST_STATE/killed"
+st_assert_status 130
+st_assert_out 'Interrupted.'
+st_assert_out '---- the reply ----'
+st_assert_out 'The sitting stopped at step 8.'
+st_check "the reply was saved and named in the output" \
+  test -n "$ST_REPLY" -a -f "$ST_REPLY"
+st_check "the clipboard holds the reply" \
+  cmp -s "$ST_STATE/clipboard" "$ST_REPLY"
+for l in s6_object_gone=yes s8_probe_exit=0 s8_probe_passed=2 \
+  s8_probe_failed=0 stopped_at=8 temp_removed=yes; do
+  st_assert_line "$l"
+done
+st_assert_no_line s8_legacy_state=
+st_assert_no_line s9_
+st_check "no object is left in public-assets" no_objects
+st_assert_not_called "$DISPATCH"
+st_general $SECRETS
+
 st_end
