@@ -266,3 +266,12 @@ No control that is red on the unfixed tree exists yet on this box. The defined c
 - **Assumption A3:** no provoked run reproduced the signature, so there is no provoked evidence for the operator to accept or reject as criterion-1 evidence. The question goes to plan 05's checkpoint unchanged.
 - **Box state:** the box was rebooted about 3 minutes before the batch began. The first run after it (197-04-overhead-off) shows PSI `io some` up to 22.3 from a cold page cache, and the first stack start after it failed once on the storage container's health check.
 - **Sign-in-then-home `home-ready`:** in all four burst runs this leg was slower in the warm round than in the cold one (2254 to 4200 ms against 1122 to 1774 ms). This is recorded as observed. It is within budget and not investigated here.
+
+## Operator decision (2026-11-29)
+
+Plan 197-04 made eight green, non-void runs on one pinned code tree, including a 6-worker full run at load1 up to 29. None reproduced the signature (§ Named cause). At plan 05 Task 1 the operator was asked how to proceed and chose **"Close 197 on evidence"**. As a result:
+
+- **Plans 197-05 and 197-06 do not run.** There is no fix commit (no `FIX_SHAS`, no `FIX_FILES`), no negative control and no `CONTROL_HEAD`.
+- **Criterion 1 (cause named from sampled evidence)** is closed as: not reproducible on this box at the suite's 3 workers. The leading candidate is class 4, cold transforms during the concurrent first loads. The closest miss is the 6-worker figure: a cold first `/contestant` load of 9075 ms inside the 30 s redirect wait, and a cold first sign-in form of 7168 ms inside its 10 s budget (197-04-w6-1).
+- **Criterion 2 (the alternated negative control)** is waived, because there is no fix and so no red arm.
+- **Plan 197-07** still runs: three consecutive green full runs (criterion 3), the criterion-4 record, and the todo closed on this decision. Criterion 4 (c) covers only the probe file and the plan 02 and 03 commits, because no fix commit exists. The CONTROL_HEAD comparison has no control to compare with, so no re-check arm applies.
