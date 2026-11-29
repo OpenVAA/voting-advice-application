@@ -11,7 +11,7 @@
  *
  * Two tests under the project's own session are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check.
  *
- * The two unsaved-changes scans never save and never press the modal's Log out: the draft lives only in the test's browser context, the page's clock is held still so the modal's count never ends, and the sign-out request is answered with a failure by a page route before the press, so the project's stored session is never signed out.
+ * The two unsaved-changes scans never save and never press the modal's Log out: the draft lives only in the test's browser context, the page's clock is held still so the modal's count never ends, the sign-out request is answered with a failure by a page route before the press, and the two cookies of the count are removed from the context as soon as the modal opens, so the server's request hook never finds a count whose deadline the browser has dropped, however long the scan takes. The project's stored session is never signed out.
  *
  * The confirm page belongs to neither app, so its scan is declared through `declareEntryScans` of `tests/tests/utils/entryAxeScan.ts`, whose reach proof is a marker and the page's own address, rather than through `declareScans`, whose proof requires an address inside the Contestant App. It runs under the project's own session, the base candidate's, and opens a link mailed to a user its `describe` creates under its own address prefix; the link is never confirmed, and the `describe` removes the user and the user's invitation.
  *
@@ -93,6 +93,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { COOKIE } from '../../../../apps/frontend/src/lib/cookies/index';
 import { createAuthConfirmPage } from '../../fixtures/contestant/authConfirmPage.fixture';
 import { createContestantHomePage } from '../../fixtures/contestant/contestantHomePage.fixture';
 import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
@@ -126,6 +127,7 @@ import {
 } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
+import type { HeaderLogoutFixture } from '../../fixtures/shared/headerLogout.fixture';
 import type { ContestantAxeRoute } from '../../utils/contestantAxeScan';
 import type { EntryAxeRoute } from '../../utils/entryAxeScan';
 
@@ -235,7 +237,7 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     // State: the logout modal in its unsaved-changes state over the profile, after an info question was changed and left, so the page holds an unsaved draft; the base candidate has no task left, so the modal says only that the changes will be lost.
     // The dialog carries no test id, so the anchor is the header's Log out under it, and the reach's last steps wait for the dialog to be open and read what it says; the scan reads the document with the dialog in it.
     // Marker: the identity section, which the protected profile alone renders.
-    // The page's clock is held still before the press, so the count never ends: its end would sign out the session every scan of this project reads. The sign-out request is answered with a failure before the press, so a press that logs out at once, as it does when no unsaved change is registered, never reaches the server and the reach fails at the dialog.
+    // `openUnsavedLogoutModal` keeps the session every scan of this project reads from being signed out by the modal's count, by the server's request hook or by a press that logs out at once, as it does when no unsaved change is registered; that press fails the reach at the dialog.
     // Nothing is saved: the draft lives only in this test's browser context.
     name: 'cand-profile-unsaved-logout',
     fixture: 'raw',
@@ -247,18 +249,14 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       await profilePage.open();
       const headerLogout = createHeaderLogout(page);
       await profilePage.commitQuestion(PROFILE_LINK_QUESTION_LABEL, UNSAVED_PROFILE_LINK);
-      await headerLogout.holdClockStill();
-      await headerLogout.failSignOut();
-      await headerLogout.pressExpectingDialog();
-      await headerLogout.expectModalSaysUnsavedAlone();
-      await headerLogout.expectNoSignOutRequest();
+      await openUnsavedLogoutModal(page, headerLogout);
     }
   },
   {
     // State: the logout modal in its unsaved-changes state over a question page, after the open answer was written and left, so the page holds an unsaved draft; the base candidate has no task left, so the modal says only that the changes will be lost.
     // The dialog carries no test id, so the anchor is the header's Log out under it, as on `cand-profile-unsaved-logout`.
     // Marker: the save button, as on `cand-question`.
-    // The page's clock is held still and the sign-out request answered with a failure before the press, for the reasons given at `cand-profile-unsaved-logout`. Nothing is saved.
+    // The modal is opened through `openUnsavedLogoutModal`, for the reasons given at `cand-profile-unsaved-logout`. Nothing is saved.
     name: 'cand-question-unsaved-logout',
     fixture: 'raw',
     routeId: 'ContestantAppQuestions',
@@ -274,11 +272,7 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       await questionPage.expectInfoEditable();
       const headerLogout = createHeaderLogout(page);
       await questionPage.commitInfo(UNSAVED_OPEN_ANSWER);
-      await headerLogout.holdClockStill();
-      await headerLogout.failSignOut();
-      await headerLogout.pressExpectingDialog();
-      await headerLogout.expectModalSaysUnsavedAlone();
-      await headerLogout.expectNoSignOutRequest();
+      await openUnsavedLogoutModal(page, headerLogout);
     }
   },
   {
@@ -521,6 +515,28 @@ const CONFIRM_PAGE_SIGNED_IN_ROUTES: ReadonlyArray<EntryAxeRoute> = [
  */
 async function expandEveryCategory(page: Page): Promise<void> {
   await createContestantQuestionsOverviewPage(page).expandAllCategories();
+}
+
+/**
+ * Open the logout modal over a page that holds an unsaved draft, so that nothing can sign out the stored session the test runs in, and assert that the modal says only that the changes will be lost.
+ *
+ * - The page's clock is held still before the press, so the modal's count never ends.
+ * - The sign-out request is answered with a failure before the press, so it never reaches the server.
+ * - Both cookies of the count are removed from the context once the modal is open. The browser drops the deadline's cookie at the count's end plus its grace by its own clock, which the held page clock does not stop, and the server's request hook signs out a request that carries the pending id without it. With neither cookie stored, the hook has no count to act on, however long the scan takes.
+ *
+ * @param page - The page the scan runs on.
+ * @param headerLogout - The header's Log out fixture over `page`, created before the draft was written.
+ */
+async function openUnsavedLogoutModal(page: Page, headerLogout: HeaderLogoutFixture): Promise<void> {
+  await headerLogout.holdClockStill();
+  await headerLogout.failSignOut();
+  await headerLogout.pressExpectingDialog();
+  await headerLogout.expectLogoutDeadlineSet();
+  await page.context().clearCookies({ name: COOKIE.logoutPending });
+  await page.context().clearCookies({ name: COOKIE.logoutDeadline });
+  await headerLogout.expectNoLogoutDeadline();
+  await headerLogout.expectModalSaysUnsavedAlone();
+  await headerLogout.expectNoSignOutRequest();
 }
 
 for (const entry of CONTESTANT_AXE_ROUTES) {
