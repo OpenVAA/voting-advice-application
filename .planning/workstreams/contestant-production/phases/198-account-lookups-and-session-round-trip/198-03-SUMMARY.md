@@ -3,11 +3,13 @@ phase: 198-account-lookups-and-session-round-trip
 plan: 03
 subsystem: e2e-verification
 tags: [e2e, playwright, verification, perf]
+status: complete
 requires: [198-01, 198-02]
 provides:
   - Targeted browser proof of PERF-02 and PERF-03 on the phase's final code (one run covering all 30 affected projects, 750 passed)
   - Closed todos 2026-11-15-invitation-link-request-sequential-scan and 2026-10-02-writer-second-getuser-round-trip
-affects: [Phase 198 close (full run gated on Phase 197)]
+  - Green phase-close full run (tests/e2e-runs/198-full, 750 passed, delta 0) and signed-off VALIDATION
+affects: [Phase 198 close]
 tech-stack:
   added: []
   patterns:
@@ -22,17 +24,17 @@ key-files:
     - .planning/todos/completed/2026-10-02-writer-second-getuser-round-trip.md (moved from pending)
 decisions:
   - "Task 1's 30 per-project runs were replaced by one --project perm-closed-project run, whose dependency closure (129 of 130 projects) covers every derived project"
-  - "The phase-close full run is not made: Phase 197 is not ticked complete in the ROADMAP"
+  - "The phase-close full run was held until Phase 197 (PERF-05) closed (on evidence, operator decision 2026-11-29), then made by the orchestrator: 750 passed, delta 0"
 metrics:
-  duration: "~1h05m (19:55-21:05 UTC 2026-11-28), 6 min of it waiting for the shared lock and 46 min the run"
-  completed: 2026-11-28 (Task 1 and the non-gated parts of Task 2; the full run is pending)
-  tasks: "1 of 2 complete; Task 2 blocked on Phase 197 for its full run"
+  duration: "~1h05m on 2026-11-28 (Task 1 and the non-gated part of Task 2) plus the 42 min full run on 2026-11-29 (12:43-13:25 UTC)"
+  completed: 2026-11-29
+  tasks: 2
   files: 4
 ---
 
 # Phase 198 Plan 03: Targeted E2E proof and todo closure Summary
 
-The phase's final code (HEAD `699f65d5b`) is green in the browser. One locked wrapper run covered all 30 projects whose tests drive the changed trigger, lookups or writer: sign-in, bank and identity-provider sign-in, link and recovery requests, registration, and the protected Contestant and Admin apps. The run passed 750 tests with 0 failed, 0 did-not-run, no void marker, exit 0, and the stack restore was ok. Every project's count equals its baseline count, so every delta is 0. The two source todos are closed. **The phase-close full run is not made:** Phase 197 (PERF-05) is not complete, so this plan stops at that gate.
+The phase's final code (HEAD `699f65d5b`) is green in the browser. One locked wrapper run covered all 30 projects whose tests drive the changed trigger, lookups or writer: sign-in, bank and identity-provider sign-in, link and recovery requests, registration, and the protected Contestant and Admin apps. The run passed 750 tests with 0 failed, 0 did-not-run, no void marker, exit 0, and the stack restore was ok. Every project's count equals its baseline count, so every delta is 0. The two source todos are closed. After Phase 197 (PERF-05) closed, the phase-close full run (`tests/e2e-runs/198-full`, HEAD `1476183ae`) passed 750 of 750 with 0 failed, 0 did-not-run, 0 flaky, no void marker, wrapper exit 0 and restore ok; its difference from the 750 baseline is 0, the phase's summed delta. VALIDATION is signed off.
 
 ## What was done
 
@@ -46,14 +48,20 @@ The phase's final code (HEAD `699f65d5b`) is green in the browser. One locked wr
 - **Task 2, the parts not gated on Phase 197 (commit `def583709`):**
   - Both todos moved with `git mv` to `.planning/todos/completed/`, each with a `## Resolution` section. The sequential-scan todo names `00006_account_lookup_indexes.sql`, file 60 and its red/green evidence. The second-getUser todo names `getUserRoundTrip.test.ts`, its red/green/mutant evidence and the E2E run.
   - VALIDATION rows 198-01-01 through 198-03-01 are set to green with their evidence. `wave_0_complete: true` is set and the Wave 0 items are ticked.
-  - Left for the full run: row 198-03-02 stays pending, `status` stays `draft` and Approval stays pending.
-  - Evidence: `FULL RUN: waiting for Phase 197 (PERF-05)`.
+  - At that point row 198-03-02, `status` and Approval were left for the full run (done below).
+  - Evidence then: `FULL RUN: waiting for Phase 197 (PERF-05)`.
+- **Task 2, the full run (commit `9ce7eed7d`):**
+  - Phase 197 was closed on evidence by operator decision on 2026-11-29, which opened the gate. The orchestrator made the run; the figures were confirmed from the run directory's `results.json`, `stdout.log`, `env-posture.txt`, `restore.txt` and marker files.
+  - Result: 750 passed in 40.6 min, 3 workers, 0 retries, 750 tests in 129 projects with none lacking a result, heartbeat max lateness 187 ms, no `VOID-host-suspend.txt`, `restore: ok`.
+  - VALIDATION row 198-03-02 set to green, `status: complete`, `**Approval:** approved 2026-11-29`.
+  - Evidence: `evidence/198-03-e2e.md` § FULL RUN.
 
 ## E2E runs
 
 | Run dir | Command | Exit | Result | Verdict |
 |---|---|---|---|---|
-| tests/e2e-runs/198-perm-closed-project | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p198 && ... && (yarn db:stop >/dev/null 2>&1 \|\| true) && openvaa-stack-up && { $S/dbcheck.sh \|\| { yarn db:reset && $S/dbcheck.sh; }; } && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-perm-closed-project --no-db-reset --no-watch --project perm-closed-project; ...'` (verbatim in the evidence) | 0 | 750 passed / 0 failed / 0 did-not-run / 0 flaky / 0 skipped | green, counted |
+| tests/e2e-runs/198-perm-closed-project (Task 1) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p198 && ... && (yarn db:stop >/dev/null 2>&1 \|\| true) && openvaa-stack-up && { $S/dbcheck.sh \|\| { yarn db:reset && $S/dbcheck.sh; }; } && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-perm-closed-project --no-db-reset --no-watch --project perm-closed-project; ...'` (verbatim in the evidence) | 0 | 750 passed / 0 failed / 0 did-not-run / 0 flaky / 0 skipped | green, counted |
+| tests/e2e-runs/198-full (Task 2, phase close) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p198 && test -z "$(git status --porcelain -- apps packages tests)" && (yarn db:stop >/dev/null 2>&1 \|\| true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-full --no-db-reset --no-watch'` | 0 | 750 passed / 0 failed / 0 did-not-run / 0 flaky / 0 skipped | green, counted; 750 − 750 baseline = 0 = summed delta |
 
 **Test-count deltas:** all 30 targeted projects have a delta of 0 against the HEAD listing; the per-project table is in the evidence. The phase adds, renames and removes no E2E test (`git diff e51050421..699f65d5b -- tests` is empty). Title pins: none.
 
@@ -63,7 +71,9 @@ The phase's final code (HEAD `699f65d5b`) is green in the browser. One locked wr
 |---|---|
 | 5c825bcba | test(198-03): record the targeted E2E run covering every affected project |
 | def583709 | docs(198-03): close the phase's two todos; full run waits for Phase 197 |
-| (this commit) | docs(198-03): summary, full run pending Phase 197 |
+| 1476183ae | docs(198-03): summary, full run pending Phase 197 |
+| 9ce7eed7d | docs(198-03): record the green phase-close full run and sign off validation |
+| (this commit) | docs(198-03): complete plan with the green phase-close full run |
 
 ## Deviations from Plan
 
@@ -72,7 +82,8 @@ The phase's final code (HEAD `699f65d5b`) is green in the browser. One locked wr
 3. **[Rule 2] Database guard.** The plan does not check that the shared database carries this phase's migration. Siblings share the database and run with `--no-db-reset`, so the locked shell asserted `00006` in its fixed form (the `u1.created_at` read and the trigger) before the run, with `yarn db:reset` as the fallback.
 4. **Baseline.** There was no full run on record, so the baseline is the `--list` count on HEAD, as the plan allows.
 5. **Verify paths.** The plan's `<verify>` commands `cd /home/user/voting-advice-application`. They were run in this worktree instead.
-6. **Workstream files.** Per the orchestrator, STATE/ROADMAP/REQUIREMENTS are not edited; see the Orchestrator record below.
+6. **Full run made by the orchestrator.** The closing run was made by the orchestrator, not by this plan's executor, under the v2 lock and without Task 1's `dbcheck.sh` guard in its locked shell. The migration state at the run is therefore not recorded in its directory; the migration is proven by file 60 and the guard held for the targeted run. The acceptance text's literal `flock "$HOME/.openvaa-e2e.lock"` command appears in its v2 form, as in deviation 1.
+7. **Workstream files.** Per the orchestrator, STATE/ROADMAP/REQUIREMENTS are not edited; see the Orchestrator record below.
 
 ## Known Stubs
 
@@ -82,28 +93,20 @@ None.
 
 None. Only planning and evidence files changed.
 
-## CHECKPOINT: phase-close full run gated on Phase 197
-
-Task 2's full run, `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p198 && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-full --no-db-reset --no-watch'`, has not been made. The ROADMAP has `- [ ] **Phase 197**`.
-
-Once Phase 197 is ticked complete with a passed verification, a continuation should:
-
-1. Re-check that the database carries `00006` (the same guard).
-2. Make the run under `198-full` (or `-rN` if a run is void).
-3. Judge it against 750 tests with a summed delta of 0, plus the deltas of any sibling plans merged into this branch by then.
-4. Record it under `FULL RUN` in the evidence.
-5. Set VALIDATION row 198-03-02 to green, `status: complete` and `**Approval:** approved <date>`.
-
 ## Orchestrator record
 
 - **ROADMAP.md, Phase 198:**
-  - Plan 198-03 is not complete. Task 1 is done; Task 2 is done except the phase-close full run, which is blocked on Phase 197. Leave `- [ ] 198-03-PLAN.md` unticked until the full run is green.
-  - Success criteria 1 and 2 now have browser proof (targeted run, 750 passed).
-- **REQUIREMENTS.md:** PERF-02 and PERF-03 hold in the running application on the targeted run. Tick them at phase close, after the full run.
+  - Tick `- [x] 198-03-PLAN.md`. All three plans now have a SUMMARY with status complete (3/3).
+  - Tick `- [x] **Phase 198: ...**` in the phase list once phase verification passes, and set its progress row to 3/3, complete, 2026-11-29.
+  - Success criteria 1 and 2 have browser proof (targeted run and full run, 750 passed each); criterion 3 is met by `00006_account_lookup_indexes.sql` (198-01).
+  - This branch's ROADMAP copy still shows `- [ ] **Phase 197**`; bring Phase 197's close (on evidence, operator decision 2026-11-29) in from the workstream record when merging.
+- **REQUIREMENTS.md:** tick **PERF-02** and **PERF-03**, and set both traceability rows to Complete (Phase 198). PERF-05's tick with its "closed on evidence" annotation comes from the workstream record; this branch's copy still shows it Pending.
 - **STATE.md:**
-  - Decision: "A `--project perm-closed-project` run covers the whole gate suite except `_probes` (its closure is 129 of 130 projects). Use it as the single covering targeted run when a phase's derived projects span both the identity-provider and the admin-access chains."
-  - Blocker: "198-03 Task 2's full run waits for Phase 197 (PERF-05)."
-  - Metric: phase 198, plan 03, about 1h05m, 1 of 2 tasks complete, 4 files.
+  - Remove the blocker "198-03 Task 2's full run waits for Phase 197 (PERF-05)".
+  - Decision (if not already recorded): "A `--project perm-closed-project` run covers the whole gate suite except `_probes` (its closure is 129 of 130 projects). Use it as the single covering targeted run when a phase's derived projects span both the identity-provider and the admin-access chains."
+  - Metric: phase 198, plan 03, about 1h05m plus the 42 min closing run, 2 tasks, 4 files.
+  - Last full run on record for the workstream: `tests/e2e-runs/198-full` (worktree p198, HEAD `1476183ae`), 750 passed, 129 projects. It is the baseline for the next phase's deltas on this branch.
+  - Position: Phase 198 complete (3/3 plans); ready for phase verification.
 - **Open red windows:** none.
 
 ## Self-Check: PASSED
@@ -111,4 +114,6 @@ Once Phase 197 is ticked complete with a passed verification, a continuation sho
 - FOUND: evidence/198-03-e2e.md (31 `tests/e2e-runs/198-` references, a `FULL RUN` section)
 - FOUND: both todos under .planning/todos/completed/, none under pending
 - FOUND: tests/e2e-runs/198-perm-closed-project (exit 0, no VOID-host-suspend.txt)
-- FOUND: commits 5c825bcba, def583709
+- FOUND: commits 5c825bcba, def583709, 1476183ae, 9ce7eed7d
+- FOUND: tests/e2e-runs/198-full (exit 0, wrapper-exit 0, results.json 750 expected / 0 unexpected / 0 flaky / 0 skipped, no VOID-host-suspend.txt, restore: ok)
+- FOUND: 198-VALIDATION.md `status: complete`, row 198-03-02 green, `**Approval:** approved 2026-11-29`
