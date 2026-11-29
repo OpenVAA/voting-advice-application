@@ -31,6 +31,7 @@ decisions:
 metrics:
   duration: "about 60 min (about 5 min waiting on the shared lock, 42 min of locked E2E)"
   completed: 2026-11-29
+requirements-completed: [FIX-10]
 ---
 
 # Phase 199 Plan 06: No `undefined` or raw placeholder for a missing translation parameter Summary

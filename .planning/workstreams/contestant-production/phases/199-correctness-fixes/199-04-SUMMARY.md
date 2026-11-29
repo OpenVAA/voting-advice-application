@@ -25,6 +25,7 @@ decisions:
 metrics:
   duration: "about 65 min (about 15 min waiting on the shared lock, 43 min of locked E2E)"
   completed: 2026-11-29
+requirements-completed: [FIX-08]
 ---
 
 # Phase 199 Plan 04: Escape closes the navigation drawer Summary
