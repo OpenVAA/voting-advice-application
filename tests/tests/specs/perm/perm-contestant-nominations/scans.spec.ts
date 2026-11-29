@@ -1,7 +1,7 @@
 /**
  * @file scans.spec.ts — perm-chain spec, one surface of the `perm-contestant-nominations` project.
  *
- * Scans: fourteen states of the editor's three steps and of the nominations view, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds what the states need: an entity with no nomination, several elections of several nomination shapes, parties and alliances to stand under, and a lock or an election's nomination shape that is changed for the whole project.
+ * Scans: fifteen states of the editor's three steps and of the nominations view, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds what the states need: an entity with no nomination, several elections of several nomination shapes, parties and alliances to stand under, and a lock or an election's nomination shape that is changed for the whole project.
  *
  * Each entry's `reach` sets its state through the state steps, walks to the state through the fixtures' steps — a full page load after every state step — and ends on the steps that assert the state, before the reach proof and the scan. The describe that declares a session's entries puts back, after each scan, the contestant-editing setting, the nomination shape of each election an entry changes, and the entity's answers and nominations. A state of the details step is scanned under one entity type: the other type's cards are the same markup with other sentences and other options, asserted by the editor's other specs.
  *
@@ -41,6 +41,7 @@ import {
   startFrom,
   test
 } from '../../../fixtures/contestant/perm-contestant-nominations';
+import { createHeaderLogout } from '../../../fixtures/shared/headerLogout.fixture';
 import { declareScans } from '../../../utils/contestantAxeScan';
 import {
   CHILD_CANDIDATE,
@@ -453,6 +454,31 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await contestantNominationEditor.expectSubmit('continue', 'saveAndContinue');
       await contestantNominationEditor.expectFocusOn({ on: 'submit' });
       await contestantNominationEditor.expectSaveMessage('changed');
+    }
+  },
+  {
+    // The logout modal in its unsaved-changes state over the details step, after the symbol of the candidate's card was changed and left, so the editor holds an unsaved change; every question is answered, so the entity has no task left and the modal says only that the changes will be lost.
+    // The dialog carries no test id, so the anchor is the header's Log out under it, and the reach's last steps wait for the dialog to be open and read what it says; the scan reads the document with the dialog in it. Marker: the card, which the details step alone renders.
+    // The page's clock is held still before the press, so the count never ends: its end would sign out the session every scan of this describe reads. The sign-out request is answered with a failure before the press, so a press that logs out at once, as it does when no unsaved change is registered, never reaches the server and the reach fails at the dialog.
+    // Nothing is submitted: the change lives only in this test's browser context.
+    name: 'nomination-details-unsaved-logout',
+    fixture: 'raw',
+    routeId: 'ContestantAppNominations',
+    contentTestId: testIds.shared.header.logout,
+    postLoginTestId: testIds.contestant.nominationEditor.card,
+    reach: async (page) => {
+      const { contestantNominationEditor } = contestantNominationsPagesOf(page);
+      await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
+      await setAnswers(EDIT_CANDIDATE_EDITOR.grant, EVERYTHING_ANSWERED);
+      await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
+      await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+      const headerLogout = createHeaderLogout(page);
+      await contestantNominationEditor.typeSymbol({ election: LIST_ELECTION_NAME.en }, CHANGED_SYMBOL);
+      await headerLogout.holdClockStill();
+      await headerLogout.failSignOut();
+      await headerLogout.pressExpectingDialog();
+      await headerLogout.expectModalSaysUnsavedAlone();
+      await headerLogout.expectNoSignOutRequest();
     }
   }
 ];

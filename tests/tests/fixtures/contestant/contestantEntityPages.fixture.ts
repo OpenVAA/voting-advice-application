@@ -13,6 +13,7 @@
  *  - expectOnHome(entity)           — the URL is that entity's home and the home's status message is shown.
  *  - expectOnProfile(entity)        — the URL is that entity's profile and its identity section is shown.
  *  - expectOnQuestions(entity)      — the URL is that entity's questions list and the list's intro is shown.
+ *  - expectQuestionsStart()         — the questions list offers its start button, which it shows only to an entity that has answered no opinion question.
  *  - expectOnQuestion(entity, questionExternalId) — the URL is the page of that question under that entity.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
@@ -48,7 +49,7 @@ const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
  *
  * @param page - The page the fixture drives.
  * @param admin - A service-role client of the suite's project, used to read an entity's id by its external id.
- * @returns The fixture's steps: `open`, `openWithoutEntity`, `openHome`, `openQuestion`, `expectOnHome`, `expectOnProfile`, `expectOnQuestions`, `expectOnQuestion`, `expectOnPreview`, `clickHomeProfileEntry`, `clickHomePreviewEntry` and `expectHomeHeadingFocused`.
+ * @returns The fixture's steps: `open`, `openWithoutEntity`, `openHome`, `openQuestion`, `expectOnHome`, `expectOnProfile`, `expectOnQuestions`, `expectQuestionsStart`, `expectOnQuestion`, `expectOnPreview`, `clickHomeProfileEntry`, `clickHomePreviewEntry` and `expectHomeHeadingFocused`.
  */
 export function createContestantEntityPages(page: Page, admin: SupabaseAdminClient) {
   /**
@@ -167,6 +168,13 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
       await expect(page.getByTestId(testIds.contestant.questions.intro)).toBeVisible({
         timeout: TIMEOUTS.slowPage
       });
+    },
+
+    /**
+     * Assert that the questions list offers its start button, which the list shows only in its empty state, to an entity that has answered no opinion question.
+     */
+    async expectQuestionsStart(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.questions.start)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /**
