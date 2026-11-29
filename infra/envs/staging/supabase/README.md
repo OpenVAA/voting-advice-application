@@ -1241,7 +1241,8 @@ with the stored address and `behind_cloudflare` unchanged.
    Both count lines must read `1,1,1,2,1`, and the two pairs of booleans must be equal.
 
 5. The seed check, which fails on anything of the local seed: a seed user, a local address or the
-   demo key. It prints no key.
+   demo key, and on a cleanup key that is neither a secret key nor a service-role JWT. It prints no
+   key.
 
    ```bash
    psql -X -f infra/scripts/check-seed.sql \

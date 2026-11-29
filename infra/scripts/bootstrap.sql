@@ -19,7 +19,7 @@
 --   Required:
 --     PUBLIC_PROJECT_ID:           The project's id, a uuid. The frontend is scoped to the same value under the same name.
 --     BOOTSTRAP_STORAGE_URL:       The address the database uses to reach the Storage API, stored as the storage_config key `supabase_url`. On a hosted project it is the project's own URL; on a local stack it is the gateway's address inside the Docker network, the value seed.sql writes.
---     SUPABASE_SECRET_KEY:         The project's secret key, or a legacy service-role JWT where a deployment still uses one, stored as the storage_config key `secret_key`. The storage cleanup triggers send it to the Storage API. It replaces SUPABASE_SERVICE_ROLE_KEY, which the script does not read: a shell that sets only that name is refused, with both names on standard error.
+--     SUPABASE_SECRET_KEY:         The project's secret key, or a legacy service-role JWT where a deployment still uses one, stored as the storage_config key `secret_key`. The storage cleanup triggers send it to the Storage API, so any other kind of key, a publishable key or an anon JWT among them, is refused. It replaces SUPABASE_SERVICE_ROLE_KEY, which the script does not read: a shell that sets only that name is refused, with both names on standard error.
 --     BOOTSTRAP_BEHIND_CLOUDFLARE: `true` when every request reaches the API through Cloudflare, otherwise `false`.
 --   Optional, with the value used when not set:
 --     BOOTSTRAP_ACCOUNT_NAME:      Default Account
@@ -34,7 +34,7 @@
 -- Exit status, which is psql's own:
 --   0:  every row is in place
 --   2:  the connection was refused or lost
---   3:  a required variable is not set, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode or BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, each named on standard error, or another value is malformed. Nothing has been written.
+--   3:  a required variable is not set, SUPABASE_SECRET_KEY is neither a secret key nor a service-role JWT, BOOTSTRAP_CANDIDATE_REGISTRATION_MODES names an unknown mode or BOOTSTRAP_ACCESS_CALLER_MAX is not a whole number from 1 to 999999999, each named on standard error, or another value is malformed. Nothing has been written.
 --
 -- The script holds no secret and prints no value it was given, except that psql quotes a malformed project id or boolean in its error. The key travels as a bound parameter and is in no statement's text. A server that is set to log the parameters of statements that succeed, or of slow ones, logs it all the same; those settings are the server's and this script cannot change them.
 \set ON_ERROR_STOP on
@@ -115,7 +115,7 @@ SET log_parameter_max_length_on_error = 0;
   \set access_caller_max ''
 \endif
 
--- Two statements that write nothing: they say which required values are not set or malformed and give each optional value its default. The key is tested by itself, as a bound parameter, so that it is in no statement's text.
+-- Statements that write nothing to the database: they say which required values are not set or malformed and give each optional value its default. The key is tested by itself, as a bound parameter, so that it is in no statement's text.
 SELECT
   btrim(:'project_id') = '' AS project_id_missing,
   btrim(:'storage_url') = '' AS storage_url_missing,
@@ -131,7 +131,30 @@ SELECT
   btrim(:'access_caller_max') !~ '^([1-9][0-9]{0,8})?$' AS access_caller_max_malformed
 \gset
 
-SELECT btrim($1) = '' AS secret_key_missing \bind :secret_key \gset
+-- The storage cleanup needs a key the Storage API accepts for a delete: a secret key, or a JWT whose role is `service_role`. The shape test is a function of this session's temporary schema, gone when the session ends, so that a value that does not decode is refused rather than raising an error that would quote it.
+CREATE FUNCTION pg_temp.bootstrap_is_secret_key (key text) RETURNS boolean LANGUAGE plpgsql AS $fn$
+DECLARE
+  payload text;
+BEGIN
+  IF key LIKE 'sb\_secret\_%' THEN
+    RETURN true;
+  END IF;
+  IF key !~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$' THEN
+    RETURN false;
+  END IF;
+  payload := translate(split_part(key, '.', 2), '-_', '+/');
+  payload := payload || repeat('=', (4 - length(payload) % 4) % 4);
+  RETURN coalesce((convert_from(decode(payload, 'base64'), 'UTF8')::jsonb ->> 'role') = 'service_role', false);
+EXCEPTION
+  WHEN OTHERS THEN
+    RETURN false;
+END
+$fn$;
+
+SELECT
+  btrim($1) = '' AS secret_key_missing,
+  btrim($1) <> '' AND NOT pg_temp.bootstrap_is_secret_key(btrim($1)) AS secret_key_not_secret
+\bind :secret_key \gset
 
 \if :project_id_missing
   \warn 'bootstrap: PUBLIC_PROJECT_ID is not set'
@@ -143,6 +166,10 @@ SELECT btrim($1) = '' AS secret_key_missing \bind :secret_key \gset
 \endif
 \if :secret_key_missing
   \warn 'bootstrap: SUPABASE_SECRET_KEY is not set (it replaces SUPABASE_SERVICE_ROLE_KEY, which this script does not read)'
+  \set missing true
+\endif
+\if :secret_key_not_secret
+  \warn 'bootstrap: SUPABASE_SECRET_KEY is neither a secret key (sb_secret_) nor a JWT whose role is service_role; the storage cleanup needs the secret key, and the Storage API refuses a delete sent with a publishable key'
   \set missing true
 \endif
 \if :behind_cloudflare_missing

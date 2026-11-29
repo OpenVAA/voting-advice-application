@@ -4,6 +4,7 @@
 --   - a seed user: a row of auth.users whose address is in the `openvaa.test` domain, or whose id is one of the two the seed uses
 --   - a local address: the `supabase_url` row of public.storage_config is absent, does not begin with `https://`, or names `kong`, `localhost`, `127.0.0.1` or `host.docker.internal`. A name counts only as a whole word, so a host that merely contains one of them inside a longer word is not refused.
 --   - the demo key: the `secret_key` row of public.storage_config holds a JWT whose issuer is `supabase-demo`
+--   - a cleanup key that cannot delete: the `secret_key` row of public.storage_config is absent, or holds neither a secret key (`sb_secret_`) nor a JWT whose role is `service_role`, such as a publishable key or an anon JWT. The storage cleanup sends that row's key, and the Storage API refuses a delete sent with any other kind.
 --
 -- It reads and never writes, and it never prints a key. Of a seed user it prints the id, and the address only when the address is in the seed's domain.
 --
@@ -32,7 +33,7 @@ DECLARE
   storage_url text;
   secret_key text;
   payload text;
-  issuer text;
+  claims jsonb;
 BEGIN
   SELECT count(*)
   INTO seed_user_count
@@ -76,20 +77,26 @@ BEGIN
 
   SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
 
-  -- A JWT is three base64url segments. The second is decoded to read its issuer; a value that does not decode is not the demo key.
+  -- A JWT is three base64url segments. The second is decoded to read its issuer and role; a value that does not decode is neither the demo key nor a service-role JWT.
   IF secret_key ~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$' THEN
     BEGIN
       payload := translate(split_part(secret_key, '.', 2), '-_', '+/');
       payload := payload || repeat('=', (4 - length(payload) % 4) % 4);
-      issuer := convert_from(decode(payload, 'base64'), 'UTF8')::jsonb ->> 'iss';
+      claims := convert_from(decode(payload, 'base64'), 'UTF8')::jsonb;
     EXCEPTION
       WHEN OTHERS THEN
-        issuer := NULL;
+        claims := NULL;
     END;
 
-    IF issuer = 'supabase-demo' THEN
+    IF claims ->> 'iss' = 'supabase-demo' THEN
       findings := findings || 'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'::text;
     END IF;
+  END IF;
+
+  IF secret_key IS NULL THEN
+    findings := findings || 'cleanup key: public.storage_config has no secret_key row, so the storage cleanup sends no key'::text;
+  ELSIF secret_key NOT LIKE 'sb\_secret\_%' AND coalesce(claims ->> 'role', '') <> 'service_role' THEN
+    findings := findings || 'cleanup key: the secret_key row of public.storage_config holds neither a secret key (sb_secret_) nor a JWT whose role is service_role, so the Storage API refuses every delete the storage cleanup sends'::text;
   END IF;
 
   IF cardinality(findings) > 0 THEN
