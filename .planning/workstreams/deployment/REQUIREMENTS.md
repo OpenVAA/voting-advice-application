@@ -119,7 +119,7 @@ is verified on the stack, phase 188). Phases 181 and 182 need neither.
       staging in the same deploy as the functions that call `access_caller_take`, after staging's database is
       rebuilt from the restacked migrations; the observed run applies it with no drift, and the per-caller
       limit is seen in force afterwards (D-14c, D-16, D-17). [189.1.1]
-- [ ] **FUT-02**: The deployment runs on Supabase publishable and secret keys. Every name the project owns that
+- [x] **FUT-02**: The deployment runs on Supabase publishable and secret keys. Every name the project owns that
       said anon key or service-role key is renamed for them, with the platform's injected names read only as a
       fallback; a developer's stale local environment is refused by name, with the replacement; and staging
       works with its legacy keys disabled by Terraform, the legacy anon key refused and the publishable key
@@ -361,7 +361,7 @@ closes; those are not listed against the earlier phase here.
 | SUPA-13 | Phase 184 | Complete |
 | SUPA-14 | Phase 184 | Complete |
 | SUPA-15 | Phase 189.1.1 | Complete |
-| FUT-02 | Phase 189.1.2 | Pending |
+| FUT-02 | Phase 189.1.2 | Complete |
 | PIPE-01 | Phase 187 | Complete |
 | PIPE-02 | Phase 187 | Complete |
 | PIPE-03 | Phase 187 | Complete |
