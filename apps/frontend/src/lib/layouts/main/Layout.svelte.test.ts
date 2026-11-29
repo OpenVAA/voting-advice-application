@@ -136,6 +136,11 @@ function openFromMenuButton(): HTMLButtonElement {
   return menuButton;
 }
 
+/** A capturing `document` listener standing in for a handler that takes the key first. */
+function takeEscape(e: KeyboardEvent): void {
+  e.preventDefault();
+}
+
 /**
  * Dispatch a bubbling, cancelable Escape keydown on the focused element.
  * @returns The dispatched event.
@@ -193,7 +198,6 @@ describe('Layout drawer Escape', () => {
 
   it('leaves the drawer open when another handler has already taken the Escape', () => {
     const menuButton = openFromMenuButton();
-    const takeEscape = (e: KeyboardEvent) => e.preventDefault();
     document.addEventListener('keydown', takeEscape, { capture: true });
 
     try {

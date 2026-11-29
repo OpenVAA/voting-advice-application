@@ -13,9 +13,14 @@ Defines the outer layout for the application, including the header and menu.
 
 - `menuId`: the id of the navigation menu in the `menu` slot.
 - `isDrawerOpen`: a bindable boolean indicating whether the drawer is open or not. NB. To close the drawer, use the method in `LayoutContext.navigation`.
+
+### Keyboard
+
+- Escape closes the open drawer and returns focus to the menu button, unless a modal dialog is open or another handler has already taken the key.
 -->
 
 <script lang="ts">
+  import { hasOpenDialog } from '$lib/components/modal/openDialogs';
   import { Video } from '$lib/components/video';
   import { getAppContext } from '$lib/contexts/app';
   import { getLayoutContext } from '$lib/contexts/layout';
@@ -60,7 +65,19 @@ Defines the outer layout for the application, including the header and menu.
     isDrawerOpen = false;
     drawerOpenElement?.focus();
   }
+
+  /**
+   * Close the open drawer on Escape. The listener is on `window`, so it runs after the modals' `document` listeners, and a key one of them took arrives `defaultPrevented`. A drawer beneath an open modal is never closed.
+   * @param e - The keyboard event.
+   */
+  function handleKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !isDrawerOpen || e.defaultPrevented || hasOpenDialog()) return;
+    e.preventDefault();
+    closeDrawer();
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <!-- Skip link for screen readers and keyboard users. We use tabindex="1" so that's it's available before any alerts injected by layouts. -->
 <!-- svelte-ignore a11y_positive_tabindex -->
