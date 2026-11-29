@@ -32,7 +32,7 @@ Two groups of values matter for a first run:
   yarn workspace @openvaa/supabase supabase status -o env
   ```
 
-  Copy the `PUBLISHABLE_KEY` line's value into `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the `SECRET_KEY` line's value into `SUPABASE_SECRET_KEY`. Where a stack still prints only the legacy JWTs (`ANON_KEY` and `SERVICE_ROLE_KEY`), those values work under the same two names. The secret key bypasses row-level security. Only local tooling such as the seed command reads it; the frontend never does.
+  Copy the `PUBLISHABLE_KEY` line's value into `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the `SECRET_KEY` line's value into `SUPABASE_SECRET_KEY`. Don't use the legacy `SERVICE_ROLE_KEY` JWT as `SUPABASE_SECRET_KEY`: the Edge Functions ignore it while the stack has a secret key, and the commands below refuse it. The secret key bypasses row-level security. Only local tooling such as the seed command reads it; the frontend never does.
 
 The identity-provider and Edge Function variables can keep their template values for now. They matter only for bank authentication and email.
 
@@ -40,13 +40,13 @@ The identity-provider and Edge Function variables can keep their template values
 
 The root `.env` once held three other Supabase key lines. If yours still has any of them, change it as follows:
 
-| Line in your `.env`         | What to do                                                          |
-| --------------------------- | ------------------------------------------------------------------- |
-| `PUBLIC_SUPABASE_ANON_KEY`  | Rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Rename it to `SUPABASE_SECRET_KEY`. The value may stay.             |
-| `SUPABASE_ANON_KEY`         | Delete it. Nothing reads it any more.                               |
+| Line in your `.env`         | What to do                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `PUBLIC_SUPABASE_ANON_KEY`  | Rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.                       |
+| `SUPABASE_SERVICE_ROLE_KEY` | Rename it to `SUPABASE_SECRET_KEY` and set it to the `SECRET_KEY` value printed above.    |
+| `SUPABASE_ANON_KEY`         | Delete it. Nothing reads it any more.                                                     |
 
-Until you do, `yarn dev`, `yarn db:seed` (with its variants and `yarn db:seed:teardown`), `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh` stop before they start anything. Their first step, `scripts/assert-env-names-current.mjs`, prints one line for each retired name, with the file, the line number and what to do, and never a value. [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows the message.
+Until you do, `yarn dev`, `yarn db:seed` (with its variants and `yarn db:seed:teardown`), `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh` stop before they start anything. Their first step, `scripts/assert-env-names-current.mjs`, prints one line for each retired name, and for a `SUPABASE_SECRET_KEY` that still holds the legacy JWT, with the file, the line number and what to do, and never a value. [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows the message.
 
 ## 3. Start the app
 

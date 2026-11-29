@@ -62,11 +62,11 @@ A Supabase project has two kinds of API key, and no key is a pair between the tw
 - **The publishable key**, `sb_publishable_` followed by its token, acts as the `anon` role. It is public by design: the frontend server and every browser send it, and row-level security decides what it reaches. The root `.env` assigns it once, as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Because every page publishes that value, the frontend server refuses to start, and a client refuses to be created, when it holds a secret key or a JWT whose role is `service_role`.
 - **The secret key**, `sb_secret_` followed by its token, acts as the `service_role` role and bypasses row-level security. Nothing in the frontend reads it. The root `.env` assigns it once, as `SUPABASE_SECRET_KEY`, for the seed tool, the E2E wrapper and the E2E specs; it has no `PUBLIC_` twin.
 
-Where a stack or a deployment still issues the legacy JWTs, the anon JWT works as `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the service-role JWT as `SUPABASE_SECRET_KEY`.
+Where a stack or a deployment still issues the legacy JWTs, the anon JWT works as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The service-role JWT does not work as `SUPABASE_SECRET_KEY`: the Edge Functions accept it only when the platform gives them no secret key, so `account-access` would ignore the requests the E2E suite signs with it.
 
 The Edge Functions take their keys from the platform, not from either `.env`. Each reads the platform's JSON dictionary first, `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS`, and falls back to the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, only when the dictionary gives no key. The functions' `.env` template lists none of them.
 
-A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY` is refused by `scripts/assert-env-names-current.mjs`, which runs first in `yarn dev`, the seed commands, `yarn check:env-local` and the E2E wrapper; see [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
+A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY`, or whose `SUPABASE_SECRET_KEY` holds a JWT, is refused by `scripts/assert-env-names-current.mjs`, which runs first in `yarn dev`, the seed commands, `yarn check:env-local` and the E2E wrapper; see [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
 
 ## Reading variables in the frontend
 

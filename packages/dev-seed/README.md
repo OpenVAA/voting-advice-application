@@ -396,11 +396,11 @@ Requires:
   `supabase start`.
 - `SUPABASE_SECRET_KEY` — the local stack's secret key: the `SECRET_KEY` line of
   `yarn workspace @openvaa/supabase supabase status -o env`, set in the
-  repo-root `.env`. A stack that prints only the legacy JWTs can be given its
-  `SERVICE_ROLE_KEY` under this name. It replaces `SUPABASE_SERVICE_ROLE_KEY`,
-  which is no longer read: `yarn db:seed` and `yarn db:seed:teardown` refuse a
-  root `.env` that still assigns that name (or `PUBLIC_SUPABASE_ANON_KEY` or
-  `SUPABASE_ANON_KEY`), through `scripts/assert-env-names-current.mjs`.
+  repo-root `.env`. It replaces `SUPABASE_SERVICE_ROLE_KEY`, which is no longer
+  read: `yarn db:seed` and `yarn db:seed:teardown` refuse a root `.env` that
+  still assigns that name (or `PUBLIC_SUPABASE_ANON_KEY` or `SUPABASE_ANON_KEY`),
+  or whose `SUPABASE_SECRET_KEY` holds the legacy service-role JWT, through
+  `scripts/assert-env-names-current.mjs`.
 
 Optional:
 

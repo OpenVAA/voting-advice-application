@@ -34,11 +34,12 @@ A fresh or reset database holds the default project but no elections or question
 .env:12: PUBLIC_SUPABASE_ANON_KEY is no longer read: rename it to PUBLIC_SUPABASE_PUBLISHABLE_KEY (the value may stay)
 ```
 
-Your root `.env` predates the move to publishable and secret keys. The guard `scripts/assert-env-names-current.mjs`, which runs first in each of these commands, prints one line for each retired name and never a value. Change each line it names:
+Your root `.env` predates the move to publishable and secret keys. The guard `scripts/assert-env-names-current.mjs`, which runs first in each of these commands, prints one line for each finding and never a value. Change each line it names:
 
 - `PUBLIC_SUPABASE_ANON_KEY`: rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.
-- `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY`. The value may stay.
+- `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY` and set it to the `SECRET_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env`. The old value is the legacy service-role JWT, which the next item refuses.
 - `SUPABASE_ANON_KEY`: delete it. The frontend and the tests read `PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- `SUPABASE_SECRET_KEY holds a legacy JWT`: replace the value with the `SECRET_KEY` line of the same command. The Edge Functions accept the service-role JWT only when the stack has no secret key, so with it `account-access` sends no completion witness and the E2E specs that wait for one fail.
 
 The E2E wrapper exits with status 10 in this case, and writes the same lines to `env-names.log` in its run directory.
 

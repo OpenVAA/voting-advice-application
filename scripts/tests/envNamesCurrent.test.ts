@@ -1,7 +1,7 @@
 /**
  * The retired-name guard, `scripts/assert-env-names-current.mjs`, and the places that run it.
  *
- * The guard is handed env files and refuses one that still assigns a name nothing reads any more: `PUBLIC_SUPABASE_ANON_KEY` (now `PUBLIC_SUPABASE_PUBLISHABLE_KEY`), `SUPABASE_SERVICE_ROLE_KEY` (now `SUPABASE_SECRET_KEY`) and `SUPABASE_ANON_KEY` (deleted). Each refusal is one line naming the file, the retired name and what to do. The files it reads hold secrets, so it reports names only.
+ * The guard is handed env files and refuses one that still assigns a name nothing reads any more: `PUBLIC_SUPABASE_ANON_KEY` (now `PUBLIC_SUPABASE_PUBLISHABLE_KEY`), `SUPABASE_SERVICE_ROLE_KEY` (now `SUPABASE_SECRET_KEY`) and `SUPABASE_ANON_KEY` (deleted). Each refusal is one line naming the file, the retired name and what to do. It also refuses a `SUPABASE_SECRET_KEY` that holds a JWT: the legacy service-role key, which the Edge Functions no longer accept beside the stack's secret key. The files it reads hold secrets, so it reports names only.
  *
  * Every case runs the guard as a child process on fixture files written into a temporary directory, so no real env file is opened. The wiring half asserts that the entry points a stale `.env` would otherwise fail obscurely run the guard before anything else.
  */
@@ -154,6 +154,44 @@ describe('the retired-name guard', () => {
       expect(output).not.toContain(value);
       expect(output).not.toContain(value.slice(0, 12));
     }
+  });
+
+  it('refuses a SUPABASE_SECRET_KEY that holds a JWT, naming the line and the status line to copy, never the value', () => {
+    const jwt = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${VALUE_ONE}.${VALUE_TWO}`;
+    const file = fixture(['PUBLIC_SUPABASE_URL=http://127.0.0.1:54321', `SUPABASE_SECRET_KEY=${jwt}`]);
+    const result = runGuard(file);
+    expect(result.status).toBe(1);
+    const lines = linesOf(result.stderr);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].startsWith(`${file}:2: SUPABASE_SECRET_KEY holds a legacy JWT`)).toBe(true);
+    expect(lines[0]).toContain('the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`');
+    const output = result.stdout + result.stderr;
+    for (const fragment of ['eyJ', VALUE_ONE, VALUE_TWO]) expect(output).not.toContain(fragment);
+  });
+
+  it('refuses a quoted or exported JWT secret key as well', () => {
+    for (const line of [
+      `SUPABASE_SECRET_KEY="eyJhbGciOiJIUzI1NiJ9.${VALUE_ONE}.${VALUE_TWO}"`,
+      `export SUPABASE_SECRET_KEY='eyJhbGciOiJIUzI1NiJ9.${VALUE_ONE}.${VALUE_TWO}'`
+    ]) {
+      const result = runGuard(fixture([line]));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('SUPABASE_SECRET_KEY holds a legacy JWT');
+    }
+  });
+
+  it('passes an sb_secret_ key, an empty value and a template placeholder', () => {
+    for (const value of [`sb_secret_${VALUE_ONE}`, '', '<your-supabase-secret-key>']) {
+      const result = runGuard(fixture([`SUPABASE_SECRET_KEY=${value}`]));
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    }
+  });
+
+  it('tells a renamed SUPABASE_SERVICE_ROLE_KEY to take the stack secret key, not keep its value', () => {
+    const result = runGuard(fixture([`SUPABASE_SERVICE_ROLE_KEY=${VALUE_TWO}`]));
+    expect(result.stderr).toContain('the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`');
+    expect(result.stderr).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY.*value may stay/);
   });
 
   it('passes the two tracked env templates', () => {
