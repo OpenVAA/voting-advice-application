@@ -1,7 +1,7 @@
 ---
 phase: 198
 slug: account-lookups-and-session-round-trip
-status: draft
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-11-28
@@ -46,7 +46,7 @@ created: 2026-11-28
 | 198-02-01 | 02 | 1 | PERF-03 | T-198-08, T-198-09 | Count test (Contestant and Admin protected loads over the real `createSafeGetSession` and real writer) red at 2; writer `verifySession` cases (null pair with forged storage, candidate pair with forged admin storage, user without session) and provider forwarding case red | vitest (red) | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase/getUserRoundTrip.test.ts src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.test.ts src/lib/api/dataProvider.test.ts` | ❌ W0 (created by this task) | ✅ green (evidence/198-02-vitest.md (RED)) |
 | 198-02-02 | 02 | 1 | PERF-03 | T-198-08..12 | Exactly 1 `getUser` per protected load; claims only from the verified pair; mutant (claim from `getSession()`) seen red; browser/client arms keep own verification; `yarn test:unit`, `yarn lint:check` green | vitest + lint | same quick command plus `src/lib/supabase/safeGetSession.test.ts src/lib/server/admin/requireAdminIdentity.test.ts`; `yarn test:unit && yarn lint:check` | ✅ (after 198-02-01) | ✅ green (evidence/198-02-vitest.md (GREEN, MUTANT)) |
 | 198-03-01 | 03 | 2 | PERF-02 + PERF-03 | T-198-13, T-198-14, T-198-15 | Real sign-in, bank sign-in, link/recovery requests and protected pages still work; one green non-void wrapper run per affected project (17 listed + derivation), deltas 0 | E2E targeted | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-<p> --no-db-reset --no-watch --project <p>` per project | ✅ | ✅ green (evidence/198-03-e2e.md (targeted run, 750 passed)) |
-| 198-03-02 | 03 | 2 | PERF-02 + PERF-03 | T-198-15 | Phase-close full run, gated on Phase 197 green, judged against the last full run with summed delta 0; todos closed | E2E full | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-full --no-db-reset --no-watch` | ✅ | ⬜ pending (waiting for Phase 197, PERF-05; evidence/198-03-e2e.md § FULL RUN) |
+| 198-03-02 | 03 | 2 | PERF-02 + PERF-03 | T-198-15 | Phase-close full run, gated on Phase 197 green, judged against the last full run with summed delta 0; todos closed | E2E full | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/198-full --no-db-reset --no-watch` | ✅ | ✅ green (evidence/198-03-e2e.md § FULL RUN: tests/e2e-runs/198-full, 750 passed, delta 0) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -78,4 +78,4 @@ created: 2026-11-28
 - [x] Feedback latency < 300s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending (the phase-close full run waits for Phase 197)
+**Approval:** approved 2026-11-29 (phase-close full run `tests/e2e-runs/198-full` green: 750 passed, 0 failed, 0 did-not-run, exit 0, not void, restore ok; Phase 197 closed on evidence by operator decision 2026-11-29)
