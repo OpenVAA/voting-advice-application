@@ -12,6 +12,7 @@
  *  - expectRequiredBadge(label)                   — assert the question matching `label` carries a required marker.
  *  - fillQuestion(label, value)                   — locate by label + fill the inner input/textarea.
  *  - commitQuestion(label, value)                 — fill the question's control and leave it, so that the page takes the value into the draft.
+ *  - getQuestionField(label)                      — the editable control of the question matching `label`, the one commitQuestion fills.
  *  - expectQuestionValue(label, value)            — assert the value the question matching `label` shows in its control.
  *  - expectQuestionNotAsked(label)                — assert the profile holds no question matching `label`.
  *  - submit()                                     — click profile-submit.
@@ -658,6 +659,14 @@ export function createContestantProfilePage(page: Page) {
     async commitQuestion(label: string | RegExp, value: string): Promise<void> {
       const q = questionLocator(label).first();
       await commit(q.getByRole('textbox').or(q.getByRole('spinbutton')).first(), value);
+    },
+
+    /**
+     * Locate the editable control of the question matching `label`: the control {@link commitQuestion} fills. Nothing is asserted.
+     */
+    getQuestionField(label: string | RegExp): Locator {
+      const q = questionLocator(label).first();
+      return q.getByRole('textbox').or(q.getByRole('spinbutton')).first();
     },
 
     /**

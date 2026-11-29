@@ -1,7 +1,7 @@
 /**
  * axe accessibility smoke — the CANDIDATE half of the two-file scan family.
  *
- * Scans seventeen surfaces in both themes (34 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the eight candidate `(protected)` surfaces a user who has accepted the terms of use reaches, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
+ * Scans nineteen surfaces in both themes (38 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the eight candidate `(protected)` surfaces a user who has accepted the terms of use reaches, the logout modal in its unsaved-changes state over the profile and over a question page that hold an unsaved draft, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
  *
  * Runs AUTHENTICATED: the `contestant-a11y-scan` project supplies the stored candidate session (`STORAGE_STATE`, written by `auth-setup`) as its `storageState`, which is what makes `(protected)` reachable at all. That is the one structural difference from the voter half, and it is why this is a separate FILE rather than more entries in the voter table: a Playwright project selects by directory and filename, so a family that needs its own `storageState` and its own dependency edges needs its own file to match on.
  *
@@ -9,7 +9,9 @@
  *
  * Two more stored sessions, both written by `data-setup-entity-selection` and both READ-ONLY for the run, are swapped in the same way, each by its own `describe`: `MULTI_ENTITY_STORAGE_STATE`, the session of a user who edits two candidates and an organization, for the profile selection screen and for the menu of the entity homes that user reaches; and `NO_ENTITY_STORAGE_STATE`, the session of a user who edits nothing, for the "nothing to edit" view. No scan under either accepts, saves, changes a grant or signs out.
  *
- * One test under the project's own session is not a scan: it opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names. It toggles only disclosure state, which is not persisted.
+ * Two tests under the project's own session are not scans. One opens the first category expander of the questions list and closes and reopens it with Enter and Space, asserting the disclosure button's `aria-expanded` and the content its `aria-controls` names; it toggles only disclosure state, which is not persisted. The other measures the edge of a profile field against the unshaded page in both themes, which axe does not check.
+ *
+ * The two unsaved-changes scans never save and never press the modal's Log out: the draft lives only in the test's browser context, the page's clock is held still so the modal's count never ends, and the sign-out request is answered with a failure by a page route before the press, so the project's stored session is never signed out.
  *
  * The confirm page belongs to neither app, so its scan is declared through `declareEntryScans` of `tests/tests/utils/entryAxeScan.ts`, whose reach proof is a marker and the page's own address, rather than through `declareScans`, whose proof requires an address inside the Contestant App. It runs under the project's own session, the base candidate's, and opens a link mailed to a user its `describe` creates under its own address prefix; the link is never confirmed, and the `describe` removes the user and the user's invitation.
  *
@@ -47,7 +49,7 @@
  *
  * 1. **These scans carry a stored candidate session; the voter scans run with an
  *    empty storage state.** Not a choice: every scanned surface sits behind `(protected)/+layout.server.ts`'s `redirect(307, ContestantAppLogin)`. This is also the only reason the two halves need separate projects at all.
- * 2. **The dark-theme guard runs on ALL SEVENTEEN dark twins here, the confirm page's in its
+ * 2. **The dark-theme guard runs on ALL NINETEEN dark twins here, the confirm page's in its
  *    form without the layout's chrome; on the voter side it runs only on the fixture-driven ones.** A deliberate strictness INCREASE, not a mismatch. The voter raw twins emulate dark before their own `goto`, so there is no walked-in-light document to strand; here the context is born dark and every twin is checked anyway. Cost: one probe-node read per scan.
  * 3. **`cand-preview` anchors on the entity-details article, not on
  *    `contestant-preview-container` — the testid the visual baselines use.**
@@ -59,21 +61,21 @@
  *
  * ## Known gaps — recorded as unknowns, never as zeros
  *
- * The zero above covers eight surfaces and the password-reset page in the state the base candidate's user puts them in, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
+ * The zero above covers eight surfaces and the password-reset page in the state the base candidate's user puts them in, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
  * These are NOT covered, and none of them is claimed to be 0.
  *
  * ### Reachable-but-not-scanned STATES of routes that are otherwise scanned
  *
  * | state | why not reached with these identities/this dataset | the lever that would reach it |
  * |---|---|---|
- * | `/contestant/questions` empty-state intro (`contestant-questions-intro`) | every `e2e/base` candidate carries answers (0 hits for `answersByExternalId: {}` across 31 declarations) | a template change, or a runtime answer wipe |
  * | the "not editable" note with its answers-locked sentence (`contestant-answers-locked-warning`) on the home, the questions list and a question page | an `app_settings` scenario owned by the `perm-answers-locked` chain | none for the component: the same note in the same slot is scanned with this sentence on a profile by `org-profile-answers-locked` in `specs/perm/perm-organization-editing.spec.ts`, and with its nominations-locked sentence on the nominations view by `no-nomination-nominations-locked` and `nominated-nominations-pending-locked` in `specs/perm/perm-unnominated-entities.spec.ts`; these three pages add no markup to it |
- * | `PreventNavigation` unsaved-changes modal (profile, question) | requires a dirty form plus a navigation attempt | one extra step in the entry's `reach` |
  * | error paths — portrait-upload error (the shared `input-error` node inside `profile-image-upload`), preview `notFound`, the message of a failed sign-out (`common.logoutFailed`) | failure paths, not states of a successful load | out of scope for a route-family scan; would need fault injection |
  * | the selection screen listing one entity type (no group headings) | the multi-entity user edits both types, so both groups and their headings render | a second identity with several entities of one type |
  * | the open menu over an organization's pages | every entity page scanned here is a candidate's: the project's user edits one candidate, and `contestant-nav-menu-switch` picks the first card, a candidate | an entry that picks the organization's card |
  *
- * An organization's profile and preview are scanned by `specs/perm/perm-organization-editing.spec.ts`, on that spec's own dataset and under its own sessions, through the same helpers and the same gate. The home, the nominations view and the open menu of a candidate with no nomination, the home of one with a nomination and something left to do, the logout dialog that home opens, and the nominations view while nominations are locked are scanned in the same way by `specs/perm/perm-unnominated-entities.spec.ts`: no identity of `e2e/base` lacks a nomination, and this project runs before any setting is changed.
+ * The prompt `PreventNavigation` raises when a page with unsaved changes is left — on the profile, a question page and the nomination details — is the browser's own `window.confirm`. It is outside the document, so no axe scan can reach it: that is a stated limit, and its behaviour is asserted by the profile's leave-through-menu test in `specs/perm/perm-organization-editing.spec.ts`, the question page's prompt test in `specs/contestant/contestant-entity-selection.spec.ts` and the `leave:` tests of the nominations editor in `specs/perm/perm-contestant-nominations/save-and-leave.spec.ts`. The DOM modal those unsaved changes raise is the logout modal in its unsaved-changes state, which consults the same guard registry: it is scanned here over the profile and a question page, and by `nomination-details-unsaved-logout` in `specs/perm/perm-contestant-nominations/scans.spec.ts` over the nomination-details editor.
+ *
+ * An organization's profile and preview are scanned by `specs/perm/perm-organization-editing.spec.ts`, on that spec's own dataset and under its own sessions, through the same helpers and the same gate. The home, the nominations view and the open menu of a candidate with no nomination, the home of one with a nomination and something left to do, the logout dialog that home opens, the questions list's intro of one that has answered nothing, and the nominations view while nominations are locked are scanned in the same way by `specs/perm/perm-unnominated-entities.spec.ts`: no identity of `e2e/base` lacks a nomination, and this project runs before any setting is changed.
  *
  * ### Candidate routes OUTSIDE the `(protected)` family — not scanned by this file
  *
@@ -85,7 +87,7 @@
  *    an ubuntu runner. Colour values are computed rather than rendered so contrast should transfer; layout-dependent rules were not re-observed there.
  * 2. **One contention profile.** The measurement was taken inside the real
  *    suite, which covers the recorded run but not every future scheduling shape — scan-timing pressure is exactly what produced phantom `color-contrast` failures on the voter side (see `awaitAnimationsSettled`).
- * 3. **One identity per surface, on one dataset.** The user of CA-AA-1 for the eight surfaces and the password-reset page, a user with no terms-of-use acceptance for the terms-of-use view, a user who edits two candidates and an organization for the selection screen and its menu, a user with no grant for the "nothing to edit" view, and a user with no password and a project-scope grant for the set-password view, all on `e2e/base`. Every state in the table above is unmeasured.
+ * 3. **One identity per surface, on one dataset.** The user of CA-AA-1 for the eight surfaces, the unsaved-changes logout modal over two of them and the password-reset page, a user with no terms-of-use acceptance for the terms-of-use view, a user who edits two candidates and an organization for the selection screen and its menu, a user with no grant for the "nothing to edit" view, and a user with no password and a project-scope grant for the set-password view, all on `e2e/base`. Every state in the table above is unmeasured.
  * 4. **One viewport.** 1280×720 (`devices['Desktop Chrome']`), matching the voter
  *    family. Mobile candidate layouts are not scanned — nor are mobile voter ones.
  */
@@ -95,9 +97,12 @@ import { createAuthConfirmPage } from '../../fixtures/contestant/authConfirmPage
 import { createContestantHomePage } from '../../fixtures/contestant/contestantHomePage.fixture';
 import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
 import { createContestantPasswordSetter } from '../../fixtures/contestant/contestantPasswordSetter.fixture';
+import { createContestantProfilePage } from '../../fixtures/contestant/contestantProfilePage.fixture';
+import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
 import { createContestantSetPasswordGate } from '../../fixtures/contestant/contestantSetPasswordGate.fixture';
 import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contestantTermsOfUsePage.fixture';
+import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { serverAnswersTimeout, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
@@ -105,7 +110,11 @@ import { declareScans } from '../../utils/contestantAxeScan';
 import { contestantHomeUrlRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { declareEntryScans } from '../../utils/entryAxeScan';
 import { CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX } from '../../utils/invitationConstants';
-import { measureBorderContrastInSchemes, NON_TEXT_CONTRAST_MINIMUM } from '../../utils/nonTextContrast';
+import {
+  measureBorderContrastInSchemes,
+  measureControlBoundaryContrast,
+  NON_TEXT_CONTRAST_MINIMUM
+} from '../../utils/nonTextContrast';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import {
   MULTI_ENTITY_STORAGE_STATE,
@@ -119,6 +128,15 @@ import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { ContestantAxeRoute } from '../../utils/contestantAxeScan';
 import type { EntryAxeRoute } from '../../utils/entryAxeScan';
+
+/** An info question of the base candidate that is free text and can be edited, by its displayed label. */
+const PROFILE_LINK_QUESTION_LABEL = /\[qu-info-text-link\]/;
+
+/** A value of that question other than the one the base candidate has stored. */
+const UNSAVED_PROFILE_LINK = 'https://example.com/an-unsaved-link';
+
+/** An open answer the question page's draft holds and nothing saves. */
+const UNSAVED_OPEN_ANSWER = 'An open answer that is never saved.';
 
 const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
   {
@@ -211,6 +229,56 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
         .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
       await createContestantQuestionsOverviewPage(page).goToQuestion(0);
       await page.waitForURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+    }
+  },
+  {
+    // State: the logout modal in its unsaved-changes state over the profile, after an info question was changed and left, so the page holds an unsaved draft; the base candidate has no task left, so the modal says only that the changes will be lost.
+    // The dialog carries no test id, so the anchor is the header's Log out under it, and the reach's last steps wait for the dialog to be open and read what it says; the scan reads the document with the dialog in it.
+    // Marker: the identity section, which the protected profile alone renders.
+    // The page's clock is held still before the press, so the count never ends: its end would sign out the session every scan of this project reads. The sign-out request is answered with a failure before the press, so a press that logs out at once, as it does when no unsaved change is registered, never reaches the server and the reach fails at the dialog.
+    // Nothing is saved: the draft lives only in this test's browser context.
+    name: 'cand-profile-unsaved-logout',
+    fixture: 'raw',
+    routeId: 'ContestantAppProfile',
+    contentTestId: testIds.shared.header.logout,
+    postLoginTestId: testIds.contestant.profile.identity,
+    reach: async (page) => {
+      const profilePage = createContestantProfilePage(page);
+      await profilePage.open();
+      const headerLogout = createHeaderLogout(page);
+      await profilePage.commitQuestion(PROFILE_LINK_QUESTION_LABEL, UNSAVED_PROFILE_LINK);
+      await headerLogout.holdClockStill();
+      await headerLogout.failSignOut();
+      await headerLogout.pressExpectingDialog();
+      await headerLogout.expectModalSaysUnsavedAlone();
+      await headerLogout.expectNoSignOutRequest();
+    }
+  },
+  {
+    // State: the logout modal in its unsaved-changes state over a question page, after the open answer was written and left, so the page holds an unsaved draft; the base candidate has no task left, so the modal says only that the changes will be lost.
+    // The dialog carries no test id, so the anchor is the header's Log out under it, as on `cand-profile-unsaved-logout`.
+    // Marker: the save button, as on `cand-question`.
+    // The page's clock is held still and the sign-out request answered with a failure before the press, for the reasons given at `cand-profile-unsaved-logout`. Nothing is saved.
+    name: 'cand-question-unsaved-logout',
+    fixture: 'raw',
+    routeId: 'ContestantAppQuestions',
+    contentTestId: testIds.shared.header.logout,
+    postLoginTestId: testIds.contestant.questions.saveButton,
+    reach: async (page) => {
+      await page
+        .getByTestId(testIds.contestant.questions.list)
+        .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      await createContestantQuestionsOverviewPage(page).goToQuestion(0);
+      await page.waitForURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+      const questionPage = createContestantQuestionPage(page);
+      await questionPage.expectInfoEditable();
+      const headerLogout = createHeaderLogout(page);
+      await questionPage.commitInfo(UNSAVED_OPEN_ANSWER);
+      await headerLogout.holdClockStill();
+      await headerLogout.failSignOut();
+      await headerLogout.pressExpectingDialog();
+      await headerLogout.expectModalSaysUnsavedAlone();
+      await headerLogout.expectNoSignOutRequest();
     }
   },
   {
@@ -477,6 +545,27 @@ test('the category expander of the questions list opens and closes with Enter an
 
   await toggle.press('Space');
   await overview.expectCategoryOpen(0);
+});
+
+// axe has no rule for non-text contrast (SC 1.4.11), so a field whose edge cannot be seen passes the scans above; the edge of a profile field, on a page with no shaded frame, is measured instead. The page is only opened and read.
+test('a profile field has an edge of at least 3:1 contrast in the light and the dark theme', async ({
+  page
+}, testInfo) => {
+  const profilePage = createContestantProfilePage(page);
+  const ratios = await measureBorderContrastInSchemes(
+    page,
+    async () => {
+      await profilePage.open();
+      return profilePage.getQuestionField(PROFILE_LINK_QUESTION_LABEL);
+    },
+    measureControlBoundaryContrast
+  );
+  for (const [scheme, ratio] of Object.entries(ratios))
+    testInfo.annotations.push({ type: 'border-contrast', description: `${scheme}=${ratio.toFixed(2)}` });
+  for (const [scheme, ratio] of Object.entries(ratios))
+    expect(ratio, `the edge contrast of a profile field in the ${scheme} theme`).toBeGreaterThanOrEqual(
+      NON_TEXT_CONTRAST_MINIMUM
+    );
 });
 
 // The session is scoped HERE rather than on the project. The project's session belongs to a user who has accepted the terms of use; the terms-of-use view is reached only by one who has not. The path is declared once, in `testCredentials.ts`, and imported by the setup that writes the file and by this spec, so no session path is spelled in this file.
