@@ -1119,4 +1119,73 @@ st_assert_status 2
 st_assert_out 'bash'
 st_check "nothing ran" test ! -s "$ST_CALLS"
 
+# ---- 32: unattended, from a secrets file -------------------------------------
+
+SF=$ST_SCRATCH/secrets.env
+secrets_file() {
+  {
+    printf 'SUPABASE_ACCESS_TOKEN=%s\n' "$FX_TOKEN"
+    printf 'SUPABASE_DB_PASSWORD=%s\n' "$FX_DBPASS"
+    printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$FX_PUB"
+    printf 'SUPABASE_SECRET_KEY=%s\n' "$FX_SEC"
+    printf 'SUPABASE_LEGACY_ANON_KEY=%s\n' "${1:-$FX_LEGACY}"
+  } > "$SF"
+  chmod 600 "$SF"
+}
+
+st_scenario unattended-happy-path
+fresh
+secrets_file
+st_tty
+run unattended --secrets-file "$SF"
+st_assert_status 0
+st_assert_line s2_unattended=yes
+st_assert_line s2_secrets_read=5
+st_assert_line s6_changed_resources=1
+st_check "one apply" test "$(applied_count)" = 1
+st_check "one deletion" test "$(deletions)" = 1
+st_assert_out 'y (unattended)'
+st_assert_no_line stopped_at=
+general
+
+# ---- 33: unattended, a gate that differs stops without asking -----------------
+
+st_scenario unattended-mismatch-stops
+fresh
+secrets_file
+st_tty
+SC_FUNCTION_STATUS=500 run unattended500 --secrets-file "$SF"
+st_assert_status 1
+st_assert_line s8_function_status=500
+st_assert_line stopped_at=8
+st_assert_not_out 'anyway\? \[y/n\]'
+st_assert_not_called "$DELETE"
+general
+
+# ---- 34: unattended, a wrong legacy key stops before any write ----------------
+
+st_scenario unattended-legacy-not-anon
+fresh
+secrets_file "$FX_SERVICE"
+st_tty
+run unattendednotanon --secrets-file "$SF"
+st_assert_status 1
+st_assert_line s2_legacy_role=service_role
+st_assert_line stopped_at=2
+st_assert_not_called '^terraform -chdir=infra/envs/staging/supabase'
+general
+
+# ---- 35: a secrets file others can read is refused ----------------------------
+
+st_scenario unattended-file-mode
+fresh
+secrets_file
+chmod 644 "$SF"
+st_tty
+run unattendedmode --secrets-file "$SF"
+st_assert_status 2
+st_assert_out 'mode 600'
+st_check "nothing ran" test ! -s "$ST_CALLS"
+rm -f "$SF"
+
 st_end
