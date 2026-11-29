@@ -98,8 +98,8 @@ run "staging_names" {
   }
 
   assert {
-    condition     = keys(output.deployments) == ["staging"]
-    error_message = "The committed map must hold staging as its only deployment."
+    condition     = keys(output.deployments) == ["nuorten-2027", "staging"]
+    error_message = "The committed map must hold nuorten-2027 and staging."
   }
 }
 

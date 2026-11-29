@@ -213,8 +213,9 @@ roots `infra/envs/<key>/aws` and `infra/envs/<key>/supabase`, the state keys, th
 topic, the cluster and the service. A ref no owned entry matches, two entries matching one ref, a
 malformed key or a missing root end the run at `resolve`, before any job names an environment or
 asks for a token, so no run names an environment the map does not hold. Every later job takes its
-environment, role, account, region and roots from the job's outputs. Upstream the map holds one
-entry, `staging`, deployed from `deploy/staging`, and the examples below use it.
+environment, role, account, region and roots from the job's outputs. The examples below use the
+entry `staging`, deployed from `deploy/staging`; the map also holds the entries of downstream
+repositories.
 
 ### What starts a deploy
 
