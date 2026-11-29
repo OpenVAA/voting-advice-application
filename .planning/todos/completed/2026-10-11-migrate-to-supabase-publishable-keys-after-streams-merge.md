@@ -6,6 +6,8 @@ severity: major
 source: operator, 2026-10-11 (note under C5 of v2.17-DISCUSSION-POINTS.md, workstream deployment)
 tags: [frontend, supabase, infra, improvement]
 keywords: [supabase-keys, publishable-key, secret-key, legacy-keys, migration]
+completed: 2026-11-29
+status: completed
 ---
 
 ## Problem
@@ -93,3 +95,12 @@ queued as the first work after v2.16 and v2.17 are merged. No other todo was cre
 **2026-11-25:** pulled forward by the operator ("I want the move done as soon as possible"): phase 189.1.2 of workstream `deployment`, run right after 189.1.1, no longer waiting for the merge.
 
 **2026-11-27:** marked by the operator as the next work once the PR #912 review fixes are pushed: execute phase 189.1.2 (planned, 19 plans, none executed) and retire the legacy `anon` and `service_role` keys on staging before the "early 2027" retirement the dashboard shows. The review fixes do not touch the key model, so the plans need no revision for them beyond the deleted `infra/scripts/load-check.sh`, which plans 189.1.2-04 and 189.1.2-11 name.
+
+**2026-11-29, closed by plan 189.1.2-16:** the move is done on staging, in phase 189.1.2 of workstream `deployment`.
+
+- Plan 189.1.2-13 deployed the frontend, the three Edge Functions and migration 00006 on the new keys: the served page carries the publishable key under `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the read-only probe of the secret key answered 200 (evidence `189.1.2-13-deploy.md`).
+- Plan 189.1.2-14 stored the secret key in the `storage_config` row `secret_key` and proved the cleanup trigger on staging: an object deleted, status 200, and the deployed smoke run green (evidence `189.1.2-14-switch-keys.md`).
+- Plan 189.1.2-15 disabled the legacy keys through Terraform, with a plan of exactly one in-place change. It then falsified them: the legacy anon key is refused with 401, the publishable key and the functions still answer, the smoke run is green afterwards, and the former SSM parameter is deleted (evidence `189.1.2-15-disable-legacy.md`).
+- Plan 189.1.2-16 traced FUT-02 to those observations and classified every remaining mention of a retired name (evidence `189.1.2-16-closing-gates.md`).
+
+One thing is left. The switch is the Supabase provider's `supabase_project.legacy_api_keys_enabled` field, which the provider marks deprecated. It leaves the module with the provider version that removes it.
