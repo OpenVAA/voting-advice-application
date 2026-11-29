@@ -86,7 +86,7 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
 
   beforeEach(() => {
     process.env.SUPABASE_URL = 'http://127.0.0.1:54321';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+    process.env.SUPABASE_SECRET_KEY = 'test-secret-key';
     mockState.questionIds = new Map();
     vi.clearAllMocks();
   });

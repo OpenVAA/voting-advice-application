@@ -1,13 +1,13 @@
 /**
- * The `account-access` Edge Function, called as an anonymous visitor calls it: the anon key and nothing else. A link request that names a completion witness is the one exception: it carries the service role's key as its bearer, because the function keeps a witness only on such a request.
+ * The `account-access` Edge Function, called as an anonymous visitor calls it: the publishable key and nothing else. A link request that names a completion witness is the one exception: it carries the secret key as its bearer, because the function keeps a witness only on such a request.
  *
  * One function per operation. Each returns the status and the parsed JSON body with no interpretation, so a test can compare two answers whole.
  *
  * Nothing here logs or throws a code, a password, a token or a key. An error names the operation and the status.
  */
 
-import { supabaseAnonKey } from './supabaseAnonKey';
-import { supabaseServiceRoleKey } from './supabaseServiceRoleKey';
+import { supabasePublishableKey } from './supabasePublishableKey';
+import { supabaseSecretKey } from './supabaseSecretKey';
 import { supabaseUrl } from './supabaseUrl';
 
 /** The endpoint of the function. */
@@ -20,12 +20,12 @@ export interface AccountAccessAnswer {
 }
 
 /**
- * One `POST` to the function with the anon key as `apikey`, and as bearer unless `bearer` names another key.
+ * One `POST` to the function with the publishable key as `apikey`, and as bearer unless `bearer` names another key.
  *
  * @param operation - The operation named in the body, and in an error.
  * @param fields - The body's other fields. A field whose value is `undefined` is not sent.
  * @param headers - Extra request headers. They cannot replace the key headers.
- * @param bearer - The key sent as bearer in place of the anon key.
+ * @param bearer - The key sent as bearer in place of the publishable key.
  * @throws Error naming the operation and the status when the body is not JSON.
  */
 async function post(
@@ -34,7 +34,7 @@ async function post(
   headers: Record<string, string> = {},
   bearer?: string
 ): Promise<AccountAccessAnswer> {
-  const key = supabaseAnonKey();
+  const key = supabasePublishableKey();
   const response = await fetch(ACCOUNT_ACCESS_URL, {
     method: 'POST',
     headers: {
@@ -68,7 +68,7 @@ export function checkCode({ projectId, code }: { projectId: string; code: string
 /**
  * Ask for a sign-in link: by address, by code and address, or by code alone.
  *
- * The answer says nothing about whether a mail is sent. A test that asserts on the mail, or on its absence, passes a `witness` it opened with the service role and waits for that witness to finish; such a request is sent with the service role's key as its bearer, without which the function ignores the witness.
+ * The answer says nothing about whether a mail is sent. A test that asserts on the mail, or on its absence, passes a `witness` it opened with the service role and waits for that witness to finish; such a request is sent with the secret key as its bearer, without which the function ignores the witness.
  *
  * @param params.projectId - The project the request is made in.
  * @param params.email - The address typed.
@@ -96,7 +96,7 @@ export function requestLink({
     'request-link',
     { project_id: projectId, email, code, locale, witness },
     headers,
-    witness === undefined ? undefined : supabaseServiceRoleKey()
+    witness === undefined ? undefined : supabaseSecretKey()
   );
 }
 
@@ -131,7 +131,7 @@ export function requestRecovery({
     'request-recovery',
     { project_id: projectId, email, locale, app, witness },
     headers,
-    witness === undefined ? undefined : supabaseServiceRoleKey()
+    witness === undefined ? undefined : supabaseSecretKey()
   );
 }
 

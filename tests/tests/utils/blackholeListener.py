@@ -5,7 +5,9 @@ queue is full, the kernel (Linux and the BSDs alike) drops further SYNs without 
 port neither connects nor is refused: it waits until the dialler gives up. That is the dropped-SYN shape the relay's
 dial deadline exists for, produced on loopback, independently of the host's routing or egress firewall.
 
-It prints `READY <port>` only after a probe dial has been seen to hang, and runs until it is killed.
+It prints `READY <port>` only after a probe dial has been seen to hang, and runs until it is killed. macOS clamps
+the backlog to `kern.ipc.somaxconn` (128 by default) rather than to the zero asked for, so its queue fills only
+after 129 connections; `MAX_FILLERS` leaves room above that.
 """
 
 import socket
@@ -13,7 +15,7 @@ import sys
 import time
 
 PROBE_WAIT_S = 0.3
-MAX_FILLERS = 64
+MAX_FILLERS = 512
 
 listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 listener.bind(("127.0.0.1", 0))

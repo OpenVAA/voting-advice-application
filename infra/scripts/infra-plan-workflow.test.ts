@@ -174,6 +174,12 @@ describe('the shared workflow rules', () => {
     expect(violations.some((violation) => violation.startsWith('checkout-no-persisted-credentials: '))).toBe(true);
   });
 
+  it('is red on no-privileged-key-name when the text names the secret key', () => {
+    const mutated = `${text}# SUPABASE_SECRET_KEY\n`;
+    const violations = sharedViolations(parseWorkflow(mutated), mutated);
+    expect(violations.some((violation) => violation.startsWith('no-privileged-key-name: '))).toBe(true);
+  });
+
   it('is red on no-expression-in-run when the expression holds a brace', () => {
     const mutated = mutate(text, ONE_LINE_RUN, "run: echo ${{ format('{0}', github.head_ref) }}");
     const violations = sharedViolations(parseWorkflow(mutated), mutated);

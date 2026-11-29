@@ -262,7 +262,7 @@ export const CHECKS = [
       ]);
     }
   },
-  /** `infra/scripts/check-seed.sql` exits 0: no seed user, no local address and no demo key. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run. */
+  /** `infra/scripts/check-seed.sql` exits 0: no seed user, no local address, no demo key and a cleanup key that can delete. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run. */
   {
     name: 'no-seed',
     source: 'catalog',
@@ -512,7 +512,7 @@ function readWholeCheck(served) {
     return {
       pass: false,
       finding:
-        "no nominations of the root's public_project_id are readable with the anon key (Content-Range */0): the project may be closed for voters, or hold no nominations"
+        "no nominations of the root's public_project_id are readable with the publishable key (Content-Range */0): the project may be closed for voters, or hold no nominations"
     };
   if (range === null)
     return {

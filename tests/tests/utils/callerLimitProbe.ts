@@ -10,8 +10,8 @@ export const CALLER_LIMIT = 30;
 /** The length of the limit's window in seconds, and so the longest `Retry-After` a refusal can carry. The unit test pins it to the function's `v_window`. */
 export const CALLER_WINDOW_SECONDS = 600;
 
-/** Where a code check is sent: the Supabase URL, its public anon key and the project the code is looked up in. */
-export type CheckCodeTarget = { supabaseUrl: string; anonKey: string; projectId: string };
+/** Where a code check is sent: the Supabase URL, its publishable key and the project the code is looked up in. */
+export type CheckCodeTarget = { supabaseUrl: string; publishableKey: string; projectId: string };
 
 /** A `check-code` request to `account-access`, ready for a caller's HTTP client. */
 export type CheckCodeRequest = {
@@ -35,20 +35,20 @@ const RETRY_AFTER_PATTERN = /^[1-9][0-9]*$/;
  * @param env - The served public environment, or null when the page served none.
  * @param projectId - The served `data-project-id`, or null when the page carried none.
  * @returns The target.
- * @throws `CALLER LIMIT TARGET UNREADABLE: <names>`, naming each of `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `data-project-id` that is absent, blank or not a string, and holding no value.
+ * @throws `CALLER LIMIT TARGET UNREADABLE: <names>`, naming each of `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `data-project-id` that is absent, blank or not a string, and holding no value.
  */
 export function checkCodeTargetFrom(env: Record<string, unknown> | null, projectId: string | null): CheckCodeTarget {
   const supabaseUrl = env?.PUBLIC_SUPABASE_URL;
-  const anonKey = env?.PUBLIC_SUPABASE_ANON_KEY;
-  if (!nonBlank(supabaseUrl) || !nonBlank(anonKey) || !nonBlank(projectId)) {
+  const publishableKey = env?.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!nonBlank(supabaseUrl) || !nonBlank(publishableKey) || !nonBlank(projectId)) {
     const missing = [
       nonBlank(supabaseUrl) ? null : 'PUBLIC_SUPABASE_URL',
-      nonBlank(anonKey) ? null : 'PUBLIC_SUPABASE_ANON_KEY',
+      nonBlank(publishableKey) ? null : 'PUBLIC_SUPABASE_PUBLISHABLE_KEY',
       nonBlank(projectId) ? null : 'data-project-id'
     ].filter((name) => name !== null);
     throw new Error(`CALLER LIMIT TARGET UNREADABLE: ${missing.join(', ')}`);
   }
-  return { supabaseUrl, anonKey, projectId };
+  return { supabaseUrl, publishableKey, projectId };
 }
 
 /**
@@ -64,8 +64,8 @@ export function checkCodeRequest(target: CheckCodeTarget, code: string): CheckCo
   return {
     url: `${target.supabaseUrl.replace(/\/+$/, '')}/functions/v1/account-access`,
     headers: {
-      apikey: target.anonKey,
-      Authorization: `Bearer ${target.anonKey}`,
+      apikey: target.publishableKey,
+      Authorization: `Bearer ${target.publishableKey}`,
       'Content-Type': 'application/json'
     },
     data: { operation: 'check-code', project_id: target.projectId, code }

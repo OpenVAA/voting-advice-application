@@ -119,6 +119,11 @@ is verified on the stack, phase 188). Phases 181 and 182 need neither.
       staging in the same deploy as the functions that call `access_caller_take`, after staging's database is
       rebuilt from the restacked migrations; the observed run applies it with no drift, and the per-caller
       limit is seen in force afterwards (D-14c, D-16, D-17). [189.1.1]
+- [x] **FUT-02**: The deployment runs on Supabase publishable and secret keys. Every name the project owns that
+      said anon key or service-role key is renamed for them, with the platform's injected names read only as a
+      fallback; a developer's stale local environment is refused by name, with the replacement; and staging
+      works with its legacy keys disabled by Terraform, the legacy anon key refused and the publishable key
+      served (D-01 to D-05). [189.1.2]
 
 ### PIPE — Deploy pipeline
 
@@ -275,8 +280,7 @@ Recorded, not in this roadmap.
   Note, 2026-11-20: ruling D1's "staging runs one task" is superseded by phase 185's scaling. Staging runs up
   to two tasks (`task_floor = 1`, `task_ceiling = 2`), so the limit applies to staging too; it is documented
   on the operations page (`developers-guide/deployment/operations`, § "Admin jobs and more than one task").
-- **FUT-02**: The deployment moves to Supabase publishable keys. Queued for right after v2.16 and v2.17 merge
-  (C5; todo filed).
+- **FUT-02**: Promoted into this milestone on 2026-11-25, as phase 189.1.2; listed under SUPA.
 - **FUT-03**: Answer events gain differential privacy, or masking of timestamp and insert order, so that they
   cannot be matched to access logs (B2; todo filed).
 - **FUT-04**: A setting for an event allowlist and denylist (B3; todo filed).
@@ -357,6 +361,7 @@ closes; those are not listed against the earlier phase here.
 | SUPA-13 | Phase 184 | Complete |
 | SUPA-14 | Phase 184 | Complete |
 | SUPA-15 | Phase 189.1.1 | Complete |
+| FUT-02 | Phase 189.1.2 | Complete |
 | PIPE-01 | Phase 187 | Complete |
 | PIPE-02 | Phase 187 | Complete |
 | PIPE-03 | Phase 187 | Complete |
@@ -418,10 +423,10 @@ closes; those are not listed against the earlier phase here.
 | DOCS-09 | Phase 189.1.1 | Complete |
 
 **Coverage:**
-- v1 requirements: 98 total (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9)
-- Mapped to phases: 98
+- v1 requirements: 99 total (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9, FUT 1)
+- Mapped to phases: 99
 - Unmapped: 0
-- Per phase: 181: 1, 182: 19, 183: 4, 184: 14, 185: 19, 186: 1, 187: 13, 188: 4, 189: 8, 189.1: 3, 189.1.1: 6, 190: 6
+- Per phase: 181: 1, 182: 19, 183: 4, 184: 14, 185: 19, 186: 1, 187: 13, 188: 4, 189: 8, 189.1: 3, 189.1.1: 6, 189.1.2: 1, 190: 6
 
 Count corrected on 2026-10-11: this line said 81 when the requirements were defined. The six group counts sum to
 83, and a count of the ids in this file gives 83.
@@ -435,6 +440,10 @@ Added on 2026-11-24: phase 189.1.1 adds INFRA-20, SUPA-15, PIPE-12, RELAY-22, RE
 Added on 2026-11-24: phase 190 adds INFRA-21 to INFRA-24, PIPE-13 and PIPE-14, the multi-deployment bootstrap,
 which brings the count to 98. Phase 190 numbered them INFRA-20 to INFRA-23, PIPE-12 and PIPE-13 when both
 phases were planned on separate branches; they were renumbered when phase 190 was rebased onto 189.1.1.
+
+Added on 2026-11-28: phase 189.1.2 promotes FUT-02 from the future requirements, the move to Supabase
+publishable and secret keys pulled forward by the operator on 2026-11-25, which brings the count to 99. It keeps
+its id and is listed under SUPA; the group count names it as FUT 1.
 
 ---
 *Requirements defined: 2026-10-11*

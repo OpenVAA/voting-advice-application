@@ -7,13 +7,13 @@
 # Usage:
 #   ```sh
 #   infra/local/check-proxy-topology.sh --out /tmp/proxy-check
-#   PROXY_CHECK_SUPABASE_URL=http://host.docker.internal:55800 PROXY_CHECK_SUPABASE_ANON_KEY=<key> \
+#   PROXY_CHECK_SUPABASE_URL=http://host.docker.internal:55800 PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY=<key> \
 #     PROXY_CHECK_PROJECT_ID=<project id> PROXY_CHECK_LOGIN_EMAIL=<address> PROXY_CHECK_LOGIN_PASSWORD=<password> \
 #     infra/local/check-proxy-topology.sh --out /tmp/proxy-check --with-login
 #   ```
 #
 #   --out <dir>     REQUIRED. Receives summary.txt, one file per observation, and the logs of the builds and of each variant. A relative path is resolved against the REPO ROOT, never against $PWD.
-#   --with-login    OPTIONAL. Also post a real login through the proxy and follow its redirect. Needs PROXY_CHECK_SUPABASE_URL, PROXY_CHECK_SUPABASE_ANON_KEY, PROXY_CHECK_PROJECT_ID, PROXY_CHECK_LOGIN_EMAIL and PROXY_CHECK_LOGIN_PASSWORD in the environment. The URL must be one the CONTAINER can reach, so a Supabase on this host is http://host.docker.internal:<port>.
+#   --with-login    OPTIONAL. Also post a real login through the proxy and follow its redirect. Needs PROXY_CHECK_SUPABASE_URL, PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY, PROXY_CHECK_PROJECT_ID, PROXY_CHECK_LOGIN_EMAIL and PROXY_CHECK_LOGIN_PASSWORD in the environment. The URL must be one the CONTAINER can reach, so a Supabase on this host is http://host.docker.internal:<port>.
 #   --keep         OPTIONAL. Leave the stack of the last variant running, and the control image in place.
 #   -h, --help      Print this header and exit 0.
 #
@@ -31,7 +31,7 @@
 #   PROXY_CHECK_PORT               The host port of the proxy, on 127.0.0.1. Default 8181. The public origin is http://vaa.example.test:<this port>.
 #   PROXY_CHECK_ADDRESS_HEADER     Passed to the container as ADDRESS_HEADER. Default x-forwarded-for.
 #   PROXY_CHECK_XFF_DEPTH          Passed as XFF_DEPTH: the number of proxies in front of the server. Default 1. The spoof control runs with one more.
-#   PROXY_CHECK_SUPABASE_URL, PROXY_CHECK_SUPABASE_ANON_KEY, PROXY_CHECK_PROJECT_ID  Passed as the three PUBLIC_ variables. Unset, the URL names a closed port, so the server starts and every read of the backend fails, which the observations other than the login do not need; an unset project id defaults to the seed project 00000000-0000-0000-0000-000000000001.
+#   PROXY_CHECK_SUPABASE_URL, PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY, PROXY_CHECK_PROJECT_ID  Passed as the three PUBLIC_ variables. Unset, the URL names a closed port, so the server starts and every read of the backend fails, which the observations other than the login do not need; an unset project id defaults to the seed project 00000000-0000-0000-0000-000000000001.
 #   PROXY_CHECK_LOGIN_EMAIL, PROXY_CHECK_LOGIN_PASSWORD  The account of the login leg.
 #   PROXY_CHECK_ORIGIN and PROXY_CHECK_DIAGNOSTICS are set by this script for each variant; a value in the caller's environment is not used.
 #
@@ -140,7 +140,7 @@ CONTROL_DEPTH=$((BASE_DEPTH + 1))
 OTHER_ORIGIN="http://$OTHER_HOST:$PORT"
 
 if [ "$WITH_LOGIN" -eq 1 ]; then
-  for required in PROXY_CHECK_SUPABASE_URL PROXY_CHECK_SUPABASE_ANON_KEY PROXY_CHECK_PROJECT_ID PROXY_CHECK_LOGIN_EMAIL PROXY_CHECK_LOGIN_PASSWORD; do
+  for required in PROXY_CHECK_SUPABASE_URL PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY PROXY_CHECK_PROJECT_ID PROXY_CHECK_LOGIN_EMAIL PROXY_CHECK_LOGIN_PASSWORD; do
     if [ -z "${!required:-}" ]; then
       usage_error "--with-login needs $required in the environment"
     fi

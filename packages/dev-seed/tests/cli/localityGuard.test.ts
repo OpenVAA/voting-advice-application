@@ -48,7 +48,7 @@ function runCli(cli: string, cliArgs: Array<string>, supabaseUrl: string, allowR
       ...process.env,
       SUPABASE_URL: supabaseUrl,
       PUBLIC_SUPABASE_URL: supabaseUrl,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY,
+      SUPABASE_SECRET_KEY: DUMMY_KEY,
       DEV_SEED_ALLOW_REMOTE: allowRemoteEnv
     }
   });
@@ -194,7 +194,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
     const env: NodeJS.ProcessEnv = { ...process.env, SIMULATED_ROOT_ENV: JSON.stringify(rootEnv) };
     delete env.SUPABASE_URL;
     delete env.PUBLIC_SUPABASE_URL;
-    delete env.SUPABASE_SERVICE_ROLE_KEY;
+    delete env.SUPABASE_SECRET_KEY;
     delete env.DEV_SEED_ALLOW_REMOTE;
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', SIMULATE_ROOT_ENV, cli, ...cliArgs], {
       cwd: PACKAGE_ROOT,
@@ -208,7 +208,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   it('teardown refuses a non-local SUPABASE_URL that only the .env sets', () => {
     const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_'], {
       SUPABASE_URL: REMOTE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY
+      SUPABASE_SECRET_KEY: DUMMY_KEY
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
@@ -220,7 +220,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   it('teardown refuses a non-local PUBLIC_SUPABASE_URL that only the .env sets', () => {
     const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_'], {
       PUBLIC_SUPABASE_URL: REMOTE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY
+      SUPABASE_SECRET_KEY: DUMMY_KEY
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
@@ -232,7 +232,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
     // A control: the seed CLI's Writer reads the environment when it is constructed, after the `.env` load.
     const run = runWithRootEnv(SEED_CLI, ['--template', 'e2e/base', '--project-id', PROBE_PROJECT_ID], {
       SUPABASE_URL: REMOTE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY
+      SUPABASE_SECRET_KEY: DUMMY_KEY
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
@@ -241,7 +241,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   });
 
   it('seed reports a missing SUPABASE_URL rather than --project-id', () => {
-    const run = runWithRootEnv(SEED_CLI, ['--template', 'e2e/base'], { SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY });
+    const run = runWithRootEnv(SEED_CLI, ['--template', 'e2e/base'], { SUPABASE_SECRET_KEY: DUMMY_KEY });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('SUPABASE_URL env var is required');
     expect(run.stderr).not.toContain('requires --project-id');

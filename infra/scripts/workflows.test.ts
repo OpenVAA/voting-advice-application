@@ -520,6 +520,11 @@ const FILES = workflowFiles();
 const MAP_TEXT = readFileSync(BOOTSTRAP_MAP, 'utf8');
 /** The AWS root of this repository's own deployment. */
 const OWNED_AWS_ROOT = `infra/envs/${ownedDeploymentKey(MAP_TEXT)}/aws`;
+/** The AWS root of every deployment of the map whose root is in this tree, sorted: a downstream repository holds the roots of its own entries. */
+const TREE_AWS_ROOTS = Object.keys((JSON.parse(MAP_TEXT) as { deployments: Record<string, unknown> }).deployments)
+  .map((key) => `infra/envs/${key}/aws`)
+  .filter((root) => existsSync(join(REPO_ROOT, root)))
+  .sort();
 
 /** A `(id: <id>\n env:\n )AWS_ROOT: <resolved>` match in a step, the `$1` group ending before `AWS_ROOT`. */
 function awsRootBinding(id: string): RegExp {
@@ -828,12 +833,13 @@ describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash
   it('reads "$AWS_ROOT" bound to the resolved root as every AWS root of the map that exists', () => {
     const { deployments } = JSON.parse(MAP_TEXT) as { deployments: Record<string, unknown> };
     const wider = JSON.stringify({ deployments: { ...deployments, example: {}, nowhere: {} } });
-    expect(mapAwsRoots(MAP_TEXT)).toEqual([OWNED_AWS_ROOT]);
-    expect(mapAwsRoots(wider)).toEqual(['infra/envs/example/aws', OWNED_AWS_ROOT].sort());
+    expect(TREE_AWS_ROOTS).toContain(OWNED_AWS_ROOT);
+    expect(mapAwsRoots(MAP_TEXT)).toEqual(TREE_AWS_ROOTS);
+    expect(mapAwsRoots(wider)).toEqual([...TREE_AWS_ROOTS, 'infra/envs/example/aws'].sort());
     const roots = terraformInits(FILES, wider)
       .filter(({ name, jobId }) => name === 'deploy.yml' && jobId === 'deploy')
       .map(({ root }) => root);
-    expect(new Set(roots)).toEqual(new Set(['infra/envs/example/aws', OWNED_AWS_ROOT]));
+    expect(new Set(roots)).toEqual(new Set([...TREE_AWS_ROOTS, 'infra/envs/example/aws']));
   });
 
   it('reads the provider blocks of the AWS root lock, and throws on a block with no hashes list', () => {
@@ -905,8 +911,9 @@ describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash
           .map(({ root }) => root)
       );
     }
-    expect(roots(MAP_TEXT)).toEqual(new Set([OWNED_AWS_ROOT]));
-    expect(roots(wider)).toEqual(new Set(['infra/envs/example/aws', OWNED_AWS_ROOT]));
+    expect(TREE_AWS_ROOTS).toContain(OWNED_AWS_ROOT);
+    expect(roots(MAP_TEXT)).toEqual(new Set(TREE_AWS_ROOTS));
+    expect(roots(wider)).toEqual(new Set([...TREE_AWS_ROOTS, 'infra/envs/example/aws']));
   });
 
   it("finds no violation in a red copy of infra-plan.yml whose plan job runs on ubuntu-24.04-arm, the map's locks being complete", () => {

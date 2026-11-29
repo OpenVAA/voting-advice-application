@@ -2,9 +2,9 @@
 schema_version: 1
 open_count: 252
 waived_count: 1
-fixed_count: 42
-total_count: 295
-last_updated: 2026-11-18T19:00:50.746Z
+fixed_count: 43
+total_count: 296
+last_updated: 2026-11-28T11:46:38.900Z
 ---
 
 # Broken Windows Ledger
@@ -310,6 +310,7 @@ last_updated: 2026-11-18T19:00:50.746Z
 | 293 | 187 | deviation | .planning/workstreams/deployment/phases/187-deploy-pipeline/evidence/187-16-bootstrap-apply.md |  | 187-16 Step 9 applied with s9c_uncovered_count=16 where the plan requires 0 (must_haves contains s9c_uncovered_count=0 unmet; Task 3 verify fails on that line); applied on the operator's ruling: 7 Application Auto Scaling, 8 dns-mail root reads, 1 sso:GetRoleCredentials | open |  | 2026-11-16T07:09:19.203Z |  |
 | 294 | 187 | unrun-verify | infra/bootstrap/README.md |  | Step 9 item 4's revised jq (Application Auto Scaling mapping, sso:GetRoleCredentials left out) tested on a synthetic trail only; not rerun against the 2026-11-14 CloudTrail history | open |  | 2026-11-16T07:09:19.314Z |  |
 | 295 | 188 | deviation | apps/frontend/src/routes/contestant/register/sign-in/+page.server.ts |  | code-sign-in is called from the frontend server, so its per-caller bucket is likely the server's address; operator decision before 188-10 (188 deferred-items.md 2) | open |  | 2026-11-18T19:00:50.746Z |  |
+| 296 | 189.1.2 | unrun-verify | tests/playwright.config.ts |  | 189.1.2-01 Task 3: contestant-identity-provider one-project run red three times on ff5bfb82a (upstream projects fail intermittently, each green alone); its 44 tests did not run | fixed |  | 2026-11-28T10:20:47.992Z | 2026-11-28T11:46:38.900Z |
 
 ````json
 [
@@ -3873,6 +3874,19 @@ last_updated: 2026-11-18T19:00:50.746Z
     "reason": "",
     "recorded_at": "2026-11-18T19:00:50.746Z",
     "resolved_at": null,
+    "milestone": "v2.16"
+  },
+  {
+    "id": 296,
+    "kind": "unrun-verify",
+    "phase": "189.1.2",
+    "file": "tests/playwright.config.ts",
+    "line": null,
+    "description": "189.1.2-01 Task 3: contestant-identity-provider one-project run red three times on ff5bfb82a (upstream projects fail intermittently, each green alone); its 44 tests did not run",
+    "status": "fixed",
+    "reason": "",
+    "recorded_at": "2026-11-28T10:20:47.992Z",
+    "resolved_at": "2026-11-28T11:46:38.900Z",
     "milestone": "v2.16"
   }
 ]

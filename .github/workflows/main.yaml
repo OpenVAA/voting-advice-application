@@ -192,9 +192,9 @@ jobs:
     # root as the build context.
     #
     # It runs on every change, with no paths-filter and no `if:`. The image copies `apps/`,
-    # `packages/`, `scripts/` and the root manifests, and runs the root lifecycle scripts during its
-    # install. A root lifecycle script that needs a file outside those directories breaks only the
-    # image install, which no other job exercises.
+    # `packages/`, `scripts/`, `instance/` and the root manifests, and runs the root lifecycle
+    # scripts during its install. A root lifecycle script that needs a file outside those
+    # directories breaks only the image install, which no other job exercises.
     #
     # It builds and never pushes: no registry login, no secrets, no third-party build action.
     # `packages/dev-seed/tests/ciDockerImageBuildGate.test.ts` asserts these properties.
@@ -213,6 +213,12 @@ jobs:
       contents: read
       pull-requests: read
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -301,6 +307,12 @@ jobs:
   sql-lint:
     runs-on: ubuntu-latest
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -426,6 +438,12 @@ jobs:
       CONTESTANT_WRITER_INTEGRATION_REQUIRED: "1"
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -469,12 +487,11 @@ jobs:
       # Read the connection details off the running instance rather than hard-coding the local demo
       # keys, so a CLI change to the local key format cannot make this job authenticate as anon.
       #
-      # The `ANON_KEY` guard matters: the CLI version is pinned here, and the CLI already
-      # emits a newer PUBLISHABLE_KEY / SECRET_KEY pair beside ANON_KEY / SERVICE_ROLE_KEY. If a later
-      # pinned CLI stops emitting ANON_KEY, an unguarded export yields an empty variable, the dev-seed suite
-      # falls back to a local demo key that does not authenticate against this runner's instance, and
-      # the build goes red as if the seed template had regressed. The guard names the failure at this
-      # step instead.
+      # The guards matter: the CLI version is pinned here, and its status output names the keys
+      # PUBLISHABLE_KEY and SECRET_KEY. If a later pinned CLI renames or drops a line, an unguarded
+      # export yields an empty variable, the dev-seed suite falls back to a local demo key that does
+      # not authenticate against this runner's instance, and the build goes red as if the seed
+      # template had regressed. The guards name the failure at this step instead.
       #
       # The keys are masked, as in the E2E jobs, and the values go to $GITHUB_ENV only, never to stdout.
       # `set -x` must not be added: it would print a credential into the job log.
@@ -483,16 +500,16 @@ jobs:
         run: |
           STATUS="$(supabase status -o env)"
           API_URL="$(printf '%s\n' "$STATUS" | grep '^API_URL=' | cut -d= -f2- | tr -d '"')"
-          SERVICE_ROLE_KEY="$(printf '%s\n' "$STATUS" | grep '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '"')"
-          ANON_KEY="$(printf '%s\n' "$STATUS" | grep '^ANON_KEY=' | cut -d= -f2- | tr -d '"')"
+          SECRET_KEY="$(printf '%s\n' "$STATUS" | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '"')"
+          PUBLISHABLE_KEY="$(printf '%s\n' "$STATUS" | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '"')"
           test -n "$API_URL" || { echo "::error::API_URL missing from supabase status"; exit 1; }
-          test -n "$SERVICE_ROLE_KEY" || { echo "::error::SERVICE_ROLE_KEY missing from supabase status"; exit 1; }
-          test -n "$ANON_KEY" || { echo "::error::ANON_KEY missing from supabase status"; exit 1; }
-          echo "::add-mask::$SERVICE_ROLE_KEY"
-          echo "::add-mask::$ANON_KEY"
+          test -n "$SECRET_KEY" || { echo "::error::SECRET_KEY missing from supabase status"; exit 1; }
+          test -n "$PUBLISHABLE_KEY" || { echo "::error::PUBLISHABLE_KEY missing from supabase status"; exit 1; }
+          echo "::add-mask::$SECRET_KEY"
+          echo "::add-mask::$PUBLISHABLE_KEY"
           echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
-          echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
 
       # With SUPABASE_URL set, `describe.skipIf(!hasSupabase)` in
       # tests/integration/default-template.integration.test.ts is false, so the operation budget and the
@@ -541,6 +558,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -591,6 +614,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -631,7 +660,7 @@ jobs:
         working-directory: apps/supabase
         run: supabase start
 
-      # Reads the running stack's anon and service-role keys into `.env` and $GITHUB_ENV, masked;
+      # Reads the running stack's publishable and secret keys into `.env` and $GITHUB_ENV, masked;
       # see the script's header.
       - name: "Write the local Supabase keys into .env"
         run: tests/scripts/ci-write-local-keys.sh
@@ -693,6 +722,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -728,7 +763,7 @@ jobs:
         working-directory: apps/supabase
         run: supabase start
 
-      # Reads the running stack's anon and service-role keys into `.env` and $GITHUB_ENV, masked;
+      # Reads the running stack's publishable and secret keys into `.env` and $GITHUB_ENV, masked;
       # see the script's header.
       - name: "Write the local Supabase keys into .env"
         run: tests/scripts/ci-write-local-keys.sh
@@ -866,10 +901,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: "Setup Terraform 1.16.5"
+      - name: "Setup Terraform 1.17.2"
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: 1.16.5
+          terraform_version: 1.17.2
           terraform_wrapper: false
 
       - name: "Check Terraform formatting"

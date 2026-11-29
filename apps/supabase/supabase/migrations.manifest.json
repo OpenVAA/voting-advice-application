@@ -26,7 +26,11 @@
       "sha256": "0598f3bccac3e89c52e529d49208b5392cf9ead05aeac2165cc1652ab5cd57ec"
     },
     {
-      "file": "00006_account_lookup_indexes.sql",
+      "file": "00006_storage_secret_key.sql",
+      "sha256": "7d7ca4f163f873d60937c6f79ddc14e645ea58e8034ef66120ad2b7fe7dcb807"
+    },
+    {
+      "file": "00007_account_lookup_indexes.sql",
       "sha256": "7faf61dfdc166ea9b7b9fa4c385c9d72105261a5d9b7713f001e05fa269dfc7b"
     }
   ]

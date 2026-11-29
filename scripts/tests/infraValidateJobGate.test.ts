@@ -415,7 +415,7 @@ describe('the state keys of the Terraform roots stay apart', () => {
     }
   });
 
-  it("keeps the bootstrap root's pipeline state key of every deployment equal to the backend key of its pipeline root", () => {
+  it("keeps the bootstrap root's pipeline state key of every deployment whose pipeline root is in this tree equal to the backend key of that root", () => {
     const main = readFileSync(resolve(REPO_ROOT, 'infra/bootstrap/main.tf'), 'utf8');
     expect(main, 'infra/bootstrap/main.tf derives no pipeline state key from the deployment key').toMatch(
       /^\s*pipeline_state_keys\s*=\s*\{\s*for k in keys\(var\.deployments\)\s*:\s*k\s*=>\s*"pipeline\/\$\{k\}\/aws\/terraform\.tfstate"\s*\}$/m
@@ -427,7 +427,10 @@ describe('the state keys of the Terraform roots stay apart', () => {
     };
     const keys = Object.keys(map.deployments);
     expect(keys).toContain('staging');
-    for (const key of keys) {
+    // A downstream repository holds the roots of its own entries.
+    const rootKeys = keys.filter((key) => existsSync(resolve(REPO_ROOT, 'infra', 'envs', key, 'aws')));
+    expect(rootKeys).toContain('staging');
+    for (const key of rootKeys) {
       expect(backendKeys().find(({ root }) => root === `infra/envs/${key}/aws`)?.key, key).toBe(
         `pipeline/${key}/aws/terraform.tfstate`
       );

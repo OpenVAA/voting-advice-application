@@ -52,12 +52,13 @@ Custom templates:
 Environment:
   SUPABASE_URL                      Supabase instance URL (e.g. http://127.0.0.1:54321)
                                     Falls back to PUBLIC_SUPABASE_URL when unset.
-  SUPABASE_SERVICE_ROLE_KEY         Service-role key for bypassing RLS
-                                    (from \`yarn db:status\`, never committed).
+  SUPABASE_SECRET_KEY               Secret key; it acts as the service_role role,
+                                    which bypasses RLS (the SECRET_KEY line of
+                                    \`supabase status -o env\`, never committed).
   DEV_SEED_ALLOW_REMOTE             Set to 1 (or true) to permit a non-local host,
                                     like --allow-remote, and also requires
                                     --project-id. Set it per invocation,
                                     never in the repo-root \`.env\`.
   The repo-root \`.env\` file is auto-loaded at startup, so variables defined there
-  (PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) take effect without \`export\`.
+  (PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY) take effect without \`export\`.
 `;

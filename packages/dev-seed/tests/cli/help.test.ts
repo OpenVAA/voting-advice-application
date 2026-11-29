@@ -46,8 +46,8 @@ describe('USAGE (CLI-04)', () => {
     expect(USAGE).toContain('packages/dev-seed/README.md');
   });
 
-  it('documents SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars', () => {
+  it('documents SUPABASE_URL and SUPABASE_SECRET_KEY env vars', () => {
     expect(USAGE).toContain('SUPABASE_URL');
-    expect(USAGE).toContain('SUPABASE_SERVICE_ROLE_KEY');
+    expect(USAGE).toContain('SUPABASE_SECRET_KEY');
   });
 });

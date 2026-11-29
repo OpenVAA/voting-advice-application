@@ -6,7 +6,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 
 **Phases 181 to 189, planned.**
 
-**Milestone goal:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one. The milestone has 92 requirements (INFRA 20, SUPA 15, PIPE 12, OBS 13, RELAY 23, DOCS 9) in 9 phases.
+**Milestone goal:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one. The milestone has 99 requirements (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9, FUT 1) in 9 phases.
 
 **Sources.** `REQUIREMENTS.md` in this directory is the source of truth. It follows the operator's 28 rulings, recorded in `v2.17-DISCUSSION-POINTS.md` under "Rulings as read, 2026-10-11". The phase structure is ruling E4: phases 181 to 189 as `research/SUMMARY.md` proposes. That file's phase sketches were written before the rulings, so where a sketch and a requirement differ, the requirement wins. The largest difference is in phase 182: the sketch removes the consent components, and RELAY-11 keeps them, with consent asked by default.
 
@@ -52,7 +52,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 
 - The baseline cutover (SUPA-10, C1). The single migration is frozen at a commit agreed with the v2.16 session. From that commit on, a schema change in either stream is an appended, numbered migration. The v2.16 rule that the schema changes in place because nothing is deployed ends at that commit.
 - RELAY-19 puts tracking calls and a terms-of-use paragraph into the Contestant app, which the v2.16 stream is changing. The phase 182 discussion settles how the two meet at merge.
-- FUT-02, the move to publishable keys, is queued for right after both streams merge (C5). It is not in this roadmap.
+- FUT-02, the move to publishable keys, was queued for right after both streams merge (C5); the operator pulled it forward on 2026-11-25 as phase 189.1.2, which closes it.
 
 **Research flags.** Carried from `research/SUMMARY.md`, with the items the rulings added after the research. Each phase's detail section names its topics.
 
@@ -83,7 +83,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 - [x] **Phase 189: Documentation and Closure** - The documentation follows the Terraform path, every statement about a hosted project is a dated observation, and the absorbed todos are closed on the record (DOCS-01 to DOCS-08) (completed 2026-11-21)
 - [x] **Phase 189.1: Address tech debt: invitation-limit guard and trackEvents smoke** (completed 2026-11-22)
 - [x] **Phase 189.1.1: Address tech debt:  The consent prompt covers an answer choice for real voters on staging; relay legal review; deploy step to verify-full; uat todos (3); 20 items from 2026-11-21 audit** (completed 2026-11-27)
-- [ ] **Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02)**
+- [x] **Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02)** (completed 2026-11-29)
 - [x] **Phase 190: Multi-deployment bootstrap** - `infra/bootstrap` takes a map of deployments, so a second instance deploys from its own repository into the same AWS account (INFRA-21 to INFRA-24, PIPE-13, PIPE-14) (completed 2026-11-27)
 
 ## Phase Details
@@ -847,12 +847,17 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase. The file 
 | 189 | DOCS-01 to DOCS-08 | 8 |
 | 189.1 | OBS-12, OBS-13, PIPE-11 | 3 |
 | 189.1.1 | RELAY-22, RELAY-23, PIPE-12, DOCS-09, INFRA-20, SUPA-15 | 6 |
+| 189.1.2 | FUT-02 | 1 |
 | 190 | INFRA-21 to INFRA-24, PIPE-13, PIPE-14 | 6 |
-| Total | | 92 |
+| Total | | 99 |
 
 Phase 189.1 adds three ids, OBS-12, OBS-13 and PIPE-11, from the tech debt of `v2.17-MILESTONE-AUDIT.md`, which brings the file to 86.
 
 Phase 189.1.1 adds six ids, RELAY-22, RELAY-23, PIPE-12, DOCS-09, INFRA-20 and SUPA-15, from the 2026-11-23 re-audit of `v2.17-MILESTONE-AUDIT.md` and 189.1's UAT todos, which brings the file to 92.
+
+Phase 190 adds six ids, INFRA-21 to INFRA-24, PIPE-13 and PIPE-14, the multi-deployment bootstrap, which brings the file to 98.
+
+Phase 189.1.2 promotes FUT-02 from the future requirements, the move to Supabase publishable and secret keys pulled forward by the operator on 2026-11-25, which brings the file to 99.
 
 Phases 181 and 186 each close one requirement because most of what they build is proven later, on the hosted stack or in the pipeline. Their success criteria and their **Builds toward** lines carry that work.
 
@@ -972,59 +977,65 @@ Plans:
 ### Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02) (INSERTED)
 
 **Goal:** The deployment runs on Supabase's publishable and secret keys, and staging works with its legacy `anon` and `service_role` keys disabled, before Supabase retires them (the staging dashboard read "early 2027" on 2026-11-11; Supabase's migration guide says "by the end of 2026"). Covers the frontend clients, the three Edge Functions, the storage cleanup trigger and its `storage_config` row (a new migration), the bootstrap, the Terraform outputs, GitHub secrets and task environment, the environment-variable registries and reference, the probe and the operator tooling. Pulled forward from FUT-02 by the operator on 2026-11-25, no longer waiting for the v2.16/v2.17 merge.
-**Requirements**: FUT-02 (to be promoted into this milestone's requirements)
+**Requirements**: FUT-02
 **Depends on:** Phase 189.1.1 (staging is shared; runs after it closes)
-**Plans:** 19 plans
+**Success Criteria** (what must be TRUE):
+  1. Staging's frontend, Edge Functions and storage cleanup run on publishable and secret keys: the served page's key has the publishable prefix, the stored `storage_config` row's key has the secret prefix, a storage object is deleted through the trigger, and the deployed smoke run is green.
+  2. Staging works with the legacy keys disabled by a Terraform apply whose plan held exactly one change: the legacy anon key is refused with 401, the publishable key is served, the probe reads the legacy keys disabled, and the deployed smoke run is green afterwards.
+  3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
+  4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
+  5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
+**Plans:** 19/19 plans complete
 
 Plans:
 **Wave 1**
-- [ ] 189.1.2-02-PLAN.md — migration 00006: the cleanup key's row as `secret_key`, the trigger's `apikey` branch; pgTAP, equivalence, `storage-cleanup` (wave 1)
-- [ ] 189.1.2-03-PLAN.md — Terraform's `legacy_api_keys_enabled`, unmanaged by default; FUT-02 promoted; the phase-start E2E baseline (wave 1)
+- [x] 189.1.2-02-PLAN.md — migration 00006: the cleanup key's row as `secret_key`, the trigger's `apikey` branch; pgTAP, equivalence, `storage-cleanup` (wave 1)
+- [x] 189.1.2-03-PLAN.md — Terraform's `legacy_api_keys_enabled`, unmanaged by default; FUT-02 promoted; the phase-start E2E baseline (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 189.1.2-01-PLAN.md — the functions' shared key helper, which logs its source's name; the witness admitted with either key shape; function-driving E2E projects; B4 measured (wave 2)
+- [x] 189.1.2-01-PLAN.md — the functions' shared key helper, which logs its source's name; the witness admitted with either key shape; function-driving E2E projects; B4 measured (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 189.1.2-04-PLAN.md — bootstrap and seed check on `secret_key` and `SUPABASE_SECRET_KEY`; probe and load check on `SUPABASE_PUBLISHABLE_KEY` (wave 3)
+- [x] 189.1.2-04-PLAN.md — bootstrap and seed check on `secret_key` and `SUPABASE_SECRET_KEY`; probe and load check on `SUPABASE_PUBLISHABLE_KEY` (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 189.1.2-05-PLAN.md — the frontend's code on `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: resolver, factories, `REQUIRED_ENV`, unit fixtures (wave 4)
-- [ ] 189.1.2-08-PLAN.md — the sitting self-test library; the local `.env` sitting and script A0 with its read-only probe of the secret key, written and rehearsed (wave 4)
+- [x] 189.1.2-05-PLAN.md — the frontend's code on `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: resolver, factories, `REQUIRED_ENV`, unit fixtures (wave 4)
+- [x] 189.1.2-08-PLAN.md — the sitting self-test library; the local `.env` sitting and script A0 with its read-only probe of the secret key, written and rehearsed (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 189.1.2-17-PLAN.md — the contract bound to the frontend's name: task list and module test, `.env.example`, the reference and its specifications; B1 checked (wave 5)
-- [ ] 189.1.2-09-PLAN.md — script A (switch the keys, read the functions' key source), written and rehearsed (wave 5)
-- [ ] 189.1.2-10-PLAN.md — script B (disable the legacy keys) with its `--rollback` mode, written and rehearsed (wave 5)
+- [x] 189.1.2-17-PLAN.md — the contract bound to the frontend's name: task list and module test, `.env.example`, the reference and its specifications; B1 checked (wave 5)
+- [x] 189.1.2-09-PLAN.md — script A (switch the keys, read the functions' key source), written and rehearsed (wave 5)
+- [x] 189.1.2-10-PLAN.md — script B (disable the legacy keys) with its `--rollback` mode, written and rehearsed (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 189.1.2-06-PLAN.md — the E2E harness and the deployed smoke's helpers on the new names; the smoke's import closure kept free of workspace packages (wave 6)
+- [x] 189.1.2-06-PLAN.md — the E2E harness and the deployed smoke's helpers on the new names; the smoke's import closure kept free of workspace packages (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 189.1.2-18-PLAN.md — CI's key writer and `main.yaml`, and the local production-build tooling, on the new names (wave 7)
+- [x] 189.1.2-18-PLAN.md — CI's key writer and `main.yaml`, and the local production-build tooling, on the new names (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 189.1.2-07-PLAN.md — the retired-name guard and its wirings; dev-seed and the E2E wrapper on `SUPABASE_SECRET_KEY` (wave 8)
+- [x] 189.1.2-07-PLAN.md — the retired-name guard and its wirings; dev-seed and the E2E wrapper on `SUPABASE_SECRET_KEY` (wave 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
-- [ ] 189.1.2-11-PLAN.md — docs, READMEs and runbooks on the new names; key rotation rewritten; the rename made impossible to miss (wave 9)
+- [x] 189.1.2-11-PLAN.md — docs, READMEs and runbooks on the new names; key rotation rewritten; the rename made impossible to miss (wave 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 189.1.2-12-PLAN.md — whole-tree gates, the workstation's `.env` renamed, the full E2E run that gates the pushes (wave 10, operator sitting)
+- [x] 189.1.2-12-PLAN.md — whole-tree gates, the workstation's `.env` renamed, the full E2E run that gates the pushes (wave 10, operator sitting)
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 189.1.2-19-PLAN.md — one observed full `main.yaml` run through `ci-evidence/189.1.2-final` (wave 11, operator approval)
+- [x] 189.1.2-19-PLAN.md — one observed full `main.yaml` run through `ci-evidence/189.1.2-final` (wave 11, operator approval)
 
 **Wave 12** *(blocked on Wave 11 completion)*
-- [ ] 189.1.2-13-PLAN.md — script A0: the new SSM parameter and the A2 probe; the observed deploy of 00006, the functions and the frontend (wave 12, operator sitting and approval)
+- [x] 189.1.2-13-PLAN.md — script A0: the new SSM parameter and the A2 probe; the observed deploy of 00006, the functions and the frontend (wave 12, operator sitting and approval)
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 189.1.2-14-PLAN.md — script A: the secret key stored, the trigger proven on staging, the functions' key source, the probe, the smoke run (wave 13, operator sitting)
+- [x] 189.1.2-14-PLAN.md — script A: the secret key stored, the trigger proven on staging, the functions' key source, the probe, the smoke run (wave 13, operator sitting)
 
 **Wave 14** *(blocked on Wave 13 completion)*
-- [ ] 189.1.2-15-PLAN.md — script B: the legacy keys disabled by Terraform, falsified; the former parameter deleted; the rehearsed rollback at hand (wave 14, operator sitting)
+- [x] 189.1.2-15-PLAN.md — script B: the legacy keys disabled by Terraform, falsified; the former parameter deleted; the rehearsed rollback at hand (wave 14, operator sitting)
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 189.1.2-16-PLAN.md — requirement trace, residue, closing gates, the todo closed, and the phase's own full E2E run (wave 15)
+- [x] 189.1.2-16-PLAN.md — requirement trace, residue, closing gates, the todo closed, and the phase's own full E2E run (wave 15)
 ### Phase 190: Multi-deployment bootstrap
 
 **Goal:** `infra/bootstrap` takes a map of deployments, so a second OpenVAA instance can deploy from its own repository into the same AWS account (`471112560111`) without colliding with staging. The first consumer is the private downstream repository `OpenVAA/deploy-nuortenvaalikone` (Nuorten vaalikone 2027, `nuortenvaalikone.openvaa.org`, its own Supabase project).

@@ -2,6 +2,25 @@
 
 This page assumes you have the [requirements](/developers-guide/development/requirements) installed, have run `yarn install` and have a root `.env`, as in the [Quick start](/developers-guide/quick-start).
 
+## The Supabase keys in the root `.env`
+
+The root `.env` takes two Supabase keys, both from the local stack's settings, which `yarn workspace @openvaa/supabase supabase status -o env` prints:
+
+- `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the value of the `PUBLISHABLE_KEY` line. The frontend server and every browser send it.
+- `SUPABASE_SECRET_KEY`: the value of the `SECRET_KEY` line. It bypasses row-level security, and only local tooling reads it: the seed commands, the E2E wrapper and the E2E specs.
+
+Don't put the legacy service-role JWT (`SERVICE_ROLE_KEY`) in `SUPABASE_SECRET_KEY`: the Edge Functions accept it only when the stack has no secret key, and the guard below refuses it. [Environment variables](/developers-guide/configuration/environmental-variables) describes both keys.
+
+### A `.env` from before the key rename
+
+A root `.env` copied before the move to publishable and secret keys holds up to three lines that nothing reads any more:
+
+- `PUBLIC_SUPABASE_ANON_KEY`: rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.
+- `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY` and set it to the `SECRET_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env`. The old value is the legacy service-role JWT.
+- `SUPABASE_ANON_KEY`: delete it.
+
+`scripts/assert-env-names-current.mjs` refuses such a file. It runs first in `yarn dev`, `yarn db:seed` (and so in `yarn db:seed:default` and `yarn db:reset-with-data`), `yarn db:seed:teardown`, `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh`, and stops each of them with one line for every retired name it finds, and for a `SUPABASE_SECRET_KEY` that still holds a JWT: the file, the line number and what to do. It prints no value. See [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
+
 ## Two families of scripts
 
 The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/blob/main/package.json) has two families of scripts for local development. Run them from the repository root.
@@ -15,7 +34,7 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yarn db:start`               | Starts the local Supabase stack (`supabase start` in `@openvaa/supabase`).                                                                     |
 | `yarn db:stop`                | Stops it.                                                                                                                                      |
-| `yarn db:status`              | Prints the running stack's URLs and keys. Keep this output to yourself: it includes the service-role key.                                      |
+| `yarn db:status`              | Prints the running stack's URLs and keys. Keep this output to yourself: it includes the secret key.                                            |
 | `yarn db:reset`               | Starts the stack, then recreates the database from the migrations and runs `seed.sql`. **All data is lost.**                                   |
 | `yarn db:seed`                | Runs the `@openvaa/dev-seed` CLI. Pass `--template <name>` to choose a template.                                                               |
 | `yarn db:seed:default`        | Seeds the `default` demo template.                                                                                                             |
@@ -37,9 +56,10 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 
 ## What `yarn dev` does
 
-1. It runs `yarn db:start`, which starts the local Supabase services as containers.
-2. It runs `yarn dev:clean`.
-3. It starts two processes side by side with `concurrently`, labelled `watch` and `frontend`:
+1. It runs `scripts/assert-env-names-current.mjs`, which stops it if the root `.env` still assigns a retired key name (see [above](#a-env-from-before-the-key-rename)).
+2. It runs `yarn db:start`, which starts the local Supabase services as containers.
+3. It runs `yarn dev:clean`.
+4. It starts two processes side by side with `concurrently`, labelled `watch` and `frontend`:
    - `watch` is `yarn watch:shared`, which runs `turbo watch build` over the packages in `packages/` and rebuilds them when their sources change.
    - `frontend` is `yarn workspace @openvaa/frontend dev`, the Vite dev server.
 

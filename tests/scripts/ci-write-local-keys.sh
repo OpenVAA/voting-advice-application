@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# ci-write-local-keys.sh -- Write the running local Supabase stack's anon and service-role keys
+# ci-write-local-keys.sh -- Write the running local Supabase stack's publishable and secret keys
 #                           into the repo-root .env and export them to later CI steps.
 #
 # Usage (GitHub Actions only, after `supabase start`):
 #   tests/scripts/ci-write-local-keys.sh
 #
-# `.env` is a copy of `.env.example`, whose anon and service-role keys are placeholders. The frontend and the E2E setup need the keys this runner's local stack generated, so they are read off the running instance, written over the placeholder lines and appended to $GITHUB_ENV. Each value is masked before use and never echoed; `set -x` must not be added.
+# `.env` is a copy of `.env.example`, whose PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY lines hold placeholders. The frontend and the E2E setup need the keys this runner's local stack generated, so the script reads the `PUBLISHABLE_KEY` and `SECRET_KEY` lines of `supabase status -o env`, writes them over the two placeholder lines and appends both variables to $GITHUB_ENV. A status line that is missing fails the step by name. Each value is masked before use and never echoed; `set -x` must not be added.
 #
 # Linux only: it uses GNU `sed -i`, as on the Actions runner.
 
@@ -19,20 +19,18 @@ ENV_FILE="$REPO_ROOT/.env"
 : "${GITHUB_ENV:?ci-write-local-keys.sh runs only on GitHub Actions, which sets GITHUB_ENV}"
 
 STATUS="$(cd "$REPO_ROOT/apps/supabase" && supabase status -o env)"
-ANON_KEY="$(printf '%s\n' "$STATUS" | grep '^ANON_KEY=' | cut -d= -f2- | tr -d '"')"
-SERVICE_ROLE_KEY="$(printf '%s\n' "$STATUS" | grep '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '"')"
-test -n "$ANON_KEY" || { echo "::error::ANON_KEY missing from supabase status"; exit 1; }
-test -n "$SERVICE_ROLE_KEY" || { echo "::error::SERVICE_ROLE_KEY missing from supabase status"; exit 1; }
-echo "::add-mask::$ANON_KEY"
-echo "::add-mask::$SERVICE_ROLE_KEY"
+PUBLISHABLE_KEY="$(printf '%s\n' "$STATUS" | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '"' || true)"
+SECRET_KEY="$(printf '%s\n' "$STATUS" | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '"' || true)"
+test -n "$PUBLISHABLE_KEY" || { echo "::error::PUBLISHABLE_KEY missing from supabase status"; exit 1; }
+test -n "$SECRET_KEY" || { echo "::error::SECRET_KEY missing from supabase status"; exit 1; }
+echo "::add-mask::$PUBLISHABLE_KEY"
+echo "::add-mask::$SECRET_KEY"
 sed -i \
-  -e "s|^PUBLIC_SUPABASE_ANON_KEY=.*|PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY|" \
-  -e "s|^SUPABASE_ANON_KEY=.*|SUPABASE_ANON_KEY=$ANON_KEY|" \
-  -e "s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY|" \
+  -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY|" \
+  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$SECRET_KEY|" \
   "$ENV_FILE"
-test "$(grep -c -E '^(PUBLIC_SUPABASE_ANON_KEY|SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=[^<]' "$ENV_FILE")" = "3" || { echo "::error::.env still lacks a local key line for PUBLIC_SUPABASE_ANON_KEY, SUPABASE_ANON_KEY or SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+test "$(grep -c -E '^(PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=[^<]' "$ENV_FILE")" = "2" || { echo "::error::.env still lacks a local key line for PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY"; exit 1; }
 {
-  echo "SUPABASE_ANON_KEY=$ANON_KEY"
-  echo "PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
-  echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+  echo "PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+  echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
 } >> "$GITHUB_ENV"

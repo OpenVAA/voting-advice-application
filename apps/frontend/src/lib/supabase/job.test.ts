@@ -63,8 +63,8 @@ describe('createSupabaseJobClient — a credential without a session', () => {
     createSupabaseJobClient({ accessToken: 'the-initiating-admin-token' });
 
     const [url, key] = createClient.mock.calls[0];
-    // Both come from `constants`, which the test environment stubs to empty strings — so this asserts WHICH values were passed, not what they contain. A factory that hard-coded either would fail here.
-    expect({ url, key }).toEqual({ url: '', key: '' });
+    // Both come from `constants`, which the test environment stubs to an empty URL and a placeholder key, so this asserts WHICH values were passed, not what they contain. A factory that hard-coded either would fail here.
+    expect({ url, key }).toEqual({ url: '', key: 'test-publishable-key' });
   });
 
   it('gives two jobs two clients, each carrying its own credential and neither observing the other’s', () => {

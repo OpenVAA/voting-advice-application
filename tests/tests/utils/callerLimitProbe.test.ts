@@ -169,7 +169,7 @@ describe('freshCheckCode', () => {
 describe('checkCodeRequest', () => {
   const target: CheckCodeTarget = {
     supabaseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
-    anonKey: 'made-up-anon-key',
+    publishableKey: 'made-up-publishable-key',
     projectId: '00000000-0000-0000-0000-000000000001'
   };
 
@@ -177,8 +177,8 @@ describe('checkCodeRequest', () => {
     expect(checkCodeRequest(target, 'smoke-x')).toEqual({
       url: 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/account-access',
       headers: {
-        apikey: 'made-up-anon-key',
-        Authorization: 'Bearer made-up-anon-key',
+        apikey: 'made-up-publishable-key',
+        Authorization: 'Bearer made-up-publishable-key',
         'Content-Type': 'application/json'
       },
       data: { operation: 'check-code', project_id: '00000000-0000-0000-0000-000000000001', code: 'smoke-x' }
@@ -198,36 +198,49 @@ describe('checkCodeTargetFrom', () => {
       checkCodeTargetFrom(
         {
           PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
-          PUBLIC_SUPABASE_ANON_KEY: 'made-up-anon-key'
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'made-up-publishable-key'
         },
         '00000000-0000-0000-0000-000000000001'
       )
     ).toEqual({
       supabaseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
-      anonKey: 'made-up-anon-key',
+      publishableKey: 'made-up-publishable-key',
       projectId: '00000000-0000-0000-0000-000000000001'
     });
   });
 
   it('names every missing piece and holds no value', () => {
     expect(() => checkCodeTargetFrom(null, null)).toThrow(
-      /^CALLER LIMIT TARGET UNREADABLE: PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, data-project-id/
+      /^CALLER LIMIT TARGET UNREADABLE: PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, data-project-id/
     );
     let message = '';
     try {
-      checkCodeTargetFrom({ PUBLIC_SUPABASE_URL: 'https://x.supabase.co', PUBLIC_SUPABASE_ANON_KEY: '  ' }, ' ');
+      checkCodeTargetFrom({ PUBLIC_SUPABASE_URL: 'https://x.supabase.co', PUBLIC_SUPABASE_PUBLISHABLE_KEY: '  ' }, ' ');
     } catch (error) {
       message = (error as Error).message;
     }
     expect(message.startsWith('CALLER LIMIT TARGET UNREADABLE: ')).toBe(true);
-    expect(message).toContain('PUBLIC_SUPABASE_ANON_KEY');
+    expect(message).toContain('PUBLIC_SUPABASE_PUBLISHABLE_KEY');
     expect(message).toContain('data-project-id');
     expect(message).not.toContain('PUBLIC_SUPABASE_URL');
     expect(message).not.toContain('x.supabase.co');
   });
 
+  it('reads the key from no field but PUBLIC_SUPABASE_PUBLISHABLE_KEY', () => {
+    let message = '';
+    try {
+      checkCodeTargetFrom(
+        { PUBLIC_SUPABASE_URL: 'https://x.supabase.co', PUBLIC_SUPABASE_ANON_KEY: 'made-up-retired-key' },
+        '00000000-0000-0000-0000-000000000001'
+      );
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toBe('CALLER LIMIT TARGET UNREADABLE: PUBLIC_SUPABASE_PUBLISHABLE_KEY');
+  });
+
   it('treats a non-string value as missing', () => {
-    expect(() => checkCodeTargetFrom({ PUBLIC_SUPABASE_URL: 42, PUBLIC_SUPABASE_ANON_KEY: 'k' }, 'p')).toThrow(
+    expect(() => checkCodeTargetFrom({ PUBLIC_SUPABASE_URL: 42, PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'k' }, 'p')).toThrow(
       /^CALLER LIMIT TARGET UNREADABLE: PUBLIC_SUPABASE_URL$/
     );
   });

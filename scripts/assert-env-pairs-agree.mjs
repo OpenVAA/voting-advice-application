@@ -166,9 +166,11 @@ function main() {
   }
   // THE SECOND FILE IS AN OVERLAY, NOT A REPLACEMENT, and the distinction is what keeps this honest.
   // An un-prefixed member the deno file does not declare falls back to the primary file, because
-  // some twins are never written there on purpose: `SUPABASE_URL` and `SUPABASE_ANON_KEY` are
-  // INJECTED by the edge runtime, so `apps/supabase/supabase/functions/.env.example` deliberately
-  // omits them, and demanding them would report a misconfiguration that is actually correct.
+  // some twins are never written there on purpose: the edge runtime INJECTS `SUPABASE_URL`, beside
+  // the key dictionaries `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` and the legacy anon
+  // and service_role key names the functions read only as a fallback, so
+  // `apps/supabase/supabase/functions/.env.example` deliberately omits them, and demanding them
+  // would report a misconfiguration that is actually correct.
   //
   // That means THIS script does not prove the function's file is complete — it proves that where both
   // files name a twin, the two agree. Completeness is `scripts/assert-edge-function-env.mjs`'s job:

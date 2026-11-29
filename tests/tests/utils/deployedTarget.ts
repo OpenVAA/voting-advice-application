@@ -91,7 +91,7 @@ export function evaluateGate({
   const target = readTarget(baseURL);
   const targetPage = fromTarget(page, target);
   return [
-    serviceRoleKeyCheck(env),
+    secretKeyCheck(env),
     originCheck(target, health, page),
     shaCheck(env, fromTarget(health, target)),
     refCheck(targetPage, dedicated),
@@ -99,10 +99,10 @@ export function evaluateGate({
   ];
 }
 
-function serviceRoleKeyCheck(env: GateEnv): GateCheck {
+function secretKeyCheck(env: GateEnv): GateCheck {
   const set = FORBIDDEN_KEY_VARIABLES.filter((name) => (env[name] ?? '').trim() !== '');
   return {
-    name: 'service-role-key-absent',
+    name: 'secret-key-absent',
     pass: set.length === 0,
     observed: set.length === 0 ? 'unset' : set.map((name) => `${name} is set (value withheld)`).join(', '),
     expected: 'unset'
@@ -192,7 +192,7 @@ export function gateFailureMessage(result: GateResult): string {
 }
 
 /** The gate's checks, in the order they are evaluated and reported. */
-export const GATE_CHECK_ORDER = ['service-role-key-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
+export const GATE_CHECK_ORDER = ['secret-key-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
 
 /** The environment the gate reads, passed in by the caller. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;

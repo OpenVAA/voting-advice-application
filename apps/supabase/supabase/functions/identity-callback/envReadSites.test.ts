@@ -20,7 +20,7 @@ const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'
  *
  * `IDENTITY_PROVIDER_CLIENT_ID` and `IDENTITY_PROVIDER_ISSUER` are NOT here: they are required too, but they are bound by `requireVerifyClaimBinding` (which throws `ERR_AUDIENCE_UNCONFIGURED` / `ERR_ISSUER_UNCONFIGURED`), asserted separately below.
  *
- * `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are NOT here and are NOT required to be guarded: the platform sets both, so there is no deployment in which an operator can leave them unset.
+ * `SUPABASE_URL` is NOT here and is NOT required to be guarded: the platform sets it, so there is no deployment in which an operator can leave it unset. Nor is any API key: the admin client takes the secret key from `_shared/apiKeys.ts`, which reads the platform's names itself and throws naming them when neither is set.
  */
 const REQUIRE_ENV_GUARDED = [
   'IDENTITY_PROVIDER_TYPE',
@@ -33,8 +33,8 @@ const SERVER_SECRET = 'IDENTITY_CALLBACK_SERVER_SECRET';
 
 const CLAIM_BINDING_GUARDED = ['IDENTITY_PROVIDER_CLIENT_ID', 'IDENTITY_PROVIDER_ISSUER'] as const;
 
-/** The two variables the platform sets. */
-const PLATFORM_SET = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'] as const;
+/** The variable the platform sets that the function reads itself; its API keys come through `_shared/apiKeys.ts`. */
+const PLATFORM_SET = ['SUPABASE_URL'] as const;
 
 /** The name of every `Deno.env.get('<name>')` read in the source. */
 function readNames(): Array<string> {
@@ -62,10 +62,16 @@ describe('identity-callback env read sites', () => {
     expect(INDEX_SOURCE).toContain('requireVerifyClaimBinding(');
   });
 
-  it("reads the identity provider's variables, the server's secret and the platform's two, and nothing else", () => {
+  it("reads the identity provider's variables, the server's secret and the platform's address, and nothing else", () => {
     expect(readNames()).toEqual(
       [...REQUIRE_ENV_GUARDED, SERVER_SECRET, ...CLAIM_BINDING_GUARDED, ...PLATFORM_SET].sort()
     );
+  });
+
+  it('builds its admin client with the secret key from the shared key helper, unguarded', () => {
+    expect(INDEX_SOURCE).toContain("import { secretKey } from '../_shared/apiKeys.ts';");
+    expect(INDEX_SOURCE).toContain("const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, secretKey());");
+    expect(INDEX_SOURCE).not.toMatch(/requireEnv\(\s*'SUPABASE_/);
   });
 
   it('reads no site origin', () => {

@@ -112,3 +112,9 @@ variable "identity_callback_server_secret" {
   sensitive   = true
   default     = null
 }
+
+variable "legacy_api_keys_enabled" {
+  description = "Whether the project's legacy anon and service_role JWT keys are enabled: false disables them and true enables them again. Null, the default, leaves the switch unmanaged, so the module writes nothing. Set it in terraform.tfvars only in the sitting that disables the keys, whose plan holds this one change."
+  type        = bool
+  default     = null
+}

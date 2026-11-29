@@ -116,7 +116,7 @@ describe('send-email flow conformance', () => {
     const gateAt = INDEX_SOURCE.indexOf('const mayBulkSend = await callerMayOnProject(callerClient');
     expect(gateAt).toBeGreaterThan(-1);
     expect(refusal!.index!).toBeGreaterThan(gateAt);
-    const adminAt = INDEX_SOURCE.indexOf('SUPABASE_SERVICE_ROLE_KEY');
+    const adminAt = INDEX_SOURCE.indexOf('secretKey()');
     expect(adminAt).toBeGreaterThan(refusal!.index! + refusal![0].length);
   });
 
@@ -137,9 +137,19 @@ describe('send-email flow conformance', () => {
   it('asks the gate through the CALLER client, before the service-role client exists', () => {
     expect(INDEX_SOURCE).not.toMatch(/callerMayOnProject\(\s*supabaseAdmin/);
     const gateAt = INDEX_SOURCE.indexOf('callerMayOnProject(callerClient');
-    const adminAt = INDEX_SOURCE.indexOf('SUPABASE_SERVICE_ROLE_KEY');
+    const adminAt = INDEX_SOURCE.indexOf('secretKey()');
     expect(gateAt).toBeGreaterThan(-1);
     expect(adminAt).toBeGreaterThan(gateAt);
+  });
+
+  it('takes its keys from the shared key helper: the caller client the publishable key with the caller’s own Authorization, the admin client the secret key', () => {
+    expect(INDEX_SOURCE).toContain("import { publishableKey, secretKey } from '../_shared/apiKeys.ts';");
+    expect(INDEX_SOURCE).not.toMatch(/Deno\.env\.get\('SUPABASE_(ANON|SERVICE_ROLE)_KEY'\)/);
+    expect(INDEX_SOURCE.split('secretKey()').length - 1).toBe(1);
+    expect(INDEX_SOURCE).toMatch(
+      /const callerClient = createClient\(Deno\.env\.get\('SUPABASE_URL'\)!, publishableKey\(\), \{\s*global: \{ headers: \{ Authorization: authHeader \} \}/
+    );
+    expect(INDEX_SOURCE).toContain("const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, secretKey());");
   });
 
   it('sends the HTML part with escaped variables and never as a caller-chosen sender (162-REVIEW WR-02)', () => {

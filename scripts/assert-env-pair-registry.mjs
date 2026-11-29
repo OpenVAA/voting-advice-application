@@ -13,13 +13,18 @@
  * calling it a drift guard would be a gate that examines nothing and reports green — the exact
  * shape this milestone kept finding. See `153-ENV-PAIRS.md` for what NEITHER can see.
  *
- * The incident this file exists for: four variables exist twice, once per runtime.
+ * The incident this file exists for: some variables exist twice, once per runtime. The tree now
+ * derives three such PREFIXED pairs:
  *
  *   Deno Edge Function          Frontend
  *   SUPABASE_URL                PUBLIC_SUPABASE_URL
- *   SUPABASE_ANON_KEY           PUBLIC_SUPABASE_ANON_KEY
  *   IDENTITY_PROVIDER_CLIENT_ID PUBLIC_IDENTITY_PROVIDER_CLIENT_ID
  *   IDENTITY_PROVIDER_TYPE      PUBLIC_IDENTITY_PROVIDER_TYPE
+ *
+ * There is no key pair. The functions read the API keys from the platform's key dictionaries,
+ * `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS`, which have no frontend twin; the injected
+ * legacy names they fall back to have none either, because the frontend reads
+ * `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, whose un-prefixed name no function reads.
  *
  * Four more are read under ONE name by both the Edge Functions and the frontend SERVER, which takes
  * them from `$env/dynamic/private`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
@@ -32,7 +37,7 @@
  * re-measure. Phase 155's verifier recorded the missing drift guard as the residual risk that
  * survived that phase. A class that has reopened twice gets a standing check, not a third fix.
  *
- * THE PAIRS ARE DERIVED, NEVER ENUMERATED. There is deliberately no list of the four names in
+ * THE PAIRS ARE DERIVED, NEVER ENUMERATED. There is deliberately no list of the pairs in
  * this file — the table above is prose in a comment and is not read by anything. A hand-kept list
  * would rot in exactly the way the two configurations it guards already drifted twice, and the
  * fifth pair would be discovered the way the first four were. A PAIR is any `NAME` such that the

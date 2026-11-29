@@ -53,11 +53,18 @@ V=$(docker volume inspect -f '{{.Mountpoint}}' "$C")
   ../../../../node_modules/.bin/deno cache --config deno.json ./*/index.ts >/dev/null)
 docker restart "$C" >/dev/null
 [ -f .env ] || cp .env.example .env
+# The two key names of .env.example, filled from the status's PUBLISHABLE_KEY and SECRET_KEY lines.
 S=$(cd apps/supabase && supabase status -o env)
-A=$(printf '%s\n' "$S" | grep '^ANON_KEY=' | cut -d= -f2- | tr -d '"')
-R=$(printf '%s\n' "$S" | grep '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '"')
-sed -i -e "s|^PUBLIC_SUPABASE_ANON_KEY=.*|PUBLIC_SUPABASE_ANON_KEY=$A|" -e "s|^SUPABASE_ANON_KEY=.*|SUPABASE_ANON_KEY=$A|" \
-  -e "s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=$R|" .env
+P=$(printf '%s\n' "$S" | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '"' || true)
+K=$(printf '%s\n' "$S" | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '"' || true)
+[ -n "$P" ] || { echo "openvaa-stack-up: PUBLISHABLE_KEY missing from supabase status" >&2; exit 1; }
+[ -n "$K" ] || { echo "openvaa-stack-up: SECRET_KEY missing from supabase status" >&2; exit 1; }
+sed -i -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$P|" \
+  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$K|" .env
+[ "$(grep -c -E '^(PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=[^<]' .env)" = 2 ] || {
+  echo "openvaa-stack-up: .env lacks a PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY line; copy both from .env.example" >&2
+  exit 1
+}
 for f in account-access identity-callback send-email; do
   for _ in $(seq 30); do
     c=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "http://127.0.0.1:54321/functions/v1/$f" || true)

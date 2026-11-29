@@ -11,7 +11,7 @@
  *
  * Before any work of the three operations a browser calls anonymously, `check-code`, `request-link` and `request-recovery`, the caller's address from `cf-connecting-ip` takes a slot of the per-caller limit, one bucket per caller per project across the three. A caller over the limit is answered HTTP 429 `{ error: 'too-many-requests' }` with `Retry-After`, the same for each of them, and a take that fails is answered 500 `{ error: 'internal' }`. The database trusts the address only on a deployment behind Cloudflare and otherwise admits every call. `code-sign-in` and `confirm-address` take no caller slot: the frontend server calls `code-sign-in`, so the address would be the server's, and `confirm-address` is answered only to a signed-in account.
  *
- * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the service role's key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
+ * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request made with a privileged key, a secret key or, where the runtime gives no secret key, the legacy service-role key, as its `apikey` or its bearer. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot. The function serves the deployment's one project, PUBLIC_PROJECT_ID, as send-email does: every link it mails lands on the one frontend SITE_URL names, which serves that project alone, so a request whose `project_id` names another project is refused with the bad-request answer before any operation is read. A request names no page, path or URL: every mailed link is built from SITE_URL, the locale and the token, and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
@@ -20,12 +20,14 @@
  * - SITE_URL: the browser-facing site origin the mailed link points at (required; an unset value means no link is issued)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no mail is sent and the slot is given back)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
- * - SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: set by the platform
+ * - SUPABASE_URL: set by the platform
+ * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 import nodemailer from 'npm:nodemailer@10.0.11';
 import { actionLinkToken } from '../_shared/actionLink.ts';
+import { privilegedKeys, publishableKey, secretKey } from '../_shared/apiKeys.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
@@ -123,8 +125,8 @@ async function handleRequest(req: Request): Promise<Response> {
   }
   if (!served) return answer(BAD_REQUEST_BODY, 400);
   const authorization = req.headers.get('Authorization');
-  // A completion witness is a test instrument, kept only on a request made with the service role's key.
-  const request = admitWitness(parsed, authorization, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
+  // A completion witness is a test instrument, kept only on a request made with a privileged key.
+  const request = admitWitness(parsed, { authorization, apikey: req.headers.get('apikey') }, privilegedKeys());
 
   // The take comes before the work of every operation it limits, so that a refused caller causes no work and every one of them answers alike.
   if (takesCallerSlot(request.operation)) {
@@ -224,8 +226,8 @@ async function codeSignIn(request: CodeSignInRequest): Promise<Response> {
     }
     if (typeof claimant !== 'string' || claimant === '') return answer(INVALID_CREDENTIALS_BODY, 200);
 
-    // A client of its own for this request, with the public key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
-    const visitor = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    // A client of its own for this request, with the publishable key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
+    const visitor = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
       auth: { persistSession: false, autoRefreshToken: false }
     });
     const { data: signedIn, error: signInError } = await visitor.auth.signInWithPassword({
@@ -273,7 +275,6 @@ async function checkCode(request: CheckCodeRequest): Promise<Response> {
 /** The effects of one link issue, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(): LinkIssueDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   const admin = createAdminClient();
 
   return {
@@ -282,7 +283,7 @@ function linkIssueDeps(): LinkIssueDeps {
     async signUpClosed() {
       if (signUpClosedMemory.isFresh(SIGN_UP_KEY)) return true;
       const response = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-        headers: { apikey: anonKey },
+        headers: { apikey: publishableKey() },
         signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
       });
       if (!response.ok) {
@@ -301,7 +302,7 @@ function linkIssueDeps(): LinkIssueDeps {
       question.searchParams.set('type', 'magiclink');
       question.searchParams.set('redirect_to', confirmPageUrl);
       const response = await fetch(question, {
-        headers: { apikey: anonKey },
+        headers: { apikey: publishableKey() },
         redirect: 'manual',
         signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
       });
@@ -375,11 +376,10 @@ function linkIssueDeps(): LinkIssueDeps {
 /**
  * The effects of one address confirmation, each wired to the auth service, the database or the mail transport.
  *
- * The caller is read with the public key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
+ * The caller is read with the publishable key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
  */
 function addressConfirmationDeps(): AddressConfirmationDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   let adminClient: ReturnType<typeof createAdminClient> | null = null;
   const admin = () => (adminClient ??= createAdminClient());
 
@@ -387,7 +387,9 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
     siteUrl: configuredSiteUrl(),
 
     async callerAccount(token) {
-      const visitor = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const visitor = createClient(supabaseUrl, publishableKey(), {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
       const { data, error } = await visitor.auth.getUser(token);
       if (error) {
         if (callerTokenRefused(error)) return null;
@@ -444,7 +446,7 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
     async verifyCurrent(tokenHash) {
       const response = await fetch(`${supabaseUrl}/auth/v1/verify`, {
         method: 'POST',
-        headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+        headers: { apikey: publishableKey(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'email_change', token_hash: tokenHash }),
         signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
       });
@@ -471,7 +473,7 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
 
 /** A client holding the service role, made for one request and keeping no session. */
 function createAdminClient() {
-  return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  return createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 }

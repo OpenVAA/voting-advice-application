@@ -1513,7 +1513,7 @@ frontend files. No schema, policy, function or pgTAP file changed, so no count w
 `schema-reference.md` and `rls-policy-map.md` are unchanged.
 
 **Updated 2026-11-28** (Phase 198, plan 198-01): the account lookups use indexes. Migration
-`00006_account_lookup_indexes.sql` adds `private.identity_match_values` (one row per account holding an
+`00007_account_lookup_indexes.sql` adds `private.identity_match_values` (one row per account holding an
 `identity_match_value`, indexed on it, RLS with no policy, every API role revoked), the definer trigger
 function `private.sync_identity_match_value` and the trigger `sync_identity_match_value` on `auth.users`
 (after insert and after an update of `raw_app_meta_data`), and backfills the table. `identity_account_find`

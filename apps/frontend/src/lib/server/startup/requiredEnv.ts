@@ -1,4 +1,5 @@
 import { analyticsStartupProblems } from '$lib/server/analytics/config';
+import { isPrivilegedKey } from '$lib/utils/privilegedKey';
 import { projectIdProblem } from '$lib/utils/projectId';
 
 /** The environment a start-up rule reads: variable names mapped to their raw values. */
@@ -10,13 +11,14 @@ export type StartupRule = (env: StartupEnv) => Array<string>;
 /**
  * The variables the server cannot run without. `ORIGIN` is among them because without it the Node adapter takes each request's origin from headers the client sets.
  */
-export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'ORIGIN'];
+export const REQUIRED_ENV: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'ORIGIN'];
 
 /**
  * The rules the start-up check applies, in order. A requirement that depends on more than one variable is a further rule in this list.
  */
 export const STARTUP_RULES: ReadonlyArray<StartupRule> = [
   unsetRequiredEnv,
+  publishableKeyStartupProblems,
   projectIdStartupProblems,
   analyticsStartupProblems,
   identityProviderStartupProblems
@@ -41,6 +43,18 @@ export function missingRequiredEnv(env: StartupEnv, rules: ReadonlyArray<Startup
  */
 function unsetRequiredEnv(env: StartupEnv): Array<string> {
   return REQUIRED_ENV.filter((name) => isUnset(env[name]));
+}
+
+/**
+ * The rule over the shape of `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which every page the server sends publishes. It applies the client factories' own test, so the server refuses to start on a secret key or a service-role JWT rather than serve it. An unset key is the rule over {@link REQUIRED_ENV}'s to report.
+ *
+ * @param env - The environment to check.
+ * @returns `PUBLIC_SUPABASE_PUBLISHABLE_KEY` when it holds a key that bypasses row-level security, else nothing.
+ */
+export function publishableKeyStartupProblems(env: StartupEnv): Array<string> {
+  const raw: unknown = env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (typeof raw !== 'string' || raw.trim() === '') return [];
+  return isPrivilegedKey(raw.trim()) ? ['PUBLIC_SUPABASE_PUBLISHABLE_KEY'] : [];
 }
 
 /**
