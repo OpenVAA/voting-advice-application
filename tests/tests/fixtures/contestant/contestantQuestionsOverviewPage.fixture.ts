@@ -82,11 +82,11 @@ export function createContestantQuestionsOverviewPage(page: Page) {
   }
 
   /**
-   * Expect the page to be visible.
+   * Expect the page to be visible. The page shows a loading view until the question data reaches it, which after a full page load waits for hydration, so the wait is that of a page load.
    */
   async function expectPageVisible(visible = true): Promise<void> {
     const pageLocator = page.getByTestId(testIds.contestant.questions.intro);
-    await expect(pageLocator).toBeVisible({ visible, timeout: 5_000 });
+    await expect(pageLocator).toBeVisible({ visible, timeout: TIMEOUTS.slowPage });
   }
 
   return {

@@ -1,0 +1,39 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { clearOverrides } from '../overrides';
+import type { TranslationKey } from '$lib/types/generated/translationKey';
+
+/**
+ * Calls `t()` over messages shaped like compiled Paraglide messages, which read each input as `i?.name`, and checks that an omitted or nullish parameter renders as an empty string rather than the word `undefined`.
+ */
+
+vi.mock('$lib/paraglide/messages', () => ({
+  'test.greeting': (i?: Record<string, unknown>) => `Hello ${i?.name}!`,
+  'test.selector': (i?: Record<string, unknown>) => (i?.kind === 'a' ? 'A' : 'other')
+}));
+
+const { t } = await import('../wrapper');
+
+const GREETING = 'test.greeting' as TranslationKey;
+const SELECTOR = 'test.selector' as TranslationKey;
+
+describe('t() over a compiled message', () => {
+  beforeEach(() => {
+    clearOverrides();
+  });
+
+  test('renders an omitted parameter as an empty string', () => {
+    expect(t(GREETING)).toBe('Hello !');
+  });
+
+  test('renders a given parameter', () => {
+    expect(t(GREETING, { name: 'Aino' })).toBe('Hello Aino!');
+  });
+
+  test('renders a null parameter as an empty string', () => {
+    expect(t(GREETING, { name: null })).toBe('Hello !');
+  });
+
+  test('reaches the catch-all variant of a selector with no parameters', () => {
+    expect(t(SELECTOR)).toBe('other');
+  });
+});

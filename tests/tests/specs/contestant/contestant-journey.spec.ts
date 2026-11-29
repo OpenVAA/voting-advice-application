@@ -398,7 +398,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNavMenuItems([...CONTESTANT_NAV_LOGGED_OUT]);
       await assertActiveLocaleItemDisabled(navMenu.menu);
       // Close the drawer so the subsequent registration flow starts clean.
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 3: seed invitation + ask for link + read the mail ==
@@ -779,7 +779,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
     await test.step('17. overview: continue prompt + Q1 round-trip + Q2 answer button + expander toggle', async () => {
       // Navigation post-Q1 may land at next question; navigate back to overview explicitly.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       await expect(page).toHaveURL(contestantUrlRe('/questions'), {
         timeout: TIMEOUTS.slowPage
       });
@@ -811,7 +811,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.enterInfo(OPEN_ANSWER_1_EDITED);
       await contestantQuestionPage.clickContinue();
       // Return to overview and confirm round-trip of the edited values.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const q1CardEdited = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
       await expect(q1CardEdited.first()).toContainText(OPEN_ANSWER_1_EDITED);
     });
@@ -864,7 +864,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
       // Overview reflects the answered multi-choice: the card renders the display-mode answer (question-choice markup), which is emitted ONLY when the question is answered (+page.svelte gates the display on `answer != null`).
       // Mirror step 18's post-save overview re-read.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const mcCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-7-multichoice\]/);
       await expect(mcCard.first()).toBeVisible();
       await expect(mcCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -884,7 +884,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const catCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-4-categorical\]/);
       await expect(catCard.first()).toBeVisible();
       await expect(catCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -899,7 +899,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const boolCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-5-boolean\]/);
       await expect(boolCard.first()).toBeVisible();
       await expect(boolCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -945,13 +945,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNominationsItem();
       // The two `nav-menu-item` sets differ (logged-out had Sign in / Register / Forgot Password? which the authenticated menu drops). Compare by regex source so the inequality is a content check, not a reference check.
       expect(CONTESTANT_NAV_LOGGED_IN.map((r) => r.source)).not.toEqual(CONTESTANT_NAV_LOGGED_OUT.map((r) => r.source));
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 20: overview completion message =================
 
     await test.step('20. overview: completion message + no continue prompt', async () => {
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.expectCompletionMessage();
       // No partial-completion continue prompt (all questions answered).
       await contestantQuestionsOverviewPage.expectNoContinuePrompt();
@@ -1001,7 +1001,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await contestantLoginPage.goToPage();
     await contestantLoginPage.login(UNREGISTERED_CANDIDATE_EMAIL, PASSWORD_2);
     await expectHomeAfterSignIn(page);
-    await page.goto('/en/contestant/questions');
+    await contestantQuestionsOverviewPage.goToPage();
     await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-1-likert5\]/);
 
     await contestantQuestionPage.expectInfoEditable();
@@ -1016,7 +1016,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await contestantQuestionPage.saveAndLeave();
 
     // Every question is answered now, so the categories start collapsed; the card step expands them.
-    await page.goto('/en/contestant/questions');
+    await contestantQuestionsOverviewPage.goToPage();
     await contestantQuestionsOverviewPage.expectCardText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
     await expect(
       contestantQuestionsOverviewPage

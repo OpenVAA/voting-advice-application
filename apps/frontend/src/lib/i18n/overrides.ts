@@ -1,5 +1,13 @@
+import { log } from '@openvaa/app-shared';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { getLocale } from '$lib/paraglide/runtime';
+
+type MessageElement = ReturnType<IntlMessageFormat['getAst']>[number];
+
+/** The `type` of an ICU message element that names an argument: argument, number, date, time, select, plural. */
+const ARGUMENT_TYPES = new Set([1, 2, 3, 4, 5, 6]);
+/** The `type` of an ICU date or time element, which cannot be formatted from an empty string. */
+const DATE_TYPES = new Set([3, 4]);
 
 /** Map of locale -> flat key -> override string (ICU format) */
 let overrideMap: Record<string, Record<string, string>> = {};
@@ -20,7 +28,10 @@ export function clearOverrides(): void {
 
 /**
  * Get an override for a key, or undefined if no override exists.
- * Parses ICU format strings with intl-messageformat.
+ *
+ * The override is an ICU message formatted with intl-messageformat; HTML tags in it are kept as literal text. An argument the template names but `params` omits, or gives as `null` or `undefined`, renders as an empty string. A template without arguments is returned exactly as written.
+ *
+ * A template that cannot be parsed or formatted, or whose date or time argument is missing, returns undefined, so the caller falls back to the compiled message.
  */
 export function getOverride(key: string, params?: Record<string, unknown>): string | undefined {
   const locale = getLocale();
@@ -28,13 +39,40 @@ export function getOverride(key: string, params?: Record<string, unknown>): stri
   if (!overrides || !(key in overrides)) return undefined;
 
   const template = overrides[key];
-  if (!params || Object.keys(params).length === 0) return template;
-
   try {
-    return new IntlMessageFormat(template, locale).format(params) as string;
-  } catch {
-    return template;
+    const format = new IntlMessageFormat(template, locale, undefined, { ignoreTag: true });
+    const args = collectArguments(format.getAst());
+    if (args.size === 0) return template;
+
+    const given = Object.fromEntries(Object.entries(params ?? {}).filter(([, value]) => value != null));
+    for (const [name, type] of args) {
+      if (DATE_TYPES.has(type) && !(name in given)) return undefined;
+    }
+    const filled = { ...Object.fromEntries([...args.keys()].map((name) => [name, ''])), ...given };
+    return String(format.format(filled));
+  } catch (err) {
+    log.debug('Translation override could not be formatted; falling back to the compiled message', { key, err });
+    return undefined;
   }
+}
+
+/**
+ * The name and element type of every argument in an ICU message, including those nested in select and plural options and in tags.
+ */
+function collectArguments(
+  elements: ReadonlyArray<MessageElement>,
+  found = new Map<string, number>()
+): Map<string, number> {
+  for (const element of elements) {
+    if (ARGUMENT_TYPES.has(element.type) && 'value' in element && typeof element.value === 'string') {
+      if (!found.has(element.value) || DATE_TYPES.has(element.type)) found.set(element.value, element.type);
+    }
+    if ('options' in element) {
+      for (const option of Object.values(element.options)) collectArguments(option.value, found);
+    }
+    if ('children' in element) collectArguments(element.children, found);
+  }
+  return found;
 }
 
 /** Flatten nested object to dot-notation keys */

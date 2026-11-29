@@ -9,6 +9,7 @@
  *  - open(entity, entityPage)       — load the URL of that page under the entity.
  *  - openWithoutEntity(entityPage)  — load the URL of that page in the form that names no entity.
  *  - openHome(entity)               — load the entity's home.
+ *  - openQuestion(entity, questionExternalId) — load the page of that question under the entity.
  *  - expectOnHome(entity)           — the URL is that entity's home and the home's status message is shown.
  *  - expectOnProfile(entity)        — the URL is that entity's profile and its identity section is shown.
  *  - expectOnQuestions(entity)      — the URL is that entity's questions list and the list's intro is shown.
@@ -47,7 +48,7 @@ const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
  *
  * @param page - The page the fixture drives.
  * @param admin - A service-role client of the suite's project, used to read an entity's id by its external id.
- * @returns The fixture's steps: `open`, `openWithoutEntity`, `openHome`, `expectOnHome`, `expectOnProfile`, `expectOnQuestions`, `expectOnQuestion`, `expectOnPreview`, `clickHomeProfileEntry`, `clickHomePreviewEntry` and `expectHomeHeadingFocused`.
+ * @returns The fixture's steps: `open`, `openWithoutEntity`, `openHome`, `openQuestion`, `expectOnHome`, `expectOnProfile`, `expectOnQuestions`, `expectOnQuestion`, `expectOnPreview`, `clickHomeProfileEntry`, `clickHomePreviewEntry` and `expectHomeHeadingFocused`.
  */
 export function createContestantEntityPages(page: Page, admin: SupabaseAdminClient) {
   /**
@@ -55,6 +56,20 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
    *
    * @param timeout - The budget of the chain the action that led to the page makes: by default one server round trip.
    */
+  /**
+   * The id of the question of the suite's project whose external id is `questionExternalId`.
+   *
+   * @throws If no question has that external id.
+   */
+  async function questionIdOf(step: string, questionExternalId: string): Promise<string> {
+    const found = await admin.findData('questions', { external_id: { $eq: questionExternalId } });
+    const questionId = found.data?.[0]?.id;
+    if (found.type !== 'success' || typeof questionId !== 'string') {
+      throw new Error(`${step}: the question ${questionExternalId} was not found`);
+    }
+    return questionId;
+  }
+
   async function expectUrlOfEntity(
     entity: EntityGrantTarget,
     pattern: RegExp,
@@ -106,6 +121,25 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
+     * Load the page of the question whose external id is `questionExternalId` under `entity`, as a new document.
+     *
+     * @throws If no question of the suite's project has that external id.
+     */
+    async openQuestion(entity: EntityGrantTarget, questionExternalId: string): Promise<void> {
+      const [entityId, questionId] = await Promise.all([
+        admin.entityId(entity),
+        questionIdOf('openQuestion', questionExternalId)
+      ]);
+      await page.goto(
+        buildRoute({
+          route: 'ContestantAppQuestion',
+          locale: 'en',
+          params: { entityType: entity.entityType, entityId, questionId }
+        })
+      );
+    },
+
+    /**
      * Assert that the browser ended on the home of `entity`: the URL is an entity home that carries the entity's type and id, and the home's status message is shown. The home may be reached by a sign-in, so the address has the sign-in's budget.
      */
     async expectOnHome(entity: EntityGrantTarget): Promise<void> {
@@ -141,11 +175,7 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
      * @throws If no question of the suite's project has that external id.
      */
     async expectOnQuestion(entity: EntityGrantTarget, questionExternalId: string): Promise<void> {
-      const found = await admin.findData('questions', { external_id: { $eq: questionExternalId } });
-      const questionId = found.data?.[0]?.id;
-      if (found.type !== 'success' || typeof questionId !== 'string') {
-        throw new Error(`expectOnQuestion: the question ${questionExternalId} was not found`);
-      }
+      const questionId = await questionIdOf('expectOnQuestion', questionExternalId);
       await expectUrlOfEntity(
         entity,
         contestantUrlRe(`/questions/${questionId}`),

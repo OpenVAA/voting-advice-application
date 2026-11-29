@@ -663,7 +663,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
       await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantNominationsPage.expectCardCount(1);
       await contestantNominationsPage.expectCard(0, WRITTEN_PENDING_CARD);
-      await navMenu.openMobileNav();
       await navMenu.goHome();
       await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({
@@ -696,7 +695,6 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
       await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantNominationsPage.expectCardCount(0);
       await contestantNominationsPage.expectEmptySentence(DEFINE_NOMINATION_SENTENCE.candidate, 'define');
-      await navMenu.openMobileNav();
       await navMenu.goHome();
       await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
@@ -720,6 +718,7 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
       await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await navMenu.openMobileNav();
       await navMenu.expectQuestionsBadge(1);
+      await navMenu.closeNav();
       await navMenu.goHome();
       await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantHomePage.expectTaskCount('questions', 1);
@@ -847,14 +846,14 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
     test('follow: a nomination the administrator removes while a question is open leads home on the move to the next question', async ({
       contestantEntityPages,
       contestantHomePage,
-      contestantQuestionPage,
-      contestantQuestionsOverviewPage
+      contestantQuestionPage
     }) => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'none' });
-      await contestantQuestionsOverviewPage.goToPage();
-      await contestantQuestionsOverviewPage.clickStart();
+      // A full page load: no navigation inside the application has run yet whose refresh could read the change below before the move to the next question.
+      await contestantEntityPages.openQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[0]);
       await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[0]);
+      await contestantQuestionPage.expectContinueDisabled();
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
