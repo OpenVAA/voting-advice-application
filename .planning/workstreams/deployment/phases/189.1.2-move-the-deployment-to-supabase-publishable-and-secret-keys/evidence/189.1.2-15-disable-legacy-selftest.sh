@@ -158,6 +158,10 @@ case $sub in
       case $a in
         -out=*) out=${a#-out=} ;;
         legacy_api_keys_enabled=*) var=${a#legacy_api_keys_enabled=} ;;
+        -var-file=*unmanaged.tfvars)
+          grep -qx "legacy_api_keys_enabled = null" "${a#-var-file=}" \
+            || bad "unmanaged var file without the null line"
+          var=null ;;
         -target* | -auto-approve | -replace*) bad "plan with $a" ;;
       esac
     done
@@ -701,7 +705,7 @@ st_check "one apply, of the gated disable plan" \
   test "$(cat "$ST_STATE/applied" 2> /dev/null)" = disable-one
 st_check "the legacy keys are disabled" legacy_is disabled
 st_assert_called '^terraform -chdir=infra/envs/staging/supabase init -input=false -no-color -lockfile=readonly$'
-st_assert_called '^terraform -chdir=infra/envs/staging/supabase plan .*-detailed-exitcode -var legacy_api_keys_enabled=null'
+st_assert_called '^terraform -chdir=infra/envs/staging/supabase plan .*-detailed-exitcode -var-file=.*/unmanaged[.]tfvars -out='
 st_assert_called '^terraform -chdir=infra/envs/staging/supabase show -json .*/disable[.]tfplan$'
 st_assert_called '^terraform -chdir=infra/envs/staging/dns-mail init .*-lockfile=readonly'
 st_check "the probe had the publishable key, the token and no secret key" \

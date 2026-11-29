@@ -275,7 +275,9 @@ scrub() {
 # scrubbed, as NAME=.
 errline() {
   local x
-  x=$(scrub "$2" | grep -m 1 -i -E 'error|fail|denied|not found|refus|fatal')
+  x=$(scrub "$2" | grep -m 1 -E '^(│ )?Error: ')
+  [ -n "$x" ] && x="$x $(scrub "$2" | grep -A 12 -m 1 -E '^(│ )?Error: ' | sed -n '2,13p' | sed 's/^│ *//' | grep -v '^ *$' | tr '\n' ' ' | cut -c1-400)"
+  [ -n "$x" ] || x=$(scrub "$2" | grep -m 1 -i -E 'error|fail|denied|not found|refus|fatal')
   [ -n "$x" ] || x=$(scrub "$2" | tail -n 1)
   rl "$1=${x:-(no output)}"
 }
@@ -1068,8 +1070,10 @@ S=$?
 rl "s5_init_exit=$S"
 [ "$S" -ne 0 ] && errline s5_init_line "$L/s5-init.log"
 if [ "$S" -eq 0 ]; then
+  # A var file, not -var: the command line cannot set a bool to null.
+  printf 'legacy_api_keys_enabled = null\n' > "$L/unmanaged.tfvars"
   tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
-    -var 'legacy_api_keys_enabled=null' -out="$L/unmanaged.tfplan" \
+    -var-file="$L/unmanaged.tfvars" -out="$L/unmanaged.tfplan" \
     > "$L/s5-plan.log" 2>&1
   S=$?
   rl "s5_plan_unmanaged_exit=$S"
@@ -1081,7 +1085,7 @@ if [ "$S" -eq 0 ]; then
     *) errline s5_plan_unmanaged_line "$L/s5-plan.log" ;;
   esac
 fi
-rm -f "$L/unmanaged.tfplan"
+rm -f "$L/unmanaged.tfplan" "$L/unmanaged.tfvars"
 HARD=yes gate 5 "Step 6 (the plan of the committed switch)" \
   's5_init_exit=0' 's5_plan_unmanaged_exit=0'
 
