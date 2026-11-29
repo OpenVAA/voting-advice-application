@@ -985,7 +985,7 @@ Plans:
   3. No name the project owns says anon key or service-role key; the platform's injected names are read only as a fallback; and a stale local environment is refused by name, with its replacement.
   4. No secret key value is in a tracked file, in Terraform state, in a log or in the evidence.
   5. The full local E2E suite is green at the phase's end, judged with the summed deltas against the last full run.
-**Plans:** 18/19 plans executed
+**Plans:** 19/19 plans executed
 
 Plans:
 **Wave 1**
@@ -1035,7 +1035,7 @@ Plans:
 - [x] 189.1.2-15-PLAN.md — script B: the legacy keys disabled by Terraform, falsified; the former parameter deleted; the rehearsed rollback at hand (wave 14, operator sitting)
 
 **Wave 15** *(blocked on Wave 14 completion)*
-- [ ] 189.1.2-16-PLAN.md — requirement trace, residue, closing gates, the todo closed, and the phase's own full E2E run (wave 15)
+- [x] 189.1.2-16-PLAN.md — requirement trace, residue, closing gates, the todo closed, and the phase's own full E2E run (wave 15)
 ### Phase 190: Multi-deployment bootstrap
 
 **Goal:** `infra/bootstrap` takes a map of deployments, so a second OpenVAA instance can deploy from its own repository into the same AWS account (`471112560111`) without colliding with staging. The first consumer is the private downstream repository `OpenVAA/deploy-nuortenvaalikone` (Nuorten vaalikone 2027, `nuortenvaalikone.openvaa.org`, its own Supabase project).
