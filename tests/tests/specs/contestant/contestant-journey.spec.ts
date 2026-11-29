@@ -596,6 +596,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     });
 
     // ============== Steps 12-13: no unhandled error on the profile =======
+
     // The profile carries an ordered multiple-choice info question the candidate has not answered; any later change on the page, such as the portrait upload, must not raise an unhandled error from its input.
     const profileErrors: Array<string> = [];
     function collectProfileError(err: Error): void {
