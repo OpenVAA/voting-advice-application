@@ -1,10 +1,11 @@
 ---
 phase: 199
 slug: correctness-fixes
-status: planned
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-11-28
+completed: 2026-11-29
 ---
 
 # Phase 199 — Validation Strategy
@@ -50,21 +51,21 @@ Task ids are final (plans 199-01 … 199-07). Plans 01, 02, 03, 05 are wave 1; 0
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 199-01-01 | 01 | 1 | FIX-05 | T-199-01 | Load calls `depends(CONTESTANT_ENTITY_DEPENDENCY)`; still no tracked `url`, no `route`, only the two entity params | unit | `cd apps/frontend && yarn vitest run "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/layout.tracking.test.ts"` | ✅ extend | ⬜ pending |
-| 199-01-02 | 01 | 1 | FIX-05 | T-199-02, T-199-03 | `afterNavigate` invalidates on every navigation inside one entity, question → question included; not on `enter` or another entity; identical data applies nothing; a failed background refresh keeps the last good data, with the real invalidate → data → settle order tested (in-flight count cleared after `tick()`) | component | `cd apps/frontend && yarn vitest run "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/"` | ✅ extend | ⬜ pending |
-| 199-01-03 | 01 | 1 | FIX-05 | T-199-01 | Four `follow:` tests (nomination added, removed, answers changed, and nomination removed while a question is open followed on the move to the next question) red between Tasks 1 and 2, green after; every derived contestant project green | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-01-perm-unnominated-entities --no-db-reset --no-watch --project perm-unnominated-entities` (+ every derived contestant project) | ✅ spec, ❌ new tests | ⬜ pending |
-| 199-02-01 | 02 | 1 | FIX-06 | T-199-04 | Prop change after mount with no value does not throw (ordered, unordered); unknown ids dropped | component | `cd apps/frontend && yarn vitest run src/lib/components/input/` | ❌ W0 (created in task) | ⬜ pending |
-| 199-02-02 | 02 | 1 | FIX-06 | — | Journey profile steps raise no `reading 'map'` error (red via a locked swap-run-restore) | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-02-contestant-journey --no-db-reset --no-watch --project contestant-journey` (+ every project derived from `Input`'s importers) | ✅ extend | ⬜ pending |
-| 199-03-01 | 03 | 1 | FIX-07 | — | Profile phone tests at 320/390, translations hidden and shown; red at 320, and every test green before the fix red on a recorded negative control (deliberate working-tree layout regression, locked edit-run-revert) | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-03-red --no-db-reset --no-watch --project contestant-entry-phone` (+ `199-03-red-control`) | ✅ spec, ❌ new tests | ⬜ pending |
-| 199-03-02 | 03 | 1 | FIX-07 | T-199-06 | Rows fit; label stays in the a11y tree; 1280 px layout measured unchanged | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-03-contestant-entry-phone --no-db-reset --no-watch --project contestant-entry-phone` (+ `contestant-journey`, `perm-organization-editing`) | ✅ | ⬜ pending |
-| 199-04-01 | 04 | 2 | FIX-08 | T-199-07 | Escape closes and returns focus; nothing when closed, `defaultPrevented` or under an open modal | component | `cd apps/frontend && yarn vitest run src/lib/layouts/main/ src/lib/components/modal/` | ✅ extend | ⬜ pending |
-| 199-04-02 | 04 | 2 | FIX-08 | — | Journey closes the drawer with Escape, focus on `nav-menu-toggle` | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-04-contestant-journey --no-db-reset --no-watch --project contestant-journey` (+ every spec project: `Layout.svelte` renders every page) | ✅ extend | ⬜ pending |
-| 199-05-01 | 05 | 1 | FIX-09 | T-199-08 | Two links → two anchors; invalid and hostile items render no link and no handler attribute (red) | component | `cd apps/frontend && yarn vitest run src/lib/components/infoAnswer/InfoAnswer.svelte.test.ts` | ❌ W0 (created in task) | ⬜ pending |
-| 199-05-02 | 05 | 1 | FIX-09 | T-199-08 | Same tests green; consumers green | component + E2E | `cd apps/frontend && yarn vitest run src/lib/components/infoAnswer/` (+ every project derived from `InfoAnswer`'s importers, locked) | ✅ | ⬜ pending |
-| 199-06-01 | 06 | 2 | FIX-10 | T-199-11 | Omitted param → no `undefined` on the Paraglide path | unit | `cd apps/frontend && yarn vitest run src/lib/i18n/` | ❌ W0 (created in task) | ⬜ pending |
-| 199-06-02 | 06 | 2 | FIX-10 | T-199-10 | Overrides: no raw `{x}`; parse/format error or missing date → `undefined` (fallback); catalogue guard over every compiled message | unit + E2E | `cd apps/frontend && yarn vitest run src/lib/i18n/` (+ every spec project: `t()` serves every page; locked) | ✅ rewrite one case | ⬜ pending |
-| 199-07-01 | 07 | 3 | all | T-199-13 | Gate: Phase 197 green, SUMMARYs 01-06 present | check | `grep -E "^GATE=(open|waiting-for-197)$" evidence/199-07-full-run.md` | ❌ created in task | ⬜ pending |
-| 199-07-02 | 07 | 3 | all | T-199-13, T-199-14 | Full run green and reconciled (+4 perm-unnominated-entities, +4 contestant-entry-phone); 0 `reading 'map'` in the dev-server log; unit suite green | E2E (full) | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-final --no-db-reset --no-watch` | ✅ | ⬜ pending |
+| 199-01-01 | 01 | 1 | FIX-05 | T-199-01 | Load calls `depends(CONTESTANT_ENTITY_DEPENDENCY)`; still no tracked `url`, no `route`, only the two entity params | unit | `cd apps/frontend && yarn vitest run "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/layout.tracking.test.ts"` | ✅ extend | ✅ green |
+| 199-01-02 | 01 | 1 | FIX-05 | T-199-02, T-199-03 | `afterNavigate` invalidates on every navigation inside one entity, question → question included; not on `enter` or another entity; identical data applies nothing; a failed background refresh keeps the last good data, with the real invalidate → data → settle order tested (in-flight count cleared after `tick()`) | component | `cd apps/frontend && yarn vitest run "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/"` | ✅ extend | ✅ green |
+| 199-01-03 | 01 | 1 | FIX-05 | T-199-01 | Four `follow:` tests (nomination added, removed, answers changed, and nomination removed while a question is open followed on the move to the next question) red between Tasks 1 and 2, green after; every derived contestant project green | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-01-perm-unnominated-entities --no-db-reset --no-watch --project perm-unnominated-entities` (+ every derived contestant project) | ✅ spec, ❌ new tests | ✅ green |
+| 199-02-01 | 02 | 1 | FIX-06 | T-199-04 | Prop change after mount with no value does not throw (ordered, unordered); unknown ids dropped | component | `cd apps/frontend && yarn vitest run src/lib/components/input/` | ❌ W0 (created in task) | ✅ green |
+| 199-02-02 | 02 | 1 | FIX-06 | — | Journey profile steps raise no `reading 'map'` error (red via a locked swap-run-restore) | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-02-contestant-journey --no-db-reset --no-watch --project contestant-journey` (+ every project derived from `Input`'s importers) | ✅ extend | ✅ green |
+| 199-03-01 | 03 | 1 | FIX-07 | — | Profile phone tests at 320/390, translations hidden and shown; red at 320, and every test green before the fix red on a recorded negative control (deliberate working-tree layout regression, locked edit-run-revert) | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-03-red --no-db-reset --no-watch --project contestant-entry-phone` (+ `199-03-red-control`) | ✅ spec, ❌ new tests | ✅ green |
+| 199-03-02 | 03 | 1 | FIX-07 | T-199-06 | Rows fit; label stays in the a11y tree; 1280 px layout measured unchanged | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-03-contestant-entry-phone --no-db-reset --no-watch --project contestant-entry-phone` (+ `contestant-journey`, `perm-organization-editing`) | ✅ | ✅ green |
+| 199-04-01 | 04 | 2 | FIX-08 | T-199-07 | Escape closes and returns focus; nothing when closed, `defaultPrevented` or under an open modal | component | `cd apps/frontend && yarn vitest run src/lib/layouts/main/ src/lib/components/modal/` | ✅ extend | ✅ green |
+| 199-04-02 | 04 | 2 | FIX-08 | — | Journey closes the drawer with Escape, focus on `nav-menu-toggle` | E2E | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-04-contestant-journey --no-db-reset --no-watch --project contestant-journey` (+ every spec project: `Layout.svelte` renders every page) | ✅ extend | ✅ green |
+| 199-05-01 | 05 | 1 | FIX-09 | T-199-08 | Two links → two anchors; invalid and hostile items render no link and no handler attribute (red) | component | `cd apps/frontend && yarn vitest run src/lib/components/infoAnswer/InfoAnswer.svelte.test.ts` | ❌ W0 (created in task) | ✅ green |
+| 199-05-02 | 05 | 1 | FIX-09 | T-199-08 | Same tests green; consumers green | component + E2E | `cd apps/frontend && yarn vitest run src/lib/components/infoAnswer/` (+ every project derived from `InfoAnswer`'s importers, locked) | ✅ | ✅ green |
+| 199-06-01 | 06 | 2 | FIX-10 | T-199-11 | Omitted param → no `undefined` on the Paraglide path | unit | `cd apps/frontend && yarn vitest run src/lib/i18n/` | ❌ W0 (created in task) | ✅ green |
+| 199-06-02 | 06 | 2 | FIX-10 | T-199-10 | Overrides: no raw `{x}`; parse/format error or missing date → `undefined` (fallback); catalogue guard over every compiled message | unit + E2E | `cd apps/frontend && yarn vitest run src/lib/i18n/` (+ every spec project: `t()` serves every page; locked) | ✅ rewrite one case | ✅ green |
+| 199-07-01 | 07 | 3 | all | T-199-13 | Gate: Phase 197 green, SUMMARYs 01-06 present | check | `grep -E "^GATE=(open|waiting-for-197)$" evidence/199-07-full-run.md` | ❌ created in task | ✅ green |
+| 199-07-02 | 07 | 3 | all | T-199-13, T-199-14 | Full run green and reconciled (+4 perm-unnominated-entities, +4 contestant-entry-phone); 0 `reading 'map'` in the dev-server log; unit suite green | E2E (full) | `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/199-final --no-db-reset --no-watch` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -72,9 +73,9 @@ Task ids are final (plans 199-01 … 199-07). Plans 01, 02, 03, 05 are wave 1; 0
 
 ## Wave 0 Requirements
 
-- [ ] `apps/frontend/src/lib/components/input/Input.selectMultiple.svelte.test.ts` plus a harness `.svelte` under `apps/frontend/src` that spreads a `$derived` props object into `Input` (FIX-06)
-- [ ] `apps/frontend/src/lib/components/infoAnswer/InfoAnswer.svelte.test.ts` (FIX-09)
-- [ ] `apps/frontend/src/lib/i18n/tests/wrapper.test.ts` (FIX-10)
+- [x] `apps/frontend/src/lib/components/input/Input.selectMultiple.svelte.test.ts` plus a harness `.svelte` under `apps/frontend/src` that spreads a `$derived` props object into `Input` (FIX-06)
+- [x] `apps/frontend/src/lib/components/infoAnswer/InfoAnswer.svelte.test.ts` (FIX-09)
+- [x] `apps/frontend/src/lib/i18n/tests/wrapper.test.ts` (FIX-10)
 - No framework install needed.
 
 ---
@@ -98,4 +99,4 @@ All phase behaviors have automated verification.
 - [x] Feedback latency < 30s (unit/component)
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** planned 2026-11-28
+**Approval:** planned 2026-11-28; approved 2026-11-29. Phase 199 closed by 199-07: Phase 197 gate open (closed on evidence by operator decision, 2026-11-29); closing full run `tests/e2e-runs/199-full` at `ffe330b0e` exit 0, 758 passed, 0 failed, 0 did not run, 0 flaky, no VOID marker, every project reconciled against the 750-test baseline (`199-02-perm-closed-project`) with perm-unnominated-entities +4 and contestant-entry-phone +4; 0 `reading 'map'` lines in its dev-server log; `yarn test:unit` exit 0 (27/27 tasks). Evidence: `evidence/199-07-full-run.md`.
