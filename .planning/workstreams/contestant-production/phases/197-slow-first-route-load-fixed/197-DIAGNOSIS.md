@@ -275,3 +275,34 @@ Plan 197-04 made eight green, non-void runs on one pinned code tree, including a
 - **Criterion 1 (cause named from sampled evidence)** is closed as: not reproducible on this box at the suite's 3 workers. The leading candidate is class 4, cold transforms during the concurrent first loads. The closest miss is the 6-worker figure: a cold first `/contestant` load of 9075 ms inside the 30 s redirect wait, and a cold first sign-in form of 7168 ms inside its 10 s budget (197-04-w6-1).
 - **Criterion 2 (the alternated negative control)** is waived, because there is no fix and so no red arm.
 - **Plan 197-07** still runs: three consecutive green full runs (criterion 3), the criterion-4 record, and the todo closed on this decision. Criterion 4 (c) covers only the probe file and the plan 02 and 03 commits, because no fix commit exists. The CONTROL_HEAD comparison has no control to compare with, so no re-check arm applies.
+
+## Closing runs
+
+Plan 197-07. N = 3, fixed before the first run. Counting rule: a void run (exit 8 with VOID-host-suspend.txt) is made again under the next number and neither counts nor breaks the streak. A red or interrupted run resets the streak to 0 and is diagnosed before any further run. A red run with no void marker is a failure.
+
+### Task 1: checkpoint resolution and pin
+
+- The operator's resume signal, relayed by the orchestrating session on 2026-11-29 at about 10:26Z, verbatim: **"Box idle"**. The operator gave it in answer to: "Its first step needs your confirmation, recorded word for word, that the box is idle and phases 198, 199 and 200 are paused." The orchestrator confirmed that no agent is running for phases 198, 199 or 200, and that none will start until Task 2 reports done.
+- Idle check at 2026-11-29T10:27:02Z:
+
+```
+$ cat /proc/loadavg
+0.18 0.99 3.48 1/566 22361
+$ LC_ALL=C ps -Ao pcpu=,comm= | sort -rn | head -5
+ 2.7 beam.smp
+ 1.8 dockerd
+ 0.9 node
+ 0.8 containerd
+ 0.8 claude
+$ bash .planning/workstreams/contestant-production/phases/197-slow-first-route-load-fixed/197-idle-check.sh
+own-root: 103 claude
+stack: 6607 node
+stack-processes: 1
+NO-FOREIGN-PROCESS
+```
+
+CLOSING_HEAD=8d843c8e7ed1b6d5e18bf8c799a9ca1f96acded5
+
+- `CLOSING_HEAD` was recorded at 2026-11-29T10:27:02Z as `git rev-parse HEAD`. At that moment `git status --porcelain -- apps packages tests` printed nothing.
+- `CONTROL_HEAD` does not exist, because plan 06 was not executed (§ Operator decision). Its code tree is compared with EVIDENCE_HEAD (6da709bd0) instead: `git log --format='%h %s' 6da709bd0..8d843c8e7 -- . ':!.planning'` is empty, so the closing runs serve the same code tree as the 197-04 batch. With no fix and no control, no re-check arm applies.
+- Gate listing at CLOSING_HEAD's code tree (`npx playwright test -c tests/playwright.config.ts tests --grep-invert @probe --list`): `Total: 750 tests in 140 files`. That gives EXPECTED_EXECUTED=750.
