@@ -203,3 +203,66 @@ Slowest first requests in the burst runs: `/` 4.5 to 5.3 s (the preflight's load
 
   All of this ran before the first page request (first vite:time line 08:37:41.966Z).
 - A1 is confirmed. `apps/frontend/node_modules/.vite/deps/_metadata.json` survived 197-baseline (8464 bytes, written at 08:37 and never rewritten; copied to the scratchpad before the next run's clean). It lists 34 optimized dependencies: `@openvaa/app-shared, @openvaa/core, @openvaa/data, @openvaa/filters, @openvaa/matching, @openvaa/supabase-types, @supabase/ssr, @supabase/supabase-js, clsx, devalue, esm-env, intl-messageformat, isomorphic-dompurify, qs, svelte` (plus 17 `svelte/*` entries and `svelte > clsx`), `tailwind-merge` and `zod`. `discovered` is empty, so the workspace `@openvaa/*` packages are pre-bundled deps and no dependency was discovered late. There is no root `node_modules/.vite/deps/_metadata.json`.
+
+## Classification
+
+No run in the batch was red, and none was void. There is no failed test, so no trace exists to open (`html/data` of 197-04-w6-1 holds no test trace; `trace: 'retain-on-failure'`). The table classifies what each provoked run showed against the five classes. The slowest first-round wait each run produced is its "nearest miss".
+
+| Run | Failed tests | Nearest miss (wait / budget) | Signature evidence | Matched class | Rejected classes, with the reason |
+| --- | --- | --- | --- | --- | --- |
+| 197-baseline (3 workers) | none | `/contestant` first-load pair 1096 / 2909 ms inside the 30 s redirect wait; login form 1523 ms of 10 s | first loads 1.5 to 5.5 s, later loads of the same document 0.1 to 1 s; crawl end at +89 ms; reloads 0 | none (green) | all: no failure to classify |
+| 197-04-burst-k3-1, -k3-2 | none | redirect 1961 / 2096 ms of 30 s; contestant-sign-in 1757 / 2247 ms of 10 s | first round 1.4 to 2.0x the second on the contestant sign-in screen; load1 max 4.0 | none (green) | all: no over-budget leg |
+| 197-04-burst-k5-1, -k5-2 | none | redirect 3788 ms of 30 s; contestant-sign-in 2852 ms of 10 s; admin-login 2706 ms of 10 s | contestant-sign-in first/second 2852/322 ms (8.9x) and 2093/353 ms (5.9x); admin-login 2706/289 ms (9.4x); load1 max 4.6 | none (green); class-4 shape below threshold | 1: no route toggle in the probe; 3: load1 at most 4.6, PSI cpu some at most 43; 4b: reloads 0, no 504, no "Failed to fetch dynamically imported module" |
+| 197-04-w6-1 (6 workers) | none | `/contestant` 9075 ms inside the 30 s redirect wait (`registerAndStoreSession.ts:67`); login form 7168 ms of 10 s (`signInFromCold`, no reopen); `/questions/<uuid>` first document 7412 ms | first loads 3.1 to 5.1x the baseline's while later loads of the same documents stay under about 2 s; ratio 1.75 / 1.87 in the first 300 s against 1.01 after; crawl end +57 ms; reloads 0 | none (green); class-4 shape (cold first SSR/transform under concurrency), 0.93 s from what the former 10 s redirect budget would have failed | 1: no `page.route`/`routeUntilEnded` in `registerAndStoreSession.ts` or `signInFromCold`, and Vite answered every one of these requests (each has a vite:time line); 2: not applicable without a failure, but the 9075 ms load is exactly what `SIGN_IN_REDIRECT_TIMEOUT` = 30 s now absorbs (the masking RESEARCH warns of); 3 as sole cause: the stretch is confined to the first 300 s (ratio 1.01 for the other 662 tests), PSI memory 0, no foreign process; 4 (optimizer hold): the scanner found every dependency and the optimizer finished at 08:37:34.979Z / crawl end +57 ms, before the first page request; 4b: depsChanged 0, reloading 0, no 504 "Outdated Optimize Dep"; 5: no failure, and the slow part is server time (vite:time), not client drawing |
+
+Route-window check (class 1) for the near misses: neither `tests/tests/setup/shared/registerAndStoreSession.ts` nor `signInFromCold` in `tests/tests/fixtures/contestant/contestantLoginPage.fixture.ts` calls `page.route`, `routeUntilEnded` or `unroute`. The cold-burst probe opens no route. Every slow request in the table has a `vite:time` line, so Vite answered it; it was neither held by the browser nor left unanswered.
+
+## Named cause
+
+**No stressor reproduced the signature.** On EVIDENCE_HEAD's code tree, on an idle box, none of the following produced a first-load readiness wait over its budget:
+
+- the baseline full run at 3 workers (750 of 750);
+- the cold-burst control at K = 3 twice and at K = 5 twice (every first-round leg within budget; the worst was 3788 ms of 30 000 for the redirect, and 2852 ms of 10 000 for a 10 s leg);
+- the PR #909 posture of 6 workers (750 of 750 at load1 up to 28.99 and PSI `cpu some` up to 94.2).
+
+Criterion 1's "evidence sampled during a failing run" does not exist yet. No cause is named.
+
+What each attempt showed, without inventing a cause from it:
+
+- The slowest requests of every run are **first** loads of a route's document, and later loads of the same document are an order of magnitude faster. Examples: `/contestant/login/email` first 1523 ms, fifth 85 ms (197-baseline); contestant-sign-in first 2852 ms, second 322 ms (197-04-burst-k5-2).
+- The cost of a first load grows with concurrency. At 6 workers the first `/contestant/login/email` took 7168 ms, 4.7x the baseline's 1523 ms. The first `/questions/<uuid>` took 7412 ms (5.1x), and a first-pair `/contestant` 9075 ms (3.1x), while the run's later 662 tests ran at a median ratio of 1.01 (197-04-w6-1, timing.json and devserver.log).
+- The optimizer is not involved: the scanner found every dependency, the optimizer finished before the first request, and there were no reloads (open question 4, A1).
+- So the leading candidate, **not reproduced**, is class 4 in its transform form: cold SSR and client transforms of each route's module graph, serialised in the dev server while several workers make their first loads at once. Its worst measured instance is 0.93 s inside what the redirect wait's former 10 s budget allowed, and 2.8 s inside the login form's live 10 s budget.
+- The cold-burst probe at K = 5 loads five entry routes. That is lighter than the suite's real cold start: two auth-setup sign-ins, a11y-smoke, performance and voter projects all making first loads of different routes within the same 20 s. This is why the probe stays at 2 to 3 s where the 6-worker suite reaches 7 to 9 s.
+
+## Proposed fix
+
+No fix is proposed as a cure, because no cause is named (Pitfall 1: do not invent one). The decision goes to the operator at plan 05's checkpoint, with the record above.
+
+If the operator accepts the class-4 near miss as the target, the catalogue entry that addresses it is the **warm step before the first spec** (RESEARCH § Fix catalogue, row "4: cold SSR/client transforms"). It belongs in `tests/tests/support/warmRoutes.ts`, called from `tests/global-setup.ts` after both preflight gates. It would import every `.svelte-kit/generated/client/nodes/*.js` sequentially and fetch the session-less entry documents (`/contestant/login/email`, `/`, `/intro`, `/admin/login`, a `/questions/...` document if reachable without a session), optionally with `server.warmup` in `apps/frontend/vite.config.ts`.
+
+- It is neither a timeout raise nor a retry. It changes no budget in `TIMEOUTS`, `SIGN_IN_REDIRECT_TIMEOUT` or `COLD_SIGN_IN_*`, adds no attempt, and changes no worker default. It removes the cold transform work from inside the tests' timed waits.
+- The optimizer rows of the catalogue (`optimizeDeps.include`, `holdUntilCrawlEnd`) are **not** indicated: the log shows the scanner found every dependency and no reload happened.
+- Class 3 (outside load) is not indicated: no foreign process was sampled, and the stretch is confined to the cold start. So no harness gate is proposed.
+
+## Control for criterion 2
+
+No control that is red on the unfixed tree exists yet on this box. The defined candidates, in the order this batch suggests, each judged the same way:
+
+1. **Command** (6-worker posture, the tightest margins measured):
+   ```
+   flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p197 && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --vite-debug --workers 6'
+   ```
+   Red criterion: a named failing test, or any readiness wait over its suite budget. Its measurable surrogate is the first-load latency of `/contestant/login/email` and `/contestant` in devserver.log against the 10 s budget. Measured unfixed values were 7168 and 9075 ms.
+2. **Cold-burst probe** (`COLD_BURST_CONTEXTS=5 ... --project _probes --grep @cold-burst`). Red is plan 03's per-leg rule: a round-`first` leg in cold-burst.json with overBudget true. At K = 5 it was green twice, with margins of 7 s or more, so as it stands it cannot be the red arm.
+   - Making it red needs a heavier probe, for example the cold routes the 6-worker run loaded in its first 20 s, which is a probe change for the planner.
+   - Or a defined outside load (RESEARCH § Negative control, class-3 form), which would then test a different class.
+3. **Runs per arm:** at least 2 with the fix reverted and 2 with it applied, alternated, as in the unroute precedent. That only becomes possible once arm 1 or 2 is red at least once unfixed.
+
+## Notes
+
+- **RESEARCH open question 4 (answered, measured):** "Forced re-optimization of dependencies" prints once per run because `dev:clean` deletes vite-plugin-svelte's metadata with `node_modules/.vite`, so `buildStart` sets `optimizeDeps.force = true`. It is the cold optimize of an empty cache, finished before the first page request ("the scanner found every used dependency"). It is not a mid-run re-optimization. See § Runs for the quoted lines.
+- **Assumption A1 (confirmed, measured):** `apps/frontend/node_modules/.vite/deps/_metadata.json` lists `@openvaa/app-shared`, `@openvaa/core`, `@openvaa/data`, `@openvaa/filters`, `@openvaa/matching` and `@openvaa/supabase-types` among its 34 optimized dependencies, with `discovered` empty.
+- **Assumption A3:** no provoked run reproduced the signature, so there is no provoked evidence for the operator to accept or reject as criterion-1 evidence. The question goes to plan 05's checkpoint unchanged.
+- **Box state:** the box was rebooted about 3 minutes before the batch began. The first run after it (197-04-overhead-off) shows PSI `io some` up to 22.3 from a cold page cache, and the first stack start after it failed once on the storage container's health check.
+- **Sign-in-then-home `home-ready`:** in all four burst runs this leg was slower in the warm round than in the cold one (2254 to 4200 ms against 1122 to 1774 ms). This is recorded as observed. It is within budget and not investigated here.
