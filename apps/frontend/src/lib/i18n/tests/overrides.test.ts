@@ -79,6 +79,13 @@ describe('Runtime override wrapper', () => {
     expect(getOverride('plain', { x: 1 })).toBe("It's fine");
   });
 
+  test('getOverride keeps HTML tags as literal text', () => {
+    setOverrides(locale, { html: '<p>Custom</p>', htmlArg: '<p>Hi {name}</p> <a href="x">link</a>' });
+    expect(getOverride('html')).toBe('<p>Custom</p>');
+    expect(getOverride('htmlArg', { name: 'A' })).toBe('<p>Hi A</p> <a href="x">link</a>');
+    expect(getOverride('htmlArg')).toBe('<p>Hi </p> <a href="x">link</a>');
+  });
+
   test('clearOverrides removes all overrides', () => {
     setOverrides(locale, { dynamic: { appName: 'Custom' } });
     expect(getOverride('dynamic.appName')).toBe('Custom');
