@@ -5,7 +5,7 @@ phase: 200-accessible-component-patterns-and-scan-coverage
 plan: 02
 subsystem: frontend-components / a11y
 tags: [a11y, expander, disclosure, wai-aria, e2e]
-status: blocked-on-sibling
+status: complete
 requires: []
 provides:
   - "Expander as a WAI-ARIA disclosure: native button of type button, aria-expanded, aria-controls only while open"
@@ -45,7 +45,7 @@ metrics:
 
 The Expander now follows the WAI-ARIA disclosure pattern. Its toggle is a native button of type `button`, named by the title. `aria-expanded` reflects the state, and `aria-controls` names the content element only while it is rendered. Enter and Space work natively, and a toggle inside a form does not submit it. The title can also be a snippet, and an `edgeToEdge` option applies `edgetoedge-x` to the wrapper, the button and the content. Every fixture and spec that drove the hidden checkbox now drives the button. A browser keyboard test in `contestant-a11y-scan` failed against the old Expander and passes against the new one.
 
-**Status: blocked by a sibling plan.** Every derived project that ran is green. The plan cannot close yet: the `--project contestant-identity-provider` run, which covers the anchor and the perm chain, stops at two `contestant-entity-selection` logout tests. A control run shows those two failures come from 199-01's in-entity refresh (2287178d4), not from this plan. Because they block the anchor, 383 tests did not run (see "Blocker").
+**Status: complete.** Every project of the derived set is green. The first anchor run was blocked by two `contestant-entity-selection` logout tests. They came from 199-01's in-entity refresh (2287178d4) without its follow-up b2a8eaf0e, which this branch did not yet carry. The orchestrator then merged the 199 branch again (HEAD f0ff7524e), and the closing run `200-02-contestant-identity-provider-2` is 641/641 green (see "Closing run").
 
 ## Commits
 
@@ -92,7 +92,7 @@ As the plan requires, Task 1's files (component, type, jsdom test) and Task 2's 
 
 - `yarn typecheck:tests`: exit 0.
 - `yarn eslint tests/tests/fixtures tests/tests/specs/voter/voter-journey.spec.ts tests/tests/specs/a11y/contestant-a11y.spec.ts`: 0 errors. The one warning is pre-existing (`headerLogout.fixture.ts:338`, `no-force-option`).
-- `yarn assert:comment-hygiene`: **exit 1, on a file this plan does not touch** (`contestant-journey.spec.ts:598`, from 199-02's 5796cb70a). No file of this plan is reported. Logged in `deferred-items.md`.
+- `yarn assert:comment-hygiene`: at first, exit 1 on a file this plan does not touch (`contestant-journey.spec.ts:598`, from 199-02's 5796cb70a). After the re-merge at f0ff7524e it reports **0 violations** (resolved by 4a0ce8b9e).
 - `yarn assert:a11y-scan-wiring`: 0 violations.
 - `grep -ni "expand or collapse"` over the plan's six test files: no line.
 - `button[aria-expanded]`: 1 in `entityFilters.fixture.ts` and 1 in the overview fixture (inside its one `disclosureToggle` helper).
@@ -158,7 +158,25 @@ That run reset the database, as its config docblock says.
   - perm-unnominated-entities, perm-contestant-nominations, perm-localisation-positive
   - perm-header-show-help, perm-missing-nominations, perm-per-app-notifications, perm-access-disable
 
-### Blocker: two contestant-entity-selection logout tests, caused by 199-01's in-entity refresh
+### Closing run (on HEAD f0ff7524e, after the blocker was resolved)
+
+The orchestrator merged `gsd/v2.18-phase-199` again. The merge brought 199-01's b2a8eaf0e ("read nothing from the server on a Back or Forward inside the entity") and the rest of 199-01, 199-04, 199-05 and 199-06. Since 16b2dbe74, it changed no file of this plan except one: the overview fixture's `expectPageVisible` now waits `TIMEOUTS.slowPage` (199-01's 5d8795cb7). The command, as run, from a clean tree:
+
+```
+flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c "cd /home/user/vaa-wt/p200 && test -z \"\$(git status --porcelain -- apps packages tests)\" && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/200-02-contestant-identity-provider-2 --no-db-reset --no-watch --project contestant-identity-provider"
+```
+
+`tests/e2e-runs/200-02-contestant-identity-provider-2`: **641 passed, 0 failed, 0 flaky, 0 skipped, 0 did not run** (39.0 min), wrapper exit 0, no void marker, `head` f0ff7524e, tree clean afterwards. Project counts:
+- **Contestant and voter:** admin-account-flows 25, contestant-a11y-scan 36 (keyboard test included), contestant-code-registration 6, contestant-email-registration 17, contestant-entity-selection 48, contestant-entry-phone 28, contestant-entry-scan 42, contestant-identity-provider 44, contestant-journey 3, contestant-password-recovery 6, contestant-terms-gate-phone 2, eperm07-term-trigger 1, voter-journey 2, voter-pageview-only 1, voter-prefs-tracking 26.
+- **Perm:** perm-1e1cg1co 1, perm-2e-asymmetric 1, perm-2e-shared 2, perm-access-disable 3, perm-answers-locked 6, perm-contestant-nominations 104, perm-disable-allow-open 3, perm-disable-election-1co 1, perm-disable-election-2co 1, perm-disjoint-1co 2, perm-header-show-help 1, perm-hide-all-nominations 1, perm-hide-category-tags 1, perm-hide-election-tags 1, perm-hide-hero 1, perm-hide-if-missing-answers 1, perm-interactive-info 4, perm-localisation-positive 2, perm-missing-nominations 1, perm-not-located-2e2cg 5, perm-org-matching 3, perm-organization-editing 47, perm-per-app-notifications 2, perm-question-video 4, perm-show-feedback-survey 6, perm-startfromcg 6, perm-unnominated-entities 74.
+
+Together with the nine leaf runs above, every project of the derived set is green. The leaf runs were made at 16b2dbe74, before this merge; the orchestrator asked for the closing run only.
+
+After the merge, `yarn assert:comment-hygiene` reports 0 violations (199-02's 4a0ce8b9e).
+
+### Blocker (RESOLVED): two contestant-entity-selection logout tests, caused by 199-01's in-entity refresh
+
+**Resolved:** this branch carried 2287178d4 without 199-01's follow-up b2a8eaf0e, which fixes these two tests. After the re-merge, the closing run above is green, contestant-entity-selection included (48/48).
 
 The two failing tests:
 1. `contestant-entity-selection.spec.ts:1516`, "the header's Log out when the sign-out answers with a failure and the cookies are gone: a link finds the session gone, and the login screen shows no message". It fails at the step "Back to the home reads nothing from the server". `clickHomeProfileEntry` reports `element is not stable` and then `element was detached from the DOM`: after the back navigation, the home re-renders.
@@ -174,7 +192,7 @@ Result: `tests/e2e-runs/200-02-diag-no-entity-refresh` is **56/56 passed**, exit
 
 The likely mechanism: the refresh reruns the entity load from the server after the back navigation, while the session is gone. That redirects to the login page and re-renders the home, which is what these tests assert does not happen. No Expander renders on the home, the profile or the login screen.
 
-Phase 199-01 is still in progress, with no SUMMARY yet. **This plan cannot meet "every project of the derived set green" until 199-01 fixes this.** After that fix is in HEAD, the closing step is one run, with the same command form:
+At the time, Phase 199-01 had no SUMMARY in this branch. The planned closing step, made as above, was this run:
 
 ```
 flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c "cd /home/user/vaa-wt/p200 && test -z \"\$(git status --porcelain -- apps packages tests)\" && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/200-02-contestant-identity-provider-2 --no-db-reset --no-watch --project contestant-identity-provider"
@@ -240,8 +258,8 @@ Baseline: the spec definitions at PLAN_BASE (`playwright test --list`). It alrea
 
 ## Deferred Issues
 
-- The `yarn assert:comment-hygiene` failure in `contestant-journey.spec.ts:598` belongs to Phase 199 (199-02). It is in `deferred-items.md`.
-- The contestant-entity-selection blocker above belongs to 199-01.
+- **Resolved:** the `yarn assert:comment-hygiene` failure in `contestant-journey.spec.ts:598` was fixed by 199-02's 4a0ce8b9e. It now exits 0.
+- **Resolved:** the contestant-entity-selection blocker was fixed by 199-01's b2a8eaf0e, merged in f0ff7524e.
 
 ## Known Stubs
 
@@ -263,9 +281,8 @@ None.
 ## Orchestrator record
 
 The orchestrator owns STATE.md, ROADMAP.md and REQUIREMENTS.md. Please record:
-- **Blocker (STATE.md):** 200-02 cannot close until 199-01 fixes the two `contestant-entity-selection` logout tests (`:1516`, `:1671`). They fail at HEAD 16b2dbe74, and pass with only 2287178d4's entity `+layout.svelte` reverted (`tests/e2e-runs/200-02-diag-no-entity-refresh`, 56/56). After that fix lands in this branch, make the one closing run named under "Blocker". Its green result closes 200-02.
-- **REQUIREMENTS.md:** tick **A11Y-12** only after that run is green. The component, the jsdom test and the browser keyboard test (green in contestant-a11y-scan) are done.
-- **ROADMAP.md:** Phase 200 success criterion 4 is shown by the jsdom test and the contestant-a11y-scan keyboard test, which was red before the change and is green now. Plan 200-02 stays open pending the run above.
+- **REQUIREMENTS.md:** tick **A11Y-12** (Expander disclosure pattern). It is proved by the jsdom test, the contestant-a11y-scan keyboard test (red before the change, green after) and the green targeted set, closing run `200-02-contestant-identity-provider-2` 641/641 at f0ff7524e.
+- **ROADMAP.md:** Phase 200 has plans 200-01 and 200-02 complete. Success criterion 4 holds.
 - **STATE.md decisions:** the Expander is a native disclosure button, with `aria-controls` only while open and content absent while collapsed. Fixtures select a disclosure by `button[aria-expanded]`.
-- **STATE.md, cross-phase delta for the closing full run:** contestant-a11y-scan +1 (title above); every other project 0.
-- **Deferred:** the `assert:comment-hygiene` violation at `contestant-journey.spec.ts:598` (199-02).
+- **STATE.md, cross-phase delta for the closing full run:** contestant-a11y-scan +1 (`the category expander of the questions list opens and closes with Enter and Space`); every other project 0. 199-04 and 199-05 add 0 each.
+- **Blocker and deferred item:** both resolved (b2a8eaf0e, 4a0ce8b9e). Nothing open.
