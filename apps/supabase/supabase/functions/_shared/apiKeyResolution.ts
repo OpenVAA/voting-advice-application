@@ -79,16 +79,16 @@ export function resolveApiKey(kind: ApiKeyKind, values: ApiKeyValues): ResolvedA
 }
 
 /**
- * Every key that acts as the `service_role` role: each non-empty string of the secret dictionary, under any name, then the legacy service-role key when it is set, each once.
+ * Every key that acts as the `service_role` role: each non-empty string of the secret dictionary, under any name, each once. The legacy service-role key is listed only when the dictionary gives no key, the same fallback {@link resolveApiKey} applies, because the runtime keeps injecting it after the legacy keys are disabled.
  *
  * @param values - The values of the secret dictionary and the legacy service-role variable
- * @returns The keys, in that order; empty when neither variable gives one
+ * @returns The dictionary's keys, else the legacy key alone; empty when neither variable gives one
  */
 export function privilegedKeyList(values: ApiKeyValues): Array<string> {
   const keys = dictionaryEntries(values.dictionary)
     .map(([, value]) => value)
     .filter(isKey);
-  if (isKey(values.legacy)) keys.push(values.legacy);
+  if (keys.length === 0 && isKey(values.legacy)) keys.push(values.legacy);
   return [...new Set(keys)];
 }
 
