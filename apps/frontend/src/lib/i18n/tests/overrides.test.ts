@@ -51,11 +51,25 @@ describe('Runtime override wrapper', () => {
     expect(getOverride('greeting', { name: 'A', other: null })).toBe('Hi A and !');
   });
 
-  test('getOverride formats a plural with its count omitted, leaving no placeholder', () => {
-    setOverrides(locale, { items: '{count, plural, one {# item} other {# items}}' });
-    const result = getOverride('items');
-    expect(typeof result).toBe('string');
-    expect(result).not.toContain('{');
+  test('getOverride returns undefined when a plural count is omitted, so t() falls back to the message', () => {
+    setOverrides(locale, {
+      items: '{count, plural, one {# item} other {# items}}',
+      place: '{n, selectordinal, one {#st} other {#th}}'
+    });
+    expect(getOverride('items')).toBeUndefined();
+    expect(getOverride('items', { count: null })).toBeUndefined();
+    expect(getOverride('place')).toBeUndefined();
+  });
+
+  test('getOverride returns undefined when a number argument is omitted, so t() falls back to the message', () => {
+    setOverrides(locale, { total: 'Total: {x, number}' });
+    expect(getOverride('total')).toBeUndefined();
+    expect(getOverride('total', { x: 3 })).toBe('Total: 3');
+  });
+
+  test("getOverride returns undefined when one of a repeated argument's uses is a plural", () => {
+    setOverrides(locale, { mixed: '{count} / {count, plural, one {# item} other {# items}}' });
+    expect(getOverride('mixed')).toBeUndefined();
   });
 
   test('getOverride reaches the catch-all of a select with its selector omitted', () => {
@@ -73,10 +87,16 @@ describe('Runtime override wrapper', () => {
     expect(getOverride('when')).toBeUndefined();
   });
 
-  test('getOverride returns an override without arguments exactly as written', () => {
+  test('getOverride returns an override without arguments as written', () => {
     setOverrides(locale, { plain: "It's fine" });
     expect(getOverride('plain')).toBe("It's fine");
     expect(getOverride('plain', { x: 1 })).toBe("It's fine");
+  });
+
+  test('getOverride resolves ICU quoting in an override without arguments', () => {
+    setOverrides(locale, { quoted: "It''s '{fine}'" });
+    expect(getOverride('quoted')).toBe("It's {fine}");
+    expect(getOverride('quoted', { x: 1 })).toBe("It's {fine}");
   });
 
   test('getOverride keeps HTML tags as literal text', () => {
