@@ -5,7 +5,7 @@ phase: 200-accessible-component-patterns-and-scan-coverage
 plan: 04
 subsystem: tests / a11y scan coverage
 tags: [a11y, axe, wcag-1.4.11, logout-modal, unsaved-changes, docs, e2e]
-status: checkpoint — Tasks 1-2 and the Task 3 work before the closing full run are complete; the phase's closing full run waits for Phase 197 (PERF-05)
+status: complete
 requires:
   - "199-01 and 199-03 in HEAD (pre-flight passed)"
   - "200-01, 200-02, 200-03 complete"
@@ -16,6 +16,7 @@ provides:
   - "profile field edge contrast test on an unshaded page (contestant-a11y-scan)"
   - "headerLogout.holdClockStill(), contestantProfilePage.getQuestionField(), contestantEntityPages.expectQuestionsStart()"
   - "regenerated component docs; five todos closed"
+  - "the phase's closing full run: tests/e2e-runs/200-full, 773/773 green at 3954fabd3"
 affects:
   - "Phase 206 manual sitting starts from these axe-passed surfaces"
 tech-stack:
@@ -39,17 +40,18 @@ decisions:
   - "The question page's reach asserts `expectInfoEditable()` before `commitInfo`, so a question without an open answer fails loudly instead of scanning a clean page"
   - "The questions-start assertion is a new `contestantEntityPages.expectQuestionsStart()` (no existing step asserted the start button); no `page.goto` in the spec"
   - "One green `--project perm-contestant-nominations` run covers all three projects of this plan: its dependency closure contains contestant-a11y-scan and perm-unnominated-entities"
+  - "The closing full run's baseline is the 750-test full suite (199-02's whole-suite run at 5796cb70a); Phase 199's +8 is cross-checked against its own closing run 199-full (758 at ffe330b0e)"
 metrics:
-  completed: null
-  tasks: "2 of 3 complete; Task 3 complete up to the gated full run"
-  commits: 3
+  completed: 2026-11-29
+  tasks: 3
+  commits: 5
 ---
 
-# Phase 200 Plan 04: Scan coverage, profile edge, docs and todos Summary (checkpoint before the closing full run)
+# Phase 200 Plan 04: Scan coverage, profile edge, docs and todos Summary
 
-The logout modal in its unsaved-changes state is now scanned by axe in both themes over the three routes that register the navigation guard: a dirtied profile and a dirtied question page in `contestant-a11y-scan`, and the dirtied nomination-details editor in `perm-contestant-nominations`. The questions empty-state intro is scanned in `perm-unnominated-entities` through that spec's runtime answer wipe, with no dataset change. A profile field's edge measures 5.15 (light) and 5.59 (dark) against the unshaded profile page. The native `window.confirm` of `PreventNavigation` is recorded in the `contestant-a11y.spec.ts` docblock as a stated limit no axe scan can reach, beside the behaviour tests that cover it. Every new test was seen red first, the red controls never signed out a stored session, and one targeted run covering all three projects is green (579/579). The docs are regenerated and the five todos closed.
+The logout modal in its unsaved-changes state is now scanned by axe in both themes over the three routes that register the navigation guard: a dirtied profile and a dirtied question page in `contestant-a11y-scan`, and the dirtied nomination-details editor in `perm-contestant-nominations`. The questions empty-state intro is scanned in `perm-unnominated-entities` through that spec's runtime answer wipe, with no dataset change. A profile field's edge measures 5.15 (light) and 5.59 (dark) against the unshaded profile page. The native `window.confirm` of `PreventNavigation` is recorded in the `contestant-a11y.spec.ts` docblock as a stated limit no axe scan can reach, beside the behaviour tests that cover it. Every new test was seen red first, the red controls never signed out a stored session, and one targeted run covering all three projects is green (579/579). The docs are regenerated and the five todos closed. The phase's one complete full-suite run, `tests/e2e-runs/200-full` at 3954fabd3, is green: 773 passed, 0 unexpected, 0 flaky, 0 skipped, not void, and its count reconciles per project with the baseline plus Phase 199's and this phase's deltas.
 
-**Not complete:** the phase's one complete full-suite run is gated on Phase 197 (PERF-05), which is not green (no `197-VERIFICATION.md`; ROADMAP row `| 197. Slow First Route Load Fixed | A | 0/0 | Not started | - |`). Per the orchestrator's shared_stack_rules rule 5 this plan stops before that run.
+**Status: complete.** The plan first stopped at a checkpoint before the closing full run, because Phase 197 (PERF-05) was then open. Phase 197 was closed on evidence by operator decision on 2026-11-29, the orchestrator made the closing run, and this record was finalized from that run's artifacts (§ Closing full run).
 
 ## Pre-flight (before any edit)
 
@@ -71,6 +73,8 @@ The current files were re-read at HEAD 1622c553d: 199-01's four `follow:` tests 
 | 1 | 44650090a | test(200-04): scan the unsaved-changes logout modal over the profile and a question, and measure a profile field edge |
 | 2 | 49d9c8041 | test(200-04): scan the unsaved-changes logout modal over the nomination details and the questions empty state |
 | 3 | 0872e9942 | docs(200-04): regenerate the component docs and close the phase's five todos |
+| 3 | 3954fabd3 | docs(200-04): record the scan-coverage work and the closing run gated on Phase 197 |
+| 3 | (this commit) | docs(200-04): record the green closing full run and complete the phase |
 
 The last code commit is 49d9c8041.
 
@@ -177,12 +181,12 @@ flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p200 && test
   - The prevent-navigation todo cites A11Y-10 as amended on 2026-11-28.
   - The empty-answer todo records the runtime wipe and that `nominated-home-logout-dialog` was already scanned.
   - The expander todo records that no remainder is open.
-- **Validation map:** `200-VALIDATION.md` rows 200-01-01 to 200-04-02 are ✅ from the plans' run evidence. `wave_0_complete: true`, the Wave 0 list and the red-first and latency sign-offs are ticked, and `nyquist_compliant: true` is kept. Row 200-04-03 stays pending ("docs and links green; the full run waits for Phase 197"), and `status: executing`, not `complete`.
-- **Full-run gate: NOT MET.** `phases/197-slow-first-route-load-fixed/197-VERIFICATION.md` is absent (the directory holds only the 197 plans, PATTERNS, RESEARCH and VALIDATION), and the ROADMAP Progress row reads `Not started`. No full run was made.
+- **Validation map:** every row of `200-VALIDATION.md` is ✅, row 200-04-03 included, from the plans' run evidence and the closing run. `status: complete`, `wave_0_complete: true`, `nyquist_compliant: true` (grep count 1; the sign-off line that repeated the literal now reads "`nyquist_compliant` set to true in frontmatter"), every sign-off ticked, and the Approval line records the closing run.
+- **Full-run gate: MET.** At the checkpoint (HEAD 3954fabd3) the gate was not met: no `197-VERIFICATION.md`, ROADMAP row `Not started`. Phase 197 (PERF-05) was then closed on evidence by operator decision on 2026-11-29. The evidence is on branch `gsd/v2.18-phase-197` at 073a52cf2: `197-07-SUMMARY.md` (complete), `197-VALIDATION.md` (`status: complete`, no pending row), `197-DIAGNOSIS.md` § Operator decision (commit 8d843c8e7), and the completed slow-first-load todo with its `## Resolution`. That branch is not merged into this one, and this branch's ROADMAP and REQUIREMENTS copies still show 197 open; the orchestrator owns those files.
 
-### Reconciliation prepared for the closing full run
+### Reconciliation as prepared at the checkpoint
 
-The baseline is the last complete green full run, 750 non-probe tests (named in `phases/199-correctness-fixes/evidence/199-07-full-run.md`: "the last full-listing count of 758 (750 + 199-03 +4 + 199-01 +4)"). The executor of the closing run names its run dir and HEAD.
+The baseline is the last complete green full run, 750 non-probe tests (named in `phases/199-correctness-fixes/evidence/199-07-full-run.md`: "the last full-listing count of 758 (750 + 199-03 +4 + 199-01 +4)"). § Closing full run below names the run and checks every row.
 
 | Project | Baseline delta source | Phase 200 delta | Merged phases since the baseline (source) | Expected at close |
 |---|---|---|---|---|
@@ -196,6 +200,46 @@ The baseline is the last complete green full run, 750 non-probe tests (named in 
 | **total non-probe** | 750 | +15 | +8 | **773** (matches today's listing) |
 
 Phase 197 merges and any phase merged after this record add their own named deltas.
+
+## Closing full run (Task 3)
+
+Made by the orchestrator under the lock, from a clean tree, after the Phase 197 gate was met. No stack, `yarn db:*` or E2E command was run while finalizing this record; the figures below are read from the run directory.
+
+```
+flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p200 && test -z "$(git status --porcelain -- apps packages tests)" && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/200-full --no-db-reset --no-watch'
+```
+
+- **Run dir:** `tests/e2e-runs/200-full` (git-ignored). `head` = `3954fabd398e6187cfbb371a536d3217db26faaa`, `worktree-status.txt` empty (clean tree), `started` 2026-11-29T14:15:01Z (wrapper), Playwright `startTime` 2026-11-29T14:15:29Z, `ended` 15:03:38Z.
+- **Result:** `results.json` stats `{"expected":773,"skipped":0,"unexpected":0,"flaky":0}`, duration 47.4 min. `stdout.log` ends `773 passed (47.4m)`. `exit` and `wrapper-exit` are both `0`. No `VOID-host-suspend.txt`. A walk of every test in `results.json` finds none whose status is not `expected`, so no test failed, was flaky or did not run.
+- **Restore:** `restore.txt` shows `yarn db:stop` and `yarn db:start` exit 0, the edge runtime running and all three functions answering `OPTIONS` 200.
+- **Tree-state rule:** the run's own clean-tree check passed, and no plan of this or a sibling phase had an open red window (200-01..03 and Phase 199 are complete; 200-04's reds were restored and its fix commits precede the run).
+- **Lock:** `flock -o "$HOME/.openvaa-e2e-v2.lock"` in place of the plan's `flock "$HOME/.openvaa-e2e.lock"`, per the orchestrator ruling recorded in Deviations 1.
+
+### Reconciliation
+
+The baseline is the 750-test full suite last run green as a whole by `tests/e2e-runs/199-02-perm-closed-project` (worktree p199, HEAD 5796cb70a, 750/750, 0 flaky; its `--project perm-closed-project` closure is the whole suite, per 199-02-SUMMARY). Phase 199 is merged into this branch; its closing full run `tests/e2e-runs/199-full` (worktree p199, HEAD ffe330b0e, an ancestor of this HEAD) is 758/758 and confirms its +8. The per-project figures come from the three `results.json` files; all 129 projects were compared, and only the six below differ.
+
+| Project | Baseline (199-02 run) | Phase 200 delta (source) | Merged phases since baseline (source) | Expected | Actual (200-full) |
+|---|---|---|---|---|---|
+| a11y-smoke | 18 | +2 (200-01-SUMMARY) | 0 | 20 | 20 |
+| contestant-a11y-scan | 35 | +6 (200-02-SUMMARY +1, 200-04 +5) | 0 | 41 | 41 |
+| contestant-entry-scan | 42 | +3 (200-03-SUMMARY) | 0 | 45 | 45 |
+| contestant-entry-phone | 24 | 0 | +4 (199-03-SUMMARY; 199-full shows 28) | 28 | 28 |
+| perm-unnominated-entities | 70 | +2 (200-04) | +4 (199-01-SUMMARY; 199-full shows 74) | 76 | 76 |
+| perm-contestant-nominations | 104 | +2 (200-04) | 0 | 106 | 106 |
+| every other project (123) | 457 | 0 | 0 (199-02, 199-04..06 SUMMARYs; 197 and 198 are not merged into this branch) | 457 | 457 |
+| **total** | **750** | **+15** | **+8** | **773** | **773** |
+
+No mismatch.
+
+### Title pins (all passed in 200-full)
+
+- 200-04: `axe accessibility scan — cand-profile-unsaved-logout`, `… — cand-question-unsaved-logout`, `… — nominated-questions-empty`, `… — nomination-details-unsaved-logout`, each once with its `(dark)` twin, and `a profile field has an edge of at least 3:1 contrast in the light and the dark theme`.
+- 200-01 to 200-03: the a11y-smoke tab keyboard tests, the contestant-a11y-scan expander keyboard test and the three contestant-entry-scan contrast tests are inside the per-project counts above, which match exactly.
+
+### Planning-id gate (final)
+
+Re-run at HEAD 3954fabd3 after the closing run (no code commit since 0872e9942): `git diff "$PLAN_BASE"..HEAD -- apps tests | grep -E '^\+' | grep -v '^+++' | grep -E '…'` printed nothing (grep exit 1). `git status --short apps/docs` lists nothing. The pending-todo grep count is 0 and each of the five completed todos has one `## Resolution` heading.
 
 ## Planning-id gate
 
@@ -230,29 +274,30 @@ None.
 
 ## Threat Flags
 
-None. The new surface is test-only. T-200-10 to T-200-12 are mitigated as planned: clock held, sign-out failed before every press, `logOutInModal` not used, draft-only edits, and `restoreAfterScan` after each nominations scan. T-200-13 (the full run) is outstanding with the full run itself.
+None. The new surface is test-only. T-200-10 to T-200-12 are mitigated as planned: clock held, sign-out failed before every press, `logOutInModal` not used, draft-only edits, and `restoreAfterScan` after each nominations scan. T-200-13 is mitigated: the closing run was made under the lock, void is decided by the wrapper's marker alone (absent), no test did not run, and the count is reconciled against the named baseline plus every merged phase's named deltas.
 
 ## Self-Check: PASSED
 
 - The commits 44650090a, 49d9c8041 and 0872e9942 are present in `git log`.
 - The run dirs `tests/e2e-runs/200-04-red-a11y`, `200-04-red-perm`, `200-04-red-nominations` and `200-04-perm-contestant-nominations` exist, each with a `results.json`.
 - The five todos are in `.planning/todos/completed/` and none is in `pending/`.
-- Plan completion is not claimed: the closing full run is outstanding.
+- The closing run dir `tests/e2e-runs/200-full` exists with `results.json` (773 expected, 0 unexpected, 0 flaky, 0 skipped) and `wrapper-exit` 0, and no VOID marker.
+- `200-VALIDATION.md` has `status: complete`, no pending row, and one `nyquist_compliant: true`.
 
 ## Orchestrator record
 
-Record now:
+The orchestrator owns STATE.md, ROADMAP.md and REQUIREMENTS.md, which this plan does not edit. Phase 200 is complete; please record:
 
-- Decisions:
+- **REQUIREMENTS.md, tick all four of the phase's requirements**, each proved by its plan's red-first tests and targeted runs and by the green closing run `tests/e2e-runs/200-full` (773/773 at 3954fabd3):
+  - **A11Y-09** (plans 200-03 and 200-04): form-control edges meet 3:1 in both themes, on the shaded entry screens (the three contestant-entry-scan contrast tests, 200-03) and on the unshaded profile page (`a profile field has an edge of at least 3:1 contrast in the light and the dark theme`, light 5.15, dark 5.59, 200-04).
+  - **A11Y-10, as amended on 2026-11-28** (plan 200-04): the logout modal's unsaved-changes state is scanned by axe in both themes over the dirty profile (`cand-profile-unsaved-logout`), the dirty question (`cand-question-unsaved-logout`) and the dirty nomination-details editor (`nomination-details-unsaved-logout`). The empty-answer candidate states are covered by the questions empty-state intro scan (`nominated-questions-empty`) and the existing `nominated-home-logout-dialog` scan. The native `window.confirm` of PreventNavigation is recorded as a stated limit in the `contestant-a11y.spec.ts` docblock, covered by the behaviour tests.
+  - **A11Y-11** (plan 200-01): Tabs follow the APG tabs pattern (roles, roving tabindex, Arrow/Home/End, automatic activation), shown by the jsdom tests and the two a11y-smoke keyboard tests.
+  - **A11Y-12** (plan 200-02): the Expander is a native disclosure button, shown by the jsdom test and the contestant-a11y-scan Enter/Space keyboard test.
+- **ROADMAP.md:** Phase 200 has 4/4 plans complete. Success criteria 1-4 hold, criterion 2 as amended on 2026-11-28. The closing full run is 773/773.
+- **STATE.md decisions:**
   - "Unsaved-logout scans hold the page clock still and route the sign-out to a failure before every press, so a red reach never signs out a stored session".
   - "A11Y-10 as amended: the native `window.confirm` of PreventNavigation is a stated limit; the logout modal's unsaved state is scanned over profile, question and nomination details".
-- Session: 200-04 is at a checkpoint. Tasks 1-2 and Task 3's docs, todos and validation work are complete. The phase's closing full run waits for Phase 197 (PERF-05).
-- Requirements A11Y-10 and A11Y-09: implemented and green in targeted runs. Tick them in REQUIREMENTS.md only when the phase's closing full run is green, per the plan.
-- ROADMAP Phase 200 progress: plans 01-03 complete, 04 at checkpoint (not complete).
-
-Record once Phase 197 is green:
-
-- Run (under the lock, clean tree): `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p200 && test -z "$(git status --porcelain -- apps packages tests)" && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/200-full --no-db-reset --no-watch'`.
-- Reconcile it against the table above.
-- Set `200-VALIDATION.md` row 200-04-03 and `status: complete`.
-- Mark 200-04 complete and tick A11Y-09/A11Y-10 (and A11Y-11/A11Y-12 if they wait for the same close).
+- **STATE.md, last full run:** `tests/e2e-runs/200-full`, 773 non-probe tests green at 3954fabd3 on `gsd/v2.18-phase-200`. The next phase-close reconciliation starts from 773 on this branch. Phases 197 and 198 are not merged into this branch, so their deltas are not in it.
+- **STATE.md, session:** 200-04 complete; Phase 200 ready for verification.
+- **Carried to Phase 206:** see § Carried to Phase 206's manual sitting.
+- **Not done here:** this branch's copies of ROADMAP.md and REQUIREMENTS.md still show Phase 197 `Not started` and PERF-05 unticked; the 197 close lives on `gsd/v2.18-phase-197` (073a52cf2).

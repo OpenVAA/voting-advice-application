@@ -1,7 +1,7 @@
 ---
 phase: 200
 slug: accessible-component-patterns-and-scan-coverage
-status: executing
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-11-28
@@ -54,7 +54,7 @@ Task IDs are assigned. Plans: Wave 1: 200-01 Tabs (A11Y-11), 200-02 Expander (A1
 | 200-03-02 | 03 | 1 | A11Y-09 | T-200-09 | N/A | E2E computed contrast (green) + regression | `--project contestant-entry-scan`, then the derived targeted set (form-control fixture grep + `playwright test --list`), at least: `contestant-a11y-scan`, `a11y-smoke`, `contestant-entry-phone`, `contestant-email-registration`, `contestant-code-registration`, `contestant-password-recovery`, `invitation-landing`, `contestant-journey`, `contestant-entity-selection`, `perm-organization-editing`, `perm-contestant-nominations`, `perm-localisation-positive`, `admin-account-flows`, `admin-access`, `voter-journey`, `perm-answers-locked`, `perm-unnominated-entities`, `perm-closed-project`, `contestant-identity-provider`, `voter-dark-mode`, and the `Select` consumers' projects (grep adds `voterIntro|voterNavigation|selectOption|getByRole('combobox')|AdminAppQuestionInfo`): `perm-not-located-2e2cg`, `perm-disjoint-1co`, `perm-2e-asymmetric`, `perm-1e1cg1co` (constituency selector), `admin-access` (admin `LanguageSelector`) | ✅ | ✅ green (200-03-SUMMARY) |
 | 200-04-01 | 04 | 2 | A11Y-10, A11Y-09 | T-200-10, T-200-11 | Scans hold the clock, route the sign-out to a failure (`failSignOut()`) before every press and never press Log out or Save, so the stored session and base answers are untouched, the red controls included | E2E axe + contrast | pre-flight gate on 199-01/199-03; `--project contestant-a11y-scan` (unsaved-logout over profile and question, both themes; profile field edge); locked red run `200-04-red-a11y` first (scratch edit deletes only the `commitQuestion`/`commitInfo` lines; the reds fail by the dialog assertion and every other test passes, per `results.json`) | ❌ new entries | ✅ green (200-04-SUMMARY) |
 | 200-04-02 | 04 | 2 | A11Y-10 | T-200-10, T-200-11, T-200-12 | Draft-only edits, clock held, sign-out routed to a failure before the press, per-scan restore | E2E axe | `--project perm-contestant-nominations` (`nomination-details-unsaved-logout`, both themes) and `--project perm-unnominated-entities` (`nominated-questions-empty`, both themes); locked red runs `200-04-red-nominations` (scratch edit deletes only the `typeSymbol` line; `failSignOut()` stays, so the red fails by the dialog assertion and the editor session survives) and `200-04-red-perm` (`setAnswers(…, { requiredInfo: true, opinions: 'all' })`, intro absent) first | ❌ new entries | ✅ green (200-04-SUMMARY) |
-| 200-04-03 | 04 | 2 | all | T-200-13 | N/A | docs + E2E full suite | `yarn workspace @openvaa/docs generate:docs && yarn workspace @openvaa/docs validate:links`; `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/200-full --no-db-reset --no-watch` (green, only after PERF-05; reconciled against the named last full run + this phase's deltas + every merged phase's named deltas) | ✅ | ⬜ pending (docs and links green; the full run waits for Phase 197) |
+| 200-04-03 | 04 | 2 | all | T-200-13 | N/A | docs + E2E full suite | `yarn workspace @openvaa/docs generate:docs && yarn workspace @openvaa/docs validate:links`; `flock "$HOME/.openvaa-e2e.lock" tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/200-full --no-db-reset --no-watch` (green, only after PERF-05; reconciled against the named last full run + this phase's deltas + every merged phase's named deltas) | ✅ | ✅ green (docs and links green; full run `200-full` 773/773 at 3954fabd3, reconciled; 200-04-SUMMARY) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -100,6 +100,6 @@ Every other phase behaviour has automated verification.
 - [x] No watch-mode flags (`--no-watch` on every E2E run; `vitest run`, never `vitest` watch)
 - [x] Every new test seen red before green (negative control)
 - [x] Feedback latency < 30 s for unit tests
-- [x] `nyquist_compliant: true` set in frontmatter
+- [x] `nyquist_compliant` set to true in frontmatter
 
-**Approval:** planner sign-off 2026-11-28. Execution statuses filled by 200-04 on 2026-11-29 from the plans' run evidence; the phase's closing full run (row 200-04-03) waits for Phase 197 (PERF-05), so `status` stays `executing` until it is green.
+**Approval:** planner sign-off 2026-11-28. Execution statuses filled by 200-04 on 2026-11-29 from the plans' run evidence. Approved 2026-11-29: the phase's closing full run `tests/e2e-runs/200-full` (HEAD 3954fabd3, started 2026-11-29T14:15:29Z, under `flock -o "$HOME/.openvaa-e2e-v2.lock"`) passed 773/773 (0 unexpected, 0 flaky, 0 skipped, wrapper exit 0, no VOID marker), after Phase 197 (PERF-05) was closed on evidence by operator decision on 2026-11-29. Its count reconciles per project with the baseline 750 + Phase 199's +8 + this phase's +15 (200-04-SUMMARY § Closing full run). No row is pending; `status: complete`.
