@@ -29,7 +29,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
 <script lang="ts">
   import { ENTITY_TYPE, isObjectType, OBJECT_TYPE } from '@openvaa/data';
-  import { Tabs } from '$lib/components/tabs';
+  import { tabPanelAttributes, Tabs } from '$lib/components/tabs';
   import { getAppContext } from '$lib/contexts/app';
   import { getVoterContext } from '$lib/contexts/voter';
   import { EntityCard } from '$lib/dynamic-components/entityCard';
@@ -46,6 +46,8 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import type { EntityDetailsProps } from './EntityDetails.type';
 
   let { entity, excludeTabs = [], ...restProps }: EntityDetailsProps = $props();
+
+  const tabsId = $props.id();
 
   const ctx = getAppContext();
   const { appType, track, t } = ctx;
@@ -155,6 +157,7 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     <!-- bind: keep — Tabs.activeTab is $bindable -->
     <!-- transitionOnChange: the drawer tabs switch by local state, not by navigation, so the root layout's onNavigate view-transition hook never fires for them; the local startViewTransition wrapper cross-fades the tab content under the same shouldAnimate gate. -->
     <Tabs
+      id={tabsId}
       tabs={contentTabs}
       bind:activeTab
       onChange={handleContentTabChange}
@@ -162,19 +165,21 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
       class="px-10"
       style="view-transition-name: entity-detail-tabs" />
   {/if}
-  {#if activeContent === 'info'}
-    <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} /></div>
-  {:else if activeContent === 'opinions'}
-    <div data-testid="voter-entity-detail-opinions">
-      <EntityOpinions {entity} questions={opinionQuestions} {answers} />
-    </div>
-  {:else if activeContent === 'children'}
-    <div data-testid="voter-entity-detail-children">
-      <EntityChildren
-        entities={children}
-        entityType={isObjectType(unwrapEntity(entity).nomination, OBJECT_TYPE.AllianceNomination)
-          ? ENTITY_TYPE.Organization
-          : ENTITY_TYPE.Candidate} />
-    </div>
-  {/if}
+  <div {...contentTabs.length > 1 ? tabPanelAttributes(tabsId, contentTabs, activeTab) : {}}>
+    {#if activeContent === 'info'}
+      <div data-testid="voter-entity-detail-info"><EntityInfo {entity} questions={infoQuestions} /></div>
+    {:else if activeContent === 'opinions'}
+      <div data-testid="voter-entity-detail-opinions">
+        <EntityOpinions {entity} questions={opinionQuestions} {answers} />
+      </div>
+    {:else if activeContent === 'children'}
+      <div data-testid="voter-entity-detail-children">
+        <EntityChildren
+          entities={children}
+          entityType={isObjectType(unwrapEntity(entity).nomination, OBJECT_TYPE.AllianceNomination)
+            ? ENTITY_TYPE.Organization
+            : ENTITY_TYPE.Candidate} />
+      </div>
+    {/if}
+  </div>
 </article>

@@ -50,6 +50,8 @@
  *  - expectPasswordFieldInRow()    — the password's label is in the same row as its control.
  *  - expectFieldLabelsOnOneLine()  — the email and the password labels are each drawn on one line.
  *  - expectTypedTextAtTheBodySize() — the email and password controls and the sign-in button set their text at the body's size.
+ *  - getEmailField()               — the email control, for a step that measures it.
+ *  - getPasswordField()            — the password control, for a step that measures it.
  *  - expectPasswordServedMasked()  — the HTML the server sends holds the password control masked.
  *  - expectPasswordTogglePair()    — the toggle shows what was typed, and a second press masks it again.
  *  - expectPasswordToggleFromTheKeyboard() — the toggle, reached by Tab and pressed with Space and then Enter, shows and masks what was typed, keeps the focus, says whether it is pressed and keeps its name.
@@ -71,7 +73,7 @@ import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import { readScreenShape } from '../shared/screenShape.fixture';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { ScreenShape } from '../shared/screenShape.fixture';
 
 /** Why the login screen shows a notice: a user who was signed out because their account's information could not be read, a mailed link that could not be used, a link that confirms a new address opened after another account took that address, a logout count that ran out with no one to cancel it, or a logout made in another tab or window. */
@@ -563,6 +565,20 @@ export function createContestantLoginPage(page: Page) {
       await expect(page.getByTestId(ids.email)).toHaveCSS('font-size', bodySize);
       await expect(page.getByTestId(testIds.shared.account.password.field)).toHaveCSS('font-size', bodySize);
       await expect(page.getByTestId(ids.submit)).toHaveCSS('font-size', bodySize);
+    },
+
+    /**
+     * The sign-in screen's email control, for a step that measures it. The step asserts nothing.
+     */
+    getEmailField(): Locator {
+      return page.getByTestId(ids.email);
+    },
+
+    /**
+     * The sign-in screen's password control, for a step that measures it. The step asserts nothing.
+     */
+    getPasswordField(): Locator {
+      return page.getByTestId(testIds.shared.account.password.field);
     },
 
     /**

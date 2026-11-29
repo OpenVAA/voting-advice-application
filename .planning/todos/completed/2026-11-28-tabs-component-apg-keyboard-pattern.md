@@ -11,6 +11,8 @@ files:
   - apps/frontend/src/lib/components/tabs/Tabs.type.ts
   - apps/frontend/src/lib/dynamic-components/entityDetails/EntityDetails.svelte
 resolves_phase: 200
+completed: 2026-11-29
+resolved: 2026-11-29
 ---
 
 # Make Tabs component follow the APG tabs pattern
@@ -26,3 +28,7 @@ Converted from GitHub issue [#218 Fix Tab component a11y navigation](https://git
 ## Solution
 
 Add aria-selected and roving tabindex (active=0, others=-1), Arrow/Home/End handling with automatic activation, and an id scheme so callers can set aria-labelledby/role=tabpanel on their panel (or accept a panel snippet). Use a <button> inside each tab instead of focusable <li>. Add a component test for keyboard behaviour.
+
+## Resolution
+
+`apps/frontend/src/lib/components/tabs/Tabs.svelte` follows the WAI-ARIA tabs pattern (plan 200-01): a `role="tablist"` of native `<button role="tab">` elements with `aria-selected`, `aria-controls`, a roving tabindex and ArrowLeft/ArrowRight/Home/End with automatic activation. Both consumers (EntityDetails and the results layout) mark their panel with `tabPanelAttributes` from `$lib/components/tabs`, and focus stays on a tab across the results entity-tab navigation. Covered by `Tabs.svelte.test.ts`, `focusNavigationTarget.test.ts` and two keyboard tests in `a11y-smoke`. The generated component docs were regenerated in plan 200-04.

@@ -12,6 +12,8 @@ files:
 tags: [contestant, dev-seed, tests, ui, improvement]
 keywords: [a11y, axe, empty-state, questions-intro, scan-coverage]
 resolves_phase: 200
+completed: 2026-11-29
+resolved: 2026-11-29
 ---
 
 ## The gap
@@ -52,3 +54,7 @@ twice.
 `e2e/base` is the canonical dataset for the whole suite. Adding a candidate changes counts that
 other specs assert. Any addition has to be reconciled against the existing count assertions before
 it lands — this is why it was not smuggled into Phase 147.
+
+## Resolution
+
+The questions list's empty-state intro is scanned without a dataset change, so `e2e/base` and every count it feeds stay as they were: the entry `nominated-questions-empty` in `tests/tests/specs/perm/perm-unnominated-entities.spec.ts` (project `perm-unnominated-entities`) wipes the candidate's answers at run time with the spec's own state steps (`setNominationState(…, 'pending')`, `setAnswers(…, { requiredInfo: false, opinions: 'none' })`, `setContestantEditing('open')`), opens the questions list through `contestantEntityPages.open(…, 'questions')`, asserts the intro and the start button (`contestantEntityPages.expectQuestionsStart()`), and is scanned as `axe accessibility scan — nominated-questions-empty` and its `(dark)` twin. The logout dialog over incomplete answers was already scanned as `nominated-home-logout-dialog` in the same spec, and is recorded as covered. Landed in plan 200-04.

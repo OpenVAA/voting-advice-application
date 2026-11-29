@@ -9,7 +9,7 @@
  *
  * Titles carry the prefix of the surface they are about. `dataset:` is the dataset and its identities; `gate:` is a URL that leads to the entity's home while the entity has no nomination; `holds:` is a page that opens; `questions:` is the questions of an entity that has a nomination, whatever its profile holds; `preview:` is the preview of an entity that has a nomination, which leads to the entity's home while a required info question or an opinion question is unanswered; `nominations:` is the nominations view, which opens for an entity with and without a nomination; `profile:` is the profile, which shows nothing of the entity's nominations; `home:` is the home, which lists the entity's tasks: `home: with` for an entity that has a nomination, and the others for one that has none; `menu:` is the navigation menu, which offers the nominations view and closes, with the reason, the items whose pages the entity cannot open; `continue:` is the save of the last unanswered opinion question, which leads to what is next for the entity. `follow:` is a change an administrator writes while a page is open, shown after the next navigation inside the application, a navigation from one question to the next included. The two tests of the logout button are `holds:` tests, and so are the three of where the profile's save, an answer saved while questions remain and an edit of an answered question lead. `phone:` is a page at the width of a phone, where what is asserted is that the page fits the viewport and that a card, the note and the open menu hold what they show. The scans carry the titles the scan helper gives them, `axe accessibility scan — <entry>` and its dark twin.
  *
- * Scans: seven states of the home, the logout dialog over it, the nominations view and the open menu of the candidate that is seeded with no nomination, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds an entity with no nomination, and because two of the states need nominations locked for the whole project. Each entry's `reach` sets its state through the state steps, opens the page afresh and asserts the state through the fixtures' steps, before the reach proof and the scan. The organization's home, menu and nominations view are the candidate's markup with other sentences, asserted by the tests above them and not scanned a second time.
+ * Scans: eight states of the home, the logout dialog over it, the questions list, the nominations view and the open menu of the candidate that is seeded with no nomination, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds an entity with no nomination, and because two of the states need nominations locked for the whole project. Each entry's `reach` sets its state through the state steps, opens the page afresh and asserts the state through the fixtures' steps, before the reach proof and the scan. The organization's home, menu and nominations view are the candidate's markup with other sentences, asserted by the tests above them and not scanned a second time.
  *
  * Widths: the `phone:` tests run at 320 and at 390 pixels wide, in English. A page's width is measured against its viewport, and a box against the box that must hold it, through the steps of `fixtures/shared/pageGeometry.fixture.ts`: an accessibility scan reports neither.
  *
@@ -995,6 +995,24 @@ const UNLOCKED_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       await contestantHomePage.expectReason('previewNotReady');
       await contestantLogoutButton.holdClockStill();
       await contestantLogoutButton.openDialog();
+    }
+  },
+  {
+    // The questions list of a candidate with a nomination and nothing answered: the intro of its empty state and the button that starts the questions.
+    // Anchor on the intro, which the list renders only once the entity's questions are known. Marker: the start button, which the list renders only for an entity that has answered no opinion question.
+    name: 'nominated-questions-empty',
+    fixture: 'raw',
+    routeId: 'ContestantAppQuestions',
+    contentTestId: testIds.contestant.questions.intro,
+    postLoginTestId: testIds.contestant.questions.start,
+    reach: async (page) => {
+      const { contestantEntityPages } = noNominationPagesOf(page);
+      await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
+      await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
+      await setContestantEditing('open');
+      await contestantEntityPages.open(UNNOMINATED_CANDIDATE_EDITOR.grant, 'questions');
+      await contestantEntityPages.expectOnQuestions(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectQuestionsStart();
     }
   }
 ];

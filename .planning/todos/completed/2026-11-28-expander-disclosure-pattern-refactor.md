@@ -11,6 +11,8 @@ files:
   - apps/frontend/src/lib/components/expander/Expander.type.ts
   - apps/frontend/src/app.css
 resolves_phase: 200
+completed: 2026-11-29
+resolved: 2026-11-29
 ---
 
 # Refactor Expander to the disclosure pattern
@@ -26,3 +28,7 @@ Converted from GitHub issue [#341 Refactor: Expander component](https://github.c
 ## Solution
 
 Render the title as a `<button aria-expanded aria-controls>` (or native <details>/<summary>), remove the aria-label, accept a `title` snippet (keeping a string shorthand), and add an edge-to-edge option applied to container, title and content. Check all variants (read-more, question, category, question-help) and the filter dialog that uses one Expander per filter; run the axe and visual gates.
+
+## Resolution
+
+`apps/frontend/src/lib/components/expander/Expander.svelte` is a WAI-ARIA disclosure (plan 200-02): a native `<button type="button">` named by its title, `aria-expanded` reflecting the state and `aria-controls` naming the content only while it is rendered, no checkbox and no generic `aria-label`. The title accepts a string or a snippet, and the `edgeToEdge` option applies `edgetoedge-x` to the wrapper, the button and the content, so no remainder of the issue is open. Covered by `Expander.svelte.test.ts` and by the keyboard test `the category expander of the questions list opens and closes with Enter and Space` in `contestant-a11y-scan`. The generated component docs were regenerated in plan 200-04.

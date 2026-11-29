@@ -22,6 +22,8 @@
  *  - chooseEntityTypeWithKeyboard(type) — choose the entity type with the keyboard alone, and assert that focus stays on its radio.
  *  - expectEntityTypesError()      — the group of types shows its error as its description, and the first type has focus.
  *  - expectRadiosBordered()        — every radio the screen shows, of the modes and of the entity types, draws its border.
+ *  - getModeRadios()               — the radios of the modes, in order, for a step that measures them.
+ *  - getCodeField()                — the code mode's field, for a step that measures it.
  *  - continueToIdentityProvider()  — press Continue on the identity provider's panel and wait until the browser is back in the application from the provider.
  *  - typeEmail(address)            — type an address into the email mode's field.
  *  - typeCode(code)                — type a registration code into the code mode's field.
@@ -361,6 +363,20 @@ export function createContestantRegisterPage(page: Page) {
         }
       }
       expect(shown, 'the screen shows radios').toBeGreaterThan(0);
+    },
+
+    /**
+     * The radios of the modes the registration screen lists, in order, for a step that measures them. The step asserts nothing.
+     */
+    getModeRadios(): Locator {
+      return page.getByTestId(ids.modeInput);
+    },
+
+    /**
+     * The code mode's field, for a step that measures it. The field is rendered once the code mode is chosen. The step asserts nothing.
+     */
+    getCodeField(): Locator {
+      return page.getByTestId(ids.code);
     },
 
     /**

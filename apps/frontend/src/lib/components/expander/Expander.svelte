@@ -11,14 +11,15 @@
 
 ### Properties
 
-- `title`: Title is seen as the text in the expander's visible part, and it is mandatory. Title will also be used as the `aria-label` of the checkbox on which the expander operates on.
-- `iconColor`: The color of the next-icon that is used in the expander. Default: `'primary'`
+- `title`: The visible text of the toggle button, which also names the button. Either a string or a snippet; a snippet renders inside the button, so it must contain phrasing content only.
+- `iconColor`: The color of the next-icon that is used in the expander. Default: `'secondary'`
 - `iconPos`: The position of the next-icon that is used in the expander. Default: `'text'`
 - `titleClass`: Variable with which to configure the expanders title if no variants are in use.
 - `contentClass`: Variable with which to configure the expanders content if no variants are in use.
 - `defaultExpanded`: Variable used to define if the expander is expanded or not by default.
+- `edgeToEdge`: Whether the wrapper, the toggle button and the content take the app's edge-to-edge spacing. Default: `false`
 - `variant`: Variable used to define a variant for the expander.
-- Any valid attributes of a `<div>` element.
+- Any valid attributes of a `<div>` element, applied to the wrapper.
 
 You should not try to use a variant and customize at the same time.
 
@@ -26,6 +27,12 @@ You should not try to use a variant and customize at the same time.
 
 - `onExpand`: Triggered when the expander is expanded.
 - `onCollapse`: Triggered when the expander is collapsed.
+
+### Accessibility
+
+- The expander follows the WAI-ARIA disclosure pattern: the toggle is a native button of type `button`, named by the title, so it never submits a surrounding form.
+- `aria-expanded` on the button reflects the state. While expanded, `aria-controls` names the content element; while collapsed the content is not rendered and the button names no controlled element.
+- Enter and Space operate the button natively.
 
 ### Usage
 
@@ -43,7 +50,6 @@ You should not try to use a variant and customize at the same time.
 
 <script lang="ts">
   import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
   import { cn, concatClass } from '$lib/utils/components';
   import type { ExpanderProps } from './Expander.type';
 
@@ -55,17 +61,14 @@ You should not try to use a variant and customize at the same time.
     titleClass: customTitleClass = '',
     contentClass: customContentClass = '',
     defaultExpanded = false,
+    edgeToEdge = false,
     onExpand = undefined,
     onCollapse = undefined,
     children,
     ...restProps
   }: ExpanderProps = $props();
 
-  ////////////////////////////////////////////////////////////////////
-  // Get contexts
-  ////////////////////////////////////////////////////////////////////
-
-  const { t } = getComponentContext();
+  const contentId = $props.id();
 
   ////////////////////////////////////////////////////////////////////
   // Handle expansion/collapse
@@ -88,79 +91,77 @@ You should not try to use a variant and customize at the same time.
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  // 1. Base classes for all collapse components
-  const collapseClasses = 'collapse rounded-none min-h-touch min-w-touch h-auto w-full';
+  const edgeClass = $derived(edgeToEdge ? 'edgetoedge-x' : '');
+
+  // 1. Base classes for the wrapper
+  const wrapperClasses = $derived(cn('min-w-touch block h-auto w-full', edgeClass));
 
   // 2. The `category` variant always places the icon on the left.
   const effectiveIconPos = $derived(variant === 'category' ? 'left' : iconPos);
 
   const titleClasses = $derived.by(() => {
-    let cls = 'collapse-title min-h-0 text-center px-md';
+    let cls =
+      'block w-full min-h-touch py-16 px-md text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content';
     switch (variant) {
       case 'read-more':
-        cls += ' !px-0 text-primary';
+        cls += ' px-0 text-primary';
         break;
       case 'category':
-        cls += ' !px-md text-xl bg-base-300 font-bold';
+        cls += ' text-xl bg-base-300 font-bold rounded-[inherit]';
         break;
       case 'question':
-        cls += ' !px-0 text-lg font-bold';
+        cls += ' px-0 text-lg font-bold';
         break;
       case 'question-help':
-        cls += ' text-lg font-bold flex flex-row justify-between !text-left';
+        cls += ' text-lg font-bold flex flex-row justify-between text-left';
         break;
     }
     if (effectiveIconPos === 'left') {
       cls += ' flex items-center justify-center';
     }
-    if (customTitleClass) {
-      cls += ` ${customTitleClass}`;
-    }
-    return cls;
+    return cn(cls, edgeClass, customTitleClass);
   });
 
   const contentClasses = $derived.by(() => {
-    let cls = 'collapse-content p-md';
+    let cls = 'p-md';
     switch (variant) {
       case 'read-more':
-        cls += ' !px-0';
-        break;
       case 'question':
-        cls += ' !px-0';
+        cls += ' px-0';
         break;
       case 'question-help':
-        cls += ' !text-left';
+        cls += ' text-left';
         break;
     }
-    if (customContentClass) {
-      cls += ` ${customContentClass}`;
-    }
-    return cls;
+    return cn(cls, edgeClass, customContentClass);
   });
 
   const iconClass = $derived(effectiveIconPos === 'text' ? 'inline-block whitespace-nowrap' : '');
 </script>
 
-<div {...concatClass(restProps, collapseClasses)}>
-  <input
-    type="checkbox"
-    class="min-h-0"
-    aria-label={t('common.expandOrCollapse')}
+<div {...concatClass(restProps, wrapperClasses)}>
+  <button
+    type="button"
+    aria-expanded={expanded}
+    aria-controls={expanded ? contentId : undefined}
     onclick={toggleExpanded}
-    checked={expanded} />
-  <div class={titleClasses}>
-    {title}
-    <div
+    class={titleClasses}>
+    {#if typeof title === 'string'}
+      {title}
+    {:else}
+      {@render title()}
+    {/if}
+    <span
       class={cn(
         'ml-md transition-transform duration-200 ease-linear',
         expanded ? 'rotate-270' : 'rotate-90',
         iconClass
       )}>
       <Icon name="next" size="sm" color={iconColor} />
-    </div>
-  </div>
+    </span>
+  </button>
   {#if expanded}
-    <div class={contentClasses}>
+    <div id={contentId} class={contentClasses}>
       {@render children?.()}
     </div>
   {/if}

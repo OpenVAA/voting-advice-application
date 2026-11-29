@@ -1,20 +1,25 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
 
-export type ExpanderProps = SvelteHTMLElements['div'] & {
+export type ExpanderProps = Omit<SvelteHTMLElements['div'], 'title'> & {
   /**
    * The content of the expander.
    */
   children?: Snippet;
   /**
-   * Title is seen as the text in the expander's visible part, and it is mandatory.
-   * Title will also be used as a 'aria-label' for a checkbow on which the expander operates on.
+   * The visible text of the toggle button, which also names the button for assistive technology. A snippet renders inside the button, so it must contain phrasing content only.
    */
-  title: string;
+  title: string | Snippet;
+  /**
+   * Whether the wrapper, the toggle button and the content take the app's edge-to-edge spacing, spanning the full width of a narrow screen.
+   *
+   * @default false
+   */
+  edgeToEdge?: boolean;
   /**
    * The color of the next-icon that is used in the expander.
    *
-   * @default 'primary'
+   * @default 'secondary'
    */
   iconColor?: Color;
   /**
