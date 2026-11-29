@@ -213,6 +213,12 @@ jobs:
       contents: read
       pull-requests: read
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -301,6 +307,12 @@ jobs:
   sql-lint:
     runs-on: ubuntu-latest
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -426,6 +438,12 @@ jobs:
       CONTESTANT_WRITER_INTEGRATION_REQUIRED: "1"
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -540,6 +558,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -590,6 +614,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
@@ -692,6 +722,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
+      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
+      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      - name: "Keep outbound sockets off the local stack's ports"
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
+
       - name: "Checkout source code"
         uses: actions/checkout@v7
 
