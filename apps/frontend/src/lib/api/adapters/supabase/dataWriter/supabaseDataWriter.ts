@@ -45,6 +45,7 @@ import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities
 import type { LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
+import type { Session, User } from '@supabase/supabase-js';
 import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
 import type {
   AddressConfirmationResult,
@@ -185,7 +186,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    */
   constructor(config: SupabaseAdapterConfig) {
     super(config);
+    this.#verifySession = config.verifySession;
   }
+
+  /** The request's own verification, when the writer was built over one; see `_getBasicUserData`. */
+  readonly #verifySession: SupabaseAdapterConfig['verifySession'];
 
   ////////////////////////////////////////////////////////////////////
   // AUTH METHODS
@@ -367,20 +372,9 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   ////////////////////////////////////////////////////////////////////
 
   protected async _getBasicUserData(): DWReturnType<BasicUserData> {
-    // THE VERIFYING ROUND-TRIP, AND IT COMES FIRST. `getSession()` alone reads the session straight out of the configured storage — the request's `sb-*` cookies — and checks only its SELF-REPORTED `expires_at`; `@supabase/auth-js` wraps the `user` it returns in an insecure-use proxy for exactly that reason. Nothing on that path checks a signature, so the authority claim decoded below is attacker-suppliable unless the token it is decoded from has been verified first. `getUser()` is that check: it sends the stored access token to Supabase Auth, which validates it, so a session that survives this call is one whose access token is genuine.
-    //
-    // The ORDER — verify, then read — is the same one `hooks.server.ts`'s `safeGetSession` uses, and it is what lets `requireVerifiedAdmin` gate the `/api/admin/jobs/**` endpoints on a role rather than on a claim. `user` is taken from HERE rather than from `session.user` so the returned identity is the verified one and never the proxy.
-    const {
-      data: { user },
-      error: userError
-    } = await this.supabase.auth.getUser();
-    if (userError || !user) throw new Error('No active session');
-
-    const {
-      data: { session },
-      error
-    } = await this.supabase.auth.getSession();
-    if (error || !session) throw new Error('No active session');
+    // The authority claim decoded below is read only from a VERIFIED session. `getSession()` alone reads the session straight out of the configured storage, the request's `sb-*` cookies, and checks only its self-reported `expires_at`, so a claim decoded from it is attacker-suppliable. On the server the request's `safeGetSession` supplies the pair: it is verified once per request with `getUser()` and pairs the user only with a token storage held both before and after the verification. Elsewhere the writer verifies on its own, `getUser()` first and only then the session. Either way `user` is the verified one from the same pair, never the session's own unverified proxy, and the order is what lets `requireVerifiedAdmin` gate the `/api/admin/jobs/**` endpoints on a role rather than on a claim.
+    const { session, user } = this.#verifySession ? await this.#verifySession() : await this.#verifyOwnSession();
+    if (!session || !user) throw new Error('No active session');
 
     // Read the VERIFIED access token's grant claim through the shared reader rather than decoding it here: `readGrants` is the single place a token's authority claim is parsed, and it fails closed on every malformed shape.
     const grants = readGrants(session.access_token);
@@ -445,6 +439,25 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       ownOrganizationUnnamed,
       settings: { language }
     };
+  }
+
+  /**
+   * Verify the stored session without the request's own verification: `getUser()` sends the stored access token to Supabase Auth, and only a session that survives it is read.
+   * @returns The verified user and the session read after it.
+   */
+  async #verifyOwnSession(): Promise<{ session: Session; user: User }> {
+    const {
+      data: { user },
+      error: userError
+    } = await this.supabase.auth.getUser();
+    if (userError || !user) throw new Error('No active session');
+
+    const {
+      data: { session },
+      error
+    } = await this.supabase.auth.getSession();
+    if (error || !session) throw new Error('No active session');
+    return { session, user };
   }
 
   /**

@@ -23,3 +23,15 @@ When this was filed in phase 174, nothing limited how often an anonymous caller 
 
 - Confirm the scan with `EXPLAIN` on a database holding a realistic number of users.
 - Then either compare `u.email` with the already-normalised argument so an existing index serves it (first confirm that the auth service stores addresses trimmed and lower-cased; that is assumed here, not measured), or add an expression index, or stop the grant-holder arm from running for an address with no account.
+
+## Resolution
+
+Resolved 2026-11-28 by Phase 198 (PERF-02), plans 198-01 and 198-03.
+
+- **Confirmed first, then fixed.** At 5000 accounts the old `lower(btrim(u.email))` predicates planned `Seq Scan on users` (`.planning/workstreams/contestant-production/phases/198-account-lookups-and-session-round-trip/evidence/198-01-probe.md`).
+- **Migration:** `apps/supabase/supabase/migrations/00006_account_lookup_indexes.sql` (commits `3fe2cd6f1` and `f4355b5b3`). The grant-holder lookup `email_holds_grant_in_project` and `caller_pending_email_taken` now compare `lower(email)` under the nil instance id, the form GoTrue's own `users_instance_id_email_idx` serves. `identity_account_find` reads a trigger-kept, indexed `private.identity_match_values`. No index is created on an auth table.
+- **pgTAP proof:** `apps/supabase/supabase/tests/database/60-account-lookup-indexes.test.sql` (32 assertions). Over 5000 seeded accounts it counts `pg_stat_xact_all_tables` seq-scan deltas around one real link request, one recovery request, both `identity_account_find` arms and the pending-address check.
+  - **Red** on the old schema: every `auth.users` seq-scan assertion was `not ok` (2, 5, 7, 9, 14).
+  - **Green** after the migration: `Files=66, Tests=3051`, PASS.
+  - The verbatim TAP of both is in `evidence/198-01-db.md`.
+- **Browser proof:** link requests, recovery, registration, bank sign-in and the protected apps are green on the final code. See the one run covering all 30 affected projects, 750 passed, in `evidence/198-03-e2e.md`.

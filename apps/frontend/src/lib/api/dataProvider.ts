@@ -18,12 +18,15 @@ export { createSupabaseJobClient } from '$lib/supabase/job';
  *
  * Every arm names exactly one client source and no arm lacks one, so a caller that supplies no client does not compile instead of silently getting an anonymous client. A route that genuinely wants no session says so with `createSupabaseAnonClient` and passes the result through the `client` arm.
  *
- * - **`locals`**: a server load, form action or endpoint. `hooks.server.ts` builds one cookie-bearing client per request on `event.locals`, and this arm reads it. The read happens here rather than in the route because the adapter-boundary lint rule bans `locals.supabase` outside its allowlist, and the selector modules are on it.
+ * - **`locals`**: a server load, form action or endpoint. `hooks.server.ts` builds one cookie-bearing client per request on `event.locals`, and this arm reads it. The read happens here rather than in the route because the adapter-boundary lint rule bans `locals.supabase` outside its allowlist, and the selector modules are on it. The arm also carries the request's own verification, `locals.safeGetSession`, which the writer reuses so that a request verifies its token once.
  * - **`client`**: a caller that holds a finished client. A universal load has no `event`, so it receives one from `await parent()`, built per pass with `createSupabaseUniversalClient`. A long-running admin job builds its own with `createSupabaseJobClient`, because the request's client stops being the right authority once the job outlives the response. The arms name where a client came from, not how long it lives, so a job needs no arm of its own.
  * - **`browser`**: a browser-only context. The client is the tab's singleton from `$lib/supabase/browser`: one client per tab means one auth listener and one cookie sync, while the adapters around it stay per call. The browser arm of `createSupabaseUniversalClient` returns the same singleton.
  */
 export type AdapterSource =
-  | ({ fetch: Fetch; locals: { supabase: SupabaseClient<SupabaseDatabase> } } & AdapterLocales)
+  | ({
+      fetch: Fetch;
+      locals: { supabase: SupabaseClient<SupabaseDatabase>; safeGetSession?: App.Locals['safeGetSession'] };
+    } & AdapterLocales)
   | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase> } & AdapterLocales)
   | ({ fetch: Fetch; browser: true } & AdapterLocales);
 
@@ -51,7 +54,13 @@ type AdapterLocales = {
 export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConfig {
   // Every arm forwards the same locales.
   const locales = { locale: source.locale, defaultLocale: source.defaultLocale };
-  if ('locals' in source) return { ...locales, fetch: source.fetch, client: source.locals.supabase };
+  if ('locals' in source)
+    return {
+      ...locales,
+      fetch: source.fetch,
+      client: source.locals.supabase,
+      verifySession: source.locals.safeGetSession
+    };
   if ('client' in source) return { ...locales, fetch: source.fetch, client: source.client };
   // The browser arm is matched explicitly rather than reached by `else`. A source that names no client (through an `as AdapterSource` cast, a JS caller, a spread that dropped an `undefined` `client`, or a new arm without a branch here) would otherwise get the process-lifetime browser client and, on the server, share one session across requests. It reaches the throw instead.
   if ('browser' in source) return { ...locales, fetch: source.fetch, client: createSupabaseBrowserClient() };

@@ -942,7 +942,7 @@ EXECUTE ON FUNCTION private.caller_password_set () TO authenticated;
 --------------------------------------------------------------------------------
 -- caller_pending_email_taken: is the address the caller's account is changing to already another account's?
 --
--- True when the caller's row of auth.users, the row `auth.uid()` names, holds a non-empty pending address (`email_change`) and another row's address equals it, both compared trimmed and lower-cased. False otherwise, for a caller with no pending address, and where no caller is signed in. get_caller_account_state in 503-entity-rpcs.sql calls it for its `pending_email_taken` key.
+-- True when the caller's row of auth.users, the row `auth.uid()` names, holds a non-empty pending address (`email_change`) and another row's address equals it: the pending address trimmed and lower-cased, the other row's address lower-cased under the nil instance id, the form the auth service looks addresses up in and its index on `(instance_id, lower(email))` serves. False otherwise, for a caller with no pending address, and where no caller is signed in. get_caller_account_state in 503-entity-rpcs.sql calls it for its `pending_email_taken` key.
 --
 -- It answers for the caller alone. It takes no argument and reads one pending address, the caller's own, so each answer is about the one address the caller's account is changing to and never about an address the caller merely names: to ask about another address, a caller has to make it its own pending address first, which the application does only through the address-confirmation request that public.email_confirmation_request limits per account.
 --
@@ -959,7 +959,8 @@ SET
         SELECT 1
         FROM auth.users other
         WHERE other.id <> me.id
-          AND lower(btrim(other.email)) = lower(btrim(me.email_change))
+          AND other.instance_id = '00000000-0000-0000-0000-000000000000'::uuid
+          AND lower(other.email) = lower(btrim(me.email_change))
       )
       FROM auth.users me
       WHERE me.id = (SELECT auth.uid())
