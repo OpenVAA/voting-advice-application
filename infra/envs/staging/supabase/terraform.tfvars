@@ -33,3 +33,6 @@ identity_provider = {
   jwks_uri  = "https://openvaa.test.idura.broker/.well-known/jwks"
   issuer    = "https://openvaa.test.idura.broker"
 }
+
+# The project's legacy anon and service_role keys are disabled: the deployment runs on the publishable and secret keys. Setting this to true and applying enables the legacy keys again.
+legacy_api_keys_enabled = false
