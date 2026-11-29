@@ -358,6 +358,7 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 - ✓ Operator alerts (INFRA-16) — a failed or cancelled deploy publishes to the deployment topic naming the stage; seen firing at build, plan, migrations and stable, with mail arriving; the rollout-rollback rule's firing is phase 185's — v2.17 (Phase 187)
 - ✓ Forkable `example` environment (INFRA-19) — the three `example` roots are validated and planned with mock providers on every pull request and no workflow can apply them — v2.17 (Phase 187)
 - ✓ Secrets only in the pipeline and in state (SUPA-08) — the `staging` environment holds the Supabase access token, database password and alert address, `staging-destroy` holds none; no plan is uploaded as an artifact; the state bucket is encrypted, versioned and blocks public access — v2.17 (Phase 187)
+- ✓ Supabase publishable and secret keys (FUT-02) — the frontend, the three Edge Functions, the storage cleanup trigger (migration 00006), the bootstrap, the Terraform outputs, the task environment, CI and the operator tooling run on the publishable and secret keys; staging's legacy `anon` and `service_role` keys are disabled by Terraform (`legacy_api_keys_enabled = false`) and a legacy key is refused with 401; the frontend refuses a privileged key as its publishable key; full E2E 750/750, CI 13/13, staging serving the closing code — v2.17 (Phase 189.1.2)
 
 ### Active
 
@@ -586,6 +587,9 @@ Each major initiative is a separate milestone, executed in order:
 | v2.17: One `staging` approval per deploy (WR-06) | The single approval is given before the plan and the pending migrations are in view; the reviewer reads the commit's migrations diff first. Recorded under Accepted risks in `infra/README.md` | ⚠️ Revisit (accepted risk) |
 | v2.17: No expression inside a workflow `run:` script | A shared workflow guard rejects every `${{ }}` in `run:` (secrets, event text and step outputs alike); values reach scripts through `env`. Pipeline steps capture each read status as `name=0` then `cmd \|\| name=$?`, so `bash -e` cannot hide the lines that explain a failure | ✓ Good (v2.17, Phase 187) |
 | v2.17: Hosted CI evidence through dedicated branches | Deploys are observed on `deploy-evidence/**` pushes and full CI on `ci-evidence/**` pushes, never on `main`; the deploy workflow has no `main` trigger | ✓ Good (v2.17, Phase 187) |
+| v2.17: Staging's legacy API keys disabled through Terraform | The Supabase module's `legacy_api_keys_enabled` is set only in the staging root's tfvars and applied in a sitting behind a one-change plan gate, with a rehearsed `--rollback`; the deployment never depends on the legacy keys again | ✓ Good (Phase 189.1.2) |
+| v2.17: Unattended operator sittings from a secrets file | Sitting scripts take `--secrets-file` (mode 600, outside the tree), answer yes to write confirmations and stop at any mismatched gate; the operator authorized Claude to run them and to approve the staging review on 2026-11-29 | — Pending (Phase 189.1.2) |
+| v2.17: Terraform 1.17.2 | Every root and module requires `~> 1.17`; state written by 1.17 is not readable by 1.16 | ✓ Good (Phase 189.1.2) |
 
 ## Evolution
 
@@ -605,6 +609,8 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
+
+_Last updated: 2026-11-29 after Phase 189.1.2 (Supabase publishable and secret keys; workstream `deployment`, milestone v2.17) — FUT-02 moved to Validated, three v2.17 Key Decisions added. 19 plans plus 6 review fixes, verified 5/5, security `threats_open: 0`, validation Nyquist-compliant, full E2E 750/750, CI 13/13. Only additions; the v2.16 sections are untouched._
 
 _Last updated: 2026-11-18 after Phase 187 (Deploy Pipeline; workstream `deployment`, milestone v2.17) — PIPE-01 to PIPE-10, INFRA-16, INFRA-19 and SUPA-08 moved to Validated, five v2.17 Key Decisions added. 31 plans, verified 12/12 with no override written (the two-environment reading awaits the operator). Only additions; the v2.16 sections are untouched._
 
