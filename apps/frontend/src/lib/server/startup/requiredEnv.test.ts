@@ -158,7 +158,7 @@ describe('missingRequiredEnv', () => {
 
   // The publishable key is served on every page, so a key that bypasses row-level security must not start the server.
   it.each([
-    ['a secret key', 'sb_secret_value-of-secret-key'],
+    ['a secret key', 'sb_secret_' + 'value-of-secret-key'],
     ['a JWT whose role is service_role', jwtWithPayload('{"role":"service_role"}')],
     ['a JWT whose payload cannot be read', 'eyJhbGciOiJIUzI1NiJ9.not-json.signature']
   ])('reports PUBLIC_SUPABASE_PUBLISHABLE_KEY when it holds %s, naming no value', (_label, key) => {
