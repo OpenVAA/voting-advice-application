@@ -61,6 +61,10 @@ file before compiling and fails naming the file and the key when the locale is n
 HTML tag set differs from the base message's. Runtime `translationOverrides` from the backend still
 win over both. See [`instance/README.md`](../../../instance/README.md).
 
+The same generated project carries an instance's default locale as its `baseLocale` when that
+default is not `en`, so the default is served at `/`. The overrides are still validated against
+`en`.
+
 ## Messages that name the identity provider
 
 These keys name the identity provider ("Bank ID" in `en`) inside whole sentences; a deployment with another provider overrides them in every locale: `contestantApp.identityProvider.alreadyRegistered.pending`, `contestantApp.identityProvider.emailIntro`, `contestantApp.login.emailTaken`, `contestantApp.login.signInWithIdentityProvider`, `contestantApp.nothingToEdit.nextStepsNoAddress`, `contestantApp.register.identityProvider.intro.candidate`, `contestantApp.register.identityProvider.intro.candidateAndOrganization`, `contestantApp.register.identityProvider.intro.organization`, `contestantApp.register.identityProvider.redirectInfo`, `contestantApp.register.modes.identityProvider` and `contestantApp.settings.emailPendingInfo`.

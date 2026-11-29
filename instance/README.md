@@ -48,6 +48,10 @@ sets `info` and `warning` also sets `error`, and each of the optional `*-content
 colour drawn on its colour. `font.url` is the stylesheet the root layout links, and `logo` is the
 static fallback logo.
 
+The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
+without a prefix, at `/`; every other locale, `en` included when it is not the default, is served
+under its prefix, such as `/en/`. With the example above, `/` serves Finnish and `/sv/` Swedish.
+
 ### `static/`
 
 A file at `instance/static/<path>` replaces `apps/frontend/static/<path>` and is served at
@@ -86,7 +90,7 @@ The build checks the overlay and fails, naming the file and the offending key, w
   `/` (without `..`) nor an `https:` URL, or holds whitespace, quotes, angle brackets, parentheses or
   backslashes;
 - `supportedLocales` is empty or marks more than one locale `isDefault`;
-- a locale in `supportedLocales` has no compiled message catalogue;
+- a locale in `supportedLocales`, the default included, has no compiled message catalogue;
 - a message file is for a locale the frontend does not compile, overrides a key the base catalogue
   does not have, or changes a message's `{placeholder}` set or HTML tag set;
 - `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
@@ -120,6 +124,7 @@ checks the format of a colour, not its contrast.
 
 ## Running the upstream suites
 
-The upstream unit and E2E suites assert the shipped settings, assets and texts. Run them with the
+The upstream unit and E2E suites assert the shipped settings, assets and texts, and the E2E suite
+assumes that `en` is served at `/`. Run them with the
 overlay files removed, leaving this README, then restore the overlay for the deployment's own
 checks.

@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { assertSupportedLocalesCompiled, instanceMessagesProject, validateInstanceMessages } from './instanceMessages';
+import {
+  assertSupportedLocalesCompiled,
+  defaultLocaleOf,
+  instanceMessagesProject,
+  validateInstanceMessages
+} from './instanceMessages';
 
 const BASE_SETTINGS = {
   baseLocale: 'en',
@@ -110,6 +115,60 @@ describe('instanceMessagesProject with instance messages', () => {
       common: { count: [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }] }
     });
     expect(validateInstanceMessages({ frontendDir, repoRoot })).toEqual(['en']);
+  });
+});
+
+describe('instanceMessagesProject with a base locale', () => {
+  test("the base project's own base locale returns the base project and writes nothing", () => {
+    expect(instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'en' })).toBe('./project.inlang');
+    expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
+  });
+
+  test('another compiled locale writes the base settings with that base locale and no instance pattern', () => {
+    expect(instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'fi' })).toBe('./.instance/project.inlang');
+    expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'))).toEqual({
+      ...BASE_SETTINGS,
+      baseLocale: 'fi',
+      'plugin.inlang.messageFormat': {
+        pathPattern: ['../messages/{locale}/about.json', '../messages/{locale}/common.json']
+      }
+    });
+  });
+
+  test('with instance messages, sets the base locale and appends the instance pattern', () => {
+    writeInstanceFile('en.json', { about: { title: 'About us' } });
+    expect(instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'fi' })).toBe('./.instance/project.inlang');
+    const settings = JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'));
+    expect(settings.baseLocale).toBe('fi');
+    expect(settings['plugin.inlang.messageFormat'].pathPattern.at(-1)).toBe('../../../instance/messages/{locale}.json');
+  });
+
+  test("instance messages are still validated against the base project's base locale", () => {
+    writeInstanceFile('fi.json', { common: { hello: 'Moi {nimi}' } });
+    expect(() => instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'fi' })).toThrow(
+      "'common.hello' must use the placeholders of the base message, {name}, but uses {nimi}"
+    );
+  });
+
+  test('a locale that is not compiled fails, naming it and the compiled locales', () => {
+    expect(() => instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'sv' })).toThrow(
+      "The default locale 'sv' is not a compiled locale, so it cannot be the base locale (compiled: en, fi)."
+    );
+    expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
+  });
+});
+
+describe('defaultLocaleOf', () => {
+  test('returns the locale marked isDefault', () => {
+    expect(defaultLocaleOf([{ code: 'en' }, { code: 'fi', isDefault: true }])).toBe('fi');
+  });
+
+  test('returns the first locale when none is marked isDefault', () => {
+    expect(defaultLocaleOf([{ code: 'sv' }, { code: 'fi' }])).toBe('sv');
+  });
+
+  test('throws on an empty list', () => {
+    expect(() => defaultLocaleOf([])).toThrow('staticSettings.supportedLocales is empty');
   });
 });
 

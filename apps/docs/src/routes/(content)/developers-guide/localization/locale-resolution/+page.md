@@ -8,7 +8,7 @@ strategy: ['url', 'cookie', 'baseLocale'];
 
 Paraglide tries the strategies in this order:
 
-1. **`url`**: the locale prefix of the URL. The base locale, `en`, has no prefix; the other locales do, for example `/fi/results`.
+1. **`url`**: the locale prefix of the URL. The base locale, `en`, has no prefix; the other locales do, for example `/fi/results`. A deployment whose default locale is another one serves that locale without a prefix instead; see [Supported locales](/developers-guide/localization/supported-locales).
 2. **`cookie`**: the locale stored in Paraglide's locale cookie.
 3. **`baseLocale`**: the `baseLocale` in `project.inlang/settings.json`, which is `en`.
 
