@@ -18,7 +18,6 @@ A component for expanders that contain a title and some content. Use the `varian
 - `titleClass`: Variable with which to configure the expanders title if no variants are in use.
 - `contentClass`: Variable with which to configure the expanders content if no variants are in use.
 - `defaultExpanded`: Variable used to define if the expander is expanded or not by default.
-- `edgeToEdge`: Whether the wrapper, the toggle button and the content take the app's edge-to-edge spacing. Default: `false`
 - `variant`: Variable used to define a variant for the expander.
 - Any valid attributes of a `<div>` element, applied to the wrapper.
 

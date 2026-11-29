@@ -11,12 +11,6 @@ export type ExpanderProps = Omit<SvelteHTMLElements['div'], 'title'> & {
    */
   title: string | Snippet;
   /**
-   * Whether the wrapper, the toggle button and the content take the app's edge-to-edge spacing, spanning the full width of a narrow screen.
-   *
-   * @default false
-   */
-  edgeToEdge?: boolean;
-  /**
    * The color of the next-icon that is used in the expander.
    *
    * @default 'secondary'

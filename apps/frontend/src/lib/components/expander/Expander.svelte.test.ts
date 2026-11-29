@@ -106,25 +106,26 @@ describe('Expander — disclosure pattern', () => {
     expect(button.textContent).toContain('Snippet title');
   });
 
-  it('keeps caller attributes on the wrapper and applies edgeToEdge to wrapper, button and content', () => {
+  it('keeps caller attributes and classes on the wrapper alone', () => {
     const root = render({
       'data-testid': 'my-expander',
-      edgeToEdge: true,
+      class: 'edgetoedge-x',
       defaultExpanded: true
     } as Partial<ExpanderProps>);
     const wrapper = root.querySelector<HTMLElement>('[data-testid="my-expander"]');
     expect(wrapper).not.toBeNull();
+    expect(wrapper!.classList.contains('edgetoedge-x')).toBe(true);
     const button = toggleOf(root);
     expect(button.hasAttribute('data-testid')).toBe(false);
     expect(wrapper!.contains(button)).toBe(true);
     const region = document.getElementById(button.getAttribute('aria-controls')!)!;
-    for (const element of [wrapper!, button, region]) {
-      expect(element.classList.contains('edgetoedge-x')).toBe(true);
+    for (const element of [button, region]) {
+      expect(element.classList.contains('edgetoedge-x')).toBe(false);
     }
   });
 
-  it('applies no edge-to-edge class by default', () => {
-    const root = render({ defaultExpanded: true });
+  it('takes no edgeToEdge prop', () => {
+    const root = render({ edgeToEdge: true, defaultExpanded: true } as Partial<ExpanderProps>);
     expect(root.querySelector('.edgetoedge-x')).toBeNull();
   });
 

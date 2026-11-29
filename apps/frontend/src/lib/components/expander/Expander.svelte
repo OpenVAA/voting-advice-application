@@ -17,7 +17,6 @@
 - `titleClass`: Variable with which to configure the expanders title if no variants are in use.
 - `contentClass`: Variable with which to configure the expanders content if no variants are in use.
 - `defaultExpanded`: Variable used to define if the expander is expanded or not by default.
-- `edgeToEdge`: Whether the wrapper, the toggle button and the content take the app's edge-to-edge spacing. Default: `false`
 - `variant`: Variable used to define a variant for the expander.
 - Any valid attributes of a `<div>` element, applied to the wrapper.
 
@@ -61,7 +60,6 @@ You should not try to use a variant and customize at the same time.
     titleClass: customTitleClass = '',
     contentClass: customContentClass = '',
     defaultExpanded = false,
-    edgeToEdge = false,
     onExpand = undefined,
     onCollapse = undefined,
     children,
@@ -91,10 +89,8 @@ You should not try to use a variant and customize at the same time.
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  const edgeClass = $derived(edgeToEdge ? 'edgetoedge-x' : '');
-
   // 1. Base classes for the wrapper
-  const wrapperClasses = $derived(cn('min-w-touch block h-auto w-full', edgeClass));
+  const wrapperClasses = 'min-w-touch block h-auto w-full';
 
   // 2. The `category` variant always places the icon on the left.
   const effectiveIconPos = $derived(variant === 'category' ? 'left' : iconPos);
@@ -119,7 +115,7 @@ You should not try to use a variant and customize at the same time.
     if (effectiveIconPos === 'left') {
       cls += ' flex items-center justify-center';
     }
-    return cn(cls, edgeClass, customTitleClass);
+    return cn(cls, customTitleClass);
   });
 
   const contentClasses = $derived.by(() => {
@@ -133,7 +129,7 @@ You should not try to use a variant and customize at the same time.
         cls += ' text-left';
         break;
     }
-    return cn(cls, edgeClass, customContentClass);
+    return cn(cls, customContentClass);
   });
 
   const iconClass = $derived(effectiveIconPos === 'text' ? 'inline-block whitespace-nowrap' : '');
