@@ -35,7 +35,7 @@
 #   --github-output <file>  Also append the printed lines to this file, the step's GITHUB_OUTPUT.
 #   -h, --help              Print this header and exit 0.
 #
-# For a caller: read the status directly, never through a pipe. In deploy and destroy mode status 0 prints eighteen lines, in this order: `key=`, `environment=`, `destroy_environment=`, `domain=`, `aws_account_id=`, `aws_region=`, `state_bucket=`, `aws_root=`, `supabase_root=`, `state_key=`, `supabase_state_key=`, `deploy_role_arn=`, `plan_role_arn=`, `topic_arn=`, `cluster_name=`, `service_name=`, `destroy_branch=`, `destroy_confirm=`. The environments are the entry's `environment` and `destroy_environment`, empty when it names none. In plan mode status 0 prints one line, `deployments=` and a compact JSON array, sorted by key, of objects with the fields key, aws_root, plan_role_arn, deploy_role_arn, cluster_name and service_name. Status 1 prints one `failed=<reason>` line and writes nothing to the output file. Every value is public, but the text of a map that does not parse is never printed.
+# For a caller: read the status directly, never through a pipe. In deploy and destroy mode status 0 prints nineteen lines, in this order: `key=`, `github_environment=`, `github_destroy_environment=`, `domain=`, `smoke=`, `aws_account_id=`, `aws_region=`, `state_bucket=`, `aws_root=`, `supabase_root=`, `state_key=`, `supabase_state_key=`, `deploy_role_arn=`, `plan_role_arn=`, `topic_arn=`, `cluster_name=`, `service_name=`, `destroy_branch=`, `destroy_confirm=`. The GitHub Environments are the entry's `github_environment` and `github_destroy_environment`, empty when it names none, and `smoke=` is `true` only when the entry sets `smoke` to true. In plan mode status 0 prints one line, `deployments=` and a compact JSON array, sorted by key, of objects with the fields key, aws_root, plan_role_arn, deploy_role_arn, cluster_name and service_name. Status 1 prints one `failed=<reason>` line and writes nothing to the output file. Every value is public, but the text of a map that does not parse is never printed.
 #
 # Exit codes:
 #   0:  resolved
@@ -107,10 +107,16 @@ MATCHED_KEYS='
   | .key
 '
 
-# The entry fields the derivations need, one per line, in this order: environment, destroy_environment, domain, iam_name_prefix.
+# The entry fields the derivations need, one per line, in this order: github_environment, github_destroy_environment, domain, iam_name_prefix, smoke (`true` or `false`).
 ENTRY_FIELDS='
   .deployments[$key]
-  | [.environment // "", .destroy_environment // "", .domain // "", .iam_name_prefix // ($np + "-" + $key)]
+  | [
+      .github_environment // "",
+      .github_destroy_environment // "",
+      .domain // "",
+      .iam_name_prefix // ($np + "-" + $key),
+      ((.smoke // false) | if type == "boolean" then tostring else error("bad field") end)
+    ]
   | if any(.[]; type != "string" or test("[\n\r]")) then error("bad field") else .[] end
 '
 
@@ -143,13 +149,9 @@ refuse() {
   exit 1
 }
 
-# $1 = the tfvars name. Prints its value, which must be written exactly once.
+# $1 = the tfvars name. Prints its value, which must be written exactly once, as a quoted string.
 tfvar() {
-  local values count
-  values="$(sed -n "s/^$1 *= *\"\(.*\)\"\$/\1/p" "$TFVARS")"
-  count="$(printf '%s' "$values" | grep -c '' || true)"
-  [ "$count" -eq 1 ] || refuse bad_map "$1 is not written exactly once in infra/bootstrap/terraform.tfvars"
-  printf '%s\n' "$values"
+  tfvar_value "$TFVARS" "$1" || refuse bad_map "$1 is not written exactly once as a quoted string in infra/bootstrap/terraform.tfvars"
 }
 
 read_account() {
@@ -204,12 +206,13 @@ resolve_one() {
     || refuse bad_map "an entry field of $key is not a single-line string"
   field=()
   while IFS= read -r line; do field+=("$line"); done <<< "$fields"
-  [ "${#field[@]}" -eq 4 ] || refuse bad_map "the entry $key could not be read"
+  [ "${#field[@]}" -eq 5 ] || refuse bad_map "the entry $key could not be read"
 
   out="key=$key
-environment=${field[0]}
-destroy_environment=${field[1]}
+github_environment=${field[0]}
+github_destroy_environment=${field[1]}
 domain=${field[2]}
+smoke=${field[4]}
 aws_account_id=$ACCOUNT_ID
 aws_region=$REGION
 state_bucket=$STATE_BUCKET

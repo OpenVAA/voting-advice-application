@@ -14,30 +14,7 @@
  * It never takes, reads or prints a key that bypasses row-level security: a key under `SUPABASE_PUBLISHABLE_KEY` that is a secret key or a JWT whose role is `service_role` is refused before any request. It writes nothing to any project. Every request is a GET but two POSTs: a `check-code` of a random code to `account-access`, which reads, and an empty object to `identity-callback`, which refuses a request without the frontend server's credential header before it reads its body or its environment.
  * Of each response body it keeps the named fields it compares and drops the rest at once, so a secret served next to a compared field (the PostgREST settings hold the JWT secret, the auth settings the SMTP credentials) is never kept or printed. Of the SMTP user name it keeps only whether one is set, and of each issued key only its type and name.
  *
- * Checks, in the order they run and print:
- *
- *   api.max-rows:                            The served `max_rows` is a number equal to `api.max_rows` of the JSON and to `pageSize`.
- *   auth.access-token-hook:                  With the root's `enable_access_token_hook` on, the hook's enabled flag and URI are the JSON's `auth_hook`; with it off, the flag is false.
- *   auth.send-email-hook:                    The same for the send-email hook, `enable_send_email_hook` and `auth_send_email_hook`.
- *   auth.site-url:                           `site_url` is the root's `public_origin`.
- *   auth.redirects:                          `uri_allow_list` is exactly the string the module builds: the origin followed by each of the JSON's `redirect_callback_paths`, joined by commas, in order and without spaces.
- *   auth.signup-closed:                      `disable_signup` is the JSON's.
- *   auth.email-confirm:                      `mailer_autoconfirm` is the JSON's.
- *   auth.smtp:                               Host, port, sender address and sender name are the root's `smtp` object, and an SMTP user name is set. A root without an `smtp` object fails it.
- *   auth.oauth-server:                       `oauth_server_enabled` and `oauth_server_allow_dynamic_registration` are `enabled` and `allow_dynamic_registration` of `[auth.oauth_server]` in config.toml.
- *   auth.other-settings:                     Every other key of the JSON's `auth` group is served with its JSON value.
- *   api.schemas:                             `db_schema` and `db_extra_search_path` are the JSON's.
- *   functions.deployed:                      The deployed slugs are exactly the function directories of the repository (a directory under apps/supabase/supabase/functions/ holding an index.ts), each one ACTIVE. A slug beyond them, such as a temporary function left behind, fails it. Slugs are compared as sets and named in sorted order.
- *   functions.verify-jwt:                    Each of those functions that is deployed serves the `verify_jwt` its `[functions.<slug>]` table of config.toml declares, `true` when it declares none.
- *   auth.public-settings:                    The anon `/auth/v1/settings` serves `disable_signup` and `mailer_autoconfirm` as the JSON's.
- *   rows.read-whole:                         One anon read of the nominations of the root's `public_project_id` returns them all: `Content-Range` is `0-(N-1)/N`, the body holds N rows, and N is more than 1000, the hosted default page. A range that stops short is a truncation; an unsatisfied range with a total of 0 means no row is readable, so the project may be closed for voters or hold no nominations.
- *   functions.served:                        `account-access` answers a `check-code` with 200 and a status, and `send-email` answers a GET with 405 and its own method-not-allowed body: each function, not the gateway, answered.
- *   functions.identity-callback-unverified:  Called with no `apikey` and no `Authorization`, as the identity provider's browser redirect arrives, `identity-callback` answers a GET with 400 and its own `{"result":"bad_request"}`, so the gateway demands no JWT, and a POST of `{}` without the frontend server's credential header with 401 and its own `{"result":"refused"}`, so an unverified caller is refused with a fixed body and no detail.
- *   storage.buckets:                         The served bucket ids are exactly the `[storage.buckets.<id>]` tables of config.toml, each with its `public` flag. The bucket list is read from the Management API.
- *   db.hook-functions:                       The functions the JSON's two hook URIs name exist, as `<schema>.<name>(jsonb)`.
- *   db.anon-timeout:                         The `statement_timeout` of `anon` is the one the last `ALTER ROLE anon` of the migrations sets.
- *   db.postgres-major:                       The server's major version is `[db] major_version` of config.toml.
- *   no-seed:                                 `infra/scripts/check-seed.sql` exits 0: no seed user, no local address and no demo key. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run.
+ * The checks, their order and what each compares are the entries of `CHECKS` in `probe/checks.mjs`.
  *
  * Every comparison is aware of the JSON type: a string served for a boolean or a number is a finding.
  *
@@ -59,11 +36,13 @@
  * Usage:
  *
  * ```sh
- * node infra/scripts/probe-hosted.mjs --root <dir>
+ * node infra/scripts/probe-hosted.mjs --root <dir> [--check <name>]...
  * node infra/scripts/probe-hosted.mjs --help
  * ```
  *
  * `<dir>` is the target Supabase root, such as infra/envs/staging/supabase; a relative path is resolved against the repository root.
+ *
+ * `--check <name>`, which may be repeated, runs only the named checks of `CHECKS`, in registry order, and preflights and reads only the sources they read: the deploy pipeline runs `--check functions.deployed --check functions.verify-jwt`, which read the management source alone. A name the registry does not hold is a usage error. Without it, every check runs.
  *
  * Check lines go to stdout as `PASS <name>` or `FAIL <name>: <finding>`, followed by the note; the summary goes to stderr.
  *
@@ -81,7 +60,7 @@ import { collect, SourceError } from './probe/sources.mjs';
 
 const SELF = 'infra/scripts/probe-hosted.mjs';
 const NAME = 'Hosted conformance probe';
-const USAGE = `usage: node ${SELF} --root <dir>`;
+const USAGE = `usage: node ${SELF} --root <dir> [--check <name>]...`;
 
 /** One line on stdout, where only the check lines, the could-not-run line and the help go. */
 function out(line) {
@@ -100,6 +79,7 @@ function couldNotRun(source, reason) {
 
 function parseArguments(argv) {
   let root = null;
+  const names = new Set();
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '-h' || a === '--help') return { help: true };
@@ -109,13 +89,21 @@ function parseArguments(argv) {
       if (value === undefined || value === '' || value.startsWith('-')) return { error: '--root requires a directory' };
       if (root !== null) return { error: '--root given twice' };
       root = value;
+    } else if (a === '--check') {
+      const value = argv[i + 1];
+      i += 1;
+      if (value === undefined || value === '' || value.startsWith('-'))
+        return { error: '--check requires a check name' };
+      if (!CHECKS.some((c) => c.name === value)) return { error: `--check names no check of the registry: '${value}'` };
+      names.add(value);
     } else return { error: `unexpected argument '${a}'` };
   }
   if (root === null) return { error: '--root is required' };
-  return { root: path.resolve(REPO_ROOT, root) };
+  const checks = names.size === 0 ? CHECKS : CHECKS.filter((c) => names.has(c.name));
+  return { root: path.resolve(REPO_ROOT, root), checks };
 }
 
-async function probe(root) {
+async function probe(root, checks) {
   let expected;
   try {
     expected = readExpected({ root });
@@ -124,7 +112,7 @@ async function probe(root) {
     throw error;
   }
 
-  const sources = [...new Set(CHECKS.map((c) => c.source))];
+  const sources = [...new Set(checks.map((c) => c.source))];
   let responses;
   try {
     responses = await collect({ sources, expected, env: process.env });
@@ -133,7 +121,7 @@ async function probe(root) {
     throw error;
   }
 
-  const results = runChecks(expected, responses);
+  const results = runChecks(expected, responses, checks);
   if (results.length === 0) return couldNotRun('probe', 'no check is registered');
   for (const { name, pass, finding } of results) out(pass ? `PASS ${name}` : `FAIL ${name}: ${finding}`);
   if (responses.management !== undefined) out(keyModelNote(responses.management.keys));
@@ -155,7 +143,7 @@ if (parsed.help) {
   console.error(USAGE);
   process.exitCode = 2;
 } else {
-  probe(parsed.root).catch((error) => {
+  probe(parsed.root, parsed.checks).catch((error) => {
     couldNotRun('probe', `an unexpected ${error instanceof Error ? error.name : 'error'} was raised`);
   });
 }

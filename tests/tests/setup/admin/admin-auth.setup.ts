@@ -1,8 +1,8 @@
 import { expect, test as setup } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
-import { ADMIN_LOGIN_REDIRECT_TIMEOUT, createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
-import { TIMEOUTS } from '../../helpers';
+import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { ADMIN_LOGIN_REDIRECT_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { ADMIN_STORAGE_STATE, TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD } from '../../utils/adminCredentials';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 

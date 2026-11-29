@@ -634,6 +634,28 @@ describe('the email mode', () => {
     expect(goto.mock.calls).toEqual([[EMAIL_SENT_ROUTE]]);
   });
 
+  it('stays when the request is refused over the per-caller limit, naming the wait at the field, which keeps the address and takes focus', async () => {
+    sendEntryLink.mockResolvedValue({ retryAfterSeconds: 61 });
+    const translate = vi.spyOn(context, 't');
+    try {
+      const target = render(['email']);
+      type(target, EMAIL, ADDRESS);
+
+      submit(target);
+      await settle();
+
+      const input = one<HTMLInputElement>(target, EMAIL);
+      expect(one(target, EMAIL_ERROR).textContent).toContain('common.account.tooManyAttempts');
+      expect(translate).toHaveBeenCalledWith('common.account.tooManyAttempts', { minutes: 2 });
+      expect(input.value).toBe(ADDRESS);
+      expect(document.activeElement).toBe(input);
+      expect(goto).not.toHaveBeenCalled();
+      expect(one<HTMLButtonElement>(target, SUBMIT).disabled).toBe(false);
+    } finally {
+      translate.mockRestore();
+    }
+  });
+
   it('sends nothing more for a second submit while the request runs', async () => {
     sendEntryLink.mockReturnValue(deferred<void>().promise);
     const target = render(['email']);
@@ -746,9 +768,9 @@ describe('the code mode', () => {
 
         const input = one<HTMLInputElement>(target, CODE);
         const error = one(target, CODE_ERROR);
-        expect(error.textContent).toContain('contestantApp.register.tooManyAttempts');
+        expect(error.textContent).toContain('common.account.tooManyAttempts');
         expect(error.getAttribute('data-reason')).toBe('tooManyAttempts');
-        expect(translate).toHaveBeenCalledWith('contestantApp.register.tooManyAttempts', { minutes });
+        expect(translate).toHaveBeenCalledWith('common.account.tooManyAttempts', { minutes });
         expect(input.value).toBe(TYPED_CODE);
         expect(document.activeElement).toBe(input);
         expect(holdEntryCode).not.toHaveBeenCalled();

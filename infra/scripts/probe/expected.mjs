@@ -20,7 +20,7 @@
  *   postgresMajor:      `major_version` of the `[db]` table of config.toml
  *   hookFunctions:      the signatures `<schema>.<name>(jsonb)` of the functions the JSON's two hook URIs name, the access-token hook first
  *
- * The reading rules are the hosted-settings parity guard's, and the config.toml and `pageSize` readers are its own, from `scripts/lib/config-toml.mjs` and `scripts/lib/static-settings.mjs`: the JSON is parsed whole, `pageSize` is a line read inside the `dataAdapter` block, a `terraform.tfvars` assignment is a line `name = value` with an optional trailing comment (the `smtp` object is written one attribute per line between `smtp = {` and `}`), and a `config.toml` table runs from its `[name]` header to the next header, holding lines `key = value` with an optional trailing comment. A file that cannot be read, or a value that is missing, written twice or malformed, throws a `ProbeInputError` whose message names the file and the value.
+ * The reading rules are the hosted-settings parity guard's, and the config.toml, `pageSize` and tfvars string and boolean readers are its own, from `scripts/lib/config-toml.mjs`, `scripts/lib/static-settings.mjs` and `scripts/lib/tfvars.mjs`: the JSON is parsed whole, `pageSize` is a line read inside the `dataAdapter` block, a `terraform.tfvars` assignment is a line `name = value` with an optional trailing comment (the `smtp` object is written one attribute per line between `smtp = {` and `}`), and a `config.toml` table runs from its `[name]` header to the next header, holding lines `key = value` with an optional trailing comment. A file that cannot be read, or a value that is missing, written twice or malformed, throws a `ProbeInputError` whose message names the file and the value.
  *
  * This module has no side effect on import.
  */
@@ -30,6 +30,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plainHeaders, plainTableName, readConfig, TABLE_HEADER } from '../../../scripts/lib/config-toml.mjs';
 import { readPageSize as readPageSizeLine } from '../../../scripts/lib/static-settings.mjs';
+import { readTfvarsBool, readTfvarsString } from '../../../scripts/lib/tfvars.mjs';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -41,7 +42,71 @@ export const EXPECTED_PATHS = {
   staticSettings: 'packages/app-shared/src/settings/staticSettings.ts'
 };
 
+/**
+ * The expected values for one target root.
+ *
+ * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
+ * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
+ * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
+ *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, postgresMajor, hookFunctions }`.
+ * @throws ProbeInputError naming the file and the value when an input cannot be read.
+ */
+export function readExpected({ repoRoot = REPO_ROOT, root }) {
+  const tfvars = readText(repoRoot, path.join(root, 'terraform.tfvars'));
+  const ref = tfvarsString(tfvars.file, tfvars.text, 'project_ref');
+  if (ref === null) throw new ProbeInputError(tfvars.file, 'assigns no project_ref');
+  if (!PROJECT_REF.test(ref)) throw new ProbeInputError(tfvars.file, 'project_ref is not twenty lower-case letters');
+  const publicOrigin = tfvarsString(tfvars.file, tfvars.text, 'public_origin');
+  if (publicOrigin === null) throw new ProbeInputError(tfvars.file, 'assigns no public_origin');
+  const hooks = {};
+  for (const [name, variable] of [
+    ['accessToken', 'enable_access_token_hook'],
+    ['sendEmail', 'enable_send_email_hook']
+  ]) {
+    const value = tfvarsBool(tfvars.file, tfvars.text, variable);
+    if (value === null) throw new ProbeInputError(tfvars.file, `assigns no ${variable}`);
+    hooks[name] = value;
+  }
+  const smtp = readTfvarsObject(tfvars.file, tfvars.text, 'smtp', SMTP_ATTRIBUTES);
+  const publicProjectId = tfvarsString(tfvars.file, tfvars.text, 'public_project_id');
+  if (publicProjectId !== null && !UUID.test(publicProjectId))
+    throw new ProbeInputError(tfvars.file, 'public_project_id is not a lower-case canonical uuid');
+
+  const settings = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.settings));
+  const staticSettings = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.staticSettings));
+  const config = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.config));
+
+  const groups = readSettingsGroups(settings.file, settings.text);
+
+  return {
+    ref,
+    publicOrigin,
+    hooks,
+    smtp,
+    maxRows: {
+      json: readMaxRows(settings.file, settings.text),
+      pageSize: readPageSize(staticSettings.file, staticSettings.text)
+    },
+    ...groups,
+    oauthServer: readOauthServer(config.file, config.text),
+    functions: readFunctions(repoRoot, config),
+    publicProjectId,
+    projectUrl: `https://${ref}.supabase.co`,
+    buckets: readBuckets(config.file, config.text),
+    anonTimeout: readAnonTimeout(repoRoot),
+    postgresMajor: readPostgresMajor(config.file, config.text),
+    hookFunctions: [
+      hookSignature(settings.file, 'hook_custom_access_token_uri', groups.authHook.hook_custom_access_token_uri),
+      hookSignature(settings.file, 'hook_send_email_uri', groups.authSendEmailHook.hook_send_email_uri)
+    ]
+  };
+}
+
 const PROJECT_REF = /^[a-z]{20}$/;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const SMTP_ATTRIBUTES = ['host', 'port', 'admin_email', 'sender_name'];
 
 /** An input file that cannot be read, or a value in it that is missing or malformed. */
 export class ProbeInputError extends Error {
@@ -72,39 +137,27 @@ function readText(repoRoot, absolute) {
 }
 
 /**
- * One quoted string assignment of a `terraform.tfvars`, by a line read.
+ * One quoted string assignment of a `terraform.tfvars`, by the line read of `scripts/lib/tfvars.mjs`.
  *
  * @returns The value, or `null` when the file does not assign the name.
  * @throws ProbeInputError when the name is assigned more than once or a line assigning it cannot be read.
  */
-export function readTfvarsString(file, text, name) {
-  const values = [];
-  for (const line of text.split('\n')) {
-    if (!new RegExp(`^\\s*${name}\\s*=`).test(line)) continue;
-    const m = new RegExp(`^\\s*${name}\\s*=\\s*"([^"\\\\]*)"\\s*(?:#.*)?$`).exec(line);
-    if (!m) throw new ProbeInputError(file, `a ${name} line is not a quoted string the line read can read`);
-    values.push(m[1]);
-  }
-  if (values.length > 1) throw new ProbeInputError(file, `${name} is assigned ${values.length} times`);
-  return values.length === 1 ? values[0] : null;
+function tfvarsString(file, text, name) {
+  const read = readTfvarsString(text, name);
+  if (!read.ok) throw new ProbeInputError(file, read.what);
+  return read.value;
 }
 
 /**
- * One boolean assignment of a `terraform.tfvars`, by a line read.
+ * One boolean assignment of a `terraform.tfvars`, by the line read of `scripts/lib/tfvars.mjs`.
  *
  * @returns The value, or `null` when the file does not assign the name.
  * @throws ProbeInputError when the name is assigned more than once or a line assigning it is not `true` or `false`.
  */
-export function readTfvarsBool(file, text, name) {
-  const values = [];
-  for (const line of text.split('\n')) {
-    if (!new RegExp(`^\\s*${name}\\s*=`).test(line)) continue;
-    const m = new RegExp(`^\\s*${name}\\s*=\\s*(true|false)\\s*(?:#.*)?$`).exec(line);
-    if (!m) throw new ProbeInputError(file, `a ${name} line is not true or false`);
-    values.push(m[1] === 'true');
-  }
-  if (values.length > 1) throw new ProbeInputError(file, `${name} is assigned ${values.length} times`);
-  return values.length === 1 ? values[0] : null;
+function tfvarsBool(file, text, name) {
+  const read = readTfvarsBool(text, name);
+  if (!read.ok) throw new ProbeInputError(file, read.what);
+  return read.value;
 }
 
 /**
@@ -141,45 +194,6 @@ export function readTfvarsObject(file, text, name, attributes) {
     value[m[1]] = m[2];
   }
   throw new ProbeInputError(file, `the ${name} object is not closed by a line holding only }`);
-}
-
-/**
- * `dataAdapter.pageSize`, read as a line directly inside the `dataAdapter` block.
- *
- * @throws ProbeInputError when the block or the value is missing, unreadable or written twice.
- */
-export function readPageSize(file, text) {
-  const pageSize = readPageSizeLine(text);
-  if (!pageSize.ok) throw new ProbeInputError(file, pageSize.what);
-  return pageSize.value;
-}
-
-/**
- * `api.max_rows` of the hosted settings JSON.
- *
- * @throws ProbeInputError when the text is not JSON or the value is not a non-negative integer.
- */
-export function readMaxRows(file, text) {
-  let settings;
-  try {
-    settings = JSON.parse(text);
-  } catch {
-    throw new ProbeInputError(file, 'is not JSON, so api.max_rows cannot be read');
-  }
-  const api = settings !== null && typeof settings === 'object' ? settings.api : undefined;
-  if (api === null || typeof api !== 'object' || !('max_rows' in api))
-    throw new ProbeInputError(file, 'holds no api.max_rows');
-  if (!Number.isInteger(api.max_rows) || api.max_rows < 0)
-    throw new ProbeInputError(file, 'api.max_rows is not a non-negative integer');
-  return api.max_rows;
-}
-
-function isPlainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isScalar(value) {
-  return value === null || ['string', 'number', 'boolean'].includes(typeof value);
 }
 
 /**
@@ -222,19 +236,43 @@ export function readSettingsGroups(file, text) {
   return groups;
 }
 
-/** The value `readConfigTables` records for a key whose value cannot be read, or that is written twice. */
-export const UNREADABLE = Symbol('unreadable');
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isScalar(value) {
+  return value === null || ['string', 'number', 'boolean'].includes(typeof value);
+}
 
 /**
- * The keys of the `config.toml` tables a predicate selects, read by `readConfig` after each table header is written in its plain form. A key that `readConfig` reports as a problem, such as one whose value form cannot be read exactly or one written twice in one table, is recorded as `UNREADABLE`, so that only a reader that needs that key fails on it.
+ * `api.max_rows` of the hosted settings JSON.
  *
- * @param wanted - Whether a table, by its plain name, is read.
- * @returns A map from `<table>/<key>` to the value or `UNREADABLE`.
+ * @throws ProbeInputError when the text is not JSON or the value is not a non-negative integer.
  */
-export function readConfigTables(text, wanted) {
-  const { keys, problems } = readConfig(plainHeaders(text).text, { inTables: wanted });
-  for (const { id } of problems) keys.set(id, UNREADABLE);
-  return keys;
+export function readMaxRows(file, text) {
+  let settings;
+  try {
+    settings = JSON.parse(text);
+  } catch {
+    throw new ProbeInputError(file, 'is not JSON, so api.max_rows cannot be read');
+  }
+  const api = settings !== null && typeof settings === 'object' ? settings.api : undefined;
+  if (api === null || typeof api !== 'object' || !('max_rows' in api))
+    throw new ProbeInputError(file, 'holds no api.max_rows');
+  if (!Number.isInteger(api.max_rows) || api.max_rows < 0)
+    throw new ProbeInputError(file, 'api.max_rows is not a non-negative integer');
+  return api.max_rows;
+}
+
+/**
+ * `dataAdapter.pageSize`, read as a line directly inside the `dataAdapter` block.
+ *
+ * @throws ProbeInputError when the block or the value is missing, unreadable or written twice.
+ */
+export function readPageSize(file, text) {
+  const pageSize = readPageSizeLine(text);
+  if (!pageSize.ok) throw new ProbeInputError(file, pageSize.what);
+  return pageSize.value;
 }
 
 /**
@@ -252,6 +290,21 @@ export function readOauthServer(file, text) {
     flags[key] = value;
   }
   return flags;
+}
+
+/** The value `readConfigTables` records for a key whose value cannot be read, or that is written twice. */
+export const UNREADABLE = Symbol('unreadable');
+
+/**
+ * The keys of the `config.toml` tables a predicate selects, read by `readConfig` after each table header is written in its plain form. A key that `readConfig` reports as a problem, such as one whose value form cannot be read exactly or one written twice in one table, is recorded as `UNREADABLE`, so that only a reader that needs that key fails on it.
+ *
+ * @param wanted - Whether a table, by its plain name, is read.
+ * @returns A map from `<table>/<key>` to the value or `UNREADABLE`.
+ */
+export function readConfigTables(text, wanted) {
+  const { keys, problems } = readConfig(plainHeaders(text).text, { inTables: wanted });
+  for (const { id } of problems) keys.set(id, UNREADABLE);
+  return keys;
 }
 
 /**
@@ -283,6 +336,32 @@ export function readFunctions(repoRoot, config) {
         `[functions.${slug}] sets verify_jwt to no boolean the line read can read, or twice`
       );
     return { slug, verifyJwt: value ?? true };
+  });
+}
+
+const BUCKET_TABLE = /^storage\.buckets\.([A-Za-z0-9_-]+)$/;
+
+/**
+ * The storage buckets config.toml declares: one per `[storage.buckets.<id>]` table, with its `public` flag.
+ *
+ * @returns `[{ id, public }]`, sorted by id.
+ * @throws ProbeInputError when no bucket is declared or a bucket's `public` is not a boolean the line read can read.
+ */
+export function readBuckets(file, text) {
+  const ids = new Set();
+  for (const line of text.split('\n')) {
+    const header = TABLE_HEADER.exec(line);
+    const name = header ? plainTableName(header[1]) : null;
+    const bucket = name === null ? null : BUCKET_TABLE.exec(name);
+    if (bucket) ids.add(bucket[1]);
+  }
+  if (ids.size === 0) throw new ProbeInputError(file, 'declares no [storage.buckets.<id>] table');
+  const keys = readConfigTables(text, (table) => BUCKET_TABLE.test(table));
+  return [...ids].sort().map((id) => {
+    const value = keys.get(`storage.buckets.${id}/public`);
+    if (typeof value !== 'boolean')
+      throw new ProbeInputError(file, `[storage.buckets.${id}] sets public to no boolean the line read can read`);
+    return { id, public: value };
   });
 }
 
@@ -341,94 +420,4 @@ export function hookSignature(file, field, uri) {
       `${field} is not pg-functions://postgres/<schema>/<name> with a plain lower-case schema and name`
     );
   return `${match[1]}.${match[2]}(jsonb)`;
-}
-
-const BUCKET_TABLE = /^storage\.buckets\.([A-Za-z0-9_-]+)$/;
-
-/**
- * The storage buckets config.toml declares: one per `[storage.buckets.<id>]` table, with its `public` flag.
- *
- * @returns `[{ id, public }]`, sorted by id.
- * @throws ProbeInputError when no bucket is declared or a bucket's `public` is not a boolean the line read can read.
- */
-export function readBuckets(file, text) {
-  const ids = new Set();
-  for (const line of text.split('\n')) {
-    const header = TABLE_HEADER.exec(line);
-    const name = header ? plainTableName(header[1]) : null;
-    const bucket = name === null ? null : BUCKET_TABLE.exec(name);
-    if (bucket) ids.add(bucket[1]);
-  }
-  if (ids.size === 0) throw new ProbeInputError(file, 'declares no [storage.buckets.<id>] table');
-  const keys = readConfigTables(text, (table) => BUCKET_TABLE.test(table));
-  return [...ids].sort().map((id) => {
-    const value = keys.get(`storage.buckets.${id}/public`);
-    if (typeof value !== 'boolean')
-      throw new ProbeInputError(file, `[storage.buckets.${id}] sets public to no boolean the line read can read`);
-    return { id, public: value };
-  });
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-const SMTP_ATTRIBUTES = ['host', 'port', 'admin_email', 'sender_name'];
-
-/**
- * The expected values for one target root.
- *
- * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
- * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
- * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
- *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, postgresMajor, hookFunctions }`.
- * @throws ProbeInputError naming the file and the value when an input cannot be read.
- */
-export function readExpected({ repoRoot = REPO_ROOT, root }) {
-  const tfvars = readText(repoRoot, path.join(root, 'terraform.tfvars'));
-  const ref = readTfvarsString(tfvars.file, tfvars.text, 'project_ref');
-  if (ref === null) throw new ProbeInputError(tfvars.file, 'assigns no project_ref');
-  if (!PROJECT_REF.test(ref)) throw new ProbeInputError(tfvars.file, 'project_ref is not twenty lower-case letters');
-  const publicOrigin = readTfvarsString(tfvars.file, tfvars.text, 'public_origin');
-  if (publicOrigin === null) throw new ProbeInputError(tfvars.file, 'assigns no public_origin');
-  const hooks = {};
-  for (const [name, variable] of [
-    ['accessToken', 'enable_access_token_hook'],
-    ['sendEmail', 'enable_send_email_hook']
-  ]) {
-    const value = readTfvarsBool(tfvars.file, tfvars.text, variable);
-    if (value === null) throw new ProbeInputError(tfvars.file, `assigns no ${variable}`);
-    hooks[name] = value;
-  }
-  const smtp = readTfvarsObject(tfvars.file, tfvars.text, 'smtp', SMTP_ATTRIBUTES);
-  const publicProjectId = readTfvarsString(tfvars.file, tfvars.text, 'public_project_id');
-  if (publicProjectId !== null && !UUID.test(publicProjectId))
-    throw new ProbeInputError(tfvars.file, 'public_project_id is not a lower-case canonical uuid');
-
-  const settings = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.settings));
-  const staticSettings = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.staticSettings));
-  const config = readText(repoRoot, path.join(repoRoot, EXPECTED_PATHS.config));
-
-  const groups = readSettingsGroups(settings.file, settings.text);
-
-  return {
-    ref,
-    publicOrigin,
-    hooks,
-    smtp,
-    maxRows: {
-      json: readMaxRows(settings.file, settings.text),
-      pageSize: readPageSize(staticSettings.file, staticSettings.text)
-    },
-    ...groups,
-    oauthServer: readOauthServer(config.file, config.text),
-    functions: readFunctions(repoRoot, config),
-    publicProjectId,
-    projectUrl: `https://${ref}.supabase.co`,
-    buckets: readBuckets(config.file, config.text),
-    anonTimeout: readAnonTimeout(repoRoot),
-    postgresMajor: readPostgresMajor(config.file, config.text),
-    hookFunctions: [
-      hookSignature(settings.file, 'hook_custom_access_token_uri', groups.authHook.hook_custom_access_token_uri),
-      hookSignature(settings.file, 'hook_send_email_uri', groups.authSendEmailHook.hook_send_email_uri)
-    ]
-  };
 }

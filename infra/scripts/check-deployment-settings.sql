@@ -2,7 +2,7 @@
 --
 -- It reads the one row of private.deployment_settings. Unless its `behind_cloudflare` is true, public.access_caller_take admits every call, so the per-caller limit of account-access does nothing, and the feedback trigger check_feedback_rate_limit keys its limit on the last `x-forwarded-for` hop, which on hosted Supabase can be a platform address that many callers share. This check fails when the table or its row is absent or the setting is not true, and names the remedy.
 --
--- It reads and never writes, and it prints no connection value.
+-- It reads and never writes, and it prints no connection value. Once the check passes it prints one line, `access_caller_max=<n>`, the per-caller limit the row holds, which the deploy's caller-limit smoke run counts against.
 --
 -- Run, with the connection in the libpq variables PGHOST, PGPORT, PGUSER, PGDATABASE and PGPASSWORD, as the table's owner `postgres` (an API role is refused the table):
 --   psql -X -f infra/scripts/check-deployment-settings.sql
@@ -10,7 +10,7 @@
 -- Run it by itself. Included from another script with `\i`, a finding ends this script only, and the status is the including script's.
 --
 -- Exit status, which is psql's own and is the verdict:
---   0  behind_cloudflare is true.
+--   0  behind_cloudflare is true, and the `access_caller_max=` line is printed.
 --   1  psql itself failed before the check, for instance on a script file it could not read or on running out of memory.
 --   2  the connection was refused or lost.
 --   3  a finding, reported in an error whose message begins `check-deployment-settings:`. Any other error with this status means the check could not run.
@@ -36,3 +36,6 @@ BEGIN
   END IF;
 END
 $check$;
+
+SELECT access_caller_max FROM private.deployment_settings \gset
+\echo access_caller_max=:access_caller_max

@@ -339,7 +339,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 - value: text NOT NULL
 - RLS enabled; REVOKE ALL from anon, authenticated, public; GRANT SELECT to service_role
 
-**deployment_settings** (107-feedback.sql)
+**deployment_settings** (109-deployment-settings.sql)
 
 - Schema `private` (not exposed via PostgREST); a single row
 - singleton: boolean PK DEFAULT true CHECK (singleton)

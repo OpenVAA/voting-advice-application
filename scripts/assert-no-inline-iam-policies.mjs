@@ -30,31 +30,25 @@
  * Usage:
  *   node scripts/assert-no-inline-iam-policies.mjs                # gate over infra/: exit 1 on any finding
  *   node scripts/assert-no-inline-iam-policies.mjs --root <dir>   # the same over another directory
- *   node scripts/assert-no-inline-iam-policies.mjs --self-test    # the fixture roots against their committed findings
  *
  * Output: one finding per line on stdout, as `<path>:<line>: <pattern-name>` for contents or `<path>: path matches <pattern-name>` for a path, with paths relative to the repository root. The closing summary line, and on a finding the line naming the allowed form, go to stderr, so stdout holds findings and nothing else.
  *
- * Its fixtures run in `scripts/tests/noInlineIamPoliciesGate.test.ts`, so a gate invocation does not run the self-test again.
+ * Its fixture roots, under `scripts/fixtures/no-inline-iam-policies/`, run in `scripts/tests/noInlineIamPoliciesGate.test.ts`.
  *
  * Exit codes:
- *   0 - no finding; or --self-test passed
- *   1 - at least one finding; or no `.tf` file under the root; or an unreadable root; or --self-test found a difference
+ *   0 - no finding
+ *   1 - at least one finding; or no `.tf` file under the root; or an unreadable root
  *   2 - usage error
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareWithExpected } from './lib/text-guard.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = 'scripts/assert-no-inline-iam-policies.mjs';
 const GUARD_NAME = 'No-inline-IAM-policies guard';
 const DEFAULT_ROOT = 'infra';
-const FIXTURE_DIR = 'scripts/fixtures/no-inline-iam-policies';
-const FIXTURE_OK = `${FIXTURE_DIR}/ok`;
-const FIXTURE_VIOLATIONS = `${FIXTURE_DIR}/violations`;
-const FIXTURE_EXPECTED = `${FIXTURE_DIR}/expected.violations`;
 
 /**
  * One row per banned form read line by line: the name a finding prints and its expression. The word boundaries keep `aws_iam_role_policy` from matching `aws_iam_role_policy_attachment` (an underscore follows, so no boundary) or `aws_iam_role_policies_exclusive` (a different word), and keep `inline_policy` from matching inside the permission-set resource's name (an underscore precedes it).
@@ -99,30 +93,26 @@ const MODULE = {
 
 function fail(message) {
   console.error(`${SELF}: ${message}`);
-  console.error(`usage: node ${SELF} [--root <dir>] | --self-test`);
+  console.error(`usage: node ${SELF} [--root <dir>]`);
   process.exit(2);
 }
 
 // ── Arguments ──
 const argv = process.argv.slice(2);
-let selfTest = false;
 let root = null;
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i];
-  if (a === '--self-test') selfTest = true;
-  else if (a === '--root') {
+  if (a === '--root') {
     const value = argv[(i += 1)];
     if (!value || value.startsWith('--')) fail('--root requires a directory');
     root = value;
   } else fail(`unexpected argument '${a}'`);
 }
-if (selfTest && root !== null) fail('--self-test takes no other flag');
 
 /** A root given on the command line is read relative to where the command was run; the default is the repository's `infra/`. */
 const rootAbs = root === null ? path.join(REPO_ROOT, DEFAULT_ROOT) : path.resolve(process.cwd(), root);
 
-if (selfTest) runSelfTest();
-else gate();
+gate();
 
 // ── Gate ──
 // The exit status is set rather than forced: writes to a pipe are asynchronous, and an immediate exit would drop findings that are still queued.
@@ -146,24 +136,6 @@ function gate() {
   );
   if (result.findings.length > 0) console.error(REMEDY);
   process.exitCode = result.findings.length > 0 ? 1 : 0;
-}
-
-// ── Self-test: the fixture roots against their committed findings ──
-function runSelfTest() {
-  const bad = scanRoot(path.join(REPO_ROOT, FIXTURE_VIOLATIONS));
-  const good = scanRoot(path.join(REPO_ROOT, FIXTURE_OK));
-  if (bad.error || good.error) {
-    console.error(`${GUARD_NAME} — self-test FAILED: ${bad.error ?? good.error}.`);
-    process.exitCode = 1;
-    return;
-  }
-  const ok = compareWithExpected(GUARD_NAME, bad.findings, FIXTURE_EXPECTED, {
-    where: 'on the violating root',
-    extraLines: good.findings.map((l) => `self-test: reported on the clean root: ${l}`),
-    extraOk: good.findings.length === 0 && bad.read > 0 && good.read > 0,
-    suffix: `; ${good.findings.length} on the clean root; ${bad.read + good.read} .tf file(s) read`
-  });
-  process.exitCode = ok ? 0 : 1;
 }
 
 // ── Scanning ──

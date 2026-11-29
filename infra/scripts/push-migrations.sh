@@ -46,7 +46,7 @@
 # Prerequisites. This script ASSERTS them; it never performs them:
 #   1. `--ref` is 20 lower-case letters. A `--deployment` key is well formed and has a supabase/terraform.tfvars under infra/envs/<key>. A `--confirmed-ref` equals `--ref`, comes with a `--deployment` whose tfvars `project_ref` equals `--ref`, and is given only with GITHUB_ACTIONS=true, OPENVAA_DEPLOY_ENVIRONMENT set to the key and a GITHUB_REF of `refs/heads/deploy/<key>` or `refs/heads/deploy-evidence/<name>`.
 #   2. The work directory is not apps/supabase, and it holds supabase/migrations.
-#   3. The work directory is linked: supabase/.temp/project-ref exists and holds the ref given by `--ref`.
+#   3. The work directory is linked: supabase/.temp/project-ref exists and holds the ref given by `--ref`. This, the shared-stack refusal of prerequisite 2 and the PG* host, user, port and variable rules of prerequisite 4 are the project-identity rule of scripts/lib/hosted-target.sh, which the drift check applies too; the owner role, the port's form and PGDATABASE are this script's own.
 #   4. PGPASSWORD is set and not empty, and PGHOSTADDR and PGSERVICE are unset. PGHOST names the project: either the direct host db.<ref>.supabase.co with PGUSER `postgres`, or one session pooler host <name>.pooler.supabase.com with PGUSER `postgres.<ref>`. PGPORT (default 5432) is not 6543, the transaction pooler, and PGDATABASE (default `postgres`) is a plain name. The TLS mode is not asserted: PGSSLMODE and PGSSLROOTCERT apply to the CLI and psql alike, and the deploy workflow sets `verify-full` with the committed Supabase root.
 #   5. `yarn install` has run: the CLI is node_modules/.bin/supabase of the repository root.
 #   6. The drift check's own prerequisites: Docker is running, and the PG* variables of prerequisite 4 name the linked project, which it asserts again itself, after the push.
@@ -73,8 +73,9 @@ SCRIPT_NAME="push-migrations.sh"
 . "$REPO_ROOT/scripts/lib/cli.sh"
 # shellcheck source=../../scripts/lib/redact.sh
 . "$REPO_ROOT/scripts/lib/redact.sh"
+# shellcheck source=../../scripts/lib/hosted-target.sh
+. "$REPO_ROOT/scripts/lib/hosted-target.sh"
 
-SHARED_STACK_WORKDIR="$REPO_ROOT/apps/supabase"
 CONFIRM_PROMPT="Type the project ref to push to it:"
 UP_TO_DATE_TEXT="is up to date."
 DEPLOYMENT_KEY_MAX_LENGTH=15
@@ -208,7 +209,8 @@ if [ -n "$CONFIRMED_REF" ]; then
   if [ -z "$DEPLOYMENT" ]; then
     fatal "--confirmed-ref requires --deployment, the key of the deployment it pushes for; nothing was pushed" 2
   fi
-  DEPLOYMENT_REF="$(sed -n 's/^project_ref *= *"\(.*\)"$/\1/p' "$REPO_ROOT/$DEPLOYMENT_TFVARS")"
+  DEPLOYMENT_REF="$(tfvar_value "$REPO_ROOT/$DEPLOYMENT_TFVARS" project_ref)" ||
+    fatal "$DEPLOYMENT_TFVARS does not assign project_ref exactly once as a quoted string; nothing was pushed" 2
   if [ "$DEPLOYMENT_REF" != "$REF" ]; then
     fatal "--ref '$REF' is not the project_ref '$DEPLOYMENT_REF' of $DEPLOYMENT_TFVARS; nothing was pushed" 2
   fi
@@ -229,53 +231,24 @@ if [ -n "$CONFIRMED_REF" ]; then
 fi
 
 WORKDIR="$(physical_path "$(resolve_path "$WORKDIR")")"
-if [ "$WORKDIR" = "$(physical_path "$SHARED_STACK_WORKDIR")" ]; then
-  fatal "the work directory is apps/supabase, the shared local stack's work directory; a link there changes the images that stack starts. Link and push from a work directory of its own" 2
-fi
 if [ ! -d "$WORKDIR/supabase/migrations" ]; then
   fatal "the work directory holds no supabase/migrations: $WORKDIR" 2
-fi
-REF_FILE="$WORKDIR/supabase/.temp/project-ref"
-if [ ! -f "$REF_FILE" ]; then
-  fatal "the work directory is not linked: it holds no supabase/.temp/project-ref: $WORKDIR" 2
-fi
-LINKED_REF=""
-IFS= read -r LINKED_REF <"$REF_FILE" || true
-if [ "$LINKED_REF" != "$REF" ]; then
-  fatal "the work directory is linked to the project '$LINKED_REF', and --ref is '$REF'; nothing was pushed" 2
 fi
 if [ -z "${PGPASSWORD:-}" ]; then
   fatal "PGPASSWORD is unset or empty; the CLI and the drift check both read the database password from it" 2
 fi
-for variable in PGHOSTADDR PGSERVICE; do
-  if [ -n "${!variable:-}" ]; then
-    fatal "$variable is set, which can send a connection to another address than PGHOST; nothing was pushed" 2
-  fi
-done
 PGPORT="${PGPORT:-5432}"
 PGDATABASE="${PGDATABASE:-postgres}"
-case "${PGHOST:-}" in
-  "db.$REF.supabase.co")
-    PUSH_CONNECTION=direct
-    ;;
-  *.pooler.supabase.com)
-    if ! [[ "$PGHOST" =~ ^[a-z0-9-]+\.pooler\.supabase\.com$ ]]; then
-      fatal "PGHOST '$PGHOST' is not one session pooler host; nothing was pushed" 2
-    fi
-    if [ "${PGUSER:-}" != "postgres.$REF" ]; then
-      fatal "PGHOST is a session pooler host, and PGUSER '${PGUSER:-}' is not postgres.$REF; nothing was pushed" 2
-    fi
-    PUSH_CONNECTION=pooler
-    ;;
-  *)
-    fatal "PGHOST '${PGHOST:-}' is neither db.$REF.supabase.co nor a session pooler host; nothing was pushed" 2
-    ;;
-esac
+assert_linked_project_target "$WORKDIR" "$REF"
+PUSH_CONNECTION="$LINKED_CONNECTION"
 if [ "$PUSH_CONNECTION" = direct ] && [ "${PGUSER:-}" != "postgres" ]; then
   fatal "PGHOST is the direct host, and PGUSER '${PGUSER:-}' is not postgres; nothing was pushed" 2
 fi
-if ! [[ "$PGPORT" =~ ^[0-9]+$ ]] || [ "$PGPORT" = "6543" ]; then
-  fatal "PGPORT '$PGPORT' is not a port, or is 6543, the transaction pooler; use the session port 5432. Nothing was pushed" 2
+if [ "$PUSH_CONNECTION" = pooler ] && [ "${PGUSER:-}" != "postgres.$REF" ]; then
+  fatal "PGHOST is a session pooler host, and PGUSER '${PGUSER:-}' is not postgres.$REF; nothing was pushed" 2
+fi
+if ! [[ "$PGPORT" =~ ^[0-9]+$ ]]; then
+  fatal "PGPORT '$PGPORT' is not a port; nothing was pushed" 2
 fi
 if ! [[ "$PGDATABASE" =~ ^[A-Za-z0-9_]+$ ]]; then
   fatal "PGDATABASE '$PGDATABASE' is not a plain database name; nothing was pushed" 2

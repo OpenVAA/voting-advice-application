@@ -29,6 +29,7 @@ const REPO_ROOT = resolve(HERE, '../..');
 const SCRIPT = join(HERE, 'push-migrations.sh');
 const REDACT_LIB = join(HERE, '../../scripts/lib/redact.sh');
 const CLI_LIB = join(HERE, '../../scripts/lib/cli.sh');
+const HOSTED_TARGET_LIB = join(HERE, '../../scripts/lib/hosted-target.sh');
 const PROJECT_REF = 'abcdefghijklmnopqrst';
 const POOLER_HOST = 'aws-0-test.pooler.supabase.com';
 const STAND_IN_PASSWORD = 'stand-in-password';
@@ -86,6 +87,7 @@ function makeRoot(linkedRef: string = PROJECT_REF): string {
   mkdirSync(join(root, 'scripts/lib'), { recursive: true });
   copyFileSync(REDACT_LIB, join(root, 'scripts/lib/redact.sh'));
   copyFileSync(CLI_LIB, join(root, 'scripts/lib/cli.sh'));
+  copyFileSync(HOSTED_TARGET_LIB, join(root, 'scripts/lib/hosted-target.sh'));
   writeFileSync(join(root, 'infra/scripts/check-drift.sh'), STUB_DRIFT_CHECK);
   chmodSync(join(root, 'infra/scripts/check-drift.sh'), 0o755);
   mkdirSync(join(root, 'node_modules/.bin'), { recursive: true });
@@ -593,6 +595,11 @@ describe('push-migrations.sh refuses every wrong target before the CLI runs', ()
     [
       'a pooler user of another project',
       { ...POOLER_ADDRESS, PGUSER: `postgres.${OTHER_REF}` },
+      `does not end in .${REF}`
+    ],
+    [
+      'a pooler user of the project that is not its owner',
+      { ...POOLER_ADDRESS, PGUSER: `reader.${REF}` },
       `is not postgres.${REF}`
     ],
     [

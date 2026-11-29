@@ -8,4 +8,4 @@ iam_path       = "/openvaa/"
 state_bucket_name = "openvaa-tfstate-471112560111"
 
 # The standing monthly limit. A first apply may override it on the command line, for example -var budget_limit_usd=1, to see an alert arrive, and is then applied again with this value.
-budget_limit_usd = 100
+budget_limit_usd = 200

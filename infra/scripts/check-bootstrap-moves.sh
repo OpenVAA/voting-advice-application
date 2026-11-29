@@ -22,14 +22,14 @@
 #   --keep             OPTIONAL. Leave the scratch directory in place and print its path, for diagnosis.
 #   -h, --help         Print this header and exit 0.
 #
-# It needs `terraform` on the PATH whose `terraform version` first line is `Terraform v1.16.5`, `jq`, `git` and `tar`. The provider is downloaded by `terraform init`.
+# It needs `terraform` on the PATH whose `terraform version` first line is `Terraform v1.17.2`, `jq`, `git` and `tar`. The provider is downloaded by `terraform init`.
 #
 # For a caller: read the status directly, never through a pipe.
 #
 # Exit codes:
 #   0:    the plan passes check-bootstrap-plan.sh
 #   1:    the plan fails check-bootstrap-plan.sh, or no plan of the tree's run was found
-#   2:    usage error: a missing flag or value, a malformed key, a base that is not a commit, or no terraform 1.16.5, jq, git or tar on the PATH
+#   2:    usage error: a missing flag or value, a malformed key, a base that is not a commit, or no terraform 1.17.2, jq, git or tar on the PATH
 #   130:  interrupted
 #   any other value: the failing step's own status, terraform's included
 #
@@ -46,7 +46,7 @@ USAGE_LINE="--base <commit> [--new-key <key>]... [--keep] | -h | --help"
 # shellcheck source=../../scripts/lib/cli.sh
 . "$(dirname "$SCRIPT_PATH")/../../scripts/lib/cli.sh"
 
-TERRAFORM_VERSION_LINE="Terraform v1.16.5"
+TERRAFORM_VERSION_LINE="Terraform v1.17.2"
 KMS_KEY_ARN="arn:aws:kms:eu-north-1:471112560111:key/00000000-0000-0000-0000-000000000000"
 
 BASE_REF=""

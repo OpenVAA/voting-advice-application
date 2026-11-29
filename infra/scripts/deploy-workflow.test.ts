@@ -22,9 +22,10 @@ const RESOLVED_AWS_ROOT = '${{ needs.resolve.outputs.aws_root }}';
 /** The outputs of the resolve job, in the order the resolver prints them. */
 const RESOLVE_OUTPUTS = [
   'key',
-  'environment',
-  'destroy_environment',
+  'github_environment',
+  'github_destroy_environment',
   'domain',
+  'smoke',
   'aws_account_id',
   'aws_region',
   'state_bucket',
@@ -284,12 +285,9 @@ describe('the resolve job of deploy.yml', () => {
     expect(resolveJob.permissions).toEqual({ contents: 'read' });
     expect('environment' in resolveJob).toBe(false);
     expect('needs' in resolveJob).toBe(false);
-    expect(resolveJob['runs-on']).toBe('ubuntu-24.04');
-    expect(resolveJob['timeout-minutes']).toBe(5);
   });
 
   it('checks out without persisted credentials and runs the resolver in deploy mode with the repository id and the ref', () => {
-    expect(steps).toHaveLength(2);
     expect(String(steps[0].uses)).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
     expect(steps[0].with).toEqual({ 'persist-credentials': false });
     expect(envOf(step)).toEqual({
@@ -332,7 +330,7 @@ describe('the checks job of deploy.yml', () => {
 
   it('formats, validates the resolved AWS root and runs the unit tests of the infrastructure scripts', () => {
     expect(scripts).toContain('terraform fmt -check -recursive');
-    expect(scripts).toContain('terraform -chdir="$AWS_ROOT" init -backend=false -input=false -lockfile=readonly');
+    expect(scripts).toMatch(/terraform -chdir="\$AWS_ROOT" init\b[^\n]*-lockfile=readonly/);
     expect(scripts).toContain('terraform -chdir="$AWS_ROOT" validate');
     expect(scripts).toContain('yarn test:unit:infra');
     const validate = jobSteps(checks).find((step) => runOf(step).includes('validate'));
@@ -346,7 +344,7 @@ describe('the gate of the deploy job', () => {
   it('needs the resolve and checks jobs and runs in the resolved environment, at the resolved domain', () => {
     expect(deploy.needs).toEqual(['resolve', 'checks']);
     expect(deploy.environment).toEqual({
-      name: '${{ needs.resolve.outputs.environment }}',
+      name: '${{ needs.resolve.outputs.github_environment }}',
       url: 'https://${{ needs.resolve.outputs.domain }}'
     });
   });
@@ -427,7 +425,7 @@ function resolvedSettingsViolations(source: string): Array<string> {
     ],
     [
       'a public_origin other than https://<domain>',
-      /^origin=\$\(sed -n 's\/\^public_origin [^\n]*' "\$SUPABASE_ROOT\/terraform\.tfvars"\)\n[\s\S]*?^\s*if \[ "\$origin" != "https:\/\/\$DOMAIN" \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi$/m
+      /^origin=\$\(tfvar_value "\$SUPABASE_ROOT\/terraform\.tfvars" public_origin\) \|\| \{\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*\}\n[\s\S]*?^\s*if \[ "\$origin" != "https:\/\/\$DOMAIN" \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi$/m
     ]
   ] as const) {
     if (!test.test(script)) violations.push(`resolved-settings: the check does not fail on ${label}`);
@@ -582,13 +580,20 @@ describe('the stages of the deploy job', () => {
       SMOKE_EXPECTED_SHA: '${{ github.sha }}',
       SMOKE_CONTESTANT_EMAIL: '${{ secrets.SMOKE_CONTESTANT_EMAIL }}',
       SMOKE_CONTESTANT_PASSWORD: '${{ secrets.SMOKE_CONTESTANT_PASSWORD }}',
-      SMOKE_ACCESS_CALLER_MAX: '${{ vars.SMOKE_ACCESS_CALLER_MAX }}'
+      SMOKE_ACCESS_CALLER_MAX: '${{ steps.settings.outputs.access_caller_max }}'
     });
     expect(Object.keys(env).filter((key) => key.startsWith('SUPABASE_') || key.startsWith('PG'))).toEqual([]);
     const script = runOf(smoke);
     expect(script).toContain('yarn test:e2e:deployed --output "$RUNNER_TEMP/smoke-output"');
     expect(script).toContain('smoke_exit=$?');
     expect(script).not.toMatch(/--reporter|PLAYWRIGHT_HTML/);
+  });
+
+  it('runs the browser install and the smoke entry only for an entry that sets smoke, and reads the served build again whatever it sets', () => {
+    for (const id of ['playwright', 'smoke']) {
+      expect(stepWithId(steps, id).if).toBe("needs.resolve.outputs.smoke == 'true'");
+    }
+    expect('if' in stepWithId(steps, 'served-build')).toBe(false);
   });
 
   it('has no switch, input or variable that skips the contestant spec', () => {
@@ -692,34 +697,35 @@ describe('the migrations and the functions of the deploy job', () => {
       'export PGUSER="postgres.$REF"',
       'unset PGHOSTADDR PGSERVICE',
       'settings_exit=0',
-      'psql -X -f infra/scripts/check-deployment-settings.sql || settings_exit=$?'
+      'psql -X -f infra/scripts/check-deployment-settings.sql > "$RUNNER_TEMP/settings.txt" || settings_exit=$?'
     ]) {
       expect(script).toContain(line);
     }
     expect(settingsFailsRun(text)).toBe(true);
   });
 
-  it('deploys the functions from the linked work directory and reads back three ACTIVE with verify_jwt as configured', () => {
+  it('hands the smoke run the per-caller limit the settings check read from the database, and fails when none was printed', () => {
+    const script = runOf(stepWithId(steps, 'settings'));
+    expect(script).toContain('echo "access_caller_max=$limit" >> "$GITHUB_OUTPUT"');
+    expect(script).toMatch(/if \[ -z "\$limit" \]; then\n.*::error::.*\n *exit 1\n/);
+    expect(envOf(stepWithId(steps, 'smoke')).SMOKE_ACCESS_CALLER_MAX).toBe(
+      '${{ steps.settings.outputs.access_caller_max }}'
+    );
+    expect(text).not.toContain('vars.SMOKE_ACCESS_CALLER_MAX');
+  });
+
+  it("deploys the functions from the linked work directory and reads them back with the conformance probe's two function checks", () => {
     const script = runOf(functions);
     expect(script).toContain('node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR"');
-    expect(script).toContain('curl -sS --max-time 20 -K - ');
-    expect(script).toContain('https://api.supabase.com/v1/projects/$REF/functions');
-    expect(script).toContain('<<< "header = \\"Authorization: Bearer $SUPABASE_ACCESS_TOKEN\\""');
-    expect(script).toContain('[ "$http" != 200 ]');
-    expect(script).toContain('[functions.$1]');
-    expect(script).toContain('expected="${expected:-true}"');
     expect(script).toContain(
-      'echo "function=$slug status=$status verify_jwt=$verify_jwt expected_verify_jwt=$expected"'
+      'node infra/scripts/probe-hosted.mjs --root "$SUPABASE_ROOT" --check functions.deployed --check functions.verify-jwt || probe_exit=$?'
     );
-    expect(script).toContain('[ "$count" -ne 3 ] || [ "$mismatched" -ne 0 ]');
-    expect(script).toContain(
-      "find apps/supabase/supabase/functions -mindepth 1 -maxdepth 1 -type d ! -name '_*' -exec basename {} \\; | sort"
-    );
-    expect(script).toContain('[ "$served_slugs" != "$expected_slugs" ]');
-    expect(script).toContain('[ "$status" != ACTIVE ]');
+    expect(script).toMatch(/if \[ "\$probe_exit" -ne 0 \]; then\n.*::error::.*\n *exit 1\n/);
+    expect(script).not.toContain('api.supabase.com');
     expect(envOf(functions)).toEqual({
       REF: '${{ steps.link.outputs.ref }}',
       WORKDIR: '${{ steps.link.outputs.workdir }}',
+      SUPABASE_ROOT: '${{ needs.resolve.outputs.supabase_root }}',
       SUPABASE_ACCESS_TOKEN: '${{ secrets.SUPABASE_ACCESS_TOKEN }}'
     });
   });

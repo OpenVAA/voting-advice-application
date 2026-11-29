@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { CALLER_LIMIT } from './callerLimitProbe';
+import { readTfvarsString } from '../../../scripts/lib/tfvars.mjs';
 import { describeServedProject, SERVED_PROJECT_PLACEHOLDER } from '../support/servedProject';
 
 export { extractServedProjectId } from '../support/servedProject';
@@ -10,107 +11,6 @@ export { extractServedProjectId } from '../support/servedProject';
  *
  * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not.
  */
-
-/** The deployment a smoke run targets when `SMOKE_DEPLOYMENT` is unset or blank. */
-export const DEFAULT_SMOKE_DEPLOYMENT = 'staging';
-
-/** The name of the one Playwright project the deployed smoke configuration may hold. */
-export const SMOKE_PROJECT_NAME = 'deployed-smoke';
-
-/** The first words of every gate failure message. */
-export const DEPLOYED_GATE_HEADLINE = 'DEPLOYED SMOKE GATE FAILED';
-
-/** Environment variables whose non-blank value fails the gate: a smoke run holds no privileged key, no Management API token and no database password. */
-export const FORBIDDEN_KEY_VARIABLES = [
-  'SUPABASE_SERVICE_ROLE_KEY',
-  'SUPABASE_SECRET_KEY',
-  'SUPABASE_ACCESS_TOKEN',
-  'SUPABASE_DB_PASSWORD',
-  'TF_VAR_database_password',
-  'PGPASSWORD'
-] as const;
-
-/** The gate's checks, in the order they are evaluated and reported. */
-export const GATE_CHECK_ORDER = ['secret-key-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
-
-/** The environment the gate reads, passed in by the caller. */
-export type GateEnv = Readonly<Record<string, string | undefined>>;
-
-/** The name of one gate check. */
-export type GateCheckName = (typeof GATE_CHECK_ORDER)[number];
-
-/** One evaluated check: whether it passed, what was observed and what was expected. */
-export type GateCheck = {
-  name: GateCheckName;
-  pass: boolean;
-  observed: string;
-  expected: string;
-};
-
-/** The identity of the dedicated Supabase project, as the committed tfvars names it. */
-export type DedicatedTarget = {
-  projectRef: string;
-  publicProjectId: string;
-};
-
-/** A fetched document: its status, its body and the URL that answered after any redirect, or the reason the request failed. */
-export type FetchedDocument = { status: number; body: string; url: string } | { error: string };
-
-/**
- * Reads the key of the deployment a smoke run targets, `SMOKE_DEPLOYMENT`.
- *
- * @param env - The environment to read.
- * @returns The trimmed key, or {@link DEFAULT_SMOKE_DEPLOYMENT} when the variable is unset or blank.
- * @throws `SMOKE INPUT INVALID: SMOKE_DEPLOYMENT must be a deployment key …` unless the value is a lower-case letter followed by lower-case letters, digits and hyphens, at most 15 characters in all.
- */
-export function readSmokeDeployment(env: GateEnv): string {
-  const value = (env.SMOKE_DEPLOYMENT ?? '').trim();
-  if (value === '') return DEFAULT_SMOKE_DEPLOYMENT;
-  if (!DEPLOYMENT_KEY_PATTERN.test(value) || value.length > DEPLOYMENT_KEY_MAX_LENGTH) {
-    throw new Error(
-      `SMOKE INPUT INVALID: SMOKE_DEPLOYMENT must be a deployment key of lower-case letters, digits and hyphens, at most ${DEPLOYMENT_KEY_MAX_LENGTH} characters, got ${JSON.stringify(value)}`
-    );
-  }
-  return value;
-}
-
-/**
- * Names the committed tfvars of a deployment's Supabase project.
- *
- * @param key - The deployment key, as {@link readSmokeDeployment} returns it.
- * @returns The path relative to the repository root, `infra/envs/<key>/supabase/terraform.tfvars`.
- */
-export function dedicatedSupabaseTfvars(key: string): string {
-  return `infra/envs/${key}/supabase/terraform.tfvars`;
-}
-
-/**
- * The address a smoke run targets.
- *
- * @param env - The environment to read: `SMOKE_BASE_URL` and `SMOKE_DEPLOYMENT`.
- * @param repoRoot - The repository root, under which the deployment's tfvars is read.
- * @returns `SMOKE_BASE_URL` when it is set and not blank, otherwise `public_origin` of the Supabase tfvars of the deployment `SMOKE_DEPLOYMENT` names.
- * @throws When the deployment key is invalid, or when its tfvars is missing or names no https `public_origin`.
- */
-export function smokeBaseUrl(env: GateEnv, repoRoot: string): string {
-  const deployment = readSmokeDeployment(env);
-  const baseURL = env.SMOKE_BASE_URL ?? '';
-  if (baseURL.trim() !== '') return baseURL;
-  const tfvarsPath = dedicatedSupabaseTfvars(deployment);
-  return readPublicOrigin(readDeploymentTfvars(repoRoot, tfvarsPath), tfvarsPath);
-}
-
-/** The outcome of one gate run. */
-export type GateResult = {
-  /** Every check, in {@link GATE_CHECK_ORDER}. */
-  checks: Array<GateCheck>;
-  /** One line per check, as {@link formatGateLine} writes it. */
-  lines: Array<string>;
-  /** The number of failed checks. */
-  failed: number;
-  /** The identity the checks were evaluated against. */
-  dedicated: DedicatedTarget;
-};
 
 /**
  * Runs the gate against a deployed target.
@@ -155,6 +55,18 @@ export async function runDeployedGate({
   };
 }
 
+/** The outcome of one gate run. */
+export type GateResult = {
+  /** Every check, in {@link GATE_CHECK_ORDER}. */
+  checks: Array<GateCheck>;
+  /** One line per check, as {@link formatGateLine} writes it. */
+  lines: Array<string>;
+  /** The number of failed checks. */
+  failed: number;
+  /** The identity the checks were evaluated against. */
+  dedicated: DedicatedTarget;
+};
+
 /**
  * Evaluates all five checks, in {@link GATE_CHECK_ORDER}.
  *
@@ -185,33 +97,6 @@ export function evaluateGate({
     refCheck(targetPage, dedicated),
     projectIdCheck(targetPage, dedicated)
   ];
-}
-
-/**
- * Writes the message a failed gate run throws.
- *
- * @param result - The gate run.
- * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
- */
-export function gateFailureMessage(result: GateResult): string {
-  const failLines = result.checks.filter((check) => !check.pass).map((check) => `  ${formatGateLine(check)}`);
-  return [
-    `${DEPLOYED_GATE_HEADLINE} — ${result.failed} of ${result.checks.length} checks failed`,
-    ...failLines,
-    'See tests/README.md § Deployed smoke run.'
-  ].join('\n');
-}
-
-/**
- * Writes one check as a line.
- *
- * @param check - The evaluated check.
- * @returns `PASS <name>` or `FAIL <name>: observed <observed>, expected <expected>`.
- */
-export function formatGateLine(check: GateCheck): string {
-  return check.pass
-    ? `PASS ${check.name}`
-    : `FAIL ${check.name}: observed ${check.observed}, expected ${check.expected}`;
 }
 
 function secretKeyCheck(env: GateEnv): GateCheck {
@@ -280,9 +165,122 @@ function projectIdCheck(page: FetchedDocument, dedicated: DedicatedTarget): Gate
 }
 
 /**
+ * Writes one check as a line.
+ *
+ * @param check - The evaluated check.
+ * @returns `PASS <name>` or `FAIL <name>: observed <observed>, expected <expected>`.
+ */
+export function formatGateLine(check: GateCheck): string {
+  return check.pass
+    ? `PASS ${check.name}`
+    : `FAIL ${check.name}: observed ${check.observed}, expected ${check.expected}`;
+}
+
+/**
+ * Writes the message a failed gate run throws.
+ *
+ * @param result - The gate run.
+ * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
+ */
+export function gateFailureMessage(result: GateResult): string {
+  const failLines = result.checks.filter((check) => !check.pass).map((check) => `  ${formatGateLine(check)}`);
+  return [
+    `${DEPLOYED_GATE_HEADLINE} — ${result.failed} of ${result.checks.length} checks failed`,
+    ...failLines,
+    'See tests/README.md § Deployed smoke run.'
+  ].join('\n');
+}
+
+/** The gate's checks, in the order they are evaluated and reported. */
+export const GATE_CHECK_ORDER = ['secret-key-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
+
+/** The environment the gate reads, passed in by the caller. */
+export type GateEnv = Readonly<Record<string, string | undefined>>;
+
+/** The name of one gate check. */
+export type GateCheckName = (typeof GATE_CHECK_ORDER)[number];
+
+/** One evaluated check: whether it passed, what was observed and what was expected. */
+export type GateCheck = {
+  name: GateCheckName;
+  pass: boolean;
+  observed: string;
+  expected: string;
+};
+
+/** The identity of the dedicated Supabase project, as the committed tfvars names it. */
+export type DedicatedTarget = {
+  projectRef: string;
+  publicProjectId: string;
+};
+
+/** A fetched document: its status, its body and the URL that answered after any redirect, or the reason the request failed. */
+export type FetchedDocument = { status: number; body: string; url: string } | { error: string };
+
+/** The first words of every gate failure message. */
+export const DEPLOYED_GATE_HEADLINE = 'DEPLOYED SMOKE GATE FAILED';
+
+/** Environment variables whose non-blank value fails the gate: a smoke run holds no privileged key, no Management API token and no database password. */
+export const FORBIDDEN_KEY_VARIABLES = [
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'SUPABASE_SECRET_KEY',
+  'SUPABASE_ACCESS_TOKEN',
+  'SUPABASE_DB_PASSWORD',
+  'TF_VAR_database_password',
+  'PGPASSWORD'
+] as const;
+
+/** The deployment a smoke run targets when `SMOKE_DEPLOYMENT` is unset or blank. */
+export const DEFAULT_SMOKE_DEPLOYMENT = 'staging';
+
+/**
+ * Reads the key of the deployment a smoke run targets, `SMOKE_DEPLOYMENT`.
+ *
+ * @param env - The environment to read.
+ * @returns The trimmed key, or {@link DEFAULT_SMOKE_DEPLOYMENT} when the variable is unset or blank.
+ * @throws `SMOKE INPUT INVALID: SMOKE_DEPLOYMENT must be a deployment key …` unless the value is a lower-case letter followed by lower-case letters, digits and hyphens, at most 15 characters in all.
+ */
+export function readSmokeDeployment(env: GateEnv): string {
+  const value = (env.SMOKE_DEPLOYMENT ?? '').trim();
+  if (value === '') return DEFAULT_SMOKE_DEPLOYMENT;
+  if (!DEPLOYMENT_KEY_PATTERN.test(value) || value.length > DEPLOYMENT_KEY_MAX_LENGTH) {
+    throw new Error(
+      `SMOKE INPUT INVALID: SMOKE_DEPLOYMENT must be a deployment key of lower-case letters, digits and hyphens, at most ${DEPLOYMENT_KEY_MAX_LENGTH} characters, got ${JSON.stringify(value)}`
+    );
+  }
+  return value;
+}
+
+/**
+ * Names the committed tfvars of a deployment's Supabase project.
+ *
+ * @param key - The deployment key, as {@link readSmokeDeployment} returns it.
+ * @returns The path relative to the repository root, `infra/envs/<key>/supabase/terraform.tfvars`.
+ */
+export function dedicatedSupabaseTfvars(key: string): string {
+  return `infra/envs/${key}/supabase/terraform.tfvars`;
+}
+
+/**
+ * The address a smoke run targets.
+ *
+ * @param env - The environment to read: `SMOKE_BASE_URL` and `SMOKE_DEPLOYMENT`.
+ * @param repoRoot - The repository root, under which the deployment's tfvars is read.
+ * @returns `SMOKE_BASE_URL` when it is set and not blank, otherwise `public_origin` of the Supabase tfvars of the deployment `SMOKE_DEPLOYMENT` names.
+ * @throws When the deployment key is invalid, or when its tfvars is missing or names no https `public_origin`.
+ */
+export function smokeBaseUrl(env: GateEnv, repoRoot: string): string {
+  const deployment = readSmokeDeployment(env);
+  const baseURL = env.SMOKE_BASE_URL ?? '';
+  if (baseURL.trim() !== '') return baseURL;
+  const tfvarsPath = dedicatedSupabaseTfvars(deployment);
+  return readPublicOrigin(readDeploymentTfvars(repoRoot, tfvarsPath), tfvarsPath);
+}
+
+/**
  * Reads the dedicated project's identity from the text of a deployment's Supabase tfvars.
  *
- * A key counts only on a line whose first non-blank characters are the key, followed by `=` and a double-quoted value; a commented-out line does not count.
+ * A key counts only on a line whose first non-blank characters are the key, followed by `=`, a double-quoted value and an optional trailing comment, as `scripts/lib/tfvars.mjs` reads it; a commented-out line does not count.
  *
  * @param tfvarsText - The text of the tfvars file.
  * @param tfvarsPath - The file's path relative to the repository root, named in every error.
@@ -290,8 +288,8 @@ function projectIdCheck(page: FetchedDocument, dedicated: DedicatedTarget): Gate
  * @throws When either key is missing or repeated, when `project_ref` is not 20 lower-case letters, or when `public_project_id` is not a canonical lower-case uuid.
  */
 export function readDedicatedTarget(tfvarsText: string, tfvarsPath: string): DedicatedTarget {
-  const projectRef = readTfvarsValue(tfvarsText, 'project_ref', tfvarsPath);
-  const publicProjectId = readTfvarsValue(tfvarsText, 'public_project_id', tfvarsPath);
+  const projectRef = readTfvarsOnce(tfvarsText, 'project_ref', tfvarsPath);
+  const publicProjectId = readTfvarsOnce(tfvarsText, 'public_project_id', tfvarsPath);
   if (!PROJECT_REF_PATTERN.test(projectRef)) {
     throw new Error(`project_ref in ${tfvarsPath} is not 20 lower-case letters: ${projectRef}`);
   }
@@ -310,7 +308,7 @@ export function readDedicatedTarget(tfvarsText: string, tfvarsPath: string): Ded
  * @throws When the key is missing or repeated, or when its value is not `https://` followed by a host and an optional port alone.
  */
 export function readPublicOrigin(tfvarsText: string, tfvarsPath: string): string {
-  const publicOrigin = readTfvarsValue(tfvarsText, 'public_origin', tfvarsPath);
+  const publicOrigin = readTfvarsOnce(tfvarsText, 'public_origin', tfvarsPath);
   if (!PUBLIC_ORIGIN_PATTERN.test(publicOrigin)) {
     throw new Error(`public_origin in ${tfvarsPath} is not an https origin: ${publicOrigin}`);
   }
@@ -420,6 +418,9 @@ export function requireCredentialOrigin(baseURL: string | undefined, repoRoot: s
   }
 }
 
+/** The name of the one Playwright project the deployed smoke configuration may hold. */
+export const SMOKE_PROJECT_NAME = 'deployed-smoke';
+
 /** The parts of a resolved Playwright project entry the smoke configuration's shape check reads. */
 export type SmokeProjectShape = {
   name?: string;
@@ -476,6 +477,7 @@ export function requireSmokeInputs(names: ReadonlyArray<string>, env: GateEnv): 
   }
   return Object.fromEntries(names.map((name) => [name, env[name] ?? '']));
 }
+
 /**
  * Reads the per-caller limit the deployed project is expected to enforce, `SMOKE_ACCESS_CALLER_MAX`. The smoke cannot read `private.deployment_settings.access_caller_max` over the public API, so a deployment that sets it away from its default names the same value here.
  *
@@ -494,19 +496,12 @@ export function readSmokeAccessCallerMax(env: GateEnv): number {
   return Number(value);
 }
 
-/** Escapes a string for use inside a regular expression. */
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** The single double-quoted value of `key` in the tfvars text, or a thrown Error naming the key and the file. */
-function readTfvarsValue(tfvarsText: string, key: string, tfvarsPath: string): string {
-  const pattern = new RegExp(`^[ \\t]*${escapeRegExp(key)}[ \\t]*=[ \\t]*"([^"]*)"`, 'gm');
-  const values = [...tfvarsText.matchAll(pattern)].map((match) => match[1]);
-  if (values.length !== 1) {
-    throw new Error(`${key} must occur exactly once in ${tfvarsPath}, found ${values.length} occurrence(s)`);
-  }
-  return values[0];
+/** The single double-quoted value of `key` in the tfvars text, read by `scripts/lib/tfvars.mjs`, or a thrown Error naming the key and the file. */
+function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): string {
+  const read = readTfvarsString(tfvarsText, key);
+  if (!read.ok) throw new Error(`${key} must occur exactly once in ${tfvarsPath} as a quoted string: ${read.what}`);
+  if (read.value === null) throw new Error(`${key} must occur exactly once in ${tfvarsPath}, found 0 occurrence(s)`);
+  return read.value;
 }
 
 /** The text of a deployment's tfvars under `repoRoot`, or a thrown Error naming its path. */

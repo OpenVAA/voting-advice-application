@@ -192,7 +192,7 @@ describe('check-drift.sh --target linked refuses a connection that is not the li
     expect(status).toBe(2);
     expect(stderr).toContain(REF);
     expect(stderr).toContain(OTHER_REF);
-    expect(stderr).toContain('two different databases');
+    expect(stderr).toContain('is neither');
   });
 
   it('refuses a pooler user of another project, naming both refs', () => {
@@ -213,7 +213,7 @@ describe('check-drift.sh --target linked refuses a connection that is not the li
       PGUSER: `postgres.${REF}`
     });
     expect(status).toBe(2);
-    expect(stderr).toContain('two different databases');
+    expect(stderr).toContain('not one session pooler host');
   });
 
   it('refuses the transaction pooler port', () => {

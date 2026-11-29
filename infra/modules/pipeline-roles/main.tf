@@ -3,7 +3,7 @@
 # var.environment names the deployment, from which the deploy role, its state policy and the frontend resources and log group its policies are scoped to take their names. var.iam_name_prefix names the plan role and the policies of the shared concerns, so that two deployments in one account never collide. The GitHub Environments whose jobs may assume the deploy role are a separate list, the subjects in var.deploy_subjects, and need not share the deployment's name.
 
 terraform {
-  required_version = "~> 1.16"
+  required_version = "~> 1.17"
 
   required_providers {
     aws = {

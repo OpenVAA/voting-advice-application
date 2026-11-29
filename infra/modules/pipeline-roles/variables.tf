@@ -30,7 +30,7 @@ variable "iam_path" {
 }
 
 variable "environment" {
-  description = "Name of the deployment environment, for example \"staging\". It names the deploy role and its state policy, and the frontend resources and log group the deploy policies are scoped to. It is not a GitHub Environment: the GitHub Environments trusted to assume the deploy role are the subjects in deploy_subjects."
+  description = "The deployment key, for example \"staging\". It names the deploy role and its state policy, and the frontend resources and log group the deploy policies are scoped to. It is not a GitHub Environment: the GitHub Environments trusted to assume the deploy role are the subjects in deploy_subjects, which the bootstrap root derives from its entry's github_environment and github_destroy_environment."
   type        = string
 }
 

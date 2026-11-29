@@ -1,7 +1,7 @@
 /**
  * The running-digest script, run against a stub of the AWS CLI.
  *
- * Each case writes an executable `aws` into a throwaway directory placed first on the child's `PATH`. The stub records its arguments and answers each call from the `STUB_*` variables of the case, so no account is read and no network is reached. The child gets a minimal environment, so no credential of the shell that runs the suite reaches it. The cases cover both forms of image a task definition can name, a digest and a tag, and every failure the script reports.
+ * Each case writes an executable `aws` into a throwaway directory placed first on the child's `PATH`. The stub records its arguments and answers each call from the `STUB_*` variables of the case, so no account is read and no network is reached. The child gets a minimal environment, so no credential of the shell that runs the suite reaches it. The cases cover the digest image the pipeline registers, the refusal of any other form, and every failure the script reports.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -34,10 +34,6 @@ case "$1 $2" in
     [ -z "\${STUB_TASK_DEFINITION_ERROR:-}" ] || fail "$STUB_TASK_DEFINITION_ERROR"
     printf '%s\\n' "$STUB_IMAGE"
     printf 'STUB-ENVIRONMENT-VALUE-DO-NOT-PRINT\\n' >&2
-    ;;
-  "ecr describe-images")
-    [ -z "\${STUB_IMAGES_ERROR:-}" ] || fail "$STUB_IMAGES_ERROR"
-    printf '%s\\n' "$STUB_REGISTRY_DIGEST"
     ;;
   *)
     exit 1
@@ -76,7 +72,6 @@ function run(args: Array<string>, stub: Record<string, string> = {}): RunResult 
       STUB_LOG: log,
       STUB_TASK_DEFINITION: TASK_DEFINITION,
       STUB_IMAGE: `${HOST}/openvaa-frontend@${DIGEST}`,
-      STUB_REGISTRY_DIGEST: DIGEST,
       ...stub
     },
     timeout: 30_000
@@ -90,9 +85,7 @@ const SERVICE_ARGS = ['--cluster', 'openvaa-staging', '--service', 'openvaa-stag
 describe('running-image-digest.sh', () => {
   it('prints the digest a digest image names, with no registry call', () => {
     const { status, stdout, calls } = run(SERVICE_ARGS);
-    expect(stdout).toBe(
-      `running_task_definition=${TASK_DEFINITION}\nrunning_image_reference=digest\nrunning_image_digest=${DIGEST}\n`
-    );
+    expect(stdout).toBe(`running_task_definition=${TASK_DEFINITION}\nrunning_image_digest=${DIGEST}\n`);
     expect(status).toBe(0);
     expect(calls).toHaveLength(2);
     expect(calls[0]).toContain(
@@ -106,18 +99,6 @@ describe('running-image-digest.sh', () => {
     const { calls, stdout, stderr } = run(SERVICE_ARGS);
     expect(calls[1]).toContain('--query taskDefinition.containerDefinitions[0].image --output text');
     expect(stdout + stderr).not.toContain('STUB-ENVIRONMENT-VALUE-DO-NOT-PRINT');
-  });
-
-  it('reads the digest of a tag image from the registry by its tag', () => {
-    const { status, stdout, calls } = run(SERVICE_ARGS, { STUB_IMAGE: `${HOST}/openvaa-frontend:${COMMIT}` });
-    expect(stdout).toBe(
-      `running_task_definition=${TASK_DEFINITION}\nrunning_image_reference=tag\nrunning_image_digest=${DIGEST}\n`
-    );
-    expect(status).toBe(0);
-    expect(calls).toHaveLength(3);
-    expect(calls[2]).toContain(
-      `ecr describe-images --region eu-north-1 --repository-name openvaa-frontend --image-ids imageTag=${COMMIT} --query imageDetails[0].imageDigest --output text`
-    );
   });
 
   it('fails at describe-services when the service cannot be read', () => {
@@ -140,54 +121,24 @@ describe('running-image-digest.sh', () => {
     expect(status).toBe(1);
   });
 
-  it('fails at describe-images when the registry does not hold the tag', () => {
-    const { status, stdout } = run(SERVICE_ARGS, {
-      STUB_IMAGE: `${HOST}/openvaa-frontend:${COMMIT}`,
-      STUB_REGISTRY_DIGEST: 'None'
-    });
-    expect(stdout).toBe(
-      `running_task_definition=${TASK_DEFINITION}\nrunning_image_reference=tag\nfailed=describe-images\n`
-    );
-    expect(status).toBe(1);
-  });
-
-  it('fails at describe-images when the registry refuses the read', () => {
-    const { status, stdout } = run(SERVICE_ARGS, {
-      STUB_IMAGE: `${HOST}/openvaa-frontend:${COMMIT}`,
-      STUB_IMAGES_ERROR: 'ImageNotFoundException'
-    });
-    expect(stdout).toBe(
-      `running_task_definition=${TASK_DEFINITION}\nrunning_image_reference=tag\nfailed=describe-images\n`
-    );
-    expect(status).toBe(1);
-  });
-
-  it('fails at digest-form when the registry returns something that is not a digest', () => {
-    const { status, stdout } = run(SERVICE_ARGS, {
-      STUB_IMAGE: `${HOST}/openvaa-frontend:${COMMIT}`,
-      STUB_REGISTRY_DIGEST: 'sha256:ABCDEF'
-    });
-    expect(stdout).toBe(
-      `running_task_definition=${TASK_DEFINITION}\nrunning_image_reference=tag\nfailed=digest-form\n`
-    );
-    expect(status).toBe(1);
-  });
-
   it('fails at digest-form when the task definition names a malformed digest', () => {
     const { status, stdout, calls } = run(SERVICE_ARGS, {
       STUB_IMAGE: `${HOST}/openvaa-frontend@sha256:${'A'.repeat(64)}`
     });
-    expect(stdout).toBe(
-      `running_task_definition=${TASK_DEFINITION}\nrunning_image_reference=digest\nfailed=digest-form\n`
-    );
+    expect(stdout).toBe(`running_task_definition=${TASK_DEFINITION}\nfailed=digest-form\n`);
     expect(status).toBe(1);
     expect(calls.some((call) => call.startsWith('ecr '))).toBe(false);
   });
 
-  it('fails at image-form when the image names neither a digest nor a tag', () => {
-    const { status, stdout } = run(SERVICE_ARGS, { STUB_IMAGE: 'openvaa-frontend' });
+  it.each([
+    ['a tag', `${HOST}/openvaa-frontend:${COMMIT}`],
+    ['no reference at all', 'openvaa-frontend'],
+    ['a digest of another algorithm', `${HOST}/openvaa-frontend@sha512:${'0'.repeat(128)}`]
+  ])('fails at image-form, with no registry call, when the image is named by %s', (_label, image) => {
+    const { status, stdout, calls } = run(SERVICE_ARGS, { STUB_IMAGE: image });
     expect(stdout).toBe(`running_task_definition=${TASK_DEFINITION}\nfailed=image-form\n`);
     expect(status).toBe(1);
+    expect(calls).toHaveLength(2);
   });
 
   it('exits 2 without --cluster, without --service and on an unknown flag, before any call', () => {

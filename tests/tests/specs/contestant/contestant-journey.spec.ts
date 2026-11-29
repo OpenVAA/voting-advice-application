@@ -57,7 +57,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '../../fixtures/contestant/contestant-journey';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { PROFILE_SAVE_TIMEOUT, serverAnswersTimeout, SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS } from '../../helpers';
+import {
+  PASSWORD_RESET_REDIRECT_TIMEOUT,
+  PROFILE_SAVE_TIMEOUT,
+  SIGN_IN_REDIRECT_TIMEOUT,
+  TIMEOUTS
+} from '../../helpers';
 import {
   contestantAppRootUrlRe,
   contestantHomeUrlRe,
@@ -203,11 +208,6 @@ const INVALID_PORTRAIT_PATH = path.resolve(
  * How long the database's deletion of a stored object, which is sent only after the writing transaction commits, gets before the object is called undeleted.
  */
 const STORED_OBJECT_DELETE_POLL = { timeout: 30_000, intervals: [500, 1000, 2000] };
-
-/**
- * How long a saved password may take to reach the entity's home: the new password's request, the app's root, and the entity home the root redirects a user with one entity to, three server answers in a row.
- */
-const PASSWORD_RESET_REDIRECT_TIMEOUT = serverAnswersTimeout(3);
 
 /**
  * Wait until a sign-in of the journey's candidate, who edits one entity, has reached that entity's home and the home's status message is shown. The address holds the whole sign-in chain, so it has the sign-in's budget.

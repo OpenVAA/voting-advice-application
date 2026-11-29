@@ -12,15 +12,14 @@
 
 import { expect, test } from '@playwright/test';
 import { SMOKE_STATEMENTS } from './smokeContent';
+import { createConsentPrompt, DECLINED_BUTTON } from '../fixtures/voter/consentPrompt.fixture';
 import { createResultsPage } from '../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../fixtures/voter/voter-journey.fixture';
 import { testIds } from '../utils/testIds';
 import { navigateToFirstQuestion } from '../utils/voterNavigation';
 
 test('a voter answers the hosted questions and reaches the results', async ({ page }) => {
-  const decline = page
-    .getByRole('dialog', { name: /collecting usage data/i })
-    .getByRole('button', { name: /don.t want to share my data/i });
+  const decline = createConsentPrompt(page).prompt.getByRole('button', { name: DECLINED_BUTTON });
   await page.addLocatorHandler(decline, async () => {
     await decline.click();
   });

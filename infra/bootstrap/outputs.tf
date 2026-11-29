@@ -19,13 +19,18 @@ output "deployments" {
   description = "Per deployment, keyed as var.deployments: the plan and deploy roles' ARNs and names, the image repository's URL (the image name when pushing and pulling) and ARN, and the ARN of the frontend task's execution role, the value the deployment's AWS root takes as execution_role_arn."
   value = {
     for k in keys(var.deployments) : k => {
-      plan_role_arn               = module.github_oidc[k].plan_role_arn
-      plan_role_name              = module.github_oidc[k].plan_role_name
-      deploy_role_arn             = module.github_oidc[k].deploy_role_arn
-      deploy_role_name            = module.github_oidc[k].deploy_role_name
+      plan_role_arn               = module.pipeline_roles[k].plan_role_arn
+      plan_role_name              = module.pipeline_roles[k].plan_role_name
+      deploy_role_arn             = module.pipeline_roles[k].deploy_role_arn
+      deploy_role_name            = module.pipeline_roles[k].deploy_role_name
       registry_url                = module.registry[k].repository_url
       registry_arn                = module.registry[k].repository_arn
       frontend_execution_role_arn = module.frontend_task_role[k].execution_role_arn
     }
+  }
+
+  precondition {
+    condition     = length(distinct(flatten(concat(values(local.plan_subjects), values(local.deploy_subjects))))) == length(flatten(concat(values(local.plan_subjects), values(local.deploy_subjects))))
+    error_message = "No OIDC subject the roles trust may appear twice, within one entry or across entries."
   }
 }

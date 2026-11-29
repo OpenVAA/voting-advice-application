@@ -6,6 +6,7 @@
  * Every colour is resolved to sRGB by painting it onto a 1x1 canvas in the page and reading the pixel back, never by parsing the computed string, because Chromium may serialise a computed colour as `oklch()`, `oklab()` or `color()` rather than `rgb()`. Painting also composites a translucent colour over what lies under it, which is the colour the eye sees.
  */
 
+import { luminance } from '../../../apps/frontend/src/lib/utils/color/luminance';
 import type { Locator, Page } from '@playwright/test';
 
 /** An sRGB colour as three bytes, each 0-255. */
@@ -21,26 +22,13 @@ export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 export const NON_TEXT_CONTRAST_MINIMUM = 3;
 
 /**
- * The relative luminance of an sRGB colour, as WCAG 2.1 defines it.
- * @param rgb - The colour as three bytes.
- * @returns A value from 0 (black) to 1 (white).
- */
-export function relativeLuminance([r, g, b]: Rgb): number {
-  const linear = (byte: number): number => {
-    const channel = byte / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-}
-
-/**
  * The WCAG 2.1 contrast ratio of two sRGB colours, in either order.
  * @param a - One colour.
  * @param b - The other colour.
  * @returns A value from 1 (equal luminance) to 21 (black on white).
  */
 export function contrastRatio(a: Rgb, b: Rgb): number {
-  const [lighter, darker] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  const [lighter, darker] = [luminance([...a]), luminance([...b])].sort((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
 }
 

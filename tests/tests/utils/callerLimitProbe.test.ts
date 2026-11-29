@@ -19,7 +19,7 @@ import type { CheckCodeTarget, ProbeAnswer } from './callerLimitProbe';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SCHEMA_FILE = path.join(REPO_ROOT, 'apps/supabase/supabase/schema/506-invitation-rpcs.sql');
-const SETTINGS_SCHEMA_FILE = path.join(REPO_ROOT, 'apps/supabase/supabase/schema/107-feedback.sql');
+const SETTINGS_SCHEMA_FILE = path.join(REPO_ROOT, 'apps/supabase/supabase/schema/109-deployment-settings.sql');
 const CONTRACT_FILE = path.join(REPO_ROOT, 'apps/supabase/supabase/functions/account-access/contract.ts');
 
 const UNKNOWN: ProbeAnswer = { status: 200, bodyText: '{"status":"unknown"}', retryAfter: null };

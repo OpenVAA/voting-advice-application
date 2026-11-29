@@ -19,9 +19,8 @@ The overview of every root, the order of first applies and the rules that hold f
   shows the project as a creation is never applied.
 - **A plan that shows a destroy, a replacement or a change of the database password is never
   applied**, because each of them changes what the project holds or how it is reached, and none can be
-  undone by applying again. There are two exceptions, and neither ever touches a project: a fault
-  step of the throwaway root may destroy or replace a settings resource (see "Fault steps on the
-  throwaway project"), and Step 18 admits the destroy of the SMTP credential settings resource,
+  undone by applying again. There is one exception, and it never touches a project: Step 18 admits
+  the destroy of the SMTP credential settings resource,
   `module.supabase.supabase_settings.smtp_secret[0]`, while the root's send-email hook is on.
 - **A plan and its apply are two separate steps**: you make the plan, save it, paste its named lines,
   and wait for the go-ahead before you apply that saved file, because only a plan someone has read
@@ -72,7 +71,7 @@ and say so.
 - **An access token** of an account that is a member of that organisation only (dashboard, Account,
   Access Tokens), kept in your password manager. The provider documents that it reads the token from
   the environment variable `SUPABASE_ACCESS_TOKEN`.
-- **Terraform 1.16.5**, the version in `infra/.terraform-version`, and `jq`, `curl` and `shasum`. For
+- **Terraform 1.17.2**, the version in `infra/.terraform-version`, and `jq`, `curl` and `shasum`. For
   the persistent project also the AWS CLI, signed in, because this root's state is in the bucket.
 - **The secrets of a session.** Read the token and the database password into the shell without
   echoing them, so that they reach neither a file nor the shell's history. Run these in each sitting
@@ -1356,10 +1355,15 @@ Secrets: `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY`.
    and a variable exported in the shell wins over it; so export both here, or the dataset lands on
    the local stack.
 
+   The seed writes into the project `--project-id` names, the deployment's `public_project_id`; with
+   `--allow-remote` the flag is required.
+
    ```bash
    export SUPABASE_URL="https://$REF.supabase.co"
    export SUPABASE_SECRET_KEY
-   yarn db:seed --template smoke --allow-remote \
+   P=$(sed -n 's/^public_project_id *= *"\([0-9a-f-]*\)".*/\1/p' \
+     "infra/envs/$R/supabase/terraform.tfvars")
+   yarn db:seed --template smoke --allow-remote --project-id "$P" \
      > "$L/s22-seed.log" 2>&1
    echo "s22_seed_exit=$?"
    ```
@@ -1367,8 +1371,6 @@ Secrets: `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY`.
 2. An anonymous read of the project's nominations, which asks for the total and one row:
 
    ```bash
-   P=$(sed -n 's/^public_project_id *= *"\([0-9a-f-]*\)".*/\1/p' \
-     "infra/envs/$R/supabase/terraform.tfvars")
    Q="select=id&project_id=eq.$P&limit=1"
    curl -sS -o /dev/null -D "$L/s22-headers.txt" \
      -w 's22_read_http=%{http_code}\n' \
@@ -1786,62 +1788,6 @@ Secrets: `SUPABASE_ACCESS_TOKEN`, and no other.
    test -n "$L" && rm -rf "$L" && echo "s24_logs_removed=yes"
    ```
 
-### Fault steps on the throwaway project
-
-The probe's red run, and any trial of a setting, plants a value on the throwaway project through its
-root. These rules hold for every such step:
-
-- **A fault or a trial value is given only on the command line**, with `-var fault_set=redirect` or
-  `-var fault_set=all`, or with a `-var-file` that points into `$L`, and only in the scratch root,
-  `infra/envs/scratch/supabase`. It is never written to a tracked file, and this root never gets one.
-- **The plan is saved, into `$L`, and its named lines are printed** with the step's prefix: each
-  resource heading with its action, and the `Plan:` line.
-- **It is applied in the same step only when those lines equal, exactly, the lines the step gives.**
-  A line more, a line less or another action is a stop: nothing is applied, the plan file goes with
-  `$L`, and the lines are pasted.
-- **A plan that creates, destroys or replaces `supabase_project` is never applied**, whatever the
-  step gives. A settings resource may be destroyed or replaced in a fault step; that exception to
-  the second rule of this root holds in the scratch root only.
-- **The revert** is a plan with `-var fault_set=none -replace=module.supabase.supabase_settings.this`,
-  read and applied the same way. Destroying the fault resource changes nothing on the project; only
-  the replaced module resource sends the correct values again. Its named lines are
-  `# module.supabase.supabase_settings.this will be replaced, as requested`,
-  `# supabase_settings.faults[0] will be destroyed` and `Plan: 1 to add, 0 to change, 2 to destroy.`,
-  with the reason line `# (because index [0] is out of range for count)`.
-- **The replaced resource sends only the module's keys.** A planted value whose key the module does
-  not send stays after the revert. The OAuth server's two flags are such keys: they are turned off
-  again by a Management API update of `/config/auth` that sends both flags `false` together with
-  `oauth_server_authorization_path`, which the API requires.
-- **A bucket deleted in the dashboard loses its policies.** After the `private-assets` bucket was
-  deleted in the dashboard and its row was inserted again with the migration's values, the seven
-  policies on `storage.objects` that name it were missing. So the revert of a bucket fault also runs
-  those seven `CREATE POLICY` statements, copied from the migration, in one transaction. The probe
-  does not read storage policies, so the revert is checked with the drift check, which sees them.
-- **A second plan made straight after an apply may still show the settings resource.** The served
-  settings can lag the apply by a few seconds, so a read or a plan made at once may see the old value.
-  Read the served value again after about 20 seconds and plan again; apply nothing on the first
-  plan's word. Only a plan that still shows the change after that is a stop.
-
-For example, with the lines of a sitting and `R=scratch`:
-
-```bash
-T=infra/envs/scratch/supabase
-terraform -chdir="$T" plan -input=false -no-color \
-  -var fault_set=all -out="$L/fault.tfplan" \
-  > "$L/fault-plan.log" 2>&1
-echo "s1_plan_exit=$?"
-grep -E '^  # |^Plan:' "$L/fault-plan.log" \
-  | sed 's/^/s1_plan_line=/'
-```
-
-and only when the step's lines match:
-
-```bash
-terraform -chdir="$T" apply -input=false -no-color \
-  "$L/fault.tfplan" > "$L/fault-apply.log" 2>&1
-echo "s1_apply_exit=$?"
-```
-
 ## Settings and their guard
 
 The hosted values live in [`../../../modules/supabase/hosted-settings.json`](../../../modules/supabase/hosted-settings.json),
@@ -2031,3 +1977,6 @@ moves it.
 | 2026-11-21    | The deploy workflow's run 44939177207 on `deploy/staging`, commit `2ddc331d1`, the first with the settings stage. After the migrations step, which found none pending (`push_up_to_date=yes`, no `push_pending=` line) and read the manifest and the database's history both `00001` to `00024` with the schema diff empty (`drift_status=0`), the step "Check the deployment settings" ran `infra/scripts/check-deployment-settings.sql` against the persistent project through the session pooler and exited 0 (`settings_exit=0`): `private.deployment_settings` holds its row and `behind_cloudflare` reads true. The functions step then redeployed the three functions, each `ACTIVE`. The deployed smoke's caller-limit spec had thirty calls from the runner admitted by the hosted `account-access` (`caller_limit_admitted=30`) and the next refused with 429 and `Retry-After: 582` (`caller_limit_retry_after=582`). The runner's address was not recorded, and its throttle row was left to expire.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 2026-11-25    | At a sitting the operator approved, the persistent project's database was reset to the restacked migrations and rebuilt (record `189.1.1-12-staging-rebuild`). `supabase db reset --linked --no-seed`, from a work directory holding only the migrations `00001` to `00004` and with `PGSSLMODE=verify-full` against the committed root, exited 0 with four migrations applied; the history then read `00001 00002 00003 00004`, where it had read `00001` to `00024`. The first bootstrap exited 3 and wrote nothing, because `infra/scripts/bootstrap.sql` cast an unset `BOOTSTRAP_ACCESS_CALLER_MAX` to `integer`; with that corrected the sitting resumed after the reset. The bootstrap (Step 20, `BOOTSTRAP_BEHIND_CLOUDFLARE=true`) exited 0 twice with counts `1,1,1,2,1`, `open_for_voters` and `behind_cloudflare` true, and the seed check 0. The `smoke` dataset was seeded (status 0; anonymous read 206, `Content-Range: 0-0/1001`) and the smoke contestant made again from the keychain item's address and password (create 200, `grants=1`, `terms=1`, sign-in 200, sign-out 204). `analytics.trackEvents` was set true by one statement and read true through the public REST API; `infra/scripts/check-deployment-settings.sql` exited 0. Not restored: every earlier auth user, the first administrator of Step 21 among them, and a setting made by hand (the candidate registration mode `identity_provider`). Staging served build `2ddc331d1` before and after.                                  |
 | 2026-11-25    | The deploy workflow's runs 45586463676 and 45601966922 on `deploy/staging`, commits `be6fc2dd6` and `30316b108` (record `189.1.1-13-deploy`), each with `PGSSLMODE: verify-full` and the committed root `infra/certs/supabase-root-2021-ca.crt` on "Push the migrations" and "Check the deployment settings". Run 45586463676 printed one pending version, `push_pending=00005`, and pushed it (`push_status=0`): `public.invitation_caller_take` is dropped. The drift check read the manifest and the database's history both `00001` to `00005` and the schema diff empty (`drift_status=0`), the settings step exited 0 (`settings_exit=0`), and the three functions were deployed, each `ACTIVE`, `account-access` calling `access_caller_take`. Its smoke loaded no test: the entry imported a workspace package the deploy job does not build. Attempt 2 of run 45601966922, without that import, was green: nothing pending (`push_up_to_date=yes`), the same history, `drift_status=0`, `settings_exit=0`, three functions `ACTIVE`, `3 passed (51.7s)`. The caller-limit spec had thirty calls from the runner admitted (`caller_limit_admitted=30`) and the next refused with 429 and `Retry-After: 574`; the contestant spec signed in with the environment's contestant secrets as the smoke contestant made again at the rebuild. Both runs printed `push_connection=unknown`, so they do not show whether the CLI connected through the session pooler. The runner's throttle row was left to expire.      |
+| 2026-11-28    | The deploy workflow's run 46180124946 on `deploy/staging`, commit `ebd9118f4` (record `189.1.2-13-deploy`), the first on the publishable and secret keys. "Push the migrations" printed one pending version, `push_pending=00006`, and pushed it (`push_status=0`, `push_connection=pooler`): the storage cleanup key row of `public.storage_config` is keyed `secret_key` instead of `service_role_key`, still holding the legacy value. The drift check read the manifest and the database's history both `00001` to `00006` and the schema diff empty (`drift_status=0`), and the settings step exited 0 (`settings_exit=0`). The three functions of the commit, which read their keys through the shared key helper (the platform's `SUPABASE_SECRET_KEYS` and `SUPABASE_PUBLISHABLE_KEYS` dictionaries first, the legacy names only when a dictionary gives no key), were deployed, each `ACTIVE` with the expected `verify_jwt`, and were green: the caller-limit smoke had thirty calls from the runner admitted (`caller_limit_admitted=30`) and the next refused with 429 and `Retry-After: 580`, through `account-access`'s admin client, and the smoke read `3 passed (42.1s)`. Which source the helper resolved on staging is not visible in this run. The runner's throttle row was left to expire.                                                                                                                                                                                                          |
+| 2026-11-28    | The storage cleanup moved to the secret key, at an operator's sitting (record `189.1.2-14-switch-keys`). Before it, the cleanup key row of `public.storage_config` was keyed `secret_key` and held the legacy JWT. `infra/scripts/bootstrap.sql` ran with `SUPABASE_SECRET_KEY` (exit 0). After it, the row begins `sb_secret_` and equals the typed key (digests compared), no row is left under `service_role_key`, the storage address and `behind_cloudflare` (`true`) are unchanged, and the settings and seed checks exit 0. The trigger's `sb_` branch was proven once. A 1x1 PNG uploaded to `public-assets` with the secret key in `apikey` alone answered 200. `public.delete_storage_object` on it made pg_net's response row read 200, and the object is gone from `storage.objects`. The `send-email` dry run was skipped: no user holds `project.edit_entities` on the project, and none was granted for it. The probe, given the publishable key as `SUPABASE_PUBLISHABLE_KEY`, exited 0 (22 passed, 0 failed), and its key-model note read the legacy keys enabled. The read of the functions' logs through the Management API's `analytics/endpoints/logs.all` answered 410, naming `GET /v1/projects/{ref}/analytics/endpoints/logs` as its replacement, so which source the functions' key helper resolved is unread.                                                                                                                                                                                  |
+| 2026-11-29    | Staging's legacy `anon` and `service_role` keys disabled through Terraform (record `189.1.2-15-disable-legacy`), at a sitting run unattended under the operator's standing authorization. With `legacy_api_keys_enabled` unset the root planned no change. The plan of the committed `legacy_api_keys_enabled = false` held one resource, `module.supabase.supabase_project.this`, updated in place, whose only differing attribute was `legacy_api_keys_enabled`, going to false. That saved plan was applied (exit 0), and a second plan read no change. Straight after the apply, an anonymous `account-access` call with the publishable key, which needs the function's admin client, answered 200. The legacy anon key had read `nominations` through the REST API with 206 before the apply. After it, the same read, repeated every five seconds, was refused with 401 and the message `Legacy API keys are disabled` on the 17th try, 85 seconds after the first. The publishable key still read the table (206), and the secret key still reached the auth admin API (200). The probe, given the publishable key, exited 0 (22 passed, 0 failed), and its key-model note read the legacy keys disabled. A 1x1 PNG uploaded to `public-assets` with the secret key answered 200, the trigger's deletion through pg_net answered 200, and the object is gone from `storage.objects`.                                                                                                                              |

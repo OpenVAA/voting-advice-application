@@ -33,7 +33,7 @@ each. A count is a snapshot: re-run its command before relying on it.
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 64 pgTAP files: 63 declare plans summing to 2940, and `00-helpers.test.sql` runs its smoke tests
   under `no_plan()` (62,480 lines in all)
-- Schema files: `apps/supabase/supabase/schema/` (29 SQL files, `000-enums.sql` through
+- Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
 

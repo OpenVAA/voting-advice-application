@@ -209,6 +209,8 @@ The development stack uses Supabase CLI for backend services:
 
 **Docker Compose** (`docker-compose.dev.yml`) is only used for production build testing, not development.
 
+**Claude Code cloud sessions** (claude.ai/code): the environment's settings and its setup script are in `.claude/cloud-environment/README.md` and `.claude/cloud-environment/setup.sh`. In such a session Docker is not started at boot; run `openvaa-stack-up` from the repo root before any `yarn db:*`, `yarn dev` or E2E run.
+
 **Environment variables**: Edit the root `.env` file (copied from `.env.example`).
 
 **Project scoping (`PUBLIC_PROJECT_ID`)**: names the project every query the application issues is scoped to. For a normal local stack the value is the project `apps/supabase/supabase/seed.sql` creates, `00000000-0000-0000-0000-000000000001`. There is deliberately **no fallback**: an unset, empty or non-canonical value throws when the Supabase adapter is constructed — naming the variable and the remedy — rather than letting queries succeed against some other project's rows. The `send-email` Edge Function reads the same variable under the same name; the local edge runtime resolves it from the **process environment** rather than from the root `.env`, so export it in the shell that starts the stack when you need that function locally. `identity-callback` reads no project from its environment: the request names it.
@@ -366,6 +368,10 @@ Every entry here is one hop: it reaches either this file's own content or a skil
     → `Skill("database")`
 - **Restructuring a long-lived branch into a reviewable stack of PRs** — index-level tree surgery, pure-rename commit reconstruction, path-partition dry runs, byte-identity and commit-taxonomy proofs. Not for ordinary feature branches, which need none of it.
   → `Skill("ship-review-stack")`
+- **Taking an ordinary feature branch to a review-ready PR** — rebase on its base, the checklist and comment-hygiene passes, the build/typecheck/unit/assert gates and targeted E2E, the fixup workflow and `[db]`/`[package]` commit tags, docs and skills, push, draft PR, mobile and desktop screenshots. Stops and routes a branch too large for one PR to `ship-review-stack`.
+  → `Skill("openvaa-pr")`
+- **The human-review brief of a PR, and applying it** — one thematic PR comment from a team of design lenses (reuse, domain packages, conciseness, authority and project scope, settings, analytics sensitivity, accessibility, localization, docs, …), each finding peer-verified and posted with tick-box fix options; `fix` applies the ticked options (on a review-stack slice, on the source branch with a re-cut); `--plan` reviews unexecuted GSD plans; `learn` promotes recurring findings into `.agents/code-review-checklist.md` and the project skills. Not bug-hunting review.
+  → `Skill("openvaa-review")`
 - **Recommended external agent skill sets** — installing or setting up an agent skill set that is not in this repository (today the Supabase skills), at a pinned commit and for your user only, never into the project; and what to do when such a skill's advice disagrees with a project skill, which then wins. Schema, migration and RLS work itself stays with `database`.
   → `Skill("recommended-skills")`
 - **Why the skill corpus is shaped the way it is** — `.claude/skills/README.md` records the corpus measurement and the below-threshold verdict it produced, the judgements behind the current shape, the one-level routing rule every entry in this section obeys, and the conventions for adding a skill. Read it before writing a new skill — not to find an existing one, which is what the entries above are for.

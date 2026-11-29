@@ -2,7 +2,7 @@
 #
 # terraform-checks.sh -- The Terraform checks of CI that need no credential: validate every root, test every module, plan the example roots and the bootstrap root against mock providers.
 #
-# `main.yaml` and `infra-plan.yml` both run these checks, and this script holds the one list of the roots they must reach. Each check loops over a glob and then fails when a root it requires is not among those the loop reached, so an empty or short glob fails instead of passing on nothing.
+# The `infra-validate` job of `main.yaml` runs these checks, and this script holds the one list of the roots they must reach. Each check loops over a glob and then fails when a root it requires is not among those the loop reached, so an empty or short glob fails instead of passing on nothing.
 #
 # The checks, one per call:
 #   validate       `init -backend=false -lockfile=readonly` and `validate` of infra/bootstrap and of every infra/envs/<env>/<root>. Requires every root of REQUIRED_ROOTS.

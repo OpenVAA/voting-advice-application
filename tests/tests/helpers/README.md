@@ -37,9 +37,10 @@ helper that bakes in a domain assumption is hard to undo.
 
 `timeouts.ts` is the one exception: it is the suite's timeout catalog.
 Besides the generic buckets and `serverAnswersTimeout`, it holds the
-named budgets of the Contestant App's server-answer chains (sign-in,
-sign-out, identity-provider round trip, profile save), so that every
-fixture and spec reads a chain's budget from one place.
+named budgets of the Contestant App's and the Admin App's server-answer
+chains (sign-in, sign-out, identity-provider round trip, profile save,
+password reset, admin login), so that every fixture and spec reads a
+chain's budget from one place.
 
 ## Fixture boundary
 

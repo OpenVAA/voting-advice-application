@@ -36,19 +36,19 @@ variable "alert_email" {
 }
 
 variable "deployments" {
-  description = "The deployments this account hosts, keyed by deployment name. The key is the name of the deployment's GitHub Environment when it has one, its directory infra/envs/<key>/, the segment of its pipeline state key pipeline/<key>/aws/terraform.tfstate, its parameter path /openvaa/<key>/ and its Environment tag. Each entry names the repository that deploys it by numeric id, the exact OIDC subjects its plan and deploy roles trust, in the name-based form repo:OWNER/REPO:... or the id-bearing form repo:OWNER@<owner id>/REPO@<repository id>:..., copied exactly from the token, the branches that deploy it, and its hosted zone and domain. registry_name and iam_name_prefix override the derived names <name_prefix>-<key>-frontend and <name_prefix>-<key>. The file deployments.auto.tfvars.json sets this variable, and a repository acts only on the entries whose github_repository_id is its own."
+  description = "The deployments this account hosts, keyed by deployment name. The key is the deployment's directory infra/envs/<key>/, the segment of its pipeline state key pipeline/<key>/aws/terraform.tfstate, its parameter path /openvaa/<key>/ and its Environment tag, and the environment input of every module it is passed to. Each entry names the repository that deploys it by numeric id, the prefix of the OIDC subjects its roles trust, in the name-based form repo:OWNER/REPO or the id-bearing form repo:OWNER@<owner id>/REPO@<repository id>, copied exactly from the token, the branches that deploy it, its hosted zone and domain, and the GitHub Environments its deploy and destroy jobs run in, github_environment and github_destroy_environment, both or neither, which need not equal the key. The plan role trusts <subject_prefix>:pull_request. The deploy role trusts <subject_prefix>:environment:<name> for each of the two GitHub Environments when the entry names them, or, when it names neither, <subject_prefix>:ref:refs/heads/<branch> for each deploy branch. registry_name and iam_name_prefix override the derived names <name_prefix>-<key>-frontend and <name_prefix>-<key>. smoke, false unless set, makes the deploy pipeline run the deployed smoke run, which needs the smoke dataset and the smoke contestant seeded in the deployment's project. The file deployments.auto.tfvars.json sets this variable, and a repository acts only on the entries whose github_repository_id is its own."
   type = map(object({
     github_repository_id       = string
     github_repository_owner_id = string
-    plan_subjects              = list(string)
-    deploy_subjects            = list(string)
+    subject_prefix             = string
     deploy_branches            = list(string)
     hosted_zone_id             = string
     domain                     = string
-    environment                = optional(string)
-    destroy_environment        = optional(string)
+    github_environment         = optional(string)
+    github_destroy_environment = optional(string)
     registry_name              = optional(string)
     iam_name_prefix            = optional(string)
+    smoke                      = optional(bool, false)
   }))
 
   validation {
@@ -58,9 +58,9 @@ variable "deployments" {
 
   validation {
     condition = alltrue([
-      for k in keys(var.deployments) : can(regex("^[a-z][a-z0-9-]*$", k)) && length("${var.name_prefix}-${k}-frontend") <= 32
+      for k in keys(var.deployments) : can(regex("^[a-z][a-z0-9-]*$", k)) && length(k) <= 15 && length("${var.name_prefix}-${k}-frontend") <= 32
     ])
-    error_message = "Every key of deployments must start with a lower-case letter, hold only lower-case letters, digits and hyphens, and keep <name_prefix>-<key>-frontend within 32 characters."
+    error_message = "Every key of deployments must start with a lower-case letter, hold only lower-case letters, digits and hyphens, be at most 15 characters long, and keep <name_prefix>-<key>-frontend within 32 characters."
   }
 
   validation {
@@ -72,11 +72,9 @@ variable "deployments" {
 
   validation {
     condition = alltrue([
-      for d in values(var.deployments) : length(d.plan_subjects) > 0 && length(d.deploy_subjects) > 0 && alltrue([
-        for s in concat(d.plan_subjects, d.deploy_subjects) : startswith(s, "repo:") && !strcontains(s, "*") && !strcontains(s, "?")
-      ])
+      for d in values(var.deployments) : startswith(d.subject_prefix, "repo:") && !strcontains(d.subject_prefix, "*") && !strcontains(d.subject_prefix, "?") && !endswith(d.subject_prefix, ":")
     ])
-    error_message = "Every entry of deployments must hold at least one plan subject and one deploy subject, each starting with \"repo:\" and containing no \"*\" or \"?\"."
+    error_message = "Every entry of deployments must give a subject_prefix that starts with \"repo:\", contains no \"*\" or \"?\" and does not end in \":\"."
   }
 
   validation {
@@ -109,27 +107,14 @@ variable "deployments" {
   }
 
   validation {
-    condition = (
-      length(distinct(flatten([for d in values(var.deployments) : concat(d.plan_subjects, d.deploy_subjects)])))
-      == length(flatten([for d in values(var.deployments) : concat(d.plan_subjects, d.deploy_subjects)]))
-    )
-    error_message = "No OIDC subject may appear twice in deployments, within one entry or across entries."
-  }
-
-  validation {
     condition = alltrue([
-      for d in values(var.deployments) : alltrue([
-        for b in d.deploy_branches : !strcontains(b, "*") && anytrue([for s in d.deploy_subjects : endswith(s, ":ref:refs/heads/${b}")])
-      ]) if d.environment == null
+      for d in values(var.deployments) : alltrue([for b in d.deploy_branches : !strcontains(b, "*")]) if d.github_environment == null
     ])
-    error_message = "An entry of deployments without environment must list only deploy branches free of \"*\", and for each a deploy subject ending in :ref:refs/heads/<branch>."
+    error_message = "An entry of deployments without github_environment must list only deploy branches free of \"*\", since its deploy role trusts each branch by ref."
   }
 
   validation {
-    condition = alltrue(concat(
-      [for d in values(var.deployments) : anytrue([for s in d.deploy_subjects : endswith(s, ":environment:${d.environment}")]) if d.environment != null],
-      [for d in values(var.deployments) : anytrue([for s in d.deploy_subjects : endswith(s, ":environment:${d.destroy_environment}")]) if d.destroy_environment != null],
-    ))
-    error_message = "An entry of deployments that sets environment or destroy_environment must list, for each, a deploy subject ending in :environment:<that name>."
+    condition     = alltrue([for d in values(var.deployments) : (d.github_environment == null) == (d.github_destroy_environment == null)])
+    error_message = "An entry of deployments sets both github_environment and github_destroy_environment, or neither: its deploy role trusts the environments it names, or its branches when it names none."
   }
 }

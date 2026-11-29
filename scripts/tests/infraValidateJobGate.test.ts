@@ -198,9 +198,9 @@ describe('the infra-validate job is read whole', () => {
     expect(WORKFLOW_LINES.filter((line) => line === JOB_HEADER)).toHaveLength(1);
   });
 
-  it('reaches the last step of the job, the module tests', () => {
+  it('reaches the last step of the job, the test of the bootstrap root', () => {
     // A slice cut short would pass the absence tests on what it did not read.
-    expect(JOB_BLOCK).toContain(`run: ${CHECKS_SCRIPT} test-modules`);
+    expect(JOB_BLOCK).toContain(`run: ${CHECKS_SCRIPT} test-bootstrap`);
   });
 });
 
@@ -228,7 +228,9 @@ describe('the infra-validate job checks what it claims to check', () => {
     const later = steps.slice(formatting + 1);
     expect(later.map(({ name }) => name)).toEqual([
       'Validate every Terraform root',
-      'Test every Terraform module that has tests'
+      'Test every Terraform module that has tests',
+      'Plan the example roots with mock providers',
+      'Test the bootstrap root with a mock provider'
     ]);
     for (const { name, block } of later) expect(block, name).toMatch(/^\s*if: \$\{\{ !cancelled\(\) \}\}\s*$/m);
     expect(JOB_BLOCK.match(/if: \$\{\{ !cancelled\(\) \}\}/g) ?? []).toHaveLength(later.length);
@@ -413,7 +415,7 @@ describe('the state keys of the Terraform roots stay apart', () => {
     }
   });
 
-  it("keeps the bootstrap root's pipeline state key of every deployment equal to the backend key of its pipeline root", () => {
+  it("keeps the bootstrap root's pipeline state key of every deployment whose pipeline root is in this tree equal to the backend key of that root", () => {
     const main = readFileSync(resolve(REPO_ROOT, 'infra/bootstrap/main.tf'), 'utf8');
     expect(main, 'infra/bootstrap/main.tf derives no pipeline state key from the deployment key').toMatch(
       /^\s*pipeline_state_keys\s*=\s*\{\s*for k in keys\(var\.deployments\)\s*:\s*k\s*=>\s*"pipeline\/\$\{k\}\/aws\/terraform\.tfstate"\s*\}$/m
@@ -425,7 +427,10 @@ describe('the state keys of the Terraform roots stay apart', () => {
     };
     const keys = Object.keys(map.deployments);
     expect(keys).toContain('staging');
-    for (const key of keys) {
+    // A downstream repository holds the roots of its own entries.
+    const rootKeys = keys.filter((key) => existsSync(resolve(REPO_ROOT, 'infra', 'envs', key, 'aws')));
+    expect(rootKeys).toContain('staging');
+    for (const key of rootKeys) {
       expect(backendKeys().find(({ root }) => root === `infra/envs/${key}/aws`)?.key, key).toBe(
         `pipeline/${key}/aws/terraform.tfstate`
       );

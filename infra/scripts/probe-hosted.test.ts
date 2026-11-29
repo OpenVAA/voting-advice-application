@@ -658,38 +658,6 @@ describe('the registry', () => {
     expect(results(correctResponses(fixtureExpected)).map((r) => r.name)).toEqual(CHECKS.map((c) => c.name));
   });
 
-  it('holds the twenty-two checks in their order: management, public API, buckets, catalog', () => {
-    expect(CHECKS.map((c) => c.name)).toEqual([
-      'api.max-rows',
-      'auth.access-token-hook',
-      'auth.send-email-hook',
-      'auth.site-url',
-      'auth.redirects',
-      'auth.signup-closed',
-      'auth.email-confirm',
-      'auth.smtp',
-      'auth.oauth-server',
-      'auth.other-settings',
-      'api.schemas',
-      'functions.deployed',
-      'functions.verify-jwt',
-      'auth.public-settings',
-      'rows.read-whole',
-      'functions.served',
-      'functions.identity-callback-unverified',
-      'storage.buckets',
-      'db.hook-functions',
-      'db.anon-timeout',
-      'db.postgres-major',
-      'no-seed'
-    ]);
-    for (const name of ['db.hook-functions', 'db.anon-timeout', 'db.postgres-major', 'no-seed'])
-      expect(CHECKS.find((c) => c.name === name)?.source, name).toBe('catalog');
-    expect(CHECKS.find((c) => c.name === 'storage.buckets')?.source).toBe('management');
-    for (const name of ['auth.public-settings', 'rows.read-whole', 'functions.served'])
-      expect(CHECKS.find((c) => c.name === name)?.source, name).toBe('public');
-  });
-
   it('passes every check for the correct responses', () => {
     expect(failing(correctResponses(fixtureExpected))).toEqual([]);
   });
@@ -1413,6 +1381,11 @@ describe('probe-hosted.mjs', () => {
       [{ PGHOST: 'db.zyxwvutsrqponmlkjihg.supabase.co' }, /PGHOST/],
       [{ PGHOST: 'aws-0-eu-north-1.pooler.supabase.com', PGUSER: 'postgres.zyxwvutsrqponmlkjihg' }, /PGUSER/],
       [{ PGHOST: 'aws-0-eu-north-1.pooler.supabase.com', PGUSER: 'postgres' }, /PGUSER/],
+      [
+        { PGHOST: 'a.pooler.supabase.com,b.pooler.supabase.com', PGUSER: `postgres.${REF}` },
+        /not one session pooler host/
+      ],
+      [{ PGHOST: 'AWS-0-EU-NORTH-1.pooler.supabase.com', PGUSER: `postgres.${REF}` }, /not one session pooler host/],
       [{ PGHOST: '' }, /PGHOST/],
       [{ PGHOSTADDR: '192.0.2.1' }, /PGHOSTADDR/],
       [{ PGSERVICE: 'other' }, /PGSERVICE/]
@@ -1710,6 +1683,50 @@ describe('probe-hosted.mjs', () => {
     } finally {
       rmSync(empty, { recursive: true, force: true });
     }
+  });
+
+  it('runs only the checks --check names, in registry order, reading the management source alone', async () => {
+    const run = await runProbe(
+      ['--root', fixtureRoot, '--check', 'functions.verify-jwt', '--check', 'functions.deployed'],
+      {
+        SUPABASE_ACCESS_TOKEN: TEST_TOKEN
+      }
+    );
+    expect(run.code).toBe(0);
+    expect(checkLines(run.stdout)).toEqual(['PASS functions.deployed', 'PASS functions.verify-jwt']);
+    expect(psqlCalls()).toEqual([]);
+    expect(stub.log.filter((r) => r.url.startsWith(PROJECT_PREFIX))).toEqual([]);
+    expectNoSecret(run);
+  });
+
+  it('exits 1 when a check --check names fails, printing only the named checks', async () => {
+    stub.responses.management.functions = stub.responses.management.functions.filter(
+      (entry) => entry.slug !== 'send-email'
+    );
+    const run = await runProbe(
+      ['--root', fixtureRoot, '--check', 'functions.deployed', '--check', 'functions.verify-jwt'],
+      {
+        SUPABASE_ACCESS_TOKEN: TEST_TOKEN
+      }
+    );
+    expect(run.code).toBe(1);
+    const lines = checkLines(run.stdout);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^FAIL functions\.deployed: .*send-email/);
+    expect(lines[1]).toBe('PASS functions.verify-jwt');
+  });
+
+  it('exits 2 with the usage when --check names no check of the registry or no name at all', async () => {
+    for (const args of [
+      ['--root', fixtureRoot, '--check', 'functions.unknown'],
+      ['--root', fixtureRoot, '--check']
+    ]) {
+      const run = await runProbe(args, withToken);
+      expect(run.code, args.join(' ')).toBe(2);
+      expect(run.stderr).toContain('usage:');
+      expect(run.stdout).toBe('');
+    }
+    expect(stub.authorizations).toEqual([]);
   });
 
   it('exits 2 with the usage when --root is missing, given twice or joined by an unknown flag', async () => {

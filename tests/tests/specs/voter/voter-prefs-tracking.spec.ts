@@ -22,6 +22,10 @@
  *
  * A batch is sent at the next flush point: a client navigation, the page becoming hidden, or the page being left. `flushTrackingBuffer` reaches the hidden flush point on the same document by overriding `document.visibilityState` and dispatching `visibilitychange`, then restores the real value. Where a test needs a batch to have arrived, it flushes again until the batch is captured, which also covers a first flush made before the page has hydrated.
  *
+ * ## The consent prompt
+ *
+ * The prompt is a modal dialog driven through `consentPrompt.fixture.ts`: it covers the page under it, an Escape in its information dialog closes that dialog alone, and over a results drawer one Escape closes only the topmost of the two. Its axe scan, in both themes, runs here too, because this is the dataset on which the prompt opens.
+ *
  * ## Persisted-prefs scope
  *
  * In the voter app, `userPreferences` (userPreferences.type.ts) persists exactly: `dataCollection.consent` + `feedback.status` + `survey.status` (the Contestant App keeps its consent apart, in `contestantDataConsent`) — there is NO theme field (dark mode is OS-media-driven, not a persisted preference). The round-trip writes all three through the app's real `localStorageState` versioned envelope (`appContext-userPreferences`), reloads, and re-reads them back THROUGH the version check (proving persistence, not a raw blob echo).
@@ -44,20 +48,22 @@ import {
   PREFS_KEY,
   visitIdOf
 } from '../../fixtures/shared/relayCapture.fixture';
+import { createConsentPrompt } from '../../fixtures/voter/consentPrompt.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
 import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
+import { buildRoute } from '../../utils/buildRoute';
 import { testIds } from '../../utils/testIds';
 import { walkVoterStages } from '../../utils/voterNavigation';
 import type { BrowserContext, Page } from '@playwright/test';
 import type { CapturedRelayEvent, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
+import type { ConsentPromptFixture } from '../../fixtures/voter/consentPrompt.fixture';
+import type { RawAxeRoute } from '../../utils/axeScan';
 
 /** The message of the first assertion, which fails when the relay forwards nothing. */
 const RELAY_INACTIVE_MESSAGE = `no request to the relay path ${RELAY_PATH} was captured: the server must run with ANALYTICS_PROVIDER=log, as .env.example sets it`;
-
-/** The accessible name of the consent prompt's information button (DataConsentInfoButton.svelte). */
-const CONSENT_INFO_BUTTON = /further information collecting usage data/i;
 
 /** True when a pageview was captured for a route whose id `matches` accepts. */
 function hasPageview(capture: RelayCaptureFixture, matches: (routeId: string) => boolean): boolean {
@@ -200,6 +206,11 @@ async function readPersistedPrefs(page: Page): Promise<PersistedPrefs | null> {
   }, PREFS_KEY);
 }
 
+/** Remove the stored user preferences, and with them the consent choice, so the voter layout opens the consent prompt again on the next document. */
+async function forgetStoredPreferences(page: Page): Promise<void> {
+  await page.evaluate((key) => window.localStorage.removeItem(key), PREFS_KEY);
+}
+
 /**
  * Merge `patch` into the app's versioned localStorage envelope, PRESERVING the existing version number (so the app's `getItemFromStorage` version gate accepts it on reload). Requires the envelope to already exist (consent granted via UI first), so we never fabricate a version.
  */
@@ -216,42 +227,18 @@ async function patchPersistedPrefs(page: Page, patch: PersistedPrefs): Promise<v
   );
 }
 
-/** What the open modal dialogs are, each classified as `prompt`, `drawer` or `other:` and its label: all of them sorted, and the one under the viewport's centre (`none` when no dialog is there). */
-async function readModalDialogs(page: Page): Promise<{ open: Array<string>; topmost: string }> {
-  return page.evaluate(
-    ({ promptSource, promptFlags, detailsTestId }) => {
-      const promptLabel = new RegExp(promptSource, promptFlags);
-      const kindOf = (dialog: HTMLDialogElement | null | undefined): string => {
-        if (!dialog) return 'none';
-        const label = dialog.getAttribute('aria-label') ?? '';
-        if (promptLabel.test(label)) return 'prompt';
-        if (dialog.querySelector(`[data-testid="${detailsTestId}"]`)) return 'drawer';
-        return `other:${label}`;
-      };
-      const open = [...document.querySelectorAll('dialog')].filter((dialog) => dialog.matches(':modal'));
-      const centre = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)?.closest('dialog');
-      return { open: open.map(kindOf).sort(), topmost: kindOf(centre) };
-    },
-    {
-      promptSource: CONSENT_PROMPT.source,
-      promptFlags: CONSENT_PROMPT.flags,
-      detailsTestId: testIds.voter.results.entityDetails
-    }
-  );
+/** The voter app's consent prompt on `page`, with the slow-page wait budget, telling the entity drawer apart from other dialogs. */
+function consentPromptOn(page: Page): ConsentPromptFixture {
+  return createConsentPrompt(page, { timeout: TIMEOUTS.slowPage, drawerTestId: testIds.voter.results.entityDetails });
 }
 
-/** The sorted kinds of the open modal dialogs: `prompt` for the consent prompt, `drawer` for the dialog holding the entity details, otherwise `other:` and the dialog's label. */
-async function openModalKinds(page: Page): Promise<Array<string>> {
-  return (await readModalDialogs(page)).open;
-}
-
-/** The kind of the modal dialog under the viewport's centre, which a modal dialog in the top layer covers whole. Throws when it is neither the consent prompt nor the drawer. */
-async function topmostModalKind(page: Page): Promise<'prompt' | 'drawer'> {
-  const { topmost } = await readModalDialogs(page);
-  if (topmost !== 'prompt' && topmost !== 'drawer')
-    throw new Error(`the dialog under the viewport's centre is neither the consent prompt nor the drawer: ${topmost}`);
-  return topmost;
-}
+/** The front page with the consent prompt open over it, as the axe scan reaches it: a fresh context stores no consent choice, so the voter layout opens the prompt as it mounts. */
+const CONSENT_PROMPT_SCAN: RawAxeRoute = {
+  name: 'voter-consent-prompt',
+  fixture: 'raw',
+  routeId: 'Home',
+  contentTestId: testIds.voter.consentPrompt
+};
 
 /** The stored consent choice of the voter app, `none` when no choice is stored (absent or `indetermined`). */
 async function consentChoice(page: Page): Promise<string> {
@@ -432,50 +419,31 @@ test.describe('the consent prompt over a question', () => {
   test('the consent prompt is a modal: the answer choices under it cannot be reached, and Escape declines', async ({
     page
   }) => {
-    const prompt = page.getByRole('dialog', { name: CONSENT_PROMPT });
-    // reason: `:modal` is the one selector that tells a dialog opened with showModal(), whose page is inert, from any other dialog; no role or test id carries that, and it reads no translated string.
-    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-    const modalDialogs = page.locator('dialog:modal');
+    const consentPrompt = consentPromptOn(page);
 
     // The prompt opens on the front page as the one modal dialog, and Escape declines it, so the walk can reach a question.
     await openVoterHome(page);
-    await expect(prompt).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await expect(modalDialogs, 'the consent prompt is not shown as a modal dialog (dialog:modal)').toHaveCount(1);
-    await page.keyboard.press('Escape');
-    await expect(prompt).toBeHidden({ timeout: TIMEOUTS.slowPage });
+    await consentPrompt.expectOpen();
+    await consentPrompt.expectModalCount(1, 'the consent prompt is not shown as a modal dialog (dialog:modal)');
+    await consentPrompt.declineWithEscape();
     await expectStoredConsent(page, 'denied');
     await startToFirstQuestion(page);
 
     // With no stored choice, the voter layout queues the prompt again as it mounts, now over the question.
-    await page.evaluate((key) => window.localStorage.removeItem(key), PREFS_KEY);
+    await forgetStoredPreferences(page);
     await page.reload();
-    await expect(prompt).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await expect(modalDialogs, 'the consent prompt over the question is not a modal dialog (dialog:modal)').toHaveCount(
-      1
+    await consentPrompt.expectOpen();
+    await consentPrompt.expectModalCount(
+      1,
+      'the consent prompt over the question is not a modal dialog (dialog:modal)'
     );
 
     // The last answer choice, which the prompt covers, can be neither focused nor clicked.
     const choice = page.getByTestId(testIds.voter.questions.answerOption).last();
-    // reason: the choice's label has no role and no test id of its own; it is the parent of the choice's input, reached by the parent axis, which reads no translated string.
-    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-    const choiceLabel = choice.locator('xpath=..');
-    await choice.focus();
-    await expect(choice, 'the answer choice under the prompt took focus').not.toBeFocused();
-    const box = await choiceLabel.boundingBox();
-    expect(box, "the answer choice's label has no box").not.toBeNull();
-    const hitDialog = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.closest('dialog')?.getAttribute('aria-label') ?? null,
-      { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 }
-    );
-    expect(hitDialog, "a pointer at the answer choice's label does not land in the prompt").toMatch(CONSENT_PROMPT);
-    await expect(
-      choice.click({ trial: true, timeout: 2000 }),
-      'the answer choice under the prompt took a click'
-    ).rejects.toThrow();
+    await consentPrompt.expectCovers(choice);
 
     // Escape declines, and the page under the prompt is reachable again.
-    await page.keyboard.press('Escape');
-    await expect(prompt).toBeHidden({ timeout: TIMEOUTS.slowPage });
+    await consentPrompt.declineWithEscape();
     await expectStoredConsent(page, 'denied');
     await choice.focus();
     await expect(choice, 'the answer choice cannot take focus after the prompt closed').toBeFocused();
@@ -486,29 +454,26 @@ test.describe('the information dialog inside the consent prompt', () => {
   test('an Escape in the information dialog closes that dialog alone, and the next Escape declines the prompt', async ({
     page
   }) => {
-    const prompt = page.getByRole('dialog', { name: CONSENT_PROMPT });
-    // reason: `:modal` is the one selector that tells a dialog opened with showModal(), whose page is inert, from any other dialog; no role or test id carries that, and it reads no translated string.
-    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-    const modalDialogs = page.locator('dialog:modal');
+    const consentPrompt = consentPromptOn(page);
 
     await openVoterHome(page);
-    await expect(prompt).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await expect(modalDialogs).toHaveCount(1);
+    await consentPrompt.expectOpen();
+    await consentPrompt.expectModalCount(1);
 
-    // The information dialog carries the prompt's accessible name, so while both are open they are told apart by counting `dialog:modal`, not through the role locator.
-    await prompt.getByRole('button', { name: CONSENT_INFO_BUTTON }).click();
-    await expect(modalDialogs, 'the information dialog did not open inside the prompt').toHaveCount(2);
+    // The information dialog carries the prompt's accessible name, so while both are open they are told apart by counting the modal dialogs, not through the role locator.
+    await consentPrompt.openInformation();
+    await consentPrompt.expectModalCount(2, 'the information dialog did not open inside the prompt');
 
     await page.keyboard.press('Escape');
-    await expect(modalDialogs, 'one Escape in the information dialog closed the consent prompt too').toHaveCount(1);
+    await consentPrompt.expectModalCount(1, 'one Escape in the information dialog closed the consent prompt too');
     await expect(
-      prompt.getByRole('button', { name: GRANTED_BUTTON }),
+      consentPrompt.prompt.getByRole('button', { name: GRANTED_BUTTON }),
       'the dialog left open is not the consent prompt'
     ).toBeVisible();
     await expectNoConsentChoiceStored(page);
 
     await page.keyboard.press('Escape');
-    await expect(modalDialogs).toHaveCount(0);
+    await consentPrompt.expectModalCount(0);
     await expectStoredConsent(page, 'denied');
   });
 });
@@ -517,6 +482,7 @@ test.describe('the consent prompt over a results drawer', () => {
   test('on a cold entry to a results drawer, one Escape closes only the topmost of the prompt and the drawer', async ({
     page
   }) => {
+    const consentPrompt = consentPromptOn(page);
     // The drawer is opened once under a stored decline, for its URL. Entering that URL with no choice stored opens the prompt and the drawer together.
     await openVoterHome(page);
     await dismissConsentPrompt(page);
@@ -528,18 +494,18 @@ test.describe('the consent prompt over a results drawer', () => {
     await expect(resultsPage.getEntityCards().first()).toBeVisible({ timeout: TIMEOUTS.page });
     await resultsPage.openEntityDetailsForCard(() => 0);
     const drawerUrl = page.url();
-    await page.evaluate((key) => window.localStorage.removeItem(key), PREFS_KEY);
+    await forgetStoredPreferences(page);
     await page.goto(drawerUrl);
     await expect(page.getByTestId(testIds.voter.results.entityDetails)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await expect
-      .poll(() => openModalKinds(page), {
+      .poll(() => consentPrompt.openKinds(), {
         message: 'the consent prompt and the drawer did not both open',
         timeout: TIMEOUTS.slowPage
       })
       .toStrictEqual(['drawer', 'prompt']);
 
     // The voter layout queues the prompt as it mounts, and the drawer opens over it once the results have loaded.
-    const topmost = await topmostModalKind(page);
+    const topmost = await consentPrompt.topmostKind();
     test.info().annotations.push({ type: 'drawer-stack-topmost', description: topmost });
     expect(topmost, 'the topmost dialog on a cold drawer entry is not the one measured in phase 189.1.1').toBe(
       'drawer'
@@ -548,7 +514,7 @@ test.describe('the consent prompt over a results drawer', () => {
     // One Escape closes the drawer alone and records nothing. A prompt that the same Escape closed would stay closed, so the poll cannot pass on a moment of a wrong outcome.
     await page.keyboard.press('Escape');
     await expect
-      .poll(() => openModalKinds(page), {
+      .poll(() => consentPrompt.openKinds(), {
         message: 'the dialogs left open after one Escape',
         timeout: TIMEOUTS.slowPage
       })
@@ -558,11 +524,26 @@ test.describe('the consent prompt over a results drawer', () => {
     // The next Escape declines the prompt.
     await page.keyboard.press('Escape');
     await expect
-      .poll(() => openModalKinds(page), {
+      .poll(() => consentPrompt.openKinds(), {
         message: 'the dialogs left open after the second Escape',
         timeout: TIMEOUTS.slowPage
       })
       .toStrictEqual([]);
     await expectStoredConsent(page, 'denied');
+  });
+});
+
+test.describe('the accessibility of the consent prompt', () => {
+  test('axe accessibility scan — the consent prompt over the front page', async ({ page }, testInfo) => {
+    await page.goto(buildRoute({ route: CONSENT_PROMPT_SCAN.routeId, locale: 'en' }));
+    await assertAxeScan(page, CONSENT_PROMPT_SCAN, testInfo, CONSENT_PROMPT_SCAN.name);
+  });
+
+  test('axe accessibility scan — the consent prompt over the front page (dark)', async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(buildRoute({ route: CONSENT_PROMPT_SCAN.routeId, locale: 'en' }));
+    await consentPromptOn(page).expectOpen();
+    await assertDarkThemeApplied(page);
+    await assertAxeScan(page, CONSENT_PROMPT_SCAN, testInfo, `${CONSENT_PROMPT_SCAN.name}-dark`);
   });
 });
