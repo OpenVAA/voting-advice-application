@@ -5,6 +5,6 @@
  */
 
 /**
- * The key the entity-level load of the Contestant App depends on. Invalidating it with `invalidate` from `$app/navigation` reruns that load, and with it every load below it, without running the loads above it.
+ * The key the entity-level load of the Contestant App depends on. Invalidating it with `invalidate` from `$app/navigation` reruns that load, and with it every load below it that awaits `parent()`, without running the loads above it.
  */
 export const CONTESTANT_ENTITY_DEPENDENCY = 'app:contestant-entity';
