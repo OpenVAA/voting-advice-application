@@ -645,6 +645,7 @@ describe('routes/contestant/(protected)/+layout.server.ts — the entity list ca
     await expect(listing).resolves.toMatchObject({ gate: null, entities: null });
     const parent = await listing;
     const redirected = await (entityLoad as unknown as (event: unknown) => Promise<unknown>)({
+      depends: () => undefined,
       fetch: fakeFetch,
       locals: event.locals,
       params,

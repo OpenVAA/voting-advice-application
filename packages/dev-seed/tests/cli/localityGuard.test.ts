@@ -30,6 +30,9 @@ const PROBE_PROJECT_ID = '11111111-2222-3333-4444-555555555555';
 // The teardown CLI's first request past the guard is a read, and supabase-js retries a read whose fetch rejects three times with 1 s, 2 s and 4 s back-off, so reaching "Cannot reach Supabase" takes about 7 s, longer than the default test timeout.
 const PAST_TEARDOWN_GUARD = { timeout: 30000 };
 
+// Every seed test starts the CLI under tsx in a subprocess, whose start-up alone can pass the default test timeout on a loaded host; the bound matches the subprocess's own.
+const SPAWNS_SEED_CLI = { timeout: 60000 };
+
 interface CliRun {
   status: number | null;
   stdout: string;
@@ -104,7 +107,7 @@ describe('TEARDOWN_USAGE documents the locality guard', () => {
   });
 });
 
-describe('seed CLI locality guard', () => {
+describe('seed CLI locality guard', SPAWNS_SEED_CLI, () => {
   function seed(url: string, extra: Array<string> = [], allowRemoteEnv = ''): CliRun {
     return runCli(SEED_CLI, ['--template', 'e2e/base', ...extra], url, allowRemoteEnv);
   }

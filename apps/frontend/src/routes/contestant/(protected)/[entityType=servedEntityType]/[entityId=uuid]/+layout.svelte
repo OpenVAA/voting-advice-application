@@ -6,20 +6,28 @@
   - the questions, to the data root
   - the user data with the entity and its nominations, to the user-data store, for the signed-in user the user-level load names
 - Renders the read-failure view in place of the page when the load could not read the entity, or when its data is not usable. The view offers to try again, the support block and logout; the user is not signed out.
+- Refreshes the entity's data after every navigation inside the entity that the application makes, a navigation from one question to the next included, by invalidating the entity load's dependency key, so a change an administrator made shows on the user's next navigation. A Back or Forward through the browser's history reads nothing from the server: it shows the page as the browser left it, which is also what keeps the page of a user whose sign-out failed on screen. Only what changed is applied: a refresh that brings the data already applied applies nothing.
+- Keeps the last good data on screen, and logs the failure, when such a refresh fails. A failure on the first entry, on a change of entity or on any other rerun of the load is shown as the read-failure view.
 - Lets go of the entity when the user leaves the entity tree: the user-data store is emptied, and the entity's persisted answer draft is kept.
 -->
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { afterNavigate, invalidate } from '$app/navigation';
   import { ReadFailure } from '$contestant/components/readFailure';
   import { isValidResult } from '$lib/api/utils/isValidResult';
+  import { CONTESTANT_ENTITY_DEPENDENCY } from '$lib/contestant/utils/entityDependency';
   import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '$lib/api/base/dataTypes';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
+
+  /** What the load data says, before a failed refresh is answered with the last good data. */
+  type Validity = ReturnType<typeof deriveValidity>;
+  type ResolvedValidity = Extract<Validity, { state: 'resolved' }>;
 
   ////////////////////////////////////////////////////////////////////
   // Get context
@@ -28,11 +36,59 @@
   const { setDataRoot, userData } = getContestantContext();
 
   ////////////////////////////////////////////////////////////////////
+  // Refresh the entity's data on every navigation inside the entity
+  ////////////////////////////////////////////////////////////////////
+
+  /**
+   * The number of refreshes in flight. A refresh counts from its navigation until one flush after its `invalidate` settles: SvelteKit applies the new data before the promise settles, and `validity` is derived again in the flush `tick()` waits for, so that derivation always sees the count raised. Plain, not `$state`: a change of the count alone must not derive `validity` again.
+   */
+  let refreshesInFlight = 0;
+
+  /** Run the entity load again. A failure is logged here, so the returned promise never rejects. */
+  async function refreshEntity(): Promise<void> {
+    refreshesInFlight++;
+    try {
+      await invalidate(CONTESTANT_ENTITY_DEPENDENCY);
+    } catch (e) {
+      log.error(`[Contestant app entity layout] Error refreshing the entity data: ${(e as Error)?.message}`);
+    } finally {
+      await tick();
+      refreshesInFlight--;
+    }
+  }
+
+  // After the navigation, never during it: an invalidation while a navigation is in flight replaces that navigation.
+  afterNavigate(({ type, from, to }) => {
+    if (type === 'enter' || type === 'popstate' || !from || !to) return;
+    const fromParams = from.params ?? {};
+    const toParams = to.params ?? {};
+    if (!toParams.entityType || !toParams.entityId) return;
+    if (fromParams.entityType !== toParams.entityType || fromParams.entityId !== toParams.entityId) return;
+    void refreshEntity();
+  });
+
+  ////////////////////////////////////////////////////////////////////
   // Provide the entity's data
   ////////////////////////////////////////////////////////////////////
 
-  // A pure `$derived.by` over the already-resolved loader data: `+layout.server.ts` awaits everything it returns, so there is no promise and no microtask boundary between this and the effects below.
-  const validity = $derived.by(() => {
+  /** The last value of `validity` that was resolved, assigned by the effect that applies it. */
+  let lastResolved: ResolvedValidity | undefined;
+
+  // A `$derived.by` over the already-resolved loader data: `+layout.server.ts` awaits everything it returns, so there is no promise and no microtask boundary between this and the effects below. Its one read beside the data is the plain count of refreshes in flight, which decides whether a failure keeps the last good data.
+  const validity = $derived.by((): Validity => {
+    const computed = deriveValidity();
+    // A refresh in flight that fails keeps the data on screen.
+    if (computed.state !== 'resolved' && refreshesInFlight > 0 && lastResolved) {
+      log.error(
+        `[Contestant app entity layout] Refreshing the entity data failed (${computed.state}); the last good data is kept`
+      );
+      return lastResolved;
+    }
+    return computed;
+  });
+
+  /** What the load data says: a failed read, unusable data or the resolved data of the entity. */
+  function deriveValidity() {
     // The load met a failed read and logged it.
     if (data.entityReadFailed) return { state: 'readFailed' as const };
     if (!isValidResult(data.questionData, { allowEmpty: true })) {
@@ -53,28 +109,41 @@
       userData: ud,
       userId
     };
-  });
+  }
 
   const ready = $derived(validity.state === 'resolved');
+
+  /** The serialised questions and user data last applied, so that a refresh that brings the same data applies nothing. */
+  let lastQuestionsKey: string | undefined;
+  let lastUserDataKey: string | undefined;
 
   // Applies the resolved data to the data root and initialises `userData`. Both are synchronous, so there is nothing to await.
   //
   // The data root is mutated through `setDataRoot(updater)`, which runs the updater untracked. Calling `dataRoot.update()` on the reactive accessor here would make the data root's version counter a dependency of this effect, and the update bumps that counter, so the effect would retrigger itself without end.
   $effect(() => {
     if (validity.state !== 'resolved') return;
+    lastResolved = validity;
     // The fields are read here, in the tracked scope; `userData.init` is wrapped in `untrack` so that nothing it reads or writes becomes a dependency of this effect.
     const snapshot = {
       questionData: validity.questionData,
       userData: validity.userData,
       userId: validity.userId
     };
-    setDataRoot((dr) => {
-      dr.update(() => {
-        dr.provideQuestionData(snapshot.questionData);
-        // The data root is given the questions alone. The entity's nominations stay on `userData` as a flat list that carries its own names: it holds no entity graph for the data root to match a nomination to.
+    const questionsKey = JSON.stringify(snapshot.questionData);
+    if (questionsKey !== lastQuestionsKey) {
+      lastQuestionsKey = questionsKey;
+      setDataRoot((dr) => {
+        dr.update(() => {
+          dr.provideQuestionData(snapshot.questionData);
+          // The data root is given the questions alone. The entity's nominations stay on `userData` as a flat list that carries its own names: it holds no entity graph for the data root to match a nomination to.
+        });
       });
-    });
-    untrack(() => userData.init(snapshot.userData, snapshot.userId));
+    }
+    const userDataKey = JSON.stringify([snapshot.userData, snapshot.userId]);
+    if (userDataKey !== lastUserDataKey) {
+      lastUserDataKey = userDataKey;
+      untrack(() => userData.init(snapshot.userData, snapshot.userId));
+    }
   });
 
   // The body reads nothing reactive, so its cleanup runs once, when the layout is torn down.

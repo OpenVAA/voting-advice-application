@@ -10,7 +10,7 @@
  *
  * The URL never decides what is served: the user's own list does, and the read that follows runs on the user's own rights. Every refusal of an entity the user may not edit is the same redirect, with the same status and the same target, whether the entity is another user's, of a type the project does not serve, named under the wrong type, no longer listed or not found. Nobody is signed out over one, and nothing in the answer differs by whether the id exists. A failed read is not a refusal: it is shown to the user, who is not signed out over it either.
  *
- * The load reads the `entityType` and `entityId` route params and no other, no `url` property and no `route`, so it reruns when the selected entity changes and not on a navigation between the pages of one entity. It takes `fetch`, `locals`, `params` and `parent` from the request event and nothing else. It signs nobody out.
+ * The load reads the `entityType` and `entityId` route params and no other, no `url` property and no `route`. It registers `CONTESTANT_ENTITY_DEPENDENCY`, so it reruns when the selected entity changes and when the entity layout invalidates that key on a navigation inside the entity. It takes `depends`, `fetch`, `locals`, `params` and `parent` from the request event and nothing else. It signs nobody out.
  *
  * Every authenticated call runs on `event.locals.supabase`, the server client built over this request's session cookies.
  */
@@ -20,11 +20,14 @@ import { redirect } from '@sveltejs/kit';
 import { createDataProvider } from '$lib/api/dataProvider';
 import { createDataWriter } from '$lib/api/dataWriter';
 import { hasNomination } from '$lib/contestant/tasks';
+import { CONTESTANT_ENTITY_DEPENDENCY } from '$lib/contestant/utils/entityDependency';
 import { getLocale } from '$lib/paraglide/runtime';
 import { buildRoute } from '$lib/routes';
 import { removeDuplicates } from '$lib/utils/removeDuplicates';
 
-export async function load({ fetch, locals, params, parent }) {
+export async function load({ depends, fetch, locals, params, parent }) {
+  depends(CONTESTANT_ENTITY_DEPENDENCY);
+
   // Stage 1: the parent, which decides whether an entity is read at all.
   const parentData = await parent();
   if (parentData.gate !== null) return {};

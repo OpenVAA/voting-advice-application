@@ -1,7 +1,7 @@
 /**
  * The modal dialogs open on the page, in the order they were shown, so that each modal component can tell whether it is the one in front.
  *
- * Every modal listens for Escape on `document`, and the order in which those listeners run is the order they were registered, not the order the dialogs stack in. A modal therefore takes an Escape only when `isTopmostDialog` names its own dialog. `ModalContainer` and `DrawerHost` push their dialog right after `showModal()` and remove it on every close path and on teardown.
+ * Every modal listens for Escape on `document`, and the order in which those listeners run is the order they were registered, not the order the dialogs stack in. A modal therefore takes an Escape only when `isTopmostDialog` names its own dialog. `ModalContainer` and `DrawerHost` push their dialog right after `showModal()` and remove it on every close path and on teardown. The main `Layout` reads the stack too, so that Escape does not close the navigation drawer beneath an open modal.
  *
  * Client-only: the dialogs are pushed from `showModal()` call sites, which never run during SSR.
  */
@@ -33,4 +33,12 @@ export function removeOpenDialog(dialog: HTMLDialogElement | undefined): void {
  */
 export function isTopmostDialog(dialog: HTMLDialogElement | undefined): boolean {
   return !!dialog && stack[stack.length - 1] === dialog;
+}
+
+/**
+ * Whether any modal dialog is open.
+ * @returns `true` when at least one dialog is recorded.
+ */
+export function hasOpenDialog(): boolean {
+  return stack.length > 0;
 }

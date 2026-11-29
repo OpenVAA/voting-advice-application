@@ -39,6 +39,7 @@ const APP_ROOT = '/contestant';
 
 /** The generated event type names this route's own id and locals; the erased signature below is the surface the load touches. */
 type FakeEvent = {
+  depends: (...deps: Array<string>) => void;
   fetch: typeof fetch;
   locals: { supabase: { auth: { signOut: (options: { scope: string }) => Promise<{ error: null }> } } };
   params: { entityType: string; entityId: string; questionId?: string };
@@ -90,6 +91,7 @@ function paramsOf({ type, id }: Pick<UserEntity, 'type' | 'id'>): FakeEvent['par
  */
 function makeEvent(params: FakeEvent['params'], parent: unknown): FakeEvent {
   return {
+    depends: vi.fn(),
     fetch: fakeFetch,
     locals: { supabase: { auth: { signOut } } },
     params,

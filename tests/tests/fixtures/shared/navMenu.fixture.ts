@@ -14,6 +14,7 @@
  *  - openMobileNav()            — click the hamburger toggle; the mobile-only open step before reading items.
  *  - expectNavMenuItems(items)  — assert the menu contains EXACTLY the given item labels, in order.
  *  - closeNav()                  — close the open drawer through its own close item.
+ *  - closeNavByEscape()          — close the open drawer with the Escape key; focus returns to the menu toggle.
  *  - expectItemLeadsTo(name, path) — exactly one item has that name, and it is a link to that path.
  *  - expectNoItemLeadsTo(path)  — no item is a link to that path, in any locale.
  *
@@ -67,6 +68,8 @@ export interface NavMenuFixture {
   expectNavMenuItems(expected: Array<RegExp | string>): Promise<void>;
   /** Close the open nav drawer through its close item, the menu's first item. */
   closeNav(): Promise<void>;
+  /** Close the open nav drawer with the Escape key; focus returns to the menu button. */
+  closeNavByEscape(): Promise<void>;
   /**
    * Assert that exactly one item of the open menu has the accessible name `name`, and that it is a link to `path`: the path as the tests' route builder writes it, with or without the base locale's prefix, and nothing after it.
    */
@@ -152,9 +155,15 @@ export function createNavMenu(page: Page): NavMenuFixture {
     },
 
     async closeNav(): Promise<void> {
-      // The drawer's close item is the first `nav-menu-item` of every menu. The Escape key does not close the drawer.
+      // The drawer's close item is the first `nav-menu-item` of every menu.
       await this.items().first().click();
       await expect(menu).toBeHidden();
+    },
+
+    async closeNavByEscape(): Promise<void> {
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(toggle).toBeFocused();
     },
 
     async expectItemLeadsTo(name: string, path: string): Promise<void> {

@@ -7,7 +7,7 @@
  *
  * Order and state: the tests run in file order in one worker, and no test depends on a test before it. Every test begins with a state step that writes, with the service role as an administrator would, the state it reads: whether the entity has a nomination and whether it is confirmed, the entity's answers, the nominations lock. A page is opened only after its state steps, because the entity's nominations and the settings are read when a page is loaded.
  *
- * Titles carry the prefix of the surface they are about. `dataset:` is the dataset and its identities; `gate:` is a URL that leads to the entity's home while the entity has no nomination; `holds:` is a page that opens; `questions:` is the questions of an entity that has a nomination, whatever its profile holds; `preview:` is the preview of an entity that has a nomination, which leads to the entity's home while a required info question or an opinion question is unanswered; `nominations:` is the nominations view, which opens for an entity with and without a nomination; `profile:` is the profile, which shows nothing of the entity's nominations; `home:` is the home, which lists the entity's tasks: `home: with` for an entity that has a nomination, and the others for one that has none; `menu:` is the navigation menu, which offers the nominations view and closes, with the reason, the items whose pages the entity cannot open; `continue:` is the save of the last unanswered opinion question, which leads to what is next for the entity. The two tests of the logout button are `holds:` tests, and so are the three of where the profile's save, an answer saved while questions remain and an edit of an answered question lead. `phone:` is a page at the width of a phone, where what is asserted is that the page fits the viewport and that a card, the note and the open menu hold what they show. The scans carry the titles the scan helper gives them, `axe accessibility scan — <entry>` and its dark twin.
+ * Titles carry the prefix of the surface they are about. `dataset:` is the dataset and its identities; `gate:` is a URL that leads to the entity's home while the entity has no nomination; `holds:` is a page that opens; `questions:` is the questions of an entity that has a nomination, whatever its profile holds; `preview:` is the preview of an entity that has a nomination, which leads to the entity's home while a required info question or an opinion question is unanswered; `nominations:` is the nominations view, which opens for an entity with and without a nomination; `profile:` is the profile, which shows nothing of the entity's nominations; `home:` is the home, which lists the entity's tasks: `home: with` for an entity that has a nomination, and the others for one that has none; `menu:` is the navigation menu, which offers the nominations view and closes, with the reason, the items whose pages the entity cannot open; `continue:` is the save of the last unanswered opinion question, which leads to what is next for the entity. `follow:` is a change an administrator writes while a page is open, shown after the next navigation inside the application, a navigation from one question to the next included. The two tests of the logout button are `holds:` tests, and so are the three of where the profile's save, an answer saved while questions remain and an edit of an answered question lead. `phone:` is a page at the width of a phone, where what is asserted is that the page fits the viewport and that a card, the note and the open menu hold what they show. The scans carry the titles the scan helper gives them, `axe accessibility scan — <entry>` and its dark twin.
  *
  * Scans: seven states of the home, the logout dialog over it, the nominations view and the open menu of the candidate that is seeded with no nomination, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds an entity with no nomination, and because two of the states need nominations locked for the whole project. Each entry's `reach` sets its state through the state steps, opens the page afresh and asserts the state through the fixtures' steps, before the reach proof and the scan. The organization's home, menu and nominations view are the candidate's markup with other sentences, asserted by the tests above them and not scanned a second time.
  *
@@ -644,6 +644,85 @@ test.describe('perm-unnominated-entities: the navigation menu', () => {
       await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
       await contestantNominationsPage.expectHeadingFocused();
     });
+
+    test('follow: a nomination the administrator adds while the home is open is listed after the next in-app navigation', async ({
+      contestantEntityPages,
+      contestantHomePage,
+      contestantNominationsPage,
+      navMenu
+    }) => {
+      await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
+      await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
+      await setContestantEditing('open');
+      await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
+      // No page is loaded from here on: each step is a navigation inside the application.
+      await navMenu.openMobileNav();
+      await navMenu.openNominations();
+      await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantNominationsPage.expectCardCount(1);
+      await contestantNominationsPage.expectCard(0, WRITTEN_PENDING_CARD);
+      await navMenu.goHome();
+      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantHomePage.expectTaskList({
+        nomination: 'complete',
+        profile: 'incomplete',
+        questions: 'incomplete'
+      });
+    });
+
+    test('follow: a nomination the administrator removes while the home is open is gone after the next in-app navigation', async ({
+      contestantEntityPages,
+      contestantHomePage,
+      contestantNominationsPage,
+      navMenu
+    }) => {
+      await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
+      await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
+      await setContestantEditing('open');
+      await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantHomePage.expectTaskList({
+        nomination: 'complete',
+        profile: 'incomplete',
+        questions: 'incomplete'
+      });
+      await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'none');
+      // No page is loaded from here on: each step is a navigation inside the application.
+      await navMenu.openMobileNav();
+      await navMenu.openNominations();
+      await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantNominationsPage.expectCardCount(0);
+      await contestantNominationsPage.expectEmptySentence(DEFINE_NOMINATION_SENTENCE.candidate, 'define');
+      await navMenu.goHome();
+      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
+    });
+
+    test('follow: answers the administrator changes are counted after the next in-app navigation', async ({
+      contestantEntityPages,
+      contestantHomePage,
+      contestantNominationsPage,
+      navMenu
+    }) => {
+      await setNominationState(UNNOMINATED_CANDIDATE_EDITOR.grant, 'pending');
+      await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'none' });
+      await contestantEntityPages.openHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantHomePage.expectTaskCount('questions', 2);
+      await setAnswers(UNNOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'allButLast' });
+      // No page is loaded from here on: each step is a navigation inside the application.
+      await navMenu.openMobileNav();
+      await navMenu.openNominations();
+      await contestantNominationsPage.expectShown(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await navMenu.openMobileNav();
+      await navMenu.expectQuestionsBadge(1);
+      await navMenu.closeNav();
+      await navMenu.goHome();
+      await contestantEntityPages.expectOnHome(UNNOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantHomePage.expectTaskCount('questions', 1);
+    });
   });
 
   test.describe("as the unnominated organization's editor", () => {
@@ -762,6 +841,26 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
       await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[1]);
+    });
+
+    test('follow: a nomination the administrator removes while a question is open leads home on the move to the next question', async ({
+      contestantEntityPages,
+      contestantHomePage,
+      contestantQuestionPage
+    }) => {
+      await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
+      await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'none' });
+      // A full page load: no navigation inside the application has run yet whose refresh could read the change below before the move to the next question.
+      await contestantEntityPages.openQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[0]);
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[0]);
+      await contestantQuestionPage.expectContinueDisabled();
+      await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'none');
+      await contestantQuestionPage.selectChoice(0);
+      await contestantQuestionPage.expectContinueEnabled();
+      // The save leads to the next question, a page of the same route as this one.
+      await contestantQuestionPage.clickContinue();
+      await contestantEntityPages.expectOnHome(NOMINATED_CANDIDATE_EDITOR.grant);
+      await contestantHomePage.expectTaskList({ nomination: 'incomplete', profile: 'blocked', questions: 'blocked' });
     });
 
     test('holds: saving an edit of an answered question returns to the questions list', async ({
