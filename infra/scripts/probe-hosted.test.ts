@@ -1199,7 +1199,9 @@ function seedStderr(classes: Array<string>): string {
     'local address':
       'local address: the supabase_url row of public.storage_config names a local host (http://kong:8000)',
     'demo key':
-      'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'
+      'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)',
+    'cleanup key':
+      'cleanup key: the secret_key row of public.storage_config holds neither a secret key (sb_secret_) nor a JWT whose role is service_role, so the Storage API refuses every delete the storage cleanup sends'
   };
   return [
     `psql:infra/scripts/check-seed.sql:97: ERROR:  check-seed: ${classes.length} finding(s)`,
@@ -1362,6 +1364,16 @@ describe('probe-hosted.mjs', () => {
       expect(run.stdout).not.toContain(value);
       expect(run.stderr).not.toContain(value);
     }
+    expectNoSecret(run);
+  });
+
+  it('exits 1 with only no-seed failing, naming the class, when check-seed reports a cleanup key that cannot delete', async () => {
+    stub.responses.catalog.seed = { clean: false, classes: ['cleanup key'] };
+    const run = await runProbe(['--root', fixtureRoot], withToken);
+    expect(run.code).toBe(1);
+    const failed = checkLines(run.stdout).filter((l) => l.startsWith('FAIL '));
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatch(/^FAIL no-seed: .*cleanup key/);
     expectNoSecret(run);
   });
 

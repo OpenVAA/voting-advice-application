@@ -93,16 +93,28 @@ describe('resolveApiKey', () => {
 });
 
 describe('privilegedKeyList', () => {
-  it('lists every non-empty string of the secret dictionary under any name, then the legacy key', () => {
+  it('lists every non-empty string of the secret dictionary under any name, and not the legacy key beside them', () => {
     const raw = dictionary({ default: SECRET, ci: OTHER_SECRET, empty: '', number: 3 });
 
-    expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY })).toEqual([SECRET, OTHER_SECRET, LEGACY]);
+    expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY })).toEqual([SECRET, OTHER_SECRET]);
+  });
+
+  // The runtime keeps injecting the legacy service-role key after the legacy keys are disabled, so it must not stay privileged once the dictionary gives a key.
+  it('leaves out the legacy key whenever the dictionary gives a key, whether or not that key is the default', () => {
+    expect(privilegedKeyList({ dictionary: dictionary({ default: SECRET }), legacy: LEGACY })).toEqual([SECRET]);
+    expect(privilegedKeyList({ dictionary: dictionary({ ci: OTHER_SECRET }), legacy: LEGACY })).toEqual([OTHER_SECRET]);
+  });
+
+  it('lists the legacy key alone when the dictionary gives no key', () => {
+    for (const raw of [dictionary({}), dictionary({ default: '', other: 3 })]) {
+      expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY }), raw).toEqual([LEGACY]);
+    }
   });
 
   it('lists each key once', () => {
-    const raw = dictionary({ default: LEGACY, again: LEGACY });
+    const raw = dictionary({ default: SECRET, again: SECRET });
 
-    expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY })).toEqual([LEGACY]);
+    expect(privilegedKeyList({ dictionary: raw, legacy: LEGACY })).toEqual([SECRET]);
   });
 
   it('lists the legacy key alone when the dictionary is absent or malformed', () => {

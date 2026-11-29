@@ -39,7 +39,7 @@ export function secretKey(): string {
 }
 
 /**
- * Every key that acts as the `service_role` role: each value of `SUPABASE_SECRET_KEYS`, then `SUPABASE_SERVICE_ROLE_KEY`.
+ * Every key that acts as the `service_role` role: each value of `SUPABASE_SECRET_KEYS`, else `SUPABASE_SERVICE_ROLE_KEY` alone when the dictionary gives no key.
  *
  * @returns The keys, each once; empty when neither variable gives one
  */

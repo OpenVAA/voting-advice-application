@@ -349,10 +349,9 @@ last command of the pipe. The CLI refuses a whole request read as `--cli-input-j
    ```
 
    On staging, where the frontend's former parameter `PUBLIC_SUPABASE_ANON_KEY` held the legacy anon
-   key, the new parameter is created by the parameter sitting script,
-   `.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/189.1.2-13-parameter-sitting.sh`, which makes the same prefix check before its put; the
-   legacy-key disable sitting, `189.1.2-15-disable-legacy-sitting.sh` beside it, deletes the former
-   parameter as its last step.
+   key, the new parameter was created at an operator's sitting on 2026-11-28 (see phase 189.1.2),
+   which made the same prefix check before its put. The sitting that disabled the legacy keys, on
+   2026-11-29, deleted the former parameter as its last step.
 
 2. The PostHog project key. If there is no PostHog project yet, type a stand-in such as `stand-in`:
    the task receives the parameter but reads it only once `ANALYTICS_PROVIDER` is `posthog`, and ECS

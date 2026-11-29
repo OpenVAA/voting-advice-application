@@ -298,7 +298,7 @@ export interface WitnessHeaders {
  *
  * @param request - The parsed request.
  * @param headers - The request's `Authorization` and `apikey` headers.
- * @param privilegedKeys - Every key that acts as the service role: the secret keys and the legacy service-role key the function runs with. An empty key admits nothing, and so does an empty list.
+ * @param privilegedKeys - Every key that acts as the service role: the secret keys, or the legacy service-role key where the runtime gives no secret key. An empty key admits nothing, and so does an empty list.
  * @returns The request unchanged when it carries no witness or its witness is admitted, and otherwise a copy whose witness is null.
  */
 export function admitWitness<TRequest extends AccountAccessRequest>(

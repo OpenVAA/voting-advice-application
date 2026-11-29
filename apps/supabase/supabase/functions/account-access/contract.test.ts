@@ -25,6 +25,7 @@ import {
   TOO_MANY_REQUESTS_BODY,
   UNAUTHENTICATED_BODY
 } from './contract.ts';
+import { privilegedKeyList } from '../_shared/apiKeyResolution.ts';
 import type { AddressConfirmationOutcome, CodeStatus } from './contract.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -599,6 +600,25 @@ describe('admitWitness', () => {
   ])('drops the witness of a link and a recovery request with %s, and changes nothing else', (_name, headers) => {
     expect(admitWitness(LINK, headers, PRIVILEGED)).toEqual({ ...LINK, witness: null });
     expect(admitWitness(RECOVERY, headers, PRIVILEGED)).toEqual({ ...RECOVERY, witness: null });
+  });
+
+  // The list is the one privilegedKeyList builds from the platform's variables, as the function builds it.
+  it('drops the witness sent with the legacy service-role key once the secret dictionary gives a key', () => {
+    const fromDictionary = privilegedKeyList({
+      dictionary: JSON.stringify({ default: SECRET_KEY }),
+      legacy: LEGACY_SERVICE_KEY
+    });
+    const legacyHeaders = { authorization: `Bearer ${LEGACY_SERVICE_KEY}`, apikey: LEGACY_SERVICE_KEY };
+    expect(admitWitness(LINK, legacyHeaders, fromDictionary)).toEqual({ ...LINK, witness: null });
+    expect(admitWitness(RECOVERY, legacyHeaders, fromDictionary)).toEqual({ ...RECOVERY, witness: null });
+    expect(admitWitness(LINK, { authorization: `Bearer ${SECRET_KEY}`, apikey: null }, fromDictionary)).toEqual(LINK);
+  });
+
+  it('keeps the witness sent with the legacy service-role key when the secret dictionary gives no key', () => {
+    const legacyOnly = privilegedKeyList({ dictionary: undefined, legacy: LEGACY_SERVICE_KEY });
+    expect(admitWitness(LINK, { authorization: `Bearer ${LEGACY_SERVICE_KEY}`, apikey: null }, legacyOnly)).toEqual(
+      LINK
+    );
   });
 
   it('admits nothing on an empty key in the list', () => {

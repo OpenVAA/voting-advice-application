@@ -19,7 +19,7 @@
  *
  *   A kind of body is one of the two fixed bodies the functions write, a JSON object with a `status` member, other JSON, or not JSON (`bodyKind`); no body of this source is kept. Neither POST writes: a `check-code` reads, and `identity-callback` without a provider configured refuses before it reads its body. The base address is `PROBE_PROJECT_URL` when set (a test seam) and `https://<ref>.supabase.co` otherwise.
  *
- * - `catalog`: the database over psql (`PROBE_PSQL` when set, a test seam, else `psql`), with the connection in the PG* variables only: no argument carries an address, and the `SUPABASE_*` variables are not passed on. Before psql is called the connection must name the root's project: PGHOST `db.<ref>.supabase.co`, or a session pooler host with PGUSER ending in `.<ref>`; PGPORT not 6543; PGHOSTADDR and PGSERVICE unset. Preflight: one query (`-X -A -t -v ON_ERROR_STOP=1 -c`) answers a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook function resolves with `to_regprocedure`, the current role and its `rolbypassrls`; a role that does not bypass row-level security is refused, because the seed check would read no rows under it. Read: `psql -X -f infra/scripts/check-seed.sql`, whose status is the verdict: 0 clean, 3 a finding, of whose message only the class words `seed user`, `local address` and `demo key` are kept, and any other status could not run.
+ * - `catalog`: the database over psql (`PROBE_PSQL` when set, a test seam, else `psql`), with the connection in the PG* variables only: no argument carries an address, and the `SUPABASE_*` variables are not passed on. Before psql is called the connection must name the root's project: PGHOST `db.<ref>.supabase.co`, or a session pooler host with PGUSER ending in `.<ref>`; PGPORT not 6543; PGHOSTADDR and PGSERVICE unset. Preflight: one query (`-X -A -t -v ON_ERROR_STOP=1 -c`) answers a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook function resolves with `to_regprocedure`, the current role and its `rolbypassrls`; a role that does not bypass row-level security is refused, because the seed check would read no rows under it. Read: `psql -X -f infra/scripts/check-seed.sql`, whose status is the verdict: 0 clean, 3 a finding, of whose message only the class words `seed user`, `local address`, `demo key` and `cleanup key` are kept, and any other status could not run.
  *
  * A response body can hold secrets next to the compared fields: the PostgREST settings hold the JWT secret, the auth settings hold the SMTP credentials, and the key list holds the keys themselves. Each body is parsed, the named fields are copied out and the body is dropped at once; nothing keeps or prints a whole body. A `SourceError` reason names the endpoint path and the status, never a body or a header.
  *
@@ -620,7 +620,7 @@ function plainRole(role) {
 }
 
 /** The finding classes check-seed names, the only words of its message the probe keeps. */
-const SEED_CLASSES = ['seed user', 'local address', 'demo key'];
+const SEED_CLASSES = ['seed user', 'local address', 'demo key', 'cleanup key'];
 
 /**
  * The seed check's verdict: clean, or the finding classes its message names. Only the class words are kept; every other word of the message, which names addresses and URLs, is dropped.
