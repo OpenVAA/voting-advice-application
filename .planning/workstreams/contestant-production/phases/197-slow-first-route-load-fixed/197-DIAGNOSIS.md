@@ -306,3 +306,44 @@ CLOSING_HEAD=8d843c8e7ed1b6d5e18bf8c799a9ca1f96acded5
 - `CLOSING_HEAD` was recorded at 2026-11-29T10:27:02Z as `git rev-parse HEAD`. At that moment `git status --porcelain -- apps packages tests` printed nothing.
 - `CONTROL_HEAD` does not exist, because plan 06 was not executed (§ Operator decision). Its code tree is compared with EVIDENCE_HEAD (6da709bd0) instead: `git log --format='%h %s' 6da709bd0..8d843c8e7 -- . ':!.planning'` is empty, so the closing runs serve the same code tree as the 197-04 batch. With no fix and no control, no re-check arm applies.
 - Gate listing at CLOSING_HEAD's code tree (`npx playwright test -c tests/playwright.config.ts tests --grep-invert @probe --list`): `Total: 750 tests in 140 files`. That gives EXPECTED_EXECUTED=750.
+
+### Task 2: three closing full runs (N = 3)
+
+**Control re-check.** There is no CONTROL_HEAD, because plan 06 was not executed and so there is no control and no fix. The equivalent drift check, made against EVIDENCE_HEAD over the whole code tree, is `git log --format='%h %s' 6da709bd0..8d843c8e7 -- . ':!.planning'`. Its output is empty. Control HEAD carried: no commit in between touches the protected first load, and no fix exists. No re-check arm was run.
+
+**Before each run** the runner waited for load1 below 1.0, because the previous run's stack restore leaves the load high for a minute or two. It then checked:
+
+- the idle check;
+- the code-tree pin, `git diff --quiet 8d843c8e7 HEAD -- . ':!.planning'`;
+- the tree-state rule, `porcelain-pre` echoed inside the locked shell.
+
+No sibling phase had an open red window: phases 198, 199 and 200 were paused for the whole streak, per the orchestrator.
+
+**Exact command of each run** (`<n>` = 1, 2, 3; each run was its own command, made serially):
+
+```
+flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'cd /home/user/vaa-wt/p197 && echo "porcelain-pre: [$(git status --porcelain -- apps packages tests)]" && (yarn db:stop >/dev/null 2>&1 || true) && openvaa-stack-up && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/197-07-full-<n> --no-db-reset --no-watch --vite-debug'
+```
+
+| | 197-07-full-1 | 197-07-full-2 | 197-07-full-3 | 197-baseline |
+| --- | --- | --- | --- | --- |
+| Idle check before the run | 10:27:22Z, load1 0.20, `NO-FOREIGN-PROCESS`, pin-pre 0, `porcelain-pre: []` | 11:11:18Z, load1 0.97, `NO-FOREIGN-PROCESS` (`stack: 14071 node`), pin-pre 0, `porcelain-pre: []` | 11:55:47Z, load1 0.96, `NO-FOREIGN-PROCESS` (`stack: 9981 node`), pin-pre 0, `porcelain-pre: []` | |
+| Started / ended (UTC) | 10:28:03 / 11:09:54 | 11:12:06 / 11:54:33 | 11:56:26 / 12:39:37 | |
+| head (pin-post) | ca550e967 (0) | ca550e967 (0) | ca550e967 (0) | |
+| wrapper-exit, void | 0, no | 0, no | 0, no | 0, no |
+| executed / EXPECTED_EXECUTED | 750 / 750 | 750 / 750 | 750 / 750 | 750 |
+| failed, flaky, didNotRun | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| e2e-evidence.mjs, e2e-spec-verdict.mjs | exit 0, exit 0 | exit 0, exit 0 | exit 0, exit 0 | |
+| observed_workers | 3 | 3 | 3 | 3 |
+| coldReopens.count | 0 | 0 | 0 | 0 |
+| counts.depsChanged / 'optimized dependencies changed' lines / reloading | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| crawl end after optimizer start | +74 ms | +65 ms | +70 ms | +89 ms |
+| median ratio vs baseline, 0-150 s / 150-300 s / 300 s+ | 0.82 / 0.93 / 0.97 | 0.91 / 0.92 / 0.98 | 0.87 / 0.96 / 1.00 | 1 |
+| heartbeat p95 late (ms), 0-150 s / 150-300 s / 300 s+ | 69 / 186 / 48 | 151 / 110 / 50 | 86 / 121 / 47 | 121 / 155 / 52 |
+| host-state load1 max / PSI cpu some max | 15.94 / 75.9 | 18.08 / 78.6 | 16.89 / 77.5 | 15.20 / — |
+| first document `/contestant/login/email` / `/contestant` (ms) | 1150 / 1247 | 1400 / 1796 | 1247 / 1398 | 1523 / 1096 |
+| test-title difference vs 197-baseline | none (750 = 750) | none | none | |
+
+- **Streak:** three consecutive non-void green runs, numbers 1 to 3. No void, red or interrupted run happened in between, so no run was remade.
+- **Hidden slow first loads:** none. Across the three runs the cold-reopen count is 0. No devserver.log holds 'optimized dependencies changed', and there were no reloads. The slowest first document loads stayed between 1.1 and 1.8 s, under the baseline's figures or close to them, far inside the 10 s and 30 s waits.
+- **Test-count delta against 197-baseline: 0** in every project. The title sets are identical. This phase's plans add nothing to the gate suite (the probe is `@probe`), and no sibling test landed before CLOSING_HEAD.
