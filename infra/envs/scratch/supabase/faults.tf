@@ -1,6 +1,6 @@
 # Settings faults for the conformance probe's red run. This file exists only in the throwaway project's root. It plants faults only when `-var fault_set=...` is given on the command line, never from terraform.tfvars; with the default, `none`, it plans nothing.
 #
-# `redirect` plants the site address and the redirect list alone, so the account-access function's refusal of a redirect can be seen while sign-up stays closed. `all` plants every settings fault.
+# `redirect` plants the site address and the redirect list alone, so the account-access function's refusal of a redirect can be seen while sign-up stays closed. `all` plants every settings fault. Its SMTP port still passes `auth.smtp`: the root has the send-email hook on, and the probe compares no SMTP setting while the hook takes the mail.
 #
 # The revert is an apply with `fault_set` back to `none` and the module's settings resource replaced (`-replace=module.supabase.supabase_settings.this`): destroying the resource below changes nothing on the project, so only the replaced module resource sends the correct values again.
 
