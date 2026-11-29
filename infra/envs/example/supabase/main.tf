@@ -1,6 +1,6 @@
 # A template Supabase root that a forker copies to start a deployment of their own. CI validates it; nothing applies it. It has the same wiring as the staging root and differs only in its backend and its variable file. In a deployment, the project is created by hand and imported; a plan that shows a creation, a destroy or a replacement of the project is never applied, and the root is applied by hand from an operator's shell with its state key under the hand/ prefix.
 terraform {
-  required_version = "~> 1.16"
+  required_version = "~> 1.17"
 
   required_providers {
     # Exact: the runbook's stop rules on decoding and import rest on a reading of this version's source. Raise it together with a new reading of those paths.

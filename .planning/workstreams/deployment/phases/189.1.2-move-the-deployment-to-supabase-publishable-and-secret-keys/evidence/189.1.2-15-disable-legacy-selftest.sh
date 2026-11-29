@@ -129,7 +129,7 @@ envok() {
     && [ -z "${TF_VAR_legacy_api_keys_enabled:-}" ]
 }
 case $sub in
-  version) echo "Terraform v${SC_TF_VERSION:-1.16.5}"; echo "on darwin_amd64"; exit 0 ;;
+  version) echo "Terraform v${SC_TF_VERSION:-1.17.2}"; echo "on darwin_amd64"; exit 0 ;;
   init)
     case " $* " in *" -lockfile=readonly "*) ;; *) bad "init without a read-only lock" ;; esac
     case " $* " in *" -reconfigure "* | *" -migrate-state "* | *" -upgrade "*)
@@ -635,7 +635,7 @@ fresh
 KEYS y y y y
 run happy
 st_assert_status 0
-for l in s0_terraform=v1.16.5 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
+for l in s0_terraform=v1.17.2 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
   s0_node=v24 s0_aws=yes s0_gh_signed_in=yes s0_attempt_shape=ok \
   s1_project_ref=$REF s1_project_id=$PID s1_region=eu-north-1 \
   s1_parameter_path=/openvaa/staging/frontend s1_account_read=yes \

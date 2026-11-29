@@ -1,6 +1,6 @@
 # The persistent staging Supabase project. The project is created by hand and imported into this root; Terraform never creates or deletes it. A plan of this root that shows a creation, a destroy or a replacement of the project is never applied. This root is applied by hand from an operator's shell, and its state key sits under the hand/ prefix, which the pipeline's roles cannot read.
 terraform {
-  required_version = "~> 1.16"
+  required_version = "~> 1.17"
 
   required_providers {
     # Exact: the runbook's stop rules on decoding and import rest on a reading of this version's source. Raise it together with a new reading of those paths.

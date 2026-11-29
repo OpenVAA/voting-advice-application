@@ -98,7 +98,7 @@ budget. The staging Supabase project is in
 
 ← guide: [Deployment § From an empty account to a tested instance](https://openvaa.org/developers-guide/deployment#from-an-empty-account-to-a-tested-instance)
 
-- Terraform 1.16.5, the version pinned in `infra/.terraform-version`. Check with `terraform version`.
+- Terraform 1.17.2, the version pinned in `infra/.terraform-version`. Check with `terraform version`.
 - The AWS CLI version 2, `jq`, `dig`, `curl`, `shasum` and `git`.
 - An identity that applies by hand and carries no inline policy: an IAM Identity Center permission set
   that uses the AWS-managed `AdministratorAccess` policy, or an IAM user with MFA and managed policies

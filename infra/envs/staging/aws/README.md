@@ -132,7 +132,7 @@ item before you leave the terminal.
 
 ## Before you start
 
-- **The tools:** Terraform 1.16.5, the version in `infra/.terraform-version`; the AWS CLI version 2;
+- **The tools:** Terraform 1.17.2, the version in `infra/.terraform-version`; the AWS CLI version 2;
   `jq`, `git` and `curl`; Docker with `buildx`, running; Node and the repository's dependencies, with
   Playwright's Chromium installed (`yarn playwright install`), for the questions page Steps 7 and 17
   render in a browser. The service runs on arm64 and the image is built natively, so build on an arm64

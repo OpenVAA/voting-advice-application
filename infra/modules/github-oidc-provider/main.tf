@@ -1,7 +1,7 @@
 # The GitHub OIDC provider of one AWS account. AWS allows one provider per issuer URL in an account, so the account's bootstrap root calls this module once and passes the provider's ARN to every deployment's github-oidc call.
 
 terraform {
-  required_version = "~> 1.16"
+  required_version = "~> 1.17"
 
   required_providers {
     aws = {

@@ -72,7 +72,7 @@ and say so.
 - **An access token** of an account that is a member of that organisation only (dashboard, Account,
   Access Tokens), kept in your password manager. The provider documents that it reads the token from
   the environment variable `SUPABASE_ACCESS_TOKEN`.
-- **Terraform 1.16.5**, the version in `infra/.terraform-version`, and `jq`, `curl` and `shasum`. For
+- **Terraform 1.17.2**, the version in `infra/.terraform-version`, and `jq`, `curl` and `shasum`. For
   the persistent project also the AWS CLI, signed in, because this root's state is in the bucket.
 - **The secrets of a session.** Read the token and the database password into the shell without
   echoing them, so that they reach neither a file nor the shell's history. Run these in each sitting

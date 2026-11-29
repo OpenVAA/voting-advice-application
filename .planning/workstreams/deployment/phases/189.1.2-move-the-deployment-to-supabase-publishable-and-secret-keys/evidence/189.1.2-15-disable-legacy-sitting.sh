@@ -659,7 +659,7 @@ else
   rl "s0_deploy_commit_shape=ok"
 fi
 gate 0 "Step 1 (the target)" \
-  's0_terraform=v1.16.*' 's0_godebug=asyncpreemptoff=1' \
+  's0_terraform=v1.17.*' 's0_godebug=asyncpreemptoff=1' \
   's0_psql_major=1[6-9]|[2-9][0-9]' 's0_node=v24' 's0_aws=yes' 's0_jq=yes' \
   's0_curl=yes' 's0_shasum=yes' 's0_git=yes' 's0_uuidgen=yes' 's0_base64=yes' \
   's0_gh_signed_in=yes' 's0_attempt_shape=ok' 's0_deploy_commit_shape=ok'
