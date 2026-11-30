@@ -118,3 +118,27 @@ variable "legacy_api_keys_enabled" {
   type        = bool
   default     = null
 }
+
+variable "functions_secret_key_name" {
+  description = "Name of the secret API key the Edge Functions use: the entry of their SUPABASE_SECRET_KEYS dictionary they read, sent to them as FUNCTIONS_SECRET_KEY_NAME. A key cannot be re-created under a name it already has, so a rotation creates a secret key under a new name, sets this variable to that name, applies, checks that the functions read the new key, and only then deletes the old one."
+  type        = string
+  default     = "default"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_secret_key_name))
+    error_message = "functions_secret_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
+  }
+}
+
+variable "functions_publishable_key_name" {
+  description = "Name of the publishable API key the Edge Functions use: the entry of their SUPABASE_PUBLISHABLE_KEYS dictionary they read, sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME. A key cannot be re-created under a name it already has, so a rotation creates a publishable key under a new name, sets this variable to that name, applies, checks that the functions read the new key, and only then deletes the old one."
+  type        = string
+  default     = "default"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_publishable_key_name))
+    error_message = "functions_publishable_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
+  }
+}
