@@ -19,13 +19,17 @@ created: 2026-11-30
 |----------|-------|
 | **Framework** | vitest (jsdom) for unit and component tests in `apps/frontend` and `packages/dev-seed`; Playwright for E2E through `tests/scripts/e2e-run.sh` |
 | **Config file** | `apps/frontend/vitest.config.ts`; `packages/dev-seed/vitest.config.ts`; `tests/playwright.config.ts` |
-| **Quick run command** | `cd apps/frontend && yarn vitest run <paths>`, plus `yarn workspace @openvaa/frontend check` for `.svelte` edits; `cd packages/dev-seed && yarn vitest run tests/templates/` |
-| **Full suite command** | Unit: `yarn test:unit`. Targeted E2E: `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-<plan>-<project> --no-db-reset --no-watch --project <p>'`. Full E2E (plan 06 only): `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-full --no-db-reset --no-watch'` |
-| **Estimated runtime** | Quick: < 30 s. A `perm-candidate-editing` targeted run pulls the journeys and every earlier perm entry as dependencies (tens of minutes on this host). Full E2E: ~42 min with `E2E_SLOW_HOST=1` |
+| **Quick run command** | `cd apps/frontend && yarn vitest run <paths>`, plus `yarn workspace @openvaa/frontend check` for `.svelte` edits; `cd packages/dev-seed && yarn vitest run` |
+| **Full suite command** | Unit: `yarn test:unit`. Red step: `flock -o "$HOME/.openvaa-e2e-v2.lock" bash tests/e2e-runs/205-<plan>-red.sh` (205-01's template: trap, reverse-apply of the plan's own diff, database check, `--project perm-candidate-editing --grep <titles>`). Covering green: `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'bash tests/e2e-runs/205-db-check.sh && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-<plan>-perm-closed-project --no-db-reset --no-watch --project perm-closed-project'`. Full E2E (plan 07 only): the same with no `--project`, run dir `tests/e2e-runs/205-full` |
+| **Estimated runtime** | Quick: < 30 s. A `--project perm-candidate-editing` run pulls the journeys and every earlier perm entry, and a `--project perm-closed-project` run the gate suite but `_probes`: each ~45 min on this box, close to a full run. Full E2E: ~42-45 min with `E2E_SLOW_HOST=1`. The phase makes about nine such runs (205-01 § E2E budget) |
 
 A fresh worktree needs `npx svelte-kit sync` in `apps/frontend` before vitest. Docker is not started at boot: `openvaa-stack-up` (under the lock) before an E2E run.
 
-**E2E lock (workstream convention):** every wrapper run, `openvaa-stack-up`, `yarn db:reset` and red-step restore-run-restore runs inside `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c '...'`; a red step's source restore, the run and the restore of HEAD go in one locked shell, and restore only the plan's own served paths, so a sibling plan's committed work is never reverted.
+**E2E lock (workstream convention):** every wrapper run, `openvaa-stack-up` and `yarn db:reset` runs inside `flock -o "$HOME/.openvaa-e2e-v2.lock" …`. A red step is one locked script that sets a `trap … EXIT` restore first, reverse-applies only the plan's own diff of its served files (`git diff <first>^ <last> -- F | git apply -R`), runs, and restores; never a whole-file revert, so a sibling plan's committed work is never reverted.
+
+**Shared database:** wave B phases may run in parallel worktrees on one Supabase stack. Before every E2E run, inside the same locked shell, `tests/e2e-runs/205-db-check.sh` (205-01) checks that `supabase_migrations.schema_migrations` holds exactly the tree's migrations, and otherwise runs `yarn db:reset` and `openvaa-stack-up`.
+
+**Baseline:** the last full run on record at execution time; currently `tests/e2e-runs/196-full`, 773/773 at `94df882d2` (760 titles).
 
 **Tree-state rule:** a green run is evidence only if `git status --porcelain -- apps packages tests` is empty when it starts and no plan of any phase holds an open red window.
 
@@ -36,8 +40,8 @@ A fresh worktree needs `npx svelte-kit sync` in `apps/frontend` before vitest. D
 ## Sampling Rate
 
 - **After every task commit:** the touched unit/component tests (< 30 s); `yarn workspace @openvaa/frontend check` after `.svelte` edits
-- **After every plan:** the whole frontend unit suite (plans 02 and 04 change the shared `Input`; plan 04 the answer store; plan 05 the profile and question pages); each new E2E test red first (locked restore-run-restore of the plan's own paths), then green; one targeted green run per derived project after the plan's last code commit; per-project deltas recorded against the last full run on record
-- **Before `/gsd:verify-work`:** plan 06's complete full-suite run, judged against the last full run on record with the summed deltas; `yarn test:unit` green
+- **After every plan:** the whole frontend unit suite (plans 02 and 04 change the shared `Input`; plan 04 the answer store; plans 05 and 06 the profile and question pages); each new E2E test red first (the plan's red script), then green in a covering `perm-closed-project` run after the plan's last code commit; two decided deferrals: 205-02's red and green runs are made by 205-03, and 205-04's covering run by 205-05, each with a check that no other code commit landed between; per-project deltas recorded against the last full run on record
+- **Before `/gsd:verify-work`:** plan 07's complete full-suite run, judged against the last full run on record with the summed deltas; `yarn test:unit` green
 - **Max feedback latency:** 30 s (unit/component); E2E per plan, never per task
 
 A red or did-not-run test in a targeted run blocks the plan. Exit 8 with `VOID-host-suspend.txt` is not evidence; run again under a new run dir.
@@ -46,25 +50,27 @@ A red or did-not-run test in a targeted run blocks the plan. Exit 8 with `VOID-h
 
 ## Per-Task Verification Map
 
-Waves: 01 → (02 ∥ 03) → 04 → 05 → 06. 04 follows 02 (both edit `Input.svelte`); 05 follows 04 (it uses the foundations) and 01 (both edit the profile page).
+Waves: 01 → 02 → 03 → 04 → 05 → 06 → 07, one plan per wave. 03 follows 02 (one working tree, `use_worktrees: false`, shared fixtures and perm project); 04 follows 02 (both edit `Input.svelte`); 05 follows 04 (the foundations) and 01 (the profile page); 06 follows 05 (its helper and spec file).
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 205-01-01 | 01 | 1 | UX-01 | T-205-02 | Template registered; two info and two opinion categories, no answers | unit | `cd packages/dev-seed && yarn vitest run tests/templates/` | ✅ extend | ⬜ pending |
-| 205-01-02 | 01 | 1 | UX-01 | T-205-01 | Grouping helper; profile sections per category only when ≥2 | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/utils/infoQuestionGroups.test.ts "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/profile/"` | ❌ W0 (created red in task) | ⬜ pending |
-| 205-01-03 | 01 | 1 | UX-01 | T-205-02 | Grouping test and scans red on the start profile, green after; every project the profile serves green | E2E | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-01-perm-candidate-editing --no-db-reset --no-watch --project perm-candidate-editing'` (+ derived) | ❌ new spec | ⬜ pending |
-| 205-02-01 | 02 | 2 | UX-04 | T-205-03, T-205-04 | Move buttons only when ordered and ≥2; reorder, focus kept (end case), announcement | component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ⬜ pending |
-| 205-02-02 | 02 | 2 | UX-04 | T-205-03 | Reorder by pointer and keyboard, stored order, shown after reload; red without controls | E2E | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-02-perm-candidate-editing --no-db-reset --no-watch --project perm-candidate-editing'` (+ every project reaching `Input`) | ❌ new spec | ⬜ pending |
-| 205-03-01 | 03 | 2 | UX-03 | T-205-05, T-205-06 | `entityPageOf('questions/all')`; one-view page: inputs, Save gated by validity, one save; lock → display only | unit + component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ⬜ pending |
-| 205-03-02 | 03 | 2 | UX-03 | T-205-06 | Answer all and Save stores; multi-choice limit; leave asks, Cancel discards; locked read-only; red without the route | E2E | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-03-perm-candidate-editing --no-db-reset --no-watch --project perm-candidate-editing'` (+ derived) | ❌ new spec | ⬜ pending |
-| 205-04-01 | 04 | 3 | UX-02 | T-205-08 | Textarea commit after 1 s pause, at change, at destroy; multilingual; default unchanged | component | `cd apps/frontend && yarn vitest run src/lib/components/input/` | ❌ W0 | ⬜ pending |
-| 205-04-02 | 04 | 3 | UX-02 | T-205-07, T-205-08 | Write queue order; a rejected write does not block; `saveAnswers` sends one, keeps newer typing; failure keeps draft; `resetUnsaved({ keep })` | unit | `cd apps/frontend && yarn vitest run src/lib/contexts/contestant/` | ✅ extend | ⬜ pending |
-| 205-04-03 | 04 | 3 | UX-02 | — | Every existing save path unchanged across the gate suite (no new E2E test) | E2E (covering) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-04-perm-closed-project --no-db-reset --no-watch --project perm-closed-project'` | ✅ | ⬜ pending |
-| 205-05-01 | 05 | 4 | UX-02 | T-205-09, T-205-10 | Helper status and coalescing; status line; messages in seven locales | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/ src/lib/i18n/tests/` | ❌ W0 | ⬜ pending |
-| 205-05-02 | 05 | 4 | UX-02 | T-205-12 | Pages route long text and eligible open answers to autosave; guard and Cancel leave them | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ⬜ pending |
-| 205-05-03 | 05 | 4 | UX-02 | T-205-11 | Stored after pause; mid-sentence leave stored with no prompt and shown on return; open answer; refused write kept and said; a11y scan draft moved to a choice (negative control); base candidate unchanged | E2E | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-05-perm-closed-project --no-db-reset --no-watch --project perm-closed-project'` | ❌ new spec | ⬜ pending |
-| 205-06-01 | 06 | 5 | all | — | Docs bullets; regenerated component pages; todos moved | check | `yarn format:check` | ✅ | ⬜ pending |
-| 205-06-02 | 06 | 5 | all | T-205-13, T-205-14 | Full run green and reconciled (`perm-candidate-editing` +24, its setup and teardown +1 each, others +0); unit suite green | E2E (full) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-full --no-db-reset --no-watch'` | ✅ | ⬜ pending |
+| 205-01-01 | 01 | 1 | UX-01 | T-205-02 | Template registered; two info and two opinion categories, nomination under no parent, no answers; built-in censuses pass | unit | `cd packages/dev-seed && yarn vitest run` | ✅ extend | ⬜ pending |
+| 205-01-02 | 01 | 1 | UX-01 | T-205-01 | Grouping helper; profile sections per category only when ≥2 (operator decision) | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/utils/infoQuestionGroups.test.ts "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/profile/"` | ❌ W0 (created red in task) | ⬜ pending |
+| 205-01-03 | 01 | 1 | UX-01 | T-205-02 | Grouping test and scans red without the page's grouping, green after; the gate suite green | E2E | red script `205-01-red.sh`; covering `--project perm-closed-project` (`205-01-perm-closed-project`) | ❌ new spec | ⬜ pending |
+| 205-02-01 | 02 | 2 | UX-04 | T-205-03, T-205-04 | Move buttons only when ordered and ≥2, named with the question label; reorder, focus kept (end case), announcement | component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ⬜ pending |
+| 205-02-02 | 02 | 2 | UX-04 | T-205-03 | Reorder by pointer (click) and keyboard, stored order, shown after reload, rows fit at 320 px | E2E (listed; runs in 03) | `cd tests && npx playwright test --list --project perm-candidate-editing` | ❌ new spec | ⬜ pending |
+| 205-03-01 | 03 | 3 | UX-03 | T-205-05, T-205-06 | `entityPageOf('questions/all')`; pageview entry (entity type only); one-view page: inputs, Save gated by validity, one save; lock → display only | unit + component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ⬜ pending |
+| 205-03-02 | 03 | 3 | UX-03, UX-04 | T-205-06 | One red run for 02 and 03 (both diffs reverse-applied); covering green run for both | E2E | red script `205-03-red.sh`; covering `--project perm-closed-project` (`205-03-perm-closed-project`) | ❌ new spec | ⬜ pending |
+| 205-04-01 | 04 | 4 | UX-02 | T-205-08 | Textarea commit after 1 s pause, at change, at destroy; report to the `onChange` read at the keystroke; text as typed despite a replaced prop; caller `oninput` forwarded; default unchanged | component | `cd apps/frontend && yarn vitest run src/lib/components/input/` | ❌ W0 | ⬜ pending |
+| 205-04-02 | 04 | 4 | UX-02 | T-205-07, T-205-08 | Write queue order; a rejected write does not block; `saveAnswers` and `save` remove only sent-and-unchanged drafts; same-entity `init` keeps written answers; `resetUnsaved({ keep })` | unit | `cd apps/frontend && yarn vitest run src/lib/contexts/contestant/` | ✅ extend | ⬜ pending |
+| 205-04-03 | 04 | 4 | UX-02 | — | Covering run deferred to 205-05 (recorded) | check | `cd apps/frontend && yarn vitest run` | ✅ | ⬜ pending |
+| 205-05-01 | 05 | 5 | UX-02 | T-205-09, T-205-10 | Helper status, coalescing, `handles`/`keptIds` by draft equality; status line; messages in seven locales | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/ src/lib/i18n/tests/` | ❌ W0 | ⬜ pending |
+| 205-05-02 | 05 | 5 | UX-02 | T-205-15 | Profile long text autosaved; guard and Cancel leave a draft alone only while it is what was staged | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ⬜ pending |
+| 205-05-03 | 05 | 5 | UX-02 | T-205-09 | Biography stored after pause; mid-sentence leave stored with no prompt and shown on return; refused write kept and said; gate suite green with 04 and 05 | E2E | red script `205-05-red.sh`; covering `--project perm-closed-project` (`205-05-perm-closed-project`) | ❌ new spec | ⬜ pending |
+| 205-06-01 | 06 | 6 | UX-02 | T-205-12, T-205-16, T-205-17 | Open answer autosaved only beside a stored, unchanged choice; a later choice change asked about and dropped by Cancel (B1); a pending report goes to the question it was typed for (B2) | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ⬜ pending |
+| 205-06-02 | 06 | 6 | UX-02 | T-205-11, T-205-17 | Open answer stored as typed; choice change after it asked and dropped; a11y scan draft moved to a choice (negative control); base candidate unchanged | E2E | red script `205-06-red.sh`; `205-06-a11y-red.sh`; covering `--project perm-closed-project` (`205-06-perm-closed-project`) | ❌ new tests | ⬜ pending |
+| 205-07-01 | 07 | 7 | all | — | Docs bullets; regenerated component pages; tests/README and dev-seed README; todos moved | check | `yarn format:check` | ✅ | ⬜ pending |
+| 205-07-02 | 07 | 7 | all | T-205-13, T-205-14 | Full run green and reconciled (`perm-candidate-editing` +28, its setup and teardown +1 each, others +0); unit suite green | E2E (full) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'bash tests/e2e-runs/205-db-check.sh && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-full --no-db-reset --no-watch'` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -77,7 +83,7 @@ Each new test file is created red in the first task of its plan; no framework in
 - [ ] `apps/frontend/src/lib/contestant/utils/infoQuestionGroups.test.ts` (UX-01)
 - [ ] `apps/frontend/src/lib/components/input/Input.reorder.svelte.test.ts` (UX-04)
 - [ ] `apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/all/page.svelte.test.ts` (UX-03)
-- [ ] `apps/frontend/src/lib/components/input/Input.textareaCommit.svelte.test.ts` (UX-02, plan 04); `apps/frontend/src/lib/contestant/utils/answerAutosave.svelte.test.ts`, `.../autosaveStatus/AutosaveStatus.svelte.test.ts` (UX-02, plan 05)
+- [ ] `apps/frontend/src/lib/components/input/Input.textareaCommit.svelte.test.ts` (UX-02, plan 04); `apps/frontend/src/lib/contestant/utils/answerAutosave.svelte.test.ts`, `.../autosaveStatus/AutosaveStatus.svelte.test.ts` (UX-02, plan 05); the question page's B1/B2 tests in its existing `page.svelte.test.ts` (UX-02, plan 06)
 - [ ] `tests/tests/specs/perm/perm-candidate-editing/{profile-categories,ordered-choices,answer-all,autosave}.spec.ts` with the triad (UX-01..04)
 
 ---
@@ -101,4 +107,4 @@ Every success criterion has automated verification; the row above is a carry-ove
 - [x] Feedback latency < 30 s (unit/component)
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** planned 2026-11-30; sign-off by plan 06 after the closing full run.
+**Approval:** planned 2026-11-30, revised after the plan check the same day (seven plans); sign-off by plan 07 after the closing full run.
