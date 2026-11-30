@@ -4,18 +4,18 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 190.1-08-PLAN.md
-last_updated: "2026-11-30T17:20:19.627Z"
+stopped_at: Completed 190.1-09-PLAN.md
+last_updated: "2026-11-30T17:33:06.532Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: 427d04ab8058822f4004f53910cfe2bd1dafbf7b
+state_head: 264efc18aa4a4e33129f6e7007dc809c1942e7a9
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 280
+  completed_plans: 281
   percent: 80
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 8 of 15
+Plan: 9 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 190.1 execution started
 
@@ -43,7 +43,7 @@ Progress: [██████████████████░░] 172/188
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 8
+**Current Plan:** 9
 
 From 184 on, the numeric order is the dependency order.
 
@@ -284,6 +284,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190.1 P05 | 34min | 3 tasks | 3 files |
 | Phase 190.1 P06 | 11min | 3 tasks | 11 files |
 | Phase 190.1 P08 | 10min | 3 tasks | 7 files |
+| Phase 190.1 P09 | 10min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -684,6 +685,9 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-08: the four new lockfile names (@rolldown/binding-wasm32-wasi, destroy, tinyclip, @isaacs/nonrecursive-glob-match) taken on the operator's approval of 2026-11-30
 - [Phase 190.1]: 190.1-08: audit baseline down to SvelteKit 1247438, held until plan 13 or 2026-12-14
 - [Phase 190.1]: 190.1-08: TypeScript 7 held by typescript-eslint 8.74.0 (<6.1.0), svelte-check and Kit 2 peers
+- [Phase 190.1]: 190.1-09: Edge Function pins moved to nodemailer 10.6.1, supabase-js 2.119.2, jose 6.2.18 (10.6.2 and 2.120.0 were under 7 days); one jose 6.2.18 across the tree
+- [Phase 190.1]: 190.1-09: dotenv 18.0.10 taken without quiet (its line is counts-only) and intl-messageformat 12.2.1 with overrides.ts unchanged, each in its own commit
+- [Phase 190.1]: 190.1-09: TypeScript 7 still held; trigger is the first of typescript-eslint 8.74.0, svelte-check 4.7.8, Kit 3.4.1 to admit 7
 
 ### Pending Todos
 
@@ -761,8 +765,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-11-30T17:20:17.182Z
-**Stopped At:** Completed 190.1-08-PLAN.md
+Last session: 2026-11-30T17:33:04.002Z
+**Stopped At:** Completed 190.1-09-PLAN.md
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.
