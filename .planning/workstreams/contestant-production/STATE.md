@@ -2,15 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-status: ready_to_plan
-last_updated: "2026-11-28T16:00:00.000Z"
-last_activity: 2026-11-28
+current_plan: 211-02
+status: executing
+stopped_at: Completed 211-01-PLAN.md
+last_updated: "2026-11-30T14:13:25.116Z"
+last_activity: "2026-11-30 — Completed 211-01 (analytics notice facts in config and projection)"
 progress:
   total_phases: 16
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 13
+  completed_plans: 1
+  percent: 8
 ---
 
 # Project State
@@ -24,17 +26,17 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 196 (Prerequisites Verified), 1 of 15; wave A (196–200) can start in parallel
-Plan: — (not planned)
-Status: Ready to plan
-Last activity: 2026-11-28 — Roadmap created: 15 phases (196–210) in 5 parallel waves, 39/39 requirements mapped
+Phase: 211 (Privacy Compliance — Consent, Pageview and Retention), executing on `feat/privacy-compliance`; wave A (196–200) unchanged
+Plan: 211-01 complete; next 211-02 (1 of 13 plans done)
+Status: Executing phase 211
+Last activity: 2026-11-30 — Completed 211-01: ANALYTICS_RETENTION_DAYS / ANALYTICS_CONTROLLER_NAME / ANALYTICS_CONTROLLER_CONTACT resolve into the config and projection, fail-closed without refusing start
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 8%
 
 ## Progress
 
 **Phases Complete:** 0 of 15
-**Current Plan:** N/A
+**Current Plan:** 211-02
 
 ## Accumulated Context
 
@@ -49,6 +51,9 @@ Progress: [░░░░░░░░░░] 0%
 - A11Y-10 sits in automated Phase 200; A11Y-13 joins the manual sitting of Phase 206 with I18N-10, I18N-11 and A11Y-08.
 - Operator decisions on the privacy review (2026-11-30): linked answers are personal data collected on explicit Article 9 consent, with texts built from the live settings (Q7); pageviews are counted by the server and duration-bearing view events wait for consent (Q1–Q3); the Contestant App and the Admin App each get a separate, unticked opt-in (Q4, Q5).
 
+- 211-01: the analytics notice facts (retention, controller name and contact, processor class) are deployment env read by `lib/server/analytics/config.ts`, required whenever a provider is set; a missing or invalid one resolves provider `none` and is logged, and is excluded from the startup rule (A3). Processor class: `eu.i.posthog.com` → `posthog-eu`, `us.i.posthog.com` → `posthog-us`, other host → `posthog-other`, `log` → `log`.
+- 211-01: staging tfvars leave the three notice variables empty until the operator names the staging controller (staging analytics off, error logged); an operator question for the PRIV-09 sitting. Local `.env` files that predate 211-01 need the three lines from `.env.example`.
+
 ### Roadmap Evolution
 
 - Phase 211 added (2026-11-30): Privacy Compliance — Consent, Pageview and Retention (PRIV-01..09), wave B after Phase 198, from a legal first pass; Phase 206 now also waits for it. Developed on branch `feat/privacy-compliance` off `planning/v2.18-contestant-production`.
@@ -57,9 +62,12 @@ Progress: [░░░░░░░░░░] 0%
 
 - Phase 196 waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md`.
 - Phases other than 196 and 197 cannot close until PERF-05 is fixed (cardinal E2E rule).
+- Phase 211 stack lock: `tests/e2e-runs/.stack.lock` is held by dockerd/containerd in this container, which inherited the fd from `flock … openvaa-stack-up`. Every later `flock` on it blocks until dockerd is restarted outside a lock. Start the stack with `flock -o` (the child does not inherit the fd).
+- PRIV-08 is half done: the retention setting (211-01) is in; the feedback rate-limit expiry (211-02) is still open, so the requirement is not yet ticked.
 
 ## Session Continuity
 
-**Stopped At:** Roadmap created
+**Last session:** 2026-11-30
+**Stopped At:** Completed 211-01-PLAN.md
 **Resume File:** None
-**Next:** `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel)
+**Next:** execute 211-02 (and wave-1 siblings 211-03); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open

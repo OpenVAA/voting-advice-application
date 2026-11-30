@@ -95,6 +95,10 @@ Retention days, controller name/contact and a derived processor class now resolv
 
 I appended the three lines from `.env.example` to the untracked root `.env` (`ANALYTICS_RETENTION_DAYS=30`, `ANALYTICS_CONTROLLER_NAME="OpenVAA local development"`, `ANALYTICS_CONTROLLER_CONTACT=privacy@example.org`). Executors on other boxes whose `.env` predates this change must do the same, or analytics resolves to `none` and analytics E2E specs fail.
 
+## Requirement status
+
+PRIV-08 is left unticked in REQUIREMENTS.md. This plan delivers its first half (the retention period as a deployment setting). The second half, feedback rate-limit address expiry, is plan 211-02's. Tick PRIV-08 when 211-02 completes.
+
 ## TDD Gate Compliance
 
 The RED commit `test(211-01)` f205791f2 comes before the GREEN commit `feat(211-01)` 635b42b01. There was no refactor commit; none was needed.
