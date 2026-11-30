@@ -33,7 +33,7 @@ cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/function
 yarn db:stop && yarn db:start
 ```
 
-A running Edge runtime keeps the environment it started with, so restart the stack after every change. The template lists the eleven variables the functions need: the identity-provider settings, `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID`, `SITE_URL` and the SMTP settings. The runtime sets `SUPABASE_URL` and the project's API keys itself; see [The Supabase keys](#the-supabase-keys). [Edge Functions](/developers-guide/backend/edge-functions#configuration) shows which function reads which variable.
+A running Edge runtime keeps the environment it started with, so restart the stack after every change. The template lists the thirteen variables the functions need: `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME`, both `default` locally, the identity-provider settings, `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID`, `SITE_URL` and the SMTP settings. The runtime sets `SUPABASE_URL` and the project's API keys itself; see [The Supabase keys](#the-supabase-keys). [Edge Functions](/developers-guide/backend/edge-functions#configuration) shows which function reads which variable.
 
 ## Variables that exist twice
 
@@ -67,6 +67,8 @@ Where a stack or a deployment still issues the legacy JWTs, the anon JWT works a
 The Edge Functions take their keys from the platform, not from either `.env`. Each reads the entry of the platform's JSON dictionary, `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS`, that `FUNCTIONS_PUBLISHABLE_KEY_NAME` or `FUNCTIONS_SECRET_KEY_NAME` names, and falls back to the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, only when that entry is missing. The functions' `.env` template lists none of the four key variables. It does declare the two names, with the value `default`, the name the local stack always gives its keys, and the functions refuse to run without them; a hosted project sets them through the Supabase root's variables `functions_publishable_key_name` and `functions_secret_key_name`.
 
 A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY`, or whose `SUPABASE_SECRET_KEY` holds a JWT, is refused by `scripts/assert-env-names-current.mjs`, which runs first in `yarn dev`, the seed commands, `yarn check:env-local` and the E2E wrapper; see [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
+
+The functions' `.env` takes the same renames, and `yarn check:env-local` refuses it on the same lines. Since no function reads a key from that file, each of those lines may be deleted there instead. A functions' `.env` copied before the two key-name variables existed lacks `FUNCTIONS_SECRET_KEY_NAME=default` and `FUNCTIONS_PUBLISHABLE_KEY_NAME=default`: copy both from `apps/supabase/supabase/functions/.env.example`. `yarn check:env-local` names each line still retired and each required variable still missing, and prints no value.
 
 ## Reading variables in the frontend
 
