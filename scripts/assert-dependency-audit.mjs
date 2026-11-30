@@ -71,7 +71,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyAuditRun, mergeFindings } from './lib/audit-run.mjs';
+import { classifyAuditRun, mergeFindings, partitionFindings } from './lib/audit-run.mjs';
 import { readDenoNpmPins } from './lib/deno-npm-pins.mjs';
 import { advisoriesToFindings, queryBulkAdvisories } from './lib/npm-bulk-advisories.mjs';
 
@@ -346,9 +346,7 @@ async function main() {
   const threshold = baseline.threshold;
   const findings = await allFindings(threshold);
 
-  const acceptedIds = new Set(baseline.accepted.map((row) => row.id));
-  const accepted = findings.filter((finding) => acceptedIds.has(finding.id));
-  const fresh = findings.filter((finding) => !acceptedIds.has(finding.id));
+  const { accepted, fresh, stale } = partitionFindings(new Set(baseline.accepted.map((row) => row.id)), findings);
 
   console.log(`=== Dependency audit (threshold ${threshold}+, D-L3(a)) ===\n`);
   console.log(
@@ -358,7 +356,6 @@ async function main() {
   printBlock('ACCEPTED', accepted);
   printBlock('NEW', fresh);
 
-  const stale = [...acceptedIds].filter((id) => !findings.some((finding) => finding.id === id));
   if (stale.length > 0) {
     console.log(
       `Note: ${stale.length} accepted advisory(ies) no longer appear in the audit and could be dropped at the next reviewed baseline update: ${stale.join(', ')}\n`
