@@ -7,7 +7,7 @@
  *
  * ## The wire shape of one event
  *
- * `name`, `ago` (the event's age in whole milliseconds when the batch is sent; the relay subtracts it from its own receive time) and `attributes`. Every event but the pageview may also carry `visitId`, which must be a UUIDv7. The pageview never has a `visitId` member, and its route id and locale are those of the batch it travels in.
+ * `name`, `ago` (the event's age in whole milliseconds when the batch is sent; the relay subtracts it from its own receive time) and `attributes`. Every event but the pageview may also carry `visitId`, which must be a UUIDv7. The pageview never has a `visitId` member. The route id and locale of the pageview and of the view are those of the batch they travel in.
  */
 import { REGISTRATION_MODES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
@@ -133,6 +133,16 @@ export const EventSchema = z.discriminatedUnion('name', [
   z.strictObject({
     name: z.literal('pageview'),
     ago: AgeSchema,
+    attributes: z.strictObject({
+      params: PageviewParamsSchema,
+      /** The visible time spent on the view, in milliseconds. */
+      duration: z.number().int().min(0)
+    })
+  }),
+  /** The visible time a consenting visitor spent on one view, sent only when events may be sent. */
+  z.strictObject({
+    name: z.literal('view'),
+    ...COMMON,
     attributes: z.strictObject({
       params: PageviewParamsSchema,
       /** The visible time spent on the view, in milliseconds. */
@@ -292,7 +302,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview and the view, whose route parameters never identify an entity, are never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
