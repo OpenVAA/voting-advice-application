@@ -91,6 +91,24 @@
       "description": "How often the server hands queued analytics events to the provider, in milliseconds, an integer from 500 to 600000; unset means 2000. An invalid value refuses start and names the variable. A long interval is for observing the shutdown flush and the full queue only."
     },
     {
+      "name": "ANALYTICS_RETENTION_DAYS",
+      "source": "value",
+      "required": false,
+      "description": "How many days the analytics provider keeps events, a whole number from 1 to 3650, stated in the consent prompt and the privacy page; it must equal the provider's own retention. Required whenever ANALYTICS_PROVIDER is not none: unset or invalid, analytics is off and the server logs an error naming the variable, but starts."
+    },
+    {
+      "name": "ANALYTICS_CONTROLLER_NAME",
+      "source": "value",
+      "required": false,
+      "description": "The name of the controller of the analytics data, at most 200 characters, shown in the consent prompt and the privacy page. Required whenever ANALYTICS_PROVIDER is not none: unset or invalid, analytics is off and the server logs an error naming the variable, but starts."
+    },
+    {
+      "name": "ANALYTICS_CONTROLLER_CONTACT",
+      "source": "value",
+      "required": false,
+      "description": "The contact of the controller of the analytics data, an email address or an https URL, shown in the consent prompt and the privacy page. Required whenever ANALYTICS_PROVIDER is not none: unset or invalid, analytics is off and the server logs an error naming the variable, but starts."
+    },
+    {
       "name": "ANALYTICS_POSTHOG_KEY",
       "source": "parameter",
       "required": false,

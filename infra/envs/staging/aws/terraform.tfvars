@@ -40,7 +40,11 @@ environment_values = {
   ANALYTICS_VISIT_ID_MODE     = "memory"
   ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
   ANALYTICS_FLUSH_INTERVAL_MS = "2000"
-  DEPLOYMENT_DIAGNOSTICS      = "false"
+  # Empty until the controller of staging's analytics data is decided: until then the staging server logs an error naming each of the three and sends no analytics.
+  ANALYTICS_RETENTION_DAYS     = ""
+  ANALYTICS_CONTROLLER_NAME    = ""
+  ANALYTICS_CONTROLLER_CONTACT = ""
+  DEPLOYMENT_DIAGNOSTICS       = "false"
   # The two URLs verbatim from https://openvaa.test.idura.broker/.well-known/openid-configuration.
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = "urn:my:application:identifier:498295"
   IDENTITY_PROVIDER_JWKS_URI         = "https://openvaa.test.idura.broker/.well-known/jwks"

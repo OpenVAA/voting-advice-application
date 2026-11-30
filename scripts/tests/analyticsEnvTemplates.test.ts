@@ -1,8 +1,8 @@
 /**
- * The two environment templates name the six analytics variables the frontend server reads at start.
+ * The two environment templates name the nine analytics variables the frontend server reads at start.
  *
  * - `.env.example` sets the provider to `log`, so a local stack and the CI gate suite, both built from this file, see analytics events as structured server lines. The code default stays `none`. The PostHog key appears only as a commented line with no value: CI copies this file to `.env`, and a tracked key would be a leaked secret.
- * - `docker-compose.dev.yml` passes all six through with a default, the provider defaulting to `none` as in the code.
+ * - `docker-compose.dev.yml` passes all nine through with a default, the provider defaulting to `none` as in the code and the retention and controller to empty, which a configured provider then reports.
  * - No template names a `PUBLIC_ANALYTICS` variable: the analytics configuration is private to the server, and the browser receives only the projection the root load returns.
  */
 
@@ -21,7 +21,10 @@ const ANALYTICS_VARIABLES: Array<string> = [
   'ANALYTICS_VISIT_ID_MODE',
   'ANALYTICS_POSTHOG_KEY',
   'ANALYTICS_POSTHOG_HOST',
-  'ANALYTICS_FLUSH_INTERVAL_MS'
+  'ANALYTICS_FLUSH_INTERVAL_MS',
+  'ANALYTICS_RETENTION_DAYS',
+  'ANALYTICS_CONTROLLER_NAME',
+  'ANALYTICS_CONTROLLER_CONTACT'
 ];
 
 const TEMPLATES: Array<string> = ['.env.example', 'docker-compose.dev.yml'];
