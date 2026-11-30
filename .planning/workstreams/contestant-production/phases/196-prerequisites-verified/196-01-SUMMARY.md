@@ -2,8 +2,8 @@
 phase: 196-prerequisites-verified
 plan: 01
 subsystem: planning-records
-tags: [prerequisites, ops-01, ops-02, gate, blocked]
-outcome: BLOCKED
+tags: [prerequisites, ops-01, ops-02, gate]
+outcome: COMPLETE
 requires: []
 provides:
   - "196-check.sh: read-only prerequisite checker (33 checks, GATE=pass|blocked)"
@@ -24,7 +24,7 @@ decisions:
   - "The plan's one-time remote fetch was skipped (orchestrator forbade fetching); the run uses the local origin/feat/deployment-terraform-supabase ref and records FETCH=skipped"
 metrics:
   duration: "~15 min"
-  completed: 2026-11-28
+  completed: 2026-11-30
   tasks: 3
   files: 4
 ---
@@ -83,3 +83,14 @@ Once the owning sessions have closed their work, run `bash .planning/workstreams
 
 - 196-check.sh, evidence/196-01-check.md and evidence/196-01-BLOCKED.md exist.
 - Commits 79d67f0d9, b72eef75b and 4115ae2e5 are present in the log.
+
+## Close (2026-11-30)
+
+The first run (2026-11-28) ended blocked, as recorded above. On 2026-11-30:
+- 189.1.2 was merged into this branch (`5616eda41`); the colliding migration became `00007_account_lookup_indexes.sql`.
+- The operator closed v2.16 Phases 178 and 179 (`.planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md`): `status: passed` with an `operator_acceptance:` block in both VERIFICATION files, their open human items carried to Phase 206, and `REG14_GUARD_RETIRED=` recorded in 179-VERIFICATION.md.
+- Check C1 was widened: a cited todo that this milestone closed passes when every requirement citing it is ticked (criterion 3 asks that no cited item be open; the original check, written before wave A ran, refused every completed todo).
+- `196-check.sh` printed GATE=pass (33/33) twice; the phase-end full run `tests/e2e-runs/196-full` was green: 773/773 at `94df882d2`, 0 flaky, 0 skipped, no void marker, the same 760 titles as `v218-merged-full-2`.
+- OPS-01, OPS-02 and Phase 196 ticked; prerequisites recorded in STATE.md with dates and sources.
+
+Deviation: the plan's baseline was 189.1.2's own closing run (750 passed), written when this branch was expected to run on the deployment tree alone. After the merge the like-for-like baseline is `v218-merged-full-2` (773), and the run is judged against it, recorded as `PHASE_E2E_BASELINE_EFFECTIVE=` in the check file.

@@ -38,7 +38,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 
 ## Phases
 
-- [ ] **Phase 196: Prerequisites Verified** - The keys move of v2.17 Phase 189.1.2 and v2.16 Phases 178 and 179 are verified complete and recorded (OPS-01, OPS-02)
+- [x] **Phase 196: Prerequisites Verified** - The keys move of v2.17 Phase 189.1.2 and v2.16 Phases 178 and 179 are verified complete and recorded (OPS-01, OPS-02) (completed 2026-11-30)
 - [x] **Phase 197: Slow First Route Load Fixed** - The intermittent slow first route load that turns full E2E runs red has a named root cause and a fix shown by a negative control (PERF-05) (completed 2026-11-29, closed on evidence by operator decision: 7/7 plans, 05 and 06 skipped)
 - [x] **Phase 198: Account Lookups and Session Round Trip** - Sign-in and link-request account lookups use an index, and a protected page load makes one `getUser()` call (PERF-02, PERF-03) (completed 2026-11-29)
 - [x] **Phase 199: Correctness Fixes** - Stale entity after an admin change, the ordered-choice crash, 320 px overflow, drawer Escape, link lists and missing translation params are fixed (FIX-05, FIX-06, FIX-07, FIX-08, FIX-09, FIX-10) (completed 2026-11-29)
@@ -83,7 +83,7 @@ Operator touchpoints are concentrated in wave C (all review, walk, browser and s
 **Plans**: 1 plan
 
 Plans:
-- [ ] 196-01-PLAN.md — Read-only prerequisite checker (189.1.2 keys move; 178/179 closure), then a BLOCKED record naming owners or the dated close record
+- [x] 196-01-PLAN.md — Read-only prerequisite checker (189.1.2 keys move; 178/179 closure), then a BLOCKED record naming owners or the dated close record
 
 ### Phase 197: Slow First Route Load Fixed
 **Goal**: Full E2E runs are green repeatably, because the intermittent slow first route load has a named root cause and a fix.
@@ -389,7 +389,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 
 | Phase | Wave | Plans Complete | Status | Completed |
 |-------|------|----------------|--------|-----------|
-| 196. Prerequisites Verified | A | 0/1 | Planned | - |
+| 196. Prerequisites Verified | A | 1/1 | Complete | 2026-11-30 |
 | 197. Slow First Route Load Fixed | A | 7/7 (05, 06 skipped) | Complete (closed on evidence, operator decision 2026-11-29) | 2026-11-29 |
 | 198. Account Lookups and Session Round Trip | A | 3/3 | Complete | 2026-11-29 |
 | 199. Correctness Fixes | A | 7/7 | Complete | 2026-11-29 |

@@ -97,3 +97,4 @@ bash .planning/workstreams/contestant-production/phases/196-prerequisites-verifi
 ```
 
 The phase closes only on a later run printing `GATE=pass`, via Task 3 of this same plan (`196-01-PLAN.md`), which then makes the phase-end full-suite E2E run before ticking anything.
+SUPERSEDED_BY=## Run (close) 2026-11-30 (GATE=pass, PHASE_E2E=green tests/e2e-runs/196-full)

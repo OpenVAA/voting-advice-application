@@ -9,9 +9,9 @@ last_updated: 2026-11-30T09:00:00.000Z
 last_activity: 2026-11-30 -- Phases 201-205 planned (25 plans); Phase 196 unblocked
 progress:
   total_phases: 15
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 47
-  completed_plans: 21
+  completed_plans: 22
   percent: 27
 ---
 
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 196 closing (gate pass, phase-end run in progress); 201–205 planned, ready to execute
-Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (0/1, gate pass). Wave B planned: 201 (0/7), 202 (0/5), 203 (0/4), 204 (0/3), 205 (0/6)
+Phase: 201–205 planned (plan-check revisions pending), ready to execute after them; wave A closed (196 on 2026-11-30)
+Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (1/1). Wave B planned: 201 (0/7), 202 (0/5), 203 (0/4), 204 (0/3), 205 (0/6)
 Status: Ready to execute
 Last activity: 2026-11-30 -- Phases 201–205 planned in parallel branches gsd/v2.18-phase-20N-plan and merged; Phase 196 gate GATE=pass (33/33)
 
@@ -37,7 +37,7 @@ Progress: [███░░░░░░░] 27%
 
 **Phases Complete:** 4 of 15 (197, 198, 199, 200, all 2026-11-29)
 **Current Plan:** Not started
-**Last full run on record:** `tests/e2e-runs/v218-merged-full-2`, 773/773 at `af1af5c2f` (feat/v2.18-contestant-production, phases 197–200 merged), 0 flaky, 0 skipped, wrapper exit 0, no void marker, migrations 00001..00006 applied (checked before and after). It is the baseline for the next phase's test-count deltas.
+**Last full run on record:** `tests/e2e-runs/196-full`, 773/773 at `94df882d2` (the 189.1.2 merge plus phases 197–200), 0 flaky, 0 skipped, wrapper exit 0, no void marker, migrations 00001..00007 applied. It supersedes `v218-merged-full-2` (773/773 at `af1af5c2f`) and is the baseline for wave B's test-count deltas.
 
 ## Accumulated Context
 
@@ -127,9 +127,16 @@ Progress: [███░░░░░░░] 27%
 | 199-05 | ~50 min | 2 | 2 |
 | 199-06 | ~60 min | 2 | 7 |
 
+### Prerequisites recorded (Phase 196, 2026-11-30)
+
+- **OPS-01:** v2.17 Phase 189.1.2 verified 2026-11-29T14:10:00Z (`.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/189.1.2-VERIFICATION.md`, `status: passed`; ticked in `.planning/workstreams/deployment/ROADMAP.md`). Staging observed serving on the publishable key with the legacy keys disabled on 2026-11-29 (`evidence/189.1.2-15-disable-legacy.md`, `LEGACY_ANON_STATUS_AFTER=401`). 189.1.2's closing full run `E2E_GATE=green` (`evidence/189.1.2-16-closing-e2e.md`). Merged into this branch at `5616eda41`; this branch's phase-end full run `PHASE_E2E=green tests/e2e-runs/196-full` (773/773 at `94df882d2`). Scope: staging only; the `nuorten-2027` project's own key move is owned downstream (its Phases 193/195) and by Phase 210.
+- **OPS-02:** v2.16 Phase 178 verified 2026-10-16T16:45:00Z, accepted 2026-11-30, completed 2026-11-30; Phase 179 verified 2026-10-22T17:30:00Z, accepted 2026-11-30, completed 2026-11-30 (sources: `.planning/phases/178-sign-in-email-code-registration/178-VERIFICATION.md`, `.planning/phases/179-identity-provider-registration-coverage-close/179-VERIFICATION.md`, `.planning/ROADMAP.md`, `.planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md`). Delivered code present on `94df882d2` per checks B3_1 to B3_5 (REG-14's guard script retired, recorded as `REG14_GUARD_RETIRED=`).
+- The 178/179-named todos cited by A11Y-08/09/13, I18N-10/11 and PERF-02 are this milestone's requirements or closed notes, not open v2.16 work.
+- **Last full run on record is now `tests/e2e-runs/196-full`**, 773/773 at `94df882d2` (the 189.1.2 merge plus phases 197-200), 0 flaky, 0 skipped, wrapper exit 0, no void marker, migrations 00001..00007 applied (database reset before the run after the 00006→00007 renumbering). It is the baseline for wave B's test-count deltas.
+
 ### Blockers / Concerns
 
-- Phase 196 unblocked 2026-11-30: 189.1.2 merged in (`5616eda41`), v2.16 178/179 closed by operator ruling (`.planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md`); `196-check.sh` prints GATE=pass. It closes on its phase-end full run `tests/e2e-runs/196-full` (Task 3 of 196-01).
+- Phase 196 closed 2026-11-30 (see "Prerequisites recorded" above).
 - Migration renumbered at the merge: this branch's account lookup indexes are `00007_account_lookup_indexes.sql` (deployment's `00006_storage_secret_key.sql` is applied on staging). Wave B reserves 00008 (201), 00009 (202), 00010 (203); renumber at merge if execution order differs.
 - Wave B cross-phase points from planning, to settle before or during execution:
   - 201: the "parent among the listed parties" rule (write-path todo item 3) is an operator decision, not built; 201-07 files it as a pending todo (the editor itself sends an unlisted stored party on a constituency move).

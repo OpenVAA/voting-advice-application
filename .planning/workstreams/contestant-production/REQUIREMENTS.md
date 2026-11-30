@@ -12,8 +12,8 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Prerequisites
 
-- [ ] **OPS-01**: The deployment runs on Supabase publishable and secret keys: v2.17 Phase 189.1.2 is executed and verified in the `deployment` workstream before this milestone's first deploy-facing phase (`189.1.2` in `.planning/workstreams/deployment/ROADMAP.md`)
-- [ ] **OPS-02**: The record matches the tree: v2.16 Phases 178 and 179 (executed and verified) are ticked in `.planning/ROADMAP.md`, so no v2.16 work is open that this milestone depends on
+- [x] **OPS-01**: The deployment runs on Supabase publishable and secret keys: v2.17 Phase 189.1.2 is executed and verified in the `deployment` workstream before this milestone's first deploy-facing phase (`189.1.2` in `.planning/workstreams/deployment/ROADMAP.md`)
+- [x] **OPS-02**: The record matches the tree: v2.16 Phases 178 and 179 (executed and verified) are ticked in `.planning/ROADMAP.md`, so no v2.16 work is open that this milestone depends on
 
 ### Correctness (FIX)
 
@@ -97,8 +97,8 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| OPS-01 | Phase 196 | Pending |
-| OPS-02 | Phase 196 | Pending |
+| OPS-01 | Phase 196 | Complete |
+| OPS-02 | Phase 196 | Complete |
 | FIX-04 | Phase 203 | Pending |
 | FIX-05 | Phase 199 | Complete |
 | FIX-06 | Phase 199 | Complete |
