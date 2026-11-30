@@ -1,6 +1,6 @@
 # Phase 204: Client Error Reporting - Pattern Map
 
-Every file the phase creates or changes, with its closest analog in the tree at `94df882d2` and what to copy. Read the analog before writing the file.
+Every file the phase creates or changes, with its closest analog in the tree at `94df882d2` and what to copy. Plan numbers follow the revision of 2026-11-30 (01 endpoint, 02 PostHog leg, 03 browser half, 04 close). Read the analog before writing the file.
 
 ## File Classification
 
@@ -12,18 +12,24 @@ Every file the phase creates or changes, with its closest analog in the tree at 
 | `apps/frontend/src/lib/server/clientErrors/rateLimit.ts` (+ test) | new | server utility, injected clock | 01 | `lib/server/analytics/queue.ts` (injected clock/deps style) |
 | `apps/frontend/src/lib/server/clientErrors/handler.ts` (+ test) | new | request judge | 01 | `lib/server/analytics/relay.ts` (ordered early returns, deps object, never throws for client input) + `relay.test.ts` |
 | `apps/frontend/src/lib/server/clientErrors/runtime.ts` | new | process singleton | 01 | `lib/server/analytics/runtime.ts` |
+| `apps/frontend/src/lib/server/clientErrors/runtime.test.ts` | new | runtime burst test (61 requests through the process runtime) | 01 | `routes/api/usage/server.test.ts` (module mocking); `vi.spyOn(process.stderr, 'write')`, fake timers, `vi.resetModules()` |
+| `apps/frontend/src/lib/server/clientErrors/toExceptionEvent.ts` (+ test) | new | pure mapper record → `$exception` event | 02 | `lib/analytics/mappers/toLogRecord.ts` |
+| `apps/frontend/src/lib/server/clientErrors/handler.ts`, `runtime.ts` (+ tests) | change | optional `forward` dep, `Sec-GPC` gate | 02 | `relay.ts` (`sec-gpc` check) |
+| `apps/frontend/src/lib/server/analytics/runtime.ts` (+ new `runtime.test.ts`) | change | `enqueueClientErrorEvents`, posthog-only | 02 | itself (`createEnqueue`) |
+| `apps/frontend/src/lib/server/analytics/providers/posthog.test.ts` | change | one added case | 02 | its existing `toPostHogBatchItem` cases |
 | `apps/frontend/src/routes/api/client-error/+server.ts` (+ `server.test.ts`) | new | endpoint | 01 | `routes/api/usage/+server.ts` + `routes/api/usage/server.test.ts` (read-set proof) |
 | `apps/frontend/src/lib/server/analytics/noAddressOrAgent.test.ts` | change | standing guard | 01 | itself: add three `SCANNED_ROOTS` |
-| `apps/frontend/src/lib/clientErrors/reporter.ts` (+ `reporter.test.ts`) | new | browser listeners + transport | 02 | `lib/contexts/app/tracking/relayTransport.ts` (+ its test: stub `fetch`, assert keepalive/omit, no unhandled rejection) |
-| `apps/frontend/src/hooks.client.ts` | change | hooks | 02 | `hooks.server.ts` `handleError` (shape and return value) |
-| `apps/frontend/src/hooks.client.test.ts` | new | hook test | 02 | `hooks.server.test.ts` |
-| `apps/frontend/src/lib/server/analytics/relay.ts` | change | use extracted reader | 02 | — |
-| `tests/scripts/e2e-run.sh` | change | wrapper | 02 | the Playwright invocation block (~l.1505-1520) |
-| `tests/playwright.config.ts` | change | project + anchor | 02 | `voter-pageview-only` project object and its `PERM_CHAIN_ANCHOR` paragraph |
-| `tests/tests/specs/ops/client-error-reporting.spec.ts` | new | E2E spec | 02 | `tests/tests/specs/voter/cold-entry-dataroot.spec.ts` (voter `page.goto('/en/elections')`, contestant via `buildEntityLessRoute`) |
-| `tests/README.md` | change | project table row | 03 | row of `voter-pageview-only` (~l.475) |
-| `apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md` | change | operator doc | 03 | its `## Rollback` section style |
-| `apps/docs/src/routes/(content)/developers-guide/frontend/intro/+page.md` | change | one sentence | 03 | line 62 |
+| `apps/frontend/src/lib/clientErrors/reporter.ts` (+ `reporter.test.ts`) | new | browser listeners + transport | 03 | `lib/contexts/app/tracking/relayTransport.ts` (+ its test: stub `fetch`, assert keepalive/omit, no unhandled rejection) |
+| `apps/frontend/src/hooks.client.ts` | change | hooks | 03 | `hooks.server.ts` `handleError` (shape and return value) |
+| `apps/frontend/src/hooks.client.test.ts` | new | hook test | 03 | `hooks.server.test.ts` |
+| `apps/frontend/src/lib/server/analytics/relay.ts` | change | use extracted reader | 03 | — |
+| `tests/scripts/e2e-run.sh` | change | wrapper | 03 | the Playwright invocation block (~l.1505-1520) |
+| `tests/playwright.config.ts` | change | project + anchor | 03 | `voter-pageview-only` project object and its `PERM_CHAIN_ANCHOR` paragraph |
+| `tests/tests/specs/ops/client-error-reporting.spec.ts` | new | E2E spec | 03 | `tests/tests/specs/voter/cold-entry-dataroot.spec.ts` (voter `page.goto('/en/elections')`, contestant via `buildEntityLessRoute`) |
+| `tests/README.md` | change | project table row | 04 | row of `voter-pageview-only` (~l.475) |
+| `apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md` | change | operator doc | 04 | its `## Rollback` section style |
+| `apps/docs/src/routes/(content)/developers-guide/frontend/intro/+page.md` | change | one sentence | 04 | line 62 |
+| `CLAUDE.md` | change | one sentence in § Testing | 04 | the sentence naming `bank-auth` and `contestant-identity-provider` |
 
 ## Pattern Assignments
 
