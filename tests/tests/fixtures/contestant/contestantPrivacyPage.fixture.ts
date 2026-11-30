@@ -1,12 +1,16 @@
 /**
  * @file contestantPrivacyPage fixture.
  *
- * Function-fixture for the Contestant App's privacy page (`apps/frontend/src/routes/contestant/privacy/+page.svelte`). Besides the terms text, the page shows the consent control for usage data (`DataConsent`, inline) under the same condition under which the terms-of-use view offers its opt-out box, so a contestant can change the choice made when accepting the terms.
+ * Function-fixture for the Contestant App's privacy page (`apps/frontend/src/routes/contestant/privacy/+page.svelte`). After the terms text, the page shows the Contestant App's privacy notice built from the live configuration and, under the same condition under which the terms-of-use view offers its opt-in box, the consent control for usage data (`DataConsent`, inline), by which a contestant gives or withdraws the Contestant App's consent.
  *
  * Surface:
  *  - open()                   — navigate to the page, wait for its Home button and for the page to settle, so its controls are hydrated.
+ *  - expectNotice()           — the notice built from the live configuration is visible.
  *  - expectConsentControl()   — the control's two buttons are visible: the one that grants and the one that refuses.
+ *  - expectGranted()          — the granting button is disabled, as the control marks a stored grant.
+ *  - grant()                  — press the granting button, and assert that it is then disabled.
  *  - refuse()                 — press the refusing button, and assert that it is then disabled, as the control marks the current choice.
+ *  - goHome()                 — press the page's Home button.
  *
  * The control's buttons carry no test id; they are found by their accessible names, the English labels of `privacy.notice.choice.accept` and `privacy.notice.choice.decline`, shared with the voter specs through `consentPrompt.fixture.ts`.
  *
@@ -32,11 +36,34 @@ export function createContestantPrivacyPage(page: Page) {
     },
 
     /**
+     * Assert that the privacy notice built from the live configuration is visible.
+     */
+    async expectNotice(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.privacy.notice)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Assert that the control marks a stored grant: its granting button is disabled.
+     */
+    async expectGranted(): Promise<void> {
+      await expect(page.getByRole('button', { name: GRANTED_BUTTON })).toBeDisabled({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
      * Assert that the consent control is shown: both of its buttons are visible.
      */
     async expectConsentControl(): Promise<void> {
       await expect(page.getByRole('button', { name: GRANTED_BUTTON })).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByRole('button', { name: DENIED_BUTTON })).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Press the granting button and assert that it is disabled afterwards: the control disables the button of the choice that is stored.
+     */
+    async grant(): Promise<void> {
+      const granted = page.getByRole('button', { name: GRANTED_BUTTON });
+      await granted.click();
+      await expect(granted).toBeDisabled({ timeout: TIMEOUTS.slowPage });
     },
 
     /**
@@ -46,6 +73,13 @@ export function createContestantPrivacyPage(page: Page) {
       const denied = page.getByRole('button', { name: DENIED_BUTTON });
       await denied.click();
       await expect(denied).toBeDisabled({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Press the page's Home button, a client navigation to the Contestant App's home.
+     */
+    async goHome(): Promise<void> {
+      await page.getByTestId(testIds.contestant.privacy.home).click();
     }
   };
 }

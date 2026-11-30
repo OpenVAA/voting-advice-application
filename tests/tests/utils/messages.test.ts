@@ -25,12 +25,12 @@ describe('messageOf', () => {
   });
 
   test('walks a dotted key into nested groups', () => {
-    const privacy = messagesOf('privacy') as { usageData: { title: string } };
-    expect(messageOf('privacy', 'usageData.title')).toBe(privacy.usageData.title);
+    const privacy = messagesOf('privacy') as { notice: { page: { title: string } } };
+    expect(messageOf('privacy', 'notice.page.title')).toBe(privacy.notice.page.title);
   });
 
   test('throws for a key that holds no message', () => {
     expect(() => messageOf('common', 'noSuchKey')).toThrow(/noSuchKey/);
-    expect(() => messageOf('privacy', 'usageData')).toThrow(/usageData/);
+    expect(() => messageOf('privacy', 'notice.page')).toThrow(/notice\.page/);
   });
 });

@@ -40,7 +40,7 @@ import { TESTS_DIR } from './testsDir';
  *
  * ## The analytics terms identities
  *
- * Two users of the `perm-analytics-tracking` dataset, one for each of its member candidates, registered by the terms-tracking spec (`specs/contestant/contestant-terms-tracking.spec.ts`) with `{ acceptTermsOfUse: false }` and unregistered by the dataset's teardown. The **granting** user (`ANALYTICS_TERMS_GRANTING_EMAIL`) accepts the terms of use with the opt-out unticked, and the **refusing** user (`ANALYTICS_TERMS_REFUSING_EMAIL`) accepts with it ticked. Both use `TEST_PASSWORD`.
+ * Two users of the `perm-analytics-tracking` dataset, one for each of its member candidates, registered by the terms-tracking spec (`specs/contestant/contestant-terms-tracking.spec.ts`) with `{ acceptTermsOfUse: false }` and unregistered by the dataset's teardown. The **granting** user (`ANALYTICS_TERMS_GRANTING_EMAIL`) ticks the usage-data opt-in box and accepts the terms of use, and the **refusing** user (`ANALYTICS_TERMS_REFUSING_EMAIL`) accepts them with the box unticked. Both use `TEST_PASSWORD`.
  *
  * SECURITY: these are LOCAL/E2E-only credentials on the `test.openvaa.local` domain, same posture as the existing perm-* registered candidates. No production code path references them (`grep -rn TEST_CANDIDATE_EMAIL apps packages` → no hits), and `e2e/base` is seeded only against a local Supabase instance.
  */
@@ -128,7 +128,7 @@ export const ANALYTICS_TERMS_GRANTING_EXTERNAL_ID = 'e2e-perm-analytics-ca-1-1a'
 export const ANALYTICS_TERMS_GRANTING_EMAIL = `${ANALYTICS_TERMS_GRANTING_EXTERNAL_ID}@test.openvaa.local`;
 
 /**
- * Where the session of the user who accepts without opting out is stored. The terms-tracking spec writes it while the user has not yet accepted, so every context opened from it starts signed in; the acceptance itself is held on the server.
+ * Where the session of the user who ticks the usage-data opt-in box is stored. The terms-tracking spec writes it while the user has not yet accepted, so every context opened from it starts signed in; the acceptance itself is held on the server.
  */
 export const ANALYTICS_TERMS_GRANTING_STORAGE_STATE = path.join(
   TESTS_DIR,
@@ -136,15 +136,15 @@ export const ANALYTICS_TERMS_GRANTING_STORAGE_STATE = path.join(
 );
 
 /**
- * external_id of the second member candidate of the `perm-analytics-tracking` dataset, edited by the user who accepts the terms of use with the opt-out ticked.
+ * external_id of the second member candidate of the `perm-analytics-tracking` dataset, edited by the user who accepts the terms of use with the usage-data opt-in box unticked.
  * Must exist in `packages/dev-seed/src/templates/e2e/perm/perm-analytics-tracking.ts`, with the dataset's prefix.
  */
 export const ANALYTICS_TERMS_REFUSING_EXTERNAL_ID = 'e2e-perm-analytics-ca-2-1a';
 
-/** Email of the user who accepts the terms of use with the opt-out ticked (perm-* naming convention). */
+/** Email of the user who accepts the terms of use with the usage-data opt-in box unticked (perm-* naming convention). */
 export const ANALYTICS_TERMS_REFUSING_EMAIL = `${ANALYTICS_TERMS_REFUSING_EXTERNAL_ID}@test.openvaa.local`;
 
-/** Where the session of the user who accepts with the opt-out ticked is stored. The terms-tracking spec writes it while the user has not yet accepted. */
+/** Where the session of the user who accepts with the usage-data opt-in box unticked is stored. The terms-tracking spec writes it while the user has not yet accepted. */
 export const ANALYTICS_TERMS_REFUSING_STORAGE_STATE = path.join(
   TESTS_DIR,
   '../playwright/.auth/analytics-terms-refusing.json'

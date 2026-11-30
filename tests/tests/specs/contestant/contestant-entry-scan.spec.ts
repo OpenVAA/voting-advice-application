@@ -351,7 +351,7 @@ declareEntryScans([
     marker: { testId: testIds.contestant.help.home }
   },
   {
-    // The privacy page, as a visitor with no session opens it. The base dataset configures no analytics, so the page renders neither its usage-data section nor the consent control in this state.
+    // The privacy page, as a visitor with no session opens it: the terms and the notice built from the live configuration. The base dataset has `trackEvents` off, so the page offers no consent control in this state.
     name: 'entry-privacy',
     routeId: 'ContestantAppPrivacy',
     reach: async (page) => {

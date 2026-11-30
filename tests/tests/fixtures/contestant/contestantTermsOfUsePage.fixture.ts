@@ -17,15 +17,15 @@
  *  - expectContinueEnabled() — the terms-of-use-submit button is enabled.
  *  - expectLeft()            — the view is no longer shown, as after an accepted Continue.
  *
- * The box by which the user opts out of the collection of usage data (`terms-tracking-opt-out`), which the view renders after the form only while there is a consent choice to make:
- *  - expectTrackingOptOutUnticked()       — the box is visible and unticked.
- *  - expectNoTrackingOptOut()             — the box is not rendered.
- *  - tickTrackingOptOut()                 — check the box.
- *  - toggleTrackingOptOutByKeyboard()     — reach the box with Tab from the terms-checkbox and press Space.
- *  - isTrackingOptOutTicked(): boolean    — whether the box is ticked.
- *  - getTrackingOptOut(): Locator         — return the box's Locator, for a measurement of the box itself.
- *  - expectTrackingOptOutInsideViewport() — the whole box lies inside the viewport.
- *  - expectUsageDataInTerms()             — open the terms text and assert the heading of its usage-data section.
+ * The unticked box by which the user agrees to the collection of usage data (`terms-usage-data-opt-in`), which the view renders after the form, apart from the acceptance, only while there is a consent choice to make:
+ *  - expectUsageDataOptInUnticked()       — the box is visible and unticked.
+ *  - expectNoUsageDataOptIn()             — the box is not rendered.
+ *  - tickUsageDataOptIn()                 — check the box.
+ *  - toggleUsageDataOptInByKeyboard()     — reach the box with Tab from the terms-checkbox and press Space.
+ *  - isUsageDataOptInTicked(): boolean    — whether the box is ticked.
+ *  - getUsageDataOptIn(): Locator         — return the box's Locator, for a measurement of the box itself.
+ *  - expectUsageDataOptInInsideViewport() — the whole box lies inside the viewport.
+ *  - expectNoUsageDataInTerms()           — open the terms text and assert that neither it nor the rest of the view says that accepting the terms allows usage data.
  *
  * Spec flow at the call site asserts the disabled-state transition:
  *   expect(termsPage.getSubmit()).toBeDisabled() await termsPage.accept() await expect(termsPage.getSubmit()).toBeEnabled() await termsPage.getSubmit().click()
@@ -43,8 +43,11 @@ import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import type { Locator, Page } from '@playwright/test';
 
-/** The English title of the terms' usage-data section (`privacy.usageData.title`), read from the message source rather than copied, so a copy edit cannot leave the step asserting a stale string. */
-const USAGE_DATA_TITLE = messageOf('privacy', 'usageData.title');
+/** The English heading of a privacy notice's usage-data section (`privacy.notice.heading.events`), read from the message source rather than copied. The terms carry no such section. */
+const USAGE_DATA_HEADING = messageOf('privacy', 'notice.heading.events');
+
+/** The opening of the sentence that once made accepting the terms allow usage data. The view must hold no text like it. */
+const ACCEPTANCE_IMPLIES_CONSENT = /by accepting the terms of use, you allow/i;
 
 export function createContestantTermsOfUsePage(page: Page) {
   return {
@@ -143,71 +146,71 @@ export function createContestantTermsOfUsePage(page: Page) {
     },
 
     /**
-     * Assert that the opt-out box is visible and unticked.
+     * Assert that the opt-in box is visible and unticked.
      */
-    async expectTrackingOptOutUnticked(): Promise<void> {
-      const box = page.getByTestId(testIds.contestant.terms.trackingOptOut);
+    async expectUsageDataOptInUnticked(): Promise<void> {
+      const box = page.getByTestId(testIds.contestant.terms.usageDataOptIn);
       await expect(box).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(box).not.toBeChecked();
     },
 
     /**
-     * Assert that the opt-out box is not rendered.
+     * Assert that the opt-in box is not rendered.
      */
-    async expectNoTrackingOptOut(): Promise<void> {
-      await expect(page.getByTestId(testIds.contestant.terms.trackingOptOut)).toHaveCount(0);
+    async expectNoUsageDataOptIn(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.terms.usageDataOptIn)).toHaveCount(0);
     },
 
     /**
-     * Check the opt-out box. The timeout is explicit so that a box that cannot be reached fails as an action timeout on this step.
+     * Check the opt-in box. The timeout is explicit so that a box that cannot be reached fails as an action timeout on this step.
      */
-    async tickTrackingOptOut(): Promise<void> {
-      await page.getByTestId(testIds.contestant.terms.trackingOptOut).check({ timeout: TIMEOUTS.page });
+    async tickUsageDataOptIn(): Promise<void> {
+      await page.getByTestId(testIds.contestant.terms.usageDataOptIn).check({ timeout: TIMEOUTS.page });
     },
 
     /**
-     * Reach the opt-out box by keyboard and toggle it: focus the terms-checkbox, press Tab, assert that the opt-out box now has the focus, and press Space. The box is the next stop in the tab order after the terms-checkbox, so this also holds that order.
+     * Reach the opt-in box by keyboard and toggle it: focus the terms-checkbox, press Tab, assert that the opt-in box now has the focus, and press Space. The box is the next stop in the tab order after the terms-checkbox, so this also holds that order.
      */
-    async toggleTrackingOptOutByKeyboard(): Promise<void> {
+    async toggleUsageDataOptInByKeyboard(): Promise<void> {
       await page.getByTestId(testIds.contestant.terms.checkbox).focus();
       await page.keyboard.press('Tab');
-      await expect(page.getByTestId(testIds.contestant.terms.trackingOptOut)).toBeFocused();
+      await expect(page.getByTestId(testIds.contestant.terms.usageDataOptIn)).toBeFocused();
       await page.keyboard.press('Space');
     },
 
     /**
-     * Whether the opt-out box is ticked. The box must be rendered.
+     * Whether the opt-in box is ticked. The box must be rendered.
      */
-    async isTrackingOptOutTicked(): Promise<boolean> {
-      return page.getByTestId(testIds.contestant.terms.trackingOptOut).isChecked();
+    async isUsageDataOptInTicked(): Promise<boolean> {
+      return page.getByTestId(testIds.contestant.terms.usageDataOptIn).isChecked();
     },
 
     /**
-     * Return the opt-out box's Locator, for a measurement of the box itself, such as its border contrast.
+     * Return the opt-in box's Locator, for a measurement of the box itself, such as its border contrast.
      */
-    getTrackingOptOut(): Locator {
-      return page.getByTestId(testIds.contestant.terms.trackingOptOut);
+    getUsageDataOptIn(): Locator {
+      return page.getByTestId(testIds.contestant.terms.usageDataOptIn);
     },
 
     /**
-     * Assert that the whole opt-out box lies inside the viewport once it is scrolled to, as `expectCheckboxInsideViewport` does for the terms-checkbox: what is asserted is that no part of it lies beside the viewport, where no scrolling reaches it.
+     * Assert that the whole opt-in box lies inside the viewport once it is scrolled to, as `expectCheckboxInsideViewport` does for the terms-checkbox: what is asserted is that no part of it lies beside the viewport, where no scrolling reaches it.
      */
-    async expectTrackingOptOutInsideViewport(): Promise<void> {
-      const box = page.getByTestId(testIds.contestant.terms.trackingOptOut);
+    async expectUsageDataOptInInsideViewport(): Promise<void> {
+      const box = page.getByTestId(testIds.contestant.terms.usageDataOptIn);
       await box.scrollIntoViewIfNeeded({ timeout: TIMEOUTS.page });
       await expect(box).toBeInViewport({ ratio: 1 });
     },
 
     /**
-     * Open the terms text, which the view keeps in a collapsed section, and assert that it holds the heading of the usage-data section. The section is opened through the toggle the section's component renders, the checkbox named "Expand or collapse this section", which is the only one on the view.
+     * Open the terms text, which the view keeps in a collapsed section, and assert that the view says nothing that makes accepting the terms allow usage data: no text like "By accepting the terms of use, you allow" and no heading named like a usage-data section. The section is opened through the toggle the section's component renders, the checkbox named "Expand or collapse this section".
      */
-    async expectUsageDataInTerms(): Promise<void> {
+    async expectNoUsageDataInTerms(): Promise<void> {
       const toggle = page.getByRole('checkbox', { name: /expand or collapse/i });
       await expect(toggle).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await toggle.check();
-      await expect(page.getByRole('heading', { level: 2, name: USAGE_DATA_TITLE })).toBeVisible({
-        timeout: TIMEOUTS.slowPage
-      });
+      await expect(toggle).toBeChecked();
+      await expect(page.getByRole('main')).not.toContainText(ACCEPTANCE_IMPLIES_CONSENT);
+      await expect(page.getByRole('heading', { name: USAGE_DATA_HEADING, exact: true })).toHaveCount(0);
     }
   };
 }

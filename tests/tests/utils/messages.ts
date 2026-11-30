@@ -35,7 +35,7 @@ export function messagesOf(file: string, locale = 'en'): Record<string, unknown>
  * One message of a catalogue file.
  *
  * @param file - The file's name under `apps/frontend/messages/<locale>`, without `.json`.
- * @param key - The message's key inside the file's namespace; dots walk into nested groups, as in `usageData.title`.
+ * @param key - The message's key inside the file's namespace; dots walk into nested groups, as in `notice.page.title`.
  * @param locale - The locale whose folder holds the file.
  */
 export function messageOf(file: string, key: string, locale = 'en'): string {

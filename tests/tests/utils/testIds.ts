@@ -358,14 +358,16 @@ export const testIds = {
       checkbox: 'terms-checkbox',
       // The advance button of the terms-of-use view. It lives in the view itself (lib/contestant/gates/TermsOfUseGate.svelte), inside its {#snippet primaryActions()} block — NOT inside TermsOfUseForm.svelte, which renders only the checkbox.
       submit: 'terms-of-use-submit',
-      // The box by which the user opts out of the collection of usage data (lib/contestant/components/termsOfUse/TrackingOptOut.svelte). The view renders it after the form, only while there is a consent choice to make.
-      trackingOptOut: 'terms-tracking-opt-out'
+      // The unticked box by which the user agrees to the collection of usage data in the Contestant App (lib/contestant/components/termsOfUse/UsageDataOptIn.svelte). The view renders it after the form, apart from the acceptance, only while there is a consent choice to make.
+      usageDataOptIn: 'terms-usage-data-opt-in'
     },
     help: {
       home: 'contestant-help-home'
     },
     privacy: {
-      home: 'contestant-privacy-home'
+      home: 'contestant-privacy-home',
+      // The privacy notice built from the live configuration, up to and including its usage-data section.
+      notice: 'contestant-privacy-notice'
     }
   },
   admin: {
