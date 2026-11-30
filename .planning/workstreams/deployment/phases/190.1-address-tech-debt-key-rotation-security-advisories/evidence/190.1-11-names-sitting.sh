@@ -826,7 +826,17 @@ case $S in
   0 | 2) plan_facts s5 "$L/names.tfplan" ;;
   *) errline s5_plan_line "$L/s5-plan.log" ;;
 esac
-if [ "$(value_of s4_names_state)" = present ]; then
+if [ "$(value_of s4_names_state)" = present ] && [ "$S" -eq 2 ] \
+  && [ "$SETTINGS_KEYS" != none ] \
+  && [ "$(value_of s5_changed_address)" = "$SET_ADDR" ]; then
+  # Both names are present and only the settings keys remain: an apply whose
+  # secrets half landed and whose settings half did not.
+  set -- 's5_plan_exit=2' 's5_show_exit=0' 's5_facts_exit=0' \
+    's5_changed_resources=1' "s5_changed_address=$SET_ADDR" 's5_actions=update' \
+    's5_fs_changed_attributes=none' 's5_names_added=none' 's5_names_removed=none' \
+    's5_values_changed=none' 's5_settings_changed_attributes=auth' \
+    "s5_settings_auth_changed=$SETTINGS_KEYS" 's5_settings_api_changed=none'
+elif [ "$(value_of s4_names_state)" = present ]; then
   [ "$S" -eq 0 ] && rl "s4_already=yes"
   set -- 's5_plan_exit=0' 's5_show_exit=0' 's5_facts_exit=0' \
     's5_changed_resources=0' 's4_already=yes'
