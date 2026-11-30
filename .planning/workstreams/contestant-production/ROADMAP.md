@@ -205,14 +205,15 @@ Plans:
   2. The upstream default instance (en default) keeps serving English unprefixed, so the change is configuration, not a fork.
   3. `projects.default_locale` is the one source of the default: the i18n default, the adapters' fallback and the name rule all follow it, shown by a test that changes the column and sees each follow (I18N-09).
 **Operator**: none.
-**Plans**: 5 plans in 4 waves (wave 1: 01, 02; wave 2: 03; wave 3: 04; wave 4: 05). Migration 00009 (reserved; renumbered at merge if merge order differs).
+**Plans**: 6 plans in 5 waves (wave 1: 01, 02; wave 2: 03; wave 3: 04; wave 4: 05; wave 5: 06). The migration takes the highest number on the branch + 1 at execution and is renumbered in wave order (201, 202, 203) at merge; the pgTAP file becomes 62.
 
 Plans:
-- [ ] 202-01-PLAN.md — `public.project_default_locale(uuid)` RPC for anon/authenticated, migration 00009, red-first pgTAP, RPC census, types (I18N-09)
-- [ ] 202-02-PLAN.md — `/<base>/…` lands on the unprefixed URL (307, any base); base-agnostic E2E project `voter-locale-prefix` (+3), settled `/en/` assertions moved, docs (I18N-08)
-- [ ] 202-03-PLAN.md — the column as the one runtime default: `$lib/i18n` getter/setter, server memo and handle, root loads, adapters and name rule follow; build/column check logged; criterion-3 follow test (I18N-09)
-- [ ] 202-04-PLAN.md — Finnish proof: `voter-locale-prefix` against an `fi` overlay build, live column walk en → fi → sv (I18N-08, I18N-09)
-- [ ] 202-05-PLAN.md — Phase close: full-suite E2E run vs the last full run on record with summed deltas, log scan, todos closed
+- [ ] 202-01-PLAN.md — `public.project_default_locale(uuid)` RPC for anon/authenticated, one appended migration, red-first pgTAP, RPC census, types (I18N-09) (wave 1)
+- [ ] 202-02-PLAN.md — `/<base>/…` lands on the unprefixed URL (307, any base); base-agnostic E2E project `voter-locale-prefix` (+3, in the perm anchor), settled `/en/` assertions moved red-first, docs (I18N-08) (wave 1)
+- [ ] 202-03-PLAN.md — one runtime default: `$lib/i18n` getter/setter, adapters, `toDataObject`/`localizeRow` and name rule read it, `SupabaseDataProvider.getProjectDefaultLocale` (I18N-09) (wave 2)
+- [ ] 202-04-PLAN.md — the column feeds it: server memo and handle (sole server writer), root loads (browser-only apply), build/column check, criterion-3 follow test, docs, covering run for 03 and 04 (I18N-09) (wave 3)
+- [ ] 202-05-PLAN.md — Finnish proof: `voter-locale-prefix` against an `fi` overlay build, live column walk en → fi → sv with an adapter-fallback follower (I18N-08, I18N-09) (wave 4)
+- [ ] 202-06-PLAN.md — Phase close: full-suite E2E run vs the last full run on record with summed deltas, log scan, todos closed, production default carried to 207/210 (wave 5)
 
 **UI hint**: yes
 
@@ -395,7 +396,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 199. Correctness Fixes | A | 7/7 | Complete | 2026-11-29 |
 | 200. Accessible Component Patterns and Scan Coverage | A | 4/4 | Complete | 2026-11-29 |
 | 201. Nomination Editor Integrity | B | 0/7 | Planned (revised after plan check) | - |
-| 202. Finnish Default Locale from One Source | B | 0/5 | Planned | - |
+| 202. Finnish Default Locale from One Source | B | 0/6 | Planned | - |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/4 | Planned | - |
 | 204. Client Error Reporting | B | 0/3 | Planned | - |
 | 205. Candidate Editing Experience | B | 0/6 | Planned | - |

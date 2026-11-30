@@ -1,5 +1,7 @@
 # Phase 202: Finnish Default Locale from One Source - Research
 
+> **Plan numbering after the plan check (2026-11-30).** The research below names five plans. After revision there are six: the old 03 is split into **03** (the `$lib/i18n` getter/setter, adapters, name rule, `SupabaseDataProvider.getProjectDefaultLocale`) and **04** (the server memo and handle, root loads, follow test, docs, covering run); the old 04 (Finnish proof) is now **05** and the old 05 (phase close) is now **06**. The migration takes the highest number on the branch + 1 at execution (renumbered in wave order at merge) and the pgTAP file the highest prefix + 1 (62 after merge); "00009" and "61-" below are the planning-time values. The provider method lives on `SupabaseDataProvider` only, not the shared `DataProvider` interface.
+
 **Researched:** 2026-11-30 (tree `94df882d2`, `feat/v2.18-contestant-production`, which carries the instance overlay and `1e14eefd8` "let the instance overlay choose the base locale")
 **Domain:** Paraglide 2 URL routing (SvelteKit 2), runtime locale defaults in the frontend and its Supabase adapters, one new anon-callable SQL function
 **Confidence:** HIGH for the Paraglide behaviour (read in the installed runtime, `@inlang/paraglide-js` 2.25.4) and for the inventory of defaults (read and grepped); MEDIUM for the server memo's cost and freshness trade-off (designed here, not measured)
