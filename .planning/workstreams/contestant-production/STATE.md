@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 211-06
+current_plan: 211-07
 status: executing
-stopped_at: Completed 211-05-PLAN.md
-last_updated: "2026-11-30T15:20:00.000Z"
-last_activity: "2026-11-30 — Completed 211-05 (view machinery rename)"
+stopped_at: Completed 211-06-PLAN.md
+last_updated: "2026-11-30T15:35:00.000Z"
+last_activity: "2026-11-30 — Completed 211-06 (notice model and strings)"
 progress:
   total_phases: 16
   completed_phases: 0
   total_plans: 13
-  completed_plans: 5
-  percent: 38
+  completed_plans: 6
+  percent: 46
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 211 (Privacy Compliance — Consent, Pageview and Retention), executing on `feat/privacy-compliance`; wave A (196–200) unchanged
-Plan: 211-05 complete; next 211-06 (5 of 13 plans done; wave 2 in progress)
+Plan: 211-06 complete; next 211-07 (6 of 13 plans done; wave 2 complete)
 Status: Executing phase 211
-Last activity: 2026-11-30 — Completed 211-05: behaviour-free rename of the browser view machinery (startView, takeView, ViewDraft, MAX_VIEW_DURATION_MS, VIEW_DURATION_ROUNDING_MS)
+Last activity: 2026-11-30 — Completed 211-06: notice model from the live configuration (buildConsentPrompt, buildPrivacySections, noticeConfigOf, NOTICE_KEYS), its 51 strings in seven locales, overrides of `privacy.notice.` refused
 
-Progress: [███░░░░░░░] 31%
+Progress: [█████░░░░░] 46%
 
 ## Progress
 
 **Phases Complete:** 0 of 15
-**Current Plan:** 211-06
+**Current Plan:** 211-07
 
 ## Accumulated Context
 
@@ -57,6 +57,7 @@ Progress: [███░░░░░░░] 31%
 - 211-03: the relay builds the client pageview and the `view` with one `viewAttributes` (batch route id and locale, allowlisted params, coarse duration); the view is not sensitive and keeps its visit id under `keptVisitId`, so PostHog links it to the visit (unlike the pageview). `track()` cannot emit `view`. PRIV-02 stays open until plans 04, 07 and 08.
 - 211-04: the server counts pageviews (all three apps) in `serverPageviewHandle`, the LAST element of `hooks.server.ts`'s `sequence(...)` — Phase 198/204 merges keep it last. Counts are held in a one-hour window and released at the boundary/shutdown stamped with the window start, no duration/visit id. Voter routes count only when an anonymous `getAppSettings` says the voter app is open (60 s cache, fail closed; fresh provider per lookup). A page load is counted twice (server + client pageview) until plan 07; nothing deploys in between.
 - 211-05: the browser's duration-bearing record is named a view (`startView`, `takeView`, `ViewDraft`, `MAX_VIEW_DURATION_MS`, `VIEW_DURATION_ROUNDING_MS`); the wire `pageview`, the route allowlist names and the batch field `pageview` keep theirs until plan 07 changes the behaviour.
+- 211-06: notice texts are ordered `privacy.notice.*` key parts from `lib/analytics/notice` (`buildConsentPrompt`, `buildPrivacySections`, `noticeConfigOf`), a pure function of the projection, `trackEvents`, voter-app open and the survey link; absent facts = inactive. Voter: one research purpose, explicit consent Art. 9(2)(a); Contestant/Admin: improvement purpose, consent Art. 6(1)(a); pageview count and free-mode events: legitimate interests with GPC objection (drafted for the PRIV-09 reviewer). Components (plans 10–12) render parts as text via `t(part.key, part.params)`. `setOverrides` drops `privacy.notice.` keys.
 
 ### Roadmap Evolution
 
@@ -67,11 +68,11 @@ Progress: [███░░░░░░░] 31%
 - Phase 196 waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md`.
 - Phases other than 196 and 197 cannot close until PERF-05 is fixed (cardinal E2E rule).
 - Phase 211 stack lock: `tests/e2e-runs/.stack.lock` is held by dockerd/containerd in this container, which inherited the fd from `flock … openvaa-stack-up`. Every later `flock` on it blocks until dockerd is restarted outside a lock. Start the stack with `flock -o` (the child does not inherit the fd).
-- PRIV-08 not yet ticked: the retention deployment setting (211-01) and the feedback rate-limit expiry (211-02) are in, but the requirement also asks the retention period be shown in the texts, which lands with 211-06 (notice model) and the privacy pages of 211-10..12; tick it then.
+- PRIV-08 not yet ticked: the retention deployment setting (211-01) and the feedback rate-limit expiry (211-02) are in, but the requirement also asks the retention period be shown in the texts, whose strings landed with 211-06 and which the privacy pages of 211-10..12 render; tick it then (PRIV-06/07 likewise wait for 211-10..12).
 
 ## Session Continuity
 
 **Last session:** 2026-11-30
-**Stopped At:** Completed 211-05-PLAN.md
+**Stopped At:** Completed 211-06-PLAN.md
 **Resume File:** None
-**Next:** execute 211-06 (wave 2); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
+**Next:** execute 211-07 (wave 3); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
