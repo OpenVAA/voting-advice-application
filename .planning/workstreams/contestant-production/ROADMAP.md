@@ -294,7 +294,7 @@ Plans:
 - [x] 211-04-PLAN.md — Server-side pageview count: hour window, GPC, voter-open lookup, last hook (wave 2)
 - [x] 211-05-PLAN.md — Behaviour-free rename of the browser view machinery (wave 2)
 - [x] 211-06-PLAN.md — Notice model from the live configuration and its strings in seven locales; overrides refused (wave 2)
-- [ ] 211-07-PLAN.md — Browser sends nothing before the choice; `view` only after consent; lifecycle gated; E2E rewritten (wave 3)
+- [x] 211-07-PLAN.md — Browser sends nothing before the choice; `view` only after consent; lifecycle gated; E2E rewritten (wave 3)
 - [ ] 211-08-PLAN.md — Client `pageview` removed from the wire vocabulary and relay (wave 4)
 - [ ] 211-09-PLAN.md — Per-app consent keys, no inheritance, closed voter app silent, legacy opt-out dropped (wave 4)
 - [ ] 211-10-PLAN.md — Voter Article 9 prompt, equal prominence, voter privacy page (wave 5)
@@ -368,4 +368,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
-| 211. Privacy Compliance — Consent, Pageview and Retention | B | 6/13 | In Progress | - |
+| 211. Privacy Compliance — Consent, Pageview and Retention | B | 7/13 | In Progress | - |
