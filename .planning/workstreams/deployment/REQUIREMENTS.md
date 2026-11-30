@@ -293,7 +293,7 @@ Each is run on a real project, recorded with its date, and acted on.
       `security/audit-baseline.json` ends `accepted: []`, or names each leftover with a dated re-check and a
       rationale that cites this phase. `yarn audit:deps` exits 0, and CI `dependency-audit` concludes `success` on
       the phase-end `ci-evidence/**` push (D-09, D-11). [190.1]
-- [ ] **SEC-05**: `yarn audit:deps` audits every `npm:<pkg>@<version>` import under
+- [x] **SEC-05**: `yarn audit:deps` audits every `npm:<pkg>@<version>` import under
       `apps/supabase/supabase/functions` against the GitHub Advisory Database, through the npm bulk advisory
       endpoint. It fails at high or above unless the advisory id is accepted in the baseline, fails as
       could-not-run (never as clean) when it cannot query, is proven red once by a planted vulnerable nodemailer
@@ -467,7 +467,7 @@ closes; those are not listed against the earlier phase here.
 | SEC-02 | Phase 190.1 | Pending |
 | SEC-03 | Phase 190.1 | Pending |
 | SEC-04 | Phase 190.1 | Pending |
-| SEC-05 | Phase 190.1 | Pending |
+| SEC-05 | Phase 190.1 | Complete |
 | SEC-06 | Phase 190.1 | Pending |
 | SEC-07 | Phase 190.1 | Pending |
 | SEC-08 | Phase 190.1 | Pending |
