@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 211-03
+current_plan: 211-04
 status: executing
-stopped_at: Completed 211-02-PLAN.md
-last_updated: "2026-11-30T14:40:00.000Z"
-last_activity: "2026-11-30 — Completed 211-02 (feedback rate-limit addresses expire)"
+stopped_at: Completed 211-03-PLAN.md
+last_updated: "2026-11-30T15:00:00.000Z"
+last_activity: "2026-11-30 — Completed 211-03 (duration-bearing view event)"
 progress:
   total_phases: 16
   completed_phases: 0
   total_plans: 13
-  completed_plans: 2
-  percent: 15
+  completed_plans: 3
+  percent: 23
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 211 (Privacy Compliance — Consent, Pageview and Retention), executing on `feat/privacy-compliance`; wave A (196–200) unchanged
-Plan: 211-02 complete; next 211-03 (2 of 13 plans done)
+Plan: 211-03 complete; next 211-04 (3 of 13 plans done; wave 1 done)
 Status: Executing phase 211
-Last activity: 2026-11-30 — Completed 211-02: check_feedback_rate_limit deletes other addresses' expired rate-limit rows; migration 00006 clears the backlog once [db]
+Last activity: 2026-11-30 — Completed 211-03: the non-sensitive `view` event (params + coarse duration, visit id when the modes allow) in the vocabulary, relay and providers; client pageview still admitted
 
-Progress: [██░░░░░░░░] 15%
+Progress: [██░░░░░░░░] 23%
 
 ## Progress
 
 **Phases Complete:** 0 of 15
-**Current Plan:** 211-03
+**Current Plan:** 211-04
 
 ## Accumulated Context
 
@@ -54,6 +54,7 @@ Progress: [██░░░░░░░░] 15%
 - 211-01: the analytics notice facts (retention, controller name and contact, processor class) are deployment env read by `lib/server/analytics/config.ts`, required whenever a provider is set; a missing or invalid one resolves provider `none` and is logged, and is excluded from the startup rule (A3). Processor class: `eu.i.posthog.com` → `posthog-eu`, `us.i.posthog.com` → `posthog-us`, other host → `posthog-other`, `log` → `log`.
 - 211-01: staging tfvars leave the three notice variables empty until the operator names the staging controller (staging analytics off, error logged); an operator question for the PRIV-09 sitting. Local `.env` files that predate 211-01 need the three lines from `.env.example`.
 - 211-02: feedback rate-limit addresses expire in the trigger (in-trigger delete with FOR UPDATE SKIP LOCKED, as access_caller_take; no pg_cron); migration 00006 deletes the expired backlog once. Residue: rows of the last window stay until the next feedback insert (for the 211-13 operator checklist). PRIV-08 stays open until the retention period is shown in the texts.
+- 211-03: the relay builds the client pageview and the `view` with one `viewAttributes` (batch route id and locale, allowlisted params, coarse duration); the view is not sensitive and keeps its visit id under `keptVisitId`, so PostHog links it to the visit (unlike the pageview). `track()` cannot emit `view`. PRIV-02 stays open until plans 04, 07 and 08.
 
 ### Roadmap Evolution
 
@@ -69,6 +70,6 @@ Progress: [██░░░░░░░░] 15%
 ## Session Continuity
 
 **Last session:** 2026-11-30
-**Stopped At:** Completed 211-02-PLAN.md
+**Stopped At:** Completed 211-03-PLAN.md
 **Resume File:** None
-**Next:** execute 211-03 (last of wave 1); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
+**Next:** execute 211-04 (wave 2); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
