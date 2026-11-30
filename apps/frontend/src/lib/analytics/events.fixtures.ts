@@ -23,6 +23,15 @@ export const VALID_EVENTS = {
       duration: 12_300
     }
   },
+  view: {
+    name: 'view',
+    ago: 0,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: {
+      params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' },
+      duration: 12_300
+    }
+  },
   answer: {
     name: 'answer',
     ago: 1_500,

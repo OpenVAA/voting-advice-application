@@ -105,6 +105,25 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.params'
     }
   ],
+  view: [
+    { why: 'a visit id that is not a UUIDv7', input: withMembers('view', { visitId: SAMPLE_ID }), path: 'visitId' },
+    { why: 'a negative duration', input: withAttributes('view', { duration: -1 }), path: 'attributes.duration' },
+    { why: 'a fractional duration', input: withAttributes('view', { duration: 1.5 }), path: 'attributes.duration' },
+    { why: 'no duration', input: withoutAttribute('view', 'duration'), path: 'attributes.duration' },
+    { why: 'an extra attribute', input: withAttributes('view', { routeId: '/results' }), path: 'attributes.routeId' },
+    {
+      why: 'nine parameters',
+      input: withAttributes('view', {
+        params: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`p${i}`, 'x']))
+      }),
+      path: 'attributes.params'
+    },
+    {
+      why: 'a parameter value with a space',
+      input: withAttributes('view', { params: { questionId: 'two words' } }),
+      path: 'attributes.params.questionId'
+    }
+  ],
   answer: [
     {
       why: 'a value with a space',
@@ -533,6 +552,15 @@ describe('EventSchema', () => {
     });
   });
 
+  describe('the view', () => {
+    it('admits a view with no parameters, with and without a visit id', () => {
+      expect(rejectedAt({ name: 'view', ago: 0, attributes: { params: {}, duration: 1200 } })).toEqual([]);
+      expect(
+        rejectedAt({ name: 'view', ago: 0, visitId: SAMPLE_VISIT_ID, attributes: { params: {}, duration: 1200 } })
+      ).toEqual([]);
+    });
+  });
+
   describe('the media URL', () => {
     it('drops the query string and the fragment of src', () => {
       const result = EventSchema.safeParse(
@@ -636,6 +664,11 @@ describe('SENSITIVE_EVENTS', () => {
   it('never holds the pageview', () => {
     expect(SENSITIVE_EVENTS.has('pageview')).toBe(false);
     expect(isSensitiveEvent('pageview')).toBe(false);
+  });
+
+  it('never holds the view, whose parameters never identify an entity', () => {
+    expect(SENSITIVE_EVENTS.has('view')).toBe(false);
+    expect(isSensitiveEvent('view')).toBe(false);
   });
 
   it('is what isSensitiveEvent answers for every name', () => {

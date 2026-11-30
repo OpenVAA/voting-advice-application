@@ -30,6 +30,8 @@ function vocabularyControls(tracking: TrackingService): void {
   track('results_ranked_entity');
   // @ts-expect-error -- the pageview is built by the service, never started at a call site
   track('pageview', { params: {}, duration: 0 });
+  // @ts-expect-error -- the view is built by the service's view tracker, never started at a call site
+  track('view', { params: {}, duration: 0 });
 
   // Calls that must compile.
 
