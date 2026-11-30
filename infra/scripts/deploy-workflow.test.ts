@@ -747,7 +747,9 @@ describe('the migrations and the functions of the deploy job', () => {
 
   it("deploys the functions from the linked work directory and reads them back with the conformance probe's two function checks", () => {
     const script = runOf(functions);
-    expect(script).toContain('node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR"');
+    expect(script).toContain(
+      'node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --yes --agent no'
+    );
     expect(script).toContain(
       'node infra/scripts/probe-hosted.mjs --root "$SUPABASE_ROOT" --check functions.deployed --check functions.verify-jwt || probe_exit=$?'
     );

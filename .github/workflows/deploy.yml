@@ -514,7 +514,7 @@ jobs:
         run: |
           set -uo pipefail
           deploy_exit=0
-          node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --agent no --output-format text \
+          node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --yes --agent no --output-format text \
             > "$RUNNER_TEMP/functions-deploy.log" 2>&1 || deploy_exit=$?
           echo "functions_deploy_exit=$deploy_exit"
           if [ "$deploy_exit" -ne 0 ]; then

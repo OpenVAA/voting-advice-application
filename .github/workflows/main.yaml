@@ -234,7 +234,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         if: steps.changes.outputs.supabase == 'true'
         with:
-          version: 2.122.1
+          version: 3.3.0
 
       - name: "Start Supabase"
         if: steps.changes.outputs.supabase == 'true'
@@ -318,7 +318,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.122.1
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -449,7 +449,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.122.1
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -569,7 +569,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.122.1
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -628,7 +628,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.122.1
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -736,7 +736,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.122.1
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
