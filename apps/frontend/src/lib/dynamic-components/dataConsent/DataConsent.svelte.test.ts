@@ -1,5 +1,12 @@
 /**
- * `DataConsent`, mounted against a fake app context, for which stored consent choice it shows and changes: each app's own, the voter app's (`dataCollection`) on a voter route, the Contestant App's (`contestantConsent`) on a Contestant route and the Admin App's (`adminConsent`) on an Admin route, and none outside the three apps.
+ * `DataConsent`, mounted against a fake app context.
+ *
+ * What this file holds:
+ *
+ * 1. **The choice of the current app** — the stored choice it shows and changes is each app's own, the voter app's (`dataCollection`) on a voter route, the Contestant App's (`contestantConsent`) on a Contestant route and the Admin App's (`adminConsent`) on an Admin route, and none outside the three apps.
+ * 2. **Equal prominence** — agree and decline are the same kind of button: the same classes, neither in a warning colour, agree first.
+ * 3. **Withdrawal** — declining after a grant records `denied` in one click.
+ * 4. **The inline description** — the current choice is stated with `privacy.notice.choice.current.*`.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -30,8 +37,8 @@ vi.mock('$lib/contexts/component', () => ({
 
 const DataConsent = (await import('./DataConsent.svelte')).default;
 
-const GRANTED = 'privacy.dataConsentLabel.granted';
-const DENIED = 'privacy.dataConsentLabel.denied';
+const GRANTED = 'privacy.notice.choice.accept';
+const DENIED = 'privacy.notice.choice.decline';
 
 describe('DataConsent — the choice of the current app', () => {
   let target: HTMLElement;
@@ -51,9 +58,9 @@ describe('DataConsent — the choice of the current app', () => {
     vi.clearAllMocks();
   });
 
-  function render(prefs: Partial<UserPreferences>) {
+  function render(prefs: Partial<UserPreferences>, description: 'none' | 'inline' = 'none') {
     box.prefs = prefs as Record<string, unknown>;
-    component = mount(DataConsent, { target, props: { description: 'none' } });
+    component = mount(DataConsent, { target, props: { description } });
     flushSync();
   }
 
@@ -109,5 +116,43 @@ describe('DataConsent — the choice of the current app', () => {
     route.id = '/auth/confirm';
     render(BOTH);
     expect(target.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  /** The classes of a button without those that only mark its state. */
+  function styleClasses(b: HTMLButtonElement): Array<string> {
+    return [...b.classList].filter((c) => c !== 'disabled').sort();
+  }
+
+  it.each([
+    { name: 'no choice', prefs: {} },
+    { name: 'a grant', prefs: { dataCollection: { consent: 'granted', date: '2026-10-19' } } },
+    { name: 'a refusal', prefs: { dataCollection: { consent: 'denied', date: '2026-10-19' } } }
+  ] as const)('after $name, agree and decline are the same kind of button, agree first', ({ prefs }) => {
+    route.id = '/(voters)/privacy';
+    render(prefs as Partial<UserPreferences>);
+    const buttons = [...target.querySelectorAll('button')];
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([GRANTED, DENIED]);
+    expect(styleClasses(button(DENIED))).toEqual(styleClasses(button(GRANTED)));
+    for (const b of buttons) expect(b.className, 'no warning colour').not.toMatch(/warning/);
+  });
+
+  it('declining after a grant records `denied` in one click', () => {
+    route.id = '/(voters)/privacy';
+    render({ dataCollection: { consent: 'granted', date: '2026-10-19' } });
+    button(DENIED).click();
+    expect(setDataConsent.mock.calls).toEqual([['denied']]);
+  });
+
+  it.each([
+    { consent: undefined, key: 'privacy.notice.choice.current.none' },
+    { consent: 'granted', key: 'privacy.notice.choice.current.granted' },
+    { consent: 'denied', key: 'privacy.notice.choice.current.denied' }
+  ] as const)('the inline description states the current choice ($consent)', ({ consent, key }) => {
+    route.id = '/(voters)/privacy';
+    render(consent ? { dataCollection: { consent, date: '2026-10-19' } } : {}, 'inline');
+    const text = target.textContent ?? '';
+    expect(text).toContain(key);
+    expect(text).not.toContain('privacy.dataConsentIntro');
+    expect(text).not.toContain('common.privacy.dataCollection.content');
   });
 });
