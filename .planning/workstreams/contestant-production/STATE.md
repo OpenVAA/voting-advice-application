@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: N/A
-status: ready_to_plan
-stopped_at: Phases 197-200 complete (2026-11-29); Phase 196 blocked; ready to plan Phase 201 (wave B)
-last_updated: 2026-11-29T17:40:41.340Z
-last_activity: 2026-11-29 -- Phases 197, 198, 199 and 200 closed
+status: ready_to_execute
+stopped_at: Wave B (201-205) planned 2026-11-30; Phase 196 gate passes, its phase-end full run 196-full in progress
+last_updated: 2026-11-30T09:00:00.000Z
+last_activity: 2026-11-30 -- Phases 201-205 planned (25 plans); Phase 196 unblocked
 progress:
   total_phases: 15
   completed_phases: 4
-  total_plans: 22
+  total_plans: 47
   completed_plans: 21
   percent: 27
 ---
@@ -22,14 +22,14 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Wave B — Phases 201, 202, 203, 204, 205 (all unblocked by 198/199/200); Phase 196 stays blocked on outside work
+**Current focus:** Wave B — execute Phases 201–205 (planned 2026-11-30); close Phase 196 on its phase-end full run
 
 ## Current Position
 
-Phase: 201 (Nomination Editor Integrity), next; wave A closed except Phase 196 (blocked)
-Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (0/1, blocked). Wave B (201–205) not yet planned
-Status: Ready to plan
-Last activity: 2026-11-29 -- Phases 197–200 closed; all four verifications passed (198 after its human item was resolved)
+Phase: 196 closing (gate pass, phase-end run in progress); 201–205 planned, ready to execute
+Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (0/1, gate pass). Wave B planned: 201 (0/7), 202 (0/5), 203 (0/4), 204 (0/3), 205 (0/6)
+Status: Ready to execute
+Last activity: 2026-11-30 -- Phases 201–205 planned in parallel branches gsd/v2.18-phase-20N-plan and merged; Phase 196 gate GATE=pass (33/33)
 
 Progress: [███░░░░░░░] 27%
 
@@ -129,10 +129,19 @@ Progress: [███░░░░░░░] 27%
 
 ### Blockers / Concerns
 
-- Phase 196 BLOCKED: waits on v2.17 Phase 189.1.2, still open in `.planning/workstreams/deployment/ROADMAP.md` (OPS-01; owner: `deployment` workstream session), and on v2.16 Phases 178 and 179: both VERIFICATION files `status: human_needed`, unticked in `.planning/ROADMAP.md`; `scripts/assert-no-preregister.mjs` (179's REG-14 guard) missing with no recorded retirement (OPS-02; owner: v2.16 session). Record: `phases/196-prerequisites-verified/evidence/196-01-BLOCKED.md`.
+- Phase 196 unblocked 2026-11-30: 189.1.2 merged in (`5616eda41`), v2.16 178/179 closed by operator ruling (`.planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md`); `196-check.sh` prints GATE=pass. It closes on its phase-end full run `tests/e2e-runs/196-full` (Task 3 of 196-01).
+- Migration renumbered at the merge: this branch's account lookup indexes are `00007_account_lookup_indexes.sql` (deployment's `00006_storage_secret_key.sql` is applied on staging). Wave B reserves 00008 (201), 00009 (202), 00010 (203); renumber at merge if execution order differs.
+- Wave B cross-phase points from planning, to settle before or during execution:
+  - 201: the "parent among the listed parties" rule (write-path todo item 3) is an operator decision, not built; 201-07 files it as a pending todo (the editor itself sends an unlisted stored party on a constituency move).
+  - 202/203: on a Finnish-default instance a mail whose request names no locale links to `/fi/auth/confirm?…`; 202's `/<base>/…` → unprefixed 307 keeps the query, so it works with one hop.
+  - 203: the account-access mails read `app_settings` overrides, not `instance/messages`; Nuorten vaalikone's mails carry its name only if its imported `app_settings` set `translationOverrides['dynamic.appName']`. Every default account-access subject changes; the fi/sv wording joins Phase 206's native review.
+  - 204: no Content-Security-Policy exists in the tree today; the report endpoint is same-origin. Rate limit is one shared bucket per server task.
+  - 205: UX-04 "reorder by pointer" is planned as Move up / Move down buttons, not drag-and-drop; autosave writes one answer at a time (rate recorded for 207); the date-format half of the autosave todo stays open.
+  - 202-04 holds the E2E lock about 15 minutes with a temporary fi overlay that changes every dev server's build on the box.
+  - Shared files across 201–205 (each plan names its handling): `tests/playwright.config.ts`, `07-rpc-security.test.sql` census, `migrations.manifest.json`, `packages/supabase-types` (regenerate after merge), the data writer, the protected contestant layout load, message catalogues.
 
 ## Session Continuity
 
-**Stopped At:** Phases 197–200 closed 2026-11-29 (last full run `v218-merged-full-2`, 773/773 at `af1af5c2f`); Phase 196 blocked
+**Stopped At:** Wave B planned 2026-11-30; Phase 196 phase-end full run `196-full` in progress (last full run of record still `v218-merged-full-2`, 773/773 at `af1af5c2f`)
 **Resume File:** None
-**Next:** Phase 201 (Nomination Editor Integrity): `/gsd:plan-phase 201 --ws contestant-production`. Wave B's 201–205 are all unblocked (201, 202, 205 by 199/200; 203, 204 by 198) and can be planned in parallel. Phase 196 resumes when 189.1.2 and 178/179 close.
+**Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
