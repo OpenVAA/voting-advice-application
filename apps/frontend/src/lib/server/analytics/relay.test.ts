@@ -148,12 +148,18 @@ type Relay = (input: RelayInput, deps: RelayDeps) => Promise<RelayStatus>;
  * @param config - The configuration; provider `log` in the default modes unless given.
  * @param run - The relay or a variant of it.
  */
-async function call(request: Request, config: AnalyticsConfig = LOG_CONFIG, run: Relay = relay): Promise<Outcome> {
+async function call(
+  request: Request,
+  config: AnalyticsConfig = LOG_CONFIG,
+  run: Relay = relay,
+  voterAppOpen: () => Promise<boolean> = async () => true
+): Promise<Outcome> {
   const calls: Array<Array<AnalyticsEvent>> = [];
   const status = await run(
     { request, origin: ORIGIN },
     {
       config,
+      voterAppOpen,
       now: () => NOW,
       enqueue: (events) => {
         calls.push([...events]);
@@ -229,6 +235,7 @@ async function answersBeforeProviderResolves(makeRelay: (provider: AnalyticsProv
     { request: validRequest(), origin: ORIGIN },
     {
       config: LOG_CONFIG,
+      voterAppOpen: async () => true,
       now: () => NOW,
       enqueue: (events) => {
         const kept = queue.enqueue(events);
@@ -267,7 +274,7 @@ describe('relay: provider none', () => {
     const enqueue = vi.fn(() => 0);
     const status = await relay(
       { request: untouchable, origin: ORIGIN },
-      { config: { ...LOG_CONFIG, provider: 'none' }, enqueue, now: () => NOW }
+      { config: { ...LOG_CONFIG, provider: 'none' }, enqueue, voterAppOpen: async () => true, now: () => NOW }
     );
     expect(status).toBe(204);
     expect(enqueue).not.toHaveBeenCalled();
@@ -294,6 +301,25 @@ describe('relay: provider none', () => {
   it('keeps nothing with provider none; control: the same request with provider log is kept', async () => {
     expect(await reachesQueue(validRequest(), { ...LOG_CONFIG, provider: 'none' })).toBe(false);
     expect(await reachesQueue(validRequest(), LOG_CONFIG)).toBe(true);
+  });
+});
+
+describe('relay: a closed voter app', () => {
+  it('keeps no voter batch while the voter app is closed, answering 204; control: the same batch is kept while it is open', async () => {
+    const closed = await call(validRequest(), LOG_CONFIG, relay, async () => false);
+    expect(closed.status).toBe(204);
+    expect(closed.calls).toEqual([]);
+    const open = await call(validRequest(), LOG_CONFIG, relay, async () => true);
+    expect(open.queued.length).toBeGreaterThan(0);
+  });
+
+  it('keeps a Contestant App or Admin App batch while the voter app is closed, without asking whether it is open', async () => {
+    const voterAppOpen = vi.fn(async () => false);
+    for (const routeId of [ROUTE.ContestantAppHelp, ROUTE.AdminAppPrivacy]) {
+      const { queued } = await call(post(batch([VALID_EVENTS.menu_open], routeId)), LOG_CONFIG, relay, voterAppOpen);
+      expect(queued.length, routeId).toBe(1);
+    }
+    expect(voterAppOpen).not.toHaveBeenCalled();
   });
 });
 

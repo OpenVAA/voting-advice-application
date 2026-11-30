@@ -20,17 +20,21 @@ import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
 /** Puts events in the queue without waiting and returns how many were kept. */
 type Enqueue = (events: ReadonlyArray<AnalyticsEvent>) => number;
 
-/** What the runtime exposes: the queue's `enqueue` and the pageview handle. */
-type Runtime = { enqueue: Enqueue; pageviewHandle: Handle };
+/** What the runtime exposes: the queue's `enqueue`, the voter-open check and the pageview handle. */
+type Runtime = { enqueue: Enqueue; voterAppOpen: () => Promise<boolean>; pageviewHandle: Handle };
 
 /**
  * Build the process's provider, queue and pageview window, and attach their release to the server's shutdown.
  *
- * @returns The queue's `enqueue` and the counting handle, or an `enqueue` that keeps nothing and a pass-through handle when the provider is `none`.
+ * @returns The queue's `enqueue`, the one cached voter-open check the relay and the counting handle share, and the counting handle; or an `enqueue` that keeps nothing, a check that answers closed and a pass-through handle when the provider is `none`.
  */
 function createRuntime(): Runtime {
   if (analyticsConfig.provider === 'none')
-    return { enqueue: () => 0, pageviewHandle: ({ event, resolve }) => resolve(event) };
+    return {
+      enqueue: () => 0,
+      voterAppOpen: async () => false,
+      pageviewHandle: ({ event, resolve }) => resolve(event)
+    };
   const provider = createProvider(analyticsConfig, {
     fetch: globalThis.fetch.bind(globalThis),
     write: (line) => {
@@ -52,18 +56,19 @@ function createRuntime(): Runtime {
   process.once(SHUTDOWN_EVENT, () => {
     void pageviewWindow.release();
   });
+  const voterAppOpen = createVoterAppOpen({
+    lookup: anonVoterAppOpenLookup({ fetch: globalThis.fetch.bind(globalThis) }),
+    now: Date.now
+  });
   const pageviewHandle = createServerPageviewHandle({
     active: () => analyticsConfig.provider !== 'none',
-    voterAppOpen: createVoterAppOpen({
-      lookup: anonVoterAppOpenLookup({ fetch: globalThis.fetch.bind(globalThis) }),
-      now: Date.now
-    }),
+    voterAppOpen,
     add: pageviewWindow.add
   });
-  return { enqueue: queue.enqueue, pageviewHandle };
+  return { enqueue: queue.enqueue, voterAppOpen, pageviewHandle };
 }
 
-const { enqueue, pageviewHandle } = createRuntime();
+const { enqueue, voterAppOpen, pageviewHandle } = createRuntime();
 
 /**
  * Count a server-rendered pageview of any of the three apps. It must be the last handle of `hooks.server.ts`'s sequence; see `createServerPageviewHandle`.
@@ -78,5 +83,5 @@ export const serverPageviewHandle: Handle = pageviewHandle;
  * @returns The status the endpoint answers with.
  */
 export async function handleUsageRequest(request: Request, origin: string): Promise<number> {
-  return relay({ request, origin }, { config: analyticsConfig, enqueue });
+  return relay({ request, origin }, { config: analyticsConfig, enqueue, voterAppOpen });
 }

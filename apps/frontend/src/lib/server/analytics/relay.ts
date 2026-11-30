@@ -11,9 +11,13 @@
  *
  * Only events rebuilt from the fields the closed vocabulary admits. The vocabulary holds no pageview, so a pageview a browser sends is dropped like any other invalid event; the server counts pageviews itself. The view is built here from the batch's route id and locale, its allowed parameters and a coarsened duration. Every event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent.
  *
+ * ## When it keeps nothing
+ *
+ * A batch of a voter route while the project's voter app is closed is dropped, so a tab loaded while the app was open, or a cached bundle, cannot send voter events after it closed. The answer comes from the same cached voter-open check the server pageview count asks, which fails closed.
+ *
  * ## When it answers
  *
- * As soon as the events are in the queue. It never waits for a provider. A request that carries `Sec-GPC` is answered exactly like an accepted one, so the answer does not reveal that it was dropped.
+ * As soon as the events are in the queue. It never waits for a provider; for a voter batch it waits only for the cached voter-open check. A request that carries `Sec-GPC`, or a voter batch while the voter app is closed, is answered exactly like an accepted one, so the answer does not reveal that it was dropped.
  */
 import { log } from '@openvaa/app-shared';
 import { appOfRoute } from '$lib/analytics/appOfRoute';
@@ -47,6 +51,8 @@ export type RelayDeps = {
   config: AnalyticsConfig;
   /** Puts events in the queue without waiting and returns how many were kept. */
   enqueue: (events: ReadonlyArray<AnalyticsEvent>) => number;
+  /** Whether the project's voter app is open; asked only for a batch of a voter route. Its promise must never reject. */
+  voterAppOpen: () => Promise<boolean>;
   /** The relay's clock in epoch milliseconds; `Date.now` by default. */
   now?: () => number;
 };
@@ -60,15 +66,15 @@ type BodyRead = { text: string } | { status: 400 | 413 };
 /**
  * Judge one usage request and queue the events it carries.
  *
- * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, media type and size, the batch, the rebuilt events, the queue.
+ * The steps run in order and each returns as soon as it decides: provider `none`, `Sec-GPC`, same origin, media type and size, the batch, the voter app's openness for a voter batch, the rebuilt events, the queue.
  *
  * @param input - The request and the server's own origin.
- * @param deps - The configuration, the queue's `enqueue` and an optional clock.
+ * @param deps - The configuration, the queue's `enqueue`, the voter-open check and an optional clock.
  * @returns The status to answer with. It never throws for anything a client sends.
  */
 export async function relay(
   { request, origin }: RelayInput,
-  { config, enqueue, now = Date.now }: RelayDeps
+  { config, enqueue, voterAppOpen, now = Date.now }: RelayDeps
 ): Promise<RelayStatus> {
   // Nothing is kept, so nothing of the request is read.
   if (config.provider === 'none') return 204;
@@ -98,6 +104,7 @@ export async function relay(
   // The count only: a rejected event, its parse issues and the request stay out of the log.
   if (batch.dropped > 0) log.debug('Analytics relay dropped events that failed validation', { dropped: batch.dropped });
   if (batch.events.length === 0) return 204;
+  if (app === 'voter' && !(await voterAppOpen())) return 204;
 
   const receivedAt = now();
   const context: BuildContext = { config, app, routeId: batch.routeId, locale: batch.locale, receivedAt };
