@@ -57,6 +57,7 @@ findings:
   info: 6
   total: 11
 status: issues_found
+fix_report: 211-REVIEW-FIX.md
 ---
 
 # Phase 211: Code Review Report
@@ -131,6 +132,8 @@ $effect(() => { if (appOfRoute(page.route.id ?? '') !== app) { chosen = true; mo
 
 Add a component test: navigate from an admin route to a voter route with the Admin popup open, click agree, and assert that `dataCollection` is unchanged.
 
+**Outcome:** fixed in `6863584f4`. `setDataConsent(consent, app?)` and `DataConsent`'s new `app` prop take the app explicitly; `DataConsentPopup` passes its own `app`, and a route effect closes it without recording when the route is not in `app` (also when it mounts outside it). Unit cases in the popup, `DataConsent` and `appContext` tests, and the E2E case `a client navigation to the voter app while the prompt is open closes it and records no choice` in `analytics-privacy.spec.ts`, red before the fix (`tests/e2e-runs/211-fix-red-cr01-analytics-default-standalone`).
+
 ## Warnings
 
 ### WR-01: The Contestant and Admin notices hide that their events are linked by the visit id
@@ -140,6 +143,8 @@ Add a component test: navigate from an admin route to a voter route with the Adm
 **Issue:** `voterLinkingParts` is added only for `app === 'voter'`. In the prompt (lines 139-145) and the privacy page's events section (line 153, `linking = voter ? … : []`), the Contestant and Admin texts never state the visit-id mode. Meanwhile `mayAttachVisitId` / `keptVisitId` attach the in-memory visit id to every Contestant and Admin event in `visitIdMode: 'memory'` (the default), and PostHog receives it as `distinct_id` and `$session_id`. The operator's locked instruction is that the texts match the live configuration, including `visitIdMode`. Here, a contestant consents to "which pages you open, how long you stay on them and which functions you use" without being told that these are joined into one per-visit trail. In `free` mode the same events are linked without any consent at all.
 
 **Fix:** Add `privacy.notice.linking.withinVisit` or `privacy.notice.linking.none` (by `visitIdMode`) to the non-voter prompt and to `eventParts` for every app. Extend `notice.test.ts` so the Contestant and Admin combinations assert the linking sentence.
+
+**Outcome:** fixed in `deb64e080`. Every app's prompt and events section now carries `privacy.notice.linking.withinVisit` (`memory`) or `privacy.notice.linking.none` (`none`). Both sentences were already app-neutral and present in all seven locales, so no key was added; `notice.test.ts` asserts the linking sentence for every app and configuration.
 
 ### WR-02: The relay does not enforce "a closed voter app sends no events", although the server pageview does
 
@@ -156,6 +161,8 @@ The same holds for any client running an old bundle. The phase's own rule ("whil
 
 **Fix:** In `handleUsageRequest`, drop batches whose `appOfRoute(batch.routeId) === 'voter'` while the cached `voterAppOpen()` answers `false`. Reuse the same `createVoterAppOpen` instance the pageview handle uses, so the lookup stays at one per minute. Answer 204 as for GPC.
 
+**Outcome:** fixed in `e5ca1e4cb`. `RelayDeps.voterAppOpen` is required; the runtime builds one `createVoterAppOpen` instance and hands it to both the pageview handle and the relay. A voter batch is dropped with 204 while it answers closed; Contestant and Admin batches never ask. Unit cases in `relay.test.ts`.
+
 ### WR-03: A feedback rate-limit address is kept without bound when no later feedback arrives
 
 **File:** `apps/supabase/supabase/migrations/00006_feedback_rate_limit_expiry.sql:41-49,64-66`, `apps/supabase/supabase/schema/107-feedback.sql:133-141`
@@ -169,6 +176,8 @@ The same holds for any client running an old bundle. The phase's own rule ("whil
 
 Whichever path is chosen, state the worst-case lifetime in the privacy text or the operator checklist, and add a test of the bound.
 
+**Outcome:** fixed in `603a229da` (`[db]`). `pg_cron` is preloaded and available in the local CLI image (checked: `shared_preload_libraries` and `pg_available_extensions`; `CREATE EXTENSION` and `cron.schedule` work as the non-superuser `postgres`) and is offered on hosted Supabase. Migration `00007_feedback_rate_limit_purge_job.sql` enables it, adds `private.purge_expired_feedback_rate_limits()` (owner-only EXECUTE) and schedules `purge-expired-feedback-rate-limits` every five minutes; `schema/107-feedback.sql` and `schema/301-auth-functions.sql` carry the same. Worst case: about ten minutes after the start of the last window, stated in the analytics and deployment docs and in the operator checklist (with the hosted check). pgTAP 60 asserts the job, the purge and the anon refusal (red without the job). `yarn check:schema-equivalence` EQUAL, `yarn db:lint:sql` clean, `yarn db:types` after a fresh reset produced no change (the function is in `private`).
+
 ### WR-04: Prefetch exclusion relies on `Sec-Purpose` alone
 
 **File:** `apps/frontend/src/lib/server/analytics/serverPageview.ts:58-61,86-91`
@@ -176,6 +185,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 **Issue:** Only `Sec-Purpose` is treated as a speculative-load marker. Some speculative document loads, such as Chrome's NoStatePrefetch / omnibox prerender paths and older Firefox prefetch, have been sent with the legacy `Purpose: prefetch` (or `X-Purpose: preview`, `X-moz: prefetch`) while still carrying `Sec-Fetch-Mode: navigate` / `Sec-Fetch-Dest: document`. Such a load would be counted as a pageview the visitor never saw. That breaks the module's "a prefetch or a prerender is not counted" claim, and the privacy text's description of what a count is. This could not be verified against every current browser build, so treat it as a robustness gap rather than a confirmed miscount.
 
 **Fix:** Also read `purpose`, `x-purpose` and `x-moz`, and refuse when any of them is present. Add them to `PageviewFacts.headers` and `pageviewKeyOf`, with unit cases.
+
+**Outcome:** fixed in `c228540d5`. `factsOf` reads the three headers and `pageviewKeyOf` counts no request carrying any of the four speculative-load headers. Unit cases per header.
 
 ## Info
 
@@ -187,6 +198,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 
 **Fix:** Say "each time a page of this site is loaded into your browser". Document the entry-only semantics for operators.
 
+**Outcome:** fixed in `fa4460521`. `privacy.notice.pageview.counted` now opens with "Each time a page of this site is loaded into your browser…" and adds that a move within the site without a new page load is not counted, in all seven locales. The operator documentation (`developers-guide/configuration/analytics`) already stated the entry-only semantics.
+
 ### IN-02: In `free` mode the `view` event now carries the visit id
 
 **File:** `apps/frontend/src/lib/contexts/app/tracking/batchBuilder.ts:48-58`, `apps/frontend/src/lib/server/analytics/relay.ts:161-169`
@@ -194,6 +207,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 **Issue:** The old client `pageview` was never linked to the visit. Its replacement `view` is non-sensitive, so in `free` mode, with no consent, it keeps the visit id. A visit's per-question dwell times (`questionId` param plus duration) are then joined into one trail. This is disclosed by `linking.withinVisit`, but it is a behaviour change worth flagging to the legal reviewer alongside the existing "`free` mode under Art. 5(3)" question.
 
 **Fix:** Add it to `211-OPERATOR-CHECKLIST.md`'s free-mode question. Alternatively, treat `view` as sensitive in `free` mode.
+
+**Outcome:** fixed in `f61ddb515`. The `view` follows the sensitive events' rule: `isUnlinkedInFreeMode` (sensitive events and `view`) decides the visit id in the batch builder and again in the relay, so in `free` mode no `view` carries it. `SENSITIVE_EVENTS` keeps its meaning. The privacy page states it with the new `privacy.notice.linking.freeViewsUnlinked` (seven locales, `NOTICE_KEYS`). The free-mode E2E spec was rewritten accordingly, red before (`tests/e2e-runs/211-fix-red-in02-analytics-consent-free`).
 
 ### IN-03: Policy changes other than a consent change do not start a view
 
@@ -203,6 +218,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 
 **Fix:** Call `refreshView()` from an effect keyed on `maySendEvents(policy)` in the root layout, which already derives `eventsAllowed`.
 
+**Outcome:** not fixed (left open by instruction).
+
 ### IN-04: Pageview counts can land in the wrong hour or be lost at shutdown
 
 **File:** `apps/frontend/src/lib/server/analytics/serverPageview.ts:119-126`, `apps/frontend/src/lib/server/analytics/runtime.ts:52-54`
@@ -210,6 +227,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 **Issue:** For voter routes, `add` runs after an awaited `voterAppOpen()`, so a request served at 10:59:59 can be stamped 11:00. A request finishing after the shutdown `release()` opens a new window whose `unref`'d timer never fires, so that count is lost. Both are minor accuracy issues.
 
 **Fix:** Capture `now()` before the await and pass it to `add`. Ignore `add` after release.
+
+**Outcome:** not fixed (left open by instruction).
 
 ### IN-05: `DataConsentInfoButton` is now unreachable
 
@@ -219,6 +238,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 
 **Fix:** Remove the `'modal'` option and the component, or use it somewhere deliberately.
 
+**Outcome:** fixed in `6bfc7244c`. Nothing referenced either: the component, its type and export, the `'modal'` option and `privacy.dataConsentInfoButton` (seven locales) are removed and the component docs regenerated.
+
 ### IN-06: `refusal` text reads oddly under the Contestant opt-in checkbox
 
 **File:** `apps/frontend/src/lib/analytics/notice/buildNotice.ts:122-129`, `UsageDataOptIn.svelte:45-58`
@@ -226,6 +247,8 @@ Whichever path is chosen, state the worst-case lifetime in the privacy text or t
 **Issue:** The shared closing parts include `privacy.notice.refusal` ("If you decline, or close this question without choosing…"). In the Contestant gate there is no question to close, only an unticked box.
 
 **Fix:** Use an opt-in-specific refusal sentence for the checkbox UI.
+
+**Outcome:** not fixed (left open by instruction).
 
 ---
 
