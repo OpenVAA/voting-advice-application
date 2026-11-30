@@ -85,7 +85,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 - [x] **PRIV-02**: View events carrying a duration are sent only after consent is granted, or in consent-free mode (Q1)
 - [ ] **PRIV-03**: The Contestant App asks a separate, unticked opt-in independent of the terms of use, and an old opt-out choice is not read as consent (Q4)
 - [ ] **PRIV-04**: The Admin App asks its own separate, unticked opt-in and never inherits another app's choice (Q5)
-- [ ] **PRIV-05**: A project whose voter app is not open sends no voter-app analytics and shows no prompt (Q6)
+- [x] **PRIV-05**: A project whose voter app is not open sends no voter-app analytics and shows no prompt (Q6)
 - [ ] **PRIV-06**: The voter prompt is explicit Article 9 consent with separate purposes, the controller, processor, retention and withdrawal named, agree and refuse equally prominent, and its text built from the live configuration (Q7, Q8)
 - [ ] **PRIV-07**: A privacy page linked from every page of all three apps describes the live configuration, the pageview count when tracking is off, the processors and transfers, and offers one-step withdrawal (Q3, Q8, Q9)
 - [ ] **PRIV-08**: The analytics retention period is a deployment setting shown in the texts, and the feedback rate-limit addresses expire (Q9, Breyer)
@@ -152,7 +152,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | PRIV-02 | Phase 211 | Complete |
 | PRIV-03 | Phase 211 | Pending |
 | PRIV-04 | Phase 211 | Pending |
-| PRIV-05 | Phase 211 | Pending |
+| PRIV-05 | Phase 211 | Complete |
 | PRIV-06 | Phase 211 | Pending |
 | PRIV-07 | Phase 211 | Pending |
 | PRIV-08 | Phase 211 | Pending |

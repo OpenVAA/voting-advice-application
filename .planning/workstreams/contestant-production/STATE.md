@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 211-09
+current_plan: 211-10
 status: executing
-stopped_at: Completed 211-08-PLAN.md
-last_updated: "2026-11-30T16:25:00.000Z"
-last_activity: "2026-11-30 — Completed 211-08 (client pageview removed from the vocabulary and relay)"
+stopped_at: Completed 211-09-PLAN.md
+last_updated: "2026-11-30T17:15:00.000Z"
+last_activity: "2026-11-30 — Completed 211-09 (per-app consent keys, closed voter app silent, legacy opt-out dropped)"
 progress:
   total_phases: 16
   completed_phases: 0
   total_plans: 13
-  completed_plans: 8
-  percent: 62
+  completed_plans: 9
+  percent: 69
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 211 (Privacy Compliance — Consent, Pageview and Retention), executing on `feat/privacy-compliance`; wave A (196–200) unchanged
-Plan: 211-08 complete; next 211-09 (8 of 13 plans done)
+Plan: 211-09 complete; next 211-10 (9 of 13 plans done)
 Status: Executing phase 211
-Last activity: 2026-11-30 — Completed 211-08: `pageview` is gone from the wire vocabulary and the relay's rebuild branch; a browser's pageview is dropped and counted as a failed event, so the server count is the only pageview. PRIV-01 and PRIV-02 ticked. Before that, 211-07: the browser sends no pageview and nothing before the choice; the `view` event (with its duration) and the lifecycle listeners only while `maySendEvents`; `refreshView` on a consent change; analytics E2E rewritten (zero relay requests before the choice). The plan-04 double count ends here
+Last activity: 2026-11-30 — Completed 211-09: each app reads and writes its own consent (`dataCollection` voter, `contestantConsent`, `adminConsent`); routes outside the three apps and a closed voter app (access.voterApp off or under maintenance) send nothing; the old `contestantDataConsent` is never read and is removed at init; E2E: no Admin/Contestant send after a voter grant, closed voter app silent. PRIV-05 ticked. Before that, 211-08: `pageview` is gone from the wire vocabulary and the relay's rebuild branch; a browser's pageview is dropped and counted as a failed event, so the server count is the only pageview. PRIV-01 and PRIV-02 ticked. Before that, 211-07: the browser sends no pageview and nothing before the choice; the `view` event (with its duration) and the lifecycle listeners only while `maySendEvents`; `refreshView` on a consent change; analytics E2E rewritten (zero relay requests before the choice). The plan-04 double count ends here
 
-Progress: [██████░░░░] 62%
+Progress: [███████░░░] 69%
 
 ## Progress
 
 **Phases Complete:** 0 of 15
-**Current Plan:** 211-09
+**Current Plan:** 211-10
 
 ## Accumulated Context
 
@@ -60,6 +60,7 @@ Progress: [██████░░░░] 62%
 - 211-06: notice texts are ordered `privacy.notice.*` key parts from `lib/analytics/notice` (`buildConsentPrompt`, `buildPrivacySections`, `noticeConfigOf`), a pure function of the projection, `trackEvents`, voter-app open and the survey link; absent facts = inactive. Voter: one research purpose, explicit consent Art. 9(2)(a); Contestant/Admin: improvement purpose, consent Art. 6(1)(a); pageview count and free-mode events: legitimate interests with GPC objection (drafted for the PRIV-09 reviewer). Components (plans 10–12) render parts as text via `t(part.key, part.params)`. `setOverrides` drops `privacy.notice.` keys.
 - 211-07: the browser sends no pageview (only the server counts it, ending plan 04's double count). A view is timed, and its `view` event (first in the batch, with the visit id of a non-sensitive event) sent, only while `maySendEvents`; the root layout's lifecycle listeners are gated on it too. `setDataConsent` = `resetAllEvents` → `refreshView` → track the grant; `refreshView` is withheld from `AppContext` (`Omit`). E2E absence checks use `expectNoRelayRequest` (flush points + barrier request) on a hydrated page.
 - 211-08: `pageview` is not in the wire vocabulary; the vocabulary refuses it, so the relay drops a browser's pageview as an invalid event (counted, content never logged). Every wire event may carry `visitId`. The server count (211-04) builds its `pageview` `AnalyticsEvent`s outside the vocabulary; the PostHog `PAGEVIEW` mapping stays. PRIV-01 and PRIV-02 ticked.
+- 211-09: consent is per app — `consentPreferenceKey` maps `appOfRoute` to `dataCollection` / `contestantConsent` / `adminConsent`, `undefined` outside the apps; `SendPolicyInput` has `app` and `appOpen` and `maySendEvents` needs both; only the voter app closes (`access.voterApp !== false && access.underMaintenance !== true`, as the server lookup). `shouldShowAdminPrompt` exists for plan 12; `shouldShowVoterPrompt` still accepts `voterAppAccessible` for plan 10 to drop. The legacy `contestantDataConsent` is removed in the browser at appContext construction, never copied; `requireUserDataVersion` untouched. PRIV-03/04 stay open until the opt-in UIs (211-11, 211-12).
 
 ### Roadmap Evolution
 
@@ -75,6 +76,6 @@ Progress: [██████░░░░] 62%
 ## Session Continuity
 
 **Last session:** 2026-11-30
-**Stopped At:** Completed 211-08-PLAN.md
+**Stopped At:** Completed 211-09-PLAN.md
 **Resume File:** None
-**Next:** execute 211-09 (wave 4); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
+**Next:** execute 211-10 (wave 5); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
