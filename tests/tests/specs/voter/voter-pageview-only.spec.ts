@@ -1,52 +1,31 @@
 /**
  * @file voter-pageview-only.spec.ts.
  *
- * With `analytics.trackEvents` off the voter app sends the pageview and nothing else: every captured event is a `pageview` without an id, and no consent prompt is shown, because there is nothing to consent to.
+ * With `analytics.trackEvents` off the voter app sends nothing to the relay and shows no consent prompt, because there is nothing to consent to. The pageview is counted by the server as it answers the page request, so the browser has nothing to send.
  *
  * ## Dataset
  *
  * The base dataset, read only. Its stored settings hold no `analytics` member, so `trackEvents` takes the shipped default, off. The spec writes nothing to the database. It runs in its own leaf project on `data-setup-base`, which the first perm setup waits for, so no perm setup replaces the settings row while it runs.
  *
- * ## Arming
+ * ## The journey
  *
- * The relay forwards only when the server runs with an analytics provider (`ANALYTICS_PROVIDER=log`, as `.env.example` sets it); with provider `none` nothing is sent, and the first wait fails with a message that says so.
- *
- * ## Flushing
- *
- * A batch is sent at the next flush point: a client navigation, the page becoming hidden, or the page being left. `flushTrackingBuffer` reaches the hidden flush point on the same document, and each step flushes until the step's pageview is captured, which also covers a first flush made before the page has hydrated.
+ * A document load, two client navigations (to the front page's start and on to the first question), two more (an answer and a skip), and then, on the same document, the tab becoming hidden and page hide. Each of these is a point where the root layout would flush. After the last, `expectNoRelayRequest` asserts that no request reached the relay path.
  *
  * Rigidity contract (project E2E Hard Rule): every assertion is hard — no soft assertion, no try/catch around expect(), no .catch fallback.
  */
 
 import { expect, test } from '@playwright/test';
 import { RELAY_PATH } from '../../../../apps/frontend/src/lib/analytics/constants';
-import { ROUTE } from '../../../../apps/frontend/src/lib/routes/route';
 import {
   CONSENT_PROMPT,
   createRelayCapture,
-  flushUntil,
-  GRANTED_BUTTON,
-  hasVisitId,
-  visitIdOf
+  expectNoRelayRequest,
+  GRANTED_BUTTON
 } from '../../fixtures/shared/relayCapture.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { testIds } from '../../utils/testIds';
 import { navigateToFirstQuestion } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
-import type { CapturedRelayEvent, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
-
-/** The message of the first wait and the first assertion, which fail when the relay forwards nothing. */
-const RELAY_INACTIVE_MESSAGE = `no pageview reached the relay path ${RELAY_PATH}: the server must run with ANALYTICS_PROVIDER=log, as .env.example sets it`;
-
-/** The number of pageviews captured so far. */
-function pageviewCount(capture: RelayCaptureFixture): number {
-  return capture.getEvents().filter((event) => event.name === 'pageview').length;
-}
-
-/** A short description of a captured event, for failure messages. */
-function describeEvent(event: CapturedRelayEvent): string {
-  return `${event.name} on ${event.routeId}${hasVisitId(event) ? ` with visit id ${String(visitIdOf(event))}` : ''}`;
-}
 
 /** Assert that no consent prompt and no control that grants consent is on the page. */
 async function expectNoConsentPrompt(page: Page): Promise<void> {
@@ -69,35 +48,22 @@ async function navigateBy(page: Page, action: () => Promise<void>): Promise<void
 }
 
 test.describe('with trackEvents off', () => {
-  test('only pageviews without an id are sent, and no consent prompt appears', async ({ context, page }) => {
+  test('the browser sends nothing to the relay, and no consent prompt appears', async ({ context, page }) => {
     const capture = createRelayCapture(context);
 
-    // The front page and the walk to the first question; the walk's client navigations send the earlier pages' pageviews, and the flush sends the question's.
+    // The front page and the walk to the first question: a document load and client navigations, each a flush point.
     await navigateToFirstQuestion(page);
     await expectNoConsentPrompt(page);
-    await flushUntil(
-      page,
-      () => capture.getEvents().some((event) => event.name === 'pageview' && event.routeId === ROUTE.Question),
-      RELAY_INACTIVE_MESSAGE
-    );
 
     // Answer the question; a single-choice answer moves on to the next page by itself.
-    let seen = pageviewCount(capture);
     await navigateBy(page, () => page.getByTestId(testIds.voter.questions.answerOption).last().click());
     await expectNoConsentPrompt(page);
-    await flushUntil(page, () => pageviewCount(capture) > seen, 'the page after the answer sent no pageview');
 
     // One page more, by skipping its question.
-    seen = pageviewCount(capture);
     await navigateBy(page, () => page.getByTestId(testIds.voter.questions.nextButton).click());
     await expectNoConsentPrompt(page);
-    await flushUntil(page, () => pageviewCount(capture) > seen, 'the page after the skip sent no pageview');
 
-    const events = capture.getEvents();
-    expect(events.length, RELAY_INACTIVE_MESSAGE).toBeGreaterThanOrEqual(2);
-    const notPageviews = events.filter((event) => event.name !== 'pageview').map(describeEvent);
-    expect(notPageviews, `events other than the pageview were sent: ${notPageviews.join(', ')}`).toStrictEqual([]);
-    const withId = events.filter(hasVisitId).map(describeEvent);
-    expect(withId, `events with an id were sent: ${withId.join(', ')}`).toStrictEqual([]);
+    // The page has hydrated (its controls navigated), so the tab becoming hidden and page hide reach the layout.
+    await expectNoRelayRequest(page, capture, `a request reached the relay path ${RELAY_PATH} with trackEvents off`);
   });
 });

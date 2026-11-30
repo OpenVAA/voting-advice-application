@@ -9,8 +9,8 @@
  *  - the view shows the box unticked, passes the suite's axe scan with the box visible, and the box is reached with Tab and toggled with Space; the terms text holds the usage-data section;
  *  - the unticked box's border has a contrast of at least 3:1 against the view in the light and the dark theme, which axe does not check;
  *  - at 320 px wide the view does not overflow sideways and the box lies inside the viewport;
- *  - accepting without ticking the box stores `granted`, after which a menu opening is sent with a visit id and every pageview is sent without one;
- *  - accepting with the box ticked stores `denied`, after which nothing but pageviews is sent;
+ *  - accepting without ticking the box stores `granted`, after which a menu opening and each Contestant view (`view`, with its visible duration) are sent with a visit id, and no pageview is sent, since the server counts it;
+ *  - accepting with the box ticked stores `denied`, after which nothing at all is sent to the relay;
  *  - the privacy page shows the consent control, and refusing there stores `denied`;
  *  - the device holds only allow-listed state in a Contestant session, its Supabase auth cookies included.
  *
@@ -35,13 +35,19 @@
 
 import { devices, expect, test } from '@playwright/test';
 import { isUuidV7 } from '../../../../apps/frontend/src/lib/analytics/uuidv7';
-import { CONTESTANT, CONTESTANT_ENTITY } from '../../../../apps/frontend/src/lib/routes/route';
+import { CONTESTANT } from '../../../../apps/frontend/src/lib/routes/route';
 import { createContestantEntityHomePage } from '../../fixtures/contestant/contestantEntityHomePage.fixture';
 import { createContestantPrivacyPage } from '../../fixtures/contestant/contestantPrivacyPage.fixture';
 import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contestantTermsOfUsePage.fixture';
 import { expectOnlyAllowedDeviceState, readDeviceState } from '../../fixtures/shared/deviceStores.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { createRelayCapture, flushUntil, hasVisitId, visitIdOf } from '../../fixtures/shared/relayCapture.fixture';
+import {
+  createRelayCapture,
+  expectNoRelayRequest,
+  flushUntil,
+  hasVisitId,
+  visitIdOf
+} from '../../fixtures/shared/relayCapture.fixture';
 import { settleNetworkIdle, TIMEOUTS } from '../../helpers';
 import { registerAndStoreSession } from '../../setup/shared/registerAndStoreSession';
 import { assertAxeScan } from '../../utils/axeScan';
@@ -242,13 +248,17 @@ test.describe('the consent to usage data at the Contestant terms of use', () => 
         'a menu opening was sent without a UUIDv7 visit id after a granting acceptance'
       ).toEqual([]);
 
-      const pageviews = eventsNamed(capture, 'pageview');
-      expect(pageviews.length, 'no pageview was captured').toBeGreaterThan(0);
+      const views = eventsNamed(capture, 'view');
+      expect(views.length, 'no view was captured').toBeGreaterThan(0);
       expect(
-        pageviews.filter((event) => !isUnder(CONTESTANT, event.routeId)).map(describeEvent),
-        `a pageview outside the Contestant App (${CONTESTANT}) was captured`
+        views.filter((event) => !isUnder(CONTESTANT, event.routeId)).map(describeEvent),
+        `a view outside the Contestant App (${CONTESTANT}) was captured`
       ).toEqual([]);
-      expect(pageviews.filter(hasVisitId).map(describeEvent), 'a pageview carries a visit id').toEqual([]);
+      expect(
+        views.filter((event) => !isUuidV7(visitIdOf(event))).map(describeEvent),
+        'a view was sent without a UUIDv7 visit id after a granting acceptance'
+      ).toEqual([]);
+      expect(eventsNamed(capture, 'pageview').map(describeEvent), 'a pageview was sent from the browser').toEqual([]);
     });
   });
 
@@ -270,22 +280,10 @@ test.describe('the consent to usage data at the Contestant terms of use', () => 
         .poll(() => readStoredConsent(context, page), { message: 'the stored consent choice' })
         .toBe('denied');
 
-      // The home's own pageview is sent at the first flush after the menu was opened, in the batch a menu opening would join if it were allowed, so its arrival is the moment to read the capture.
+      // The home has hydrated once the network settles; the menu opening is buffered, and every flush point of the same document then sends nothing, before or after the acceptance.
       await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
       await openAndCloseMenu(page);
-      await flushUntil(
-        page,
-        () => eventsNamed(capture, 'pageview').some((event) => isUnder(CONTESTANT_ENTITY, event.routeId)),
-        RELAY_MESSAGE
-      );
-
-      expect(
-        capture
-          .getEvents()
-          .filter((event) => event.name !== 'pageview')
-          .map(describeEvent),
-        'an event other than a pageview was sent after a refusing acceptance'
-      ).toEqual([]);
+      await expectNoRelayRequest(page, capture, 'a batch was sent before or after a refusing acceptance');
     });
   });
 

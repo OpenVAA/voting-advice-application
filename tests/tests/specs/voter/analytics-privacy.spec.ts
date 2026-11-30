@@ -1,13 +1,13 @@
 /**
  * @file analytics-privacy.spec.ts.
  *
- * What a visitor's browser does and keeps when it goes through all three apps with usage tracking enabled: the requests it makes, the state it leaves on the device, the pageviews it sends from each app, the sends made as a page is left, and that the interface never waits for the relay.
+ * What a visitor's browser does and keeps when it goes through all three apps with usage tracking enabled: the requests it makes, the state it leaves on the device, that it sends nothing to the relay from any app before the visitor's choice, the `view` it sends after a grant, the sends made as a page is left, and that the interface never waits for the relay. The browser never sends a pageview: the server counts it as it answers the page request.
  *
  * ## The journey
  *
- * One journey, run once in `beforeAll` in a browser context the describe creates and closes itself: the voter app (consent granted through the popup, the dataset's question answered, the results reached), then the Contestant app's login page and its privacy page, then the Admin app's login page. The three tests of the describe each read what the journey left behind; none depends on another's result, and the describe is not serial, so a failure of one never hides the others.
+ * One journey, run once in `beforeAll` in a browser context the describe creates and closes itself, with no consent choice stored until the voter app's grant: the Contestant app's login page and its privacy page, the Admin app's login page, and the voter app's front page with its consent prompt open; then the grant through that prompt, the dataset's question answered and the results reached. The tests of the describe each read what the journey left behind; none depends on another's result, and the describe is not serial, so a failure of one never hides the others.
  *
- * Each Contestant and Admin page is left only after it has hydrated (`settleNetworkIdle`), and by a navigation: the last one, the Admin login page, is loaded again, so the journey still ends on it. A page counts its view from hydration on and sends its pageview at the view's first flush point: the next client navigation, the tab becoming hidden, or page hide. The voter app's pages are left by client navigations, whose batches the relay capture sees. Playwright does not report a batch sent at page hide, so on the Contestant login page and on the Admin login page the journey reaches the hidden flush point itself (`flushTrackingBuffer`), on the same document, until that app's pageview is captured, and only then leaves the page.
+ * Before the grant, each page is flushed only after it has hydrated (`settleNetworkIdle`, or the voter prompt shown): `reachEveryFlushPoint` makes the tab hidden and visible again and dispatches page hide on the same document, and returns once every send those started has been captured. The journey records, per app, the batches captured by then. Playwright does not report a batch sent as a document is left, so the flushes are made on the live document. After the grant the voter app's pages are left by client navigations, whose batches the capture sees, and the results page is flushed on the same document until its `view` is captured.
  *
  * Before the first navigation the context gets a relay capture, a request recorder and then a route that aborts every request to a third origin. A request to such an origin is therefore recorded, and fails the origin test, but never leaves the machine.
  *
@@ -35,9 +35,10 @@ import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixtur
 import { expectOnlyAllowedDeviceState } from '../../fixtures/shared/deviceStores.fixture';
 import {
   createRelayCapture,
+  describeBatches,
   flushTrackingBuffer,
   GRANTED_BUTTON,
-  hasVisitId
+  reachEveryFlushPoint
 } from '../../fixtures/shared/relayCapture.fixture';
 import { startRelayRecordingProxy } from '../../fixtures/shared/relayProxy.fixture';
 import {
@@ -57,14 +58,14 @@ import type { RelayBatch, RelayCaptureFixture } from '../../fixtures/shared/rela
 import type { ProxiedRelayExchange, RelayRecordingProxy } from '../../fixtures/shared/relayProxy.fixture';
 import type { RequestRecorder } from '../../fixtures/shared/requestOrigins.fixture';
 
-/** The duration the page-leave batch's pageview carries; no view the app sends in this test lasts exactly this long, so it tells the test's own request from the app's batches. */
+/** The duration the page-leave batch's view carries; no view the app sends in this test lasts exactly this long, so it tells the test's own request from the app's batches. */
 const PAGE_LEAVE_MARKER_DURATION = 987_600;
 
 /** A valid one-event batch for the voter front page, as the browser would send it. */
 const PAGE_LEAVE_BATCH: RelayBatch = {
   routeId: ROUTE.Home,
   locale: 'en',
-  events: [{ name: 'pageview', ago: 0, attributes: { params: {}, duration: PAGE_LEAVE_MARKER_DURATION } }]
+  events: [{ name: 'view', ago: 0, attributes: { params: {}, duration: PAGE_LEAVE_MARKER_DURATION } }]
 };
 
 /** The request init of the page-leave send, as the browser's transport makes it. */
@@ -138,10 +139,13 @@ function isUnder(root: string, routeId: string): boolean {
   return routeId === root || routeId.startsWith(`${root}/`);
 }
 
-/** True when a pageview was captured for a route of the app whose root route id is `root`. */
-function hasPageviewUnder(capture: RelayCaptureFixture, root: string): boolean {
-  return capture.getEvents().some((event) => event.name === 'pageview' && isUnder(root, event.routeId));
+/** True when a `view` was captured in a batch for a route of the app whose root route id is `root`. */
+function hasViewUnder(capture: RelayCaptureFixture, root: string): boolean {
+  return capture.getEvents().some((event) => event.name === 'view' && isUnder(root, event.routeId));
 }
+
+/** The apps the journey visits before the choice, in its order. */
+type AppName = 'Contestant' | 'Admin' | 'voter';
 
 /** The batch a request body holds. */
 function parseBatch(body: string | null): RelayBatch {
@@ -160,6 +164,8 @@ test.describe('analytics privacy across the voter, Contestant and Admin apps', (
   let capture: RelayCaptureFixture;
   let appOrigin: string;
   let supabaseOrigin: string;
+  /** Per app, the batches captured by the time that app's last page before the choice had been flushed. */
+  const sentBeforeChoice: Partial<Record<AppName, Array<string>>> = {};
 
   test.beforeAll(async ({ browser }, testInfo) => {
     const baseURL = requireBaseURL(testInfo);
@@ -172,27 +178,36 @@ test.describe('analytics privacy across the voter, Contestant and Admin apps', (
     await blockForeignOrigins(context, appOrigin, supabaseOrigin);
     page = await context.newPage();
 
-    // The voter app: consent, one answer, the results.
-    await page.goto('/en/');
-    await grantConsentViaPopup(page);
-    await navigateToFirstQuestion(page);
-    await answerAndAdvanceToResults(page, 'max');
-
-    // The Contestant app: its login page and its privacy page. Each is left only after it has hydrated; the login page's pageview is flushed on the same document first (see the file header).
+    // The Contestant app, before any choice: its login page and its privacy page, each hydrated and flushed on the same document (see the file header).
     await page.goto(buildRoute({ route: 'ContestantAppLogin', locale: 'en' }));
     await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
-    await flushUntilCaptured(page, () => hasPageviewUnder(capture, CONTESTANT));
+    await reachEveryFlushPoint(page);
     await page.goto(buildRoute({ route: 'ContestantAppPrivacy', locale: 'en' }));
     await expect(page.getByTestId(testIds.contestant.privacy.home)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
+    await reachEveryFlushPoint(page);
+    sentBeforeChoice.Contestant = describeBatches(capture);
 
-    // The Admin app: its login page, hydrated, its pageview flushed on the same document, and then loaded again, so the journey ends on that page.
-    const adminLogin = createAdminLoginPage(page);
-    await adminLogin.goToPage();
+    // The Admin app, before any choice: its login page, hydrated and flushed.
+    await createAdminLoginPage(page).goToPage();
     await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
-    await flushUntilCaptured(page, () => hasPageviewUnder(capture, ADMIN));
-    await adminLogin.goToPage();
+    await reachEveryFlushPoint(page);
+    sentBeforeChoice.Admin = describeBatches(capture);
+
+    // The voter app's front page, with its consent prompt open and no choice stored; the prompt shows once the page has hydrated.
+    await page.goto('/en/');
+    await expect(page.getByRole('dialog').getByRole('button', { name: GRANTED_BUTTON })).toBeVisible({
+      timeout: TIMEOUTS.slowPage
+    });
+    await reachEveryFlushPoint(page);
+    sentBeforeChoice.voter = describeBatches(capture);
+
+    // The grant, one answer and the results, whose view is flushed on the same document.
+    await grantConsentViaPopup(page);
+    await navigateToFirstQuestion(page);
+    await answerAndAdvanceToResults(page, 'max');
+    await flushUntilCaptured(page, () => hasViewUnder(capture, ROUTE.Results));
   });
 
   test.afterAll(async () => {
@@ -207,24 +222,38 @@ test.describe('analytics privacy across the voter, Contestant and Admin apps', (
     await expectOnlyAllowedDeviceState(context, page);
   });
 
-  test('pageviews are sent for all three apps', () => {
-    const pageviews = capture.getEvents().filter((event) => event.name === 'pageview');
-    const routeIds = pageviews.map((event) => event.routeId);
-    const listed = routeIds.join(', ');
+  test('nothing is sent to the relay before the choice, in the Contestant, Admin and voter apps', () => {
     expect(
-      routeIds.some((routeId) => isUnder(VOTER, routeId)),
-      `no pageview of the voter app (${VOTER}) was captured; pageviews: ${listed}`
-    ).toBe(true);
+      sentBeforeChoice.Contestant,
+      `the Contestant app (${CONTESTANT}) sent batches before any choice`
+    ).toStrictEqual([]);
+    expect(sentBeforeChoice.Admin, `the Admin app (${ADMIN}) sent batches before any choice`).toStrictEqual([]);
     expect(
-      routeIds.some((routeId) => isUnder(CONTESTANT, routeId)),
-      `no pageview of the Contestant app (${CONTESTANT}) was captured; pageviews: ${listed}`
-    ).toBe(true);
+      sentBeforeChoice.voter,
+      `the voter app (${VOTER}) sent batches while its consent prompt was open`
+    ).toStrictEqual([]);
+  });
+
+  test('after the grant the voter app sends a view with its duration, and no batch holds a pageview', () => {
+    const batches = capture.getBatches();
+    const resultsViews = batches.flatMap((batch) =>
+      isUnder(ROUTE.Results, batch.routeId)
+        ? batch.events.flatMap((event) => (event.name === 'view' ? [{ batch, event }] : []))
+        : []
+    );
     expect(
-      routeIds.some((routeId) => isUnder(ADMIN, routeId)),
-      `no pageview of the Admin app (${ADMIN}) was captured; pageviews: ${listed}`
-    ).toBe(true);
-    const withId = pageviews.filter(hasVisitId).map((event) => event.routeId);
-    expect(withId, `pageviews carried an id: ${withId.join(', ')}`).toStrictEqual([]);
+      resultsViews.length,
+      `no view of the results was sent; batches: ${describeBatches(capture).join(' | ')}`
+    ).toBeGreaterThan(0);
+    for (const { batch, event } of resultsViews) {
+      expect(batch.locale, `the locale of the batch with the view of ${batch.routeId}`).toBe('en');
+      const { duration } = event.attributes;
+      expect(typeof duration, `the view of ${batch.routeId} carries a numeric duration`).toBe('number');
+      expect(duration, `the view of ${batch.routeId} carries a non-negative duration`).toBeGreaterThanOrEqual(0);
+    }
+
+    const pageviews = describeBatches(capture).filter((description) => /\bpageview\b/.test(description));
+    expect(pageviews, 'a batch holds a pageview').toStrictEqual([]);
   });
 });
 
@@ -327,7 +356,7 @@ test.describe("the application's own send at page leave", () => {
       )
       .toStrictEqual([204]);
 
-    // The results view's pageview waits for the view's first flush point, and none is reached before the page is left.
+    // The results view waits for the view's first flush point, and none is reached before the page is left.
     expect(
       resultsExchanges(recording).map((exchange) => exchange.body),
       'a batch of the results view was sent before the page was left'
@@ -344,7 +373,8 @@ test.describe("the application's own send at page leave", () => {
       .toBeGreaterThan(0);
     const sentAtLeave = resultsExchanges(recording);
     const names = sentAtLeave.flatMap((exchange) => parseBatch(exchange.body).events.map((event) => event.name));
-    expect(names, "the batch sent at page leave holds the results view's pageview").toContain('pageview');
+    expect(names, "the batch sent at page leave holds the results view's view").toContain('view');
+    expect(names, 'the batch sent at page leave holds no pageview').not.toContain('pageview');
     expect(
       sentAtLeave.map((exchange) => exchange.status),
       'the relay answered every batch sent at page leave with 204'

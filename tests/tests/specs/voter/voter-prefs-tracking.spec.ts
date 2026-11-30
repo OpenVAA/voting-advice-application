@@ -11,11 +11,11 @@
  *
  * The browser sends its events as `POST` requests to the application's own relay path (`RELAY_PATH`), one JSON batch `{ routeId, locale, events }` per flush. `createRelayCapture` listens on the browser context before the first navigation and records every such request body; the spec asserts on the captured batches. Nothing is stubbed: the relay answers as it does for any visitor.
  *
- * The relay only forwards when the server has an analytics provider configured. The tests below need `ANALYTICS_PROVIDER=log`, as `.env.example` sets it; with provider `none` the browser sends nothing, and the first test fails with a message that says so.
+ * The relay only forwards when the server has an analytics provider configured. The tests below need `ANALYTICS_PROVIDER=log`, as `.env.example` sets it; with provider `none` the browser sends nothing, and the first test, which grants consent and waits for a batch, fails with a message that says so.
  *
  * What the default mode promises, and what the tests assert:
- *  - Each view sends one pageview, with no id, whether or not the visitor has consented.
- *  - Every other event is sent only after consent, and each carries the visit id, a UUIDv7 that lives in memory for one document and is stored nowhere.
+ *  - Before a choice and after a decline the browser sends nothing to the relay. The pageview is counted by the server as it answers the page request, never by the browser.
+ *  - After a grant, each view sends one `view` with its visible duration, and every event is sent with the visit id, a UUIDv7 that lives in memory for one document and is stored nowhere.
  *  - Events buffered before the grant are dropped at the grant; they are never sent.
  *
  * ## Flushing
@@ -41,6 +41,7 @@ import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import {
   CONSENT_PROMPT,
   createRelayCapture,
+  expectNoRelayRequest,
   flushTrackingBuffer,
   flushUntil,
   GRANTED_BUTTON,
@@ -65,16 +66,10 @@ import type { RawAxeRoute } from '../../utils/axeScan';
 /** The message of the first assertion, which fails when the relay forwards nothing. */
 const RELAY_INACTIVE_MESSAGE = `no request to the relay path ${RELAY_PATH} was captured: the server must run with ANALYTICS_PROVIDER=log, as .env.example sets it`;
 
-/** True when a pageview was captured for a route whose id `matches` accepts. */
-function hasPageview(capture: RelayCaptureFixture, matches: (routeId: string) => boolean): boolean {
-  return capture.getEvents().some((event) => event.name === 'pageview' && matches(event.routeId));
+/** True when a `view` was captured for a route whose id `matches` accepts. */
+function hasView(capture: RelayCaptureFixture, matches: (routeId: string) => boolean): boolean {
+  return capture.getEvents().some((event) => event.name === 'view' && matches(event.routeId));
 }
-
-/** True for the route id of the front page. */
-const isHomeRoute = (routeId: string): boolean => routeId === ROUTE.Home;
-
-/** True for the route id of a single question page. */
-const isQuestionRoute = (routeId: string): boolean => routeId === ROUTE.Question;
 
 /** True for the route id of any results page. */
 const isResultsRoute = (routeId: string): boolean => routeId.startsWith(ROUTE.Results);
@@ -253,6 +248,7 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
     const capture = createRelayCapture(context);
 
     await openVoterHome(page);
+    await grantConsentViaPopup(page);
     // A bounded poll, so that an inactive relay fails with a message that names the cause rather than with a bare timeout. Each poll flushes again: a flush made before the page has hydrated reaches no listener.
     await expect
       .poll(
@@ -265,38 +261,25 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
       .toBeGreaterThan(0);
   });
 
-  test('before a choice and after a decline only pageviews are sent, with no id, and the declined prompt does not open again', async ({
+  test('before a choice and after a decline nothing is sent, and the declined prompt does not open again', async ({
     context,
     page
   }) => {
     const capture = createRelayCapture(context);
 
-    // The front page's pageview is sent while the prompt is open and no choice is stored; Escape then declines, and the walk goes on under the decline.
+    // The front page with the prompt open and no choice stored: the prompt shows once the page has hydrated, so every flush point reaches the layout, and nothing is sent.
     await openVoterHome(page);
     await expect(page.getByRole('dialog', { name: CONSENT_PROMPT })).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await flushUntil(page, () => hasPageview(capture, isHomeRoute), 'the front page sent no pageview');
+    await expectNoRelayRequest(page, capture, 'the front page sent a batch before a choice');
     await expectNoConsentChoiceStored(page);
+
+    // Escape declines, and the walk goes on under the decline: its client navigations and the results page's flush points send nothing.
     await dismissConsentPrompt(page);
     await startToFirstQuestion(page);
-    await flushUntil(page, () => hasPageview(capture, isQuestionRoute), 'the question page sent no pageview');
     await answerAndAdvanceToResults(page, 'max');
-    // The results pageview is sent by this last flush, after every batch of the earlier pages.
-    await flushUntil(page, () => hasPageview(capture, isResultsRoute), 'the results page sent no pageview');
+    await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     await expectStoredConsent(page, 'denied');
-
-    const events = capture.getEvents();
-    const notPageviews = events.filter((event) => event.name !== 'pageview').map((event) => event.name);
-    expect(
-      notPageviews,
-      `non-pageview events were sent before a choice or after a decline: ${notPageviews.join(', ')}`
-    ).toStrictEqual([]);
-    const withId = events.filter(hasVisitId).map(describeEvent);
-    expect(
-      withId,
-      `events with an id were sent before a choice or after a decline: ${withId.join(', ')}`
-    ).toStrictEqual([]);
-    const pageviewCount = events.filter((event) => event.name === 'pageview').length;
-    expect(pageviewCount, 'at least three pageviews were sent').toBeGreaterThanOrEqual(3);
+    await expectNoRelayRequest(page, capture, 'a batch was sent after a decline');
 
     // The stored decline keeps the prompt from opening again on a new document.
     await page.reload();
@@ -329,7 +312,7 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
     await openVoterHome(page);
     await startToFirstQuestion(page);
     await answerAndAdvanceToResults(page, 'max');
-    await flushUntil(page, () => hasPageview(capture, isResultsRoute), 'the results page sent no pageview');
+    await flushUntil(page, () => hasView(capture, isResultsRoute), 'the results page sent no view');
 
     const events = capture.getEvents();
     const names = events.map((event) => event.name);
@@ -342,14 +325,24 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
       true
     );
 
-    const pageviewsWithId = events.filter((event) => event.name === 'pageview' && hasVisitId(event)).map(describeEvent);
-    expect(pageviewsWithId, `pageviews carried an id: ${pageviewsWithId.join(', ')}`).toStrictEqual([]);
+    expect(names, 'a pageview was sent from the browser').not.toContain('pageview');
+    const views = events.filter(
+      (event): event is Extract<CapturedRelayEvent, { name: 'view' }> => event.name === 'view'
+    );
+    expect(views.length, 'no view was sent after the grant').toBeGreaterThan(0);
+    const malformedViews = views
+      .filter((event) => typeof event.attributes.duration !== 'number' || visitIdOf(event) !== answerVisitId)
+      .map(describeEvent);
+    expect(
+      malformedViews,
+      `views without a numeric duration or without the answer's visit id: ${malformedViews.join(', ')}`
+    ).toStrictEqual([]);
   });
 
   test('the visit id lives for one document', async ({ context, page }) => {
     const capture = createRelayCapture(context);
 
-    // The first batch with events: the grant, sent with the front page's pageview.
+    // The first batch after the grant: the front page's view and the grant, both with the visit id.
     await openVoterHome(page);
     await grantConsentViaPopup(page);
     await flushUntil(page, () => visitIds(capture).length > 0, 'no event with a visit id was sent after the grant');

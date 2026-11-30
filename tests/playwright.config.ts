@@ -531,7 +531,7 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
-  // voter-pageview-only — LEAF. With `analytics.trackEvents` off, the voter app sends the pageview and nothing else, and shows no consent prompt. Reads the base dataset read-only, whose stored settings leave `trackEvents` at its shipped default, off (no teardown of its own). The settings row is what the spec asserts against, so the project is named in the dependencies of `data-setup-perm-1e1cg1co`, and no perm setup replaces the row while it runs. Needs the server to run with `ANALYTICS_PROVIDER=log`. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.
+  // voter-pageview-only — LEAF. With `analytics.trackEvents` off, the voter app sends nothing to the relay (the server counts the pageview) and shows no consent prompt. Reads the base dataset read-only, whose stored settings leave `trackEvents` at its shipped default, off (no teardown of its own). The settings row is what the spec asserts against, so the project is named in the dependencies of `data-setup-perm-1e1cg1co`, and no perm setup replaces the row while it runs. Needs the server to run with `ANALYTICS_PROVIDER=log`. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.
   {
     name: 'voter-pageview-only',
     testDir: './tests/specs/voter',

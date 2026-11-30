@@ -17,7 +17,11 @@
  *
  * ## Identifiers in this mode
  *
- * In consent-free mode the browser attaches the visit id only to events that reveal no answer and no leaning; the relay gives each sensitive event a fresh random id of its own, which the browser never sees. So no captured sensitive event (`isSensitiveEvent`: an `answer`, or the `results_ranked_entity` of an opened entity) has a visit-id member, a `pageview` never has one, and a non-sensitive event of the same document, such as `menu_open`, carries the visit id, a UUIDv7 (visit-id mode `memory`, the default).
+ * In consent-free mode the browser attaches the visit id only to events that reveal no answer and no leaning; the relay gives each sensitive event a fresh random id of its own, which the browser never sees. So no captured sensitive event (`isSensitiveEvent`: an `answer`, or the `results_ranked_entity` of an opened entity) has a visit-id member, and a non-sensitive event of the same document, such as `menu_open` or a `view`, carries the visit id, a UUIDv7 (visit-id mode `memory`, the default).
+ *
+ * ## Views, not pageviews
+ *
+ * The browser sends a `view` with the view's visible duration for each page, without a prompt in this mode, and never a pageview: the server counts the pageview as it answers the page request.
  *
  * Rigidity contract (project E2E Hard Rule): every assertion is hard — no soft assertion, no try/catch around expect(), no .catch fallback.
  */
@@ -173,8 +177,9 @@ async function walkAndAnswer(page: Page, capture: RelayCaptureFixture): Promise<
     () =>
       eventsNamed(capture, 'answer').length > 0 &&
       eventsNamed(capture, 'results_ranked_entity').length > 0 &&
-      eventsNamed(capture, 'menu_open').length > 0,
-    `the answer, results_ranked_entity and menu_open events were not all sent without a prompt; captured: ${capture
+      eventsNamed(capture, 'menu_open').length > 0 &&
+      eventsNamed(capture, 'view').length > 0,
+    `the answer, results_ranked_entity, menu_open and view events were not all sent without a prompt; captured: ${capture
       .getEvents()
       .map(describeEvent)
       .join(', ')}`
@@ -205,9 +210,18 @@ test.describe('voter-tracking-consent-free', () => {
     await flushUntil(page, () => eventsNamed(capture, 'answer').length > 0, SEND_MESSAGE);
   });
 
-  test('no prompt is shown', async ({ page }) => {
+  test('no prompt is shown, and each view is sent with its duration', async ({ page }) => {
     await walkAndAnswer(page, capture);
     expect(await consentPromptSeen(page), 'a consent prompt appeared during the walk').toBe(false);
+    const views = capture
+      .getBatches()
+      .flatMap((batch) => batch.events.flatMap((event) => (event.name === 'view' ? [{ batch, event }] : [])));
+    expect(views.length, 'no view was sent without a prompt').toBeGreaterThan(0);
+    for (const { batch, event } of views) {
+      expect(batch.locale, `the locale of the batch with the view of ${batch.routeId}`).toBe('en');
+      expect(event.attributes.duration, `the view of ${batch.routeId} carries a duration`).toBeGreaterThanOrEqual(0);
+      expect(isUuidV7(visitIdOf(event)), `the view of ${batch.routeId} carries the visit id`).toBe(true);
+    }
   });
 
   test('an answer cannot be linked', async ({ page }) => {
@@ -227,8 +241,9 @@ test.describe('voter-tracking-consent-free', () => {
       `sensitive events carried an id from the browser: ${sensitiveWithId.join(', ')}`
     ).toStrictEqual([]);
 
-    const pageviewsWithId = events.filter((event) => event.name === 'pageview' && hasVisitId(event)).map(describeEvent);
-    expect(pageviewsWithId, `pageviews carried an id: ${pageviewsWithId.join(', ')}`).toStrictEqual([]);
+    expect(eventsNamed(capture, 'pageview').map(describeEvent), 'a pageview was sent from the browser').toStrictEqual(
+      []
+    );
 
     // A non-sensitive event of the same document carries the visit id, so the absence on the sensitive events is the mode's and not an absence of every id.
     const menuOpenIds = eventsNamed(capture, 'menu_open').map(visitIdOf);

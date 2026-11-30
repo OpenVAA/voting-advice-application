@@ -23,7 +23,7 @@
  *  - `getEventNames()` — the names of those events, in the same order.
  *  - `clear()`         — forget everything captured so far.
  *
- * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, and `PREFS_KEY` names the stored user preferences. `CONSENT_PROMPT` and `GRANTED_BUTTON`, the consent prompt and its granting button, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
+ * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `reachEveryFlushPoint` reaches every flush point and `expectNoRelayRequest` asserts after it that nothing was sent, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, and `PREFS_KEY` names the stored user preferences. `CONSENT_PROMPT` and `GRANTED_BUTTON`, the consent prompt and its granting button, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
  *
  * ## Every event is held to the vocabulary
  *
@@ -92,6 +92,58 @@ export async function flushUntil(page: Page, arrived: () => boolean, message: st
       { message, timeout: TIMEOUTS.slowPage }
     )
     .toBe(true);
+}
+
+/**
+ * Reach every flush point of the root layout on the same document, the page becoming hidden and visible again and then page hide, and return once the capture holds every send they started.
+ *
+ * The return waits for a barrier: a same-origin request started after the flush points, which Playwright reports after any send the flush points started. The page must have hydrated before this is called, or the flush points reach no listener; the caller waits for a hydrated control or for the navigation focus reset first. It asserts nothing, so a `beforeAll` journey can call it.
+ * @param page - The page to flush.
+ */
+export async function reachEveryFlushPoint(page: Page): Promise<void> {
+  await flushTrackingBuffer(page);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+  });
+  await awaitRequestBarrier(page);
+}
+
+/** A short description of each captured batch: its route id and the names of its events. */
+export function describeBatches(capture: RelayCaptureFixture): Array<string> {
+  return capture.getBatches().map((batch) => `${batch.routeId}: ${batch.events.map((event) => event.name).join(', ')}`);
+}
+
+/**
+ * Reach every flush point on the same document (`reachEveryFlushPoint`), then assert that the capture holds no batch.
+ * @param page - The page to flush. It must have hydrated.
+ * @param capture - The capture of the page's context.
+ * @param message - The failure message, naming the moment of the assertion.
+ */
+export async function expectNoRelayRequest(page: Page, capture: RelayCaptureFixture, message: string): Promise<void> {
+  await reachEveryFlushPoint(page);
+  expect(describeBatches(capture), message).toStrictEqual([]);
+}
+
+/** The query parameter that marks the barrier request of `awaitRequestBarrier`. */
+const BARRIER_PARAM = 'relay-barrier';
+
+/**
+ * Start a same-origin request from the page and wait until Playwright reports it. A request the page started earlier is reported before it, so once this returns the capture holds every send started before the call.
+ * @param page - The page that makes the request.
+ */
+async function awaitRequestBarrier(page: Page): Promise<void> {
+  const marker = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const reported = page.context().waitForEvent('request', {
+    predicate: (request) => new URL(request.url()).searchParams.get(BARRIER_PARAM) === marker,
+    timeout: TIMEOUTS.slowPage
+  });
+  await page.evaluate(
+    ({ param, value }) => {
+      void fetch(`/favicon.png?${param}=${value}`, { cache: 'no-store' });
+    },
+    { param: BARRIER_PARAM, value: marker }
+  );
+  await reported;
 }
 
 /** One batch, as the browser sends it. */
