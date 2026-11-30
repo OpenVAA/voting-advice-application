@@ -1,13 +1,13 @@
 <!--
 @component Show the terms of use to a signed-in user who has not accepted them for this project, with a button for accepting and continuing and another for logging out. Accepting records the acceptance and reruns the page's loads, so the page the user asked for replaces this view. A failed acceptance is reported and the form stays.
 
-When events could be sent in gated mode (`shouldShowContestantOptOut`), a box for opting out of the collection of usage data is shown under the terms. It starts ticked when this browser already holds a refusal made in the Contestant App. A recorded acceptance then writes the box's choice to the Contestant App's own consent choice (`contestantConsent`), `denied` when ticked and `granted` when not; the voter app's choice is never touched. When the box is not shown, nothing is written.
+Accepting the terms never writes a consent. When a consent can be asked (`shouldShowConsentChoice`, with the notice facts present), the Contestant App's usage-data notice and an unticked opt-in box (`UsageDataOptIn`) are shown under the terms, independent of the acceptance: the box itself writes the Contestant App's own choice (`contestantConsent`) when it is changed, and the terms can be accepted with it unticked. When no choice is offered but a provider is configured, one line points to the Contestant privacy page instead.
 
 Its Log out is the shared `LogoutButton`.
 
 ### Dynamic component
 
-Accesses `ContestantContext`: `acceptTermsOfUse`, `logout`, `setDataConsent` and `analyticsPolicy`.
+Accesses `ContestantContext`: `acceptTermsOfUse`, `logout`, `getRoute`, `analyticsPolicy` and `appSettings`.
 
 ### Properties
 
@@ -24,13 +24,15 @@ None.
   import { log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { invalidateAll } from '$app/navigation';
-  import { TermsOfUseForm, TrackingOptOut } from '$contestant/components/termsOfUse';
+  import { TermsOfUseForm, UsageDataOptIn } from '$contestant/components/termsOfUse';
   import { MainContent } from '$layouts/main';
+  import { buildConsentPrompt } from '$lib/analytics/notice';
   import { Button } from '$lib/components/button';
   import { ErrorMessage } from '$lib/components/errorMessage';
   import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { shouldShowContestantOptOut } from '$lib/contexts/app/tracking/sendPolicy';
+  import { shouldShowConsentChoice } from '$lib/contexts/app/tracking/sendPolicy';
   import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
+  import { noticeConfigFor } from '$lib/dynamic-components/dataConsent';
   import { LogoutButton } from '$lib/dynamic-components/logoutButton';
 
   ////////////////////////////////////////////////////////////////////
@@ -38,7 +40,7 @@ None.
   ////////////////////////////////////////////////////////////////////
 
   const ctx = getContestantContext();
-  const { t, logout, acceptTermsOfUse, setDataConsent } = ctx;
+  const { t, getRoute, logout, acceptTermsOfUse } = ctx;
 
   ////////////////////////////////////////////////////////////////////
   // Accept the terms of use or log out
@@ -46,10 +48,12 @@ None.
 
   let status = $state<ActionStatus>('idle');
   let termsAccepted = $state(false);
-  // analyticsPolicy is a reactive handle: read via ctx.analyticsPolicy.current, never destructure.
-  const showOptOut = $derived(shouldShowContestantOptOut(ctx.analyticsPolicy.current));
-  // A refusal the Contestant App already stored in this browser starts the box ticked, so accepting the terms never turns it into a grant. On a Contestant route the send policy reads the Contestant App's own choice.
-  let optOut = $state(ctx.analyticsPolicy.current.consent === 'denied');
+  // analyticsPolicy and appSettings are reactive accessors: read via ctx.X, never destructure.
+  const showConsentChoice = $derived(
+    shouldShowConsentChoice(ctx.analyticsPolicy.current) &&
+      buildConsentPrompt(noticeConfigFor('contestant', ctx.analyticsPolicy.current, ctx.appSettings.survey)) !==
+        undefined
+  );
 
   async function handleSubmit() {
     if (!termsAccepted) return;
@@ -59,7 +63,6 @@ None.
     try {
       const result = await acceptTermsOfUse();
       if (result?.type !== 'success') throw new Error('The terms-of-use acceptance was not recorded.');
-      if (showOptOut) setDataConsent(optOut ? 'denied' : 'granted');
     } catch (error) {
       log.error('Failed to record the terms-of-use acceptance', { err: error });
       status = 'error';
@@ -84,8 +87,12 @@ None.
     </figure>
   {/snippet}
   <TermsOfUseForm bind:termsAccepted />
-  {#if showOptOut}
-    <TrackingOptOut bind:optOut />
+  {#if showConsentChoice}
+    <UsageDataOptIn class="mb-md bg-base-300 p-lg w-full rounded-lg" />
+  {:else if ctx.analyticsPolicy.current.projection.active}
+    <p class="mb-md text-center">
+      <a href={getRoute.current('ContestantAppPrivacy')} class="link">{t('privacy.notice.page.link')}</a>
+    </p>
   {/if}
   {#if status === 'error'}
     <ErrorMessage

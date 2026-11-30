@@ -1,11 +1,11 @@
 <!--
-@component A utility component for displaying contestant app terms of use and privacy statement.
+@component A utility component for displaying the Contestant App's registry statement and its other terms of use.
 
-After the two dynamic texts it shows a section on usage data, `privacy.usageData.title` and `privacy.usageData.content.gated` or `privacy.usageData.content.free` by the consent mode (`projection.consentMode`), when `analytics.trackEvents` is on and an analytics provider is configured (`projection.active` of the app context's `analyticsPolicy`). The keys are not dynamic, so an override of the dynamic texts does not remove the section. The visitor's own Global Privacy Control signal does not hide it: the terms are the same for every user.
+Usage data is never part of the terms: accepting them allows nothing about it. The Contestant App's usage-data notice and choice are the separate opt-in (`UsageDataOptIn`) under the terms in the terms-of-use gate, and the notice on the Contestant privacy page.
 
 ### Dynamic component
 
-Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
+Accesses `ComponentContext` for the translations.
 
 ### Usage
 
@@ -15,7 +15,6 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
 -->
 
 <script lang="ts">
-  import { getAppContext } from '$lib/contexts/app';
   import { getComponentContext } from '$lib/contexts/component';
   import { sanitizeHtml } from '$lib/utils/sanitize';
 
@@ -24,8 +23,6 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
   ////////////////////////////////////////////////////////////////////
 
   const { t } = getComponentContext();
-  // Reactive members are read off the context object, never destructured.
-  const ctx = getAppContext();
 
   ////////////////////////////////////////////////////////////////////
   // Build content
@@ -36,10 +33,6 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
   );
   const termsOfUse = $derived(
     t('dynamic.contestantAppPrivacy.otherTermsOfUse.content', { appName: t('dynamic.appName') })
-  );
-  // With no provider configured nothing is kept, so a statement that usage is measured would be untrue.
-  const showUsageData = $derived(
-    ctx.appSettings.analytics.trackEvents && ctx.analyticsPolicy.current.projection.active
   );
 </script>
 
@@ -56,18 +49,6 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
     <h2>{t('dynamic.contestantAppPrivacy.otherTermsOfUse.title')}</h2>
     <div class="prose">
       {@html sanitizeHtml(termsOfUse)}
-    </div>
-  </section>
-{/if}
-{#if showUsageData}
-  <section>
-    <h2>{t('privacy.usageData.title')}</h2>
-    <div class="prose">
-      <p>
-        {ctx.analyticsPolicy.current.projection.consentMode === 'gated'
-          ? t('privacy.usageData.content.gated')
-          : t('privacy.usageData.content.free')}
-      </p>
     </div>
   </section>
 {/if}

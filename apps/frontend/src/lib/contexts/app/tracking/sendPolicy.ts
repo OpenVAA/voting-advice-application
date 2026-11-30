@@ -98,8 +98,8 @@ export function shouldShowAdminPrompt(input: SendPolicyInput): boolean {
   return consentAsked(input) && input.app === 'admin' && undecided(input);
 }
 
-/** The contestant's opt-out is offered when events could be sent in gated mode. */
-export function shouldShowContestantOptOut(input: SendPolicyInput): boolean {
+/** The Contestant App's consent choice, an unticked opt-in, is offered when events could be sent in gated mode. Accepting the terms of use never answers it. */
+export function shouldShowConsentChoice(input: SendPolicyInput): boolean {
   return consentAsked(input);
 }
 
