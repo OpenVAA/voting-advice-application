@@ -297,7 +297,7 @@ Plans:
 - [x] 211-07-PLAN.md — Browser sends nothing before the choice; `view` only after consent; lifecycle gated; E2E rewritten (wave 3)
 - [x] 211-08-PLAN.md — Client `pageview` removed from the wire vocabulary and relay (wave 4)
 - [x] 211-09-PLAN.md — Per-app consent keys, no inheritance, closed voter app silent, legacy opt-out dropped (wave 4)
-- [ ] 211-10-PLAN.md — Voter Article 9 prompt, equal prominence, voter privacy page (wave 5)
+- [x] 211-10-PLAN.md — Voter Article 9 prompt, equal prominence, voter privacy page (wave 5)
 - [ ] 211-11-PLAN.md — Contestant unticked opt-in independent of the terms; Contestant privacy page (wave 6)
 - [ ] 211-12-PLAN.md — Admin opt-in prompt, Admin privacy page and menu item (wave 7)
 - [ ] 211-13-PLAN.md — Retire old texts, docs, operator PRIV-09 checklist, phase-end full E2E run gated on Phase 197 (wave 8)
@@ -368,4 +368,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
-| 211. Privacy Compliance — Consent, Pageview and Retention | B | 9/13 | In Progress | - |
+| 211. Privacy Compliance — Consent, Pageview and Retention | B | 10/13 | In Progress | - |
