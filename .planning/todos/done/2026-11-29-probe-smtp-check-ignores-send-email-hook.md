@@ -26,3 +26,7 @@ Add `probe-hosted.test.ts` cases for:
 - hook on with null SMTP: pass, or skip;
 - hook off with matching SMTP: pass;
 - hook off with differing SMTP: fail.
+
+## Resolved
+
+Fixed in 97fd5e6e0: `smtpCheck` passes while `enable_send_email_hook` is on. `probe-hosted.test.ts` covers hook on with nothing sent, hook on with differing stored values, hook on without an smtp object, hook off matching, and hook off differing. test:unit:infra 830/830.
