@@ -24,8 +24,7 @@ import { load } from 'cheerio';
 import type { Page } from '@playwright/test';
 
 /**
- * URL of the Mailpit REST API, started by `supabase start` from the `[local_smtp]` section of
- * `config.toml`. Overridden by the `MAILPIT_URL` environment variable.
+ * URL of the Mailpit REST API, started by `supabase start` from the `[local_smtp]` section of `config.toml`. Overridden by the `MAILPIT_URL` environment variable.
  */
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:54324';
 
