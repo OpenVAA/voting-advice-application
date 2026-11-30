@@ -1133,7 +1133,10 @@ SELECT plan(N); SELECT create_test_data();` and ends with
 4. RLS policies use `(SELECT auth.uid())` and `(SELECT auth.jwt())` scalar subqueries -- never
    bare `auth.uid()` or `auth.jwt()`
 5. RLS policies specify `TO anon` or `TO authenticated` -- never omit the role
-6. New SECURITY DEFINER functions use schema-qualified calls and set `search_path = ''`
+6. Every function in `public` uses schema-qualified names and sets `search_path = ''`, SECURITY
+   INVOKER or DEFINER alike, and a SECURITY DEFINER trigger function has EXECUTE revoked from
+   PUBLIC, anon and authenticated (a trigger fires without it); `60-function-hardening.test.sql`
+   fails on a function that misses either
 7. New tables have B-tree indexes on project_id and any FK columns
 8. Triggers follow naming convention: `set_updated_at`, `validate_{thing}`,
    `enforce_{constraint}`, `cleanup_{resource}`

@@ -146,12 +146,22 @@ CREATE TRIGGER check_feedback_rate_limit
 BEFORE INSERT ON public.feedback FOR EACH ROW
 EXECUTE FUNCTION public.check_feedback_rate_limit ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.check_feedback_rate_limit ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 --------------------------------------------------------------------------------
 -- A feedback row must name its project when inserted
 --
 -- The INSERT policies are `WITH CHECK (true)`, so this trigger is what refuses a NULL `project_id`, for every caller. It is INSERT-only because the foreign key's ON DELETE SET NULL is itself an UPDATE, which an UPDATE guard would refuse. A NULL project therefore still arises through ON DELETE SET NULL, and through an UPDATE by the service role or the owner; the API roles have no feedback UPDATE policy.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 BEGIN
   IF NEW.project_id IS NULL THEN
     RAISE EXCEPTION 'feedback.project_id must name a project'

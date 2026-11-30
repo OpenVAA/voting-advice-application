@@ -96,6 +96,14 @@ CREATE TRIGGER validate_nomination_before_insert_or_update
 BEFORE INSERT OR UPDATE ON public.nominations FOR EACH ROW
 EXECUTE FUNCTION public.validate_nomination ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.validate_nomination ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 -- Holds the presentation and bookkeeping columns and the entity foreign keys unset or unchanged for a caller without `project.edit_nominations`. 303-column-grants.sql cannot tell that caller from an admin; this trigger can.
 CREATE TRIGGER enforce_nomination_columns_before_insert_or_update
 BEFORE INSERT OR UPDATE ON public.nominations FOR EACH ROW
@@ -114,3 +122,11 @@ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (
   AND NEW.parent_nomination_id IS NULL
 )
 EXECUTE FUNCTION public.validate_nomination_parent_required ();
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.validate_nomination_parent_required ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;

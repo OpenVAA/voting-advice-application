@@ -16,6 +16,7 @@
     "security_refresh_token_reuse_interval": 10,
     "password_min_length": 8,
     "password_required_characters": "",
+    "password_hibp_enabled": true,
     "mailer_secure_email_change_enabled": true,
     "security_update_password_require_reauthentication": false,
     "mailer_otp_length": 10,

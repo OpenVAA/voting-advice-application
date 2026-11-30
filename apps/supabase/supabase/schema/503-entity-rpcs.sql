@@ -59,7 +59,9 @@ CREATE OR REPLACE FUNCTION public.get_nominations (
   entity_answers jsonb,
   entity_first_name text,
   entity_last_name text
-) LANGUAGE sql STABLE SECURITY INVOKER AS $$
+) LANGUAGE sql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
   SELECT
     n.id, n.name, n.short_name, n.info, n.color, n.image,
     n.sort_order, n.subtype, n.custom_data,
@@ -595,7 +597,9 @@ CREATE OR REPLACE FUNCTION public.upsert_answers (
   p_entity_id uuid,
   p_answers jsonb,
   p_overwrite boolean DEFAULT false
-) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER AS $$
+) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 DECLARE
   p_updated_answers jsonb;
   v_project_id uuid;
