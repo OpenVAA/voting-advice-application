@@ -144,7 +144,7 @@ describe('createViewTracker', () => {
     expect(tracker.currentView()).toEqual({ routeId: ROUTE.Question, locale: 'en', params: {} });
   });
 
-  it('keeps the view after its pageview is taken, so later events still have a route', () => {
+  it('keeps the view after its draft is taken, so later events still have a route', () => {
     const tracker = createViewTracker({ now: () => 0 });
     tracker.start({ routeId: ROUTE.Home, locale: 'en', params: {} }, true);
     tracker.takeView();
@@ -162,6 +162,18 @@ describe('createViewTracker', () => {
     clock.set(800);
     expect(tracker.takeView()).toEqual({ routeId: ROUTE.Questions, locale: 'en', params: {}, duration: 300 });
     expect(tracker.takeView()).toBeUndefined();
+  });
+
+  it('clear() drops the current view, so nothing is taken and no route is current', () => {
+    const clock = stepClock();
+    const tracker = createViewTracker({ now: clock.now });
+    tracker.start({ routeId: ROUTE.Home, locale: 'en', params: {} }, true);
+    clock.set(400);
+    tracker.clear();
+    expect(tracker.currentView()).toBeUndefined();
+    expect(tracker.takeView()).toBeUndefined();
+    tracker.setVisible(false);
+    expect(tracker.currentView()).toBeUndefined();
   });
 
   it('does not let a caller change the stored view through a returned object', () => {

@@ -113,39 +113,154 @@ describe('trackingService (pure-rune producer)', () => {
     cleanup();
   });
 
-  it('sends only the pageview when trackEvents is off', async () => {
-    const { trackingService } = await importTracking(true);
-    const cleanup = $effect.root(() => {
-      const svc = trackingService(inputs({ trackEvents: false, consent: 'granted' }));
-      svc.startView(HOME, {});
-      svc.track('menu_open');
-      svc.submitAllEvents();
-      expect(namesPerBody()).toEqual([['pageview']]);
+  describe('each consent state (gated mode, trackEvents on unless stated)', () => {
+    /** Report the page as visible, so a started view counts its time from its start. */
+    function pageVisible(): void {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    }
+
+    /** The service on a reactive copy of the voter app's stored choice, so a test can change the choice. */
+    async function withConsent(consent: ConsentStatus | undefined, overrides: Parameters<typeof inputs>[0] = {}) {
+      const tracking = await importTracking(true);
+      const prefs = tracking.reactiveHandle({
+        dataCollection: consent ? { consent, date: '2026-10-19' } : undefined
+      } as UserPreferences);
+      /** Store `next` as the voter app's choice. */
+      function choose(next: ConsentStatus): void {
+        prefs.current = { ...prefs.current, dataCollection: { consent: next, date: '2026-10-19' } };
+      }
+      return { ...tracking, prefs, choose, makeInputs: () => ({ ...inputs(overrides), userPreferences: prefs }) };
+    }
+
+    it('with no choice starts no view and sends nothing', async () => {
+      pageVisible();
+      const { trackingService, makeInputs } = await withConsent(undefined);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(makeInputs());
+        svc.startView(HOME, {});
+        svc.track('menu_open');
+        clock = 5_000;
+        svc.submitAllEvents();
+        expect(sentBodies).toHaveLength(0);
+      });
+      cleanup();
     });
-    cleanup();
+
+    it('with a refusal sends nothing, and the events tracked under it are never sent later', async () => {
+      pageVisible();
+      const { trackingService, makeInputs, choose } = await withConsent('denied');
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(makeInputs());
+        svc.startView(HOME, {});
+        svc.track('menu_open');
+        svc.track('answer_delete', { questionId: QUESTION_ID });
+        svc.submitAllEvents();
+        expect(sentBodies).toHaveLength(0);
+
+        choose('granted');
+        svc.refreshView();
+        svc.submitAllEvents();
+        svc.track('answer_resetAll');
+        svc.submitAllEvents();
+        expect(namesPerBody()).toEqual([['view'], ['answer_resetAll']]);
+      });
+      cleanup();
+    });
+
+    it('with a grant sends the view first, with its visible duration and ago 0, then the tracked events', async () => {
+      pageVisible();
+      clock = 0;
+      const { trackingService, makeInputs } = await withConsent('granted');
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(makeInputs());
+        svc.startView(HOME, {});
+        svc.track('menu_open');
+        clock = 5_000;
+        svc.submitAllEvents();
+        const [body] = bodies();
+        expect(body.routeId).toBe(HOME);
+        expect(body.events.map((event) => event.name)).toEqual(['view', 'menu_open']);
+        expect(body.events[0]).toMatchObject({ name: 'view', ago: 0, attributes: { params: {}, duration: 5_000 } });
+      });
+      cleanup();
+    });
+
+    it('counts the duration of the view current at a grant from the grant', async () => {
+      pageVisible();
+      clock = 0;
+      const { trackingService, makeInputs, choose } = await withConsent(undefined);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(makeInputs());
+        svc.startView(HOME, {});
+        clock = 3_000;
+        choose('granted');
+        svc.refreshView();
+        clock = 5_000;
+        svc.submitAllEvents();
+        const [body] = bodies();
+        expect(body.routeId).toBe(HOME);
+        expect(body.events[0]).toMatchObject({ name: 'view', attributes: { duration: 2_000 } });
+      });
+      cleanup();
+    });
+
+    it('drops the view and the buffered events at a refusal, so the next flush sends nothing', async () => {
+      pageVisible();
+      const { trackingService, makeInputs, choose } = await withConsent('granted');
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(makeInputs());
+        svc.startView(HOME, {});
+        svc.track('menu_open');
+        choose('denied');
+        svc.refreshView();
+        svc.submitAllEvents();
+        expect(sentBodies).toHaveLength(0);
+      });
+      cleanup();
+    });
+
+    it('in free mode sends the view with no choice; with trackEvents off or Global Privacy Control set sends nothing', async () => {
+      pageVisible();
+      const free = await withConsent(undefined, { projection: activeProjection('free') });
+      const cleanupFree = $effect.root(() => {
+        const svc = free.trackingService(free.makeInputs());
+        svc.startView(HOME, {});
+        svc.submitAllEvents();
+        expect(namesPerBody()).toEqual([['view']]);
+      });
+      cleanupFree();
+
+      sentBodies = [];
+      for (const consentMode of ['gated', 'free'] as const) {
+        vi.resetModules();
+        const off = await withConsent('granted', { trackEvents: false, projection: activeProjection(consentMode) });
+        const cleanupOff = $effect.root(() => {
+          const svc = off.trackingService(off.makeInputs());
+          svc.startView(HOME, {});
+          svc.track('menu_open');
+          svc.refreshView();
+          svc.submitAllEvents();
+        });
+        cleanupOff();
+      }
+      expect(sentBodies).toHaveLength(0);
+
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+      vi.resetModules();
+      const gpc = await withConsent('granted', { projection: activeProjection('free') });
+      const cleanupGpc = $effect.root(() => {
+        const svc = gpc.trackingService(gpc.makeInputs());
+        svc.startView(HOME, {});
+        svc.track('menu_open');
+        svc.refreshView();
+        svc.submitAllEvents();
+      });
+      cleanupGpc();
+      expect(sentBodies).toHaveLength(0);
+    });
   });
 
-  it('in gated mode with no consent sends only the pageview, and never flushes the earlier events later', async () => {
-    const { trackingService, reactiveHandle } = await importTracking(true);
-    const cleanup = $effect.root(() => {
-      const prefs = reactiveHandle({ dataCollection: undefined } as UserPreferences);
-      const svc = trackingService({ ...inputs(), userPreferences: prefs });
-      svc.startView(HOME, {});
-      svc.track('menu_open');
-      svc.track('answer_delete', { questionId: QUESTION_ID });
-      svc.submitAllEvents();
-      expect(namesPerBody()).toEqual([['pageview']]);
-
-      prefs.current = { ...prefs.current, dataCollection: { consent: 'granted', date: '2026-10-19' } };
-      svc.submitAllEvents();
-      svc.track('answer_resetAll');
-      svc.submitAllEvents();
-      expect(namesPerBody()).toEqual([['pageview'], ['answer_resetAll']]);
-    });
-    cleanup();
-  });
-
-  it('with consent granted sends the pageview with no id and the events with the visit id', async () => {
+  it('with consent granted sends the view and the events, each with the visit id', async () => {
     const { trackingService, getVisitId } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
@@ -154,8 +269,8 @@ describe('trackingService (pure-rune producer)', () => {
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.submitAllEvents();
       const [body] = bodies();
-      expect(body.events.map((event) => event.name)).toEqual(['pageview', 'menu_open', 'answer_delete']);
-      expect(body.events[0].visitId).toBeUndefined();
+      expect(body.events.map((event) => event.name)).toEqual(['view', 'menu_open', 'answer_delete']);
+      expect(body.events[0].visitId).toBe(getVisitId());
       expect(body.events[1].visitId).toBe(getVisitId());
       expect(body.events[2].visitId).toBe(getVisitId());
     });
@@ -172,7 +287,8 @@ describe('trackingService (pure-rune producer)', () => {
       svc.submitAllEvents();
       const [body] = bodies();
       const byName = Object.fromEntries(body.events.map((event) => [event.name, event]));
-      expect(Object.keys(byName)).toEqual(['pageview', 'answer_delete', 'menu_open']);
+      expect(Object.keys(byName)).toEqual(['view', 'answer_delete', 'menu_open']);
+      expect(byName.view.visitId).toBe(getVisitId());
       expect(byName.answer_delete.visitId).toBeUndefined();
       expect(byName.menu_open.visitId).toBe(getVisitId());
     });
@@ -207,7 +323,7 @@ describe('trackingService (pure-rune producer)', () => {
     cleanup();
   });
 
-  it('puts the pageview of a view in the first flush only', async () => {
+  it('puts the view event of a view in the first flush only', async () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
@@ -216,12 +332,12 @@ describe('trackingService (pure-rune producer)', () => {
       svc.track('menu_open');
       svc.submitAllEvents();
       svc.submitAllEvents();
-      expect(namesPerBody()).toEqual([['pageview'], ['menu_open']]);
+      expect(namesPerBody()).toEqual([['view'], ['menu_open']]);
     });
     cleanup();
   });
 
-  it('resetAllEvents clears the events and keeps the pageview of the view', async () => {
+  it('resetAllEvents clears the events and keeps the view', async () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
@@ -230,7 +346,7 @@ describe('trackingService (pure-rune producer)', () => {
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.resetAllEvents();
       svc.submitAllEvents();
-      expect(namesPerBody()).toEqual([['pageview']]);
+      expect(namesPerBody()).toEqual([['view']]);
     });
     cleanup();
   });
@@ -243,12 +359,12 @@ describe('trackingService (pure-rune producer)', () => {
       svc.track('maintenance_shown');
       expect(sentBodies).toHaveLength(0);
       svc.submitAllEvents();
-      expect(namesPerBody()).toEqual([['pageview', 'maintenance_shown']]);
+      expect(namesPerBody()).toEqual([['view', 'maintenance_shown']]);
     });
     cleanup();
   });
 
-  it('startView(null, null) starts no view, so a flush sends no pageview', async () => {
+  it('startView(null, null) starts no view, so a flush sends nothing', async () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
@@ -340,7 +456,7 @@ describe('trackingService (pure-rune producer)', () => {
       return handle({ contestantDataConsent: { consent, date: '2026-10-19' } } as UserPreferences);
     }
 
-    it('on a voter route ignores a grant stored by the Contestant App, so no voter event is sent', async () => {
+    it('on a voter route ignores a grant stored by the Contestant App, so nothing is sent', async () => {
       const { trackingService } = await importTracking(true);
       const cleanup = $effect.root(() => {
         const svc = trackingService({
@@ -352,7 +468,7 @@ describe('trackingService (pure-rune producer)', () => {
         svc.startView(HOME, {});
         svc.track('answer_delete', { questionId: QUESTION_ID });
         svc.submitAllEvents();
-        expect(namesPerBody()).toEqual([['pageview']]);
+        expect(sentBodies).toHaveLength(0);
       });
       cleanup();
     });
@@ -381,7 +497,7 @@ describe('trackingService (pure-rune producer)', () => {
         svc.startView(HOME, {});
         svc.track('menu_open');
         svc.submitAllEvents();
-        expect(namesPerBody()).toEqual([['pageview', 'menu_open']]);
+        expect(namesPerBody()).toEqual([['view', 'menu_open']]);
       });
       cleanup();
     });
@@ -432,12 +548,13 @@ describe('trackingService (pure-rune producer)', () => {
       expect(typeof spread.track).toBe('function');
       expect(typeof spread.setPageVisible).toBe('function');
       expect(typeof spread.submitAllEvents).toBe('function');
+      expect(typeof spread.refreshView).toBe('function');
     });
     cleanup();
   });
 
   // EXACT own-enumerable surface lock, deliberately not a superset check. `appContext` forwards an explicit list of these members and withholds `visitId`, which it reads producer to producer. Add a member here on purpose, and decide explicitly whether it joins appContext's forward and the `AppContext` type.
-  it('exposes EXACTLY seven own-enumerable members', async () => {
+  it('exposes EXACTLY eight own-enumerable members', async () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
@@ -447,6 +564,7 @@ describe('trackingService (pure-rune producer)', () => {
         'submitAllEvents',
         'resetAllEvents',
         'setPageVisible',
+        'refreshView',
         'analyticsPolicy',
         'visitId'
       ];
