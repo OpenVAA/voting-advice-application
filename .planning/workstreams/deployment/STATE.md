@@ -3,17 +3,18 @@ gsd_state_version: "1.0"
 milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
+current_phase_name: "Address tech debt: Key rotation, Security advisories"
 current_plan: 19
 status: Phase 190.1 inserted; not yet discussed or planned
 stopped_at: Phase 190.1 context gathered
-last_updated: "2026-11-30T10:27:47.742Z"
+last_updated: "2026-11-30T12:48:49.154Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 189.1.2 complete
-state_head: 069830eb9f31bf117cdcc8e6c93886915814800f
+state_head: de3234061de009b3962bf096c71def49cfa1588f
 progress:
   total_phases: 15
   completed_phases: 12
-  total_plans: 273
+  total_plans: 288
   completed_plans: 273
   percent: 80
 ---
@@ -32,7 +33,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
-Phase: 190.1
+Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — READY TO EXECUTE
 Plan: Not started
 Status: Phase 190.1 inserted; not yet discussed or planned
 Last activity: 2026-11-29 — Phase 189.1.2 complete
