@@ -26,7 +26,16 @@ const CONSENT_KEY_OF_APP: Readonly<Record<AnalyticsApp, ConsentPreferenceKey>> =
  */
 export function consentPreferenceKey(routeId: string | null | undefined): ConsentPreferenceKey | undefined {
   const app = routeId == null ? undefined : appOfRoute(routeId);
-  return app === undefined ? undefined : CONSENT_KEY_OF_APP[app];
+  return app === undefined ? undefined : consentKeyOfApp(app);
+}
+
+/**
+ * The member of `UserPreferences` holding an app's own consent choice: `dataCollection` for the voter app, `contestantConsent` for the Contestant App and `adminConsent` for the Admin App.
+ *
+ * @param app - The app whose choice is read or written.
+ */
+export function consentKeyOfApp(app: AnalyticsApp): ConsentPreferenceKey {
+  return CONSENT_KEY_OF_APP[app];
 }
 
 /** Everything the send policy decides on. */

@@ -29,9 +29,10 @@
  *
  * ## The Admin App's own prompt
  *
- * Two tests, each on a fresh context and signed in as an administrator the describe registers in `beforeAll` and unregisters in `afterAll`:
+ * Three tests, each on a fresh context and signed in as an administrator the describe registers in `beforeAll` and unregisters in `afterAll`:
  *  - On the first protected page, the Admin home, the Admin App's own prompt opens. While it is open nothing is sent to the relay, and the open prompt passes the axe scan. A decline stores the Admin App's choice alone, and nothing is sent afterwards, on that page or when the Admin home is opened again on a new document, where the prompt is not asked again.
  *  - A grant through the prompt stores the Admin App's choice alone, and the next navigation, to the Admin privacy page, sends a `view`; that page's control shows the grant.
+ *  - A client navigation from the Admin home to the voter app's front page while the prompt is open closes the prompt and records nothing: the voter app's stored decline stays as it was, and no Admin App choice is stored.
  *
  * ## The interface does not wait
  *
@@ -449,6 +450,27 @@ test.describe("the Admin App's own consent prompt", () => {
     await expect(page.getByTestId(testIds.admin.privacy.content)).toContainText(
       messageOf('privacy', 'notice.choice.current.granted')
     );
+  });
+
+  test('a client navigation to the voter app while the prompt is open closes it and records no choice', async ({
+    context,
+    page
+  }) => {
+    await seedStoredPreferences(context, { dataCollection: { consent: 'denied', date: '2026-01-01T00:00:00.000Z' } });
+    await signInToAdminHome(page);
+    const prompt = page.getByTestId(testIds.admin.consentPrompt);
+    await expect(prompt).toBeVisible({ timeout: TIMEOUTS.slowPage });
+
+    await createAdminLoginPage(page).followLinkInsideTheApp('/en/');
+    await expect(page.getByTestId(testIds.voter.home.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+
+    await expect(prompt, "the Admin App's prompt stayed open on a voter app page").toBeHidden({
+      timeout: TIMEOUTS.slowPage
+    });
+    expect(
+      await storedConsents(page),
+      'the stored choices after leaving the Admin App with its prompt open'
+    ).toStrictEqual({ dataCollection: 'denied' });
   });
 });
 

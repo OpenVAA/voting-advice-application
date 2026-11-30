@@ -11,8 +11,23 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs, pressEscape } from '$lib/components/modal/dialogPlatform.testUtils';
 import { startViewTransition, VT_NO_NAMES_CLASS } from '$lib/utils/viewTransition';
 
-const { context, preferences, route, setDataConsent } = vi.hoisted(() => {
-  const route: { id: string | null } = { id: '/(voters)' };
+const { context, preferences, route, routeCell, setDataConsent } = vi.hoisted(() => {
+  // The `$app/state` mock swaps this cell for a reactive one, so writing `route.id` re-runs the prompt's effects as a navigation does.
+  let current: string | null = '/(voters)';
+  const routeCell = {
+    get: (): string | null => current,
+    set: (id: string | null): void => {
+      current = id;
+    }
+  };
+  const route = {
+    get id(): string | null {
+      return routeCell.get();
+    },
+    set id(id: string | null) {
+      routeCell.set(id);
+    }
+  };
   const preferences: { current: Record<string, unknown> } = { current: {} };
   const setDataConsent = vi.fn();
   const context = {
@@ -44,10 +59,16 @@ const { context, preferences, route, setDataConsent } = vi.hoisted(() => {
       }
     }
   };
-  return { context, preferences, route, setDataConsent };
+  return { context, preferences, route, routeCell, setDataConsent };
 });
 
-vi.mock('$app/state', () => ({ page: { route } }));
+vi.mock('$app/state', async () => {
+  const { SvelteMap } = await import('svelte/reactivity');
+  const ids = new SvelteMap<'id', string | null>([['id', routeCell.get()]]);
+  routeCell.get = () => ids.get('id') ?? null;
+  routeCell.set = (id) => ids.set('id', id);
+  return { page: { route } };
+});
 vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
 vi.mock('$lib/contexts/component', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
@@ -104,7 +125,7 @@ function mountPrompt(props: { app?: 'voter' | 'contestant' | 'admin' } = {}) {
 
 /** Assert that one `denied` was recorded, before the caller's `onClose` ran once. */
 function expectOneDeclineThenClose(onClose: ReturnType<typeof vi.fn>): void {
-  expect(setDataConsent.mock.calls, 'one decline should be recorded').toEqual([['denied']]);
+  expect(setDataConsent.mock.calls, 'one decline should be recorded').toEqual([['denied', 'voter']]);
   expect(onClose, "the caller's onClose should run once").toHaveBeenCalledTimes(1);
   expect(setDataConsent.mock.invocationCallOrder[0]).toBeLessThan(onClose.mock.invocationCallOrder[0]);
 }
@@ -180,7 +201,7 @@ describe('DataConsentPopup — a choice', () => {
     flushSync();
 
     expect(prompt.hasAttribute('open')).toBe(false);
-    expect(setDataConsent.mock.calls).toEqual([['granted']]);
+    expect(setDataConsent.mock.calls).toEqual([['granted', 'voter']]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -191,7 +212,7 @@ describe('DataConsentPopup — a choice', () => {
     flushSync();
 
     expect(prompt.hasAttribute('open')).toBe(false);
-    expect(setDataConsent.mock.calls).toEqual([['denied']]);
+    expect(setDataConsent.mock.calls).toEqual([['denied', 'voter']]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
@@ -302,14 +323,61 @@ describe("DataConsentPopup — the Admin App's own prompt", () => {
     flushSync();
 
     expect(prompt.hasAttribute('open')).toBe(false);
-    expect(setDataConsent.mock.calls).toEqual([['granted']]);
+    expect(setDataConsent.mock.calls).toEqual([['granted', 'admin']]);
   });
 
-  it('a close without a choice records `denied`', () => {
+  it('a close without a choice records `denied` as the Admin App choice', () => {
     const { onClose } = mountAdminPrompt();
 
     pressEscape();
 
-    expectOneDeclineThenClose(onClose);
+    expect(setDataConsent.mock.calls).toEqual([['denied', 'admin']]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DataConsentPopup — a prompt asks only within its own app', () => {
+  it('closes and records nothing when a navigation leaves its app while it is open', () => {
+    route.id = '/admin/(protected)';
+    const { prompt, onClose } = mountPrompt({ app: 'admin' });
+    expect(prompt.hasAttribute('open')).toBe(true);
+
+    route.id = '/(voters)';
+    flushSync();
+
+    expect(prompt.hasAttribute('open'), 'the Admin prompt should not stay open on a voter page').toBe(false);
+    expect(setDataConsent).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('never opens, records nothing and lets the queue move on when it mounts outside its app', () => {
+    route.id = '/contestant/(protected)';
+    const { prompt, onClose } = mountPrompt({ app: 'voter' });
+
+    expect(prompt.hasAttribute('open')).toBe(false);
+    expect(setDataConsent).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("records the choice as its own app's, whatever the current route", () => {
+    route.id = '/admin/(protected)';
+    const { button } = mountPrompt({ app: 'admin' });
+
+    button(GRANTED).click();
+    flushSync();
+
+    expect(setDataConsent.mock.calls).toEqual([['granted', 'admin']]);
+  });
+
+  it('a later close of a prompt that left its app adds no decline', () => {
+    route.id = '/admin/(protected)';
+    const { onClose } = mountPrompt({ app: 'admin' });
+    route.id = '/(voters)/(located)/results';
+    flushSync();
+
+    pressEscape();
+
+    expect(setDataConsent).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -155,6 +155,13 @@ describe('AppContextProvider — the stored consent choice of each app', () => {
     expect(prefs().adminConsent?.consent).toBe('denied');
   });
 
+  it('with an app given, writes that app choice whatever the current route', () => {
+    const ctx = setup();
+    route.id = '/(voters)/(located)/results';
+    ctx.setDataConsent('granted', 'admin');
+    expect(prefs()).toEqual({ adminConsent: { consent: 'granted', date: expect.any(String) } });
+  });
+
   it('outside the three apps writes nothing, and still refreshes the view', () => {
     const ctx = setup();
     route.id = '/auth/confirm';

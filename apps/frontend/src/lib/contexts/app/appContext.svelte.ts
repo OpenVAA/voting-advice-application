@@ -13,13 +13,13 @@ import { createGetRoute } from './getRoute.svelte';
 import { popupState } from './popup';
 import { surveyLink } from './survey.svelte';
 import { trackingService } from './tracking';
-import { consentPreferenceKey } from './tracking/sendPolicy';
+import { consentKeyOfApp, consentPreferenceKey } from './tracking/sendPolicy';
 import { getComponentContext } from '../component';
 import { getDataContext } from '../data';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import type { AnalyticsApp, AnalyticsProjection } from '$lib/analytics/modes';
 import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
 import type { FeedbackData } from '$lib/api/base/feedbackWriter.type';
 import type { AppContext, AppType } from './appContext.type';
@@ -363,9 +363,9 @@ export class AppContextProvider implements AppContext {
     this.#userPreferences.set(kept);
   }
 
-  setDataConsent = (consent: UserDataCollectionConsent): void => {
+  setDataConsent = (consent: UserDataCollectionConsent, app?: AnalyticsApp): void => {
     // Each app stores its choice apart from the others', so a choice made in one never answers another's. Outside the three apps there is no choice to store.
-    const key = consentPreferenceKey(page.route.id);
+    const key = app ? consentKeyOfApp(app) : consentPreferenceKey(page.route.id);
     if (key) {
       this.#userPreferences.update((d) => ({
         ...d,

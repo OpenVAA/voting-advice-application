@@ -58,9 +58,13 @@ describe('DataConsent — the choice of the current app', () => {
     vi.clearAllMocks();
   });
 
-  function render(prefs: Partial<UserPreferences>, description: 'none' | 'inline' = 'none') {
+  function render(
+    prefs: Partial<UserPreferences>,
+    description: 'none' | 'inline' = 'none',
+    app?: 'voter' | 'contestant' | 'admin'
+  ) {
     box.prefs = prefs as Record<string, unknown>;
-    component = mount(DataConsent, { target, props: { description } });
+    component = mount(DataConsent, { target, props: { description, app } });
     flushSync();
   }
 
@@ -95,7 +99,7 @@ describe('DataConsent — the choice of the current app', () => {
     expect(button(GRANTED).disabled).toBe(false);
     expect(button(DENIED).disabled).toBe(false);
     button(GRANTED).click();
-    expect(setDataConsent).toHaveBeenCalledWith('granted');
+    expect(setDataConsent).toHaveBeenCalledWith('granted', undefined);
   });
 
   it('on an Admin route shows the Admin App choice, not the voter one', () => {
@@ -116,6 +120,15 @@ describe('DataConsent — the choice of the current app', () => {
     route.id = '/auth/confirm';
     render(BOTH);
     expect(target.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('with an `app`, shows and records that app choice on another app route', () => {
+    route.id = '/(voters)/privacy';
+    render({ ...BOTH, adminConsent: { consent: 'denied', date: '2026-10-19' } }, 'none', 'admin');
+    expect(button(GRANTED).disabled).toBe(false);
+    expect(button(DENIED).disabled).toBe(true);
+    button(GRANTED).click();
+    expect(setDataConsent.mock.calls).toEqual([['granted', 'admin']]);
   });
 
   /** The classes of a button without those that only mark its state. */
@@ -140,7 +153,7 @@ describe('DataConsent — the choice of the current app', () => {
     route.id = '/(voters)/privacy';
     render({ dataCollection: { consent: 'granted', date: '2026-10-19' } });
     button(DENIED).click();
-    expect(setDataConsent.mock.calls).toEqual([['denied']]);
+    expect(setDataConsent.mock.calls).toEqual([['denied', undefined]]);
   });
 
   it.each([

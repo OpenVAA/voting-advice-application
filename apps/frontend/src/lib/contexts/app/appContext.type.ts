@@ -1,3 +1,4 @@
+import type { AnalyticsApp } from '$lib/analytics/modes';
 import type { FeedbackWriter } from '$lib/api/base/feedbackWriter.type';
 import type { ComponentContext } from '../component';
 import type { DataContext } from '../data';
@@ -103,10 +104,11 @@ export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode
      */
     startSurveyPopupCountdown: (delay?: number) => void;
     /**
-     * Set the user's data consent together with the date of giving or denying the consent. The choice is stored under the member of the app the current route belongs to (`consentPreferenceKey`): `dataCollection` in the voter app, `contestantConsent` in the Contestant App, `adminConsent` in the Admin App. Outside the three apps nothing is stored.
+     * Set the user's data consent together with the date of giving or denying the consent. The choice is stored under the member of `app` when it is given, otherwise of the app the current route belongs to (`consentPreferenceKey`): `dataCollection` for the voter app, `contestantConsent` for the Contestant App, `adminConsent` for the Admin App. Outside the three apps, and with no `app`, nothing is stored.
      * @param consent - The value for the consent
+     * @param app - The app whose choice is recorded, when the caller asked that app's question rather than the current route's.
      */
-    setDataConsent: (consent: UserDataCollectionConsent) => void;
+    setDataConsent: (consent: UserDataCollectionConsent, app?: AnalyticsApp) => void;
     /**
      * Set the user's feedback status together with the date of update.
      * @param status - The value for the status

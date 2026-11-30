@@ -209,7 +209,7 @@ describe('the consent control', () => {
     expect(target.textContent).toContain('privacy.notice.choice.current.granted');
     const decline = buttons(target).find((b) => b.textContent?.trim() === DECLINE);
     decline?.click();
-    expect(setDataConsent.mock.calls).toEqual([['denied']]);
+    expect(setDataConsent.mock.calls).toEqual([['denied', undefined]]);
   });
 });
 
