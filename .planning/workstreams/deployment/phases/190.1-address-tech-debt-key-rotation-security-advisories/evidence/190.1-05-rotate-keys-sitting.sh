@@ -90,6 +90,53 @@
 #       rounds five seconds apart of a public-table read with the new key and
 #       a check-code call; the poll's refusal window for the publishable
 #       kind is recorded.
+#   S1  WRITES, only after y: a secret key named NEW_S, created through POST
+#       api-keys?reveal=true with the service_role JWT template, into a
+#       mode-600 file; then the key list is read until it lists the key.
+#   S2  WRITES, only after y: infra/scripts/bootstrap.sql run again with the
+#       new key in SUPABASE_SECRET_KEY (its environment only), under
+#       verify-full, which replaces the secret_key row of
+#       public.storage_config; the rows it always writes keep the values step
+#       4 read (supabase_url, behind_cloudflare) and access_caller_max is left
+#       as it is. The row is then read equal to the new key by digest, never
+#       printed.
+#   S3  WRITES, only after y: a plan of the Supabase root with no override
+#       (both names now from terraform.tfvars), gated to one in-place update
+#       of the function secrets resource that changes FUNCTIONS_SECRET_KEY_NAME
+#       alone, its apply, and a fresh plan with no override, which must exit 0
+#       and so proves the committed file equals the applied state. Before the
+#       plan, the key list must list a secret key named NEW_S.
+#   S4  the checks: within a bounded wait, a check-code call and a log read
+#       naming `entry NEW_S` for the secret kind, with no read from the
+#       legacy variable; every check-code answer below 500; and, after y, one
+#       storage round trip (a 1x1 PNG uploaded with the new key as apikey,
+#       public.delete_storage_object called on it, a newer pg_net response row
+#       reading 200, the object gone). On a failed check it WRITES the old
+#       state back: a plan with -var functions_secret_key_name=<old name>,
+#       gated as in S3, its apply, bootstrap.sql with the old key, the row
+#       read equal to it and the old entry read in the log; then it stops
+#       with the old key in place. An unreadable log route stops as in P4.
+#   S5  WRITES, only after y, irreversible: DELETE of the old secret key,
+#       reachable only when S4's gate passed in this run or in the reply
+#       being resumed; an old key already gone records sk5_already=yes.
+#   S6  read-only: the window after the delete: 60 rounds five seconds apart
+#       of a check-code call, then one call of the cleanup on the poll's
+#       absent path, which must not be refused; the poll's refusal window
+#       for the secret kind is recorded.
+#   C1  read-only: the conformance probe with the new publishable key; its
+#       key-model note must list publishable/NEW_P and secret/NEW_S only.
+#   C2  read-only: the final log read over the last 23 hours, its [api-keys]
+#       lines recorded as log_line= (names only) and log_source=api, or,
+#       under --log-read-by-hand, log_source=dashboard-by-hand note=<NOTE>.
+#   C3  WRITES, unattended only and only when both old keys are gone: the
+#       secrets file's SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY lines
+#       replaced in place with the new keys, its mode kept, after a mode-600
+#       backup beside it; no value is printed. Without --secrets-file the
+#       step records c3_secrets_file=not-used.
+#
+# A restore after a failed P4 or S4 check is applied without asking: it is
+# the sitting's own safety response and writes only the state before the
+# switch.
 #
 # The poller: a background subshell, started after step 4 under caffeinate
 # -i and stopped by the clean-up, writes once a second
@@ -105,7 +152,9 @@
 # attempt.sh's screen refuses a name whose last word is a secret word),
 # poll_samples=, poll_max_gap_s= and poll_5xx=.
 #
-# --from STEP (P1 to P6) resumes a stopped sitting at STEP. Steps 0 to 4 run
+# --from STEP (P1 to P6, S1 to S6, C1 to C3) resumes a stopped sitting at
+# STEP. After a stop at P4 or S4 with the old state restored, resume at P3
+# or S2. Steps 0 to 4 run
 # again, with prechecks that accept the half-done state: the old names and
 # ids come from the newest reply saved for the attempt, a new key already
 # created is read again by name with reveal=true, and an old key already
@@ -113,7 +162,8 @@
 # STEP, and a delete never runs twice.
 #
 # --log-read-by-hand NOTE stands in for the log read of the step this run
-# resumes from (step 4 on a fresh run) when the log route cannot serve it:
+# resumes from (P4, S4 or C2; step 4 on a fresh run) when the log route
+# cannot serve it:
 # the read was made by hand in the dashboard (Edge Functions, Logs, the
 # [api-keys] lines), and the reply records log_source=dashboard-by-hand with
 # the NOTE (letters, digits, spaces and . _ , / - only).
@@ -167,15 +217,15 @@ case $ATTEMPT in '' | *[!A-Za-z0-9.]*) usage ;; esac
 case $DEPLOY in '' | *[!0-9a-f]*) usage ;; esac
 [ -n "$NEW_P" ] && [ -n "$NEW_S" ] || usage
 case $FROM in
-  1 | P[1-6]) ;;
-  *) echo "--from takes a step from P1 to P6" >&2; exit 2 ;;
+  1 | P[1-6] | S[1-6] | C[1-3]) ;;
+  *) echo "--from takes a step from P1 to P6, S1 to S6 or C1 to C3" >&2; exit 2 ;;
 esac
 BYHAND_STEP=
 if [ "$BYHAND_GIVEN" = yes ]; then
   case $FROM in
     1) BYHAND_STEP=4 ;;
-    P4) BYHAND_STEP=$FROM ;;
-    *) echo "--log-read-by-hand goes with --from P4, or with no --from" >&2
+    P4 | S4 | C2) BYHAND_STEP=$FROM ;;
+    *) echo "--log-read-by-hand goes with --from P4, S4 or C2, or with no --from" >&2
        exit 2 ;;
   esac
   printf '%s' "$BYHAND_NOTE" | grep -Eq '^[A-Za-z0-9 ._,/-]{1,160}$' \
@@ -188,6 +238,8 @@ ord() {
   case $1 in
     1) echo 1 ;;
     P?) echo $((4 + ${1#P})) ;;
+    S?) echo $((10 + ${1#S})) ;;
+    C?) echo $((16 + ${1#C})) ;;
   esac
 }
 FROM_ORD=$(ord "$FROM")
@@ -241,6 +293,7 @@ DNS_MAIL=infra/envs/staging/dns-mail
 SB_VARS=$T/terraform.tfvars
 AWS_VARS=infra/envs/staging/aws/terraform.tfvars
 CA=infra/certs/supabase-root-2021-ca.crt
+BOOTSTRAP=infra/scripts/bootstrap.sql
 FS_ADDR=module.supabase.supabase_edge_function_secrets.this
 API=https://api.supabase.com/v1/projects
 REPLY_DIR=$ROOT/tmp/190.1
@@ -266,6 +319,7 @@ STOPPED=
 DONE=
 NEEDS=
 ARMED_P=no
+ARMED_S=no
 TOKEN=
 DB_PASS=
 SMTP_USER=
@@ -275,10 +329,18 @@ CALLBACK_VALUE=
 OLD_PUB=
 NEW_PUB=
 OLD_SEC=
+NEW_SEC=
 POLL_PID=
 CAF_PID=
 PK4_OK=no
 PRIOR_PK4=no
+SK4_OK=no
+PRIOR_SK4=no
+STORAGE_URL=
+OBJ=
+OBJ_LEFT=no
+PIXEL=iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAC
+PIXEL=${PIXEL}hwGA60e6kgAAAABJRU5ErkJggg==
 SITTING_T0=$(date -u +%s)
 
 rl() {
@@ -376,11 +438,11 @@ gate() {
 }
 
 # confirm STEP TEXT...: the red announcement of a writing step; only y goes
-# on. Its line is <step>_confirmed, the step in lower case with k after its
-# letter (pk1, sk1).
+# on. Its line is <step>_confirmed, the step in lower case with k after P or
+# S (pk1, sk1, c3).
 confirm() {
   local step=$1 ans name
-  name=$(printf '%s' "$1" | tr 'PS' 'ps' | sed 's/^\([ps]\)/\1k/')_confirmed
+  name=$(printf '%s' "$1" | tr 'A-Z' 'a-z' | sed 's/^\([ps]\)\([0-9]\)/\1k\2/')_confirmed
   shift
   printf '\n'
   printf '\033[1;31m%s\033[0m\n' "$@"
@@ -515,6 +577,23 @@ poll_facts() {
     }' "$L/poll.txt"
 }
 
+# cleanup_object: the test object of a round trip deleted directly, with the
+# new secret key's header file, when it may still be there.
+cleanup_object() {
+  local code
+  [ "$OBJ_LEFT" = yes ] && [ -s "$L/new-sec.h" ] || return 0
+  code=$(curl -sS -o /dev/null --max-time 30 -w '%{http_code}' -X DELETE \
+    -H @"$L/new-sec.h" "$STORAGE_URL/storage/v1/object/public-assets/$OBJ" \
+    2> /dev/null)
+  rl "cleanup_object_status=${code:-000}"
+  if [ "$code" = 200 ]; then
+    OBJ_LEFT=no
+  else
+    echo "  The test object public-assets/$OBJ may still be there; delete"
+    echo "  it in the dashboard (Storage, public-assets)."
+  fi
+}
+
 finish() {
   trap - EXIT INT TERM
   exec 1>&4 2>&5
@@ -528,9 +607,13 @@ finish() {
   [ "$ARMED_P" = yes ] && rl "recovery_publishable=create a publishable key" \
     "under a new name, set functions_publishable_key_name to it, plan and apply" \
     "the Supabase root, put the key into the parameter and start new tasks"
+  [ "$ARMED_S" = yes ] && rl "recovery_privileged=create a secret key under" \
+    "a new name, run bootstrap.sql with it, set functions_secret_key_name to it," \
+    "plan and apply the Supabase root"
   [ -n "$NEEDS" ] && rl "needs=$NEEDS"
+  cleanup_object
   unset TOKEN DB_PASS SMTP_USER SMTP_PASS IDP_JWKS CALLBACK_VALUE OLD_PUB \
-    NEW_PUB OLD_SEC PGPASSWORD
+    NEW_PUB OLD_SEC NEW_SEC PGPASSWORD
   body=$(test -s "$L/reply.txt" && sed 's/^/answer_/' "$L/reply.txt")
   test -n "$L" && rm -rf "$L" && gone=yes
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -553,7 +636,7 @@ finish() {
   command -v pbcopy > /dev/null && pbcopy < "$reply" \
     && echo "Copied to the clipboard."
   echo "Saved to $reply"
-  [ "$ARMED_P" = yes ] && print_recovery
+  { [ "$ARMED_P" = yes ] || [ "$ARMED_S" = yes ]; } && print_recovery
   if [ "$NEEDS" = dashboard-log-read ]; then
     echo
     echo "The log route could not be read. Read the [api-keys] lines by hand in"
@@ -868,6 +951,173 @@ log_wait() {
   fi
 }
 
+# bootstrap_run PREFIX KEY: infra/scripts/bootstrap.sql with KEY as
+# SUPABASE_SECRET_KEY and the values step 4 read, all in its environment.
+bootstrap_run() {
+  local s
+  SUPABASE_SECRET_KEY=$2 PUBLIC_PROJECT_ID=$PID BOOTSTRAP_STORAGE_URL=$STORAGE_URL \
+    BOOTSTRAP_BEHIND_CLOUDFLARE=$BEHIND psql -X -w -f "$BOOTSTRAP" \
+    > "$L/$1-boot.log" 2>&1
+  s=$?
+  rl "${1}_bootstrap_exit=$s"
+  [ "$s" -ne 0 ] && errline "${1}_bootstrap_line" "$L/$1-boot.log"
+}
+
+# row_is PREFIX: which key the secret_key row holds, old, new or other, by
+# digest; the read's output stays in $L/PREFIX-row.out.
+row_is() {
+  local s d x=other
+  psql -X -w -At < "$L/row.sql" > "$L/$1-row.out" 2> "$L/$1-row.err"
+  s=$?
+  rl "${1}_row_exit=$s"
+  [ "$s" -ne 0 ] && errline "${1}_row_line" "$L/$1-row.err"
+  d=$(dline d_digest "$L/$1-row.out")
+  if [ -n "$d" ] && [ -n "$NEW_SEC" ] && [ "$d" = "$(digest "$NEW_SEC")" ]; then
+    x=new
+  elif [ -n "$d" ] && [ -n "$OLD_SEC" ] && [ "$d" = "$(digest "$OLD_SEC")" ]; then
+    x=old
+  fi
+  rl "${1}_row_is=$x"
+}
+
+# object_rows NAME FILE: how many rows of storage.objects hold the test
+# object, as NAME_exit= and NAME=.
+object_rows() {
+  local s
+  psql -X -w -At > "$2" 2> "$2.err" <<SQL
+-- q:object
+select count(*) from storage.objects
+where bucket_id = 'public-assets' and name = '$OBJ';
+SQL
+  s=$?
+  rl "$1_exit=$s"
+  [ "$s" -ne 0 ] && errline "$1_line" "$2.err"
+  rl "$1=$(head -n 1 "$2")"
+}
+
+# round_trip PREFIX HEADERFILE: one 1x1 PNG uploaded with the key in
+# HEADERFILE, public.delete_storage_object called on it, a newer pg_net
+# response row reading 200, and the object gone; PREFIX_round_trip=ok when
+# every part held.
+round_trip() {
+  local p=$1 h=$2 s code cand before status i
+  psql -X -w -At > "$L/$p-cand.out" 2> "$L/$p-cand.err" <<SQL
+-- q:candidate
+select id from public.candidates where project_id = '$PID' order by id limit 1;
+SQL
+  s=$?
+  rl "${p}_candidate_exit=$s"
+  [ "$s" -ne 0 ] && errline "${p}_candidate_line" "$L/$p-cand.err"
+  cand=$(head -n 1 "$L/$p-cand.out")
+  OBJ=$PID/candidates/$cand/$(uuidgen | tr 'A-F' 'a-f').png
+  if ! printf '%s' "$OBJ" | grep -Eq "^$UUID_RE/candidates/$UUID_RE/$UUID_RE[.]png\$"; then
+    rl "${p}_path_admitted=no"
+    rl "${p}_round_trip=failed"
+    return
+  fi
+  rl "${p}_path_admitted=yes"
+  printf '%s' "$PIXEL" | base64 --decode > "$L/pixel.png" 2> /dev/null
+  OBJ_LEFT=yes
+  code=$(curl -sS -o "$L/$p-up.json" --max-time 30 -w '%{http_code}' -X POST \
+    -H @"$h" -H 'Content-Type: image/png' --data-binary @"$L/pixel.png" \
+    "$STORAGE_URL/storage/v1/object/public-assets/$OBJ" 2> "$L/$p-up.err")
+  s=$?
+  rl "${p}_upload_status=${code:-000}"
+  if [ "$code" != 200 ]; then
+    [ "$s" -eq 0 ] && OBJ_LEFT=no
+    if [ -s "$L/$p-up.err" ]; then
+      errline "${p}_upload_line" "$L/$p-up.err"
+    else
+      errline "${p}_upload_line" "$L/$p-up.json"
+    fi
+    rl "${p}_round_trip=failed"
+    return
+  fi
+  object_rows "${p}_object_rows_before" "$L/$p-before.out"
+  psql -X -w -At > "$L/$p-max.out" 2> /dev/null <<'SQL'
+-- q:pgnet-max
+select coalesce(max(id), 0) from net._http_response;
+SQL
+  before=$(head -n 1 "$L/$p-max.out")
+  case $before in '' | *[!0-9]*) before=0 ;; esac
+  psql -X -w -At > "$L/$p-del.out" 2> "$L/$p-del.err" <<SQL
+-- q:delete
+\set ON_ERROR_STOP on
+select public.delete_storage_object('public-assets', '$OBJ');
+SQL
+  s=$?
+  rl "${p}_delete_call_exit=$s"
+  [ "$s" -ne 0 ] && errline "${p}_delete_call_line" "$L/$p-del.err"
+  status=none
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    psql -X -w -At > "$L/$p-wait.out" 2> /dev/null <<SQL
+-- q:pgnet-wait
+select 'd_status=' || coalesce((select status_code::text from net._http_response
+  where id > $before and status_code = 200 order by id limit 1),
+  (select status_code::text from net._http_response
+  where id > $before order by id limit 1), 'none');
+SQL
+    status=$(dline d_status "$L/$p-wait.out")
+    [ "$status" = 200 ] && break
+    sleep 2
+  done
+  rl "${p}_delete_status=${status:-none}"
+  object_rows "${p}_object_rows_after" "$L/$p-after.out"
+  if [ "$(head -n 1 "$L/$p-after.out")" = 0 ]; then
+    OBJ_LEFT=no
+    rl "${p}_object_gone=yes"
+  else
+    rl "${p}_object_gone=no"
+  fi
+  if [ "$(value_of "${p}_object_rows_before")" = 1 ] && [ "$status" = 200 ] \
+    && [ "$OBJ_LEFT" = no ]; then
+    rl "${p}_round_trip=ok"
+  else
+    rl "${p}_round_trip=failed"
+  fi
+}
+
+# create_key PREFIX STEP TYPE NAME BODY: the key created through the
+# Management API with the JSON BODY, or read again when one of that name is
+# listed; its value in CREATED and the gate's lines in CREATE_EXPECT.
+create_key() {
+  local p=$1 st=$2 t=$3 n=$4 code tries t0
+  CREATED=
+  keys_read "$p"
+  if key_listed "$t" "$n"; then
+    rl "${p}_already=yes"
+    echo "  A $t key named $n is already listed; it is read again."
+    CREATED=$(revealed "$t" "$n")
+    CREATE_EXPECT="${p}_already=yes"
+    return
+  fi
+  confirm "$st" "Step $st CREATES a $t key named $n on staging" \
+    "(POST api-keys?reveal=true). The old key keeps working."
+  printf '%s\n' "$5" > "$L/$p-body.json"
+  code=$(curl -sS -o "$L/$p-new.json" --max-time 30 -w '%{http_code}' -X POST \
+    -H @"$L/mgmt.h" -H 'Content-Type: application/json' \
+    --data-binary @"$L/$p-body.json" "$API/$REF/api-keys?reveal=true" \
+    2> "$L/$p-new.err")
+  rl "${p}_create_status=${code:-000}"
+  case $code in
+    200 | 201) CREATED=$(jq -r '.api_key // ""' "$L/$p-new.json" 2> /dev/null) ;;
+    *) errline "${p}_create_line" "$L/$p-new.json" ;;
+  esac
+  rm -f "$L/$p-new.json"
+  t0=$SECONDS
+  tries=0
+  while :; do
+    tries=$((tries + 1))
+    keys_read "${p}w" > /dev/null
+    key_listed "$t" "$n" && break
+    [ "$tries" -ge 24 ] && break
+    sleep 5
+  done
+  rl "${p}_listed=$(yn key_listed "$t" "$n")"
+  rl "${p}_listed_after_s=$((SECONDS - t0))"
+  CREATE_EXPECT="${p}_confirmed=yes ${p}_create_status=200|201 ${p}_listed=yes"
+}
+
 # by_hand PREFIX STEP: whether this run's note stands in for STEP's log read,
 # which the route could not serve; records it.
 by_hand() {
@@ -1130,7 +1380,7 @@ for n in publishable secret; do
     || rl "s4_fn_${n}_name_set=no"
 done
 
-psql -X -w -At > "$L/s4-row.out" 2> "$L/s4-row.err" <<'SQL'
+cat > "$L/row.sql" <<'SQL'
 -- q:row
 \set ON_ERROR_STOP on
 select 's4_row_shape=' || coalesce((select case
@@ -1142,11 +1392,11 @@ from public.storage_config where key = 'secret_key';
 select 'd_url=' || value from public.storage_config where key = 'supabase_url';
 select 'd_behind=' || behind_cloudflare::text from private.deployment_settings;
 SQL
+psql -X -w -At < "$L/row.sql" > "$L/s4-row.out" 2> "$L/s4-row.err"
 S=$?
 rl "s4_row_exit=$S"
 [ "$S" -ne 0 ] && errline s4_row_line "$L/s4-row.err"
 copy_lines s4_row_shape "$L/s4-row.out"
-ROW_DIGEST=$(dline d_digest "$L/s4-row.out")
 STORAGE_URL=$(dline d_url "$L/s4-row.out")
 BEHIND=$(dline d_behind "$L/s4-row.out")
 case $STORAGE_URL in
@@ -1179,21 +1429,30 @@ else
       && rl "s4_prior_names_match=yes" || rl "s4_prior_names_match=no"
     { [ "$(pv pk4_passed)" = yes ] || [ "$(pv s4_prior_pk4_passed)" = yes ]; } \
       && PRIOR_PK4=yes
+    { [ "$(pv sk4_passed)" = yes ] || [ "$(pv s4_prior_sk4_passed)" = yes ]; } \
+      && PRIOR_SK4=yes
     rl "s4_prior_pk4_passed=$PRIOR_PK4"
+    rl "s4_prior_sk4_passed=$PRIOR_SK4"
   else
     rl "s4_prior_reply=no"
   fi
   OLD_P_LISTED=$(yn key_listed publishable "$OLD_P")
   NEW_P_LISTED=$(yn key_listed publishable "$NEW_P")
+  OLD_S_LISTED=$(yn key_listed secret "$OLD_S")
+  NEW_S_LISTED=$(yn key_listed secret "$NEW_S")
   rl "s4_old_publishable_listed=$OLD_P_LISTED"
   rl "s4_new_publishable_listed=$NEW_P_LISTED"
+  rl "s4_old_secret_listed=$OLD_S_LISTED"
+  rl "s4_new_secret_listed=$NEW_S_LISTED"
   rl "s4_unknown_count=$(awk -v op="$OLD_P" -v np="$NEW_P" -v os="$OLD_S" \
     -v ns="$NEW_S" '($1 == "publishable" && $2 != op && $2 != np) \
     || ($1 == "secret" && $2 != os && $2 != ns) { n++ } END { print n + 0 }' \
     "$L/keys.txt")"
   [ "$OLD_P_LISTED" = no ] && ARMED_P=yes
+  [ "$OLD_S_LISTED" = no ] && ARMED_S=yes
   set -- 's4_prior_reply=yes' 's4_prior_names_match=yes' 's4_unknown_count=0'
   [ "$FROM_ORD" -gt "$(ord P1)" ] && set -- "$@" 's4_new_publishable_listed=yes'
+  [ "$FROM_ORD" -gt "$(ord S1)" ] && set -- "$@" 's4_new_secret_listed=yes'
 fi
 valid_name "$OLD_P" && rl "s4_old_publishable_name=$OLD_P" \
   || rl "s4_old_publishable_name=none"
@@ -1211,6 +1470,7 @@ printf '%s' "$OLD_S_ID" | grep -Eq '^[A-Za-z0-9-]{1,64}$' \
 OLD_PUB=$(revealed publishable "$OLD_P")
 OLD_SEC=$(revealed secret "$OLD_S")
 key_listed publishable "$NEW_P" && NEW_PUB=$(revealed publishable "$NEW_P")
+key_listed secret "$NEW_S" && NEW_SEC=$(revealed secret "$NEW_S")
 which_key() {
   if [ -n "$1" ] && [ "$1" = "$OLD_PUB" ]; then echo old
   elif [ -n "$1" ] && [ "$1" = "$NEW_PUB" ]; then echo new
@@ -1218,10 +1478,21 @@ which_key() {
 }
 rl "s4_served_is=$(which_key "$SERVED")"
 SERVED=
-if [ -n "$ROW_DIGEST" ] && [ -n "$OLD_SEC" ] && [ "$ROW_DIGEST" = "$(digest "$OLD_SEC")" ]; then
+D=$(dline d_digest "$L/s4-row.out")
+if [ -n "$D" ] && [ -n "$OLD_SEC" ] && [ "$D" = "$(digest "$OLD_SEC")" ]; then
   rl "s4_row_is=old"
+elif [ -n "$D" ] && [ -n "$NEW_SEC" ] && [ "$D" = "$(digest "$NEW_SEC")" ]; then
+  rl "s4_row_is=new"
 else
   rl "s4_row_is=other"
+fi
+D=
+if [ "$FRESH" = yes ] || [ "$FROM_ORD" -le "$(ord S1)" ]; then
+  set -- "$@" 's4_row_is=old'
+elif [ "$FROM" = S2 ]; then
+  set -- "$@" 's4_row_is=old|new'
+else
+  set -- "$@" 's4_row_is=new'
 fi
 if [ "$FRESH" = yes ] || [ "$FROM_ORD" -le "$(ord P1)" ]; then
   set -- "$@" 's4_served_is=old'
@@ -1250,7 +1521,7 @@ gate 4 "Step P1 (CREATING the new publishable key)" "$@" \
   's4_deploy_runs_active=0' 's4_destroy_runs_read_exit=0' \
   's4_destroy_runs_active=0' 's4_keys_status=200' 's4_secrets_status=200' \
   's4_fn_publishable_name_set=yes' 's4_fn_secret_name_set=yes' \
-  's4_row_exit=0' 's4_row_shape=sb_secret' 's4_row_is=old' \
+  's4_row_exit=0' 's4_row_shape=sb_secret' \
   's4_storage_url_ok=yes' 's4_behind_read=yes' \
   's4_old_publishable_name=!none' 's4_old_secret_name=!none' \
   's4_old_publishable_id=!none' 's4_old_secret_id=!none' \
@@ -1262,41 +1533,13 @@ rl "s4_poller_started=yes"
 if want P1; then
 
 step P1 "the new publishable key, created"
-keys_read pk1
-if key_listed publishable "$NEW_P"; then
-  rl "pk1_already=yes"
-  echo "  A publishable key named $NEW_P is already listed; it is read again."
-  NEW_PUB=$(revealed publishable "$NEW_P")
-  set -- 'pk1_already=yes'
-else
-  confirm P1 "Step P1 CREATES a publishable key named $NEW_P on staging" \
-    "(POST api-keys?reveal=true). The old key keeps working."
-  jq -n --arg n "$NEW_P" '{type: "publishable", name: $n}' > "$L/pk1-body.json"
-  CODE=$(curl -sS -o "$L/pk1-new.json" --max-time 30 -w '%{http_code}' -X POST \
-    -H @"$L/mgmt.h" -H 'Content-Type: application/json' \
-    --data-binary @"$L/pk1-body.json" "$API/$REF/api-keys?reveal=true" \
-    2> "$L/pk1-new.err")
-  rl "pk1_create_status=${CODE:-000}"
-  case $CODE in
-    200 | 201) NEW_PUB=$(jq -r '.api_key // ""' "$L/pk1-new.json" 2> /dev/null) ;;
-    *) errline pk1_create_line "$L/pk1-new.json"; NEW_PUB= ;;
-  esac
-  rm -f "$L/pk1-new.json"
-  T0=$SECONDS
-  TRIES=0
-  while :; do
-    TRIES=$((TRIES + 1))
-    keys_read pk1w > /dev/null
-    key_listed publishable "$NEW_P" && break
-    [ "$TRIES" -ge 24 ] && break
-    sleep 5
-  done
-  rl "pk1_listed=$(yn key_listed publishable "$NEW_P")"
-  rl "pk1_listed_after_s=$((SECONDS - T0))"
-  set -- 'pk1_confirmed=yes' 'pk1_create_status=200|201' 'pk1_listed=yes'
-fi
+create_key pk1 P1 publishable "$NEW_P" "$(jq -n --arg n "$NEW_P" \
+  '{type: "publishable", name: $n}')"
+NEW_PUB=$CREATED
+CREATED=
 rl "pk1_new_shape=$(shape_word "$NEW_PUB")"
-gate P1 "Step P2 (the parameter and new tasks)" "$@" 'pk1_new_shape=publishable'
+HARD=yes gate P1 "Step P2 (the parameter and new tasks)" $CREATE_EXPECT \
+  'pk1_new_shape=publishable'
 
 fi
 
@@ -1497,7 +1740,323 @@ HARD=yes gate P6 "the end of the publishable half" "pk6_rounds=$ROUNDS" \
 
 fi
 
-say "The publishable key is rotated"
-CUR=S1
+# ---- Step S1: the new secret key --------------------------------------------
+if want S1; then
+
+step S1 "the new secret key, created"
+create_key sk1 S1 secret "$NEW_S" "$(jq -n --arg n "$NEW_S" \
+  '{type: "secret", name: $n, secret_jwt_template: {role: "service_role"}}')"
+NEW_SEC=$CREATED
+CREATED=
+rl "sk1_new_shape=$(shape_word "$NEW_SEC")"
+HARD=yes gate S1 "Step S2 (the storage_config row)" $CREATE_EXPECT \
+  'sk1_new_shape=secret'
+
+fi
+
+# ---- Step S2: the storage_config row ----------------------------------------
+if want S2; then
+
+step S2 "the secret_key row of public.storage_config, by bootstrap.sql"
+[ -n "$NEW_SEC" ] || NEW_SEC=$(revealed secret "$NEW_S")
+rl "sk2_new_shape=$(shape_word "$NEW_SEC")"
+HARD=yes gate S2 "the bootstrap" 'sk2_new_shape=secret' 's4_storage_url_ok=yes' \
+  's4_behind_read=yes'
+confirm S2 "Step S2 WRITES the new secret key into the secret_key row of" \
+  "public.storage_config: infra/scripts/bootstrap.sql run again, with" \
+  "SUPABASE_SECRET_KEY in its environment. Its other rows keep the values" \
+  "step 4 read. The storage cleanup sends the new key from then on."
+bootstrap_run sk2 "$NEW_SEC"
+row_is sk2
+HARD=yes gate S2 "Step S3 (the function secret)" 'sk2_confirmed=yes' \
+  'sk2_bootstrap_exit=0' 'sk2_row_exit=0' 'sk2_row_is=new'
+
+fi
+
+# ---- Step S3: FUNCTIONS_SECRET_KEY_NAME -------------------------------------
+if want S3; then
+
+step S3 "FUNCTIONS_SECRET_KEY_NAME set to $NEW_S by the Supabase root"
+keys_read sk3
+rl "sk3_new_listed=$(yn key_listed secret "$NEW_S")"
+HARD=yes gate S3 "the plan" 'sk3_keys_status=200' 'sk3_new_listed=yes'
+tf_plan sk3 "$L/sk3.tfplan"
+if [ "$(value_of sk3_plan_exit)" = 0 ]; then
+  rl "sk3_already=yes"
+  echo "  The plan holds no change: the function secret already names $NEW_S."
+  APPLIED_AT=$SITTING_T0
+  rm -f "$L/sk3.tfplan"
+  set -- 'sk3_already=yes'
+else
+  HARD=yes gate S3 "the apply" 'sk3_plan_exit=2' 'sk3_show_exit=0' \
+    'sk3_facts_exit=0' 'sk3_changed_resources=1' "sk3_changed_address=$FS_ADDR" \
+    'sk3_actions=update' \
+    'sk3_changed_secret_names=FUNCTIONS_SECRET_KEY_NAME|unread' \
+    "sk3_after_publishable_name=$NEW_P|unread" "sk3_after_secret_name=$NEW_S|unread"
+  confirm S3 "Step S3 APPLIES the plan above: the Edge Functions read the" \
+    "secret key named $NEW_S from then on."
+  tf_apply sk3 "$L/sk3.tfplan"
+  set -- 'sk3_confirmed=yes' 'sk3_apply_exit=0'
+fi
+S3_AT=$APPLIED_AT
+tf_settled sk3
+HARD=yes gate S3 "Step S4 (the checks)" "$@" 'sk3_plan_after_exit=0'
+
+fi
+
+# ---- Step S4: the checks ----------------------------------------------------
+
+# restore_s: the old secret name and the old row written back and read; the
+# sitting then stops at S4 with the old key in place.
+restore_s() {
+  local ok=yes
+  echo
+  printf '\033[1;31m%s\033[0m\n' "A check after the switch failed. The old name" \
+    "$OLD_S and the old row are written back; the old key stays in place."
+  tf_plan sk4r "$L/sk4r.tfplan" "functions_secret_key_name=$OLD_S"
+  HARD=yes gate S4 "the restore apply" 'sk4r_plan_exit=2' 'sk4r_show_exit=0' \
+    'sk4r_facts_exit=0' 'sk4r_changed_resources=1' \
+    "sk4r_changed_address=$FS_ADDR" 'sk4r_actions=update' \
+    'sk4r_changed_secret_names=FUNCTIONS_SECRET_KEY_NAME|unread'
+  tf_apply sk4r "$L/sk4r.tfplan"
+  bootstrap_run sk4r "$OLD_SEC"
+  row_is sk4r
+  log_wait sk4r "$L/new-pub.h" "$APPLIED_AT" "secret $OLD_S"
+  [ "$(value_of sk4r_apply_exit)" = 0 ] || ok=no
+  [ "$(value_of sk4r_bootstrap_exit)" = 0 ] || ok=no
+  [ "$(value_of sk4r_row_is)" = old ] || ok=no
+  [ "$(value_of sk4r_log_entry_seen)" = yes ] || ok=no
+  rl "sk4_restored=$ok"
+  STOPPED=S4
+  exit 1
+}
+
+if want S4; then
+
+step S4 "the checks after the switch"
+[ -n "$NEW_PUB" ] || NEW_PUB=$(revealed publishable "$NEW_P")
+[ -n "$NEW_SEC" ] || NEW_SEC=$(revealed secret "$NEW_S")
+headers "$NEW_PUB" "$L/new-pub.h"
+printf 'apikey: %s\n' "$NEW_SEC" > "$L/new-sec.h"
+[ -n "${S3_AT:-}" ] || S3_AT=$(($(date -u +%s) - 1800))
+log_wait sk4 "$L/new-pub.h" "$S3_AT" "secret $NEW_S"
+S4_LOG_READ=$LOG_READ
+confirm S4 "Step S4 WRITES one test object to staging's Storage, a 1x1 PNG in" \
+  "public-assets uploaded with the new secret key, and has the cleanup" \
+  "trigger's function delete it. The clean-up deletes it directly if it is" \
+  "still there at the end."
+round_trip sk4 "$L/new-sec.h"
+poll_wait
+BAD=no
+[ "$(value_of sk4_access_5xx)" = 0 ] || BAD=yes
+[ "$(value_of sk4_round_trip)" = ok ] || BAD=yes
+if [ "$S4_LOG_READ" = yes ]; then
+  [ "$(value_of sk4_log_entry_seen)" = yes ] && [ "$(value_of sk4_log_legacy)" = 0 ] \
+    || BAD=yes
+  rl "sk4_log_source=api"
+fi
+[ "$BAD" = yes ] && restore_s
+if [ "$S4_LOG_READ" != yes ] && ! by_hand sk4 S4; then
+  NEEDS=dashboard-log-read
+  STOPPED=S4
+  exit 1
+fi
+rl "sk4_passed=yes"
+SK4_OK=yes
+
+fi
+
+# ---- Step S5: the old secret key deleted ------------------------------------
+if want S5; then
+
+step S5 "the old secret key deleted"
+rl "sk5_gate_passed=$([ "$SK4_OK" = yes ] || [ "$PRIOR_SK4" = yes ] && echo yes || echo no)"
+keys_read sk5
+rl "sk5_old_listed=$(yn key_listed secret "$OLD_S")"
+rl "sk5_new_listed=$(yn key_listed secret "$NEW_S")"
+HARD=yes gate S5 "the delete" 'sk5_gate_passed=yes' 'sk5_keys_status=200' \
+  'sk5_new_listed=yes'
+if [ "$(value_of sk5_old_listed)" = no ]; then
+  rl "sk5_already=yes"
+  echo "  The old secret key is already gone; nothing is deleted."
+  ARMED_S=yes
+  set -- 'sk5_already=yes'
+else
+  confirm S5 "Step S5 DELETES the old secret key $OLD_S ($OLD_S_ID)." \
+    "This cannot be undone: a cleanup still sending it is refused from then on."
+  ARMED_S=yes
+  CODE=$(curl -sS -o "$L/sk5-del.json" --max-time 30 -w '%{http_code}' -X DELETE \
+    -H @"$L/mgmt.h" \
+    "$API/$REF/api-keys/$OLD_S_ID?was_compromised=false&reason=scheduled_rotation" \
+    2> "$L/sk5-del.err")
+  rl "sk5_delete_status=${CODE:-000}"
+  case $CODE in 200 | 204) ;; *) errline sk5_delete_line "$L/sk5-del.json" ;; esac
+  rm -f "$L/sk5-del.json"
+  keys_read sk5a
+  rl "sk5_old_listed_after=$(yn key_listed secret "$OLD_S")"
+  set -- 'sk5_confirmed=yes' 'sk5_delete_status=200|204' 'sk5_old_listed_after=no'
+fi
+OLD_SEC=
+HARD=yes gate S5 "Step S6 (the window)" "$@"
+
+fi
+
+# ---- Step S6: the window after the delete -----------------------------------
+if want S6; then
+
+step S6 "the window after the delete, $ROUNDS rounds five seconds apart"
+[ -n "$NEW_PUB" ] || NEW_PUB=$(revealed publishable "$NEW_P")
+headers "$NEW_PUB" "$L/new-pub.h"
+T0=$SECONDS
+X5=0
+I=0
+while [ "$I" -lt "$ROUNDS" ]; do
+  I=$((I + 1))
+  CODE=$(fn_code "$L/new-pub.h" sk6-fn)
+  rm -f "$L/sk6-fn.json"
+  case $CODE in 5[0-9][0-9]) X5=$((X5 + 1)) ;; esac
+  sleep 5
+done
+CLEAN=$(psql -X -w -At < "$L/poll.sql" 2> /dev/null | tail -n 1)
+case $CLEAN in 401 | 403) CLEAN=refused ;; '') CLEAN=unread ;; esac
+poll_wait
+rl "sk6_rounds=$I"
+rl "sk6_window_s=$((SECONDS - T0))"
+rl "sk6_access_5xx=$X5"
+rl "sk6_cleanup=$CLEAN"
+poll_facts sk6_ "S5 S6" > "$L/sk6-poll.txt"
+copy_lines sk6_window_privileged "$L/sk6-poll.txt"
+copy_lines sk6_poll_samples "$L/sk6-poll.txt"
+HARD=yes gate S6 "Step C1 (the probe)" "sk6_rounds=$ROUNDS" 'sk6_access_5xx=0' \
+  'sk6_cleanup=!refused|unread|none'
+
+fi
+
+# ---- Step C1: the conformance probe -----------------------------------------
+if want C1; then
+
+step C1 "the conformance probe with the new publishable key"
+[ -n "$NEW_PUB" ] || NEW_PUB=$(revealed publishable "$NEW_P")
+SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_PUBLISHABLE_KEY=$NEW_PUB \
+  node infra/scripts/probe-hosted.mjs --root "$T" \
+  > "$L/c1-probe.out" 2> "$L/c1-probe.err"
+S=$?
+rl "c1_probe_exit=$S"
+rl "c1_probe_passed=$(grep -c '^PASS ' "$L/c1-probe.out")"
+rl "c1_probe_failed=$(grep -c '^FAIL ' "$L/c1-probe.out")"
+grep -E '^(FAIL|COULD NOT RUN) ' "$L/c1-probe.out" > "$L/c1-bad.txt"
+scrub "$L/c1-bad.txt" > "$L/c1-bad-scrubbed.txt"
+while IFS= read -r x; do rl "c1_probe_line=$x"; done < "$L/c1-bad-scrubbed.txt"
+[ "$S" -ne 0 ] && [ ! -s "$L/c1-bad-scrubbed.txt" ] \
+  && errline c1_probe_line "$L/c1-probe.err"
+ISSUED=$(sed -n 's/^NOTE key-model: issued \([^;]*\);.*/\1/p' "$L/c1-probe.out" \
+  | head -n 1 | tr -cd 'A-Za-z0-9_/, ')
+rl "c1_key_model_issued=${ISSUED:-none}"
+gate C1 "Step C2 (the final log read)" 'c1_probe_exit=0' 'c1_probe_failed=0' \
+  "c1_key_model_issued=publishable/$NEW_P, secret/$NEW_S"
+
+fi
+
+# ---- Step C2: the final log read --------------------------------------------
+if want C2; then
+
+step C2 "the final log read"
+[ -n "$NEW_PUB" ] || NEW_PUB=$(revealed publishable "$NEW_P")
+headers "$NEW_PUB" "$L/new-pub.h"
+log_wait c2 "$L/new-pub.h" $(($(date -u +%s) - 82800)) \
+  "publishable $NEW_P" "secret $NEW_S"
+if [ "$LOG_READ" = yes ]; then
+  rl "log_source=api"
+  while read -r k v n; do
+    if [ "$n" = - ]; then
+      rl "log_line=[api-keys] the $k key is read from $v"
+    else
+      rl "log_line=[api-keys] the $k key is read from $v entry $n"
+    fi
+  done < "$L/c2-log.txt"
+  gate C2 "Step C3 (the secrets file)" 'c2_log_entry_seen=yes' 'c2_log_legacy=0'
+elif by_hand c2 C2; then
+  rl "log_source=dashboard-by-hand note=$BYHAND_NOTE"
+else
+  NEEDS=dashboard-log-read
+  STOPPED=C2
+  exit 1
+fi
+
+fi
+
+# ---- Step C3: the secrets file ----------------------------------------------
+if want C3; then
+
+step C3 "the secrets file's two keys replaced"
+if [ "$UNATTENDED" != yes ]; then
+  rl "c3_secrets_file=not-used"
+  echo "  No secrets file was given; the new keys are in the dashboard."
+else
+  keys_read c3
+  rl "c3_old_publishable_listed=$(yn key_listed publishable "$OLD_P")"
+  rl "c3_old_secret_listed=$(yn key_listed secret "$OLD_S")"
+  rl "c3_new_publishable_listed=$(yn key_listed publishable "$NEW_P")"
+  rl "c3_new_secret_listed=$(yn key_listed secret "$NEW_S")"
+  [ -n "$NEW_PUB" ] || NEW_PUB=$(revealed publishable "$NEW_P")
+  [ -n "$NEW_SEC" ] || NEW_SEC=$(revealed secret "$NEW_S")
+  rl "c3_new_shapes=$(shape_word "$NEW_PUB") $(shape_word "$NEW_SEC")"
+  HARD=yes gate C3 "the update of the secrets file" 'c3_keys_status=200' \
+    'c3_old_publishable_listed=no' 'c3_old_secret_listed=no' \
+    'c3_new_publishable_listed=yes' 'c3_new_secret_listed=yes' \
+    'c3_new_shapes=publishable secret'
+  confirm C3 "Step C3 WRITES the new publishable and secret keys into the" \
+    "secrets file, in place of the two old ones, after a mode-600 backup" \
+    "beside it."
+  MODE_BEFORE=$(stat -f %Lp "$SECRETS_FILE" 2> /dev/null || stat -c %a "$SECRETS_FILE")
+  BACKUP=$SECRETS_FILE.bak-$(date -u +%Y%m%dT%H%M%SZ)
+  cp "$SECRETS_FILE" "$BACKUP" && chmod 600 "$BACKUP"
+  S=$?
+  rl "c3_backup_exit=$S"
+  rl "c3_backup_mode=$(stat -f %Lp "$BACKUP" 2> /dev/null || stat -c %a "$BACKUP")"
+  case $(cd "$(dirname "$BACKUP")" && pwd -P)/ in
+    "$(cd "$ROOT" && pwd -P)"/*)
+      if git -C "$ROOT" check-ignore -q "$BACKUP"; then
+        rl "c3_backup_ignored=yes"
+      else
+        rm -f "$BACKUP"
+        rl "c3_backup_ignored=no"
+      fi ;;
+    *) rl "c3_backup_ignored=outside-the-tree" ;;
+  esac
+  HARD=yes gate C3 "the rewrite" 'c3_backup_exit=0' 'c3_backup_mode=600' \
+    'c3_backup_ignored=yes|outside-the-tree'
+  SEEN_P=no
+  SEEN_S=no
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in
+      SUPABASE_PUBLISHABLE_KEY=*)
+        printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$NEW_PUB"; SEEN_P=yes ;;
+      SUPABASE_SECRET_KEY=*)
+        printf 'SUPABASE_SECRET_KEY=%s\n' "$NEW_SEC"; SEEN_S=yes ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done < "$SECRETS_FILE" > "$L/secrets.new"
+  [ "$SEEN_P" = yes ] || printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$NEW_PUB" >> "$L/secrets.new"
+  [ "$SEEN_S" = yes ] || printf 'SUPABASE_SECRET_KEY=%s\n' "$NEW_SEC" >> "$L/secrets.new"
+  line=
+  cat "$L/secrets.new" > "$SECRETS_FILE"
+  S=$?
+  rm -f "$L/secrets.new"
+  rl "c3_write_exit=$S"
+  [ "$(secret_from_file SUPABASE_PUBLISHABLE_KEY)" = "$NEW_PUB" ] \
+    && rl "c3_file_publishable_new=yes" || rl "c3_file_publishable_new=no"
+  [ "$(secret_from_file SUPABASE_SECRET_KEY)" = "$NEW_SEC" ] \
+    && rl "c3_file_privileged_new=yes" || rl "c3_file_privileged_new=no"
+  MODE_AFTER=$(stat -f %Lp "$SECRETS_FILE" 2> /dev/null || stat -c %a "$SECRETS_FILE")
+  [ "$MODE_AFTER" = "$MODE_BEFORE" ] && rl "c3_mode_kept=yes" || rl "c3_mode_kept=no"
+  HARD=yes gate C3 "the end of the sitting" 'c3_confirmed=yes' 'c3_write_exit=0' \
+    'c3_file_publishable_new=yes' 'c3_file_privileged_new=yes' 'c3_mode_kept=yes'
+fi
+
+fi
+
+say "The sitting is complete"
+CUR=done
 DONE=yes
 exit 0
