@@ -33,7 +33,7 @@ export type PostHogBatchItem = {
 /**
  * Map one event to a PostHog batch item. This is the one place an event becomes a PostHog item.
  *
- * The id is the event's visit id when it has one, otherwise one fresh value from `randomId`. A pageview always gets a fresh value, so it is never linked to the visit's other events. `$session_id` is set only from a visit id. The id is written at the top level of the item and inside `properties`, with the same value, because which of the two placements the batch endpoint reads is not settled.
+ * The id is the event's visit id when it has one, otherwise one fresh value from `randomId`. A pageview always gets a fresh value, so it is never linked to the visit's other events; a view, like every other event, keeps the visit id the relay let through. `$session_id` is set only from a visit id. The id is written at the top level of the item and inside `properties`, with the same value, because which of the two placements the batch endpoint reads is not settled.
  *
  * @param event - The event as the relay keeps it. It is not changed.
  * @param randomId - Returns a fresh random id; called at most once.

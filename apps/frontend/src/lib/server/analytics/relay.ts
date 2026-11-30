@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent.
+ * Only events rebuilt from the fields the closed vocabulary admits. The client pageview and the view are built here from the batch's route id and locale, their allowed parameters and a coarsened duration. The pageview never has a visit id. The view and every other event keep their visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent.
  *
  * ## When it answers
  *
@@ -160,23 +160,35 @@ type BuildContext = {
  */
 function buildEvent(event: WireEvent, { config, app, routeId, locale, receivedAt }: BuildContext): AnalyticsEvent {
   const time = receivedAt - event.ago;
-  if (event.name === 'pageview') {
-    return {
-      name: event.name,
-      time,
-      app,
-      attributes: {
-        routeId,
-        locale,
-        duration: coarseDuration(event.attributes.duration),
-        params: allowedPageviewParams(routeId, event.attributes.params)
-      }
-    };
-  }
-  const built: AnalyticsEvent = { name: event.name, time, app, attributes: { ...event.attributes } };
+  if (event.name === 'pageview')
+    return { name: event.name, time, app, attributes: viewAttributes(event, routeId, locale) };
+  const built: AnalyticsEvent =
+    event.name === 'view'
+      ? { name: event.name, time, app, attributes: viewAttributes(event, routeId, locale) }
+      : { name: event.name, time, app, attributes: { ...event.attributes } };
   const visitId = keptVisitId(event, config, receivedAt);
   if (visitId !== undefined) built.visitId = visitId;
   return built;
+}
+
+/**
+ * The attributes of a pageview or a view: the batch's route id and locale, the parameters the route's allowlist admits and a coarsened duration.
+ *
+ * @param event - A pageview or a view that passed the vocabulary.
+ * @param routeId - The batch's route id.
+ * @param locale - The batch's locale.
+ */
+function viewAttributes(
+  event: Extract<WireEvent, { name: 'pageview' | 'view' }>,
+  routeId: string,
+  locale: string
+): AnalyticsEvent['attributes'] {
+  return {
+    routeId,
+    locale,
+    duration: coarseDuration(event.attributes.duration),
+    params: allowedPageviewParams(routeId, event.attributes.params)
+  };
 }
 
 /**
@@ -203,7 +215,7 @@ function keptVisitId(
 }
 
 /**
- * A pageview duration capped at the longest recorded and rounded down to the rounding step.
+ * A pageview or view duration capped at the longest recorded and rounded down to the rounding step.
  *
  * @param duration - The visible milliseconds the browser reported.
  */
