@@ -231,7 +231,10 @@ c_c1() {
     if [ "$n" = "$CLOSED_NOTE" ]; then
       [ -f ".planning/todos/completed/$n" ] || bad="$bad $n(closed-note-missing)"
     elif [ ! -f ".planning/todos/pending/$n" ]; then
-      if [ -f ".planning/todos/completed/$n" ]; then bad="$bad $n(completed)"; else bad="$bad $n(unresolved)"; fi
+      if [ -f ".planning/todos/completed/$n" ]; then
+        # A todo this milestone closed is fine when every requirement citing it is ticked complete.
+        grep -F "$n" "$REQS" | grep -qvE '^- \[x\] ' && bad="$bad $n(completed)"
+      else bad="$bad $n(unresolved)"; fi
     fi
   done
   if [ -n "$bad" ]; then DETAIL="citations:$bad"; return 1; fi
