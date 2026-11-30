@@ -1,14 +1,13 @@
 /**
- * `TermsOfUseGate`, mounted for real against a fake contestant context, for what accepting the terms writes to the visitor's consent choice.
+ * `TermsOfUseGate`, mounted for real against a fake contestant context, for the usage-data choice offered with the terms.
  *
  * What this file holds:
  *
- * 1. **The opt-out is offered only when events could be sent in gated mode.** With tracking on in gated mode the box is rendered; with `trackEvents` off, in consent-free mode, under Global Privacy Control or with no provider configured it is not.
- * 2. **Accepting writes the choice only when the box was shown.** Unticked writes `granted`, ticked writes `denied`; with no box nothing is written. A failed acceptance writes nothing.
- * 3. **A stored refusal is kept.** When this browser already holds `denied`, the box starts ticked, so accepting writes `denied` again.
- * 4. **The choice is written before the load is rerun.**
- * 5. **A rerun that fails after a recorded acceptance is not a failed save.** It is logged as the rerun's failure and the save-failed message is not shown.
- * 6. **A failed acceptance gives the focus back to Continue** when the browser dropped it to the page body while Continue was disabled.
+ * 1. **The opt-in is offered only when a consent can be asked.** With tracking on in gated mode and the notice facts present, the unticked box is rendered under the terms; with `trackEvents` off, in consent-free mode, under Global Privacy Control, without the notice facts or with no provider configured it is not.
+ * 2. **Accepting the terms never writes a consent.** Accepting with the box unticked writes nothing; ticking the box writes `granted` once, from the box, and accepting adds nothing. With no box nothing is written either, and a failed acceptance writes nothing.
+ * 3. **Nothing in the gate says that accepting the terms allows usage data.** In every state no `privacy.usageData.` text is rendered and nothing reads "by accepting the terms". When no choice is offered but a provider is configured, the gate points to the Contestant privacy page instead.
+ * 4. **A rerun that fails after a recorded acceptance is not a failed save.** It is logged as the rerun's failure and the save-failed message is not shown.
+ * 5. **A failed acceptance gives the focus back to Continue** when the browser dropped it to the page body while Continue was disabled.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -16,21 +15,30 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
 import type { SendPolicyInput } from '$lib/contexts/app/tracking/sendPolicy';
-import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
+import type { UserPreferences } from '$lib/contexts/app/userPreferences.type';
 
 const { acceptTermsOfUse, box, context, invalidateAll, setDataConsent } = vi.hoisted(() => {
-  const box = { policy: undefined as unknown as SendPolicyInput };
+  const box = {
+    policy: undefined as unknown as SendPolicyInput,
+    preferences: {} as Partial<UserPreferences>
+  };
   const acceptTermsOfUse = vi.fn();
   const invalidateAll = vi.fn();
   const setDataConsent = vi.fn();
   /** One object for the contestant context the gate reads and the app context the terms read. */
   const context = {
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${Object.values(params).join(' ')}` : key),
+    getRoute: { current: (route: string) => (route === 'ContestantAppPrivacy' ? '/contestant/privacy' : `/${route}`) },
     logout: vi.fn(async () => undefined),
     acceptTermsOfUse,
     setDataConsent,
     get appSettings() {
-      return { analytics: { trackEvents: box.policy.trackEvents } };
+      return { analytics: { trackEvents: box.policy.trackEvents }, survey: undefined };
+    },
+    userPreferences: {
+      get current() {
+        return box.preferences;
+      }
     },
     analyticsPolicy: {
       get current() {
@@ -77,15 +85,26 @@ if (typeof window.matchMedia !== 'function') {
 
 const TermsOfUseGate = (await import('./TermsOfUseGate.svelte')).default;
 
-const OPT_OUT = '[data-testid="terms-tracking-opt-out"]';
+const OPT_IN = '[data-testid="terms-usage-data-opt-in"]';
+const PRIVACY_LINK = 'a[href="/contestant/privacy"]';
 
-/** A send-policy input with tracking on in gated mode, a provider configured, no Global Privacy Control and no stored choice, changed by `overrides`. */
+/** A send-policy input with tracking on in gated mode, a provider configured with its notice facts, no Global Privacy Control and no stored choice, changed by `overrides`. */
 function policyInput(
   overrides: Partial<Omit<SendPolicyInput, 'projection'>> & { projection?: Partial<AnalyticsProjection> } = {}
 ): SendPolicyInput {
   const { projection, ...rest } = overrides;
   return {
-    projection: { active: true, consentMode: 'gated', visitIdMode: 'memory', ...projection },
+    projection: {
+      active: true,
+      consentMode: 'gated',
+      visitIdMode: 'memory',
+      notice: {
+        retentionDays: 37,
+        controller: { name: 'Example Research Org', contact: 'privacy@example.org' },
+        processor: 'posthog-eu'
+      },
+      ...projection
+    },
     globalPrivacyControl: false,
     trackEvents: true,
     app: 'contestant',
@@ -99,6 +118,7 @@ let teardown: Array<() => void> = [];
 
 beforeEach(() => {
   box.policy = policyInput();
+  box.preferences = {};
   acceptTermsOfUse.mockResolvedValue({ type: 'success' });
   invalidateAll.mockResolvedValue(undefined);
 });
@@ -122,8 +142,8 @@ function render(): HTMLElement {
   return target;
 }
 
-function optOutOf(target: HTMLElement): HTMLInputElement | null {
-  return target.querySelector<HTMLInputElement>(OPT_OUT);
+function optInOf(target: HTMLElement): HTMLInputElement | null {
+  return target.querySelector<HTMLInputElement>(OPT_IN);
 }
 
 /** Tick or untick a checkbox as a user does. */
@@ -151,62 +171,71 @@ async function acceptAndSubmit(target: HTMLElement): Promise<void> {
   await settle();
 }
 
-describe('TermsOfUseGate — the tracking opt-out', () => {
-  it('offers the box unticked and writes granted on acceptance when no choice is stored', async () => {
+const NOT_OFFERED = [
+  { name: 'trackEvents is off', input: () => policyInput({ trackEvents: false }), pointer: true },
+  { name: 'the consent mode is free', input: () => policyInput({ projection: { consentMode: 'free' } }), pointer: true },
+  { name: 'Global Privacy Control is set', input: () => policyInput({ globalPrivacyControl: true }), pointer: true },
+  { name: 'the notice facts are missing', input: () => policyInput({ projection: { notice: undefined } }), pointer: true },
+  {
+    name: 'no provider is configured',
+    input: () => policyInput({ projection: { active: false, notice: undefined } }),
+    pointer: false
+  }
+];
+
+describe('TermsOfUseGate — the usage-data opt-in', () => {
+  it('accept with box unticked writes no consent', async () => {
     const target = render();
 
-    const optOut = optOutOf(target);
-    expect(optOut, 'the opt-out should be rendered').not.toBeNull();
-    expect(optOut!.checked).toBe(false);
+    const optIn = optInOf(target);
+    expect(optIn, 'the opt-in should be rendered').not.toBeNull();
+    expect(optIn!.checked).toBe(false);
+
+    await acceptAndSubmit(target);
+
+    expect(acceptTermsOfUse).toHaveBeenCalledTimes(1);
+    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(setDataConsent).not.toHaveBeenCalled();
+  });
+
+  it('writes granted once from the box when it is ticked, and nothing more on acceptance', async () => {
+    const target = render();
+
+    optInOf(target)!.click();
+    flushSync();
+    expect(setDataConsent).toHaveBeenCalledTimes(1);
+    expect(setDataConsent).toHaveBeenCalledWith('granted');
 
     await acceptAndSubmit(target);
 
     expect(acceptTermsOfUse).toHaveBeenCalledTimes(1);
     expect(setDataConsent).toHaveBeenCalledTimes(1);
-    expect(setDataConsent).toHaveBeenCalledWith('granted');
   });
 
-  it('writes denied on acceptance when the box is ticked', async () => {
-    const target = render();
-
-    setChecked(optOutOf(target)!, true);
-    await acceptAndSubmit(target);
-
-    expect(setDataConsent).toHaveBeenCalledTimes(1);
-    expect(setDataConsent).toHaveBeenCalledWith('denied');
-  });
-
-  it.each<ConsentStatus>(['granted', 'indetermined'])(
-    'offers the box unticked when the stored choice is %s',
-    (consent) => {
-      box.policy = policyInput({ consent });
-
-      expect(optOutOf(render())?.checked).toBe(false);
-    }
-  );
-
-  it('offers the box ticked when this browser holds denied, so accepting writes denied again', async () => {
+  it('writes nothing on acceptance when this browser already holds a refusal, and the box stays unticked', async () => {
     box.policy = policyInput({ consent: 'denied' });
+    box.preferences = { contestantConsent: { consent: 'denied', date: '2026-11-01T00:00:00.000Z' } };
     const target = render();
 
-    expect(optOutOf(target)?.checked).toBe(true);
+    expect(optInOf(target)?.checked).toBe(false);
 
     await acceptAndSubmit(target);
 
-    expect(setDataConsent).toHaveBeenCalledTimes(1);
-    expect(setDataConsent).toHaveBeenCalledWith('denied');
+    expect(setDataConsent).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { name: 'trackEvents is off', input: () => policyInput({ trackEvents: false }) },
-    { name: 'the consent mode is free', input: () => policyInput({ projection: { consentMode: 'free' } }) },
-    { name: 'Global Privacy Control is set', input: () => policyInput({ globalPrivacyControl: true }) },
-    { name: 'no provider is configured', input: () => policyInput({ projection: { active: false } }) }
-  ])('shows no box and writes nothing on acceptance when $name', async ({ input }) => {
+  it('starts ticked when this browser holds a Contestant App grant', () => {
+    box.policy = policyInput({ consent: 'granted' });
+    box.preferences = { contestantConsent: { consent: 'granted', date: '2026-11-01T00:00:00.000Z' } };
+
+    expect(optInOf(render())?.checked).toBe(true);
+  });
+
+  it.each(NOT_OFFERED)('shows no box and writes nothing on acceptance when $name', async ({ input }) => {
     box.policy = input();
     const target = render();
 
-    expect(optOutOf(target)).toBeNull();
+    expect(optInOf(target)).toBeNull();
 
     await acceptAndSubmit(target);
 
@@ -226,16 +255,21 @@ describe('TermsOfUseGate — the tracking opt-out', () => {
     expect(setDataConsent).not.toHaveBeenCalled();
     expect(invalidateAll).not.toHaveBeenCalled();
   });
+});
 
-  it('writes the choice after the acceptance and before the load is rerun', async () => {
+describe('TermsOfUseGate — no text says that accepting the terms allows usage data', () => {
+  it.each([
+    { name: 'the choice is offered', input: () => policyInput(), pointer: false },
+    ...NOT_OFFERED.map(({ name, input, pointer }) => ({ name: `no choice is offered: ${name}`, input, pointer }))
+  ])('$name', ({ input, pointer }) => {
+    box.policy = input();
     const target = render();
+    const text = target.textContent ?? '';
 
-    await acceptAndSubmit(target);
-
-    expect(setDataConsent).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
-    expect(acceptTermsOfUse.mock.invocationCallOrder[0]).toBeLessThan(setDataConsent.mock.invocationCallOrder[0]);
-    expect(setDataConsent.mock.invocationCallOrder[0]).toBeLessThan(invalidateAll.mock.invocationCallOrder[0]);
+    expect(text).not.toContain('privacy.usageData.');
+    expect(text).not.toMatch(/by accepting the terms/i);
+    expect(target.querySelector(PRIVACY_LINK) !== null, 'the pointer to the privacy page').toBe(pointer);
+    if (pointer) expect(target.querySelector(PRIVACY_LINK)!.textContent).toContain('privacy.notice.page.link');
   });
 });
 

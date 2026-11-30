@@ -1,10 +1,7 @@
 /**
  * `TermsOfUse`, mounted for real against a fake app context.
  *
- * What this file holds:
- *
- * 1. **Whether the section is shown** — the usage-data section is rendered when `trackEvents` is on and a provider is configured, and not when either is off. The visitor's own Global Privacy Control signal does not hide it, because the terms are the same statement to every user. The four cases are each other's controls.
- * 2. **Which text it shows** — the consent-gated text, which names the opt-out box, in mode `gated`, and the consent-free text, which names none, in mode `free`. The two cases are each other's controls.
+ * What this file holds: the terms show the registry statement and the other terms of use, and in no analytics configuration — a provider configured or not, consent mode gated or free, `trackEvents` on or off — do they say anything about usage data. Usage data is never part of the terms: the Contestant App's notice and choice are the separate opt-in.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -14,14 +11,14 @@ import type { AnalyticsProjection } from '$lib/analytics/modes';
 import type { SendPolicyInput } from '$lib/contexts/app/tracking/sendPolicy';
 
 const { box } = vi.hoisted(() => ({
-  box: { trackEvents: true, policy: undefined as unknown as SendPolicyInput }
+  box: { policy: undefined as unknown as SendPolicyInput }
 }));
 
 vi.mock('$lib/contexts/app', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     get appSettings() {
-      return { analytics: { trackEvents: box.trackEvents } };
+      return { analytics: { trackEvents: box.policy.trackEvents } };
     },
     analyticsPolicy: {
       get current() {
@@ -37,24 +34,20 @@ vi.mock('$lib/contexts/component', () => ({
 
 const { TermsOfUse } = await import('.');
 
-const TITLE = 'privacy.usageData.title';
-const GATED_CONTENT = 'privacy.usageData.content.gated';
-const FREE_CONTENT = 'privacy.usageData.content.free';
-
-/** A send-policy input with a provider configured or not, the Global Privacy Control signal on or off, and a consent mode (`gated` unless given). */
+/** A send-policy input for the Contestant App. */
 function policyInput({
   active,
-  globalPrivacyControl,
-  consentMode = 'gated'
+  consentMode,
+  trackEvents
 }: {
   active: boolean;
-  globalPrivacyControl: boolean;
-  consentMode?: AnalyticsProjection['consentMode'];
+  consentMode: AnalyticsProjection['consentMode'];
+  trackEvents: boolean;
 }): SendPolicyInput {
   return {
     projection: { ...INACTIVE_PROJECTION, active, consentMode },
-    globalPrivacyControl,
-    trackEvents: box.trackEvents,
+    globalPrivacyControl: false,
+    trackEvents,
     app: 'contestant',
     appOpen: true,
     consent: undefined
@@ -68,8 +61,8 @@ afterEach(() => {
   teardown = [];
 });
 
-/** Mount the terms and return their text. */
-function renderText(): string {
+/** Mount the terms and return their container. */
+function render(): HTMLElement {
   const target = document.createElement('div');
   document.body.appendChild(target);
   const component = mount(TermsOfUse, { target, props: {} });
@@ -78,50 +71,29 @@ function renderText(): string {
     unmount(component);
     target.remove();
   });
-  return target.textContent ?? '';
+  return target;
 }
 
-describe('TermsOfUse — the usage-data section', () => {
-  it.each([
-    { trackEvents: true, active: true, globalPrivacyControl: false, shown: true },
-    { trackEvents: false, active: true, globalPrivacyControl: false, shown: false },
-    { trackEvents: true, active: false, globalPrivacyControl: false, shown: false },
-    { trackEvents: true, active: true, globalPrivacyControl: true, shown: true }
-  ])(
-    'trackEvents $trackEvents, provider configured $active, Global Privacy Control $globalPrivacyControl: shown $shown',
-    ({ trackEvents, active, globalPrivacyControl, shown }) => {
-      box.trackEvents = trackEvents;
-      box.policy = policyInput({ active, globalPrivacyControl });
+const CONFIGURATIONS = [true, false].flatMap((active) =>
+  (['gated', 'free'] as const).flatMap((consentMode) =>
+    [true, false].map((trackEvents) => ({ active, consentMode, trackEvents }))
+  )
+);
 
-      const text = renderText();
+describe('TermsOfUse', () => {
+  it.each(CONFIGURATIONS)(
+    'provider configured $active, consent mode $consentMode, trackEvents $trackEvents: the terms and no usage-data text',
+    (configuration) => {
+      box.policy = policyInput(configuration);
 
-      expect(text.includes(TITLE), TITLE).toBe(shown);
-      expect(text.includes(GATED_CONTENT), GATED_CONTENT).toBe(shown);
+      const target = render();
+      const text = target.textContent ?? '';
+
+      expect(text).toContain('dynamic.contestantAppPrivacy.registryStatement.title');
+      expect(text).toContain('dynamic.contestantAppPrivacy.otherTermsOfUse.title');
+      expect(text).not.toContain('privacy.usageData.');
+      expect(text).not.toContain('privacy.notice.');
+      expect(target.querySelectorAll('h2')).toHaveLength(2);
     }
   );
-
-  it('keeps the two dynamic sections whether or not it shows the usage-data section', () => {
-    box.trackEvents = false;
-    box.policy = policyInput({ active: true, globalPrivacyControl: false });
-
-    const text = renderText();
-
-    expect(text).toContain('dynamic.contestantAppPrivacy.registryStatement.title');
-    expect(text).toContain('dynamic.contestantAppPrivacy.otherTermsOfUse.title');
-  });
-});
-
-describe('TermsOfUse — the usage-data text', () => {
-  it.each([
-    { consentMode: 'gated' as const, shownKey: GATED_CONTENT, hiddenKey: FREE_CONTENT },
-    { consentMode: 'free' as const, shownKey: FREE_CONTENT, hiddenKey: GATED_CONTENT }
-  ])('consent mode $consentMode shows $shownKey and not $hiddenKey', ({ consentMode, shownKey, hiddenKey }) => {
-    box.trackEvents = true;
-    box.policy = policyInput({ active: true, globalPrivacyControl: false, consentMode });
-
-    const text = renderText();
-
-    expect(text.includes(shownKey), shownKey).toBe(true);
-    expect(text.includes(hiddenKey), hiddenKey).toBe(false);
-  });
 });

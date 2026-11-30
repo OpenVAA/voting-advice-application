@@ -8,7 +8,7 @@ import {
   maySendEvents,
   relayUsable,
   shouldShowAdminPrompt,
-  shouldShowContestantOptOut,
+  shouldShowConsentChoice,
   shouldShowVoterPrompt
 } from './sendPolicy';
 import type { AnalyticsApp, AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
@@ -91,7 +91,7 @@ describe('the send-policy truth table, written out', () => {
         events: boolean;
         voterPrompt: boolean;
         adminPrompt: boolean;
-        optOut: boolean;
+        choice: boolean;
         visitId: boolean;
       }
     ]
@@ -99,112 +99,112 @@ describe('the send-policy truth table, written out', () => {
     [
       'gated, granted',
       input(),
-      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: true, visitId: true }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, choice: true, visitId: true }
     ],
     [
       'gated, undecided',
       input({ consent: 'indetermined' }),
-      { relay: true, events: false, voterPrompt: true, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: true, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'gated, no stored choice',
       input({ consent: undefined }),
-      { relay: true, events: false, voterPrompt: true, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: true, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'gated, denied',
       input({ consent: 'denied' }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'gated, undecided, voter app closed',
       input({ consent: undefined, appOpen: false }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'gated, granted, voter app closed',
       input({ appOpen: false }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'free, voter app closed',
       input({ projection: projection({ consentMode: 'free' }), appOpen: false }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'gated, granted, outside the three apps',
       input({ app: undefined }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'free, outside the three apps',
       input({ projection: projection({ consentMode: 'free' }), app: undefined }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'gated, undecided, Admin App',
       input({ consent: undefined, app: 'admin' }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: true, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: true, choice: true, visitId: false }
     ],
     [
       'gated, granted, Admin App',
       input({ app: 'admin' }),
-      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: true, visitId: true }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, choice: true, visitId: true }
     ],
     [
       'free, undecided, Admin App',
       input({ projection: projection({ consentMode: 'free' }), consent: undefined, app: 'admin' }),
-      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: false, visitId: true }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, choice: false, visitId: true }
     ],
     [
       'gated, undecided, Contestant App',
       input({ consent: undefined, app: 'contestant' }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'gated, trackEvents off',
       input({ trackEvents: false, consent: undefined }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'free, denied',
       input({ projection: projection({ consentMode: 'free' }), consent: 'denied' }),
-      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: false, visitId: true }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, choice: false, visitId: true }
     ],
     [
       'free, no stored choice, visit id none',
       input({ projection: projection({ consentMode: 'free', visitIdMode: 'none' }), consent: undefined }),
-      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'free, trackEvents off',
       input({ projection: projection({ consentMode: 'free' }), trackEvents: false }),
-      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'gated, granted, visit id none',
       input({ projection: projection({ visitIdMode: 'none' }) }),
-      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, choice: true, visitId: false }
     ],
     [
       'Global Privacy Control set',
       input({ globalPrivacyControl: true }),
-      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'Global Privacy Control set, free mode, undecided',
       input({ globalPrivacyControl: true, projection: projection({ consentMode: 'free' }), consent: undefined }),
-      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'no provider',
       input({ projection: projection({ active: false }), consent: undefined }),
-      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ],
     [
       'no provider, granted',
       input({ projection: projection({ active: false }) }),
-      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, choice: false, visitId: false }
     ]
   ];
 
@@ -214,7 +214,7 @@ describe('the send-policy truth table, written out', () => {
       events: maySendEvents(row),
       voterPrompt: shouldShowVoterPrompt(row),
       adminPrompt: shouldShowAdminPrompt(row),
-      optOut: shouldShowContestantOptOut(row),
+      choice: shouldShowConsentChoice(row),
       visitId: mayFillVisitId(row)
     }).toEqual(expected);
   });
@@ -249,7 +249,7 @@ describe('the send-policy truth table, over every combination of inputs', () => 
     expect(shouldShowAdminPrompt(row)).toBe(
       usable && row.trackEvents && consentMode === 'gated' && row.app === 'admin' && undecided
     );
-    expect(shouldShowContestantOptOut(row)).toBe(usable && row.trackEvents && consentMode === 'gated');
+    expect(shouldShowConsentChoice(row)).toBe(usable && row.trackEvents && consentMode === 'gated');
     expect(mayFillVisitId(row)).toBe(visitIdMode === 'memory' && events);
   });
 });
@@ -315,5 +315,12 @@ describe('the browser never sends a pageview', () => {
     expect(Object.keys(sendPolicy)).not.toContain('maySendPageview');
     // @ts-expect-error -- the module has no pageview rule; this line fails the typecheck when one is exported again.
     expect(sendPolicy.maySendPageview).toBeUndefined();
+  });
+});
+
+describe('the Contestant App offers a consent choice, never an opt-out', () => {
+  it('exports shouldShowConsentChoice and no shouldShowContestantOptOut', () => {
+    expect(typeof sendPolicy.shouldShowConsentChoice).toBe('function');
+    expect(Object.keys(sendPolicy)).not.toContain('shouldShowContestantOptOut');
   });
 });
