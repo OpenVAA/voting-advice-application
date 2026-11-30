@@ -4,19 +4,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // ─────────────────────────────────────────────────────────────────────────────
 // Which stored consent choice `AppContextProvider` writes and hands to the tracking service.
 //
-// The Contestant App keeps its own choice (`contestantDataConsent`), so a contestant's choice never answers the voter app's consent prompt nor covers the voter app's sensitive events. The user-preferences stub is LIVE and the page's route id is mutable, so a case can set the route, write a choice and read back which member holds it.
+// Each app keeps its own choice: the voter app `dataCollection`, the Contestant App `contestantConsent`, the Admin App `adminConsent`. A choice made in one app never answers another's prompt nor covers its events, and a route outside the three apps has no choice to write. The user-preferences stub is LIVE and the page's route id is mutable, so a case can set the route, write a choice and read back which member holds it.
 // ─────────────────────────────────────────────────────────────────────────────
 
 type Choice = { consent: string; date: string };
-type Prefs = { dataCollection?: Choice; contestantDataConsent?: Choice };
+type Prefs = {
+  dataCollection?: Choice;
+  contestantConsent?: Choice;
+  adminConsent?: Choice;
+  contestantDataConsent?: Choice;
+};
 
-const { stubs, prefsHolder, route, trackingInputs } = vi.hoisted(() => {
-  const prefsHolder: { value: { dataCollection?: unknown; contestantDataConsent?: unknown } } = { value: {} };
+const { stubs, prefsHolder, route, environment, trackingInputs } = vi.hoisted(() => {
+  const prefsHolder: { value: Record<string, unknown> } = { value: {} };
   const route: { id: string | null } = { id: null };
+  const environment = { browser: false };
   const trackingInputs: { routeId?: () => string | null | undefined } = {};
   return {
     prefsHolder,
     route,
+    environment,
     trackingInputs,
     stubs: {
       component: {
@@ -71,7 +78,11 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/environment', () => ({
+  get browser() {
+    return environment.browser;
+  }
+}));
 vi.mock('../component', () => ({ getComponentContext: () => stubs.component }));
 vi.mock('../data', () => ({ getDataContext: () => stubs.data }));
 vi.mock('./tracking', () => ({
@@ -95,6 +106,7 @@ describe('AppContextProvider — the stored consent choice of each app', () => {
   beforeEach(() => {
     prefsHolder.value = {};
     route.id = null;
+    environment.browser = false;
   });
 
   afterEach(() => {
@@ -116,28 +128,60 @@ describe('AppContextProvider — the stored consent choice of each app', () => {
     return prefsHolder.value as Prefs;
   }
 
-  it('on a Contestant App route writes contestantDataConsent and leaves the voter choice untouched', () => {
+  it('on a Contestant App route writes contestantConsent only', () => {
     const ctx = setup();
     route.id = '/contestant/(protected)';
     ctx.setDataConsent('granted');
-    expect(prefs().contestantDataConsent?.consent).toBe('granted');
-    expect(prefs().dataCollection).toBeUndefined();
+    expect(prefs()).toEqual({ contestantConsent: { consent: 'granted', date: expect.any(String) } });
   });
 
-  it('on a voter app route writes dataCollection and leaves the contestant choice untouched', () => {
-    prefsHolder.value = { contestantDataConsent: { consent: 'granted', date: '2026-10-19' } };
+  it('on an Admin App route writes adminConsent only', () => {
+    const ctx = setup();
+    route.id = '/admin/(protected)';
+    ctx.setDataConsent('granted');
+    expect(prefs()).toEqual({ adminConsent: { consent: 'granted', date: expect.any(String) } });
+  });
+
+  it('on a voter app route writes dataCollection only and leaves the other choices untouched', () => {
+    prefsHolder.value = {
+      contestantConsent: { consent: 'granted', date: '2026-10-19' },
+      adminConsent: { consent: 'denied', date: '2026-10-19' }
+    };
     const ctx = setup();
     route.id = '/(voters)/privacy';
-    ctx.setDataConsent('denied');
-    expect(prefs().dataCollection?.consent).toBe('denied');
-    expect(prefs().contestantDataConsent?.consent).toBe('granted');
+    ctx.setDataConsent('granted');
+    expect(prefs().dataCollection?.consent).toBe('granted');
+    expect(prefs().contestantConsent?.consent).toBe('granted');
+    expect(prefs().adminConsent?.consent).toBe('denied');
   });
 
-  it('with no matched route writes the voter choice', () => {
+  it('outside the three apps writes nothing, and still refreshes the view', () => {
     const ctx = setup();
+    route.id = '/auth/confirm';
+    ctx.setDataConsent('granted');
+    expect(prefs()).toEqual({});
+    route.id = null;
     ctx.setDataConsent('denied');
-    expect(prefs().dataCollection?.consent).toBe('denied');
-    expect(prefs().contestantDataConsent).toBeUndefined();
+    expect(prefs()).toEqual({});
+    expect(stubs.tracking.refreshView).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops a choice stored under the old opt-out key at construction, and never reads it as consent', () => {
+    environment.browser = true;
+    prefsHolder.value = {
+      dataCollection: { consent: 'granted', date: '2026-10-19' },
+      contestantDataConsent: { consent: 'granted', date: '2026-10-19' }
+    };
+    setup();
+    expect(prefs()).not.toHaveProperty('contestantDataConsent');
+    expect(prefs().contestantConsent).toBeUndefined();
+  });
+
+  it('keeps a stored voter grant', () => {
+    environment.browser = true;
+    prefsHolder.value = { dataCollection: { consent: 'granted', date: '2026-10-19' } };
+    setup();
+    expect(prefs()).toEqual({ dataCollection: { consent: 'granted', date: '2026-10-19' } });
   });
 
   it('empties the event buffer on every change and tracks a grant', () => {

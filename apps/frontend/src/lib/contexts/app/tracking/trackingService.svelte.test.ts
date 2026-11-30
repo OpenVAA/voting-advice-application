@@ -38,8 +38,11 @@ async function importTracking(browser: boolean) {
   return { ...mod, getVisitId, reactiveHandle };
 }
 
-function appSettingsHandle(trackEvents: boolean) {
-  return handle({ analytics: { trackEvents } } as unknown as AppSettings);
+/** The voter app's access settings: open and not under maintenance unless overridden. */
+type Access = { voterApp: boolean; underMaintenance?: boolean };
+
+function appSettingsHandle(trackEvents: boolean, access: Access = { voterApp: true, underMaintenance: false }) {
+  return handle({ analytics: { trackEvents }, access } as unknown as AppSettings);
 }
 
 function userPrefsHandle(consent: ConsentStatus | undefined) {
@@ -50,19 +53,21 @@ function activeProjection(consentMode: ConsentMode = 'gated', visitIdMode: Visit
   return handle<AnalyticsProjection>({ active: true, consentMode, visitIdMode });
 }
 
-/** The service inputs: an active gated projection, `trackEvents` on and no consent, unless overridden. */
+/** The service inputs: an active gated projection, `trackEvents` on, no consent, an open voter app and a voter app route, unless overridden. */
 function inputs(
   overrides: {
     trackEvents?: boolean;
     consent?: ConsentStatus;
     projection?: { current: AnalyticsProjection };
+    access?: Access;
   } = {}
 ) {
   return {
-    appSettings: appSettingsHandle(overrides.trackEvents ?? true),
+    appSettings: appSettingsHandle(overrides.trackEvents ?? true, overrides.access),
     userPreferences: userPrefsHandle(overrides.consent),
     projection: overrides.projection ?? activeProjection(),
-    locale: () => 'en'
+    locale: () => 'en',
+    routeId: (): string | null | undefined => VOTER_ROUTE
   };
 }
 
@@ -81,6 +86,10 @@ function namesPerBody(): Array<Array<string>> {
 
 /** A listed pageview route with no parameters. */
 const HOME = ROUTE.Home;
+/** A voter app route, whose consent choice is `dataCollection`. */
+const VOTER_ROUTE = '/(voters)/(located)/questions';
+const CONTESTANT_ROUTE = '/contestant/(protected)';
+const ADMIN_ROUTE = '/admin/(protected)';
 const QUESTION_ID = 'question-1';
 
 /** The stand-in clock the producer reads through `performance.now()`. */
@@ -466,57 +475,85 @@ describe('trackingService (pure-rune producer)', () => {
     }
   });
 
-  describe('the consent choice of the current route', () => {
-    const CONTESTANT_ROUTE = '/contestant/(protected)';
-    const VOTER_ROUTE = '/(voters)/(located)/questions';
-
-    /** Preferences with only the Contestant App's own choice stored. */
-    function contestantOnly(consent: ConsentStatus) {
-      return handle({ contestantDataConsent: { consent, date: '2026-10-19' } } as UserPreferences);
+  describe("the consent choice of the current route: each app reads its own and never another app's", () => {
+    /** Preferences holding only the given members, each granted. */
+    function grantedOnly(...keys: Array<'dataCollection' | 'contestantConsent' | 'adminConsent'>) {
+      return handle(
+        Object.fromEntries(
+          keys.map((key) => [key, { consent: 'granted', date: '2026-10-19' }])
+        ) as unknown as UserPreferences
+      );
     }
 
-    it('on a voter route ignores a grant stored by the Contestant App, so nothing is sent', async () => {
+    /** Start a view, track an event and flush, on a service with the given preferences and route. */
+    function viewAndFlush(
+      trackingService: Awaited<ReturnType<typeof importTracking>>['trackingService'],
+      userPreferences: { current: UserPreferences },
+      routeId: string | null,
+      access?: Access
+    ): void {
+      const svc = trackingService({ ...inputs({ access }), userPreferences, routeId: () => routeId });
+      svc.startView(HOME, {});
+      svc.track('menu_open');
+      svc.submitAllEvents();
+    }
+
+    it('with a voter grant stored, an Admin App route sends nothing', async () => {
       const { trackingService } = await importTracking(true);
       const cleanup = $effect.root(() => {
         const svc = trackingService({
           ...inputs(),
-          userPreferences: contestantOnly('granted'),
-          routeId: () => VOTER_ROUTE
+          userPreferences: grantedOnly('dataCollection'),
+          routeId: () => ADMIN_ROUTE
         });
         expect(svc.analyticsPolicy.current.consent).toBeUndefined();
-        svc.startView(HOME, {});
-        svc.track('answer_delete', { questionId: QUESTION_ID });
-        svc.submitAllEvents();
+        expect(svc.analyticsPolicy.current.app).toBe('admin');
+        viewAndFlush(trackingService, grantedOnly('dataCollection'), ADMIN_ROUTE);
         expect(sentBodies).toHaveLength(0);
       });
       cleanup();
     });
 
-    it('with no route reads the voter choice only', async () => {
+    it('with a voter grant stored, a Contestant App route sends nothing', async () => {
       const { trackingService } = await importTracking(true);
       const cleanup = $effect.root(() => {
-        const svc = trackingService({ ...inputs(), userPreferences: contestantOnly('granted') });
-        expect(svc.analyticsPolicy.current.consent).toBeUndefined();
+        viewAndFlush(trackingService, grantedOnly('dataCollection'), CONTESTANT_ROUTE);
+        expect(sentBodies).toHaveLength(0);
       });
       cleanup();
     });
 
-    it('on a Contestant route reads contestantDataConsent and not the voter choice', async () => {
+    it('with the Contestant and Admin grants stored, a voter route sends nothing', async () => {
       const { trackingService } = await importTracking(true);
       const cleanup = $effect.root(() => {
-        const svc = trackingService({
-          ...inputs(),
-          userPreferences: handle({
-            dataCollection: { consent: 'denied', date: '2026-10-19' },
-            contestantDataConsent: { consent: 'granted', date: '2026-10-19' }
-          } as UserPreferences),
-          routeId: () => CONTESTANT_ROUTE
-        });
-        expect(svc.analyticsPolicy.current.consent).toBe('granted');
-        svc.startView(HOME, {});
-        svc.track('menu_open');
-        svc.submitAllEvents();
-        expect(namesPerBody()).toEqual([['view', 'menu_open']]);
+        viewAndFlush(trackingService, grantedOnly('contestantConsent', 'adminConsent'), VOTER_ROUTE);
+        expect(sentBodies).toHaveLength(0);
+      });
+      cleanup();
+    });
+
+    it('with every grant stored, no route and a route outside the apps send nothing', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const all = grantedOnly('dataCollection', 'contestantConsent', 'adminConsent');
+        viewAndFlush(trackingService, all, null);
+        viewAndFlush(trackingService, all, '/auth/confirm');
+        expect(sentBodies).toHaveLength(0);
+      });
+      cleanup();
+    });
+
+    it('each app sends under its own grant', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        viewAndFlush(trackingService, grantedOnly('adminConsent'), ADMIN_ROUTE);
+        viewAndFlush(trackingService, grantedOnly('contestantConsent'), CONTESTANT_ROUTE);
+        viewAndFlush(trackingService, grantedOnly('dataCollection'), VOTER_ROUTE);
+        expect(namesPerBody()).toEqual([
+          ['view', 'menu_open'],
+          ['view', 'menu_open'],
+          ['view', 'menu_open']
+        ]);
       });
       cleanup();
     });
@@ -529,30 +566,87 @@ describe('trackingService (pure-rune producer)', () => {
           ...inputs(),
           userPreferences: handle({
             dataCollection: { consent: 'denied', date: '2026-10-19' },
-            contestantDataConsent: { consent: 'granted', date: '2026-10-19' }
+            contestantConsent: { consent: 'granted', date: '2026-10-19' }
           } as UserPreferences),
           routeId: () => route.current
         });
         expect(svc.analyticsPolicy.current.consent).toBe('granted');
         route.current = VOTER_ROUTE;
         expect(svc.analyticsPolicy.current.consent).toBe('denied');
+        route.current = ADMIN_ROUTE;
+        expect(svc.analyticsPolicy.current.consent).toBeUndefined();
         route.current = null;
-        expect(svc.analyticsPolicy.current.consent).toBe('denied');
+        expect(svc.analyticsPolicy.current.consent).toBeUndefined();
+        expect(svc.analyticsPolicy.current.app).toBeUndefined();
       });
       cleanup();
     });
   });
 
-  describe('consentPreferenceKey', () => {
-    it('picks contestantDataConsent on Contestant App routes only', async () => {
-      const { consentPreferenceKey } = await import('./sendPolicy');
-      expect(consentPreferenceKey('/contestant')).toBe('contestantDataConsent');
-      expect(consentPreferenceKey('/contestant/(protected)/questions')).toBe('contestantDataConsent');
-      expect(consentPreferenceKey('/contestants')).toBe('dataCollection');
-      expect(consentPreferenceKey('/(voters)/privacy')).toBe('dataCollection');
-      expect(consentPreferenceKey('/admin/(protected)')).toBe('dataCollection');
-      expect(consentPreferenceKey(null)).toBe('dataCollection');
-      expect(consentPreferenceKey(undefined)).toBe('dataCollection');
+  describe('a closed voter app sends nothing, even with a stored grant', () => {
+    it('sends nothing while access.voterApp is false', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(inputs({ consent: 'granted', access: { voterApp: false } }));
+        expect(svc.analyticsPolicy.current.appOpen).toBe(false);
+        svc.startView(HOME, {});
+        svc.track('menu_open');
+        svc.submitAllEvents();
+        expect(sentBodies).toHaveLength(0);
+        expect(svc.visitId.current).toBeUndefined();
+      });
+      cleanup();
+    });
+
+    it('sends nothing while the app is under maintenance', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(inputs({ consent: 'granted', access: { voterApp: true, underMaintenance: true } }));
+        svc.startView(HOME, {});
+        svc.submitAllEvents();
+        expect(sentBodies).toHaveLength(0);
+      });
+      cleanup();
+    });
+
+    it('sends the view while the voter app is open', async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(
+          inputs({ consent: 'granted', access: { voterApp: true, underMaintenance: false } })
+        );
+        expect(svc.analyticsPolicy.current.appOpen).toBe(true);
+        svc.startView(HOME, {});
+        svc.submitAllEvents();
+        expect(namesPerBody()).toEqual([['view']]);
+      });
+      cleanup();
+    });
+
+    it("keeps the Contestant and Admin Apps open whatever the voter app's access", async () => {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        viewAndFlushClosed(trackingService);
+        expect(sentBodies).toHaveLength(2);
+      });
+      cleanup();
+
+      function viewAndFlushClosed(make: typeof trackingService): void {
+        for (const [routeId, key] of [
+          [CONTESTANT_ROUTE, 'contestantConsent'],
+          [ADMIN_ROUTE, 'adminConsent']
+        ] as const) {
+          const svc = make({
+            ...inputs({ access: { voterApp: false } }),
+            userPreferences: handle({
+              [key]: { consent: 'granted', date: '2026-10-19' }
+            } as unknown as UserPreferences),
+            routeId: () => routeId
+          });
+          svc.startView(routeId, {});
+          svc.submitAllEvents();
+        }
+      }
     });
   });
 

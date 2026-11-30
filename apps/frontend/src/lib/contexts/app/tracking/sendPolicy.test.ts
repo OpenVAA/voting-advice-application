@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import * as sendPolicy from './sendPolicy';
 import {
+  consentPreferenceKey,
   isGlobalPrivacyControlSet,
   mayAttachVisitId,
   mayFillVisitId,
   maySendEvents,
   relayUsable,
+  shouldShowAdminPrompt,
   shouldShowContestantOptOut,
   shouldShowVoterPrompt
 } from './sendPolicy';
-import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
+import type { AnalyticsApp, AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
 import type { ConsentStatus } from '../userPreferences.type';
 import type { SendPolicyInput } from './sendPolicy';
 
@@ -19,24 +21,28 @@ const VISIT_ID_MODES: ReadonlyArray<VisitIdMode> = ['memory', 'none'];
 const SIGNALS = [false, true] as const;
 const TRACK_EVENTS = [true, false] as const;
 const CONSENTS: ReadonlyArray<ConsentStatus | undefined> = ['granted', 'denied', 'indetermined', undefined];
-const VOTER_APP_ACCESSIBLE = [true, false] as const;
+const APPS: ReadonlyArray<AnalyticsApp | undefined> = ['voter', 'contestant', 'admin', undefined];
+const APP_OPEN = [true, false] as const;
 
-type Row = SendPolicyInput & { voterAppAccessible: boolean };
+type Row = SendPolicyInput;
 
-/** Every combination of the send-policy inputs: 2 × 2 × 2 × 2 × 2 × 4 × 2 = 256 rows. */
+/** Every combination of the send-policy inputs: 2 × 2 × 2 × 2 × 2 × 4 × 4 × 2 = 1024 rows. */
 const ALL_ROWS: ReadonlyArray<Row> = ACTIVE.flatMap((active) =>
   CONSENT_MODES.flatMap((consentMode) =>
     VISIT_ID_MODES.flatMap((visitIdMode) =>
       SIGNALS.flatMap((globalPrivacyControl) =>
         TRACK_EVENTS.flatMap((trackEvents) =>
           CONSENTS.flatMap((consent) =>
-            VOTER_APP_ACCESSIBLE.map((voterAppAccessible) => ({
-              projection: { active, consentMode, visitIdMode },
-              globalPrivacyControl,
-              trackEvents,
-              consent,
-              voterAppAccessible
-            }))
+            APPS.flatMap((app) =>
+              APP_OPEN.map((appOpen) => ({
+                projection: { active, consentMode, visitIdMode },
+                globalPrivacyControl,
+                trackEvents,
+                consent,
+                app,
+                appOpen
+              }))
+            )
           )
         )
       )
@@ -53,7 +59,8 @@ function label(row: Row): string {
     row.globalPrivacyControl ? 'gpc' : 'no-gpc',
     row.trackEvents ? 'track' : 'no-track',
     `consent=${row.consent ?? 'none'}`,
-    row.voterAppAccessible ? 'voter-open' : 'voter-closed'
+    `app=${row.app ?? 'none'}`,
+    row.appOpen ? 'open' : 'closed'
   ].join(' ');
 }
 
@@ -67,7 +74,8 @@ function input(overrides: Partial<Row> = {}): Row {
     globalPrivacyControl: false,
     trackEvents: true,
     consent: 'granted',
-    voterAppAccessible: true,
+    app: 'voter',
+    appOpen: true,
     ...overrides
   };
 }
@@ -82,76 +90,121 @@ describe('the send-policy truth table, written out', () => {
         relay: boolean;
         events: boolean;
         voterPrompt: boolean;
+        adminPrompt: boolean;
         optOut: boolean;
         visitId: boolean;
       }
     ]
   > = [
-    ['gated, granted', input(), { relay: true, events: true, voterPrompt: false, optOut: true, visitId: true }],
+    [
+      'gated, granted',
+      input(),
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: true, visitId: true }
+    ],
     [
       'gated, undecided',
       input({ consent: 'indetermined' }),
-      { relay: true, events: false, voterPrompt: true, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: true, adminPrompt: false, optOut: true, visitId: false }
     ],
     [
       'gated, no stored choice',
       input({ consent: undefined }),
-      { relay: true, events: false, voterPrompt: true, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: true, adminPrompt: false, optOut: true, visitId: false }
     ],
     [
       'gated, denied',
       input({ consent: 'denied' }),
-      { relay: true, events: false, voterPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
     ],
     [
       'gated, undecided, voter app closed',
-      input({ consent: undefined, voterAppAccessible: false }),
-      { relay: true, events: false, voterPrompt: false, optOut: true, visitId: false }
+      input({ consent: undefined, appOpen: false }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+    ],
+    [
+      'gated, granted, voter app closed',
+      input({ appOpen: false }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+    ],
+    [
+      'free, voter app closed',
+      input({ projection: projection({ consentMode: 'free' }), appOpen: false }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+    ],
+    [
+      'gated, granted, outside the three apps',
+      input({ app: undefined }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
+    ],
+    [
+      'free, outside the three apps',
+      input({ projection: projection({ consentMode: 'free' }), app: undefined }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
+    ],
+    [
+      'gated, undecided, Admin App',
+      input({ consent: undefined, app: 'admin' }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: true, optOut: true, visitId: false }
+    ],
+    [
+      'gated, granted, Admin App',
+      input({ app: 'admin' }),
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: true, visitId: true }
+    ],
+    [
+      'free, undecided, Admin App',
+      input({ projection: projection({ consentMode: 'free' }), consent: undefined, app: 'admin' }),
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: false, visitId: true }
+    ],
+    [
+      'gated, undecided, Contestant App',
+      input({ consent: undefined, app: 'contestant' }),
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
     ],
     [
       'gated, trackEvents off',
       input({ trackEvents: false, consent: undefined }),
-      { relay: true, events: false, voterPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ],
     [
       'free, denied',
       input({ projection: projection({ consentMode: 'free' }), consent: 'denied' }),
-      { relay: true, events: true, voterPrompt: false, optOut: false, visitId: true }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: false, visitId: true }
     ],
     [
       'free, no stored choice, visit id none',
       input({ projection: projection({ consentMode: 'free', visitIdMode: 'none' }), consent: undefined }),
-      { relay: true, events: true, voterPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ],
     [
       'free, trackEvents off',
       input({ projection: projection({ consentMode: 'free' }), trackEvents: false }),
-      { relay: true, events: false, voterPrompt: false, optOut: false, visitId: false }
+      { relay: true, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ],
     [
       'gated, granted, visit id none',
       input({ projection: projection({ visitIdMode: 'none' }) }),
-      { relay: true, events: true, voterPrompt: false, optOut: true, visitId: false }
+      { relay: true, events: true, voterPrompt: false, adminPrompt: false, optOut: true, visitId: false }
     ],
     [
       'Global Privacy Control set',
       input({ globalPrivacyControl: true }),
-      { relay: false, events: false, voterPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ],
     [
       'Global Privacy Control set, free mode, undecided',
       input({ globalPrivacyControl: true, projection: projection({ consentMode: 'free' }), consent: undefined }),
-      { relay: false, events: false, voterPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ],
     [
       'no provider',
       input({ projection: projection({ active: false }), consent: undefined }),
-      { relay: false, events: false, voterPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ],
     [
       'no provider, granted',
       input({ projection: projection({ active: false }) }),
-      { relay: false, events: false, voterPrompt: false, optOut: false, visitId: false }
+      { relay: false, events: false, voterPrompt: false, adminPrompt: false, optOut: false, visitId: false }
     ]
   ];
 
@@ -160,6 +213,7 @@ describe('the send-policy truth table, written out', () => {
       relay: relayUsable(row),
       events: maySendEvents(row),
       voterPrompt: shouldShowVoterPrompt(row),
+      adminPrompt: shouldShowAdminPrompt(row),
       optOut: shouldShowContestantOptOut(row),
       visitId: mayFillVisitId(row)
     }).toEqual(expected);
@@ -167,8 +221,8 @@ describe('the send-policy truth table, written out', () => {
 });
 
 describe('the send-policy truth table, over every combination of inputs', () => {
-  it('covers 256 combinations', () => {
-    expect(ALL_ROWS).toHaveLength(256);
+  it('covers 1024 combinations', () => {
+    expect(ALL_ROWS).toHaveLength(1024);
   });
 
   it.each(ALL_ROWS.map((row) => [label(row), row] as const))('%s', (_label, row) => {
@@ -179,14 +233,56 @@ describe('the send-policy truth table, over every combination of inputs', () => 
     expect(relayUsable(row)).toBe(usable);
 
     const events = maySendEvents(row);
-    expect(events).toBe(usable && row.trackEvents && (consentMode === 'free' || row.consent === 'granted'));
+    expect(events).toBe(
+      usable &&
+        row.trackEvents &&
+        row.app !== undefined &&
+        row.appOpen &&
+        (consentMode === 'free' || row.consent === 'granted')
+    );
     if (consentMode === 'gated' && row.consent !== 'granted') expect(events).toBe(false);
+    if (row.app === undefined || !row.appOpen) expect(events).toBe(false);
 
     expect(shouldShowVoterPrompt(row)).toBe(
-      usable && row.trackEvents && consentMode === 'gated' && row.voterAppAccessible && undecided
+      usable && row.trackEvents && consentMode === 'gated' && row.app === 'voter' && row.appOpen && undecided
+    );
+    expect(shouldShowAdminPrompt(row)).toBe(
+      usable && row.trackEvents && consentMode === 'gated' && row.app === 'admin' && undecided
     );
     expect(shouldShowContestantOptOut(row)).toBe(usable && row.trackEvents && consentMode === 'gated');
     expect(mayFillVisitId(row)).toBe(visitIdMode === 'memory' && events);
+  });
+});
+
+describe('shouldShowVoterPrompt', () => {
+  it('still honours a closed voter app passed as voterAppAccessible', () => {
+    expect(shouldShowVoterPrompt({ ...input({ consent: undefined }), voterAppAccessible: false })).toBe(false);
+    expect(shouldShowVoterPrompt({ ...input({ consent: undefined }), voterAppAccessible: true })).toBe(true);
+  });
+});
+
+describe("consentPreferenceKey: each app reads its own choice and never another app's", () => {
+  it.each([
+    ['/(voters)', 'dataCollection'],
+    ['/(voters)/privacy', 'dataCollection'],
+    ['/(voters)/(located)/questions', 'dataCollection'],
+    ['/contestant', 'contestantConsent'],
+    ['/contestant/(protected)/questions', 'contestantConsent'],
+    ['/contestant/privacy', 'contestantConsent'],
+    ['/admin/(protected)', 'adminConsent'],
+    ['/admin/login', 'adminConsent'],
+    ['/contestants', undefined],
+    ['/auth/confirm', undefined],
+    ['/api/usage', undefined],
+    [null, undefined],
+    [undefined, undefined]
+  ] as const)('%s reads %s', (routeId, expected) => {
+    expect(consentPreferenceKey(routeId)).toBe(expected);
+  });
+
+  it('has no choice outside the three apps', () => {
+    expect(consentPreferenceKey(null)).toBeUndefined();
+    expect(consentPreferenceKey('/admin/(protected)')).toBe('adminConsent');
   });
 });
 
