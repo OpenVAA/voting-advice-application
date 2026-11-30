@@ -113,7 +113,7 @@ resetWorld();
 const { tracking } = vi.hoisted(() => {
   const box = {
     policyInput: undefined as unknown,
-    startPageview: () => undefined,
+    startView: () => undefined,
     track: () => undefined,
     submitAllEvents: () => undefined,
     resetAllEvents: () => undefined,
@@ -146,7 +146,7 @@ vi.mock('../app', () => ({
         return errorMessage ? `/route/${name}?errorMessage=${errorMessage}` : `/route/${name}`;
       }
     },
-    startPageview: tracking.startPageview,
+    startView: tracking.startView,
     track: tracking.track,
     submitAllEvents: tracking.submitAllEvents,
     resetAllEvents: tracking.resetAllEvents,

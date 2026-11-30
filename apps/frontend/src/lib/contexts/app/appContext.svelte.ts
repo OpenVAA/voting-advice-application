@@ -135,7 +135,7 @@ export class AppContextProvider implements AppContext {
   readonly setDataRoot!: AppContext['setDataRoot'];
 
   // Forwarded tracking members; see the forwarding block in the constructor.
-  readonly startPageview!: AppContext['startPageview'];
+  readonly startView!: AppContext['startView'];
   readonly track!: AppContext['track'];
   readonly submitAllEvents!: AppContext['submitAllEvents'];
   readonly resetAllEvents!: AppContext['resetAllEvents'];
@@ -269,7 +269,7 @@ export class AppContextProvider implements AppContext {
     //
     // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer.
     Object.assign(this, {
-      startPageview: this.#tracking.startPageview,
+      startView: this.#tracking.startView,
       track: this.#tracking.track,
       submitAllEvents: this.#tracking.submitAllEvents,
       resetAllEvents: this.#tracking.resetAllEvents,

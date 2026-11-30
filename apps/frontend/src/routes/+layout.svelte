@@ -49,7 +49,7 @@
   initComponentContext();
   initDataContext();
   const appCtx = initAppContext();
-  const { setDataRoot, openFeedbackModal, popupQueue, setPageVisible, startPageview, submitAllEvents, t } = appCtx;
+  const { setDataRoot, openFeedbackModal, popupQueue, setPageVisible, startView, submitAllEvents, t } = appCtx;
   // appSettings is a bare reactive accessor whose own declaration in `appContext.type.ts` states it MUST be read off the context. Destructuring it would bind the value once at init, so the maintenance and validity reads below would never see a settings re-merge.
   const appSettings = $derived(appCtx.appSettings);
   const layoutCtx = initLayoutContext();
@@ -168,7 +168,7 @@
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
   afterNavigate(() => {
-    startPageview(page.route.id, page.params); // start the analytics view
+    startView(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;
     cancelPendingFocus?.();
@@ -191,7 +191,7 @@
       submitAllEvents();
     }
     function onPageShow(event: PageTransitionEvent) {
-      if (event.persisted) startPageview(page.route.id, page.params);
+      if (event.persisted) startView(page.route.id, page.params);
     }
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pagehide', onPageHide);

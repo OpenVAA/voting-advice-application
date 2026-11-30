@@ -55,7 +55,7 @@ const { stubs, dataRootHolder, initialDataRoot, trackingLog } = vi.hoisted(() =>
       //
       // The stand-in records what appContext does with it: `track` / `resetAllEvents` / `submitAllEvents` keep a stand-in buffer and a call log, and `analyticsPolicy` reads the projection handle appContext passes in, so a case can check the order of the consent writes and the projection fallback. `visitId` is on the stand-in because the producer has it; appContext must withhold it, which the forward case below asserts.
       tracking: {
-        startPageview: (_routeId: string | null, _params: Readonly<Record<string, string | undefined>> | null) => {},
+        startView: (_routeId: string | null, _params: Readonly<Record<string, string | undefined>> | null) => {},
         track: (name: string, _data?: unknown) => {
           trackingLog.calls.push(`track:${name}`);
           trackingLog.buffer.push(name);
@@ -196,7 +196,7 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     'dataRoot',
     'setDataRoot',
     // forwarded tracking members — the five consumer-facing functions and the producer's `analyticsPolicy` handle. The producer's `visitId` is withheld; the tracking-forward case below asserts it.
-    'startPageview',
+    'startView',
     'track',
     'submitAllEvents',
     'resetAllEvents',
@@ -263,7 +263,7 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
       expect(keys.filter((key) => key.startsWith('send'))).toEqual(['sendFeedback']);
       expect(instance.analyticsPolicy).toBe(stubs.tracking.analyticsPolicy);
       expect(instance.setPageVisible).toBe(stubs.tracking.setPageVisible);
-      expect(instance.startPageview).toBe(stubs.tracking.startPageview);
+      expect(instance.startView).toBe(stubs.tracking.startView);
       expect(instance.resetAllEvents).toBe(stubs.tracking.resetAllEvents);
     });
 

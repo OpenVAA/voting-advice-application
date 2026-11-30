@@ -26,7 +26,7 @@ const { stubs } = vi.hoisted(() => ({
       setDataRoot: (_v: unknown) => {}
     },
     tracking: {
-      startPageview: (_routeId: string | null, _params: Readonly<Record<string, string | undefined>> | null) => {},
+      startView: (_routeId: string | null, _params: Readonly<Record<string, string | undefined>> | null) => {},
       track: (_name: string, _data?: unknown) => {},
       submitAllEvents: () => {},
       resetAllEvents: () => {},

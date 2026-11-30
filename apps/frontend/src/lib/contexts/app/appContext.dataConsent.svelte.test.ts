@@ -33,7 +33,7 @@ const { stubs, prefsHolder, route, trackingInputs } = vi.hoisted(() => {
         setDataRoot: (_v: unknown) => {}
       },
       tracking: {
-        startPageview: (_routeId: string | null, _params: unknown) => {},
+        startView: (_routeId: string | null, _params: unknown) => {},
         track: vi.fn((_name: string, _data?: unknown) => {}),
         submitAllEvents: () => {},
         resetAllEvents: vi.fn(() => {}),

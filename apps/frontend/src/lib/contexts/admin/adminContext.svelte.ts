@@ -69,7 +69,7 @@ export class AdminContextProvider implements AdminContext {
   readonly translate!: AppContext['translate'];
   readonly dataRoot!: AppContext['dataRoot'];
   readonly setDataRoot!: AppContext['setDataRoot'];
-  readonly startPageview!: AppContext['startPageview'];
+  readonly startView!: AppContext['startView'];
   readonly track!: AppContext['track'];
   readonly submitAllEvents!: AppContext['submitAllEvents'];
   readonly resetAllEvents!: AppContext['resetAllEvents'];
