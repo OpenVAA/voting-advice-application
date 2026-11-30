@@ -29,14 +29,14 @@ describe('createViewTracker', () => {
     tracker.start({ routeId: ROUTE.Question, locale: 'fi', params: { questionId: SAMPLE_ID } }, true);
     clock.set(3_500);
 
-    expect(tracker.takePageview()).toEqual({
+    expect(tracker.takeView()).toEqual({
       routeId: ROUTE.Question,
       locale: 'fi',
       params: { questionId: SAMPLE_ID },
       duration: 2_500
     });
     clock.set(9_000);
-    expect(tracker.takePageview()).toBeUndefined();
+    expect(tracker.takeView()).toBeUndefined();
   });
 
   it('returns exactly one draft over hidden, visible and a navigation, at the first take', () => {
@@ -44,7 +44,7 @@ describe('createViewTracker', () => {
     const tracker = createViewTracker({ now: clock.now });
     const drafts = new Array<unknown>();
     function take() {
-      const draft = tracker.takePageview();
+      const draft = tracker.takeView();
       if (draft) drafts.push(draft);
       return draft;
     }
@@ -75,7 +75,7 @@ describe('createViewTracker', () => {
     clock.set(5_000);
     tracker.setVisible(true);
     clock.set(5_500);
-    expect(tracker.takePageview()?.duration).toBe(1_500);
+    expect(tracker.takeView()?.duration).toBe(1_500);
   });
 
   it('counts nothing before a view that starts hidden becomes visible', () => {
@@ -85,7 +85,7 @@ describe('createViewTracker', () => {
     clock.set(4_000);
     tracker.setVisible(true);
     clock.set(4_250);
-    expect(tracker.takePageview()?.duration).toBe(250);
+    expect(tracker.takeView()?.duration).toBe(250);
   });
 
   it('ignores repeated visibility reports of the same state', () => {
@@ -98,7 +98,7 @@ describe('createViewTracker', () => {
     tracker.setVisible(false);
     clock.set(3_000);
     tracker.setVisible(false);
-    expect(tracker.takePageview()?.duration).toBe(2_000);
+    expect(tracker.takeView()?.duration).toBe(2_000);
   });
 
   it('reports the duration as whole milliseconds', () => {
@@ -106,7 +106,7 @@ describe('createViewTracker', () => {
     const tracker = createViewTracker({ now: () => current });
     tracker.start({ routeId: ROUTE.Home, locale: 'en', params: {} }, true);
     current = 1_234.9;
-    const duration = tracker.takePageview()?.duration;
+    const duration = tracker.takeView()?.duration;
     expect(Number.isInteger(duration)).toBe(true);
     expect(duration).toBe(1_235);
   });
@@ -115,7 +115,7 @@ describe('createViewTracker', () => {
     const tracker = createViewTracker({ now: () => 0 });
     tracker.start({ routeId: null, locale: 'en', params: null }, true);
     expect(tracker.currentView()).toBeUndefined();
-    expect(tracker.takePageview()).toBeUndefined();
+    expect(tracker.takeView()).toBeUndefined();
   });
 
   it('leaves no view for a route id that is not listed, and drops the previous view', () => {
@@ -123,7 +123,7 @@ describe('createViewTracker', () => {
     tracker.start({ routeId: ROUTE.Home, locale: 'en', params: {} }, true);
     tracker.start({ routeId: '/not-a-listed-route', locale: 'en', params: {} }, true);
     expect(tracker.currentView()).toBeUndefined();
-    expect(tracker.takePageview()).toBeUndefined();
+    expect(tracker.takeView()).toBeUndefined();
   });
 
   it('keeps only the allowed parameters: the entity id of the results route is absent', () => {
@@ -132,7 +132,7 @@ describe('createViewTracker', () => {
     const expected = { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' };
 
     expect(tracker.currentView()).toEqual({ routeId: ROUTE.ResultEntity, locale: 'sv', params: expected });
-    const draft = tracker.takePageview();
+    const draft = tracker.takeView();
     expect(draft?.params).toEqual(expected);
     expect(JSON.stringify(draft)).not.toContain(SAMPLE_OTHER_ID);
     expect(JSON.stringify(tracker.currentView())).not.toContain(SAMPLE_OTHER_ID);
@@ -147,7 +147,7 @@ describe('createViewTracker', () => {
   it('keeps the view after its pageview is taken, so later events still have a route', () => {
     const tracker = createViewTracker({ now: () => 0 });
     tracker.start({ routeId: ROUTE.Home, locale: 'en', params: {} }, true);
-    tracker.takePageview();
+    tracker.takeView();
     expect(tracker.currentView()).toEqual({ routeId: ROUTE.Home, locale: 'en', params: {} });
   });
 
@@ -156,12 +156,12 @@ describe('createViewTracker', () => {
     const tracker = createViewTracker({ now: clock.now });
     tracker.start({ routeId: ROUTE.Home, locale: 'en', params: {} }, true);
     clock.set(500);
-    expect(tracker.takePageview()?.routeId).toBe(ROUTE.Home);
+    expect(tracker.takeView()?.routeId).toBe(ROUTE.Home);
 
     tracker.start({ routeId: ROUTE.Questions, locale: 'en', params: {} }, true);
     clock.set(800);
-    expect(tracker.takePageview()).toEqual({ routeId: ROUTE.Questions, locale: 'en', params: {}, duration: 300 });
-    expect(tracker.takePageview()).toBeUndefined();
+    expect(tracker.takeView()).toEqual({ routeId: ROUTE.Questions, locale: 'en', params: {}, duration: 300 });
+    expect(tracker.takeView()).toBeUndefined();
   });
 
   it('does not let a caller change the stored view through a returned object', () => {

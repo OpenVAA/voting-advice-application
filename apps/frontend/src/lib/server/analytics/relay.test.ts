@@ -10,9 +10,9 @@ import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_BODY_BYTES,
-  MAX_PAGEVIEW_DURATION_MS,
+  MAX_VIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
-  PAGEVIEW_DURATION_ROUNDING_MS,
+  VIEW_DURATION_ROUNDING_MS,
   RELAY_PATH
 } from '$lib/analytics/constants';
 import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '$lib/analytics/events.fixtures';
@@ -439,15 +439,15 @@ describe('relay: the events it builds', () => {
   });
 
   it('caps a long duration and rounds it down to the step', async () => {
-    const durations = [MAX_PAGEVIEW_DURATION_MS + 12_345, 99, 0];
+    const durations = [MAX_VIEW_DURATION_MS + 12_345, 99, 0];
     const pageviews = durations.map((duration) => ({
       ...VALID_EVENTS.pageview,
       attributes: { ...VALID_EVENTS.pageview.attributes, duration }
     }));
     const { queued } = await call(post(batch(pageviews)));
     const recorded = queued.map((event) => event.attributes.duration);
-    expect(recorded).toEqual([MAX_PAGEVIEW_DURATION_MS, 0, 0]);
-    for (const value of recorded) expect(value % PAGEVIEW_DURATION_ROUNDING_MS).toBe(0);
+    expect(recorded).toEqual([MAX_VIEW_DURATION_MS, 0, 0]);
+    for (const value of recorded) expect(value % VIEW_DURATION_ROUNDING_MS).toBe(0);
   });
 
   it('never queues a pageview with a visit id, even when a changed client sends one', async () => {
@@ -487,13 +487,13 @@ describe('relay: the events it builds', () => {
   });
 
   it('caps a long view duration and rounds it down to the step', async () => {
-    const durations = [MAX_PAGEVIEW_DURATION_MS + 12_345, 99, 0];
+    const durations = [MAX_VIEW_DURATION_MS + 12_345, 99, 0];
     const views = durations.map((duration) => ({
       ...VALID_EVENTS.view,
       attributes: { ...VALID_EVENTS.view.attributes, duration }
     }));
     const { queued } = await call(post(batch(views)));
-    expect(queued.map((event) => event.attributes.duration)).toEqual([MAX_PAGEVIEW_DURATION_MS, 0, 0]);
+    expect(queued.map((event) => event.attributes.duration)).toEqual([MAX_VIEW_DURATION_MS, 0, 0]);
   });
 
   it('drops the view parameters outside the route allowlist', async () => {

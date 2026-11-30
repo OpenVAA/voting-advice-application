@@ -15,7 +15,7 @@ export type TrackingService = {
    * @param routeId - The route id of the page, e.g. `page.route.id`, or `null` when there is none
    * @param params - The route parameters of the page; only those the pageview list allows for the route are kept
    */
-  startPageview: (routeId: string | null, params: Readonly<Record<string, string | undefined>> | null) => void;
+  startView: (routeId: string | null, params: Readonly<Record<string, string | undefined>> | null) => void;
   /**
    * Buffer an analytics event, to be sent with the next flush. Nothing is sent by this call.
    * @param name - Event name, one of the vocabulary

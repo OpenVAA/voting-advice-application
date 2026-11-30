@@ -11,7 +11,7 @@ import { allowedPageviewParams, isPageviewRoute } from '$lib/analytics/pageviewR
 export type View = { routeId: string; locale: string; params: Record<string, string> };
 
 /** The pageview of a view, ready to be put into a batch. */
-export type PageviewDraft = View & {
+export type ViewDraft = View & {
   /** The visible time spent on the view, in whole milliseconds. */
   duration: number;
 };
@@ -42,7 +42,7 @@ type ViewState = {
 export function createViewTracker(deps: { now: () => number }): {
   start(view: ViewStart, visible: boolean): void;
   setVisible(visible: boolean): void;
-  takePageview(): PageviewDraft | undefined;
+  takeView(): ViewDraft | undefined;
   currentView(): View | undefined;
 } {
   let state: ViewState | undefined;
@@ -74,7 +74,7 @@ export function createViewTracker(deps: { now: () => number }): {
     },
 
     /** The pageview of the current view, the first time it is asked for; `undefined` afterwards and when there is no view. */
-    takePageview() {
+    takeView() {
       if (!state || state.sent) return undefined;
       const running = state.visibleSince === undefined ? 0 : deps.now() - state.visibleSince;
       state.sent = true;

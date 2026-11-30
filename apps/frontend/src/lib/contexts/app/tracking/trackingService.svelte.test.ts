@@ -104,7 +104,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted', projection: handle(INACTIVE_PROJECTION) }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.track('maintenance_shown');
       svc.submitAllEvents();
@@ -117,7 +117,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ trackEvents: false, consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.submitAllEvents();
       expect(namesPerBody()).toEqual([['pageview']]);
@@ -130,7 +130,7 @@ describe('trackingService (pure-rune producer)', () => {
     const cleanup = $effect.root(() => {
       const prefs = reactiveHandle({ dataCollection: undefined } as UserPreferences);
       const svc = trackingService({ ...inputs(), userPreferences: prefs });
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.submitAllEvents();
@@ -149,7 +149,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService, getVisitId } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.submitAllEvents();
@@ -166,7 +166,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService, getVisitId } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ projection: activeProjection('free') }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.track('menu_open');
       svc.submitAllEvents();
@@ -183,7 +183,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted', projection: activeProjection('gated', 'none') }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.submitAllEvents();
@@ -199,7 +199,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted', projection: activeProjection('free') }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.submitAllEvents();
       expect(sentBodies).toHaveLength(0);
@@ -211,7 +211,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.submitAllEvents();
       svc.track('menu_open');
       svc.submitAllEvents();
@@ -225,7 +225,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.resetAllEvents();
@@ -239,7 +239,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('maintenance_shown');
       expect(sentBodies).toHaveLength(0);
       svc.submitAllEvents();
@@ -248,11 +248,11 @@ describe('trackingService (pure-rune producer)', () => {
     cleanup();
   });
 
-  it('startPageview(null, null) starts no view, so a flush sends no pageview', async () => {
+  it('startView(null, null) starts no view, so a flush sends no pageview', async () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(null, null);
+      svc.startView(null, null);
       svc.submitAllEvents();
       expect(sentBodies).toHaveLength(0);
     });
@@ -299,7 +299,7 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('menu_open');
       svc.track('maintenance_shown');
       expect(svc.visitId.current).toBeTypeOf('string');
@@ -315,11 +315,11 @@ describe('trackingService (pure-rune producer)', () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
-      svc.startPageview(HOME, {});
+      svc.startView(HOME, {});
       svc.track('answer_delete', { questionId: QUESTION_ID });
       svc.track('maintenance_shown');
       svc.submitAllEvents();
-      svc.startPageview(null, null);
+      svc.startView(null, null);
       svc.track('menu_open');
       svc.submitAllEvents();
     });
@@ -349,7 +349,7 @@ describe('trackingService (pure-rune producer)', () => {
           routeId: () => VOTER_ROUTE
         });
         expect(svc.analyticsPolicy.current.consent).toBeUndefined();
-        svc.startPageview(HOME, {});
+        svc.startView(HOME, {});
         svc.track('answer_delete', { questionId: QUESTION_ID });
         svc.submitAllEvents();
         expect(namesPerBody()).toEqual([['pageview']]);
@@ -378,7 +378,7 @@ describe('trackingService (pure-rune producer)', () => {
           routeId: () => CONTESTANT_ROUTE
         });
         expect(svc.analyticsPolicy.current.consent).toBe('granted');
-        svc.startPageview(HOME, {});
+        svc.startView(HOME, {});
         svc.track('menu_open');
         svc.submitAllEvents();
         expect(namesPerBody()).toEqual([['pageview', 'menu_open']]);
@@ -442,7 +442,7 @@ describe('trackingService (pure-rune producer)', () => {
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ consent: 'granted' }));
       const expected = [
-        'startPageview',
+        'startView',
         'track',
         'submitAllEvents',
         'resetAllEvents',

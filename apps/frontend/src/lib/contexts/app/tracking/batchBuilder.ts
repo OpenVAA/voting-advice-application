@@ -8,7 +8,7 @@ import { EventSchema, isSensitiveEvent } from '$lib/analytics/events.schema';
 import { mayAttachVisitId } from './sendPolicy';
 import type { EventName, WireEvent } from '$lib/analytics/events.schema';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { PageviewDraft, View } from './viewTracker';
+import type { ViewDraft, View } from './viewTracker';
 
 /** An event waiting in the buffer for the next flush. */
 export type BufferedEvent = {
@@ -33,7 +33,7 @@ export type BufferedEvent = {
  */
 export function buildBatch(input: {
   view: View;
-  pageview?: PageviewDraft;
+  pageview?: ViewDraft;
   events: ReadonlyArray<BufferedEvent>;
   visitId?: string;
   projection: AnalyticsProjection;

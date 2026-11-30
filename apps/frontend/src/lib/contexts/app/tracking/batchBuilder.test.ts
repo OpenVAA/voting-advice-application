@@ -7,7 +7,7 @@ import { buildBatch } from './batchBuilder';
 import type { EventName } from '$lib/analytics/events.schema';
 import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
 import type { BufferedEvent } from './batchBuilder';
-import type { PageviewDraft, View } from './viewTracker';
+import type { ViewDraft, View } from './viewTracker';
 
 const NOW = 100_000;
 
@@ -17,7 +17,7 @@ const VIEW: View = {
   params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' }
 };
 
-const PAGEVIEW: PageviewDraft = { ...VIEW, duration: 12_345 };
+const PAGEVIEW: ViewDraft = { ...VIEW, duration: 12_345 };
 
 function projection(consentMode: ConsentMode = 'gated', visitIdMode: VisitIdMode = 'memory'): AnalyticsProjection {
   return { active: true, consentMode, visitIdMode };

@@ -23,10 +23,10 @@ export const MAX_EVENT_AGE_MS = 24 * 60 * 60 * 1000;
 export const MAX_VISIT_ID_SKEW_MS = 24 * 60 * 60 * 1000;
 
 /** The longest pageview duration recorded; a longer one is capped. */
-export const MAX_PAGEVIEW_DURATION_MS = 6 * 60 * 60 * 1000;
+export const MAX_VIEW_DURATION_MS = 6 * 60 * 60 * 1000;
 
 /** The step a pageview duration is rounded to, so the recorded value is coarser than the clock. */
-export const PAGEVIEW_DURATION_ROUNDING_MS = 100;
+export const VIEW_DURATION_ROUNDING_MS = 100;
 
 /** The form an identifier attribute must have: one to 64 letters, digits, underscores or hyphens. It admits a uuid and the first-question placeholder, and no free text. */
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;

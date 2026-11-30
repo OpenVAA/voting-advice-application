@@ -20,9 +20,9 @@ import { appOfRoute } from '$lib/analytics/appOfRoute';
 import { parseBatch } from '$lib/analytics/batch.schema';
 import {
   MAX_BODY_BYTES,
-  MAX_PAGEVIEW_DURATION_MS,
+  MAX_VIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
-  PAGEVIEW_DURATION_ROUNDING_MS
+  VIEW_DURATION_ROUNDING_MS
 } from '$lib/analytics/constants';
 import { isSensitiveEvent } from '$lib/analytics/events.schema';
 import { allowedPageviewParams } from '$lib/analytics/pageviewRoutes';
@@ -220,6 +220,6 @@ function keptVisitId(
  * @param duration - The visible milliseconds the browser reported.
  */
 function coarseDuration(duration: number): number {
-  const capped = Math.min(Math.max(0, duration), MAX_PAGEVIEW_DURATION_MS);
-  return Math.floor(capped / PAGEVIEW_DURATION_ROUNDING_MS) * PAGEVIEW_DURATION_ROUNDING_MS;
+  const capped = Math.min(Math.max(0, duration), MAX_VIEW_DURATION_MS);
+  return Math.floor(capped / VIEW_DURATION_ROUNDING_MS) * VIEW_DURATION_ROUNDING_MS;
 }

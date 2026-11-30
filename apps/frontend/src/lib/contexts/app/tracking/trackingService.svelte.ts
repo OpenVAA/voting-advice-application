@@ -48,7 +48,7 @@ export type TrackingServiceInputs = {
  *
  * SPREAD-SAFETY (this is the most spread-sensitive producer in the app layer): the members `appContext` forwards from this producer are carried on through the three downstream `{ ...appContext }` spreads. Svelte 5 compiles bare `$state`/`$derived` CLASS fields to PRIVATE backing fields + PROTOTYPE accessors, which are NOT own-enumerable and are DROPPED by `{ ...instance }` spread. To stay byte-identical at the consumer across that spread, every spread-consumed member MUST be an OWN-ENUMERABLE instance field:
  *   - `analyticsPolicy` / `visitId` are OBJECT-LITERAL `{ current }` handle objects assigned to instance fields (the handle VALUE is copied by spread). Their getters close over `this` via a `const self = this` capture in the constructor so they read the private `$derived` backing.
- *   - `startPageview`/`track`/`submitAllEvents`/`resetAllEvents`/`setPageVisible` are ARROW-FUNCTION FIELDS so they survive detach after the spread + consumer destructure.
+ *   - `startView`/`track`/`submitAllEvents`/`resetAllEvents`/`setPageVisible` are ARROW-FUNCTION FIELDS so they survive detach after the spread + consumer destructure.
  *
  * `#views` / `#events` are PRIVATE NON-REACTIVE bookkeeping fields (never read in a tracking scope) — NOT `$state`. They are separate, so clearing the events never loses the current view's pageview.
  *
@@ -127,7 +127,7 @@ export class TrackingServiceImpl implements TrackingService {
   // Tracking functions (arrow fields — survive detach after spread)
   ////////////////////////////////////////////////////////////////////
 
-  startPageview = (routeId: string | null, params: Readonly<Record<string, string | undefined>> | null) => {
+  startView = (routeId: string | null, params: Readonly<Record<string, string | undefined>> | null) => {
     const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
     this.#views.start({ routeId, locale: this.#locale(), params }, visible);
   };
@@ -146,7 +146,7 @@ export class TrackingServiceImpl implements TrackingService {
     this.#events = [];
     if (!view) return;
     const input = this.#policyValue;
-    const pageview = maySendPageview(input) ? this.#views.takePageview() : undefined;
+    const pageview = maySendPageview(input) ? this.#views.takeView() : undefined;
     const sendEvents = maySendEvents(input);
     const body = buildBatch({
       view,
