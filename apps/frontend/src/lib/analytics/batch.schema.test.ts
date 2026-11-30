@@ -25,7 +25,7 @@ function body(events: Array<unknown>): Record<string, unknown> {
 
 describe('parseBatch', () => {
   it('accepts a body with a listed route, a supported locale and valid events, and drops nothing', () => {
-    const events = [VALID_EVENTS.pageview, VALID_EVENTS.answer, VALID_EVENTS.menu_open];
+    const events = [VALID_EVENTS.view, VALID_EVENTS.answer, VALID_EVENTS.menu_open];
     const result = parseBatch(body(events));
     expect(result).toEqual({ ok: true, routeId: LISTED_ROUTE, locale: 'en', events, dropped: 0 });
   });

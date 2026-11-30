@@ -7,7 +7,9 @@
  *
  * ## The wire shape of one event
  *
- * `name`, `ago` (the event's age in whole milliseconds when the batch is sent; the relay subtracts it from its own receive time) and `attributes`. Every event but the pageview may also carry `visitId`, which must be a UUIDv7. The pageview never has a `visitId` member. The route id and locale of the pageview and of the view are those of the batch they travel in.
+ * `name`, `ago` (the event's age in whole milliseconds when the batch is sent; the relay subtracts it from its own receive time) and `attributes`. Every event may also carry `visitId`, which must be a UUIDv7. The route id and locale of the view are those of the batch it travels in.
+ *
+ * The pageview is not part of this vocabulary: the server counts it when it serves a page, so the relay refuses a pageview a browser sends.
  */
 import { REGISTRATION_MODES } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
@@ -21,7 +23,7 @@ const AgeSchema = z.number().int().min(0).max(MAX_EVENT_AGE_MS);
 /** The visit id: a UUIDv7 in canonical lower-case form. */
 const VisitIdSchema = z.string().max(36).refine(isUuidV7, { message: 'Expected a UUIDv7' });
 
-/** The members every event but the pageview has beside its name and attributes. */
+/** The members every event has beside its name and attributes. */
 const COMMON = { ago: AgeSchema, visitId: VisitIdSchema.optional() };
 
 /** An identifier: one to 64 letters, digits, underscores or hyphens. It admits a uuid and the first-question placeholder, and no free text. */
@@ -45,18 +47,18 @@ const MAX_SECTION_TITLE_LENGTH = 256;
 /** The localised title of an information section, as the voter sees it: published content, not text a visitor typed. */
 const SectionTitleSchema = z.string().min(1).max(MAX_SECTION_TITLE_LENGTH);
 
-/** The most route parameters one pageview may carry. */
-const MAX_PAGEVIEW_PARAMS = 8;
+/** The most route parameters one view may carry. */
+const MAX_VIEW_PARAMS = 8;
 
 /**
- * The route parameters of a pageview, keyed by parameter name.
+ * The route parameters of a view, keyed by parameter name.
  *
  * A name starts with a letter, so an inherited name such as `__proto__` cannot appear. Which names a route may send is decided by the per-route allowlist when the relay builds the record; this schema bounds the shape only.
  */
-const PageviewParamsSchema = z
+const ViewParamsSchema = z
   .record(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/), z.string().regex(ID_PATTERN))
-  .refine((params) => Object.keys(params).length <= MAX_PAGEVIEW_PARAMS, {
-    message: `At most ${MAX_PAGEVIEW_PARAMS} parameters`
+  .refine((params) => Object.keys(params).length <= MAX_VIEW_PARAMS, {
+    message: `At most ${MAX_VIEW_PARAMS} parameters`
   });
 
 /**
@@ -130,21 +132,12 @@ const NO_ATTRIBUTES = z.strictObject({});
  * The whole vocabulary: one strict member per event name, told apart by `name`.
  */
 export const EventSchema = z.discriminatedUnion('name', [
-  z.strictObject({
-    name: z.literal('pageview'),
-    ago: AgeSchema,
-    attributes: z.strictObject({
-      params: PageviewParamsSchema,
-      /** The visible time spent on the view, in milliseconds. */
-      duration: z.number().int().min(0)
-    })
-  }),
   /** The visible time a consenting visitor spent on one view, sent only when events may be sent. */
   z.strictObject({
     name: z.literal('view'),
     ...COMMON,
     attributes: z.strictObject({
-      params: PageviewParamsSchema,
+      params: ViewParamsSchema,
       /** The visible time spent on the view, in milliseconds. */
       duration: z.number().int().min(0)
     })
@@ -302,7 +295,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview and the view, whose route parameters never identify an entity, are never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the view, whose route parameters never identify an entity, is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',

@@ -69,42 +69,6 @@ function overLong(max: number): string {
  * At least one rejected twin per name: a value of the right shape that breaks one bound of that event, with the path the rejection must name. The type makes a name without a twin a compile error.
  */
 const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; path: string }>> = {
-  pageview: [
-    { why: 'a visit id', input: withMembers('pageview', { visitId: SAMPLE_VISIT_ID }), path: 'visitId' },
-    { why: 'a negative duration', input: withAttributes('pageview', { duration: -1 }), path: 'attributes.duration' },
-    {
-      why: 'a fractional duration',
-      input: withAttributes('pageview', { duration: 1.5 }),
-      path: 'attributes.duration'
-    },
-    {
-      why: 'nine parameters',
-      input: withAttributes('pageview', {
-        params: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`p${i}`, 'x']))
-      }),
-      path: 'attributes.params'
-    },
-    {
-      why: 'a parameter value of 65 characters',
-      input: withAttributes('pageview', { params: { questionId: 'a'.repeat(65) } }),
-      path: 'attributes.params.questionId'
-    },
-    {
-      why: 'a parameter value with a space',
-      input: withAttributes('pageview', { params: { questionId: 'two words' } }),
-      path: 'attributes.params.questionId'
-    },
-    {
-      why: 'a parameter name of 65 characters',
-      input: withAttributes('pageview', { params: { ['a'.repeat(65)]: 'x' } }),
-      path: 'attributes.params.' + 'a'.repeat(65)
-    },
-    {
-      why: 'a path in place of the parameters',
-      input: withAttributes('pageview', { params: '/results/candidates' }),
-      path: 'attributes.params'
-    }
-  ],
   view: [
     { why: 'a visit id that is not a UUIDv7', input: withMembers('view', { visitId: SAMPLE_ID }), path: 'visitId' },
     { why: 'a negative duration', input: withAttributes('view', { duration: -1 }), path: 'attributes.duration' },
@@ -122,6 +86,21 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       why: 'a parameter value with a space',
       input: withAttributes('view', { params: { questionId: 'two words' } }),
       path: 'attributes.params.questionId'
+    },
+    {
+      why: 'a parameter value of 65 characters',
+      input: withAttributes('view', { params: { questionId: 'a'.repeat(65) } }),
+      path: 'attributes.params.questionId'
+    },
+    {
+      why: 'a parameter name of 65 characters',
+      input: withAttributes('view', { params: { ['a'.repeat(65)]: 'x' } }),
+      path: 'attributes.params.' + 'a'.repeat(65)
+    },
+    {
+      why: 'a path in place of the parameters',
+      input: withAttributes('view', { params: '/results/candidates' }),
+      path: 'attributes.params'
     }
   ],
   answer: [
@@ -607,10 +586,9 @@ describe('EventSchema', () => {
   });
 
   describe('the members beside the attributes', () => {
-    it('admits a visit id on every event but the pageview', () => {
+    it('admits a visit id on every event', () => {
       for (const name of EVENT_NAMES) {
-        const expected = name === 'pageview' ? ['visitId'] : [];
-        expect(rejectedAt(withMembers(name, { visitId: SAMPLE_VISIT_ID }))).toEqual(expected);
+        expect(rejectedAt(withMembers(name, { visitId: SAMPLE_VISIT_ID }))).toEqual([]);
       }
     });
 
@@ -666,11 +644,6 @@ describe('SENSITIVE_EVENTS', () => {
       expect(isSensitiveEvent(name)).toBe(false);
     }
   );
-
-  it('never holds the pageview', () => {
-    expect(SENSITIVE_EVENTS.has('pageview')).toBe(false);
-    expect(isSensitiveEvent('pageview')).toBe(false);
-  });
 
   it('never holds the view, whose parameters never identify an entity', () => {
     expect(SENSITIVE_EVENTS.has('view')).toBe(false);

@@ -15,14 +15,6 @@ export const SAMPLE_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 export const SAMPLE_OTHER_ID = '7d0f1c2a-55b3-4c0e-9a4e-2f8d6b1e0c93';
 
 export const VALID_EVENTS = {
-  pageview: {
-    name: 'pageview',
-    ago: 0,
-    attributes: {
-      params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' },
-      duration: 12_300
-    }
-  },
   view: {
     name: 'view',
     ago: 0,

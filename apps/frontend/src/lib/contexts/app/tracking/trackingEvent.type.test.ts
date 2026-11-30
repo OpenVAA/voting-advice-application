@@ -28,7 +28,7 @@ function vocabularyControls(tracking: TrackingService): void {
   track('filters_active', { count: 2, activeFilters: 'a,b' });
   // @ts-expect-error -- the required attributes are missing
   track('results_ranked_entity');
-  // @ts-expect-error -- the pageview is built by the service, never started at a call site
+  // @ts-expect-error -- the pageview is counted by the server and is not in the vocabulary
   track('pageview', { params: {}, duration: 0 });
   // @ts-expect-error -- the view is built by the service's view tracker, never started at a call site
   track('view', { params: {}, duration: 0 });

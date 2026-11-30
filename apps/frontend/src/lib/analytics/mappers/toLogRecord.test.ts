@@ -38,11 +38,13 @@ describe('toLogRecord', () => {
   });
 
   it('maps a non-sensitive event with no visit id to a record with no session.id key', () => {
-    const record = toLogRecord({ ...eventOf('pageview'), app: 'contestant' });
-    expect(record.msg).toBe('pageview');
+    const event: AnalyticsEvent = { ...eventOf('view'), app: 'contestant' };
+    delete event.visitId;
+    const record = toLogRecord(event);
+    expect(record.msg).toBe('view');
     expect(record.attributes).toEqual({
       'openvaa.app': 'contestant',
-      params: VALID_EVENTS.pageview.attributes.params,
+      params: VALID_EVENTS.view.attributes.params,
       duration: 12_300
     });
     expect(record.attributes).not.toHaveProperty(['session.id']);

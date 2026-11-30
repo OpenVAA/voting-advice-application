@@ -127,10 +127,10 @@ const STALE_PAGEVIEW = {
   attributes: { params: { electionTab: SAMPLE_ID }, duration: 12_300 }
 } as const;
 
-/** A valid request with a pageview and two events that carry the visit id. */
+/** A valid request with a view and two other events, each carrying the visit id. */
 function validRequest(headers: Record<string, string | undefined> = {}): Request {
   return post(
-    batch([VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.answer), withVisitId(VALID_EVENTS.menu_open)]),
+    batch([withVisitId(VALID_EVENTS.view), withVisitId(VALID_EVENTS.answer), withVisitId(VALID_EVENTS.menu_open)]),
     headers
   );
 }
@@ -306,8 +306,8 @@ describe('relay: Sec-GPC', () => {
     expect(await reachesQueue(validRequest())).toBe(true);
   });
 
-  it('drops the pageview too, in the consent-free mode as well', async () => {
-    const request = post(batch([VALID_EVENTS.pageview]), { 'sec-gpc': '1' });
+  it('drops the view too, in the consent-free mode as well', async () => {
+    const request = post(batch([VALID_EVENTS.view]), { 'sec-gpc': '1' });
     expect(await reachesQueue(request, { ...LOG_CONFIG, consentMode: 'free' })).toBe(false);
   });
 });
@@ -346,7 +346,7 @@ describe('relay: the body', () => {
     const request = new Request(`${ORIGIN}${RELAY_PATH}`, {
       method: 'POST',
       headers: { 'sec-fetch-site': 'same-origin' },
-      body: new TextEncoder().encode(JSON.stringify(batch([VALID_EVENTS.pageview])))
+      body: new TextEncoder().encode(JSON.stringify(batch([VALID_EVENTS.menu_open])))
     });
     expect(request.headers.get('content-type')).toBeNull();
     expect((await call(request)).status).toBe(415);
@@ -368,7 +368,7 @@ describe('relay: the body', () => {
 
   it('answers 413 for a body longer than the cap that declares no length', async () => {
     const padding = 'a'.repeat(MAX_BODY_BYTES);
-    const request = post(JSON.stringify({ ...batch([VALID_EVENTS.pageview]), padding }));
+    const request = post(JSON.stringify({ ...batch([VALID_EVENTS.menu_open]), padding }));
     expect(request.headers.get('content-length')).toBeNull();
     const { status, calls } = await call(request);
     expect(status).toBe(413);
@@ -389,7 +389,7 @@ describe('relay: the body', () => {
   });
 
   it('answers 400 for a route id that is not listed', async () => {
-    const { status, calls } = await call(post(batch([VALID_EVENTS.pageview], '/no/such/route')));
+    const { status, calls } = await call(post(batch([VALID_EVENTS.menu_open], '/no/such/route')));
     expect(status).toBe(400);
     expect(calls).toEqual([]);
   });
@@ -401,7 +401,7 @@ describe('relay: the body', () => {
   });
 
   it('answers 400 for an envelope with an unknown member', async () => {
-    const { status } = await call(post({ ...batch([VALID_EVENTS.pageview]), extra: 1 }));
+    const { status } = await call(post({ ...batch([VALID_EVENTS.menu_open]), extra: 1 }));
     expect(status).toBe(400);
   });
 });
@@ -412,7 +412,7 @@ describe('relay: the events it builds', () => {
     expect(status).toBe(204);
     expect(calls).toHaveLength(1);
     expect(queued.map(({ name, time, app }) => ({ name, time, app }))).toEqual([
-      { name: 'pageview', time: NOW - VALID_EVENTS.pageview.ago, app: 'voter' },
+      { name: 'view', time: NOW - VALID_EVENTS.view.ago, app: 'voter' },
       { name: 'answer', time: NOW - VALID_EVENTS.answer.ago, app: 'voter' },
       { name: 'menu_open', time: NOW - VALID_EVENTS.menu_open.ago, app: 'voter' }
     ]);
@@ -420,51 +420,9 @@ describe('relay: the events it builds', () => {
 
   it('derives the app from the envelope route id', async () => {
     const { queued } = await call(
-      post(batch([VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.menu_open)], ROUTE.ContestantAppHelp))
+      post(batch([VALID_EVENTS.view, withVisitId(VALID_EVENTS.menu_open)], ROUTE.ContestantAppHelp))
     );
     expect(queued.map(({ app }) => app)).toEqual(['contestant', 'contestant']);
-  });
-
-  it('builds the pageview from the route id, the locale, the allowed parameters and the duration, with no id', async () => {
-    const pageview = {
-      ...VALID_EVENTS.pageview,
-      attributes: {
-        duration: 12_345,
-        params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate', id: SAMPLE_OTHER_ID }
-      }
-    };
-    const { queued } = await call(post(batch([pageview])));
-    expect(queued).toHaveLength(1);
-    expect(queued[0]).not.toHaveProperty('visitId');
-    expect(queued[0].attributes).toEqual({
-      routeId: VOTER_ROUTE,
-      locale: 'en',
-      duration: 12_300,
-      params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' }
-    });
-    expect(JSON.stringify(queued)).not.toContain(SAMPLE_OTHER_ID);
-  });
-
-  it('caps a long duration and rounds it down to the step', async () => {
-    const durations = [MAX_VIEW_DURATION_MS + 12_345, 99, 0];
-    const pageviews = durations.map((duration) => ({
-      ...VALID_EVENTS.pageview,
-      attributes: { ...VALID_EVENTS.pageview.attributes, duration }
-    }));
-    const { queued } = await call(post(batch(pageviews)));
-    const recorded = queued.map((event) => event.attributes.duration);
-    expect(recorded).toEqual([MAX_VIEW_DURATION_MS, 0, 0]);
-    for (const value of recorded) expect(value % VIEW_DURATION_ROUNDING_MS).toBe(0);
-  });
-
-  it('never queues a pageview with a visit id, even when a changed client sends one', async () => {
-    const { status, queued } = await call(
-      post(batch([withVisitId(VALID_EVENTS.pageview), VALID_EVENTS.pageview, withVisitId(VALID_EVENTS.answer)]))
-    );
-    expect(status).toBe(204);
-    const pageviews = queued.filter(({ name }) => name === 'pageview');
-    expect(pageviews).toHaveLength(1);
-    for (const pageview of pageviews) expect(pageview).not.toHaveProperty('visitId');
   });
 
   it('builds the view from the route id, the locale, the allowed parameters and the coarse duration, keeping its visit id', async () => {
@@ -500,7 +458,9 @@ describe('relay: the events it builds', () => {
       attributes: { ...VALID_EVENTS.view.attributes, duration }
     }));
     const { queued } = await call(post(batch(views)));
-    expect(queued.map((event) => event.attributes.duration)).toEqual([MAX_VIEW_DURATION_MS, 0, 0]);
+    const recorded = queued.map((event) => event.attributes.duration);
+    expect(recorded).toEqual([MAX_VIEW_DURATION_MS, 0, 0]);
+    for (const value of recorded) expect(value % VIEW_DURATION_ROUNDING_MS).toBe(0);
   });
 
   it('drops the view parameters outside the route allowlist', async () => {
@@ -512,11 +472,9 @@ describe('relay: the events it builds', () => {
 
   it('queues the valid events of a batch with one invalid event, and logs only the count', async () => {
     const bad = { ...VALID_EVENTS.feedback_sent, attributes: { rating: 4, description: REJECTED_MARKER } };
-    const { status, queued } = await call(
-      post(batch([VALID_EVENTS.pageview, bad, withVisitId(VALID_EVENTS.menu_open)]))
-    );
+    const { status, queued } = await call(post(batch([VALID_EVENTS.view, bad, withVisitId(VALID_EVENTS.menu_open)])));
     expect(status).toBe(204);
-    expect(queued.map(({ name }) => name)).toEqual(['pageview', 'menu_open']);
+    expect(queued.map(({ name }) => name)).toEqual(['view', 'menu_open']);
     expect(log.debug).toHaveBeenCalledTimes(1);
     expect(vi.mocked(log.debug).mock.calls[0][1]).toEqual({ dropped: 1 });
     expect(loggedText()).not.toContain(REJECTED_MARKER);
@@ -545,19 +503,19 @@ describe('relay: the events it builds', () => {
 });
 
 describe('relay: the visit-id rules', () => {
-  /** Every sample of the vocabulary, each that may carry one given the visit id. */
-  const everyEvent = Object.values(VALID_EVENTS).map((event) => ('visitId' in event ? withVisitId(event) : event));
+  /** Every sample of the vocabulary, each given the visit id. */
+  const everyEvent = Object.values(VALID_EVENTS).map((event) => withVisitId(event));
 
   /** The names of the queued events that carry a visit id. */
   function namesWithId(queued: Array<AnalyticsEvent>): Array<string> {
     return queued.filter((event) => event.visitId !== undefined).map(({ name }) => name);
   }
 
-  it('memory and gated: an answer keeps a current visit id, and so does every event but the pageview', async () => {
+  it('memory and gated: an answer keeps a current visit id, and so does every other event', async () => {
     const { queued } = await call(post(batch(everyEvent)));
     expect(queued).toHaveLength(everyEvent.length);
     expect(queued.find(({ name }) => name === 'answer')?.visitId).toBe(VISIT_ID);
-    expect(namesWithId(queued)).toEqual(everyEvent.map(({ name }) => name).filter((name) => name !== 'pageview'));
+    expect(namesWithId(queued)).toEqual(everyEvent.map(({ name }) => name));
   });
 
   it('visit-id mode none: no queued event has a visit id', async () => {
@@ -572,7 +530,7 @@ describe('relay: the visit-id rules', () => {
     expect(queued.find(({ name }) => name === 'menu_open')?.visitId).toBe(VISIT_ID);
     for (const event of queued) {
       const sensitive = isSensitiveEvent(event.name as EventName);
-      expect(event.visitId === undefined).toBe(sensitive || event.name === 'pageview');
+      expect(event.visitId === undefined).toBe(sensitive);
     }
   });
 
@@ -598,9 +556,9 @@ describe('relay: the visit-id rules', () => {
 
   it('an id that is not a UUIDv7 never reaches the queue', async () => {
     const { queued } = await call(
-      post(batch([withVisitId(VALID_EVENTS.menu_open, SAMPLE_OTHER_ID), VALID_EVENTS.pageview]))
+      post(batch([withVisitId(VALID_EVENTS.menu_open, SAMPLE_OTHER_ID), VALID_EVENTS.view]))
     );
-    expect(queued.map(({ name }) => name)).toEqual(['pageview']);
+    expect(queued.map(({ name }) => name)).toEqual(['view']);
     expect(JSON.stringify(queued)).not.toContain(SAMPLE_OTHER_ID);
   });
 });
@@ -609,10 +567,7 @@ describe('relay: nothing of the request but the validated events crosses', () =>
   /** A request with every planted header, every sample event and one rejected event, so the log path runs too. */
   function plantedRequest(): Request {
     const bad = { ...VALID_EVENTS.feedback_sent, attributes: { rating: 4, description: REJECTED_MARKER } };
-    const events = [
-      ...Object.values(VALID_EVENTS).map((event) => ('visitId' in event ? withVisitId(event) : event)),
-      bad
-    ];
+    const events = [...Object.values(VALID_EVENTS).map((event) => withVisitId(event)), bad];
     const request = post(batch(events), PLANTED_HEADERS);
     for (const [name, value] of Object.entries(PLANTED_HEADERS)) expect(request.headers.get(name)).toBe(value);
     return request;

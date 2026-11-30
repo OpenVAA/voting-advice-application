@@ -14,7 +14,7 @@ import type { WireEvent } from './events.schema';
 const MAX_ENVELOPE_STRING_LENGTH = 256;
 
 /**
- * The batch envelope. `routeId` must be a key of the pageview allowlist and `locale` one of the supported locales. `events` holds one to `MAX_BATCH_EVENTS` entries of any shape; each is judged by `parseBatch`.
+ * The batch envelope. `routeId` must be a key of the route allowlist in `pageviewRoutes.ts` and `locale` one of the supported locales. `events` holds one to `MAX_BATCH_EVENTS` entries of any shape; each is judged by `parseBatch`.
  */
 export const BatchSchema = z.strictObject({
   routeId: z.string().max(MAX_ENVELOPE_STRING_LENGTH).refine(isPageviewRoute, { message: 'Unknown route id' }),

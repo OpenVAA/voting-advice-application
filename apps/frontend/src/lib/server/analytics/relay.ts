@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The client pageview and the view are built here from the batch's route id and locale, their allowed parameters and a coarsened duration. The pageview never has a visit id. The view and every other event keep their visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent.
+ * Only events rebuilt from the fields the closed vocabulary admits. The vocabulary holds no pageview, so a pageview a browser sends is dropped like any other invalid event; the server counts pageviews itself. The view is built here from the batch's route id and locale, its allowed parameters and a coarsened duration. Every event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent.
  *
  * ## When it answers
  *
@@ -160,8 +160,6 @@ type BuildContext = {
  */
 function buildEvent(event: WireEvent, { config, app, routeId, locale, receivedAt }: BuildContext): AnalyticsEvent {
   const time = receivedAt - event.ago;
-  if (event.name === 'pageview')
-    return { name: event.name, time, app, attributes: viewAttributes(event, routeId, locale) };
   const built: AnalyticsEvent =
     event.name === 'view'
       ? { name: event.name, time, app, attributes: viewAttributes(event, routeId, locale) }
@@ -172,14 +170,14 @@ function buildEvent(event: WireEvent, { config, app, routeId, locale, receivedAt
 }
 
 /**
- * The attributes of a pageview or a view: the batch's route id and locale, the parameters the route's allowlist admits and a coarsened duration.
+ * The attributes of a view: the batch's route id and locale, the parameters the route's allowlist admits and a coarsened duration.
  *
- * @param event - A pageview or a view that passed the vocabulary.
+ * @param event - A view that passed the vocabulary.
  * @param routeId - The batch's route id.
  * @param locale - The batch's locale.
  */
 function viewAttributes(
-  event: Extract<WireEvent, { name: 'pageview' | 'view' }>,
+  event: Extract<WireEvent, { name: 'view' }>,
   routeId: string,
   locale: string
 ): AnalyticsEvent['attributes'] {
@@ -194,16 +192,12 @@ function viewAttributes(
 /**
  * The visit id an event may keep under the deployment's modes, whatever the browser decided.
  *
- * @param event - An event other than the pageview.
+ * @param event - An event that passed the vocabulary.
  * @param config - The configuration, for its two modes.
  * @param receivedAt - The relay's clock.
  * @returns The visit id, or `undefined` when the event has none or must not keep it.
  */
-function keptVisitId(
-  event: Exclude<WireEvent, { name: 'pageview' }>,
-  config: AnalyticsConfig,
-  receivedAt: number
-): string | undefined {
+function keptVisitId(event: WireEvent, config: AnalyticsConfig, receivedAt: number): string | undefined {
   const { visitId } = event;
   if (visitId === undefined) return undefined;
   if (config.visitIdMode !== 'memory') return undefined;
@@ -215,7 +209,7 @@ function keptVisitId(
 }
 
 /**
- * A pageview or view duration capped at the longest recorded and rounded down to the rounding step.
+ * A view duration capped at the longest recorded and rounded down to the rounding step.
  *
  * @param duration - The visible milliseconds the browser reported.
  */

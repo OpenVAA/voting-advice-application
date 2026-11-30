@@ -22,10 +22,10 @@ export const MAX_EVENT_AGE_MS = 24 * 60 * 60 * 1000;
 /** How far the time stamped in a visit id may lie from the relay's clock before the id is removed. */
 export const MAX_VISIT_ID_SKEW_MS = 24 * 60 * 60 * 1000;
 
-/** The longest pageview duration recorded; a longer one is capped. */
+/** The longest view duration recorded; a longer one is capped. */
 export const MAX_VIEW_DURATION_MS = 6 * 60 * 60 * 1000;
 
-/** The step a pageview duration is rounded to, so the recorded value is coarser than the clock. */
+/** The step a view duration is rounded to, so the recorded value is coarser than the clock. */
 export const VIEW_DURATION_ROUNDING_MS = 100;
 
 /** The form an identifier attribute must have: one to 64 letters, digits, underscores or hyphens. It admits a uuid and the first-question placeholder, and no free text. */

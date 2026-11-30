@@ -79,7 +79,7 @@ function eventCatalogueProblems(
 }
 
 /** The event names of the fixture schema. */
-const FIXTURE_NAMES: ReadonlyArray<string> = ['pageview', 'answer', 'video'];
+const FIXTURE_NAMES: ReadonlyArray<string> = ['view', 'answer', 'video'];
 
 /** The sensitive events of the fixture schema. */
 const FIXTURE_SENSITIVE: ReadonlySet<string> = new Set(['answer']);
@@ -120,7 +120,7 @@ describe('eventCatalogueProblems', () => {
   });
 
   it('names answer and the page when the table has no row for it', () => {
-    const problems = eventCatalogueProblems(pageWithRows(['pageview', 'video']), FIXTURE_NAMES, FIXTURE_SENSITIVE);
+    const problems = eventCatalogueProblems(pageWithRows(['view', 'video']), FIXTURE_NAMES, FIXTURE_SENSITIVE);
     expect(problems).toEqual([expect.stringContaining('answer: is in EventSchema')]);
     expect(problems[0]).toContain(PAGE_PATH);
   });
@@ -137,16 +137,12 @@ describe('eventCatalogueProblems', () => {
   });
 
   it('reports missing names in the schema order, then extra names in the page order', () => {
-    const problems = eventCatalogueProblems(
-      pageWithRows(['zeta', 'pageview', 'alpha']),
-      FIXTURE_NAMES,
-      FIXTURE_SENSITIVE
-    );
+    const problems = eventCatalogueProblems(pageWithRows(['zeta', 'view', 'alpha']), FIXTURE_NAMES, FIXTURE_SENSITIVE);
     expect(problems.map((problem) => problem.split(':', 1)[0])).toEqual(['answer', 'video', 'zeta', 'alpha']);
   });
 
   it('does not count a name written in prose or in another column', () => {
-    const page = pageWithRows(['pageview', 'video']).replace('`questionId`', '`answer`');
+    const page = pageWithRows(['view', 'video']).replace('`questionId`', '`answer`');
     expect(eventCatalogueProblems(page, FIXTURE_NAMES, FIXTURE_SENSITIVE)).toEqual([
       expect.stringContaining('answer: is in EventSchema')
     ]);
