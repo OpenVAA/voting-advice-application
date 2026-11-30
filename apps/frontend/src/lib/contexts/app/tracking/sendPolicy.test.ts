@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as sendPolicy from './sendPolicy';
 import {
   isGlobalPrivacyControlSet,
   mayAttachVisitId,
@@ -8,7 +9,6 @@ import {
   shouldShowContestantOptOut,
   shouldShowVoterPrompt
 } from './sendPolicy';
-import * as sendPolicy from './sendPolicy';
 import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
 import type { ConsentStatus } from '../userPreferences.type';
 import type { SendPolicyInput } from './sendPolicy';
