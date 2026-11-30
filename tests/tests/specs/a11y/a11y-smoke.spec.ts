@@ -24,7 +24,7 @@
  *   1. home                             (/)              [raw]
  *   2. elections-selector               (/elections)     [raw]
  *   3. constituencies-selector-located  (/constituencies)[raw + settle: walks the elections Continue gate, because /constituencies 307-redirects a goto that carries no electionId]
- *   4. privacy                          (/privacy)       [raw: `e2e/base` configures no analytics, so the analytics section and the `DataConsent` control are not rendered in the scanned state and are not covered here. The consent prompt, the modal dialog that carries the same control, is scanned in both themes by `voter/voter-prefs-tracking.spec.ts` (`the accessibility of the consent prompt`), on the `perm-analytics-tracking` dataset that opens it]
+ *   4. privacy                          (/privacy)       [raw: `e2e/base` turns `analytics.trackEvents` off, so the page renders the notice of the server's configuration (with the `.env.example` provider: the pageview count, "no other usage data", the controller, the processor and the hosting) and no `DataConsent` control. The consent prompt, the modal dialog that carries the control, is scanned in both themes, and the privacy page with the control once, by `voter/voter-prefs-tracking.spec.ts` (`the accessibility of the consent prompt`), on the `perm-analytics-tracking` dataset that shows them]
  *   5. questions                        (/questions)     [located]
  *   6. results                          (/results)       [answered]
  *   7. voter-detail-drawer  (opened from Results)        [answered + settle]
@@ -101,7 +101,7 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
     }
   },
   {
-    // The privacy page. The `e2e/base` dataset configures no analytics, so the page renders neither its analytics section nor the `DataConsent` control here: this entry covers the page's privacy text and its return button only.
+    // The privacy page. The `e2e/base` dataset turns `analytics.trackEvents` off, so the page renders the notice of the server's configuration without the `DataConsent` control: this entry covers the privacy text, the notice and the return button.
     name: 'privacy',
     fixture: 'raw',
     routeId: 'Privacy',

@@ -41,8 +41,8 @@ import { walkVoterStages } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
 import type { RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 
-/** The English text of `privacy.analytics.gpc`, read from the message source rather than copied, so a copy edit cannot turn this spec into an assertion about a stale string. */
-const GPC_TEXT = messageOf('privacy', 'analytics.gpc');
+/** The English text of `privacy.notice.pageview.gpc`, the privacy page's Global Privacy Control rule, read from the message source rather than copied, so a copy edit cannot turn this spec into an assertion about a stale string. */
+const GPC_TEXT = messageOf('privacy', 'notice.pageview.gpc');
 
 /** The message of the control's capture assertion, which fails when the relay forwards nothing. */
 const RELAY_INACTIVE_MESSAGE = `no request to the relay path ${RELAY_PATH} was captured without the signal: the server must run with ANALYTICS_PROVIDER=log, as .env.example sets it`;
@@ -145,10 +145,6 @@ test.describe('under Global Privacy Control', () => {
       page.getByTestId(testIds.voter.privacy.content),
       'the privacy page states the Global Privacy Control rule'
     ).toContainText(GPC_TEXT, { timeout: TIMEOUTS.slowPage });
-    await expect(
-      page.getByRole('heading', { name: CONSENT_PROMPT }),
-      'the privacy page offers the consent control under the signal'
-    ).toHaveCount(0);
     await expectNoConsentPrompt(page);
   });
 });

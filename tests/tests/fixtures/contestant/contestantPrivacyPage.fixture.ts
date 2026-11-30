@@ -8,7 +8,7 @@
  *  - expectConsentControl()   — the control's two buttons are visible: the one that grants and the one that refuses.
  *  - refuse()                 — press the refusing button, and assert that it is then disabled, as the control marks the current choice.
  *
- * The control's buttons carry no test id; they are found by their accessible names, the English labels of `privacy.dataConsentLabel.granted` and `privacy.dataConsentLabel.denied`, as the voter specs find the same buttons.
+ * The control's buttons carry no test id; they are found by their accessible names, the English labels of `privacy.notice.choice.accept` and `privacy.notice.choice.decline`, shared with the voter specs through `consentPrompt.fixture.ts`.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
@@ -17,13 +17,8 @@ import { expect } from '@playwright/test';
 import { settleNetworkIdle, TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { testIds } from '../../utils/testIds';
+import { DECLINED_BUTTON as DENIED_BUTTON, GRANTED_BUTTON } from '../voter/consentPrompt.fixture';
 import type { Page } from '@playwright/test';
-
-/** The accessible name of the control's button that grants consent. */
-const GRANTED_BUTTON = /agree to share my data/i;
-
-/** The accessible name of the control's button that refuses consent. */
-const DENIED_BUTTON = /don.t want to share my data/i;
 
 export function createContestantPrivacyPage(page: Page) {
   return {

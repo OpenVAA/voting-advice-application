@@ -27,6 +27,7 @@
  */
 
 import { expect, test as base } from '@playwright/test';
+import { GRANTED_BUTTON } from './consentPrompt.fixture';
 import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
@@ -88,9 +89,9 @@ type VoterJourneyFixtures = VoterJourneyFixtureOptions & {
  */
 async function walkUntilQuestionsIntro(page: Page): Promise<void> {
   // 0. Consent-popup guard. When data-collection consent is `indetermined` (the
-  //    default for a fresh context) the voter layout auto-opens the DataConsentPopup — a modal dialog (role=dialog "Collecting Usage Data").
+  //    default for a fresh context) the voter layout auto-opens the DataConsentPopup — a modal dialog (role=dialog, named by the voter prompt's title).
   //    While the prompt is open the page under it is inert, whatever the viewport, so the walk cannot act under it. Playwright runs the handler whenever the prompt's grant button is visible at an actionability check; the handler grants consent through the real in-app control, and the original action then proceeds. It fires ONLY when the popup is present (no-op otherwise), so it is safe for every walk consumer.
-  const consentGrant = page.getByRole('dialog').getByRole('button', { name: /agree to share my data/i });
+  const consentGrant = page.getByRole('dialog').getByRole('button', { name: GRANTED_BUTTON });
   await page.addLocatorHandler(consentGrant, async () => {
     await consentGrant.click();
   });

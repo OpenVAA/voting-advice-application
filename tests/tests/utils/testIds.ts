@@ -406,6 +406,8 @@ export const testIds = {
   voter: {
     // The consent prompt's `<dialog>` (DataConsentPopup.svelte), the content anchor of its axe scan in voter-prefs-tracking.spec.ts.
     consentPrompt: 'voter-consent-prompt',
+    // The notice inside the consent prompt (ConsentNotice.svelte): the voter prompt built from the live configuration.
+    consentNotice: 'voter-consent-notice',
     home: {
       startButton: 'voter-home-start',
       // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN under access.voterApp=false maintenance mode), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
@@ -552,6 +554,8 @@ export const testIds = {
     },
     privacy: {
       content: 'voter-privacy-content',
+      // The privacy page's notice built from the live configuration (ConsentNotice.svelte), up to and including the usage-data section.
+      notice: 'voter-privacy-notice',
       returnButton: 'voter-privacy-return'
     },
     nominations: {

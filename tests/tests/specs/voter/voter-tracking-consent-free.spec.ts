@@ -40,6 +40,7 @@ import {
   hasVisitId,
   visitIdOf
 } from '../../fixtures/shared/relayCapture.fixture';
+import { DECLINED_BUTTON } from '../../fixtures/voter/consentPrompt.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
 import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
@@ -50,8 +51,8 @@ import { walkVoterStages } from '../../utils/voterNavigation';
 import type { BrowserContext, Page } from '@playwright/test';
 import type { CapturedRelayEvent, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 
-/** The English text of `privacy.analytics.content.free`, read from the message source rather than copied, so a copy edit cannot turn this spec into an assertion about a stale string. */
-const FREE_MODE_TEXT = messageOf('privacy', 'analytics.content.free');
+/** The English text of `privacy.notice.free.voter`, the privacy page's description of the voter app's consent-free collection, read from the message source rather than copied, so a copy edit cannot turn this spec into an assertion about a stale string. */
+const FREE_MODE_TEXT = messageOf('privacy', 'notice.free.voter');
 
 /** The message of the mode precondition, which fails when the server is not in consent-free mode. */
 const MODE_MESSAGE =
@@ -59,9 +60,6 @@ const MODE_MESSAGE =
 
 /** The message of the first test's send assertion, which fails when an answer made with no consent choice is not sent. It differs from the mode precondition's message, so a failure says which of the two failed. */
 const SEND_MESSAGE = `the answer was not sent without a prompt: no answer event reached the relay path ${RELAY_PATH} while no consent choice was made (consent-free mode sends it without asking; this spec needs ANALYTICS_CONSENT_MODE=free and ANALYTICS_PROVIDER=log)`;
-
-/** The accessible name of the consent control's button that denies consent. */
-const DENIED_BUTTON = /want to share my data/i;
 
 /** The window member the init script of `watchForConsentPrompt` sets when a consent prompt appears in the document. */
 const PROMPT_SEEN_MEMBER = '__openvaaConsentPromptSeen';
@@ -265,11 +263,7 @@ test.describe('voter-tracking-consent-free', () => {
       'the privacy page does not show the consent-free description'
     ).toContainText(FREE_MODE_TEXT, { timeout: TIMEOUTS.slowPage });
     await expect(
-      page.getByRole('heading', { name: CONSENT_PROMPT }),
-      'the privacy page offers the consent control in consent-free mode'
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: DENIED_BUTTON }),
+      page.getByRole('button', { name: DECLINED_BUTTON }),
       'a control that denies consent is shown in consent-free mode'
     ).toHaveCount(0);
     await expectNoConsentPrompt(page);

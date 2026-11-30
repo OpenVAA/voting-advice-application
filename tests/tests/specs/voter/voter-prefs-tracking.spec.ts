@@ -24,7 +24,7 @@
  *
  * ## The consent prompt
  *
- * The prompt is a modal dialog driven through `consentPrompt.fixture.ts`: it covers the page under it, an Escape in its information dialog closes that dialog alone, and over a results drawer one Escape closes only the topmost of the two. Its axe scan, in both themes, runs here too, because this is the dataset on which the prompt opens.
+ * The prompt is a modal dialog driven through `consentPrompt.fixture.ts`: it covers the page under it, and over a results drawer one Escape closes only the topmost of the two. Its text is built from the server's live configuration: it names the controller and the retention period the server's environment sets (`ANALYTICS_CONTROLLER_NAME`, `ANALYTICS_RETENTION_DAYS`, read here from the same `.env` the wrapper starts the server from) and claims no anonymity, and its agree and decline buttons are drawn the same. Its axe scan, in both themes, and the scan of the privacy page with its consent control run here too, because this is the dataset on which both are shown.
  *
  * ## Persisted-prefs scope
  *
@@ -49,7 +49,7 @@ import {
   PREFS_KEY,
   visitIdOf
 } from '../../fixtures/shared/relayCapture.fixture';
-import { createConsentPrompt } from '../../fixtures/voter/consentPrompt.fixture';
+import { createConsentPrompt, DECLINED_BUTTON } from '../../fixtures/voter/consentPrompt.fixture';
 import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
 import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
@@ -233,6 +233,14 @@ const CONSENT_PROMPT_SCAN: RawAxeRoute = {
   fixture: 'raw',
   routeId: 'Home',
   contentTestId: testIds.voter.consentPrompt
+};
+
+/** The privacy page as the axe scan reaches it on this dataset: with the notice of a collecting configuration and the consent control, after the prompt over it was declined. */
+const PRIVACY_CONTROL_SCAN: RawAxeRoute = {
+  name: 'voter-privacy-consent-control',
+  fixture: 'raw',
+  routeId: 'Privacy',
+  contentTestId: testIds.voter.privacy.content
 };
 
 /** The stored consent choice of the voter app, `none` when no choice is stored (absent or `indetermined`). */
@@ -443,31 +451,45 @@ test.describe('the consent prompt over a question', () => {
   });
 });
 
-test.describe('the information dialog inside the consent prompt', () => {
-  test('an Escape in the information dialog closes that dialog alone, and the next Escape declines the prompt', async ({
+test.describe('the text and the buttons of the consent prompt', () => {
+  test('the prompt names the controller and the retention period of the server, claims no anonymity, and draws agree and decline the same', async ({
     page
   }) => {
+    const controllerName = process.env.ANALYTICS_CONTROLLER_NAME?.trim();
+    const retentionDays = process.env.ANALYTICS_RETENTION_DAYS?.trim();
+    expect(
+      controllerName,
+      'ANALYTICS_CONTROLLER_NAME is not set in the environment the server starts from'
+    ).toBeTruthy();
+    expect(retentionDays, 'ANALYTICS_RETENTION_DAYS is not a whole number of days').toMatch(/^\d+$/);
     const consentPrompt = consentPromptOn(page);
 
     await openVoterHome(page);
     await consentPrompt.expectOpen();
-    await consentPrompt.expectModalCount(1);
+    const prompt = consentPrompt.prompt;
+    await expect(prompt, 'the prompt does not name the controller').toContainText(controllerName!);
+    await expect(prompt, 'the prompt does not state the retention period').toContainText(
+      new RegExp(`\\b${retentionDays} days?\\b`)
+    );
+    await expect(prompt, 'the prompt claims anonymity').not.toContainText(/anonym/i);
 
-    // The information dialog carries the prompt's accessible name, so while both are open they are told apart by counting the modal dialogs, not through the role locator.
-    await consentPrompt.openInformation();
-    await consentPrompt.expectModalCount(2, 'the information dialog did not open inside the prompt');
-
-    await page.keyboard.press('Escape');
-    await consentPrompt.expectModalCount(1, 'one Escape in the information dialog closed the consent prompt too');
-    await expect(
-      consentPrompt.prompt.getByRole('button', { name: GRANTED_BUTTON }),
-      'the dialog left open is not the consent prompt'
-    ).toBeVisible();
-    await expectNoConsentChoiceStored(page);
-
-    await page.keyboard.press('Escape');
-    await consentPrompt.expectModalCount(0);
-    await expectStoredConsent(page, 'denied');
+    const accept = prompt.getByRole('button', { name: GRANTED_BUTTON });
+    const decline = prompt.getByRole('button', { name: DECLINED_BUTTON });
+    await expect(accept).toBeVisible();
+    await expect(decline).toBeVisible();
+    const [acceptBox, declineBox] = [await accept.boundingBox(), await decline.boundingBox()];
+    expect(acceptBox, 'the agree button has no box').not.toBeNull();
+    expect(declineBox, 'the decline button has no box').not.toBeNull();
+    expect(Math.abs(acceptBox!.width - declineBox!.width), 'agree and decline differ in width').toBeLessThanOrEqual(1);
+    expect(Math.abs(acceptBox!.height - declineBox!.height), 'agree and decline differ in height').toBeLessThanOrEqual(
+      1
+    );
+    const look = (button: typeof accept) =>
+      button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.backgroundColor, style.color, style.fontSize, style.fontWeight, style.borderColor].join(' | ');
+      });
+    expect(await look(decline), 'agree and decline are drawn differently').toBe(await look(accept));
   });
 });
 
@@ -538,5 +560,18 @@ test.describe('the accessibility of the consent prompt', () => {
     await consentPromptOn(page).expectOpen();
     await assertDarkThemeApplied(page);
     await assertAxeScan(page, CONSENT_PROMPT_SCAN, testInfo, `${CONSENT_PROMPT_SCAN.name}-dark`);
+  });
+
+  test('axe accessibility scan — the privacy page with its notice and consent control', async ({ page }, testInfo) => {
+    await page.goto(buildRoute({ route: PRIVACY_CONTROL_SCAN.routeId, locale: 'en' }));
+    await expect(page.getByTestId(testIds.voter.privacy.content)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    // The prompt opens over every voter page while no choice is stored; Escape declines it, and the page's own control shows the stored decline.
+    await dismissConsentPrompt(page);
+    await expect(
+      page.getByTestId(testIds.voter.privacy.content).getByRole('button', { name: GRANTED_BUTTON }),
+      'the privacy page does not offer the consent control'
+    ).toBeVisible();
+    await expect(page.getByTestId(testIds.voter.privacy.notice)).toBeVisible();
+    await assertAxeScan(page, PRIVACY_CONTROL_SCAN, testInfo, PRIVACY_CONTROL_SCAN.name);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * @file consentPrompt fixture (voter).
  *
- * The voter app's usage-data consent prompt, `DataConsentPopup.svelte`: a modal dialog the voter layout opens while the deployment tracks events and no consent choice is stored. It holds the prompt's accessible names and the reads a spec needs to tell whether the prompt is modal, what it covers and which open dialog is in front.
+ * The voter app's usage-data consent prompt, `DataConsentPopup.svelte`: a modal dialog the voter layout opens while the deployment tracks events in the gated mode, states its notice facts and no consent choice is stored. Its body is the voter prompt built from the live configuration, and its two choices are equally prominent. It holds the prompt's accessible names and the reads a spec needs to tell whether the prompt is modal, what it covers and which open dialog is in front.
  *
  * Dependency-free: it imports only `@playwright/test`, so the deployed smoke can build its prompt handler from it without pulling anything else into its import closure. Timeouts and the drawer's test id are therefore passed in through `createConsentPrompt`'s options.
  *
@@ -11,7 +11,6 @@
  *  - `expectClosed()`       — the prompt is hidden.
  *  - `expectModalCount(n)`  — exactly `n` dialogs are open as modal dialogs (`dialog:modal`).
  *  - `declineWithEscape()`  — press Escape, which declines, and wait for the prompt to close.
- *  - `openInformation()`    — open the information dialog inside the prompt.
  *  - `expectCovers(choice)` — the prompt covers `choice`: it takes no focus, a pointer at its label lands in the prompt, and a click cannot reach it.
  *  - `openKinds()`          — the sorted kinds of the open modal dialogs: `prompt`, `drawer`, or `other:` and the dialog's label.
  *  - `topmostKind()`        — the kind of the modal dialog under the viewport's centre, which is the prompt or the drawer.
@@ -22,17 +21,14 @@
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-/** The accessible name of the voter app's consent prompt (`common.privacy.dataCollection.title`, the title of DataConsentPopup's modal dialog), which is also the heading of the privacy page's consent control. */
-export const CONSENT_PROMPT = /collecting usage data/i;
+/** The accessible name of the voter app's consent prompt: the English `privacy.notice.prompt.voter.title`, the title of DataConsentPopup's modal dialog. */
+export const CONSENT_PROMPT = /may we collect your answers for research/i;
 
-/** The accessible name of the consent control's button that grants consent (DataConsent.svelte). */
-export const GRANTED_BUTTON = /agree to share my data/i;
+/** The accessible name of the consent control's button that grants consent (DataConsent.svelte): the English `privacy.notice.choice.accept`, whole, so no other button whose name contains the words matches. */
+export const GRANTED_BUTTON = /^\s*I agree\s*$/i;
 
-/** The accessible name of the consent control's button that declines consent (DataConsent.svelte). */
-export const DECLINED_BUTTON = /don.t want to share my data/i;
-
-/** The accessible name of the consent prompt's information button (DataConsentInfoButton.svelte). */
-export const CONSENT_INFO_BUTTON = /further information collecting usage data/i;
+/** The accessible name of the consent control's button that declines consent (DataConsent.svelte): the English `privacy.notice.choice.decline`, whole. */
+export const DECLINED_BUTTON = /^\s*I decline\s*$/i;
 
 /** The kind of an open modal dialog, as `openKinds` and `topmostKind` name it. */
 export type ModalKind = 'prompt' | 'drawer' | `other:${string}`;
@@ -55,8 +51,6 @@ export interface ConsentPromptFixture {
   expectModalCount(count: number, message?: string): Promise<void>;
   /** Press Escape, which declines, and wait for the prompt to close. */
   declineWithEscape(): Promise<void>;
-  /** Open the information dialog inside the prompt. */
-  openInformation(): Promise<void>;
   /** Assert that the prompt covers `choice`: it cannot take focus, a pointer at its label lands in the prompt, and a click cannot reach it. */
   expectCovers(choice: Locator): Promise<void>;
   /** The sorted kinds of the open modal dialogs. */
@@ -117,10 +111,6 @@ export function createConsentPrompt(
     async declineWithEscape(): Promise<void> {
       await page.keyboard.press('Escape');
       await expect(prompt).toBeHidden({ timeout });
-    },
-
-    async openInformation(): Promise<void> {
-      await prompt.getByRole('button', { name: CONSENT_INFO_BUTTON }).click();
     },
 
     async expectCovers(choice: Locator): Promise<void> {
