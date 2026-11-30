@@ -57,20 +57,12 @@
         href={getRoute.current('AdminAppArgumentCondensation')}
         icon="create"
         text={t('adminApp.argumentCondensation.title')} />
-      <NavItem
-        href={getRoute.current('AdminAppPrivacy')}
-        icon="privacy"
-        text={t('privacy.notice.page.title')}
-        data-testid="admin-nav-privacy" />
+      <NavItem href={getRoute.current('AdminAppPrivacy')} icon="privacy" text={t('privacy.notice.page.title')} />
     </NavGroup>
   {:else}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppLogin')} icon="login" text={t('common.login')} />
-      <NavItem
-        href={getRoute.current('AdminAppPrivacy')}
-        icon="privacy"
-        text={t('privacy.notice.page.title')}
-        data-testid="admin-nav-privacy" />
+      <NavItem href={getRoute.current('AdminAppPrivacy')} icon="privacy" text={t('privacy.notice.page.title')} />
     </NavGroup>
   {/if}
 

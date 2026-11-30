@@ -70,9 +70,9 @@ function linksOf(target: HTMLElement): Array<string | null> {
   return [...target.querySelectorAll('a')].map((item) => item.getAttribute('href'));
 }
 
-/** The menu's privacy item. */
+/** The menu's privacy item: a menu item, found by its link target. */
 function privacyItem(target: HTMLElement): HTMLAnchorElement | null {
-  return target.querySelector<HTMLAnchorElement>('a[data-testid="admin-nav-privacy"]');
+  return target.querySelector<HTMLAnchorElement>(`a[data-testid="nav-menu-item"][href="${PRIVACY_PAGE}"]`);
 }
 
 describe('AdminNav — signed in', () => {

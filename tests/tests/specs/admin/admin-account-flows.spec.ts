@@ -568,7 +568,7 @@ test.describe("the Admin App's entry screens", () => {
     );
     await navMenu.expectNoItemLeadsTo(buildRoute({ route: 'AdminAppLogin', locale: 'en' }));
 
-    await navMenu.menu.getByTestId(testIds.admin.nav.privacy).click();
+    await navMenu.menu.getByRole('link', { name: messageOf('privacy', 'notice.page.title'), exact: true }).click();
     await expect(page.getByTestId(testIds.admin.privacy.content)).toBeVisible();
     await expect(page.getByTestId(testIds.admin.privacy.returnButton)).toHaveAttribute(
       'href',

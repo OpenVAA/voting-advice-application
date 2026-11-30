@@ -373,10 +373,6 @@ export const testIds = {
   admin: {
     // The Admin App's consent prompt's `<dialog>` (DataConsentPopup.svelte with app="admin"), the content anchor of its axe scan in analytics-privacy.spec.ts.
     consentPrompt: 'admin-consent-prompt',
-    nav: {
-      // The Admin menu's Privacy item, in the menu signed in and signed out (AdminNav.svelte).
-      privacy: 'admin-nav-privacy'
-    },
     privacy: {
       // The Admin privacy page's notice and consent control (routes/admin/privacy/+page.svelte).
       content: 'admin-privacy-content',
