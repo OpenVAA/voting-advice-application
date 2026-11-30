@@ -17,6 +17,7 @@ import {
   resolveAppGate
 } from '$lib/routes';
 import { analyticsConfigProblems } from '$lib/server/analytics/env';
+import { serverPageviewHandle } from '$lib/server/analytics/runtime';
 import { createInFlightCounter, registerShutdownLog } from '$lib/server/shutdown/shutdownLog';
 import { missingRequiredEnv } from '$lib/server/startup/requiredEnv';
 import { createSafeGetSession } from '$lib/supabase/safeGetSession';
@@ -150,7 +151,8 @@ export const handle: Handle = sequence(
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
   paraglideHandle,
-  appGateHandle
+  appGateHandle,
+  serverPageviewHandle
 );
 
 /**

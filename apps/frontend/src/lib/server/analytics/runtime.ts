@@ -1,24 +1,36 @@
 /**
- * The analytics runtime of this server process: the one provider and the one queue, built once from the resolved configuration, and the handler the usage endpoint calls.
+ * The analytics runtime of this server process: the one provider, the one queue and the one pageview window, built once from the resolved configuration, the handler the usage endpoint calls and the handle that counts server-rendered pageviews.
  *
- * This is the only analytics module that touches the process's own output stream and the global `fetch`; the provider and the queue take them from here. With provider `none` nothing is built at all, so no timer runs and no shutdown listener is attached.
+ * The queue carries what the relay keeps; the window holds the server's own pageview counts until the end of their hour. Both hand their events to the same provider, and both are released once more when the server shuts down.
+ *
+ * This is the only analytics module that touches the process's own output stream, the global `fetch` and the process timers; the provider, the queue and the window take them from here. With provider `none` nothing is built at all, so no timer runs, no shutdown listener is attached and the pageview handle only passes the request on.
  */
+import { anonVoterAppOpenLookup } from '$lib/api/dataProvider';
+import { SHUTDOWN_EVENT } from '$lib/server/shutdown/shutdownLog';
 import { analyticsConfig } from './env';
+import { createPageviewWindow } from './pageviewWindow';
 import { createProvider } from './providers';
 import { createQueue, registerShutdownFlush } from './queue';
 import { relay } from './relay';
+import { createServerPageviewHandle } from './serverPageview';
+import { createVoterAppOpen } from './voterAppOpen';
+import type { Handle } from '@sveltejs/kit';
 import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
 
 /** Puts events in the queue without waiting and returns how many were kept. */
 type Enqueue = (events: ReadonlyArray<AnalyticsEvent>) => number;
 
+/** What the runtime exposes: the queue's `enqueue` and the pageview handle. */
+type Runtime = { enqueue: Enqueue; pageviewHandle: Handle };
+
 /**
- * Build the process's provider and queue, and attach the queue's flush to the server's shutdown.
+ * Build the process's provider, queue and pageview window, and attach their release to the server's shutdown.
  *
- * @returns The queue's `enqueue`, or one that keeps nothing when the provider is `none`.
+ * @returns The queue's `enqueue` and the counting handle, or an `enqueue` that keeps nothing and a pass-through handle when the provider is `none`.
  */
-function createEnqueue(): Enqueue {
-  if (analyticsConfig.provider === 'none') return () => 0;
+function createRuntime(): Runtime {
+  if (analyticsConfig.provider === 'none')
+    return { enqueue: () => 0, pageviewHandle: ({ event, resolve }) => resolve(event) };
   const provider = createProvider(analyticsConfig, {
     fetch: globalThis.fetch.bind(globalThis),
     write: (line) => {
@@ -28,10 +40,35 @@ function createEnqueue(): Enqueue {
   });
   const queue = createQueue({ provider, flushIntervalMs: analyticsConfig.flushIntervalMs });
   registerShutdownFlush(queue);
-  return queue.enqueue;
+  const pageviewWindow = createPageviewWindow({
+    capture: (events) => provider.capture(events),
+    now: Date.now,
+    setTimer: (callback, delayMs) => {
+      const timer = setTimeout(callback, delayMs);
+      timer.unref();
+      return () => clearTimeout(timer);
+    }
+  });
+  process.once(SHUTDOWN_EVENT, () => {
+    void pageviewWindow.release();
+  });
+  const pageviewHandle = createServerPageviewHandle({
+    active: () => analyticsConfig.provider !== 'none',
+    voterAppOpen: createVoterAppOpen({
+      lookup: anonVoterAppOpenLookup({ fetch: globalThis.fetch.bind(globalThis) }),
+      now: Date.now
+    }),
+    add: pageviewWindow.add
+  });
+  return { enqueue: queue.enqueue, pageviewHandle };
 }
 
-const enqueue = createEnqueue();
+const { enqueue, pageviewHandle } = createRuntime();
+
+/**
+ * Count a server-rendered pageview of any of the three apps. It must be the last handle of `hooks.server.ts`'s sequence; see `createServerPageviewHandle`.
+ */
+export const serverPageviewHandle: Handle = pageviewHandle;
 
 /**
  * Judge one usage request with the relay and queue what it carries.
