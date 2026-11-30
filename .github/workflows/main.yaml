@@ -590,7 +590,7 @@ jobs:
         working-directory: apps/supabase
         run: supabase start
 
-      # `yarn db:types` does not start Supabase: it runs `supabase gen types typescript --local` against
+      # `yarn db:types` does not start Supabase: it runs `supabase gen types typescript` against
       # the stack the previous step started.
       - name: "Regenerate the Supabase types"
         run: yarn db:types

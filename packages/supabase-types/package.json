@@ -11,7 +11,7 @@
     "default": "./src/index.ts"
   },
   "scripts": {
-    "generate": "supabase gen types typescript --local --workdir ../../apps/supabase > src/database.ts && prettier --write src/database.ts",
+    "generate": "supabase gen types typescript --workdir ../../apps/supabase > src/database.ts && prettier --write src/database.ts",
     "typecheck": "tsc --noEmit",
     "build": "echo 'Raw .ts source — no build step needed'"
   },
