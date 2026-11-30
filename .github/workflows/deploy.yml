@@ -212,11 +212,13 @@ jobs:
 
       # The build script refuses a working tree that is not the pushed commit, untracked files included, so it runs
       # before `yarn install` writes anything into the checkout. Status 3 means the registry already holds this
-      # commit's image, which is deployed as it is.
+      # commit's image, which is deployed as it is. The script reads origin with the job's read token to confirm the
+      # commit is pushed, which a private repository requires, while the checkout keeps no credential.
       - name: "Build and push the image"
         id: build
         env:
           AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+          ORIGIN_READ_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           . scripts/lib/cli.sh
