@@ -2,49 +2,50 @@
 
 # Privacy page
 
-Displays information about the privacy policy of the app as well as the possible data collection consent of the voter.
+Describes how the voter app handles the visitor's data, and lets the visitor change the voter app's consent choice.
+
+The page shows the publisher's own privacy text (`dynamic.privacy.content`), then the notice built from the live configuration (`buildPrivacySections`), then how the browser stores the visitor's answers (`privacy.cookies.*`).
 
 ### Settings
 
-- `analytics.trackEvents`: Affects whether the usage events and the survey notice are described and whether the `DataConsent` component is shown.
-- `survey.linkTemplate`: Affects whether the survey notice is shown.
+- `analytics.trackEvents`: Whether the notice describes collected usage events or says that only page loads are counted, and whether the consent control is shown.
+- `survey.linkTemplate` and `survey.showIn`: Whether the notice says that the visit's identifier is added to the survey link.
 
 ### Analytics
 
-Read from `ctx.analyticsPolicy.current`:
+Read from `ctx.analyticsPolicy.current` and stated by the notice:
 
-- `projection.active`: Whether the analytics section is shown. The page-view count and the Global Privacy Control rule are always shown in it.
-- `trackEvents`: Whether the section describes the usage events at all. With it off only the page view is sent, so the section describes only the page-view count.
-- `projection.consentMode`: Which description of the usage events is shown, `privacy.analytics.content.gated` or `privacy.analytics.content.free`.
-- `projection.visitIdMode`: With `memory`, `trackEvents` on and a `survey.linkTemplate` that holds the `{sessionId}` placeholder, the section says that the visit id is added to the survey link (`privacy.analytics.survey`). With `trackEvents` off no visit id is filled into the link, so the notice is not shown.
-- The `DataConsent` component is shown only when the visitor has a choice to make: the relay is usable (`relayUsable`, so not under Global Privacy Control), `trackEvents` is on and the consent mode is `gated`.
+- `projection.active` and `projection.notice`: Without an active provider or its notice facts the notice says that nothing is collected and page loads are not counted.
+- `appOpen`: While the voter app is closed the notice says that nothing is counted or collected.
+- Otherwise the notice describes the server's pageview count and its time window, the usage data in the deployment's consent mode (`projection.consentMode`) and visit-id mode (`projection.visitIdMode`), the controller, the retention period, the processor and its region, and the hosting.
+- The `DataConsent` control is shown after the usage-data section only when the visitor has a choice to make: the relay is usable (`relayUsable`, so not under Global Privacy Control), `trackEvents` is on, the consent mode is `gated`, the voter app is open and the notice facts are present. Declining there after a grant withdraws the consent in one step.
 -->
 
 <script lang="ts">
   import { MainContent } from '$layouts/main';
+  import { buildConsentPrompt, buildPrivacySections } from '$lib/analytics/notice';
   import { Button } from '$lib/components/button';
   import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
   import { HeroEmoji } from '$lib/components/heroEmoji';
   import { getAppContext } from '$lib/contexts/app';
-  import { linkTemplateCarriesVisitId } from '$lib/contexts/app/survey.svelte';
   import { relayUsable } from '$lib/contexts/app/tracking/sendPolicy';
   import { getLayoutContext } from '$lib/contexts/layout';
-  import { DataConsent } from '$lib/dynamic-components/dataConsent';
+  import { ConsentNotice, DataConsent, noticeConfigFor } from '$lib/dynamic-components/dataConsent';
   import { sanitizeHtml } from '$lib/utils/sanitize';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;
-  // analyticsPolicy is a reactive handle — read via ctx.analyticsPolicy.current, never destructure.
-  const policy = $derived(ctx.analyticsPolicy.current);
-  // The consent control is offered only when there is a choice to make: in consent-free mode and under Global Privacy Control there is none, and the analytics text says why.
+  // analyticsPolicy and appSettings are reactive accessors — read via ctx.X, never destructure.
+  const config = $derived(noticeConfigFor('voter', ctx.analyticsPolicy.current, ctx.appSettings.survey));
+  const sections = $derived(buildPrivacySections(config));
+  // The control goes right after the usage-data section, which describes the choice it makes; without that section, after all of them.
+  const splitAt = $derived.by(() => {
+    const events = sections.findIndex((section) => section.id === 'events');
+    return events === -1 ? sections.length : events + 1;
+  });
+  // A choice exists exactly when the configuration gives a prompt and Global Privacy Control does not answer it already.
   const showConsentControl = $derived(
-    policy.trackEvents && policy.projection.consentMode === 'gated' && relayUsable(policy)
-  );
-  // The survey link carries the visit id only when its template holds the placeholder, the visit has an id and events are tracked at all.
-  const showSurveyNotice = $derived(
-    policy.trackEvents &&
-      policy.projection.visitIdMode === 'memory' &&
-      linkTemplateCarriesVisitId(ctx.appSettings.survey?.linkTemplate)
+    buildConsentPrompt(config) !== undefined && relayUsable(ctx.analyticsPolicy.current)
   );
 
   const { topBarSettings } = getLayoutContext();
@@ -74,31 +75,17 @@ Read from `ctx.analyticsPolicy.current`:
     <div>
       {@html sanitizeHtml(t('dynamic.privacy.content'))}
     </div>
-    {#if policy.projection.active}
-      <h2 class="mt-lg mb-md">{t('privacy.analytics.title')}</h2>
-      <div>
-        {#if policy.trackEvents}
-          <p>
-            {policy.projection.consentMode === 'gated'
-              ? t('privacy.analytics.content.gated')
-              : t('privacy.analytics.content.free')}
-          </p>
-        {/if}
-        {#if showSurveyNotice}
-          <p>{t('privacy.analytics.survey')}</p>
-        {/if}
-        <p>{t('privacy.analytics.pageviews')}</p>
-        <p>{t('privacy.analytics.gpc')}</p>
-      </div>
+    <ConsentNotice sections={sections.slice(0, splitAt)} data-testid="voter-privacy-notice" />
+    {#if showConsentControl}
+      <DataConsent description="inline" class="bg-base-300 p-lg mt-md rounded-lg" />
+    {/if}
+    {#if splitAt < sections.length}
+      <ConsentNotice sections={sections.slice(splitAt)} />
     {/if}
     <h2 class="mt-lg mb-md">{t('privacy.cookies.title')}</h2>
     <div>
       {@html sanitizeHtml(t('privacy.cookies.content'))}
     </div>
-    {#if showConsentControl}
-      <h2 class="mt-lg mb-md">{t('common.privacy.dataCollection.title')}</h2>
-      <DataConsent description="inline" class="bg-base-300 p-lg rounded-lg" />
-    {/if}
   </div>
 
   {#snippet primaryActions()}

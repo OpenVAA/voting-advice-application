@@ -87,12 +87,18 @@ describe('the voter consent prompt', () => {
     },
     {
       name: 'analytics is inactive',
-      policy: { ...ASKING, projection: { active: false, consentMode: 'gated' as const, visitIdMode: 'memory' as const } },
+      policy: {
+        ...ASKING,
+        projection: { active: false, consentMode: 'gated' as const, visitIdMode: 'memory' as const }
+      },
       voterApp: true
     },
     {
       name: 'the notice facts are missing',
-      policy: { ...ASKING, projection: { active: true, consentMode: 'gated' as const, visitIdMode: 'memory' as const } },
+      policy: {
+        ...ASKING,
+        projection: { active: true, consentMode: 'gated' as const, visitIdMode: 'memory' as const }
+      },
       voterApp: true
     },
     { name: 'Global Privacy Control is sent', policy: { ...ASKING, globalPrivacyControl: true }, voterApp: true },

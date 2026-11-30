@@ -15,8 +15,7 @@ const { context, route, setDataConsent } = vi.hoisted(() => {
   const route: { id: string | null } = { id: '/(voters)' };
   const setDataConsent = vi.fn();
   const context = {
-    t: (key: string, params?: Record<string, unknown>) =>
-      params ? `${key} ${Object.values(params).join(' ')}` : key,
+    t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${Object.values(params).join(' ')}` : key),
     setDataConsent,
     userPreferences: {
       get current() {

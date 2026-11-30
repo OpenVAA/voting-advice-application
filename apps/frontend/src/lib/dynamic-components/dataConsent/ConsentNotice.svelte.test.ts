@@ -10,8 +10,7 @@ import type { NoticePart, NoticeSection } from '$lib/analytics/notice';
 
 const { context } = vi.hoisted(() => ({
   context: {
-    t: (key: string, params?: Record<string, unknown>) =>
-      params ? `${key} ${Object.values(params).join(' ')}` : key
+    t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${Object.values(params).join(' ')}` : key)
   }
 }));
 

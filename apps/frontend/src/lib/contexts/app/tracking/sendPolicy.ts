@@ -87,16 +87,10 @@ function consentAsked(input: SendPolicyInput): boolean {
 /**
  * The voter's consent prompt is shown on a voter app route when events could be sent in gated mode, the voter app is open and the voter app's choice has not been made.
  *
- * @param input - The send-policy input. `voterAppAccessible`, when passed, closes the prompt too.
+ * @param input - The send-policy input.
  */
-export function shouldShowVoterPrompt(input: SendPolicyInput & { voterAppAccessible?: boolean }): boolean {
-  return (
-    consentAsked(input) &&
-    input.app === 'voter' &&
-    input.appOpen &&
-    input.voterAppAccessible !== false &&
-    undecided(input)
-  );
+export function shouldShowVoterPrompt(input: SendPolicyInput): boolean {
+  return consentAsked(input) && input.app === 'voter' && input.appOpen && undecided(input);
 }
 
 /** The Admin App's consent prompt is shown on an Admin App route when events could be sent in gated mode and the Admin App's choice has not been made. */

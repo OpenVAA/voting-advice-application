@@ -254,13 +254,6 @@ describe('the send-policy truth table, over every combination of inputs', () => 
   });
 });
 
-describe('shouldShowVoterPrompt', () => {
-  it('still honours a closed voter app passed as voterAppAccessible', () => {
-    expect(shouldShowVoterPrompt({ ...input({ consent: undefined }), voterAppAccessible: false })).toBe(false);
-    expect(shouldShowVoterPrompt({ ...input({ consent: undefined }), voterAppAccessible: true })).toBe(true);
-  });
-});
-
 describe("consentPreferenceKey: each app reads its own choice and never another app's", () => {
   it.each([
     ['/(voters)', 'dataCollection'],

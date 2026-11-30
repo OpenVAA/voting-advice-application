@@ -13,7 +13,7 @@
 ### Settings
 
 - `access.voterApp`: Whether to show the Voter App.
-- `analytics.trackEvents`: Affects whether the data consent popup is shown, through `shouldShowVoterPrompt` with the analytics projection, the Global Privacy Control signal and the stored consent choice (`ctx.analyticsPolicy.current`).
+- `analytics.trackEvents`: Affects whether the data consent popup is shown. It is queued when the send policy says the voter has a choice to make (`shouldShowVoterPrompt` with the analytics projection, the Global Privacy Control signal, the voter app's openness and the stored consent choice, all from `ctx.analyticsPolicy.current`) and the live configuration gives a voter prompt (`buildConsentPrompt`), which it does not without notice facts.
 - `header.showHelp`: Whether the help button is shown in the header.
 - `header.showFeedback`: Whether the feedback button is shown in the header.
 - `notifications.voterApp`: The possible notification popup to show.
@@ -22,11 +22,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Layout, MaintenancePage } from '$layouts/main';
+  import { buildConsentPrompt } from '$lib/analytics/notice';
   import { DrawerHost } from '$lib/components/modal/drawerHost';
   import { Notification } from '$lib/components/notification';
   import { shouldShowVoterPrompt } from '$lib/contexts/app/tracking/sendPolicy';
   import { getLayoutContext } from '$lib/contexts/layout';
   import { initVoterContext } from '$lib/contexts/voter';
+  import { noticeConfigFor } from '$lib/dynamic-components/dataConsent';
   import { DataConsentPopup } from '$lib/dynamic-components/dataConsent/popup';
   import { VoterNav } from '$lib/dynamic-components/navigation/voter/';
   import type { Snippet } from 'svelte';
@@ -72,8 +74,12 @@
         props: { data: appSettings.notifications.voterApp }
       });
     }
-    // Ask for event tracking consent when the send policy says the voter has a choice to make and has not made it
-    if (shouldShowVoterPrompt({ ...ctx.analyticsPolicy.current, voterAppAccessible: appSettings.access.voterApp }))
+    // Ask for consent when the voter has a choice to make and the live configuration gives the prompt that asks it
+    const policy = ctx.analyticsPolicy.current;
+    if (
+      shouldShowVoterPrompt(policy) &&
+      buildConsentPrompt(noticeConfigFor('voter', policy, appSettings.survey)) !== undefined
+    )
       popupQueue.push({ component: DataConsentPopup });
   });
 

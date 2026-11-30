@@ -40,8 +40,7 @@ const context = {
   setDataConsent,
   get appSettings() {
     return {
-      survey:
-        state.linkTemplate === undefined ? undefined : { linkTemplate: state.linkTemplate, showIn: ['frontpage'] }
+      survey: state.linkTemplate === undefined ? undefined : { linkTemplate: state.linkTemplate, showIn: ['frontpage'] }
     };
   },
   userPreferences: {
