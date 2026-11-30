@@ -10,7 +10,7 @@ last_activity: 2026-11-30 -- Phases 201-205 planned (25 plans); Phase 196 unbloc
 progress:
   total_phases: 15
   completed_phases: 5
-  total_plans: 47
+  total_plans: 50
   completed_plans: 22
   percent: 27
 ---
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 201–205 planned (plan-check revisions pending), ready to execute after them; wave A closed (196 on 2026-11-30)
-Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (1/1). Wave B planned: 201 (0/7), 202 (0/5), 203 (0/4), 204 (0/3), 205 (0/6)
+Phase: 201–205 planned and plan-checked, ready to execute; wave A closed (196 on 2026-11-30)
+Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (1/1). Wave B planned and revised after an independent plan check (12 blockers, 49 warnings, all fixed or settled): 201 (0/7), 202 (0/6), 203 (0/4), 204 (0/4), 205 (0/7)
 Status: Ready to execute
 Last activity: 2026-11-30 -- Phases 201–205 planned in parallel branches gsd/v2.18-phase-20N-plan and merged; Phase 196 gate GATE=pass (33/33)
 
@@ -133,6 +133,10 @@ Progress: [███░░░░░░░] 27%
   - **Shared local database:** before every `test:db`, pgTAP and E2E run, check `supabase_migrations.schema_migrations` against the tree under test; otherwise `yarn db:reset` under the E2E lock, then `openvaa-stack-up`.
   - **E2E budget:** a `--project <perm-…>` run pulls in most of the perm chain (~45 min here); merge red runs, drop covered runs, and defer a plan's targeted run to a later covering run only as an explicit decision with a no-intervening-code-commit check.
   - **Red-first reverts:** reverse-apply only the plan's own diff, with a `trap … EXIT` restore set before the edit.
+
+- Phase 204's PostHog leg (revision 2026-11-30, operator to confirm): route (a), the app forwards the cleaned record through the analytics relay's queue and PostHog provider, opt-in by `ANALYTICS_PROVIDER=posthog`, in its own droppable plan 204-02; the CloudWatch line stays the complete record; no visit or person id, no consent prompt, nothing forwarded under Global Privacy Control; errors with no known page stay CloudWatch-only. Route (b), CloudWatch subscription → Lambda → PostHog, recorded as an alternative, not built.
+- Wave B E2E lock budget after the revisions: about 45 min per perm run; 201 needs ~10–11 runs (~8 h), 202-02 alone ~2 h 10 min, 205 ~9 runs. Several plans hand their targeted run to the next plan's covering run (201-02→201-01, 201-04→201-05, 202-03→202-04, 203-01..03→203-04's full run, 205-02→205-03, 205-04→205-05), each with a no-other-code-commit check. 202-05 holds the lock ~15 min with a temporary fi overlay.
+- Downstream hand-off: 202-06 files a todo for `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027`; copy it into the `deploy-nuortenvaalikone` workstream.
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
