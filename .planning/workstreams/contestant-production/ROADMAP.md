@@ -196,7 +196,15 @@ Plans:
   2. The upstream default instance (en default) keeps serving English unprefixed, so the change is configuration, not a fork.
   3. `projects.default_locale` is the one source of the default: the i18n default, the adapters' fallback and the name rule all follow it, shown by a test that changes the column and sees each follow (I18N-09).
 **Operator**: none.
-**Plans**: TBD
+**Plans**: 5 plans in 4 waves (wave 1: 01, 02; wave 2: 03; wave 3: 04; wave 4: 05). Migration 00009 (reserved; renumbered at merge if merge order differs).
+
+Plans:
+- [ ] 202-01-PLAN.md — `public.project_default_locale(uuid)` RPC for anon/authenticated, migration 00009, red-first pgTAP, RPC census, types (I18N-09)
+- [ ] 202-02-PLAN.md — `/<base>/…` lands on the unprefixed URL (307, any base); base-agnostic E2E project `voter-locale-prefix` (+3), settled `/en/` assertions moved, docs (I18N-08)
+- [ ] 202-03-PLAN.md — the column as the one runtime default: `$lib/i18n` getter/setter, server memo and handle, root loads, adapters and name rule follow; build/column check logged; criterion-3 follow test (I18N-09)
+- [ ] 202-04-PLAN.md — Finnish proof: `voter-locale-prefix` against an `fi` overlay build, live column walk en → fi → sv (I18N-08, I18N-09)
+- [ ] 202-05-PLAN.md — Phase close: full-suite E2E run vs the last full run on record with summed deltas, log scan, todos closed
+
 **UI hint**: yes
 
 ### Phase 203: Candidate Mail in the Candidate's Language and the Instance's Brand
@@ -361,7 +369,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 199. Correctness Fixes | A | 7/7 | Complete | 2026-11-29 |
 | 200. Accessible Component Patterns and Scan Coverage | A | 4/4 | Complete | 2026-11-29 |
 | 201. Nomination Editor Integrity | B | 0/0 | Not started | - |
-| 202. Finnish Default Locale from One Source | B | 0/0 | Not started | - |
+| 202. Finnish Default Locale from One Source | B | 0/5 | Planned | - |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/0 | Not started | - |
 | 204. Client Error Reporting | B | 0/0 | Not started | - |
 | 205. Candidate Editing Experience | B | 0/0 | Not started | - |
