@@ -4,9 +4,9 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 
 ## v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
-**Phases 196 to 210, planned, in five parallel waves (A to E).**
+**Phases 196 to 211, planned, in five parallel waves (A to E).** Phase 211 was added on 2026-11-30.
 
-**Milestone goal:** The Contestant App is ready for the Nuorten vaalikone 2027 deployment: candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination (one constituency, a parent party from the imported parties), and fill in their profile and answers in fi, sv or en. The milestone has 39 requirements (OPS 4, FIX 7, NOM 4, PERF 4, LOAD 2, I18N 5, A11Y 6, UX 4, ADMIN 3) in 15 phases.
+**Milestone goal:** The Contestant App is ready for the Nuorten vaalikone 2027 deployment: candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination (one constituency, a parent party from the imported parties), and fill in their profile and answers in fi, sv or en. The milestone has 48 requirements (OPS 4, FIX 7, NOM 4, PERF 4, LOAD 2, I18N 5, A11Y 6, UX 4, ADMIN 3, PRIV 9) in 16 phases.
 
 **Sources.** `REQUIREMENTS.md` in this directory is the source of truth; each requirement names the pending todo(s) it discharges in `.planning/todos/pending/`. The deployment shape is the operator's of 2026-11-28: candidates only, bank-ID self-registration never combined with a candidate bulk import, candidates edit their own nominations, elections/constituencies/parties/questions by bulk import, locales fi, sv, en with Finnish the default. The Idura integration is outside this milestone.
 
@@ -34,7 +34,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - PERF-04 may add a CDN origin or cache rules under `infra/modules/`; that Terraform is upstream code and reaches the `nuorten-2027` instance by its sync, never by a downstream edit.
 - OPS-04's runbook names the production project of the downstream instance; the instance's own files stay in `deploy-nuortenvaalikone`.
 
-**UI hint.** Phases 199, 200, 201, 202, 205, 206, 208 and 209 carry it.
+**UI hint.** Phases 199, 200, 201, 202, 205, 206, 208, 209 and 211 carry it.
 
 ## Phases
 
@@ -53,6 +53,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - [ ] **Phase 208: Admin Candidate Management** - An administrator lists, searches and opens candidates in the Admin App and fixes their account and entity data (ADMIN-04)
 - [ ] **Phase 209: Admin Nomination Review and Party Confirmation** - An administrator confirms or rejects requested parent parties and views and corrects a candidate's nominations (ADMIN-05, ADMIN-06)
 - [ ] **Phase 210: Launch Runbook** - An operator runbook covers opening, locking, re-opening, incidents and the pre-launch checks on the production project (OPS-04)
+- [ ] **Phase 211: Privacy Compliance — Consent, Pageview and Retention** - Pageviews are counted by the server, every app asks its own opt-in, the voter prompt is explicit consent that describes the live configuration, and every kept address and event has a retention period (PRIV-01 to PRIV-09)
 
 ## Parallel waves
 
@@ -61,8 +62,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | Wave | Phases | Why they can run together | Overlap watched |
 |------|--------|---------------------------|-----------------|
 | A | 196, 197, 198, 199, 200 | No phase depends on another: 196 is records only, 197 the E2E harness and dev server, 198 the database lookups and the server auth hook, 199 contestant and voter bug fixes, 200 the shared Tabs/Expander components, theme contrast and the scan family. | 198 (server side of the protected-route `getUser()`) and 199's FIX-05 (the client's entity refresh on navigation) both reach the protected Contestant layout; their plans name the files each owns. 199 FIX-10 and 202 both touch `lib/i18n`, so 202 waits for 199. |
-| B | 201, 202, 203, 204, 205 | 201 the nomination editor and its RPCs; 202 Paraglide's base locale, `lib/i18n/init.ts` and the adapters' default; 203 the user's metadata, `send-email`, `account-access` and the mail helpers; 204 `hooks.client.ts` and a logging endpoint; 205 the profile and question views and the ordered-select input. | 201 and 205 are both in the Contestant App but on different routes (nominations against profile/questions). 203 waits for 198 (both edit `account-access`); 204 waits for 198 (both edit `hooks.server.ts`); 205 waits for 199 (the ordered-choice `Input`) and 200 (Expander, Tabs). |
-| C | 206, 207, 208 | The operator wave: 206 the candidate flow's text, layout and accessibility fixes; 207 infrastructure, storage caching and the load test on staging; 208 new Admin App routes. No two touch the same area. | 208 is the first of the late admin phases; it reads 199's FIX-05 refresh, not its files. |
+| B | 201, 202, 203, 204, 205, 211 | 201 the nomination editor and its RPCs; 202 Paraglide's base locale, `lib/i18n/init.ts` and the adapters' default; 203 the user's metadata, `send-email`, `account-access` and the mail helpers; 204 `hooks.client.ts` and a logging endpoint; 205 the profile and question views and the ordered-select input; 211 the analytics send policy, consent prompts and privacy texts, a server-side pageview count, and the feedback rate-limit table. | 201 and 205 are both in the Contestant App but on different routes (nominations against profile/questions). 203 waits for 198 (both edit `account-access`); 204 waits for 198 (both edit `hooks.server.ts`); 205 waits for 199 (the ordered-choice `Input`) and 200 (Expander, Tabs). 211 waits for 198 and shares `hooks.server.ts` with 204, whose consent position it must agree with; their plans name the files each owns. 211 and 205 both reach the Contestant App, 211 only its terms-of-use gate. |
+| C | 206, 207, 208 | The operator wave (206 also waits for 211's new candidate-facing strings): 206 the candidate flow's text, layout and accessibility fixes; 207 infrastructure, storage caching and the load test on staging; 208 new Admin App routes. No two touch the same area. | 208 is the first of the late admin phases; it reads 199's FIX-05 refresh, not its files. |
 | D | 209 | Needs 208's candidate screens and 201's concurrency guarantee. | — |
 | E | 210 | Needs the load limits of 207, the admin tools of 209 and the error log of 204. | — |
 
@@ -204,7 +205,7 @@ Operator touchpoints are concentrated in wave C (all review, walk, browser and s
 ### Phase 206: Candidate Flow Sign-off — Language, Fit and Accessibility
 **Goal**: A Finnish-, Swedish- or English-speaking candidate meets correct text that fits their screen, and the flow meets WCAG 2.1 AA as a person uses it, not only as the axe scan sees it. This is the phase built for the human reviews: the automated work comes first, the operator sessions are batched at its end, and their findings are fixed after them.
 **Wave**: C
-**Depends on**: Phase 201, Phase 202, Phase 203, Phase 205 (the last phases that add or change candidate-facing strings and surfaces), Phase 200 (conforming components)
+**Depends on**: Phase 201, Phase 202, Phase 203, Phase 205, Phase 211 (the last phases that add or change candidate-facing strings and surfaces), Phase 200 (conforming components)
 **Requirements**: I18N-11, I18N-10, A11Y-08, A11Y-13
 **Success Criteria** (what must be TRUE):
   1. Every entry-flow screen and its longest button labels fit 320 px in fi, sv and en without horizontal scroll or clipped text, shown by a browser test per locale (I18N-11).
@@ -268,6 +269,26 @@ Operator touchpoints are concentrated in wave C (all review, walk, browser and s
 **Operator**: one attended session at the end of the phase: the staging rehearsal, the production pre-launch checks, the approval.
 **Plans**: TBD
 
+### Phase 211: Privacy Compliance — Consent, Pageview and Retention
+**Goal**: Analytics and the data the app keeps meet GDPR and the ePrivacy rule (Finnish section 205) as a legal first pass read them in November 2026. Nothing runs in the visitor's browser for analytics before they choose. Each app asks for its own opt-in. A voter's linked answers are treated as special-category personal data, collected only on explicit consent, and the texts say exactly what the running configuration collects. Every address and event the app keeps has a retention period.
+**Wave**: B
+**Depends on**: Phase 198 (both edit `hooks.server.ts`; the server-side pageview count is added there)
+**Requirements**: PRIV-01, PRIV-02, PRIV-03, PRIV-04, PRIV-05, PRIV-06, PRIV-07, PRIV-08, PRIV-09
+**Source**: the legal review pasted on 2026-11-30, recorded verbatim in this phase's directory as `211-LEGAL-REVIEW.md`. Its questions are cited as Q1–Q9. **Operator decisions (2026-11-30):** for Q7, accept that linked answers are personal data and collect them on explicit Article 9 consent, with texts generated from the live settings. For Q1–Q3, count pageviews on the server, and send duration-bearing view events only after consent. For Q4–Q5, a separate, unticked opt-in in both the Contestant App and the Admin App.
+**Success Criteria** (what must be TRUE):
+  1. In gated mode no analytics request leaves the browser before the visitor's choice: the pageview is counted by the server from the page request, with no script-measured duration, no address, no user agent and a timestamp coarsened to a stated granularity. A browser test shows zero relay requests before the choice, and a unit test shows the server-side count's record (PRIV-01).
+  2. View events carrying a duration are sent only after consent is granted (or in consent-free mode), shown by a test in each consent state (PRIV-02).
+  3. The Contestant App offers a separate, unticked opt-in that is independent of accepting the terms. Accepting the terms without ticking it sends no events. A choice stored under the old opt-out reading is not read as consent (PRIV-03).
+  4. The Admin App has its own separate, unticked opt-in and never reads the voter app's or the Contestant App's choice, shown by a test that grants voter consent and observes no Admin App events (PRIV-04).
+  5. While the voter app of a project is not open, the voter app sends no analytics and shows no prompt (PRIV-05).
+  6. The voter consent prompt asks explicit consent naming political opinions, gives each purpose (research, improving the app) its own choice or names one purpose only, and names the controller, the processor, the retention period and how to withdraw. It contains no claim of anonymity that the configuration contradicts. Its text is built from the live configuration (provider active, consent mode, visit-id mode, survey link on or off, retention period), and a test covers each combination in all seven locales. Agree and refuse are equally prominent (PRIV-06).
+  7. A privacy page is linked from every page of the Voter, Contestant and Admin Apps. It states that pageviews are counted while tracking is off, lists what the live configuration collects, the processors and their regions and the transfer basis, and lets the visitor withdraw in one step (PRIV-07).
+  8. The analytics retention period is a deployment setting shown in the texts, and the feedback rate-limit addresses expire: a row older than its window is removed, shown by a pgTAP test, in an appended migration (PRIV-08).
+  9. **Needs the operator** (end of phase, batched with the wave C review sitting): the PostHog data processing agreement is executed and its retention set to match the setting. The DPIA and the transfer record (PostHog US access, CloudFront edges) are written. No access log records addresses for the relay or page paths, or the log is excluded or truncated (no CloudFront or load-balancer access logging is configured in `infra/` today; ECS task logs are checked). The qualified legal reviewer signs off the texts (PRIV-09).
+**Operator**: one review step at the end of the phase (criterion 9).
+**Plans**: TBD
+**UI hint**: yes
+
 ## Operator touchpoints
 
 Every step that needs the operator, by wave. Wave C holds the review and staging block, wave E the launch block. Waves A, B and D need no operator (only the routine approvals of the GSD workflow, which this list does not repeat).
@@ -281,6 +302,7 @@ Every step that needs the operator, by wave. Wave C holds the review and staging
 | C | 207 | Terraform apply of portrait caching to staging, and the header and egress measurement (PERF-04) | Attended Terraform/AWS session on the operator's machine | End of phase, session 1 |
 | C | 207 | Load test against a staging copy, limits recorded (LOAD-05) | Attended staging session | End of phase, session 1 |
 | C | 207 | Raising a limit (hosted setting through Terraform, or a deployed fix) and the re-run (LOAD-06), only if needed | Attended Terraform/AWS session | End of phase, session 2 |
+| C | 211 | PostHog DPA and retention, DPIA, transfer record, access-log check, legal reviewer's sign-off of the consent and privacy texts (PRIV-09) | Paperwork, a hosted PostHog setting and a review the operator arranges | End of phase, batched with the 206 review sitting |
 | E | 210 | Rollback and maintenance-page rehearsal on staging; client error seen in the hosted log (OPS-04, OPS-03) | Attended AWS/staging session | End of phase |
 | E | 210 | Pre-launch auth checks on the production project (OPS-04) | Hosted production project | End of phase, same session |
 | E | 210 | Approval of the runbook as the launch procedure (OPS-04) | Approval | End of phase |
@@ -289,7 +311,7 @@ The wave C rows fall into two blocks the operator can schedule on the same days:
 
 ## Coverage
 
-Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 39 of 39.
+Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 48 of 48.
 
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
@@ -308,7 +330,8 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 39 of 39.
 | 208 | C | ADMIN-04 | 1 |
 | 209 | D | ADMIN-05, ADMIN-06 | 2 |
 | 210 | E | OPS-04 | 1 |
-| Total | | | 39 |
+| 211 | B | PRIV-01, PRIV-02, PRIV-03, PRIV-04, PRIV-05, PRIV-06, PRIV-07, PRIV-08, PRIV-09 | 9 |
+| Total | | | 48 |
 
 Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail. PERF-04 sits with the load test rather than with PERF-02/03 because its proof is a Terraform apply and a staging measurement, which batch into the same operator session as the load runs; it still precedes LOAD-05 inside the phase, as the operator's ordering asks. A11Y-10 (scan coverage, automated) moved to Phase 200 and A11Y-13 (real browsers, manual) to Phase 206, so the accessibility work splits into an automated wave-A phase and the operator's sitting.
 
@@ -331,3 +354,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
+| 211. Privacy Compliance — Consent, Pageview and Retention | B | 0/0 | Not started | - |

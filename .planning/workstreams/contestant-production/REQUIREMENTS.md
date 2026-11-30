@@ -79,6 +79,18 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 - [ ] **ADMIN-05**: An administrator can review and confirm or reject the parent parties candidates requested for their nominations (section 4.9 merged into the same todo)
 - [ ] **ADMIN-06**: An administrator can view and correct a candidate's nominations in the Admin App
 
+### Privacy compliance (PRIV), added 2026-11-30 from a legal first pass
+
+- [ ] **PRIV-01**: In gated mode no analytics script sends anything before the visitor's choice; the pageview is counted by the server from the page request, without duration, address or user agent and with a coarsened timestamp (Q1–Q3)
+- [ ] **PRIV-02**: View events carrying a duration are sent only after consent is granted, or in consent-free mode (Q1)
+- [ ] **PRIV-03**: The Contestant App asks a separate, unticked opt-in independent of the terms of use, and an old opt-out choice is not read as consent (Q4)
+- [ ] **PRIV-04**: The Admin App asks its own separate, unticked opt-in and never inherits another app's choice (Q5)
+- [ ] **PRIV-05**: A project whose voter app is not open sends no voter-app analytics and shows no prompt (Q6)
+- [ ] **PRIV-06**: The voter prompt is explicit Article 9 consent with separate purposes, the controller, processor, retention and withdrawal named, agree and refuse equally prominent, and its text built from the live configuration (Q7, Q8)
+- [ ] **PRIV-07**: A privacy page linked from every page of all three apps describes the live configuration, the pageview count when tracking is off, the processors and transfers, and offers one-step withdrawal (Q3, Q8, Q9)
+- [ ] **PRIV-08**: The analytics retention period is a deployment setting shown in the texts, and the feedback rate-limit addresses expire (Q9, Breyer)
+- [ ] **PRIV-09**: The operator executes the PostHog DPA and sets its retention, writes the DPIA and transfer record, confirms no access log keeps addresses for analytics or page paths, and has the texts signed off by a qualified reviewer (Q2, Q9)
+
 ## Future Requirements
 
 - Election rounds across the app (`2026-10-11-177-election-round-conformity-across-the-app.md`): a parliamentary election has one round
@@ -136,5 +148,14 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | ADMIN-04 | Phase 208 | Pending |
 | ADMIN-05 | Phase 209 | Pending |
 | ADMIN-06 | Phase 209 | Pending |
+| PRIV-01 | Phase 211 | Pending |
+| PRIV-02 | Phase 211 | Pending |
+| PRIV-03 | Phase 211 | Pending |
+| PRIV-04 | Phase 211 | Pending |
+| PRIV-05 | Phase 211 | Pending |
+| PRIV-06 | Phase 211 | Pending |
+| PRIV-07 | Phase 211 | Pending |
+| PRIV-08 | Phase 211 | Pending |
+| PRIV-09 | Phase 211 | Pending |
 
-**Coverage:** 39 v1 requirements, 39 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210).
+**Coverage:** 48 v1 requirements, 48 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210; PRIV-01..09 and Phase 211 added 2026-11-30).

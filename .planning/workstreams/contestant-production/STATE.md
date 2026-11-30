@@ -6,7 +6,7 @@ status: ready_to_plan
 last_updated: "2026-11-28T16:00:00.000Z"
 last_activity: 2026-11-28
 progress:
-  total_phases: 15
+  total_phases: 16
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -47,6 +47,11 @@ Progress: [░░░░░░░░░░] 0%
 - Every phase except 196 and 197 closes only after PERF-05 (197) is green; their work runs in parallel with it.
 - PERF-04 sits with LOAD-05/06 in Phase 207 (one staging session, PERF-04 before the load run); LOAD follows PERF-02/03 (198) and the UX work (205), and precedes the runbook (210). ADMIN-04 is Phase 208 (wave C), ADMIN-05/06 Phase 209 (wave D). OPS-04 is last (210).
 - A11Y-10 sits in automated Phase 200; A11Y-13 joins the manual sitting of Phase 206 with I18N-10, I18N-11 and A11Y-08.
+- Operator decisions on the privacy review (2026-11-30): linked answers are personal data collected on explicit Article 9 consent, with texts built from the live settings (Q7); pageviews are counted by the server and duration-bearing view events wait for consent (Q1–Q3); the Contestant App and the Admin App each get a separate, unticked opt-in (Q4, Q5).
+
+### Roadmap Evolution
+
+- Phase 211 added (2026-11-30): Privacy Compliance — Consent, Pageview and Retention (PRIV-01..09), wave B after Phase 198, from a legal first pass; Phase 206 now also waits for it. Developed on branch `feat/privacy-compliance` off `planning/v2.18-contestant-production`.
 
 ### Blockers / Concerns
 
