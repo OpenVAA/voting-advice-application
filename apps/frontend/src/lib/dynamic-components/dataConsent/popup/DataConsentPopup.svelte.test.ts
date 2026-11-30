@@ -1,9 +1,9 @@
 /**
- * `DataConsentPopup`, mounted against a fake app context, with its dialogs' `showModal` and `close` polyfilled.
+ * `DataConsentPopup`, mounted against a fake app context, with its dialogs' `showModal` and `close` polyfilled. The context's `t` returns the key followed by the values of its parameters.
  *
- * What this file holds: the prompt opens as a modal dialog on mount; every close without a choice (Escape, the close button, the backdrop, a close the platform makes) records `denied` once and then runs the caller's `onClose`; a choice made with the consent control records that choice alone; an Escape meant for the information dialog opened inside the prompt closes only that dialog; and a View Transition started while the prompt is open runs without names, while one started after it closed runs with them.
+ * What this file holds: the prompt opens as a modal dialog on mount, named by the voter prompt's title; its body is the voter prompt built from the live configuration, naming the controller and the retention period, followed by the consent control and no further dialog; every close without a choice (Escape, the close button, the backdrop, a close the platform makes) records `denied` once and then runs the caller's `onClose`; a choice made with the consent control records that choice alone; and a View Transition started while the prompt is open runs without names, while one started after it closed runs with them.
  *
- * Escape is pressed through `pressEscape` of `dialogPlatform.testUtils.ts`, which models the browser's own Escape handling. The browser itself is exercised by `tests/tests/specs/voter/voter-prefs-tracking.spec.ts`, in `the information dialog inside the consent prompt`.
+ * Escape is pressed through `pressEscape` of `dialogPlatform.testUtils.ts`, which models the browser's own Escape handling.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -15,7 +15,8 @@ const { context, route, setDataConsent } = vi.hoisted(() => {
   const route: { id: string | null } = { id: '/(voters)' };
   const setDataConsent = vi.fn();
   const context = {
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, unknown>) =>
+      params ? `${key} ${Object.values(params).join(' ')}` : key,
     setDataConsent,
     userPreferences: {
       get current() {
@@ -25,7 +26,16 @@ const { context, route, setDataConsent } = vi.hoisted(() => {
     appSettings: { survey: undefined },
     analyticsPolicy: {
       current: {
-        projection: { active: false, consentMode: 'gated', visitIdMode: 'memory' },
+        projection: {
+          active: true,
+          consentMode: 'gated',
+          visitIdMode: 'memory',
+          notice: {
+            retentionDays: 37,
+            controller: { name: 'Example Research Org', contact: 'privacy@example.org' },
+            processor: 'posthog-eu'
+          }
+        },
         globalPrivacyControl: false,
         trackEvents: true,
         app: 'voter',
@@ -45,10 +55,9 @@ vi.mock('$lib/contexts/component', () => ({
 
 const DataConsentPopup = (await import('./DataConsentPopup.svelte')).default;
 
-const TITLE = 'common.privacy.dataCollection.title';
+const TITLE = 'privacy.notice.prompt.voter.title';
 const GRANTED = 'privacy.notice.choice.accept';
 const DENIED = 'privacy.notice.choice.decline';
-const INFO = 'privacy.dataConsentInfoButton';
 
 let restoreDialogs: () => void;
 
@@ -179,21 +188,30 @@ describe('DataConsentPopup — a choice', () => {
   });
 });
 
-describe('DataConsentPopup — the information dialog inside it', () => {
-  it('one Escape closes only the information dialog, and records nothing', () => {
-    const { prompt, onClose, button } = mountPrompt();
+describe('DataConsentPopup — the prompt from the live configuration', () => {
+  it('states the voter prompt with the controller and the retention period, then the consent control', () => {
+    const { prompt, button } = mountPrompt();
 
-    button(INFO).click();
-    flushSync();
-    const info = [...prompt.querySelectorAll('dialog')].find((d) => d !== prompt);
-    expect(info?.hasAttribute('open'), 'the information dialog should be open').toBe(true);
+    const text = prompt.textContent ?? '';
+    for (const key of [
+      'privacy.notice.prompt.voter.collected',
+      'privacy.notice.purpose.research',
+      'privacy.notice.basis.explicitConsent',
+      'privacy.notice.refusal',
+      'privacy.notice.withdrawal'
+    ])
+      expect(text, key).toContain(key);
+    expect(text).toContain('privacy.notice.controller Example Research Org privacy@example.org');
+    expect(text).toContain('privacy.notice.retention 37');
+    expect(button(GRANTED)).toBeDefined();
+    expect(button(DENIED)).toBeDefined();
+    expect(text).not.toContain('dynamic.privacy.dataConsentIntro.popup');
+  });
 
-    pressEscape();
+  it('holds no further dialog: the whole notice is in the prompt', () => {
+    const { prompt } = mountPrompt();
 
-    expect(info?.hasAttribute('open'), 'the information dialog should be closed').toBe(false);
-    expect(prompt.hasAttribute('open'), 'the prompt should stay open').toBe(true);
-    expect(setDataConsent).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
+    expect([...prompt.querySelectorAll('dialog')].filter((d) => d !== prompt)).toHaveLength(0);
   });
 });
 
