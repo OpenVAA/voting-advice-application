@@ -6,6 +6,8 @@
 #
 # The identity-provider runs cover both sides of `identity_provider`: null sends no identity-provider secret, and set sends the six `identity-callback` reads, each with its variable's value.
 #
+# The key-name runs cover FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME: every run sends both, with `default` unless a run sets another name, a rotated name is sent as given, and a name the platform would refuse fails the plan on its variable.
+#
 # Run with `terraform -chdir=infra/modules/supabase init -backend=false -lockfile=readonly` and then `terraform -chdir=infra/modules/supabase test`.
 
 mock_provider "supabase" {}
@@ -65,8 +67,24 @@ run "defaults" {
   }
 
   assert {
-    condition     = length(supabase_settings.smtp_secret) == 0 && sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL"])
-    error_message = "An SMTP credential or an SMTP function secret is sent although smtp is null."
+    condition     = length(supabase_settings.smtp_secret) == 0 && sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"])
+    error_message = "An SMTP credential or an SMTP function secret is sent although smtp is null, or a key-name secret is missing."
+  }
+
+  assert {
+    condition     = output.managed_function_secret_names == sort([for s in supabase_edge_function_secrets.this.secrets : s.name])
+    error_message = "managed_function_secret_names does not name the function secrets that are sent."
+  }
+
+  assert {
+    condition = {
+      for s in supabase_edge_function_secrets.this.secrets : s.name => nonsensitive(s.value)
+      if contains(["FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"], s.name)
+      } == {
+      FUNCTIONS_SECRET_KEY_NAME      = "default"
+      FUNCTIONS_PUBLISHABLE_KEY_NAME = "default"
+    }
+    error_message = "A key-name secret is missing or does not hold the default name `default`."
   }
 
   assert {
@@ -207,8 +225,8 @@ run "smtp_with_send_email_hook" {
   }
 
   assert {
-    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"])
-    error_message = "The Edge Function secrets are not the project id, the site address and the five SMTP secrets."
+    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"])
+    error_message = "The Edge Function secrets are not the project id, the site address, the two key names and the five SMTP secrets."
   }
 
   assert {
@@ -220,13 +238,15 @@ run "smtp_with_send_email_hook" {
     condition = alltrue([
       for s in supabase_edge_function_secrets.this.secrets :
       nonsensitive(s.value) == lookup({
-        PUBLIC_PROJECT_ID = "00000000-0000-0000-0000-000000000001"
-        SITE_URL          = "https://staging.example.org"
-        SMTP_HOST         = "smtp.example.org"
-        SMTP_PORT         = "587"
-        SMTP_FROM         = "noreply@example.org"
-        SMTP_USER         = "example-user"
-        SMTP_PASS         = "unused-placeholder"
+        PUBLIC_PROJECT_ID              = "00000000-0000-0000-0000-000000000001"
+        SITE_URL                       = "https://staging.example.org"
+        FUNCTIONS_SECRET_KEY_NAME      = "default"
+        FUNCTIONS_PUBLISHABLE_KEY_NAME = "default"
+        SMTP_HOST                      = "smtp.example.org"
+        SMTP_PORT                      = "587"
+        SMTP_FROM                      = "noreply@example.org"
+        SMTP_USER                      = "example-user"
+        SMTP_PASS                      = "unused-placeholder"
       }, s.name, null)
     ])
     error_message = "A function secret does not hold its variable's value."
@@ -309,8 +329,8 @@ run "identity_provider_set" {
   }
 
   assert {
-    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"])
-    error_message = "The Edge Function secrets are not the project id, the site address and the six identity-provider secrets."
+    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"])
+    error_message = "The Edge Function secrets are not the project id, the site address, the two key names and the six identity-provider secrets."
   }
 
   assert {
@@ -324,6 +344,8 @@ run "identity_provider_set" {
       nonsensitive(s.value) == lookup({
         PUBLIC_PROJECT_ID                 = "00000000-0000-0000-0000-000000000001"
         SITE_URL                          = "https://staging.example.org"
+        FUNCTIONS_SECRET_KEY_NAME         = "default"
+        FUNCTIONS_PUBLISHABLE_KEY_NAME    = "default"
         IDENTITY_PROVIDER_TYPE            = "signicat-ftn"
         IDENTITY_PROVIDER_CLIENT_ID       = "example-client"
         IDENTITY_PROVIDER_JWKS_URI        = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
@@ -381,4 +403,44 @@ run "identity_provider_refuses_an_unknown_type" {
   }
 
   expect_failures = [var.identity_provider]
+}
+
+run "key_names_rotated" {
+  command = plan
+
+  variables {
+    functions_secret_key_name      = "rotated_2026_12"
+    functions_publishable_key_name = "rotated_2026_12"
+  }
+
+  assert {
+    condition = {
+      for s in supabase_edge_function_secrets.this.secrets : s.name => nonsensitive(s.value)
+      if contains(["FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"], s.name)
+      } == {
+      FUNCTIONS_SECRET_KEY_NAME      = "rotated_2026_12"
+      FUNCTIONS_PUBLISHABLE_KEY_NAME = "rotated_2026_12"
+    }
+    error_message = "A key-name secret does not hold the name its variable sets."
+  }
+}
+
+run "functions_secret_key_name_refuses_an_invalid_name" {
+  command = plan
+
+  variables {
+    functions_secret_key_name = "Default-1"
+  }
+
+  expect_failures = [var.functions_secret_key_name]
+}
+
+run "functions_publishable_key_name_refuses_an_invalid_name" {
+  command = plan
+
+  variables {
+    functions_publishable_key_name = "Default-1"
+  }
+
+  expect_failures = [var.functions_publishable_key_name]
 }
