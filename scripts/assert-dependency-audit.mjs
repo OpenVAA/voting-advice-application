@@ -32,6 +32,24 @@
  *     classification, and it serves both the gate and `--update-baseline`, so a baseline is never
  *     rewritten from an audit that did not run either.
  *
+ * THE SECOND SOURCE: THE EDGE FUNCTIONS' npm PINS. The Supabase Edge Functions run under Deno and
+ * import their npm packages as `npm:<name>@<x.y.z>` literals that Deno fetches when a function
+ * boots, outside `yarn.lock`. `scripts/lib/deno-npm-pins.mjs` reads every such import of every
+ * source file under `apps/supabase/supabase/functions`, skipping `*.test.ts` files, which
+ * `deno.json` excludes and no function ships. `scripts/lib/npm-bulk-advisories.mjs` queries them
+ * in one POST to the npm bulk advisory endpoint, the registry's proxy over the GitHub Advisory
+ * Database, chosen because its advisory ids are the same numeric ids the lockfile audit reports,
+ * so one baseline subtracts both sources, and because it needs no token. The two sources' findings
+ * are merged before the accepted, new and stale partition, so an accepted id only a function pins
+ * is not reported as stale. Property 4 holds for this source too: an import the read cannot
+ * resolve to one exact release (a range or tag after `npm:`, a `jsr:` or `http(s):` import, a bare
+ * name an import map could redirect), a tree with no pin, a non-200 answer, a network error or a
+ * body that is not JSON exits 2, never as a clean tree. `AUDIT_DENO_FUNCTIONS_DIR` points the read
+ * at another directory for a test run, and the gate prints a line naming it whenever it is set.
+ * THE KNOWN LIMIT: only the pinned packages themselves are audited. Their own dependencies float,
+ * resolved afresh at each boot because the functions' `deno.json` keeps `"lock": false`, so an
+ * advisory against a dependency of a pinned package is not seen by this gate.
+ *
  * WHY THE SUBTRACTION IS IN THIS SCRIPT RATHER THAN IN THE AUDIT COMMAND'S OWN FLAGS. Yarn offers an
  * advisory-suppression flag and a matching `.yarnrc.yml` setting, and both were considered and
  * rejected. They carry bare IDs with no severity, no date and no rationale, which is the specific
