@@ -245,6 +245,24 @@ describe('toPostHogBatchItem', () => {
     expect(JSON.stringify(item)).not.toContain(VISIT_ID);
   });
 
+  it('gives a view its visit id as distinct_id and $session_id, unlike a pageview', () => {
+    const view: AnalyticsEvent = {
+      name: 'view',
+      time: EVENTS[0].time,
+      app: 'voter',
+      visitId: VISIT_ID,
+      attributes: { routeId: '/results', locale: 'en', params: {}, duration: 4_200 }
+    };
+    const randomId = vi.fn(() => 'fresh-random-id');
+    const item = toPostHogBatchItem(view, randomId);
+    expect(item.event).toBe('view');
+    expect(item.distinct_id).toBe(VISIT_ID);
+    expect(item.properties.distinct_id).toBe(VISIT_ID);
+    expect(item.properties.$session_id).toBe(VISIT_ID);
+    expect(item.properties.duration).toBe(4_200);
+    expect(randomId).not.toHaveBeenCalled();
+  });
+
   it('does not change the event it maps', () => {
     const event = structuredClone(EVENTS[1]);
     toPostHogBatchItem(event, () => 'x');

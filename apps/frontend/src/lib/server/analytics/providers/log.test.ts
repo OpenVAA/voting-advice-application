@@ -81,6 +81,29 @@ describe('createLogProvider', () => {
     });
   });
 
+  it('writes one line for a view, with its attributes and its visit id', async () => {
+    const view: AnalyticsEvent = {
+      name: 'view',
+      time: 1_792_400_002_000,
+      app: 'voter',
+      visitId: PLANTED_VISIT_ID,
+      attributes: { routeId: '/results', locale: 'en', params: { entityTab: 'candidates' }, duration: 4_200 }
+    };
+    const lines: Array<string> = [];
+    await createLogProvider({ write: (line) => lines.push(line) }).capture([view]);
+    expect(lines).toHaveLength(1);
+    const record = JSON.parse(lines[0]);
+    expect(record.msg).toBe('view');
+    expect(record.attributes).toEqual({
+      routeId: '/results',
+      locale: 'en',
+      params: { entityTab: 'candidates' },
+      duration: 4_200,
+      'openvaa.app': 'voter',
+      'session.id': PLANTED_VISIT_ID
+    });
+  });
+
   it('writes nothing for an empty batch', async () => {
     const write = vi.fn();
     await createLogProvider({ write }).capture([]);

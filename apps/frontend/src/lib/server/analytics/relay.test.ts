@@ -460,6 +460,49 @@ describe('relay: the events it builds', () => {
     for (const pageview of pageviews) expect(pageview).not.toHaveProperty('visitId');
   });
 
+  it('builds the view from the route id, the locale, the allowed parameters and the coarse duration, keeping its visit id', async () => {
+    const view = withVisitId({
+      ...VALID_EVENTS.view,
+      attributes: {
+        duration: 12_345,
+        params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate', id: SAMPLE_OTHER_ID }
+      }
+    });
+    const { queued } = await call(post(batch([view])));
+    expect(queued).toEqual([
+      {
+        name: 'view',
+        time: NOW - VALID_EVENTS.view.ago,
+        app: 'voter',
+        visitId: VISIT_ID,
+        attributes: {
+          routeId: VOTER_ROUTE,
+          locale: 'en',
+          duration: 12_300,
+          params: { electionTab: SAMPLE_ID, entityTab: 'candidates', entity: 'candidate' }
+        }
+      }
+    ]);
+    expect(JSON.stringify(queued)).not.toContain(SAMPLE_OTHER_ID);
+  });
+
+  it('caps a long view duration and rounds it down to the step', async () => {
+    const durations = [MAX_PAGEVIEW_DURATION_MS + 12_345, 99, 0];
+    const views = durations.map((duration) => ({
+      ...VALID_EVENTS.view,
+      attributes: { ...VALID_EVENTS.view.attributes, duration }
+    }));
+    const { queued } = await call(post(batch(views)));
+    expect(queued.map((event) => event.attributes.duration)).toEqual([MAX_PAGEVIEW_DURATION_MS, 0, 0]);
+  });
+
+  it('drops the view parameters outside the route allowlist', async () => {
+    const view = { ...VALID_EVENTS.view, attributes: { duration: 1_000, params: { questionId: 'x' } } };
+    const { queued } = await call(post(batch([view])));
+    expect(queued).toHaveLength(1);
+    expect(queued[0].attributes.params).toEqual({});
+  });
+
   it('queues the valid events of a batch with one invalid event, and logs only the count', async () => {
     const bad = { ...VALID_EVENTS.feedback_sent, attributes: { rating: 4, description: REJECTED_MARKER } };
     const { status, queued } = await call(
@@ -510,6 +553,15 @@ describe('relay: the visit-id rules', () => {
       const sensitive = isSensitiveEvent(event.name as EventName);
       expect(event.visitId === undefined).toBe(sensitive || event.name === 'pageview');
     }
+  });
+
+  it('a view keeps its visit id in memory and gated mode, loses it in visit-id mode none, and keeps it in free mode', async () => {
+    const view = withVisitId(VALID_EVENTS.view);
+    expect((await call(post(batch([view])))).queued[0].visitId).toBe(VISIT_ID);
+    expect((await call(post(batch([view])), { ...LOG_CONFIG, visitIdMode: 'none' })).queued[0]).not.toHaveProperty(
+      'visitId'
+    );
+    expect((await call(post(batch([view])), { ...LOG_CONFIG, consentMode: 'free' })).queued[0].visitId).toBe(VISIT_ID);
   });
 
   it.each([
