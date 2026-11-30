@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
+import { seedAdminConsentDeclined } from '../../fixtures/shared/relayCapture.fixture';
 import { TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD } from '../../utils/adminCredentials';
 import { buildRoute } from '../../utils/buildRoute';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -237,6 +238,11 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
 test.describe('the header’s Log out in the Admin App', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  // The Admin App's consent choice is stored as a decline, so its prompt is not asked over the pages these tests drive.
+  test.beforeEach(async ({ context }) => {
+    await seedAdminConsentDeclined(context);
+  });
+
   test('a signed-in admin sees Log out in the header, and it signs the admin out to the login page', async ({
     page
   }) => {
@@ -426,6 +432,11 @@ async function signOutHereAndSignInInAnotherTab(page: Page): Promise<void> {
 // Each test signs in through the form, with a session of its own, as the describe above does.
 test.describe("the Admin App's protected load", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
+
+  // The Admin App's consent choice is stored as a decline, so its prompt is not asked over the pages these tests drive.
+  test.beforeEach(async ({ context }) => {
+    await seedAdminConsentDeclined(context);
+  });
 
   test('a read of the user data that fails at sign-in ends on the error page, with no request to the login page, and a reload reaches the home once the read works', async ({
     page

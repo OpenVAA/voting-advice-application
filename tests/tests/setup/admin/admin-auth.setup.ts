@@ -2,6 +2,7 @@ import { expect, test as setup } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { seedAdminConsentDeclined } from '../../fixtures/shared/relayCapture.fixture';
 import { ADMIN_LOGIN_REDIRECT_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { ADMIN_STORAGE_STATE, TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD } from '../../utils/adminCredentials';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -14,6 +15,8 @@ import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
  * The grant row this mints is what makes the identity an admin at all: `custom_access_token_hook` reads `public.grants` on every token issue and projects the rows into the JWT's `grants` claim, which is what the login action's admin gate and the protected layout's identity check then read. An account without it logs in and is bounced straight back out.
  *
  * The `unregisterUser` call ahead of `forceRegisterAdmin` makes re-runs idempotent: a prior run's auth user would otherwise collide as "User already exists".
+ *
+ * The stored state carries the Admin App's consent choice, a decline: the settings row this project runs on may turn usage tracking on, and the Admin App would then ask its consent prompt over every page of the spec.
  *
  * The stale-job pre-clear is the second half of that idempotency. `admin_jobs` rows are reachable by NOTHING else in the suite (see `deleteAdminJobsByAuthor`), so a run that died between the spec's write and its teardown would leave a row behind and the spec's own count assertion would then be reading someone else's history.
  */
@@ -29,6 +32,7 @@ setup('mint + authenticate as project admin', async ({ page }) => {
   await client.unregisterUser(TEST_ADMIN_EMAIL);
   await client.forceRegisterAdmin(TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD);
 
+  await seedAdminConsentDeclined(page.context());
   // Log in through the real form.
   const login = createAdminLoginPage(page);
   await login.goToPage();

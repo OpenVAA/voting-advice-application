@@ -79,6 +79,14 @@ export async function seedStoredPreferences(context: BrowserContext, data: Recor
 }
 
 /**
+ * Store the Admin App's consent choice as a decline before the first page of the context loads, so the Admin App's prompt is not asked. For specs and setups that sign in to the Admin App to test something other than consent, on a dataset whose settings may turn usage tracking on.
+ * @param context - The browser context.
+ */
+export async function seedAdminConsentDeclined(context: BrowserContext): Promise<void> {
+  await seedStoredPreferences(context, { adminConsent: { consent: 'denied', date: '2026-01-01T00:00:00.000Z' } });
+}
+
+/**
  * Reach the hidden flush point on the SAME document. The root layout sends the pending batch when the document becomes hidden, so this overrides `document.visibilityState` with `'hidden'` and dispatches `visibilitychange`; it then removes the override, so the real value shows through again, and dispatches the event once more, which marks the page visible.
  * @param page - The page to flush.
  */
