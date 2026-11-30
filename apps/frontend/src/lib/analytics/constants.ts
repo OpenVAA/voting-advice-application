@@ -30,3 +30,6 @@ export const PAGEVIEW_DURATION_ROUNDING_MS = 100;
 
 /** The form an identifier attribute must have: one to 64 letters, digits, underscores or hyphens. It admits a uuid and the first-question placeholder, and no free text. */
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The granularity of a server-counted pageview's time, and the length of the window after which its counts are released: one hour. */
+export const PAGEVIEW_TIME_WINDOW_MS = 60 * 60 * 1000;

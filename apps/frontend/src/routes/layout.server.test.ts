@@ -1,5 +1,5 @@
 /**
- * The root server load hands the browser the analytics projection and nothing more: exactly three members, and neither the provider's name nor its key anywhere in what it returns.
+ * The root server load hands the browser the analytics projection and nothing more: the modes and the notice facts, and neither the provider's name, its host nor its key anywhere in what it returns.
  *
  * The configuration is resolved at module scope, so each case resets the module registry, mocks the private environment and imports the load afresh.
  *
@@ -39,14 +39,35 @@ afterEach(() => {
 });
 
 describe('root server load', () => {
-  it('returns the projection of a configured provider, with three members and neither the provider nor the key', async () => {
+  it('returns the projection of a configured provider, with the notice facts and neither the provider, the host nor the key', async () => {
+    const result = await runLoad({
+      ANALYTICS_PROVIDER: 'posthog',
+      ANALYTICS_POSTHOG_KEY: PLANTED_KEY,
+      ANALYTICS_RETENTION_DAYS: '30',
+      ANALYTICS_CONTROLLER_NAME: 'Example Organisation',
+      ANALYTICS_CONTROLLER_CONTACT: 'privacy@example.org'
+    });
+
+    expect(result.analytics).toEqual({
+      active: true,
+      consentMode: 'gated',
+      visitIdMode: 'memory',
+      notice: {
+        retentionDays: 30,
+        controller: { name: 'Example Organisation', contact: 'privacy@example.org' },
+        processor: 'posthog-eu'
+      }
+    });
+    const serialised = JSON.stringify(result);
+    expect(serialised).not.toContain('"provider"');
+    expect(serialised).not.toContain('i.posthog.com');
+    expect(serialised).not.toContain(PLANTED_KEY);
+  });
+
+  it('returns the inactive projection when a provider is configured without the notice variables', async () => {
     const result = await runLoad({ ANALYTICS_PROVIDER: 'posthog', ANALYTICS_POSTHOG_KEY: PLANTED_KEY });
 
-    expect(result.analytics).toEqual({ active: true, consentMode: 'gated', visitIdMode: 'memory' });
-    expect(Object.keys(result.analytics)).toHaveLength(3);
-    const serialised = JSON.stringify(result);
-    expect(serialised).not.toContain('posthog');
-    expect(serialised).not.toContain(PLANTED_KEY);
+    expect(result.analytics).toEqual(INACTIVE_PROJECTION);
   });
 
   it('returns the inactive projection with an empty private environment', async () => {
