@@ -600,6 +600,12 @@ describe('EventSchema', () => {
     expect(rejectedAt(withAttributes('logout_warned', { proceeded }))).toEqual([]);
   });
 
+  it('refuses a pageview, which the server counts and no browser sends', () => {
+    expect(EventSchema.safeParse({ name: 'pageview', ago: 0, attributes: { params: {}, duration: 0 } }).success).toBe(
+      false
+    );
+  });
+
   describe('the members beside the attributes', () => {
     it('admits a visit id on every event but the pageview', () => {
       for (const name of EVENT_NAMES) {

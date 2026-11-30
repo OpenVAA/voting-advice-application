@@ -120,6 +120,13 @@ function post(body: unknown, headers: Record<string, string | undefined> = {}): 
   });
 }
 
+/** A pageview as a bundle cached before the server counted pageviews would send it: the relay refuses it. */
+const STALE_PAGEVIEW = {
+  name: 'pageview',
+  ago: 0,
+  attributes: { params: { electionTab: SAMPLE_ID }, duration: 12_300 }
+} as const;
+
 /** A valid request with a pageview and two events that carry the visit id. */
 function validRequest(headers: Record<string, string | undefined> = {}): Request {
   return post(
@@ -514,6 +521,20 @@ describe('relay: the events it builds', () => {
     expect(vi.mocked(log.debug).mock.calls[0][1]).toEqual({ dropped: 1 });
     expect(loggedText()).not.toContain(REJECTED_MARKER);
     expect(JSON.stringify(queued)).not.toContain(REJECTED_MARKER);
+  });
+
+  it('refuses a pageview a browser sends, keeping the valid events beside it and counting it as dropped', async () => {
+    const { status, queued } = await call(post(batch([STALE_PAGEVIEW, withVisitId(VALID_EVENTS.answer)])));
+    expect(status).toBe(204);
+    expect(queued.map(({ name }) => name)).toEqual(['answer']);
+    expect(log.debug).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(log.debug).mock.calls[0][1]).toEqual({ dropped: 1 });
+  });
+
+  it('queues nothing for a batch holding only a pageview a browser sends', async () => {
+    const { status, calls } = await call(post(batch([STALE_PAGEVIEW])));
+    expect(status).toBe(204);
+    expect(calls).toEqual([]);
   });
 
   it('answers 204 and queues nothing when every event is invalid', async () => {
