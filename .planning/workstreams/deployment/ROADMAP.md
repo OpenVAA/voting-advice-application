@@ -1093,7 +1093,7 @@ Plans:
 **Goal:** The Edge Functions' publishable and secret keys are rotatable by name, `default` included, and a rotation of both kinds has been observed on staging; `yarn audit:deps` sees the Edge Functions' `npm:` imports and ends with no accepted advisory, or names each leftover with a dated re-check; the hosted Security Advisor has been read once and acted on; and the local stack runs Supabase CLI 3.x with `[local_smtp]`, with every release held since phase 169 taken under the age rule, SvelteKit 3 included behind the operator's checkpoint.
 **Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09
 **Depends on:** Phase 190
-**Plans:** 5/15 plans executed, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
+**Plans:** 6/15 plans executed, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
 
 Plans:
 
@@ -1107,7 +1107,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 190.1-05-PLAN.md — The key rotation sitting script and its self-test (create, switch, apply the name, check, delete; stop with the old key on any failed check).
-- [ ] 190.1-06-PLAN.md — The functions read the entry the name secrets choose; the template, the guards and the E2E wrapper carry both names; every function project green.
+- [x] 190.1-06-PLAN.md — The functions read the entry the name secrets choose; the template, the guards and the E2E wrapper carry both names; every function project green.
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 190.1-07-PLAN.md — No secret key on argv (IN-02); the functions' `.env` documented and updated by the operator's sitting.

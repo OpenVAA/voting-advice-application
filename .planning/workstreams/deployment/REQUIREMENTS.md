@@ -274,7 +274,7 @@ Each is run on a real project, recorded with its date, and acted on.
 
 ### SEC — Security and dependency hygiene
 
-- [ ] **SEC-01**: Each Edge Function reads each kind of API key from the entry of `SUPABASE_SECRET_KEYS` /
+- [x] **SEC-01**: Each Edge Function reads each kind of API key from the entry of `SUPABASE_SECRET_KEYS` /
       `SUPABASE_PUBLISHABLE_KEYS` named by the function secret `FUNCTIONS_SECRET_KEY_NAME` /
       `FUNCTIONS_PUBLISHABLE_KEY_NAME`. Terraform writes both secrets from Supabase-root variables that default
       to `default`. A missing entry falls back to the legacy variable as before, and otherwise errors naming the
@@ -463,7 +463,7 @@ closes; those are not listed against the earlier phase here.
 | DOCS-07 | Phase 189 | Complete |
 | DOCS-08 | Phase 189 | Complete |
 | DOCS-09 | Phase 189.1.1 | Complete |
-| SEC-01 | Phase 190.1 | Pending |
+| SEC-01 | Phase 190.1 | Complete |
 | SEC-02 | Phase 190.1 | Pending |
 | SEC-03 | Phase 190.1 | Pending |
 | SEC-04 | Phase 190.1 | Pending |
