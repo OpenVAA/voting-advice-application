@@ -288,7 +288,7 @@ Each is run on a real project, recorded with its date, and acted on.
 - [ ] **SEC-03**: During the sitting, the deployed functions' key source (variable and entry name) is read from
       the function logs through `GET /v1/projects/{ref}/analytics/endpoints/logs`; if that route cannot be read,
       it is read from the dashboard by hand, and the record says so (D-07). [190.1]
-- [ ] **SEC-04**: Each of the 15 accepted advisory rows is cleared by upgrading its direct dependent, with
+- [x] **SEC-04**: Each of the 15 accepted advisory rows is cleared by upgrading its direct dependent, with
       `resolutions` only where no fixed parent exists, and is accounted for row by row.
       `security/audit-baseline.json` ends `accepted: []`, or names each leftover with a dated re-check and a
       rationale that cites this phase. `yarn audit:deps` exits 0, and CI `dependency-audit` concludes `success` on
@@ -305,7 +305,7 @@ Each is run on a real project, recorded with its date, and acted on.
       `setup-cli` pins and the cloud setup pin. `[inbucket]` becomes `[local_smtp]` with the same ports, and every
       reader moves from `INBUCKET_URL` to `MAILPIT_URL`. Every hosted-mutating CLI call carries v3's `--yes`.
       "Stopped services: …" is recorded as expected in the developer docs (D-01). [190.1]
-- [ ] **SEC-08**: Every release held since phase 169 is re-probed and taken under the age rule: SvelteKit 3
+- [x] **SEC-08**: Every release held since phase 169 is re-probed and taken under the age rule: SvelteKit 3
       with adapter-node 6 and adapter-static 4 (behind the operator's checkpoint), dotenv 18,
       intl-messageformat 12, the 7-day holds, and the Deno pins. TypeScript 7 stays held on its re-measured
       peers, and `@types/node` stays on 24.x (D-01, D-15, D-16). [190.1]
@@ -466,11 +466,11 @@ closes; those are not listed against the earlier phase here.
 | SEC-01 | Phase 190.1 | Complete |
 | SEC-02 | Phase 190.1 | Pending |
 | SEC-03 | Phase 190.1 | Pending |
-| SEC-04 | Phase 190.1 | Pending |
+| SEC-04 | Phase 190.1 | Complete |
 | SEC-05 | Phase 190.1 | Complete |
 | SEC-06 | Phase 190.1 | Pending |
 | SEC-07 | Phase 190.1 | Pending |
-| SEC-08 | Phase 190.1 | Pending |
+| SEC-08 | Phase 190.1 | Complete |
 | SEC-09 | Phase 190.1 | Pending |
 
 **Coverage:**

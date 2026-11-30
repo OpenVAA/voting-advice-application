@@ -4,18 +4,18 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 190.1-06-PLAN.md
-last_updated: "2026-11-30T15:03:12.477Z"
+stopped_at: Completed 190.1-08-PLAN.md
+last_updated: "2026-11-30T17:20:19.627Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: 3b651dc876d15991cf6dd826a198a4c81e28606e
+state_head: 427d04ab8058822f4004f53910cfe2bd1dafbf7b
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 279
+  completed_plans: 280
   percent: 80
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 7 of 15
+Plan: 8 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 190.1 execution started
 
@@ -43,7 +43,7 @@ Progress: [██████████████████░░] 172/188
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 7
+**Current Plan:** 8
 
 From 184 on, the numeric order is the dependency order.
 
@@ -283,6 +283,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190.1 P04 | 8 min | 3 tasks | 11 files |
 | Phase 190.1 P05 | 34min | 3 tasks | 3 files |
 | Phase 190.1 P06 | 11min | 3 tasks | 11 files |
+| Phase 190.1 P08 | 10min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -680,6 +681,9 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-05: --log-read-by-hand stands in only for the log read of the step the run resumes from (step 4 on a fresh run); a failed P4 or S4 restores the old name (and S4 the old row) behind the same one-update plan gate without asking, then stops with the old key in place
 - [Phase 190.1]: 190.1-05: step 1 takes the names in use from each tfvars line's value before its last change (default before any); step 4 checks them against the key list
 - [Phase 190.1]: 190.1-06: the functions' key lookup is by the configured entry name (FUNCTIONS_*_KEY_NAME, required through requireEnv); default survives only as the template's and Terraform's value; privilegedKeyList unchanged
+- [Phase 190.1]: 190.1-08: the four new lockfile names (@rolldown/binding-wasm32-wasi, destroy, tinyclip, @isaacs/nonrecursive-glob-match) taken on the operator's approval of 2026-11-30
+- [Phase 190.1]: 190.1-08: audit baseline down to SvelteKit 1247438, held until plan 13 or 2026-12-14
+- [Phase 190.1]: 190.1-08: TypeScript 7 held by typescript-eslint 8.74.0 (<6.1.0), svelte-check and Kit 2 peers
 
 ### Pending Todos
 
@@ -757,8 +761,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:03:09.711Z
-**Stopped At:** Completed 190.1-06-PLAN.md
+Last session: 2026-11-30T17:20:17.182Z
+**Stopped At:** Completed 190.1-08-PLAN.md
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.
