@@ -1090,10 +1090,48 @@ Plans:
 
 ### Phase 190.1: Address tech debt: Key rotation, Security advisories (INSERTED)
 
-**Goal:** [Urgent work - to be planned]
-**Requirements**: TBD
+**Goal:** The Edge Functions' publishable and secret keys are rotatable by name, `default` included, and a rotation of both kinds has been observed on staging; `yarn audit:deps` sees the Edge Functions' `npm:` imports and ends with no accepted advisory, or names each leftover with a dated re-check; the hosted Security Advisor has been read once and acted on; and the local stack runs Supabase CLI 3.x with `[local_smtp]`, with every release held since phase 169 taken under the age rule, SvelteKit 3 included behind the operator's checkpoint.
+**Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09
 **Depends on:** Phase 190
-**Plans:** 0 plans
+**Plans:** 15 plans, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 190.1 to break down)
+
+**Wave 1**
+- [ ] 190.1-01-PLAN.md — Supabase CLI to the newest eligible 2.x, `[inbucket]` → `[local_smtp]`, `MAILPIT_URL`, the seven pins and the readers; the v3 warnings measured; every mail project green.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 190.1-02-PLAN.md — `yarn audit:deps` reads the Edge Functions' `npm:` pins through the npm bulk advisory endpoint; red once on a planted nodemailer pin.
+- [ ] 190.1-03-PLAN.md — The hosted Security Advisor read once on staging; every ERROR and WARN fixed or accepted.
+- [ ] 190.1-04-PLAN.md — The key names as Terraform-written function secrets (`FUNCTIONS_*_KEY_NAME`, default `default`) in the module and the three Supabase roots.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 190.1-05-PLAN.md — The key rotation sitting script and its self-test (create, switch, apply the name, check, delete; stop with the old key on any failed check).
+- [ ] 190.1-06-PLAN.md — The functions read the entry the name secrets choose; the template, the guards and the E2E wrapper carry both names; every function project green.
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 190.1-07-PLAN.md — No secret key on argv (IN-02); the functions' `.env` documented and updated by the operator's sitting.
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 190.1-08-PLAN.md — The lockfile pass: fourteen advisory rows cleared, the 7-day holds taken; the baseline down to SvelteKit's row.
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 190.1-09-PLAN.md — The Deno pins, dotenv 18 and intl-messageformat 12; TypeScript 7 still held.
+
+**Wave 7** *(blocked on Wave 6 completion; not before 2026-12-02T12:18:22Z)*
+- [ ] 190.1-10-PLAN.md — Supabase CLI 3.x: pins, `--yes` on hosted mutations, regenerated types, the env audit, the stopped-services note.
+
+**Wave 8** *(blocked on Wave 7 completion; needs the operator's push approval)*
+- [ ] 190.1-11-PLAN.md — The name secrets applied to staging as `default`, then one deploy of the phase's code; the named entries read on staging.
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 190.1-12-PLAN.md — Both staging API keys rotated by the unattended sitting, `default` included; the key source read from the logs; the operations page as observed.
+
+**Wave 10** *(blocked on Wave 9 completion; opens with the operator's decision)*
+- [ ] 190.1-13-PLAN.md — SvelteKit 3 with adapter-node 6 and adapter-static 4, landed or held by the operator's choice; the baseline empty when landed.
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 190.1-14-PLAN.md — The requirement and decision trace, the todos, every gate on the closing tree, and the phase's full E2E run against `190-13-full`.
+
+**Wave 12** *(blocked on Wave 11 completion; needs the operator's push approval)*
+- [ ] 190.1-15-PLAN.md — The phase-end CI evidence run, read job by job, `dependency-audit` `success`.
