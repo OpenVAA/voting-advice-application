@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ANALYTICS_PROCESSORS, INACTIVE_PROJECTION } from '../modes';
 import { buildConsentPrompt, buildPrivacySections, NOTICE_KEYS, noticeConfigOf } from './buildNotice';
 import {
   allNoticeConfigs,
@@ -8,6 +7,7 @@ import {
   FIXTURE_RETENTION_DAYS,
   fixtureFacts
 } from './notice.fixtures';
+import { ANALYTICS_PROCESSORS, INACTIVE_PROJECTION } from '../modes';
 import type { AnalyticsProcessor, AnalyticsProjection } from '../modes';
 import type { NoticeConfig, NoticePart, NoticeSection } from './notice.type';
 
