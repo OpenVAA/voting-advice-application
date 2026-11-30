@@ -8,7 +8,7 @@
 #   dirty-tree        `git status --porcelain`, untracked files included, is not empty.
 #   not-a-commit-id   `git rev-parse HEAD` is not 40 lower-case hexadecimal characters, compared as a whole string.
 #   planning-in-tree  HEAD's tree or the working tree holds `.planning/`. The commit is public once pushed, and the planning record is not published with it.
-#   head-not-pushed   No line of `git ls-remote origin` carries HEAD's id. `failed=ls-remote` when origin cannot be read.
+#   head-not-pushed   No line of `git ls-remote origin` carries HEAD's id. `failed=ls-remote` when origin cannot be read, with ORIGIN_READ_TOKEN or without it.
 #   account           `aws sts get-caller-identity` fails or names another account than OPENVAA_ACCOUNT_ID. The line names the expected account only.
 #
 # What it does then:
@@ -36,6 +36,7 @@
 # The script judges the repository it lies in: the git checks and the build both use the top level of the working tree that holds this file, whatever the current directory is. Run it from a worktree of the commit to build that commit.
 #
 # Environment: OPENVAA_ACCOUNT_ID (default 471112560111) is the account the caller must be in; AWS_REGION (default eu-north-1) is the region of the registry.
+# ORIGIN_READ_TOKEN (optional) is a token that may read origin over HTTPS, such as a workflow job's own token in a private repository whose checkout keeps no credential. The script takes it out of its environment before it starts any process, and hands it to the `git ls-remote origin` call alone: a credential helper given to git through GIT_CONFIG_COUNT, GIT_CONFIG_KEY_<n> and GIT_CONFIG_VALUE_<n> offers it to https://github.com only, and names the variable rather than its value, so the token is on no command line. It is never printed. Without it, origin is read with whatever credentials git already has.
 #
 # Exit codes:
 #   0:  the image was built and pushed
@@ -49,6 +50,13 @@
 
 set -euo pipefail
 set -f
+
+READ_TOKEN="${ORIGIN_READ_TOKEN:-}"
+export -n READ_TOKEN
+unset ORIGIN_READ_TOKEN
+# The helper for the ls-remote call: git runs it as a shell snippet, whose builtins expand the token from the environment of that call alone.
+# shellcheck disable=SC2016
+READ_TOKEN_HELPER='!f() { test "$1" = get || return 0; echo username=x-access-token; echo "password=$ORIGIN_READ_TOKEN"; }; f'
 
 export AWS_PAGER=""
 export LC_ALL=C
@@ -123,7 +131,7 @@ on_exit() {
 # ---------------------------------------------------------------------------------------------------
 
 check_tree() {
-  local porcelain head remote planning id ref found=0
+  local porcelain head remote planning id ref found=0 rc=0
 
   if ! porcelain="$(git -C "$REPO" status --porcelain --untracked-files=all)"; then
     refuse dirty-tree "git status could not be read in $REPO"
@@ -140,9 +148,15 @@ check_tree() {
   [ -z "$planning" ] || refuse planning-in-tree "HEAD's tree holds .planning/; build from a commit without it"
   [ ! -e "$REPO/.planning" ] || refuse planning-in-tree "the working tree holds .planning/; build from a worktree without it"
 
-  if ! remote="$(git -C "$REPO" ls-remote origin)"; then
-    fail_step ls-remote "origin could not be read"
+  if [ -n "$READ_TOKEN" ]; then
+    remote="$(ORIGIN_READ_TOKEN="$READ_TOKEN" GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 \
+      GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='' \
+      GIT_CONFIG_KEY_1=credential.https://github.com.helper GIT_CONFIG_VALUE_1="$READ_TOKEN_HELPER" \
+      git -C "$REPO" ls-remote origin)" || rc=$?
+  else
+    remote="$(git -C "$REPO" ls-remote origin)" || rc=$?
   fi
+  [ "$rc" -eq 0 ] || fail_step ls-remote "origin could not be read"
   while IFS=$'\t' read -r id ref; do
     if [ "$id" = "$SHA" ]; then found=1; fi
   done <<< "$remote"
