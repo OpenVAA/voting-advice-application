@@ -21,6 +21,17 @@ const { context, route, setDataConsent } = vi.hoisted(() => {
       get current() {
         return {};
       }
+    },
+    appSettings: { survey: undefined },
+    analyticsPolicy: {
+      current: {
+        projection: { active: false, consentMode: 'gated', visitIdMode: 'memory' },
+        globalPrivacyControl: false,
+        trackEvents: true,
+        app: 'voter',
+        appOpen: true,
+        consent: undefined
+      }
     }
   };
   return { context, route, setDataConsent };
@@ -35,8 +46,8 @@ vi.mock('$lib/contexts/component', () => ({
 const DataConsentPopup = (await import('./DataConsentPopup.svelte')).default;
 
 const TITLE = 'common.privacy.dataCollection.title';
-const GRANTED = 'privacy.dataConsentLabel.granted';
-const DENIED = 'privacy.dataConsentLabel.denied';
+const GRANTED = 'privacy.notice.choice.accept';
+const DENIED = 'privacy.notice.choice.decline';
 const INFO = 'privacy.dataConsentInfoButton';
 
 let restoreDialogs: () => void;

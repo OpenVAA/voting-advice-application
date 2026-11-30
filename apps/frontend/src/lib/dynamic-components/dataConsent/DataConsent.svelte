@@ -1,16 +1,18 @@
 <!--
-@component Show buttons opting in or out of data collection and possibly information about data collection.
+@component Show the two choices of data collection consent, agree and decline, as two buttons of equal prominence, and possibly a description.
 
 ### Dynamic component
 
-Accesses `AppContext` to set and read `userPreferences`. The choice shown and changed is the one of the app the current route belongs to (`consentPreferenceKey`): each of the three apps keeps its own, `dataCollection` in the voter app, `contestantConsent` in the Contestant App and `adminConsent` in the Admin App, and none reads another's. On a route outside the three apps there is no choice, and the component renders nothing. The description names no analytics provider: its note is `privacy.dataCollection.info`. Whether the component is offered at all is decided by the page that renders it.
+Accesses `AppContext` to set and read `userPreferences`. The choice shown and changed is the one of the app the current route belongs to (`consentPreferenceKey`): each of the three apps keeps its own, `dataCollection` in the voter app, `contestantConsent` in the Contestant App and `adminConsent` in the Admin App, and none reads another's. On a route outside the three apps there is no choice, and the component renders nothing. Whether the component is offered at all is decided by the page that renders it.
+
+Agree and decline are the same kind of button, side by side or stacked in one grid, agree first: neither choice is drawn with more weight. The button of the current choice is disabled and marked with a check, so a grant is withdrawn with one click on decline.
 
 ### Properties
 
 - `description`: Whether and how to show the data consent description. Default: `'modal'`
   - `'none'`: Don't show the description.
-  - `'inline'`: Show the consent description (`common.privacy.dataCollection.content` and `privacy.dataCollection.info`) and the current consent status above the buttons.
-  - `'modal'`: Show a button that opens the description in a modal.
+  - `'inline'`: State the current choice (`privacy.notice.choice.current.*`) above the buttons.
+  - `'modal'`: Show a button that opens the notice of the current app in a modal.
 - Any valid attributes of a `<div>` element.
 
 ### Callback Props
@@ -30,9 +32,7 @@ Accesses `AppContext` to set and read `userPreferences`. The choice shown and ch
   import { Button } from '$lib/components/button';
   import { getAppContext } from '$lib/contexts/app';
   import { consentPreferenceKey } from '$lib/contexts/app/tracking/sendPolicy';
-  import { assertTranslationKey } from '$lib/i18n/utils/assertTranslationKey';
   import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
   import { DataConsentInfoButton } from './';
   import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
   import type { DataConsentProps } from './DataConsent.type';
@@ -40,44 +40,47 @@ Accesses `AppContext` to set and read `userPreferences`. The choice shown and ch
   let { description = 'modal', onChange, ...restProps }: DataConsentProps = $props();
 
   const ctx = getAppContext();
-  const { userPreferences, setDataConsent, t } = ctx;
+  const { setDataConsent, t } = ctx;
   const key = $derived(consentPreferenceKey(page.route.id));
-  const choice = $derived(key ? userPreferences.current[key] : undefined);
-  function handleChange(consent: ConsentStatus) {
-    if (consent !== choice?.consent) setDataConsent(consent);
-    onChange?.(consent);
+  // userPreferences is a reactive handle — read via ctx.userPreferences.current, never destructure.
+  const consent = $derived(key ? ctx.userPreferences.current[key]?.consent : undefined);
+  const currentKey = $derived(
+    consent === 'granted'
+      ? 'privacy.notice.choice.current.granted'
+      : consent === 'denied'
+        ? 'privacy.notice.choice.current.denied'
+        : 'privacy.notice.choice.current.none'
+  );
+
+  function handleChange(choice: ConsentStatus) {
+    if (choice !== consent) setDataConsent(choice);
+    onChange?.(choice);
   }
 </script>
 
 {#if key}
-  <div {...concatClass(restProps, 'grid justify-items-center')}>
+  <div {...concatClass(restProps, 'grid justify-items-stretch gap-md')}>
     {#if description === 'inline'}
-      <div>
-        <p>{@html sanitizeHtml(t('common.privacy.dataCollection.content'))}</p>
-        <p>{t('privacy.dataCollection.info')}</p>
-      </div>
-      <p class="mt-md text-center font-bold">
-        {t(assertTranslationKey(`privacy.dataConsentIntro.${choice?.consent ?? 'indetermined'}`), {
-          consentDate: new Date(choice?.date ?? '')
-        })}
-      </p>
+      <p class="my-0 text-center font-bold">{t(currentKey)}</p>
     {/if}
-    <Button
-      onclick={() => handleChange('granted')}
-      variant="main"
-      iconPos="left"
-      disabled={choice?.consent === 'granted'}
-      icon={choice?.consent === 'granted' ? 'check' : undefined}
-      text={t('privacy.dataConsentLabel.granted')} />
-    <Button
-      onclick={() => handleChange('denied')}
-      color="warning"
-      iconPos="left"
-      disabled={choice?.consent === 'denied'}
-      icon={choice?.consent === 'denied' ? 'check' : undefined}
-      text={t('privacy.dataConsentLabel.denied')} />
+    <div class="gap-md grid grid-cols-1 sm:grid-cols-2">
+      <Button
+        onclick={() => handleChange('granted')}
+        variant="prominent"
+        iconPos="left"
+        disabled={consent === 'granted'}
+        icon={consent === 'granted' ? 'check' : undefined}
+        text={t('privacy.notice.choice.accept')} />
+      <Button
+        onclick={() => handleChange('denied')}
+        variant="prominent"
+        iconPos="left"
+        disabled={consent === 'denied'}
+        icon={consent === 'denied' ? 'check' : undefined}
+        text={t('privacy.notice.choice.decline')} />
+    </div>
     {#if description === 'modal'}
-      <DataConsentInfoButton color="neutral" variant="normal" />
+      <DataConsentInfoButton class="justify-self-center" color="neutral" variant="normal" />
     {/if}
   </div>
 {/if}
