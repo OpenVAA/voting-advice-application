@@ -1093,7 +1093,7 @@ Plans:
 **Goal:** The Edge Functions' publishable and secret keys are rotatable by name, `default` included, and a rotation of both kinds has been observed on staging; `yarn audit:deps` sees the Edge Functions' `npm:` imports and ends with no accepted advisory, or names each leftover with a dated re-check; the hosted Security Advisor has been read once and acted on; and the local stack runs Supabase CLI 3.x with `[local_smtp]`, with every release held since phase 169 taken under the age rule, SvelteKit 3 included behind the operator's checkpoint.
 **Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09
 **Depends on:** Phase 190
-**Plans:** 10/15 plans executed, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
+**Plans:** 11/15 plans executed, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
 
 Plans:
 
@@ -1122,7 +1122,7 @@ Plans:
 - [x] 190.1-10-PLAN.md — Supabase CLI 3.x: pins, `--yes` on hosted mutations, regenerated types, the env audit, the stopped-services note.
 
 **Wave 8** *(blocked on Wave 7 completion; needs the operator's push approval)*
-- [ ] 190.1-11-PLAN.md — The name secrets applied to staging as `default`, then one deploy of the phase's code; the named entries read on staging.
+- [x] 190.1-11-PLAN.md — The name secrets applied to staging as `default`, then one deploy of the phase's code; the named entries read on staging.
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 190.1-12-PLAN.md — Both staging API keys rotated by the unattended sitting, `default` included; the key source read from the logs; the operations page as observed.

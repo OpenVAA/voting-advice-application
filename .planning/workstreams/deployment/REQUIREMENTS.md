@@ -298,7 +298,7 @@ Each is run on a real project, recorded with its date, and acted on.
       endpoint. It fails at high or above unless the advisory id is accepted in the baseline, fails as
       could-not-run (never as clean) when it cannot query, is proven red once by a planted vulnerable nodemailer
       pin, and states the floating-transitives limit in its header (D-10). [190.1]
-- [ ] **SEC-06**: The hosted Security Advisor (`GET /v1/projects/{ref}/advisors/security`) is read once on
+- [x] **SEC-06**: The hosted Security Advisor (`GET /v1/projects/{ref}/advisors/security`) is read once on
       staging. Each ERROR or WARN is fixed (an appended migration, or Terraform hosted settings for an auth lint)
       or accepted with a written reason, and INFO is recorded (D-02). [190.1]
 - [ ] **SEC-07**: The local stack moves to Supabase CLI 3.x under the age rule: the catalog, the six
@@ -468,7 +468,7 @@ closes; those are not listed against the earlier phase here.
 | SEC-03 | Phase 190.1 | Pending |
 | SEC-04 | Phase 190.1 | Pending |
 | SEC-05 | Phase 190.1 | Complete |
-| SEC-06 | Phase 190.1 | Pending |
+| SEC-06 | Phase 190.1 | Complete |
 | SEC-07 | Phase 190.1 | Pending |
 | SEC-08 | Phase 190.1 | Pending |
 | SEC-09 | Phase 190.1 | Pending |
