@@ -47,6 +47,113 @@
       "denied": "Ma ei soovi, et minu andmeid kogutakse",
       "granted": "Jah, luban andmete kogumise"
     },
+    "notice": {
+      "basis": {
+        "consent": "Andmeid kogutakse ainult sinu nõusolekul (isikuandmete kaitse üldmääruse artikli 6 lõike 1 punkt a).",
+        "explicitConsent": "Kuna sinu vastused näitavad poliitilisi vaateid, kogutakse neid ainult sinu sõnaselgel nõusolekul (isikuandmete kaitse üldmääruse artikli 9 lõike 2 punkt a).",
+        "legitimateInterest": "Õiguslik alus on vastutava töötleja õigustatud huvi (isikuandmete kaitse üldmääruse artikli 6 lõike 1 punkt f)."
+      },
+      "choice": {
+        "accept": "Nõustun",
+        "current": {
+          "denied": "Oled selles brauseris keeldunud.",
+          "granted": "Oled selles brauseris nõusoleku andnud.",
+          "none": "Sa ei ole selles brauseris valikut teinud."
+        },
+        "decline": "Keeldun"
+      },
+      "controller": "Andmete vastutav töötleja on {name}. Kontakt: {contact}.",
+      "events": {
+        "admin": "Ainult siis, kui annad nõusoleku, kogume kasutusandmeid selle kohta, kuidas kasutad haldusvaadet: milliseid lehti avad, kui kaua neil viibid ja milliseid funktsioone kasutad.",
+        "contestant": "Ainult siis, kui annad nõusoleku, kogume kasutusandmeid selle kohta, kuidas kasutad kandidaatide ja erakondade rakendust: milliseid lehti avad, kui kaua neil viibid ja milliseid funktsioone kasutad.",
+        "voter": "Ainult siis, kui annad nõusoleku, kogume sinu vastuseid väidetele, mis näitavad sinu poliitilisi vaateid, koos tulemustega, mida vaatad, ja ajaga, mille igal lehel veedad."
+      },
+      "eventsOff": "Muid kasutusandmeid ei koguta.",
+      "free": {
+        "admin": "Haldusvaade kogub kasutusandmeid sinult eraldi küsimata: milliseid lehti avad, kui kaua neil viibid ja milliseid funktsioone kasutad.",
+        "contestant": "Kandidaatide ja erakondade rakendus kogub kasutusandmeid sinult eraldi küsimata: milliseid lehti avad, kui kaua neil viibid ja milliseid funktsioone kasutad.",
+        "gpc": "Kui sinu brauser saadab Global Privacy Controli signaali, kasutusandmeid ei saadeta.",
+        "voter": "See rakendus kogub kasutusandmeid sinult eraldi küsimata: sinu vastuseid väidetele, mis näitavad sinu poliitilisi vaateid, tulemusi, mida vaatad, ja aega, mille igal lehel veedad."
+      },
+      "heading": {
+        "analytics": "Kasutusandmed",
+        "controller": "Vastutav töötleja ja säilitamine",
+        "events": "Kasutusandmed",
+        "hosting": "Majutus",
+        "pageview": "Lehtede laadimiste loendamine",
+        "processors": "Volitatud töötlejad"
+      },
+      "hosting": "See sait töötab Amazon Web Servicesis (AWS). Lehed edastatakse Amazon CloudFronti kaudu, mille servaasukohad võivad asuda väljaspool ELi, näiteks Ameerika Ühendriikides või Iisraelis, nii et sinu päringud sellele saidile, sealhulgas saadetud kasutusandmed, võivad nende kaudu liikuda.",
+      "inactive": "See rakendus ei kogu kasutusandmeid ja lehtede laadimisi ei loendata.",
+      "linking": {
+        "freeAnswersUnlinked": "Sündmustel, mis näitavad sinu vastuseid või eelistusi, puudub tunnus ja neid ei seota ülejäänud külastusega.",
+        "none": "Sündmusi omavahel ei seota: neil puudub külastuse tunnus.",
+        "withinVisit": "Ühe külastuse sündmused seotakse tunnusega, mida hoitakse ainult lehe mälus ja mis kaob, kui leht uuesti laaditakse või suletakse. Eri külastusi omavahel ei seota."
+      },
+      "optIn": {
+        "label": "Nõustun, et minu kandidaatide ja erakondade rakenduse kasutamise kohta kogutakse kasutusandmeid eespool kirjeldatud viisil."
+      },
+      "page": {
+        "link": "Kuidas rakendus sinu andmeid töötleb, on kirjeldatud lehel Privaatsus.",
+        "title": "Privaatsus"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "Iga lehe laadimine loendatakse selle saidi serveris ka siis, kui muid kasutusandmeid ei koguta ja kui oled keeldunud. Loendus näitab, kui palju igat tüüpi lehte kasutatakse. Loenduse kirje sisaldab lehe tüüpi, selle keelt, lubatud lehe parameetreid (näiteks kuvatud valimisi või küsimust, kuid mitte kunagi seda, millise kandidaadi või erakonna avasid), rakendust ja tundi, mil leht laaditi. See ei sisalda kulutatud aega, võrguaadressi, brauseri tuvastusandmeid ega ühtegi tunnust ning sinu brauseris ei käivitata selle jaoks midagi.",
+              "hours=*": "Iga lehe laadimine loendatakse selle saidi serveris ka siis, kui muid kasutusandmeid ei koguta ja kui oled keeldunud. Loendus näitab, kui palju igat tüüpi lehte kasutatakse. Loenduse kirje sisaldab lehe tüüpi, selle keelt, lubatud lehe parameetreid (näiteks kuvatud valimisi või küsimust, kuid mitte kunagi seda, millise kandidaadi või erakonna avasid), rakendust ja selle {hours}-tunnise perioodi algust, mil leht laaditi. See ei sisalda kulutatud aega, võrguaadressi, brauseri tuvastusandmeid ega ühtegi tunnust ning sinu brauseris ei käivitata selle jaoks midagi."
+            }
+          }
+        ],
+        "gpc": "Kui sinu brauser saadab Global Privacy Controli signaali, käsitleme seda vastuväitena ega loenda sinu lehelaadimisi."
+      },
+      "processor": {
+        "log": "Kasutusandmed kirjutatakse selle saidi enda serverilogidesse, mida hoitakse Amazon Web Servicesis (AWS) piirkonnas, kuhu sait on paigaldatud. Ükski analüütikateenus neid ei saa.",
+        "posthogEu": "Kasutusandmeid töötleb vastutava töötleja nimel PostHog Inc. oma ELi pilves Saksamaal asuvates serverites. PostHog on USA ettevõte ja selle töötajad võivad andmetele ligi pääseda kaugühenduse kaudu Ameerika Ühendriikidest; see edastamine põhineb Euroopa Komisjoni 2021. aasta lepingu tüüptingimustel.",
+        "posthogOther": "Kasutusandmeid töötleb vastutava töötleja nimel PostHogi teenus aadressil, mille selle saidi avaldaja on valinud.",
+        "posthogUs": "Kasutusandmeid töötleb vastutava töötleja nimel PostHog Inc. oma USA pilves Ameerika Ühendriikides asuvates serverites. Edastamine Ameerika Ühendriikidesse põhineb Euroopa Komisjoni 2021. aasta lepingu tüüptingimustel."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Haldusvaate kasutusandmed",
+          "usageData": "Sinu nõusolekul kogume kasutusandmeid selle kohta, kuidas kasutad haldusvaadet: milliseid lehti avad, kui kaua neil viibid ja milliseid funktsioone kasutad."
+        },
+        "contestant": {
+          "title": "Kandidaatide ja erakondade rakenduse kasutusandmed",
+          "usageData": "Sinu nõusolekul kogume kasutusandmeid selle kohta, kuidas kasutad kandidaatide ja erakondade rakendust: milliseid lehti avad, kui kaua neil viibid ja milliseid funktsioone kasutad."
+        },
+        "voter": {
+          "collected": "Sinu sõnaselgel nõusolekul kogume sinu vastuseid väidetele, mis näitavad sinu poliitilisi vaateid, koos tulemustega, mida vaatad, ja ajaga, mille igal lehel veedad.",
+          "title": "Kas võime koguda sinu vastuseid uurimistöö jaoks?"
+        }
+      },
+      "purpose": {
+        "improvement": "Andmeid kasutatakse rakenduse täiustamiseks.",
+        "research": "Andmeid kasutatakse ainult ühel eesmärgil: valijate vaadete ja valimiskompasside kasutamise uurimiseks."
+      },
+      "refusal": "Kui keeldud või sulged selle küsimuse valikut tegemata, ei saadeta ühtegi neist andmetest. Lehtede laadimisi loendatakse siiski lehel Privaatsus kirjeldatud viisil.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "Andmeid säilitatakse 1 päev ja seejärel need kustutatakse.",
+            "days=*": "Andmeid säilitatakse {days} päeva ja seejärel need kustutatakse."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Sinu valik salvestatakse ainult selles brauseris ja kehtib ainult selle rakenduse kohta selles brauseris. Teises brauseris või seadmes tehakse valik eraldi."
+      },
+      "survey": {
+        "visitId": "Kui avad kasutajaküsitluse, lisatakse küsitluse lingile külastuse tunnus, et sinu küsitluse vastuseid saaks siduda selle külastuse andmetega."
+      },
+      "voterClosed": "Valijate rakendus ei ole veel avatud. Kuni see on suletud, ei loendata ega koguta siin midagi.",
+      "withdrawal": "Saad oma nõusoleku igal ajal lehel Privaatsus ühe sammuga tagasi võtta. Enne tagasivõtmist saadetud andmed kustutatakse säilitusaja lõppedes."
+    },
     "title": "Privaatsus",
     "trackingOptOut": {
       "label": "Ära kogu kasutusandmeid selle kohta, kuidas ma rakendust kasutan"

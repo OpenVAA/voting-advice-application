@@ -47,6 +47,113 @@
       "denied": "Jeg vil ikke dele mine data",
       "granted": "Ja, jeg accepterer at dele mine data"
     },
+    "notice": {
+      "basis": {
+        "consent": "Oplysningerne indsamles kun med dit samtykke (databeskyttelsesforordningens artikel 6, stk. 1, litra a).",
+        "explicitConsent": "Da dine svar afslører politiske holdninger, indsamles de kun med dit udtrykkelige samtykke (databeskyttelsesforordningens artikel 9, stk. 2, litra a).",
+        "legitimateInterest": "Retsgrundlaget er den dataansvarliges legitime interesser (databeskyttelsesforordningens artikel 6, stk. 1, litra f)."
+      },
+      "choice": {
+        "accept": "Jeg giver samtykke",
+        "current": {
+          "denied": "Du har sagt nej i denne browser.",
+          "granted": "Du har givet samtykke i denne browser.",
+          "none": "Du har ikke truffet et valg i denne browser."
+        },
+        "decline": "Jeg siger nej"
+      },
+      "controller": "Dataansvarlig er {name}. Kontakt: {contact}.",
+      "events": {
+        "admin": "Kun hvis du giver samtykke, indsamler vi brugsdata om din brug af admin-appen: hvilke sider du åbner, hvor længe du bliver på dem, og hvilke funktioner du bruger.",
+        "contestant": "Kun hvis du giver samtykke, indsamler vi brugsdata om din brug af kandidat- og partimodulet: hvilke sider du åbner, hvor længe du bliver på dem, og hvilke funktioner du bruger.",
+        "voter": "Kun hvis du giver samtykke, indsamler vi dine svar på udsagnene, som afslører dine politiske holdninger, sammen med de resultater, du ser, og den tid, du bruger på hver side."
+      },
+      "eventsOff": "Der indsamles ingen andre brugsdata.",
+      "free": {
+        "admin": "Admin-appen indsamler brugsdata uden at spørge dig særskilt: hvilke sider du åbner, hvor længe du bliver på dem, og hvilke funktioner du bruger.",
+        "contestant": "Kandidat- og partimodulet indsamler brugsdata uden at spørge dig særskilt: hvilke sider du åbner, hvor længe du bliver på dem, og hvilke funktioner du bruger.",
+        "gpc": "Hvis din browser sender signalet Global Privacy Control, sendes der ingen brugsdata.",
+        "voter": "Applikationen indsamler brugsdata uden at spørge dig særskilt: dine svar på udsagnene, som afslører dine politiske holdninger, de resultater, du ser, og den tid, du bruger på hver side."
+      },
+      "heading": {
+        "analytics": "Brugsdata",
+        "controller": "Dataansvarlig og opbevaring",
+        "events": "Brugsdata",
+        "hosting": "Drift af webstedet",
+        "pageview": "Optælling af sideindlæsninger",
+        "processors": "Databehandlere"
+      },
+      "hosting": "Webstedet kører på Amazon Web Services (AWS). Siderne leveres gennem Amazon CloudFront, hvis kantplaceringer kan ligge uden for EU, for eksempel i USA eller Israel, så dine forespørgsler til webstedet, herunder eventuelle brugsdata, kan passere gennem dem.",
+      "inactive": "Applikationen indsamler ingen brugsdata, og sideindlæsninger tælles ikke.",
+      "linking": {
+        "freeAnswersUnlinked": "Hændelser, der afslører dine svar eller valg, har ingen identifikator og forbindes ikke med resten af dit besøg.",
+        "none": "Hændelserne forbindes ikke med hinanden: de har ingen besøgsidentifikator.",
+        "withinVisit": "Hændelserne under ét besøg forbindes med en identifikator, der kun findes i sidens hukommelse og forsvinder, når siden genindlæses eller lukkes. Forskellige besøg forbindes ikke."
+      },
+      "optIn": {
+        "label": "Jeg giver samtykke til, at der indsamles brugsdata om min brug af kandidat- og partimodulet som beskrevet ovenfor."
+      },
+      "page": {
+        "link": "Hvordan applikationen behandler dine oplysninger, er beskrevet på siden Privatliv.",
+        "title": "Privatliv"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "Hver sideindlæsning tælles på dette websteds server, også når der ikke indsamles andre brugsdata, og når du har sagt nej. Optællingen viser, hvor meget hver type side bruges. En optælling indeholder sidens type, dens sprog, de tilladte sideparametre (f.eks. det valg eller spørgsmål, der vises, aldrig hvilken kandidat eller hvilket parti du åbnede), modulet og den time, hvor siden blev indlæst. Den indeholder intet tidsforbrug, ingen netværksadresse, ingen identifikation af browseren og ingen identifikator, og der kører intet i din browser til den.",
+              "hours=*": "Hver sideindlæsning tælles på dette websteds server, også når der ikke indsamles andre brugsdata, og når du har sagt nej. Optællingen viser, hvor meget hver type side bruges. En optælling indeholder sidens type, dens sprog, de tilladte sideparametre (f.eks. det valg eller spørgsmål, der vises, aldrig hvilken kandidat eller hvilket parti du åbnede), modulet og starten af den periode på {hours} timer, hvor siden blev indlæst. Den indeholder intet tidsforbrug, ingen netværksadresse, ingen identifikation af browseren og ingen identifikator, og der kører intet i din browser til den."
+            }
+          }
+        ],
+        "gpc": "Hvis din browser sender signalet Global Privacy Control, behandler vi det som en indsigelse og tæller ikke dine sideindlæsninger."
+      },
+      "processor": {
+        "log": "Brugsdata skrives til dette websteds egne serverlogfiler, der opbevares hos Amazon Web Services (AWS) i den region, hvor webstedet er installeret. Ingen analysetjeneste modtager dem.",
+        "posthogEu": "Brugsdata behandles på vegne af den dataansvarlige af PostHog Inc. i selskabets EU-sky på servere i Tyskland. PostHog er en amerikansk virksomhed, og dens medarbejdere kan få fjernadgang til oplysningerne fra USA; denne overførsel er omfattet af Europa-Kommissionens standardkontraktbestemmelser fra 2021.",
+        "posthogOther": "Brugsdata behandles på vegne af den dataansvarlige af en PostHog-tjeneste på en adresse, som udgiveren af dette websted har valgt.",
+        "posthogUs": "Brugsdata behandles på vegne af den dataansvarlige af PostHog Inc. i selskabets amerikanske sky på servere i USA. Overførslen til USA er omfattet af Europa-Kommissionens standardkontraktbestemmelser fra 2021."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Brugsdata i admin-appen",
+          "usageData": "Med dit samtykke indsamler vi brugsdata om din brug af admin-appen: hvilke sider du åbner, hvor længe du bliver på dem, og hvilke funktioner du bruger."
+        },
+        "contestant": {
+          "title": "Brugsdata i kandidat- og partimodulet",
+          "usageData": "Med dit samtykke indsamler vi brugsdata om din brug af kandidat- og partimodulet: hvilke sider du åbner, hvor længe du bliver på dem, og hvilke funktioner du bruger."
+        },
+        "voter": {
+          "collected": "Med dit udtrykkelige samtykke indsamler vi dine svar på udsagnene, som afslører dine politiske holdninger, sammen med de resultater, du ser, og den tid, du bruger på hver side.",
+          "title": "Må vi indsamle dine svar til forskning?"
+        }
+      },
+      "purpose": {
+        "improvement": "Oplysningerne bruges til at forbedre applikationen.",
+        "research": "Oplysningerne bruges kun til ét formål: forskning i vælgernes holdninger og i, hvordan kandidattests bruges."
+      },
+      "refusal": "Hvis du siger nej eller lukker spørgsmålet uden at vælge, sendes ingen af disse oplysninger. Sideindlæsninger tælles dog stadig som beskrevet på siden Privatliv.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "Oplysningerne opbevares i 1 dag og slettes derefter.",
+            "days=*": "Oplysningerne opbevares i {days} dage og slettes derefter."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Dit valg gemmes kun i denne browser og gælder kun for dette modul i denne browser. I en anden browser eller på en anden enhed træffes valget særskilt."
+      },
+      "survey": {
+        "visitId": "Hvis du åbner brugerundersøgelsen, tilføjes besøgets identifikator til linket, så dine svar i undersøgelsen kan forbindes med oplysningerne fra dette besøg."
+      },
+      "voterClosed": "Vælgermodulet er ikke åbent endnu. Så længe det er lukket, tælles og indsamles der intet her.",
+      "withdrawal": "Du kan til enhver tid trække dit samtykke tilbage på siden Privatliv i ét trin. Oplysninger, der er sendt, før du trækker samtykket tilbage, slettes, når opbevaringsperioden udløber."
+    },
     "title": "Privatliv",
     "trackingOptOut": {
       "label": "Indsaml ikke brugsdata om min brug af applikationen"

@@ -47,6 +47,113 @@
       "denied": "Je ne souhaite pas partager mes données",
       "granted": "Oui, j’accepte de partager mes données"
     },
+    "notice": {
+      "basis": {
+        "consent": "Les données ne sont collectées qu’avec votre consentement (article 6, paragraphe 1, point a), du RGPD).",
+        "explicitConsent": "Comme vos réponses révèlent des opinions politiques, elles ne sont collectées qu’avec votre consentement explicite (article 9, paragraphe 2, point a), du RGPD).",
+        "legitimateInterest": "La base juridique est l’intérêt légitime du responsable du traitement (article 6, paragraphe 1, point f), du RGPD)."
+      },
+      "choice": {
+        "accept": "J’accepte",
+        "current": {
+          "denied": "Vous avez refusé dans ce navigateur.",
+          "granted": "Vous avez donné votre consentement dans ce navigateur.",
+          "none": "Vous n’avez pas encore fait de choix dans ce navigateur."
+        },
+        "decline": "Je refuse"
+      },
+      "controller": "Le responsable du traitement est {name}. Contact : {contact}.",
+      "events": {
+        "admin": "Uniquement si vous y consentez, nous collectons des données sur votre utilisation de l’application d’administration : les pages que vous ouvrez, le temps que vous y passez et les fonctions que vous utilisez.",
+        "contestant": "Uniquement si vous y consentez, nous collectons des données sur votre utilisation de l’application candidat·es et partis : les pages que vous ouvrez, le temps que vous y passez et les fonctions que vous utilisez.",
+        "voter": "Uniquement si vous y consentez, nous collectons vos réponses aux affirmations, qui révèlent vos opinions politiques, ainsi que les résultats que vous consultez et le temps que vous passez sur chaque page."
+      },
+      "eventsOff": "Aucune autre donnée d’utilisation n’est collectée.",
+      "free": {
+        "admin": "L’application d’administration collecte des données d’utilisation sans vous le demander séparément : les pages que vous ouvrez, le temps que vous y passez et les fonctions que vous utilisez.",
+        "contestant": "L’application candidat·es et partis collecte des données d’utilisation sans vous le demander séparément : les pages que vous ouvrez, le temps que vous y passez et les fonctions que vous utilisez.",
+        "gpc": "Si votre navigateur envoie le signal Global Privacy Control, aucune donnée d’utilisation n’est envoyée.",
+        "voter": "Cette application collecte des données d’utilisation sans vous le demander séparément : vos réponses aux affirmations, qui révèlent vos opinions politiques, les résultats que vous consultez et le temps que vous passez sur chaque page."
+      },
+      "heading": {
+        "analytics": "Données d’utilisation",
+        "controller": "Responsable du traitement et conservation",
+        "events": "Données d’utilisation",
+        "hosting": "Hébergement",
+        "pageview": "Comptage des chargements de page",
+        "processors": "Sous-traitants"
+      },
+      "hosting": "Ce site fonctionne sur Amazon Web Services (AWS). Ses pages sont distribuées par Amazon CloudFront, dont les points de présence peuvent se trouver hors de l’UE, par exemple aux États-Unis ou en Israël ; vos requêtes vers ce site, y compris les données d’utilisation envoyées, peuvent donc y transiter.",
+      "inactive": "Cette application ne collecte aucune donnée d’utilisation, et les chargements de page ne sont pas comptés.",
+      "linking": {
+        "freeAnswersUnlinked": "Les évènements qui révèlent vos réponses ou vos préférences ne portent aucun identifiant et ne sont pas reliés au reste de votre visite.",
+        "none": "Les évènements ne sont pas reliés entre eux : ils ne portent aucun identifiant de visite.",
+        "withinVisit": "Les évènements d’une même visite sont reliés par un identifiant conservé uniquement dans la mémoire de la page, qui disparaît lorsque la page est rechargée ou fermée. Des visites distinctes ne sont pas reliées."
+      },
+      "optIn": {
+        "label": "J’accepte que des données sur mon utilisation de l’application candidat·es et partis soient collectées comme décrit ci-dessus."
+      },
+      "page": {
+        "link": "La manière dont l’application traite vos données est décrite sur la page Confidentialité.",
+        "title": "Confidentialité"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "Chaque chargement de page est compté sur le serveur de ce site, y compris lorsqu’aucune autre donnée d’utilisation n’est collectée et lorsque vous avez refusé. Ce comptage indique dans quelle mesure chaque type de page est utilisé. Un comptage contient le type de page, sa langue, les paramètres de page autorisés (comme l’élection ou la question affichée, jamais le ou la candidat·e ou le parti que vous avez ouvert), l’application et l’heure à laquelle la page a été chargée. Il ne contient ni durée, ni adresse réseau, ni identification du navigateur, ni aucun identifiant, et rien ne s’exécute dans votre navigateur pour l’établir.",
+              "hours=*": "Chaque chargement de page est compté sur le serveur de ce site, y compris lorsqu’aucune autre donnée d’utilisation n’est collectée et lorsque vous avez refusé. Ce comptage indique dans quelle mesure chaque type de page est utilisé. Un comptage contient le type de page, sa langue, les paramètres de page autorisés (comme l’élection ou la question affichée, jamais le ou la candidat·e ou le parti que vous avez ouvert), l’application et le début de la période de {hours} heures pendant laquelle la page a été chargée. Il ne contient ni durée, ni adresse réseau, ni identification du navigateur, ni aucun identifiant, et rien ne s’exécute dans votre navigateur pour l’établir."
+            }
+          }
+        ],
+        "gpc": "Si votre navigateur envoie le signal Global Privacy Control, nous le traitons comme une opposition et ne comptons pas vos chargements de page."
+      },
+      "processor": {
+        "log": "Les données d’utilisation sont écrites dans les journaux du serveur de ce site, conservés chez Amazon Web Services (AWS) dans la région où le site est déployé. Aucun service d’analyse ne les reçoit.",
+        "posthogEu": "Les données d’utilisation sont traitées pour le compte du responsable du traitement par PostHog Inc. dans son cloud européen, sur des serveurs situés en Allemagne. PostHog est une entreprise américaine et son personnel peut accéder aux données à distance depuis les États-Unis ; ce transfert est encadré par les clauses contractuelles types de 2021 de la Commission européenne.",
+        "posthogOther": "Les données d’utilisation sont traitées pour le compte du responsable du traitement par un service PostHog, à une adresse choisie par l’éditeur de ce site.",
+        "posthogUs": "Les données d’utilisation sont traitées pour le compte du responsable du traitement par PostHog Inc. dans son cloud américain, sur des serveurs situés aux États-Unis. Le transfert vers les États-Unis est encadré par les clauses contractuelles types de 2021 de la Commission européenne."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Données d’utilisation de l’application d’administration",
+          "usageData": "Avec votre consentement, nous collectons des données sur votre utilisation de l’application d’administration : les pages que vous ouvrez, le temps que vous y passez et les fonctions que vous utilisez."
+        },
+        "contestant": {
+          "title": "Données d’utilisation de l’application candidat·es et partis",
+          "usageData": "Avec votre consentement, nous collectons des données sur votre utilisation de l’application candidat·es et partis : les pages que vous ouvrez, le temps que vous y passez et les fonctions que vous utilisez."
+        },
+        "voter": {
+          "collected": "Avec votre consentement explicite, nous collectons vos réponses aux affirmations, qui révèlent vos opinions politiques, ainsi que les résultats que vous consultez et le temps que vous passez sur chaque page.",
+          "title": "Pouvons-nous collecter vos réponses à des fins de recherche ?"
+        }
+      },
+      "purpose": {
+        "improvement": "Les données servent à améliorer l’application.",
+        "research": "Les données ne servent qu’à une seule finalité : la recherche sur les opinions des électeur·ices et sur l’utilisation des outils d’aide au vote."
+      },
+      "refusal": "Si vous refusez, ou fermez cette question sans choisir, aucune de ces données n’est envoyée. Les chargements de page restent comptés comme décrit sur la page Confidentialité.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "Les données sont conservées pendant 1 jour, puis supprimées.",
+            "days=*": "Les données sont conservées pendant {days} jours, puis supprimées."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Votre choix est enregistré uniquement dans ce navigateur et ne s’applique qu’à cette application dans ce navigateur. Dans un autre navigateur ou sur un autre appareil, le choix se fait séparément."
+      },
+      "survey": {
+        "visitId": "Si vous ouvrez l’enquête auprès des utilisateur·ices, l’identifiant de la visite est ajouté au lien de l’enquête, afin que vos réponses à l’enquête puissent être reliées aux données de cette visite."
+      },
+      "voterClosed": "L’application des électeur·ices n’est pas encore ouverte. Tant qu’elle est fermée, rien n’est compté ni collecté ici.",
+      "withdrawal": "Vous pouvez retirer votre consentement à tout moment sur la page Confidentialité, en une seule étape. Les données envoyées avant le retrait sont supprimées à la fin de la durée de conservation."
+    },
     "title": "Confidentialité",
     "trackingOptOut": {
       "label": "Ne pas collecter de données d’utilisation sur mon usage de l’application"

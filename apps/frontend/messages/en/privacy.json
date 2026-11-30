@@ -47,6 +47,113 @@
       "denied": "I don’t want to share my data",
       "granted": "Yes, I agree to share my data"
     },
+    "notice": {
+      "basis": {
+        "consent": "The data is collected only with your consent (GDPR Article 6(1)(a)).",
+        "explicitConsent": "Because your answers reveal political opinions, they are collected only with your explicit consent (GDPR Article 9(2)(a)).",
+        "legitimateInterest": "The legal basis is the controller’s legitimate interests (GDPR Article 6(1)(f))."
+      },
+      "choice": {
+        "accept": "I agree",
+        "current": {
+          "denied": "You have declined in this browser.",
+          "granted": "You have agreed in this browser.",
+          "none": "You have not made a choice in this browser."
+        },
+        "decline": "I decline"
+      },
+      "controller": "The controller of the data is {name}. Contact: {contact}.",
+      "events": {
+        "admin": "Only if you agree, we collect usage data about your use of the admin app: which pages you open, how long you stay on them and which functions you use.",
+        "contestant": "Only if you agree, we collect usage data about your use of the candidate and party app: which pages you open, how long you stay on them and which functions you use.",
+        "voter": "Only if you agree, we collect your answers to the statements, which reveal your political opinions, together with the results you view and the time you spend on each page."
+      },
+      "eventsOff": "No other usage data is collected.",
+      "free": {
+        "admin": "The admin app collects usage data without asking you separately: which pages you open, how long you stay on them and which functions you use.",
+        "contestant": "The candidate and party app collects usage data without asking you separately: which pages you open, how long you stay on them and which functions you use.",
+        "gpc": "If your browser sends the Global Privacy Control signal, no usage data is sent.",
+        "voter": "This application collects usage data without asking you separately: your answers to the statements, which reveal your political opinions, the results you view and the time you spend on each page."
+      },
+      "heading": {
+        "analytics": "Usage data",
+        "controller": "Controller and retention",
+        "events": "Usage data",
+        "hosting": "Hosting",
+        "pageview": "Counting page loads",
+        "processors": "Processors"
+      },
+      "hosting": "This site runs on Amazon Web Services (AWS). Its pages are delivered through Amazon CloudFront, whose edge locations may be outside the EU, for example in the United States or Israel, so your requests to this site, including any usage data sent, may pass through them.",
+      "inactive": "This application collects no usage data, and page loads are not counted.",
+      "linking": {
+        "freeAnswersUnlinked": "Events that reveal your answers or preferences carry no identifier and are not linked to the rest of your visit.",
+        "none": "The events are not joined to each other: they carry no visit identifier.",
+        "withinVisit": "The events of one visit are joined by an identifier that is kept only in the page’s memory and is gone when the page is reloaded or closed. Separate visits are not joined."
+      },
+      "optIn": {
+        "label": "I agree that usage data about my use of the candidate and party app is collected as described above."
+      },
+      "page": {
+        "link": "How this application handles your data is explained on the privacy page.",
+        "title": "Privacy"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "Every page load is counted on this site’s server, also when no other usage data is collected and when you have declined. The counts show how much each kind of page is used. A count holds the type of page, its language, the allowed page parameters (such as the election or question shown, never which candidate or party you opened), the app, and the hour in which the page was loaded. It holds no time spent, no network address, no browser identification and no identifier, and nothing runs in your browser for it.",
+              "hours=*": "Every page load is counted on this site’s server, also when no other usage data is collected and when you have declined. The counts show how much each kind of page is used. A count holds the type of page, its language, the allowed page parameters (such as the election or question shown, never which candidate or party you opened), the app, and the start of the {hours}-hour period in which the page was loaded. It holds no time spent, no network address, no browser identification and no identifier, and nothing runs in your browser for it."
+            }
+          }
+        ],
+        "gpc": "If your browser sends the Global Privacy Control signal, we treat it as an objection and do not count your page loads."
+      },
+      "processor": {
+        "log": "Usage data is written to this site’s own server logs, kept on Amazon Web Services (AWS) in the region where the site is deployed. No analytics service receives it.",
+        "posthogEu": "Usage data is processed for the controller by PostHog Inc. in its EU cloud, on servers in Germany. PostHog is a US company, and its staff may access the data remotely from the United States; that transfer is covered by the European Commission’s 2021 standard contractual clauses.",
+        "posthogOther": "Usage data is processed for the controller by a PostHog service at an address the publisher of this site has chosen.",
+        "posthogUs": "Usage data is processed for the controller by PostHog Inc. in its US cloud, on servers in the United States. The transfer to the United States is covered by the European Commission’s 2021 standard contractual clauses."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Usage data of the admin app",
+          "usageData": "With your consent, we collect usage data about your use of the admin app: which pages you open, how long you stay on them and which functions you use."
+        },
+        "contestant": {
+          "title": "Usage data of the candidate and party app",
+          "usageData": "With your consent, we collect usage data about your use of the candidate and party app: which pages you open, how long you stay on them and which functions you use."
+        },
+        "voter": {
+          "collected": "With your explicit consent, we collect your answers to the statements, which reveal your political opinions, together with the results you view and the time you spend on each page.",
+          "title": "May we collect your answers for research?"
+        }
+      },
+      "purpose": {
+        "improvement": "The data is used to improve the application.",
+        "research": "The data is used for one purpose only: research on voters’ opinions and on how voting advice applications are used."
+      },
+      "refusal": "If you decline, or close this question without choosing, none of this data is sent. Page loads are still counted as described on the privacy page.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "The data is kept for 1 day and then deleted.",
+            "days=*": "The data is kept for {days} days and then deleted."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Your choice is stored only in this browser and applies only to this app in this browser. In another browser or on another device, the choice is made separately."
+      },
+      "survey": {
+        "visitId": "If you open the user survey, the visit’s identifier is added to the survey link, so that your survey answers can be joined to this visit’s data."
+      },
+      "voterClosed": "The voter app is not open yet. While it is closed, nothing is counted or collected here.",
+      "withdrawal": "You can withdraw your consent at any time on the privacy page, in one step. Data sent before you withdraw is deleted at the end of the retention period."
+    },
     "title": "Privacy",
     "trackingOptOut": {
       "label": "Do not collect usage data about my use of the application"

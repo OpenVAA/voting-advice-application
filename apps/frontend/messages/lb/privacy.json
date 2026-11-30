@@ -47,6 +47,113 @@
       "denied": "Ech wëll meng Donnéeën net deelen",
       "granted": "Jo, ech sinn averstanen meng Donnéeën ze deelen"
     },
+    "notice": {
+      "basis": {
+        "consent": "D’Date gi just mat Ärer Zoustëmmung gesammelt (Artikel 6 Paragraf 1 Buschtaf a vum RGPD).",
+        "explicitConsent": "Well Är Äntwerte politesch Meenungen erkennen loossen, gi se nëmme mat Ärer ausdrécklecher Zoustëmmung gesammelt (Artikel 9 Paragraf 2 Buschtaf a vum RGPD).",
+        "legitimateInterest": "D’Rechtsgrondlag ass dat berechtegt Interessi vum Verantwortleche fir d’Veraarbechtung (Artikel 6 Paragraf 1 Buschtaf f vum RGPD)."
+      },
+      "choice": {
+        "accept": "Ech sinn averstanen",
+        "current": {
+          "denied": "Dir hutt an dësem Browser ofgeleent.",
+          "granted": "Dir hutt an dësem Browser zougestëmmt.",
+          "none": "Dir hutt an dësem Browser nach keng Wiel getraff."
+        },
+        "decline": "Ech leenen of"
+      },
+      "controller": "Verantwortlech fir d’Date ass {name}. Kontakt: {contact}.",
+      "events": {
+        "admin": "Just wann Dir zoustëmmt, sammele mir Notzungsdaten iwwer Är Notzung vun der Administratiouns-Applikatioun: wéi eng Säiten Dir opmaacht, wéi laang Dir drop bleift a wéi eng Funktiounen Dir benotzt.",
+        "contestant": "Just wann Dir zoustëmmt, sammele mir Notzungsdaten iwwer Är Notzung vun der Kandidat*innen- a Parteien-Applikatioun: wéi eng Säiten Dir opmaacht, wéi laang Dir drop bleift a wéi eng Funktiounen Dir benotzt.",
+        "voter": "Just wann Dir zoustëmmt, sammele mir Är Äntwerten op d’Aussoen, déi Är politesch Meenungen erkennen loossen, zesumme mat de Resultater, déi Dir kuckt, an der Zäit, déi Dir op all Säit verbréngt."
+      },
+      "eventsOff": "Et gi keng aner Notzungsdate gesammelt.",
+      "free": {
+        "admin": "D’Administratiouns-Applikatioun sammelt Notzungsdaten, ouni Iech separat ze froen: wéi eng Säiten Dir opmaacht, wéi laang Dir drop bleift a wéi eng Funktiounen Dir benotzt.",
+        "contestant": "D’Kandidat*innen- a Parteien-Applikatioun sammelt Notzungsdaten, ouni Iech separat ze froen: wéi eng Säiten Dir opmaacht, wéi laang Dir drop bleift a wéi eng Funktiounen Dir benotzt.",
+        "gpc": "Wann Äre Browser de Signal Global Privacy Control schéckt, gi keng Notzungsdate geschéckt.",
+        "voter": "Dës Applikatioun sammelt Notzungsdaten, ouni Iech separat ze froen: Är Äntwerten op d’Aussoen, déi Är politesch Meenungen erkennen loossen, d’Resultater, déi Dir kuckt, an d’Zäit, déi Dir op all Säit verbréngt."
+      },
+      "heading": {
+        "analytics": "Notzungsdaten",
+        "controller": "Verantwortlechen a Späicherdauer",
+        "events": "Notzungsdaten",
+        "hosting": "Hosting vum Site",
+        "pageview": "Zielung vum Luede vu Säiten",
+        "processors": "Optragsveraarbechter"
+      },
+      "hosting": "Dëse Site leeft op Amazon Web Services (AWS). Seng Säite ginn iwwer Amazon CloudFront geliwwert, deem seng Standuerter ausserhalb vun der EU leie kënnen, zum Beispill an den USA oder an Israel; Är Ufroen un dëse Site, och eventuell geschéckt Notzungsdaten, kënnen also doduerch goen.",
+      "inactive": "Dës Applikatioun sammelt keng Notzungsdaten, an d’Luede vu Säite gëtt net gezielt.",
+      "linking": {
+        "freeAnswersUnlinked": "Evenementer, déi Är Äntwerten oder Preferenzen erkennen loossen, hu keen Identifiant a gi net mam Rescht vun Ärem Besuch verbonnen.",
+        "none": "D’Evenementer gi net matenee verbonnen: si hu keen Identifiant vum Besuch.",
+        "withinVisit": "D’Evenementer vun engem Besuch gi mat engem Identifiant verbonnen, deen nëmmen am Späicher vun der Säit gehale gëtt a verschwënnt, wann d’Säit nei gelueden oder zougemaach gëtt. Verschidde Besicher gi net matenee verbonnen."
+      },
+      "optIn": {
+        "label": "Ech sinn averstanen, datt Notzungsdaten iwwer meng Notzung vun der Kandidat*innen- a Parteien-Applikatioun gesammelt ginn, wéi uewe beschriwwen."
+      },
+      "page": {
+        "link": "Wéi d’Applikatioun Är Date veraarbecht, steet op der Säit Dateschutz.",
+        "title": "Dateschutz"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "All Luede vun enger Säit gëtt um Server vun dësem Site gezielt, och wa keng aner Notzungsdate gesammelt ginn a wann Dir ofgeleent hutt. D’Zielung weist, wéi vill all Zort vu Säit benotzt gëtt. Eng Zielung enthält d’Zort vu Säit, hir Sprooch, déi erlaabt Säiteparameteren (zum Beispill d’Wal oder d’Fro, déi gewise gëtt, ni de Kandidat oder d’Partei, déi Dir opgemaach hutt), d’Applikatioun an d’Stonn, an där d’Säit gelueden gouf. Si enthält keng verbruecht Zäit, keng Netzwierkadress, keng Identifikatioun vum Browser a keen Identifiant, an an Ärem Browser leeft näischt dofir.",
+              "hours=*": "All Luede vun enger Säit gëtt um Server vun dësem Site gezielt, och wa keng aner Notzungsdate gesammelt ginn a wann Dir ofgeleent hutt. D’Zielung weist, wéi vill all Zort vu Säit benotzt gëtt. Eng Zielung enthält d’Zort vu Säit, hir Sprooch, déi erlaabt Säiteparameteren (zum Beispill d’Wal oder d’Fro, déi gewise gëtt, ni de Kandidat oder d’Partei, déi Dir opgemaach hutt), d’Applikatioun an de Start vun der Period vun {hours} Stonnen, an där d’Säit gelueden gouf. Si enthält keng verbruecht Zäit, keng Netzwierkadress, keng Identifikatioun vum Browser a keen Identifiant, an an Ärem Browser leeft näischt dofir."
+            }
+          }
+        ],
+        "gpc": "Wann Äre Browser de Signal Global Privacy Control schéckt, behandele mir dat als Widdersproch a ziele Är Säiten net."
+      },
+      "processor": {
+        "log": "D’Notzungsdate ginn an déi eege Serverlogge vun dësem Site geschriwwen, déi bei Amazon Web Services (AWS) an där Regioun gespäichert sinn, wou de Site installéiert ass. Keen Analyseservice kritt se.",
+        "posthogEu": "D’Notzungsdate ginn am Optrag vum Verantwortleche vu PostHog Inc. a senger EU-Cloud op Serveren an Däitschland veraarbecht. PostHog ass eng amerikanesch Firma, an hir Mataarbechter kënnen aus den USA op d’Date zougräifen; dësen Transfert ass duerch d’Standardvertragsklauselen 2021 vun der Europäescher Kommissioun ofgedeckt.",
+        "posthogOther": "D’Notzungsdate ginn am Optrag vum Verantwortleche vun engem PostHog-Service op enger Adress veraarbecht, déi den Editeur vun dësem Site gewielt huet.",
+        "posthogUs": "D’Notzungsdate ginn am Optrag vum Verantwortleche vu PostHog Inc. a senger US-Cloud op Serveren an den USA veraarbecht. Den Transfert an d’USA ass duerch d’Standardvertragsklauselen 2021 vun der Europäescher Kommissioun ofgedeckt."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Notzungsdate vun der Administratiouns-Applikatioun",
+          "usageData": "Mat Ärer Zoustëmmung sammele mir Notzungsdaten iwwer Är Notzung vun der Administratiouns-Applikatioun: wéi eng Säiten Dir opmaacht, wéi laang Dir drop bleift a wéi eng Funktiounen Dir benotzt."
+        },
+        "contestant": {
+          "title": "Notzungsdate vun der Kandidat*innen- a Parteien-Applikatioun",
+          "usageData": "Mat Ärer Zoustëmmung sammele mir Notzungsdaten iwwer Är Notzung vun der Kandidat*innen- a Parteien-Applikatioun: wéi eng Säiten Dir opmaacht, wéi laang Dir drop bleift a wéi eng Funktiounen Dir benotzt."
+        },
+        "voter": {
+          "collected": "Mat Ärer ausdrécklecher Zoustëmmung sammele mir Är Äntwerten op d’Aussoen, déi Är politesch Meenungen erkennen loossen, zesumme mat de Resultater, déi Dir kuckt, an der Zäit, déi Dir op all Säit verbréngt.",
+          "title": "Dierfe mir Är Äntwerte fir d’Fuerschung sammelen?"
+        }
+      },
+      "purpose": {
+        "improvement": "D’Date gi benotzt, fir d’Applikatioun ze verbesseren.",
+        "research": "D’Date ginn nëmme fir een eenzegen Zweck benotzt: Fuerschung iwwer d’Meenunge vun de Wieler*innen an iwwer d’Notzung vu Wahlhëllefen."
+      },
+      "refusal": "Wann Dir ofleent oder dës Fro zoumaacht, ouni ze wielen, gëtt keng vun dësen Date geschéckt. D’Luede vu Säite gëtt awer nach ëmmer gezielt, wéi op der Säit Dateschutz beschriwwen.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "D’Date gi 1 Dag gespäichert an duerno geläscht.",
+            "days=*": "D’Date gi {days} Deeg gespäichert an duerno geläscht."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Är Wiel gëtt nëmmen an dësem Browser gespäichert a gëllt nëmme fir dës Applikatioun an dësem Browser. An engem anere Browser oder op engem aneren Apparat gëtt d’Wiel separat getraff."
+      },
+      "survey": {
+        "visitId": "Wann Dir d’Benotzerëmfro opmaacht, gëtt den Identifiant vum Besuch un de Link vun der Ëmfro ugehaang, sou datt Är Äntwerten an der Ëmfro mat den Date vun dësem Besuch verbonne kënne ginn."
+      },
+      "voterClosed": "D’Wieler-Applikatioun ass nach net op. Soulaang se zou ass, gëtt hei näischt gezielt oder gesammelt.",
+      "withdrawal": "Dir kënnt Är Zoustëmmung zu all Moment op der Säit Dateschutz an engem Schrëtt zréckzéien. Daten, déi virum Zréckzéie geschéckt goufen, ginn um Enn vun der Späicherdauer geläscht."
+    },
     "title": "Dateschutz",
     "trackingOptOut": {
       "label": "Keng Notzungsdaten iwwer meng Notzung vun der Applikatioun sammelen"

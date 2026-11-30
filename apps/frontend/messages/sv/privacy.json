@@ -47,6 +47,113 @@
       "denied": "Jag vill inte dela mina data",
       "granted": "Ja, mina data kan samlas in"
     },
+    "notice": {
+      "basis": {
+        "consent": "Uppgifterna samlas in endast med ditt samtycke (artikel 6.1 a i dataskyddsförordningen).",
+        "explicitConsent": "Eftersom dina svar avslöjar politiska åsikter samlas de in endast med ditt uttryckliga samtycke (artikel 9.2 a i dataskyddsförordningen).",
+        "legitimateInterest": "Den rättsliga grunden är den personuppgiftsansvariges berättigade intressen (artikel 6.1 f i dataskyddsförordningen)."
+      },
+      "choice": {
+        "accept": "Jag samtycker",
+        "current": {
+          "denied": "Du har tackat nej i den här webbläsaren.",
+          "granted": "Du har samtyckt i den här webbläsaren.",
+          "none": "Du har inte gjort något val i den här webbläsaren."
+        },
+        "decline": "Jag tackar nej"
+      },
+      "controller": "Personuppgiftsansvarig är {name}. Kontakt: {contact}.",
+      "events": {
+        "admin": "Endast om du samtycker samlar vi in användningsdata om hur du använder administrationsvyn: vilka sidor du öppnar, hur länge du stannar på dem och vilka funktioner du använder.",
+        "contestant": "Endast om du samtycker samlar vi in användningsdata om hur du använder kandidat- och partiappen: vilka sidor du öppnar, hur länge du stannar på dem och vilka funktioner du använder.",
+        "voter": "Endast om du samtycker samlar vi in dina svar på påståendena, som avslöjar dina politiska åsikter, tillsammans med de resultat du tittar på och den tid du tillbringar på varje sida."
+      },
+      "eventsOff": "Ingen annan användningsdata samlas in.",
+      "free": {
+        "admin": "Administrationsvyn samlar in användningsdata utan att fråga dig separat: vilka sidor du öppnar, hur länge du stannar på dem och vilka funktioner du använder.",
+        "contestant": "Kandidat- och partiappen samlar in användningsdata utan att fråga dig separat: vilka sidor du öppnar, hur länge du stannar på dem och vilka funktioner du använder.",
+        "gpc": "Om din webbläsare skickar signalen Global Privacy Control skickas ingen användningsdata.",
+        "voter": "Applikationen samlar in användningsdata utan att fråga dig separat: dina svar på påståendena, som avslöjar dina politiska åsikter, de resultat du tittar på och den tid du tillbringar på varje sida."
+      },
+      "heading": {
+        "analytics": "Användningsdata",
+        "controller": "Personuppgiftsansvarig och lagringstid",
+        "events": "Användningsdata",
+        "hosting": "Driftmiljö",
+        "pageview": "Räkning av sidladdningar",
+        "processors": "Personuppgiftsbiträden"
+      },
+      "hosting": "Webbplatsen körs på Amazon Web Services (AWS). Sidorna levereras via Amazon CloudFront, vars kantplatser kan ligga utanför EU, till exempel i USA eller Israel, så dina förfrågningar till webbplatsen, även eventuell användningsdata som skickas, kan passera genom dem.",
+      "inactive": "Applikationen samlar inte in någon användningsdata, och sidladdningar räknas inte.",
+      "linking": {
+        "freeAnswersUnlinked": "Händelser som avslöjar dina svar eller val har ingen identifierare och kopplas inte till resten av ditt besök.",
+        "none": "Händelserna kopplas inte samman: de har ingen besöksidentifierare.",
+        "withinVisit": "Händelserna under ett besök kopplas samman med en identifierare som bara finns i sidans minne och försvinner när sidan laddas om eller stängs. Olika besök kopplas inte samman."
+      },
+      "optIn": {
+        "label": "Jag samtycker till att användningsdata om hur jag använder kandidat- och partiappen samlas in enligt beskrivningen ovan."
+      },
+      "page": {
+        "link": "Hur applikationen behandlar dina uppgifter beskrivs på sidan Integritet.",
+        "title": "Integritet"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "Varje sidladdning räknas på webbplatsens server, även när ingen annan användningsdata samlas in och när du har tackat nej. Räkningen visar hur mycket varje typ av sida används. En räkning innehåller sidans typ, dess språk, de tillåtna sidparametrarna (till exempel valet eller frågan som visas, aldrig vilken kandidat eller vilket parti du öppnade), appen och den timme då sidan laddades. Den innehåller ingen tidsåtgång, ingen nätverksadress, ingen identifiering av webbläsaren och ingen identifierare, och ingenting körs i din webbläsare för den.",
+              "hours=*": "Varje sidladdning räknas på webbplatsens server, även när ingen annan användningsdata samlas in och när du har tackat nej. Räkningen visar hur mycket varje typ av sida används. En räkning innehåller sidans typ, dess språk, de tillåtna sidparametrarna (till exempel valet eller frågan som visas, aldrig vilken kandidat eller vilket parti du öppnade), appen och början av den {hours} timmar långa period då sidan laddades. Den innehåller ingen tidsåtgång, ingen nätverksadress, ingen identifiering av webbläsaren och ingen identifierare, och ingenting körs i din webbläsare för den."
+            }
+          }
+        ],
+        "gpc": "Om din webbläsare skickar signalen Global Privacy Control behandlar vi det som en invändning och räknar inte dina sidladdningar."
+      },
+      "processor": {
+        "log": "Användningsdatan skrivs till webbplatsens egna serverloggar, som sparas hos Amazon Web Services (AWS) i den region där webbplatsen är driftsatt. Ingen analystjänst tar emot den.",
+        "posthogEu": "Användningsdatan behandlas för den personuppgiftsansvariges räkning av PostHog Inc. i dess EU-moln, på servrar i Tyskland. PostHog är ett amerikanskt företag och dess personal kan komma åt uppgifterna på distans från USA; den överföringen omfattas av Europeiska kommissionens standardavtalsklausuler från 2021.",
+        "posthogOther": "Användningsdatan behandlas för den personuppgiftsansvariges räkning av en PostHog-tjänst på en adress som webbplatsens utgivare har valt.",
+        "posthogUs": "Användningsdatan behandlas för den personuppgiftsansvariges räkning av PostHog Inc. i dess amerikanska moln, på servrar i USA. Överföringen till USA omfattas av Europeiska kommissionens standardavtalsklausuler från 2021."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Användningsdata i administrationsvyn",
+          "usageData": "Med ditt samtycke samlar vi in användningsdata om hur du använder administrationsvyn: vilka sidor du öppnar, hur länge du stannar på dem och vilka funktioner du använder."
+        },
+        "contestant": {
+          "title": "Användningsdata i kandidat- och partiappen",
+          "usageData": "Med ditt samtycke samlar vi in användningsdata om hur du använder kandidat- och partiappen: vilka sidor du öppnar, hur länge du stannar på dem och vilka funktioner du använder."
+        },
+        "voter": {
+          "collected": "Med ditt uttryckliga samtycke samlar vi in dina svar på påståendena, som avslöjar dina politiska åsikter, tillsammans med de resultat du tittar på och den tid du tillbringar på varje sida.",
+          "title": "Får vi samla in dina svar för forskning?"
+        }
+      },
+      "purpose": {
+        "improvement": "Uppgifterna används för att förbättra applikationen.",
+        "research": "Uppgifterna används för ett enda ändamål: forskning om väljarnas åsikter och om hur valkompasser används."
+      },
+      "refusal": "Om du tackar nej, eller stänger frågan utan att välja, skickas inga av dessa uppgifter. Sidladdningar räknas ändå så som beskrivs på sidan Integritet.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "Uppgifterna sparas i 1 dag och raderas sedan.",
+            "days=*": "Uppgifterna sparas i {days} dagar och raderas sedan."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Ditt val sparas bara i den här webbläsaren och gäller bara den här appen i den här webbläsaren. I en annan webbläsare eller på en annan enhet görs valet separat."
+      },
+      "survey": {
+        "visitId": "Om du öppnar användarenkäten läggs besökets identifierare till i enkätlänken, så att dina enkätsvar kan kopplas till uppgifterna från detta besök."
+      },
+      "voterClosed": "Väljarappen är inte öppen ännu. Medan den är stängd räknas eller samlas ingenting in här.",
+      "withdrawal": "Du kan när som helst återkalla ditt samtycke på sidan Integritet, i ett steg. Uppgifter som skickats innan du återkallar raderas när lagringstiden löper ut."
+    },
     "title": "Integritet",
     "trackingOptOut": {
       "label": "Samla inte in användningsdata om hur jag använder applikationen"

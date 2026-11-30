@@ -47,6 +47,113 @@
       "denied": "En halua, että tietojani kerätään",
       "granted": "Kyllä, sallin keräämisen"
     },
+    "notice": {
+      "basis": {
+        "consent": "Tietoja kerätään vain suostumuksellasi (tietosuoja-asetuksen 6 artiklan 1 kohdan a alakohta).",
+        "explicitConsent": "Koska vastauksesi paljastavat poliittisia mielipiteitä, niitä kerätään vain nimenomaisella suostumuksellasi (tietosuoja-asetuksen 9 artiklan 2 kohdan a alakohta).",
+        "legitimateInterest": "Käsittelyn oikeusperuste on rekisterinpitäjän oikeutettu etu (tietosuoja-asetuksen 6 artiklan 1 kohdan f alakohta)."
+      },
+      "choice": {
+        "accept": "Hyväksyn",
+        "current": {
+          "denied": "Olet kieltäytynyt tässä selaimessa.",
+          "granted": "Olet antanut suostumuksesi tässä selaimessa.",
+          "none": "Et ole tehnyt valintaa tässä selaimessa."
+        },
+        "decline": "En hyväksy"
+      },
+      "controller": "Tietojen rekisterinpitäjä on {name}. Yhteystieto: {contact}.",
+      "events": {
+        "admin": "Vain jos annat suostumuksesi, keräämme käyttötietoja siitä, miten käytät ylläpitonäkymää: mitä sivuja avaat, kauanko viivyt niillä ja mitä toimintoja käytät.",
+        "contestant": "Vain jos annat suostumuksesi, keräämme käyttötietoja siitä, miten käytät ehdokkaiden ja puolueiden sovellusta: mitä sivuja avaat, kauanko viivyt niillä ja mitä toimintoja käytät.",
+        "voter": "Vain jos annat suostumuksesi, keräämme vastauksesi väittämiin, jotka paljastavat poliittiset mielipiteesi, sekä katsomasi tulokset ja kullakin sivulla käyttämäsi ajan."
+      },
+      "eventsOff": "Muita käyttötietoja ei kerätä.",
+      "free": {
+        "admin": "Ylläpitonäkymä kerää käyttötietoja kysymättä sinulta erikseen: mitä sivuja avaat, kauanko viivyt niillä ja mitä toimintoja käytät.",
+        "contestant": "Ehdokkaiden ja puolueiden sovellus kerää käyttötietoja kysymättä sinulta erikseen: mitä sivuja avaat, kauanko viivyt niillä ja mitä toimintoja käytät.",
+        "gpc": "Jos selaimesi lähettää Global Privacy Control -signaalin, käyttötietoja ei lähetetä.",
+        "voter": "Tämä sovellus kerää käyttötietoja kysymättä sinulta erikseen: vastauksesi väittämiin, jotka paljastavat poliittiset mielipiteesi, katsomasi tulokset ja kullakin sivulla käyttämäsi ajan."
+      },
+      "heading": {
+        "analytics": "Käyttötiedot",
+        "controller": "Rekisterinpitäjä ja säilytysaika",
+        "events": "Käyttötiedot",
+        "hosting": "Palvelinympäristö",
+        "pageview": "Sivujen latausten laskenta",
+        "processors": "Käsittelijät"
+      },
+      "hosting": "Sivusto toimii Amazon Web Servicesissä (AWS). Sivut toimitetaan Amazon CloudFrontin kautta, jonka reunasijainnit voivat olla EU:n ulkopuolella, esimerkiksi Yhdysvalloissa tai Israelissa, joten pyyntösi tälle sivustolle, myös mahdollisesti lähetetyt käyttötiedot, voivat kulkea niiden kautta.",
+      "inactive": "Tämä sovellus ei kerää käyttötietoja, eikä sivujen latauksia lasketa.",
+      "linking": {
+        "freeAnswersUnlinked": "Tapahtumissa, jotka paljastavat vastauksesi tai valintasi, ei ole tunnistetta, eikä niitä yhdistetä muuhun käyntikertaasi.",
+        "none": "Tapahtumia ei yhdistetä toisiinsa: niissä ei ole käyntikerran tunnistetta.",
+        "withinVisit": "Yhden käyntikerran tapahtumat yhdistetään tunnisteella, joka säilyy vain sivun muistissa ja häviää, kun sivu ladataan uudelleen tai suljetaan. Eri käyntikertoja ei yhdistetä toisiinsa."
+      },
+      "optIn": {
+        "label": "Hyväksyn, että käytöstäni ehdokkaiden ja puolueiden sovelluksessa kerätään käyttötietoja edellä kuvatulla tavalla."
+      },
+      "page": {
+        "link": "Sovelluksen tietojen käsittely kuvataan Yksityisyys-sivulla.",
+        "title": "Yksityisyys"
+      },
+      "pageview": {
+        "counted": [
+          {
+            "declarations": ["input hours"],
+            "selectors": ["hours"],
+            "match": {
+              "hours=1": "Jokainen sivun lataus lasketaan tämän sivuston palvelimella myös silloin, kun muita käyttötietoja ei kerätä ja kun olet kieltäytynyt. Laskennasta näkyy, kuinka paljon kutakin sivutyyppiä käytetään. Laskentatietoon tallentuvat sivun tyyppi, kieli, sallitut sivun parametrit (kuten näytetty vaali tai kysymys, mutta ei koskaan avaamasi ehdokas tai puolue), sovellus sekä tunti, jolla sivu ladattiin. Siihen ei tallennu käytettyä aikaa, verkko-osoitetta, selaimen tunnistetietoja eikä mitään tunnistetta, eikä selaimessasi ajeta sitä varten mitään.",
+              "hours=*": "Jokainen sivun lataus lasketaan tämän sivuston palvelimella myös silloin, kun muita käyttötietoja ei kerätä ja kun olet kieltäytynyt. Laskennasta näkyy, kuinka paljon kutakin sivutyyppiä käytetään. Laskentatietoon tallentuvat sivun tyyppi, kieli, sallitut sivun parametrit (kuten näytetty vaali tai kysymys, mutta ei koskaan avaamasi ehdokas tai puolue), sovellus sekä sen {hours} tunnin jakson alku, jolla sivu ladattiin. Siihen ei tallennu käytettyä aikaa, verkko-osoitetta, selaimen tunnistetietoja eikä mitään tunnistetta, eikä selaimessasi ajeta sitä varten mitään."
+            }
+          }
+        ],
+        "gpc": "Jos selaimesi lähettää Global Privacy Control -signaalin, käsittelemme sen vastustamisena emmekä laske sivujesi latauksia."
+      },
+      "processor": {
+        "log": "Käyttötiedot kirjoitetaan tämän sivuston omiin palvelinlokeihin, joita säilytetään Amazon Web Servicesissä (AWS) sillä alueella, jolle sivusto on asennettu. Mikään analytiikkapalvelu ei saa niitä.",
+        "posthogEu": "Käyttötietoja käsittelee rekisterinpitäjän lukuun PostHog Inc. EU-pilvessään, Saksassa sijaitsevilla palvelimilla. PostHog on yhdysvaltalainen yritys, ja sen henkilöstö voi käsitellä tietoja etäyhteydellä Yhdysvalloista; tämä siirto perustuu Euroopan komission vuoden 2021 vakiosopimuslausekkeisiin.",
+        "posthogOther": "Käyttötietoja käsittelee rekisterinpitäjän lukuun PostHog-palvelu osoitteessa, jonka tämän sivuston julkaisija on valinnut.",
+        "posthogUs": "Käyttötietoja käsittelee rekisterinpitäjän lukuun PostHog Inc. Yhdysvaltain-pilvessään, Yhdysvalloissa sijaitsevilla palvelimilla. Siirto Yhdysvaltoihin perustuu Euroopan komission vuoden 2021 vakiosopimuslausekkeisiin."
+      },
+      "prompt": {
+        "admin": {
+          "title": "Ylläpitonäkymän käyttötiedot",
+          "usageData": "Suostumuksellasi keräämme käyttötietoja siitä, miten käytät ylläpitonäkymää: mitä sivuja avaat, kauanko viivyt niillä ja mitä toimintoja käytät."
+        },
+        "contestant": {
+          "title": "Ehdokkaiden ja puolueiden sovelluksen käyttötiedot",
+          "usageData": "Suostumuksellasi keräämme käyttötietoja siitä, miten käytät ehdokkaiden ja puolueiden sovellusta: mitä sivuja avaat, kauanko viivyt niillä ja mitä toimintoja käytät."
+        },
+        "voter": {
+          "collected": "Nimenomaisella suostumuksellasi keräämme vastauksesi väittämiin, jotka paljastavat poliittiset mielipiteesi, sekä katsomasi tulokset ja kullakin sivulla käyttämäsi ajan.",
+          "title": "Saammeko kerätä vastauksesi tutkimusta varten?"
+        }
+      },
+      "purpose": {
+        "improvement": "Tietoja käytetään sovelluksen kehittämiseen.",
+        "research": "Tietoja käytetään vain yhteen tarkoitukseen: äänestäjien mielipiteitä ja vaalikoneiden käyttöä koskevaan tutkimukseen."
+      },
+      "refusal": "Jos kieltäydyt tai suljet tämän kysymyksen valitsematta, mitään näistä tiedoista ei lähetetä. Sivujen lataukset lasketaan silti Yksityisyys-sivulla kuvatulla tavalla.",
+      "retention": [
+        {
+          "declarations": ["input days"],
+          "selectors": ["days"],
+          "match": {
+            "days=1": "Tietoja säilytetään yhden päivän ajan, minkä jälkeen ne poistetaan.",
+            "days=*": "Tietoja säilytetään {days} päivän ajan, minkä jälkeen ne poistetaan."
+          }
+        }
+      ],
+      "scope": {
+        "perBrowser": "Valintasi tallennetaan vain tähän selaimeen, ja se koskee vain tätä sovellusta tässä selaimessa. Toisessa selaimessa tai laitteessa valinta tehdään erikseen."
+      },
+      "survey": {
+        "visitId": "Jos avaat käyttäjäkyselyn, käyntikerran tunniste lisätään kyselyn linkkiin, jotta kyselyvastauksesi voidaan yhdistää tämän käyntikerran tietoihin."
+      },
+      "voterClosed": "Äänestäjien sovellus ei ole vielä avoinna. Niin kauan kuin se on suljettu, täällä ei lasketa eikä kerätä mitään.",
+      "withdrawal": "Voit perua suostumuksesi milloin tahansa Yksityisyys-sivulla yhdellä valinnalla. Ennen perumista lähetetyt tiedot poistetaan säilytysajan päättyessä."
+    },
     "title": "Yksityisyys",
     "trackingOptOut": {
       "label": "Älä kerää käyttötietoja siitä, miten käytän sovellusta"
