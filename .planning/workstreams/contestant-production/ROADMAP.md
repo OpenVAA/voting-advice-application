@@ -183,16 +183,16 @@ Plans:
   3. Every nomination-editor and nominations-view state that only component tests held is reached by a browser test or an axe scan (NOM-11).
   4. `nominationsEditable` is a required input of the task state; omitting it is a type error at every caller (NOM-12).
 **Operator**: none. The UI-contract reads the todo leaves "to a person" are turned into browser assertions here; any that cannot be is carried to the walk in Phase 206.
-**Plans**: 7 plans in 6 waves (wave 1: 01, 02; then 03, 04, 05, 06, 07 in sequence). Migration 00008 (reserved; renumbered at merge if merge order differs).
+**Plans**: 7 plans in 6 waves (wave 1: 01, 02; then 03, 04, 05, 06, 07 in sequence), revised after the plan check. Migration: highest on the branch + 1 at execution time (00008 on today's tree), renumbered in wave order 201, 202, 203 at merge; pgTAP file 61. About 10-11 near-full E2E runs under the shared lock.
 
 Plans:
-- [ ] 201-01-PLAN.md — NOM-09/NOM-10 database: compare-and-set statements in `set_entity_nominations` (planted-interleaving pgTAP, red first), `p_expected_versions` bound, election/constituency/parent refused with 22023 before any write; migration 00008, types, lint (wave 1)
-- [ ] 201-02-PLAN.md — NOM-12: `nominationEntryOffered` required in `TaskStateInput`, a context accessor passed by the profile and question pages, `@ts-expect-error` guard seen red (wave 1)
-- [ ] 201-03-PLAN.md — NOM-09 client and browser proof: an appeared nomination rebuilt as kept after `changed` (`appearedContestsOf`), two `concurrent:` E2E tests that make the administrator's add and change (wave 2, after 01)
-- [ ] 201-04-PLAN.md — NOM-11 behaviour: `states:` browser reaches of `failed`, `tooManyPending`, the options error, the kept section, the removal lines, start-from-constituency, the forwarded refusal (wave 3)
-- [ ] 201-05-PLAN.md — NOM-11 scans: the unscanned editor states (incl. held saving/loading) in both themes, each red on its named part; phone-width measurements (wave 4)
+- [ ] 201-01-PLAN.md — NOM-09/NOM-10 database: compare-and-set statements in `set_entity_nominations` (planted-interleaving pgTAP, red first; lock-shortfall cell W3 required), `p_expected_versions` bound, election/constituency/parent refused with 22023 before any write; the migration, types, lint (wave 1)
+- [ ] 201-02-PLAN.md — NOM-12: `nominationEntryOffered` required in `TaskStateInput`, a context accessor passed by the profile and question pages, `@ts-expect-error` guard seen red; one targeted run, or 201-01's (wave 1)
+- [ ] 201-03-PLAN.md — NOM-09 client and browser proof: an appeared nomination never removed or moved in the rebuild after `changed` (`appearedIdsOf`, `buildCards`' `appeared` ids), three `concurrent:` E2E tests (add in an unchosen election, add at another constituency of a chosen election, change) (wave 2, after 01)
+- [ ] 201-04-PLAN.md — NOM-11 behaviour: `states:` browser reaches of `failed`, `tooManyPending`, the options error, the kept section, the removal lines, start-from-constituency, the forwarded refusal (held before the re-read); green run deferred to 05's (wave 3)
+- [ ] 201-05-PLAN.md — NOM-11 scans: the unscanned editor states (incl. held saving/loading) in both themes, each red on its named part, a held save aborted; phone-width measurements; the covering green run (wave 4)
 - [ ] 201-06-PLAN.md — NOM-11 reads: 320 px in da/et/fi/fr/lb/sv, accessible-name/live-region/list-role assertions, the voter election page; the rest carried by row to Phase 206 (wave 5)
-- [ ] 201-07-PLAN.md — Phase close: applied-migration check, full-suite run reconciled with the summed deltas, static gates, five todos closed (wave 6)
+- [ ] 201-07-PLAN.md — Phase close: applied-migration check, full-suite run reconciled with the summed deltas, static gates, five todos closed, every left-open item filed (wave 6)
 **UI hint**: yes
 
 ### Phase 202: Finnish Default Locale from One Source
@@ -394,7 +394,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 198. Account Lookups and Session Round Trip | A | 3/3 | Complete | 2026-11-29 |
 | 199. Correctness Fixes | A | 7/7 | Complete | 2026-11-29 |
 | 200. Accessible Component Patterns and Scan Coverage | A | 4/4 | Complete | 2026-11-29 |
-| 201. Nomination Editor Integrity | B | 0/7 | Planned | - |
+| 201. Nomination Editor Integrity | B | 0/7 | Planned (revised after plan check) | - |
 | 202. Finnish Default Locale from One Source | B | 0/5 | Planned | - |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/4 | Planned | - |
 | 204. Client Error Reporting | B | 0/3 | Planned | - |
