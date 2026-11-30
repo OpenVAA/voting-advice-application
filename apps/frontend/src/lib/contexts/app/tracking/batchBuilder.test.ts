@@ -7,7 +7,7 @@ import { buildBatch } from './batchBuilder';
 import type { EventName } from '$lib/analytics/events.schema';
 import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
 import type { BufferedEvent } from './batchBuilder';
-import type { ViewDraft, View } from './viewTracker';
+import type { View, ViewDraft } from './viewTracker';
 
 const NOW = 100_000;
 

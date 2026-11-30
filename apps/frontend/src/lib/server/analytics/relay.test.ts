@@ -12,8 +12,8 @@ import {
   MAX_BODY_BYTES,
   MAX_VIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
-  VIEW_DURATION_ROUNDING_MS,
-  RELAY_PATH
+  RELAY_PATH,
+  VIEW_DURATION_ROUNDING_MS
 } from '$lib/analytics/constants';
 import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '$lib/analytics/events.fixtures';
 import { isSensitiveEvent } from '$lib/analytics/events.schema';

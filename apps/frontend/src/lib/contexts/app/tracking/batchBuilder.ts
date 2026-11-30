@@ -8,7 +8,7 @@ import { EventSchema, isSensitiveEvent } from '$lib/analytics/events.schema';
 import { mayAttachVisitId } from './sendPolicy';
 import type { EventName, WireEvent } from '$lib/analytics/events.schema';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { ViewDraft, View } from './viewTracker';
+import type { View, ViewDraft } from './viewTracker';
 
 /** An event waiting in the buffer for the next flush. */
 export type BufferedEvent = {
