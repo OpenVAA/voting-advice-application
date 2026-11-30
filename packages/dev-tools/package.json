@@ -12,7 +12,7 @@
     "keygen": "tsx src/keygen.ts"
   },
   "dependencies": {
-    "jose": "^6.2.1"
+    "jose": "^6.2.18"
   },
   "devDependencies": {
     "@openvaa/shared-config": "workspace:^",
