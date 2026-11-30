@@ -195,8 +195,8 @@ describe('createServerPageviewHandle', () => {
 
   it('returns the resolved response unchanged, before the voter-open check settles', async () => {
     const add = vi.fn<(key: PageviewKey) => void>();
-    let open: (value: boolean) => void = () => undefined;
-    const voterAppOpen = vi.fn(() => new Promise<boolean>((resolve) => (open = resolve)));
+    const pending: { open?: (value: boolean) => void } = {};
+    const voterAppOpen = vi.fn(() => new Promise<boolean>((resolve) => (pending.open = resolve)));
     const handle = createServerPageviewHandle({ active: () => true, voterAppOpen, add });
     const response = htmlResponse();
 
@@ -204,7 +204,7 @@ describe('createServerPageviewHandle', () => {
 
     expect(returned).toBe(response);
     expect(add).not.toHaveBeenCalled();
-    open(true);
+    pending.open?.(true);
     await settle();
     expect(add).toHaveBeenCalledWith({ app: 'voter', routeId: ROUTE.Home, locale: 'en', params: {} });
   });
