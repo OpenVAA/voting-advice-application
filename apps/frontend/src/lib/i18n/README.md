@@ -30,6 +30,7 @@ The Paraglide Vite plugin compiles messages from `messages/` into `src/lib/parag
 2. **Backend translation overrides** loaded from `appCustomization` via `DataProvider`
    - Applied via `setOverrides()` in the root layout loader
    - By default these include only translations listed in `dynamic.json` but arbitrary ones may also be provided
+   - Keys under `PROTECTED_OVERRIDE_PREFIXES` (`privacy.notice.`) are dropped: the privacy notice texts are chosen to describe the live analytics configuration, so a deployment cannot replace them
    - Overrides use ICU message format parsed by `intl-messageformat` at runtime
 
 ## Message files

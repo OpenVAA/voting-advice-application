@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { getLocale } from '$lib/paraglide/runtime';
 
@@ -5,10 +6,24 @@ import { getLocale } from '$lib/paraglide/runtime';
 let overrideMap: Record<string, Record<string, string>> = {};
 
 /**
- * Set overrides for a locale. Called from +layout.ts after loading appCustomization.
+ * The key prefixes no deployment may override. The privacy notice texts are chosen to describe the live analytics configuration, and an override could make them contradict it.
+ */
+export const PROTECTED_OVERRIDE_PREFIXES: ReadonlyArray<string> = ['privacy.notice.'];
+
+/**
+ * Set overrides for a locale. Called from +layout.ts after loading appCustomization. Keys under {@link PROTECTED_OVERRIDE_PREFIXES} are dropped.
  */
 export function setOverrides(locale: string, overrides: Record<string, unknown>): void {
-  overrideMap[locale] = flattenObject(overrides);
+  const flat = flattenObject(overrides);
+  let dropped = 0;
+  for (const key of Object.keys(flat)) {
+    if (PROTECTED_OVERRIDE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      delete flat[key];
+      dropped++;
+    }
+  }
+  if (dropped > 0) log.debug('Dropped translation overrides of protected keys', { count: dropped });
+  overrideMap[locale] = flat;
 }
 
 /**
