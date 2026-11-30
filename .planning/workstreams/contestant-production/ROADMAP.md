@@ -286,7 +286,21 @@ Operator touchpoints are concentrated in wave C (all review, walk, browser and s
   8. The analytics retention period is a deployment setting shown in the texts, and the feedback rate-limit addresses expire: a row older than its window is removed, shown by a pgTAP test, in an appended migration (PRIV-08).
   9. **Needs the operator** (end of phase, batched with the wave C review sitting): the PostHog data processing agreement is executed and its retention set to match the setting. The DPIA and the transfer record (PostHog US access, CloudFront edges) are written. No access log records addresses for the relay or page paths, or the log is excluded or truncated (no CloudFront or load-balancer access logging is configured in `infra/` today; ECS task logs are checked). The qualified legal reviewer signs off the texts (PRIV-09).
 **Operator**: one review step at the end of the phase (criterion 9).
-**Plans**: TBD
+**Plans**: 13 plans in 8 waves
+Plans:
+- [ ] 211-01-PLAN.md — Retention, controller and processor as deployment settings in the config and projection; fail-closed without refusing start (wave 1)
+- [ ] 211-02-PLAN.md — Feedback rate-limit addresses expire: trigger delete + appended migration + pgTAP [db] (wave 1)
+- [ ] 211-03-PLAN.md — Duration-bearing `view` event added to the vocabulary, relay and providers (wave 1)
+- [ ] 211-04-PLAN.md — Server-side pageview count: hour window, GPC, voter-open lookup, last hook (wave 2)
+- [ ] 211-05-PLAN.md — Behaviour-free rename of the browser view machinery (wave 2)
+- [ ] 211-06-PLAN.md — Notice model from the live configuration and its strings in seven locales; overrides refused (wave 2)
+- [ ] 211-07-PLAN.md — Browser sends nothing before the choice; `view` only after consent; lifecycle gated; E2E rewritten (wave 3)
+- [ ] 211-08-PLAN.md — Client `pageview` removed from the wire vocabulary and relay (wave 4)
+- [ ] 211-09-PLAN.md — Per-app consent keys, no inheritance, closed voter app silent, legacy opt-out dropped (wave 4)
+- [ ] 211-10-PLAN.md — Voter Article 9 prompt, equal prominence, voter privacy page (wave 5)
+- [ ] 211-11-PLAN.md — Contestant unticked opt-in independent of the terms; Contestant privacy page (wave 6)
+- [ ] 211-12-PLAN.md — Admin opt-in prompt, Admin privacy page and menu item (wave 7)
+- [ ] 211-13-PLAN.md — Retire old texts, docs, operator PRIV-09 checklist, phase-end full E2E run gated on Phase 197 (wave 8)
 **UI hint**: yes
 
 ## Operator touchpoints
@@ -354,4 +368,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
-| 211. Privacy Compliance — Consent, Pageview and Retention | B | 0/0 | Not started | - |
+| 211. Privacy Compliance — Consent, Pageview and Retention | B | 0/13 | Planned | - |
