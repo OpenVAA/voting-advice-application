@@ -33,8 +33,9 @@
 #      deploy commit must exist, equal refs/evidence/190.1/deploy, hold no
 #      .planning/ path and equal HEAD's tree outside .planning/; its parent
 #      is recorded. Plan 03's ADVISOR_SETTINGS_KEYS is read. Reads only.
-#   2  the secrets: the access token, and for steps 3 to 6 the database
-#      password, from the secrets file or typed without echo. Reads only.
+#   2  the secrets: the access token and the database password (for
+#      Terraform in steps 3 to 6, for the probe's catalog connection in step
+#      7), from the secrets file or typed without echo. Reads only.
 #   3  the AWS session, whose account must be the AWS root's, and the root's
 #      other sensitive variables where the runbook keeps them (the SMTP user
 #      and password from the dns-mail root's outputs, the identity
@@ -68,17 +69,27 @@
 #      function secrets list read again, which must hold both names. The
 #      step ends with next=push. Under s4_already=yes nothing is applied.
 #   7  read-only, only with --from 7, after the deploy: /api/health serving
-#      the deploy commit; up to 12 rounds, ten seconds apart, of one
-#      check-code call of account-access with the served publishable key
-#      and a read of the [api-keys] lines through
-#      GET analytics/endpoints/logs, until both kinds read `entry default`;
-#      the lines are recorded as log_line= (names only) with
-#      log_source=api, or log_source=unreadable when the route does not
-#      serve the read; then the conformance probe with its key-model note.
+#      the deploy commit; up to 12 rounds, ten seconds apart, of two calls
+#      of account-access with the served publishable key and a read of the
+#      [api-keys] lines through GET analytics/endpoints/logs, until both
+#      kinds read `entry default`. A function logs a kind only when it reads
+#      that key: check-code reads the code with the secret key and never
+#      the publishable key, so the second call is a confirm-address whose
+#      bearer token is the publishable key, which the function reads the
+#      caller with (the publishable key) and refuses as unauthenticated
+#      before anything else is read or written. The lines are recorded as
+#      log_line= (names only) with log_source=api, or
+#      log_source=unreadable when the route does not serve the read. Then
+#      the conformance probe with its key-model note, on the catalog
+#      connection deploy.yml uses: the session pooler's host from the
+#      staging environment's SUPABASE_POOLER_HOST variable (never
+#      recorded), port 5432, user postgres.<ref>, verify-full against the
+#      Supabase root certificate, the database password; the PG* variables
+#      reach the probe's process alone.
 #
 # --from N (1 to 7): N up to 6 runs steps 0 to 6, the read-only steps again
 # and the apply only of the plan step 5 saves in the same run. --from 7
-# runs steps 0, 1, 2 (the access token alone) and 7, and writes nothing.
+# runs steps 0, 1, 2 and 7, and writes nothing.
 #
 # --plan-only runs steps 0 to 5 and ends after step 5's gate with
 # next=apply: the plan is read and gated, and nothing is applied.
@@ -190,6 +201,7 @@ DNS_MAIL=infra/envs/staging/dns-mail
 SB_VARS=$T/terraform.tfvars
 AWS_VARS=infra/envs/staging/aws/terraform.tfvars
 FS_FILE=$MODULE/function-secrets.tf
+CA=infra/certs/supabase-root-2021-ca.crt
 ADVISOR=.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-03-advisor.md
 EVIDENCE_REF=refs/evidence/190.1/deploy
 FS_ADDR=module.supabase.supabase_edge_function_secrets.this
@@ -203,12 +215,13 @@ REPLY_BASE=names-reply
 # Only the values this script sets reach Terraform and the probe.
 for v in $(compgen -e); do
   case $v in
-    SUPABASE_* | TF_VAR_* | TF_CLI_ARGS*) unset "$v" ;;
+    SUPABASE_* | TF_VAR_* | TF_CLI_ARGS* | PG*) unset "$v" ;;
   esac
 done
 
 L=$(mktemp -d "${TMPDIR:-/tmp}/openvaa-sitting.XXXXXX") || exit 2
 : > "$L/reply.txt"
+: > "$L/empty.pgpass"
 CUR=0
 STOPPED=
 DONE=
@@ -219,6 +232,7 @@ SMTP_PASS=
 IDP_JWKS=
 CALLBACK_VALUE=
 PUB_KEY=
+POOLER_HOST=
 
 rl() {
   printf '%s\n' "$*" >> "$L/reply.txt"
@@ -342,7 +356,8 @@ finish() {
   exec 1>&4 2>&5
   [ -z "$STOPPED" ] && [ "$DONE" != yes ] && STOPPED=$CUR
   local body gone=no stamp reply n=1
-  unset TOKEN DB_PASS SMTP_USER SMTP_PASS IDP_JWKS CALLBACK_VALUE PUB_KEY
+  unset TOKEN DB_PASS SMTP_USER SMTP_PASS IDP_JWKS CALLBACK_VALUE PUB_KEY \
+    POOLER_HOST
   body=$(test -s "$L/reply.txt" && sed 's/^/answer_/' "$L/reply.txt")
   test -n "$L" && rm -rf "$L" && gone=yes
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -561,13 +576,14 @@ health() {
   rm -f "$L/$1-health.json"
 }
 
-# fn_code HEADERFILE NAME: one check-code call of account-access with the
-# key in HEADERFILE; prints the HTTP status.
+# fn_code HEADERFILE BODYFILE NAME: one call of account-access with the
+# headers in HEADERFILE and the JSON body in BODYFILE; prints the HTTP
+# status.
 fn_code() {
   local code
-  code=$(curl -sS -o "$L/$2.json" --max-time 30 -w '%{http_code}' -X POST \
+  code=$(curl -sS -o "$L/$3.json" --max-time 30 -w '%{http_code}' -X POST \
     -H @"$1" -H 'Content-Type: application/json' \
-    --data-binary @"$L/check-body.json" "$FN_URL" 2> "$L/$2.err")
+    --data-binary @"$2" "$FN_URL" 2> "$L/$3.err")
   printf '%s' "${code:-000}"
 }
 
@@ -698,20 +714,17 @@ gate 1 "Step 2 (the secrets)" \
 
 step 2 "the secrets"
 WANT_N=2
-want 3 || WANT_N=1
 if [ "$UNATTENDED" = yes ]; then
   TOKEN=$(secret_from_file SUPABASE_ACCESS_TOKEN)
-  want 3 && DB_PASS=$(secret_from_file SUPABASE_DB_PASSWORD)
+  DB_PASS=$(secret_from_file SUPABASE_DB_PASSWORD)
 else
   echo "Paste each value from your password manager; nothing is echoed."
   printf 'access token: '
   read -rs TOKEN <&3 || TOKEN=
   echo
-  if want 3; then
-    printf 'database password: '
-    read -rs DB_PASS <&3 || DB_PASS=
-    echo
-  fi
+  printf 'database password: '
+  read -rs DB_PASS <&3 || DB_PASS=
+  echo
 fi
 N=0
 for x in "$TOKEN" "$DB_PASS"; do test -n "$x" && N=$((N + 1)); done
@@ -936,6 +949,10 @@ printf 'apikey: %s\nAuthorization: Bearer %s\n' "$PUB_KEY" "$PUB_KEY" > "$L/pub.
 jq -n --arg pid "$PID" \
   '{operation: "check-code", project_id: $pid, code: "names-sitting-check"}' \
   > "$L/check-body.json"
+jq -n --arg pid "$PID" \
+  '{operation: "confirm-address", project_id: $pid,
+    email: "names-sitting@example.invalid", locale: "en"}' \
+  > "$L/confirm-body.json"
 {
   echo "select timestamp, event_message"
   echo "from logs"
@@ -948,13 +965,21 @@ START=$(($(date -u +%s) - 21600))
 TRIES=0
 X5=0
 FIRST=
+CONFIRM_FIRST=
 while :; do
   TRIES=$((TRIES + 1))
-  CODE=$(fn_code "$L/pub.h" s7-fn)
+  CODE=$(fn_code "$L/pub.h" "$L/check-body.json" s7-fn)
   [ -n "$FIRST" ] || FIRST=$CODE
   case $CODE in 5[0-9][0-9]) X5=$((X5 + 1)) ;; esac
   [ "$TRIES" = 1 ] && case $CODE in 5[0-9][0-9]) errline s7_access_line "$L/s7-fn.json" ;; esac
   rm -f "$L/s7-fn.json"
+  CCODE=$(fn_code "$L/pub.h" "$L/confirm-body.json" s7-confirm)
+  [ -n "$CONFIRM_FIRST" ] || CONFIRM_FIRST=$CCODE
+  case $CCODE in 5[0-9][0-9]) X5=$((X5 + 1)) ;; esac
+  [ "$TRIES" = 1 ] && case $CCODE in
+    5[0-9][0-9]) errline s7_confirm_line "$L/s7-confirm.json" ;;
+  esac
+  rm -f "$L/s7-confirm.json"
   log_read s7 "$START"
   [ "$LOG_READ" = yes ] || break
   grep -qxF "publishable SUPABASE_PUBLISHABLE_KEYS default" "$L/s7-log.txt" \
@@ -963,6 +988,7 @@ while :; do
   sleep 10
 done
 rl "check_code_status=$FIRST"
+rl "s7_confirm_status=$CONFIRM_FIRST"
 rl "s7_access_status=$CODE"
 rl "s7_access_5xx=$X5"
 rl "s7_log_status=$LOG_STATUS"
@@ -993,10 +1019,31 @@ else
   errline s7_log_line "$L/s7-log.err"
   set --
 fi
-SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_PUBLISHABLE_KEY=$PUB_KEY \
-  node infra/scripts/probe-hosted.mjs --root "$T" \
-  > "$L/s7-probe.out" 2> "$L/s7-probe.err"
+# The probe's catalog connection, as deploy.yml makes it: the session
+# pooler, verify-full against the Supabase root, the password in the
+# environment of the probe's process alone.
+POOLER_HOST=$(gh variable get SUPABASE_POOLER_HOST --env staging 2> "$L/s7-gh.err")
 S=$?
+rl "s7_pooler_read_exit=$S"
+[ "$S" -ne 0 ] && errline s7_pooler_line "$L/s7-gh.err"
+case $POOLER_HOST in
+  *.pooler.supabase.com) rl "s7_pooler_host_read=yes" ;;
+  *) rl "s7_pooler_host_read=no"; POOLER_HOST= ;;
+esac
+test -s "$ROOT/$CA" && rl "s7_root_present=yes" || rl "s7_root_present=no"
+if [ -n "$POOLER_HOST" ]; then
+  SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_PUBLISHABLE_KEY=$PUB_KEY \
+    PGHOST=$POOLER_HOST PGPORT=5432 PGUSER="postgres.$REF" PGDATABASE=postgres \
+    PGSSLMODE=verify-full PGSSLROOTCERT="$ROOT/$CA" PGCONNECT_TIMEOUT=10 \
+    PGPASSFILE="$L/empty.pgpass" PGPASSWORD=$DB_PASS \
+    node infra/scripts/probe-hosted.mjs --root "$T" \
+    > "$L/s7-probe.out" 2> "$L/s7-probe.err"
+  S=$?
+else
+  : > "$L/s7-probe.out"
+  echo "the probe was not run: no pooler host" > "$L/s7-probe.err"
+  S=2
+fi
 rl "s7_probe_exit=$S"
 rl "s7_probe_passed=$(grep -c '^PASS ' "$L/s7-probe.out")"
 rl "s7_probe_failed=$(grep -c '^FAIL ' "$L/s7-probe.out")"
@@ -1020,8 +1067,9 @@ rl "s7_legacy_state=$x"
 gate 7 "the end of the sitting" "$@" \
   's7_health_status=200' 's7_served_build_ok=yes' 's7_page_status=200' \
   's7_served_shape=publishable' 'check_code_status=[1-4][0-9][0-9]' \
-  's7_access_5xx=0' 'log_source=api|unreadable' 's7_probe_exit=0' \
-  's7_probe_failed=0'
+  's7_confirm_status=[1-4][0-9][0-9]' 's7_access_5xx=0' \
+  'log_source=api|unreadable' 's7_pooler_read_exit=0' 's7_pooler_host_read=yes' \
+  's7_root_present=yes' 's7_probe_exit=0' 's7_probe_failed=0'
 CUR=8
 DONE=yes
 exit 0

@@ -34,14 +34,16 @@ FX_SMTPPASS="fixture-smtp-Pass1Value2"
 FX_JWKS='{"keys":[{"kty":"RSA","d":"fixture-jwks-Private3Part"}]}'
 FX_CALLBACK="fixture-callback-Value4For5Tests6Only"
 FX_MARK="fixture-plan-sensitive-Mark7Value8"
+FX_HOST="aws-9-fixture-north-1.pooler.supabase.com"
 SECRETS="$FX_TOKEN $FX_DBPASS $FX_SMTPUSER $FX_SMTPPASS fixture-jwks-Private3Part"
-SECRETS="$SECRETS $FX_CALLBACK $FX_MARK"
+SECRETS="$SECRETS $FX_CALLBACK $FX_MARK $FX_HOST"
 REF=cofbsatfrdysyphajsky
 PID=00000000-0000-0000-0000-000000000001
 FS=module.supabase.supabase_edge_function_secrets.this
 ST=module.supabase.supabase_settings.this
 for v in token:FX_TOKEN dbpass:FX_DBPASS pub:FX_PUB smtpuser:FX_SMTPUSER \
-  smtppass:FX_SMTPPASS jwks:FX_JWKS callback:FX_CALLBACK mark:FX_MARK; do
+  smtppass:FX_SMTPPASS jwks:FX_JWKS callback:FX_CALLBACK mark:FX_MARK \
+  host:FX_HOST; do
   eval "printf '%s' \"\$${v#*:}\" > \"\$ST_STATE/fx-${v%%:*}\""
 done
 export SC_PID=$PID SC_FS=$FS SC_ST=$ST
@@ -217,6 +219,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+[ -z "${PGPASSWORD:-}${PGHOST:-}" ] || echo "curl $url" >> "$ST_STATE/pg-leak"
 fx() { cat "$ST_STATE/fx-$1"; }
 mode() { stat -f %Lp "$1" 2> /dev/null || stat -c %a "$1" 2> /dev/null; }
 reply() {
@@ -268,30 +271,55 @@ case $url in
       *) printf "{\"message\":\"stub: unexpected\"}" | reply 404 ;;
     esac ;;
   https://cofbsatfrdysyphajsky.supabase.co/functions/v1/account-access)
+    # The function as deployed: check-code takes a caller slot and reads the
+    # code with the secret key and never reads the publishable key;
+    # confirm-address reads the caller from its bearer token with the
+    # publishable key, and a token that is not an access token is refused
+    # with 401 before anything else is read. Each kind is logged once.
     k=$(sed -n "s/^apikey: //p" "$hdr" 2> /dev/null | head -n 1)
-    if [ "$method" != POST ] || [ "$(mode "$hdr")" != 600 ] \
-      || ! jq -e ".operation == \"check-code\" and .project_id == \"$SC_PID\"" "$data" \
-        > /dev/null 2>&1; then
-      printf "{\"error\":\"bad-request\"}" | reply 400; exit 0
-    fi
+    b=$(sed -n "s/^Authorization: Bearer //p" "$hdr" 2> /dev/null | head -n 1)
+    op=$(jq -r "select(.project_id == \"$SC_PID\") | .operation // empty" "$data" 2> /dev/null)
+    if [ "$method" != POST ] || [ "$(mode "$hdr")" != 600 ]; then op=; fi
+    case $op in
+      check-code) ;;
+      confirm-address)
+        jq -e "(.email | type) == \"string\" and (.email | contains(\"@\"))" "$data" \
+          > /dev/null 2>&1 || op= ;;
+      *) op= ;;
+    esac
+    [ -n "$op" ] || { printf "{\"error\":\"bad-request\"}" | reply 400; exit 0; }
     [ "$k" = "$(fx pub)" ] || { printf "{\"message\":\"Invalid API key\"}" | reply 401; exit 0; }
     logl() {
       grep -qF "|$1" "$ST_STATE/fnlog" 2> /dev/null \
         || printf "%s|%s\n" "$(date -u +%s)000000" "$1" >> "$ST_STATE/fnlog"
     }
-    if [ "$(cat "$ST_STATE/names")" = present ]; then
-      logl "[api-keys] the publishable key is read from SUPABASE_PUBLISHABLE_KEYS entry default"
+    if [ "$(cat "$ST_STATE/names")" != present ]; then
+      printf "{\"error\":\"FUNCTIONS_SECRET_KEY_NAME is not set\"}" | reply 500
+    elif [ "$op" = check-code ]; then
       logl "[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry default"
       printf "{\"status\":\"unknown\"}" | reply 200
+    elif [ -n "$b" ]; then
+      logl "[api-keys] the publishable key is read from SUPABASE_PUBLISHABLE_KEYS entry default"
+      printf "{\"error\":\"unauthenticated\"}" | reply 401
     else
-      printf "{\"error\":\"FUNCTIONS_SECRET_KEY_NAME is not set\"}" | reply 500
+      printf "{\"error\":\"unauthenticated\"}" | reply 401
     fi ;;
   *) echo "curl stub: unexpected URL" >&2; printf "000"; exit 6 ;;
 esac'
 
 st_stub gh '
+[ -z "${PGPASSWORD:-}${PGHOST:-}" ] || echo "gh $1 $2" >> "$ST_STATE/pg-leak"
 case "$1 $2" in
   "auth status") exit 0 ;;
+  "variable get")
+    case " $* " in
+      " variable get SUPABASE_POOLER_HOST --env staging ")
+        if [ "${SC_NO_HOST:-no}" = yes ]; then
+          echo "variable SUPABASE_POOLER_HOST was not found" >&2; exit 1
+        fi
+        cat "$ST_STATE/fx-host"; echo ;;
+      *) echo "gh stub: unexpected variable" >&2; exit 97 ;;
+    esac ;;
   "run list")
     case " $* " in
       *" --workflow ${SC_ACTIVE_RUN:-none}.yml "*) echo "[{\"status\":\"in_progress\"}]" ;;
@@ -310,6 +338,25 @@ case "$*" in
     else
       echo bad >> "$ST_STATE/probe-env"
     fi
+    # The catalog connection, as the probe checks it before psql is called,
+    # and the password psql reads from the environment.
+    if [ -z "${PGHOST:-}" ]; then
+      echo "COULD NOT RUN catalog PGHOST is not set; it must be db.cofbsatfrdysyphajsky.supabase.co or a session pooler host"
+      exit 2
+    fi
+    if [ "$PGHOST" != "$(cat "$ST_STATE/fx-host")" ] \
+      || [ "${PGUSER:-}" != postgres.cofbsatfrdysyphajsky ] || [ "${PGPORT:-}" != 5432 ] \
+      || [ "${PGDATABASE:-}" != postgres ] || [ "${PGSSLMODE:-}" != verify-full ] \
+      || [ ! -s "${PGSSLROOTCERT:-/nonexistent}" ] \
+      || [ -n "${PGHOSTADDR:-}${PGSERVICE:-}" ]; then
+      echo "COULD NOT RUN catalog the connection is not the verified session pooler"
+      exit 2
+    fi
+    if [ "${PGPASSWORD:-}" != "$(cat "$ST_STATE/fx-dbpass")" ]; then
+      echo "FAIL catalog.preflight password authentication failed"
+      exit 1
+    fi
+    echo "PASS catalog.preflight"
     echo "PASS api.max-rows"
     echo "PASS auth.other-settings"
     echo "NOTE key-model: issued publishable/default, secret/default; legacy keys disabled"
@@ -327,7 +374,7 @@ export SITTING_ROOT=$FIX
 ADV_DIR=.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence
 mkdir -p "$FIX/infra/envs/staging/supabase" "$FIX/infra/envs/staging/aws" \
   "$FIX/infra/envs/staging/dns-mail" "$FIX/infra/modules/supabase" \
-  "$FIX/infra/scripts" "$FIX/$ADV_DIR" "$FIX/apps"
+  "$FIX/infra/scripts" "$FIX/infra/certs" "$FIX/$ADV_DIR" "$FIX/apps"
 SBV=$FIX/infra/envs/staging/supabase/terraform.tfvars
 {
   echo '# the fixture'
@@ -347,6 +394,7 @@ SBV=$FIX/infra/envs/staging/supabase/terraform.tfvars
   echo '      { name = "FUNCTIONS_PUBLISHABLE_KEY_NAME", value = var.functions_publishable_key_name },'
 } > "$FIX/infra/modules/supabase/function-secrets.tf"
 echo '// placeholder' > "$FIX/infra/scripts/probe-hosted.mjs"
+echo 'the fixture root certificate' > "$FIX/infra/certs/supabase-root-2021-ca.crt"
 echo 'tmp/' > "$FIX/.gitignore"
 echo 'the parent' > "$FIX/apps/code.txt"
 fgit() {
@@ -382,7 +430,7 @@ fresh() {
   write_advisor password_hibp_enabled
   rm -rf "$FIX/tmp"
   rm -f "$ST_STATE/tf-env" "$ST_STATE/tf-bad" "$ST_STATE/applied" \
-    "$ST_STATE/probe-env" "$ST_STATE/clipboard"
+    "$ST_STATE/probe-env" "$ST_STATE/clipboard" "$ST_STATE/pg-leak"
 }
 
 APPLY='^terraform -chdir=infra/envs/staging/supabase apply'
@@ -404,6 +452,7 @@ general() {
   st_check "no Terraform call with a forbidden flag, a lock change or no variables" \
     test ! -s "$ST_STATE/tf-bad"
   st_assert_not_called '-auto-approve|-target'
+  st_check "no connection variable reached curl or gh" test ! -s "$ST_STATE/pg-leak"
   st_general $SECRETS
 }
 
@@ -649,11 +698,16 @@ fresh
 echo present > "$ST_STATE/names"
 echo on > "$ST_STATE/hibp"
 printf '%s' "$DEPLOY" > "$ST_STATE/served-build"
-run after --from 7 --secrets-file "$SF"
+# Connection variables the workstation's shell may carry: the sitting must
+# drop them, so that none reaches curl or gh and the probe gets only its own.
+PGHOST=stray.example.invalid PGPASSWORD=stray-password PGHOSTADDR=10.9.9.9 \
+  run after --from 7 --secrets-file "$SF"
 st_assert_status 0
-for l in s0_resumed_from=7 s2_secrets_read=1 s7_health_status=200 \
+for l in s0_resumed_from=7 s2_secrets_read=2 s7_health_status=200 \
   s7_served_build_ok=yes s7_page_status=200 s7_served_shape=publishable \
-  check_code_status=200 s7_access_5xx=0 s7_log_status=200 log_source=api \
+  check_code_status=200 s7_confirm_status=401 s7_access_5xx=0 \
+  s7_log_status=200 log_source=api s7_pooler_read_exit=0 \
+  s7_pooler_host_read=yes s7_root_present=yes s7_probe_passed=3 \
   'log_line=[api-keys] the publishable key is read from SUPABASE_PUBLISHABLE_KEYS entry default' \
   'log_line=[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry default' \
   s7_log_entry_seen=yes names_deployed=default s7_log_legacy=0 s7_probe_exit=0 \
@@ -680,12 +734,13 @@ printf '%s' "$DEPLOY" > "$ST_STATE/served-build"
 SC_LOG_410=yes run gone --from 7 --secrets-file "$SF"
 st_assert_status 0
 for l in s7_log_status=410 log_source=unreadable names_deployed=unread \
-  check_code_status=200 s7_probe_exit=0; do
+  check_code_status=200 s7_confirm_status=401 s7_probe_exit=0; do
   st_assert_line "$l"
 done
 st_assert_no_line log_line
 st_assert_no_line s7_log_entry_seen
-st_check "one round only" test "$(count 'functions/v1/account-access')" = 1
+st_check "one round only, of the two calls" \
+  test "$(count 'functions/v1/account-access')" = 2
 general
 
 # ---- 11: after the deploy, functions answering 500 --------------------------
@@ -698,6 +753,22 @@ st_assert_status 1
 st_assert_line stopped_at=7
 st_assert_line check_code_status=500
 st_assert_line s7_log_entry_seen=no
+general
+
+# ---- 12: after the deploy, the pooler host not read -------------------------
+
+st_scenario 'after the deploy, the pooler host not read'
+fresh
+echo present > "$ST_STATE/names"
+echo on > "$ST_STATE/hibp"
+printf '%s' "$DEPLOY" > "$ST_STATE/served-build"
+SC_NO_HOST=yes run nohost --from 7 --secrets-file "$SF"
+st_assert_status 1
+st_assert_line stopped_at=7
+st_assert_line s7_pooler_host_read=no
+st_assert_line s7_log_entry_seen=yes
+st_check "the probe did not run without its connection" \
+  test "$(count 'probe-hosted')" = 0
 general
 
 st_end
