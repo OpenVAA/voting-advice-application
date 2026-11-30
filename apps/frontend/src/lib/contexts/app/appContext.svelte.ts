@@ -353,7 +353,7 @@ export class AppContextProvider implements AppContext {
   };
 
   /**
-   * Remove the Contestant App's choice stored under its old key, `contestantDataConsent`, without copying it anywhere. That choice was made with an opt-out box, and a box ticked in advance is not consent, so it must never be read as one (see phase 211). The Contestant App's choice now lives in `contestantConsent`, which starts empty.
+   * Remove the Contestant App's choice stored under its old key, `contestantDataConsent`, without copying it anywhere. That choice was made with an opt-out box, and a box ticked in advance is not consent, so it must never be read as one (see phase 211). The Contestant App's choice is `contestantConsent`, which starts empty.
    */
   #dropLegacyContestantChoice(): void {
     const stored: UserPreferences & { [LEGACY_CONTESTANT_CONSENT_KEY]?: unknown } = this.#userPreferences.current;

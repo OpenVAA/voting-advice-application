@@ -105,10 +105,11 @@ export function findUnexpectedDeviceState(state: DeviceState): Array<string> {
   );
 }
 
-/** The members the stored user preferences may hold: the voter and admin apps' consent choice, the Contestant App's own consent choice, and the feedback and survey prompt states. */
+/** The members the stored user preferences may hold: the consent choice of each app (the voter app's, the Contestant App's and the Admin App's), and the feedback and survey prompt states. */
 export const ALLOWED_PREFERENCE_MEMBERS: ReadonlyArray<string> = [
   'dataCollection',
-  'contestantDataConsent',
+  'contestantConsent',
+  'adminConsent',
   'feedback',
   'survey'
 ];

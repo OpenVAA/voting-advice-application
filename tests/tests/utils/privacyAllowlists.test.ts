@@ -123,10 +123,11 @@ describe('findUnexpectedPreferenceMembers', () => {
     return JSON.stringify({ version: 1, data });
   }
 
-  it('lists the three members the preferences may hold', () => {
+  it('lists the members the preferences may hold', () => {
     expect([...ALLOWED_PREFERENCE_MEMBERS]).toStrictEqual([
       'dataCollection',
-      'contestantDataConsent',
+      'contestantConsent',
+      'adminConsent',
       'feedback',
       'survey'
     ]);
