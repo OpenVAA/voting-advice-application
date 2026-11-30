@@ -49,3 +49,16 @@ export function mergeFindings(lockfileFindings, denoFindings) {
   }
   return [...byId.values()];
 }
+
+/**
+ * Not implemented yet.
+ *
+ * @param {Set<number>} acceptedIds - The baseline's advisory ids.
+ * @param {Array<{ id: number }>} findings - Both sources' findings, merged.
+ * @returns {{ accepted: Array<{ id: number }>, fresh: Array<{ id: number }>, stale: Array<number> }}
+ */
+export function partitionFindings(acceptedIds, findings) {
+  void acceptedIds;
+  void findings;
+  return { accepted: [], fresh: [], stale: [] };
+}
