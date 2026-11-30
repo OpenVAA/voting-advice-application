@@ -221,7 +221,12 @@ Plans:
   2. The logged record holds no answer, address, name, token or query string, shown by a test that throws an error carrying such data and inspects the record.
   3. A burst of client errors is rate-limited at the endpoint, and the consent position (needed or not for this record) is written down.
 **Operator**: none. Seeing the records in the hosted log is part of the runbook rehearsal in Phase 210.
-**Plans**: TBD
+**Plans**: 3 plans in 3 waves (no migration; `hooks.server.ts` not edited)
+
+Plans:
+- [ ] 204-01-PLAN.md — Closed vocabulary and scrubber, shared capped body reader, token bucket, `POST /api/client-error` writing one JSON `Client error` line to stderr; PII and burst tests with mutants (wave 1)
+- [ ] 204-02-PLAN.md — Browser reporter (`init` listeners for error/unhandledrejection, client `handleError`), relay on the shared reader, wrapper `E2E_DEVSERVER_LOG`, project `client-error-reporting` (5 tests) red then green (wave 2)
+- [ ] 204-03-PLAN.md — Operator docs with the consent position and Logs Insights query, tests/README row, phase-close full run (also 204-02's covering run), log scan of real client errors, todo closed (wave 3)
 
 ### Phase 205: Candidate Editing Experience
 **Goal**: A candidate fills in their profile and answers quickly and without losing work.
