@@ -151,6 +151,8 @@ function hide(): void {
 beforeEach(() => {
   afterNavigateCallbacks.length = 0;
   onNavigateCallbacks.length = 0;
+  // The document opens on the front page: at hydration the page state is already the page's own, and the tracking service reads its route id to pick the app whose consent applies.
+  setPage(ROUTE.Home, {}, '/en/');
   fetchSpy = vi.fn<RelayFetch>(() => Promise.resolve(undefined));
   vi.stubGlobal('fetch', fetchSpy);
 });
@@ -170,10 +172,13 @@ afterEach(() => {
 function mountLayout(stored: UserPreferences = PREFERENCES, projection: AnalyticsProjection = PROJECTION): void {
   preferences.current = stored;
   service = trackingService({
-    appSettings: { current: { analytics: { trackEvents: true } } as unknown as AppSettings },
+    appSettings: {
+      current: { analytics: { trackEvents: true }, access: { voterApp: true } } as unknown as AppSettings
+    },
     userPreferences: preferences,
     projection: { current: projection },
-    locale: () => 'en'
+    locale: () => 'en',
+    routeId: () => page.route.id
   });
   appContextHolder.current = {
     appSettings: { access: { voterApp: false } },
