@@ -89,7 +89,7 @@
     "@supabase/supabase-js": "catalog:",
     "@types/node": "catalog:",
     "cheerio": "^1.0.0",
-    "concurrently": "^10.0.5",
+    "concurrently": "^10.0.7",
     "dotenv": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-playwright": "^2.9.0",
