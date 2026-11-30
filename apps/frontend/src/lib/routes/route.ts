@@ -193,7 +193,9 @@ export const ROUTE = {
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,
-  AdminAppResetPassword: `${ADMIN}/password-reset`
+  AdminAppResetPassword: `${ADMIN}/password-reset`,
+  /** The Admin App's privacy page. It sits outside the protected group, so it is served signed in and signed out alike. */
+  AdminAppPrivacy: `${ADMIN}/privacy`
 } as const;
 
 /**

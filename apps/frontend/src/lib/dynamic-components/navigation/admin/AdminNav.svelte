@@ -3,7 +3,12 @@
 
 ### Dynamic component
 
-- Accesses the `AdminContext` in the future.
+- Accesses the `AdminContext`: `isAuthenticated` chooses the items, and `t` and `getRoute` build them.
+
+### Items
+
+- Signed in: the Admin home, the Admin App's tools and Privacy.
+- Signed out: the login item and Privacy. The privacy page is open to every caller, so the menu of every Admin page links to it.
 
 ### Properties
 
@@ -52,10 +57,20 @@
         href={getRoute.current('AdminAppArgumentCondensation')}
         icon="create"
         text={t('adminApp.argumentCondensation.title')} />
+      <NavItem
+        href={getRoute.current('AdminAppPrivacy')}
+        icon="privacy"
+        text={t('privacy.notice.page.title')}
+        data-testid="admin-nav-privacy" />
     </NavGroup>
   {:else}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppLogin')} icon="login" text={t('common.login')} />
+      <NavItem
+        href={getRoute.current('AdminAppPrivacy')}
+        icon="privacy"
+        text={t('privacy.notice.page.title')}
+        data-testid="admin-nav-privacy" />
     </NavGroup>
   {/if}
 
