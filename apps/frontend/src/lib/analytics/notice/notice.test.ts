@@ -24,6 +24,12 @@ const PROMPT_TITLES = {
   admin: 'privacy.notice.prompt.admin.title'
 } as const;
 
+/** The sentence on how events are joined, which every app's prompt and events section opens its linking with, by visit-id mode. */
+const LINKING_KEYS = {
+  memory: 'privacy.notice.linking.withinVisit',
+  none: 'privacy.notice.linking.none'
+} as const;
+
 const RETIRED_KEYS = ['dynamic.privacy.dataConsentIntro.popup', 'common.privacy.dataCollection.content'];
 
 const configs = allNoticeConfigs();
@@ -105,13 +111,6 @@ describe('buildConsentPrompt', () => {
       expect(keys).toContain('privacy.notice.purpose.research');
       expect(keys).toContain('privacy.notice.basis.explicitConsent');
       expect(withPrefix(keys, 'privacy.notice.purpose.improvement')).toEqual([]);
-      if (config.visitIdMode === 'memory') {
-        expect(keys).toContain('privacy.notice.linking.withinVisit');
-        expect(keys).not.toContain('privacy.notice.linking.none');
-      } else {
-        expect(keys).toContain('privacy.notice.linking.none');
-        expect(keys).not.toContain('privacy.notice.linking.withinVisit');
-      }
       if (config.survey === 'onWithVisitId' && config.visitIdMode === 'memory')
         expect(keys).toContain('privacy.notice.survey.visitId');
       else expect(withPrefix(keys, 'privacy.notice.survey.')).toEqual([]);
@@ -121,9 +120,9 @@ describe('buildConsentPrompt', () => {
       expect(keys).not.toContain('privacy.notice.prompt.voter.collected');
       expect(keys).not.toContain('privacy.notice.basis.explicitConsent');
       expect(withPrefix(keys, 'privacy.notice.purpose.research')).toEqual([]);
-      expect(withPrefix(keys, 'privacy.notice.linking.')).toEqual([]);
       expect(withPrefix(keys, 'privacy.notice.survey.')).toEqual([]);
     }
+    expect(withPrefix(keys, 'privacy.notice.linking.').slice(0, 1)).toEqual([LINKING_KEYS[config.visitIdMode]]);
   });
 
   it.each(ANALYTICS_PROCESSORS)('names the processor %s by its own key', (processor) => {
@@ -162,6 +161,7 @@ describe('buildConsentPrompt', () => {
         `privacy.notice.prompt.${app}.usageData`,
         'privacy.notice.purpose.improvement',
         'privacy.notice.basis.consent',
+        'privacy.notice.linking.withinVisit',
         'privacy.notice.controller',
         'privacy.notice.processor.posthogEu',
         'privacy.notice.retention',
@@ -267,10 +267,12 @@ describe('buildPrivacySections', () => {
         expect(keys).toContain('privacy.notice.survey.visitId');
       else expect(withPrefix(keys, 'privacy.notice.survey.')).toEqual([]);
     } else {
-      expect(withPrefix(keys, 'privacy.notice.linking.')).toEqual([]);
       expect(withPrefix(keys, 'privacy.notice.survey.')).toEqual([]);
       expect(keys).not.toContain('privacy.notice.basis.explicitConsent');
     }
+
+    if (config.trackEvents)
+      expect(withPrefix(keys, 'privacy.notice.linking.').slice(0, 1)).toEqual([LINKING_KEYS[config.visitIdMode]]);
   });
 
   it.each(cases)('states the per-browser scope only where a choice is asked: %s', (_, config) => {

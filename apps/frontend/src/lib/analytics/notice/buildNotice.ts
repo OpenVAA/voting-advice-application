@@ -99,11 +99,12 @@ function appCollects(config: NoticeConfig): boolean {
   return config.app !== 'voter' || config.appOpen;
 }
 
-/** The sentences on how the voter's events are joined. */
-function voterLinkingParts(config: NoticeConfig): Array<NoticePart> {
+/** The sentences on how an app's events are joined: by the visit id or not at all, and in the voter app also which events stay unlinked in `free` mode and whether the survey link carries the visit id. */
+function linkingParts(config: NoticeConfig): Array<NoticePart> {
   const parts = [
     part(config.visitIdMode === 'memory' ? 'privacy.notice.linking.withinVisit' : 'privacy.notice.linking.none')
   ];
+  if (config.app !== 'voter') return parts;
   if (config.consentMode === 'free') parts.push(part('privacy.notice.linking.freeAnswersUnlinked'));
   if (config.visitIdMode === 'memory' && config.survey === 'onWithVisitId')
     parts.push(part('privacy.notice.survey.visitId'));
@@ -113,7 +114,7 @@ function voterLinkingParts(config: NoticeConfig): Array<NoticePart> {
 /**
  * The sentences of the consent prompt of an app, or `undefined` when no prompt may be shown: no active provider, no notice facts, `trackEvents` off, the consent-free mode, or a closed voter app.
  *
- * The voter prompt asks one explicit consent for one research purpose and names the political opinions the answers reveal. The Contestant and Admin prompts ask consent for usage data of their own app, to improve it.
+ * The voter prompt asks one explicit consent for one research purpose and names the political opinions the answers reveal. The Contestant and Admin prompts ask consent for usage data of their own app, to improve it. Every prompt says how the events are joined.
  * @param config - The live configuration.
  */
 export function buildConsentPrompt(config: NoticeConfig): ReadonlyArray<NoticePart> | undefined {
@@ -133,7 +134,7 @@ export function buildConsentPrompt(config: NoticeConfig): ReadonlyArray<NoticePa
       part('privacy.notice.prompt.voter.collected'),
       part('privacy.notice.purpose.research'),
       part('privacy.notice.basis.explicitConsent'),
-      ...voterLinkingParts(config),
+      ...linkingParts(config),
       ...closing
     ];
   return [
@@ -141,6 +142,7 @@ export function buildConsentPrompt(config: NoticeConfig): ReadonlyArray<NoticePa
     part(`privacy.notice.prompt.${config.app}.usageData`),
     part('privacy.notice.purpose.improvement'),
     part('privacy.notice.basis.consent'),
+    ...linkingParts(config),
     ...closing
   ];
 }
@@ -150,7 +152,7 @@ function eventParts(config: NoticeConfig): Array<NoticePart> {
   if (!config.trackEvents) return [part('privacy.notice.eventsOff')];
   const voter = config.app === 'voter';
   const purpose = part(voter ? 'privacy.notice.purpose.research' : 'privacy.notice.purpose.improvement');
-  const linking = voter ? voterLinkingParts(config) : [];
+  const linking = linkingParts(config);
   if (config.consentMode === 'free')
     return [
       part(`privacy.notice.free.${config.app}`),
