@@ -3,7 +3,7 @@
  *
  * ## What counts
  *
- * A `GET` document navigation that SvelteKit rendered as a page: not a data, sub- or remote-function request, a route that produces a pageview, status 200 with an HTML body, no `Sec-GPC` header of any value, `Sec-Fetch-Mode: navigate` with `Sec-Fetch-Dest: document`, and no `Sec-Purpose` header, so a prefetch or a prerender is not counted. A browser that sends no `Sec-Fetch-*` headers is not counted either, so every count is a lower bound.
+ * A `GET` document navigation that SvelteKit rendered as a page: not a data, sub- or remote-function request, a route that produces a pageview, status 200 with an HTML body, no `Sec-GPC` header of any value, `Sec-Fetch-Mode: navigate` with `Sec-Fetch-Dest: document`, and none of the speculative-load headers `Sec-Purpose`, `Purpose`, `X-Purpose` and `X-Moz`, so a prefetch, a prerender or a preview is not counted, whichever of them the browser marks it with. A browser that sends no `Sec-Fetch-*` headers is not counted either, so every count is a lower bound.
  *
  * ## What a count holds
  *
@@ -26,12 +26,18 @@ export type PageviewFacts = {
   locale: string;
   status: number;
   contentType: string | null;
-  /** The four request headers read, each `null` when absent. */
+  /** The request headers read, each `null` when absent. */
   headers: {
     secGpc: string | null;
     secFetchMode: string | null;
     secFetchDest: string | null;
     secPurpose: string | null;
+    /** `Purpose`, the legacy form of `Sec-Purpose`. */
+    purpose: string | null;
+    /** `X-Purpose`, sent on a preview load. */
+    xPurpose: string | null;
+    /** `X-Moz`, sent on a Firefox prefetch. */
+    xMoz: string | null;
   };
 };
 
@@ -58,10 +64,15 @@ export function pageviewKeyOf(facts: PageviewFacts): PageviewKey | undefined {
   // Any presence of the header is the objection, whatever its value, as in the relay.
   if (headers.secGpc !== null) return undefined;
   if (headers.secFetchMode !== 'navigate' || headers.secFetchDest !== 'document') return undefined;
-  if (headers.secPurpose !== null) return undefined;
+  if (isSpeculativeLoad(headers)) return undefined;
   const app = appOfRoute(routeId);
   if (app === undefined) return undefined;
   return { app, routeId, locale: facts.locale, params: allowedPageviewParams(routeId, facts.params) };
+}
+
+/** Whether any speculative-load header is present, whatever its value: such a load may never be shown to the visitor. */
+function isSpeculativeLoad(headers: PageviewFacts['headers']): boolean {
+  return headers.secPurpose !== null || headers.purpose !== null || headers.xPurpose !== null || headers.xMoz !== null;
 }
 
 /**
@@ -87,7 +98,10 @@ export function factsOf(event: RequestEvent, response: Response): PageviewFacts 
       secGpc: headers.get('sec-gpc'),
       secFetchMode: headers.get('sec-fetch-mode'),
       secFetchDest: headers.get('sec-fetch-dest'),
-      secPurpose: headers.get('sec-purpose')
+      secPurpose: headers.get('sec-purpose'),
+      purpose: headers.get('purpose'),
+      xPurpose: headers.get('x-purpose'),
+      xMoz: headers.get('x-moz')
     }
   };
 }

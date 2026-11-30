@@ -24,7 +24,15 @@ function countedFacts(overrides: Partial<PageviewFacts> = {}): PageviewFacts {
     locale: 'en',
     status: 200,
     contentType: 'text/html; charset=utf-8',
-    headers: { secGpc: null, secFetchMode: 'navigate', secFetchDest: 'document', secPurpose: null },
+    headers: {
+      secGpc: null,
+      secFetchMode: 'navigate',
+      secFetchDest: 'document',
+      secPurpose: null,
+      purpose: null,
+      xPurpose: null,
+      xMoz: null
+    },
     ...overrides
   };
 }
@@ -130,17 +138,32 @@ describe('pageviewKeyOf', () => {
   it('does not count a prerender', () => {
     expect(pageviewKeyOf(withHeaders({ secPurpose: 'prefetch;prerender' }))).toBeUndefined();
   });
+
+  it('does not count a prefetch marked with the legacy Purpose header', () => {
+    expect(pageviewKeyOf(withHeaders({ purpose: 'prefetch' }))).toBeUndefined();
+  });
+
+  it('does not count a preview marked with X-Purpose', () => {
+    expect(pageviewKeyOf(withHeaders({ xPurpose: 'preview' }))).toBeUndefined();
+  });
+
+  it('does not count a Firefox prefetch marked with X-Moz', () => {
+    expect(pageviewKeyOf(withHeaders({ xMoz: 'prefetch' }))).toBeUndefined();
+  });
 });
 
 describe('factsOf', () => {
-  it('reads the request flags, the route, the locale, the status, the content type and the four headers', () => {
+  it('reads the request flags, the route, the locale, the status, the content type and the seven headers', () => {
     const event = {
       request: new Request('http://localhost/en/questions/q-1', {
         headers: {
           'sec-gpc': '1',
           'sec-fetch-mode': 'navigate',
           'sec-fetch-dest': 'document',
-          'sec-purpose': 'prefetch'
+          'sec-purpose': 'prefetch',
+          purpose: 'prefetch',
+          'x-purpose': 'preview',
+          'x-moz': 'prefetch'
         }
       }),
       isDataRequest: false,
@@ -162,7 +185,15 @@ describe('factsOf', () => {
       locale: 'fi',
       status: 200,
       contentType: 'text/html',
-      headers: { secGpc: '1', secFetchMode: 'navigate', secFetchDest: 'document', secPurpose: 'prefetch' }
+      headers: {
+        secGpc: '1',
+        secFetchMode: 'navigate',
+        secFetchDest: 'document',
+        secPurpose: 'prefetch',
+        purpose: 'prefetch',
+        xPurpose: 'preview',
+        xMoz: 'prefetch'
+      }
     });
   });
 });
