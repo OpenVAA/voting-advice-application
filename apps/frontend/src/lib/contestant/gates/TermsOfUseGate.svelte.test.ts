@@ -173,9 +173,17 @@ async function acceptAndSubmit(target: HTMLElement): Promise<void> {
 
 const NOT_OFFERED = [
   { name: 'trackEvents is off', input: () => policyInput({ trackEvents: false }), pointer: true },
-  { name: 'the consent mode is free', input: () => policyInput({ projection: { consentMode: 'free' } }), pointer: true },
+  {
+    name: 'the consent mode is free',
+    input: () => policyInput({ projection: { consentMode: 'free' } }),
+    pointer: true
+  },
   { name: 'Global Privacy Control is set', input: () => policyInput({ globalPrivacyControl: true }), pointer: true },
-  { name: 'the notice facts are missing', input: () => policyInput({ projection: { notice: undefined } }), pointer: true },
+  {
+    name: 'the notice facts are missing',
+    input: () => policyInput({ projection: { notice: undefined } }),
+    pointer: true
+  },
   {
     name: 'no provider is configured',
     input: () => policyInput({ projection: { active: false, notice: undefined } }),
