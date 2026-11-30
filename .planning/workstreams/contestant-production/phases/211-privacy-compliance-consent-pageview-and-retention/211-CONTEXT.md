@@ -66,6 +66,13 @@ The roadmap's Requirements are PRIV-01..PRIV-09 (`../../REQUIREMENTS.md`), and i
 ### Outside the questions — feedback rate-limit addresses (LOCKED)
 - `private.feedback_rate_limits` keeps `ip_address` with no expiry. Rows whose window has passed are removed in an **appended migration**. The approach is Claude's discretion: delete stale rows inside the rate-limit trigger, or a scheduled `pg_cron` job if it is available locally and on hosted Supabase. A pgTAP test shows a row older than its window is gone. The baseline schema file is also updated per the migration convention.
 
+### Operator answers to the research's open questions (LOCKED, 2026-11-30)
+- **A1, old voter grants:** **keep them.** No real user has given a grant yet, so stored voter `granted` values stay valid and no consent-storage migration is needed for the voter app.
+- **A2, purposes:** **one research purpose.** The voter prompt asks one explicit consent, naming research only, which covers every consented event: the sensitive (linked-answer) events, the duration-bearing `view` events and the survey link's visit id. There is no second "usage" purpose and no two-flag consent model. The text must not mention app improvement as a separate purpose.
+- **A3, missing controller or retention configuration while a provider is active:** **analytics off and an error logged.** The app starts. The projection reports analytics inactive (no prompt, no events, no server pageview count), and the server logs an error naming the missing variables. The variables are not added to the startup rule that fails boot.
+- **Existing candidates:** **none exist.** The Contestant App's new opt-in needs no migration or one-time prompt for candidates who accepted the terms under the opt-out reading. A fresh storage key (or a plain unticked default) is enough. The same holds for the Admin App.
+- A4 (time granularity) and A8 (consent per browser) are Claude's discretion. Use one hour unless research shows it breaks something, and state the per-browser scope in the privacy text.
+
 ### Claude's Discretion
 - Where the server-side pageview is emitted (`hooks.server.ts` `handle` versus the layout server load), and how a document request is told apart from data, asset and API requests; the coarsening granularity.
 - Exact setting names and where they live (`StaticSettings` versus deployment env read by `lib/server/analytics/config.ts`).
