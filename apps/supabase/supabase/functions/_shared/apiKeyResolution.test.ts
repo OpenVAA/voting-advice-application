@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { API_KEY_VARIABLES, apiKeyReader, privilegedKeyList, resolveApiKey } from './apiKeyResolution.ts';
-import type { ApiKeyKind } from './apiKeyResolution.ts';
+import type { ApiKeyKind, ApiKeyValues } from './apiKeyResolution.ts';
 
 const SECRET = 'sb_' + 'secret_' + 'dictionaryDefault0123456789';
 const OTHER_SECRET = 'sb_' + 'secret_' + 'anotherNamedKey0123456789';
@@ -70,6 +70,45 @@ describe('resolveApiKey', () => {
 
     expect(resolved).toEqual({ key, variable: API_KEY_VARIABLES[kind].dictionary, entry: 'rotated_2026_12' });
   });
+
+  it.each(KINDS)(
+    'returns the %s key of the configured entry even when a default entry holds another key',
+    (kind, key) => {
+      const resolved = resolveApiKey(kind, {
+        dictionary: dictionary({ default: OTHER_SECRET, rotated_2026_12: key }),
+        legacy: LEGACY,
+        entry: 'rotated_2026_12'
+      });
+
+      expect(resolved).toEqual({ key, variable: API_KEY_VARIABLES[kind].dictionary, entry: 'rotated_2026_12' });
+    }
+  );
+
+  it.each(KINDS)('falls back to the legacy %s variable when the configured entry is missing', (kind, key) => {
+    const resolved = resolveApiKey(kind, {
+      dictionary: dictionary({ rotated_2026_12: key }),
+      legacy: LEGACY,
+      entry: 'default'
+    });
+
+    expect(resolved).toEqual({ key: LEGACY, variable: API_KEY_VARIABLES[kind].legacy });
+  });
+
+  it.each(KINDS)(
+    'throws naming the %s name variable, the entry and the dictionary, and no value, when the entry is missing and no legacy key is set',
+    (kind, key) => {
+      const { dictionary: dictionaryName, name } = API_KEY_VARIABLES[kind];
+      const raw = dictionary({ rotated_2026_12: key });
+      const error = captureError(() => resolveApiKey(kind, { dictionary: raw, legacy: undefined, entry: 'default' }));
+
+      expect(error.message).toContain(name);
+      expect(error.message).toContain('default');
+      expect(error.message).toContain(dictionaryName);
+      expect(error.message).not.toContain(key);
+      expect(error.message).not.toContain(raw);
+      expect(error.message).not.toContain('rotated_2026_12');
+    }
+  );
 
   it.each(KINDS)('falls back from a dictionary with no usable default to the legacy %s variable', (kind) => {
     const unusable: ReadonlyArray<string | undefined> = [
@@ -145,6 +184,15 @@ describe('privilegedKeyList', () => {
     }
   });
 
+  it('lists every key of the dictionary whatever entry the name variable names', () => {
+    const raw = dictionary({ default: SECRET, rotated_2026_12: OTHER_SECRET });
+
+    for (const entry of ['default', 'rotated_2026_12', 'absent']) {
+      const values: ApiKeyValues = { dictionary: raw, legacy: LEGACY, entry };
+      expect(privilegedKeyList(values), entry).toEqual([SECRET, OTHER_SECRET]);
+    }
+  });
+
   it('lists nothing when neither variable gives a key', () => {
     expect(privilegedKeyList({ dictionary: undefined, legacy: undefined })).toEqual([]);
     expect(privilegedKeyList({ dictionary: '{}', legacy: '' })).toEqual([]);
@@ -181,6 +229,39 @@ describe('apiKeyReader', () => {
     read('publishable', { dictionary: undefined, legacy: LEGACY, entry: 'default' });
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('SUPABASE_ANON_KEY');
+  });
+
+  it('names the dictionary and the entry of a dictionary read, and the legacy variable alone of a fallback read', () => {
+    const { lines, read } = reader();
+
+    read('secret', { dictionary: dictionary({ default: SECRET }), legacy: LEGACY, entry: 'default' });
+    read('publishable', { dictionary: undefined, legacy: LEGACY, entry: 'default' });
+
+    expect(lines).toEqual([
+      '[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry default',
+      '[api-keys] the publishable key is read from SUPABASE_ANON_KEY'
+    ]);
+  });
+
+  it('logs again when the configured entry changes, and once per entry', () => {
+    const { lines, read } = reader();
+    const raw = dictionary({ default: SECRET, rotated_2026_12: OTHER_SECRET });
+
+    read('secret', { dictionary: raw, legacy: LEGACY, entry: 'default' });
+    read('secret', { dictionary: raw, legacy: LEGACY, entry: 'default' });
+    expect(read('secret', { dictionary: raw, legacy: LEGACY, entry: 'rotated_2026_12' })).toBe(OTHER_SECRET);
+    read('secret', { dictionary: raw, legacy: LEGACY, entry: 'rotated_2026_12' });
+
+    expect(lines).toEqual([
+      '[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry default',
+      '[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry rotated_2026_12'
+    ]);
+    for (const line of lines) {
+      for (const key of [SECRET, OTHER_SECRET]) {
+        expect(line).not.toContain(key.slice(0, key.indexOf('_', 3) + 2));
+        expect(line).not.toContain(String(key.length));
+      }
+    }
   });
 
   it('names the legacy variable when the key came from the fallback', () => {

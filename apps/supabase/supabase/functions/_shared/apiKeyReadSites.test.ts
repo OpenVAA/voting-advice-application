@@ -59,12 +59,23 @@ describe('apiKeys.ts read sites', () => {
     expect(body).toMatch(new RegExp(`legacy: Deno\\.env\\.get\\('${legacy}'\\)`));
   });
 
+  it.each([
+    ['publishableKey', 'FUNCTIONS_PUBLISHABLE_KEY_NAME'],
+    ['secretKey', 'FUNCTIONS_SECRET_KEY_NAME']
+  ])('%s hands the resolution the entry %s names, read through requireEnv', (name, variable) => {
+    expect(functionBody(name)).toMatch(
+      new RegExp(`entry: requireEnv\\('${variable}', Deno\\.env\\.get\\('${variable}'\\)\\)`)
+    );
+  });
+
   it('privilegedKeys lists the keys of the secret dictionary and the legacy service-role key', () => {
     const body = functionBody('privilegedKeys');
 
     expect(body).toContain('privilegedKeyList(');
     expect(body).toMatch(/dictionary: Deno\.env\.get\('SUPABASE_SECRET_KEYS'\)/);
     expect(body).toMatch(/legacy: Deno\.env\.get\('SUPABASE_SERVICE_ROLE_KEY'\)/);
+    expect(body).not.toContain('entry:');
+    expect(body).not.toContain('requireEnv');
   });
 
   it('keeps one reader for the module, so each kind of key is logged once per worker', () => {
