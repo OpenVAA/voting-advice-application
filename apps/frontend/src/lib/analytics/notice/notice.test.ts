@@ -257,8 +257,11 @@ describe('buildPrivacySections', () => {
       expect(keys).toContain(`privacy.notice.free.${config.app}`);
       expect(keys).not.toContain('privacy.notice.basis.explicitConsent');
       if (config.app === 'voter') expect(keys).toContain('privacy.notice.linking.freeAnswersUnlinked');
+      if (config.visitIdMode === 'memory') expect(keys).toContain('privacy.notice.linking.freeViewsUnlinked');
+      else expect(keys).not.toContain('privacy.notice.linking.freeViewsUnlinked');
     } else {
       expect(keys).not.toContain('privacy.notice.linking.freeAnswersUnlinked');
+      expect(keys).not.toContain('privacy.notice.linking.freeViewsUnlinked');
     }
 
     if (config.app === 'voter') {

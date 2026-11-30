@@ -45,6 +45,7 @@
       "inactive": "Applikationen indsamler ingen brugsdata, og sideindlæsninger tælles ikke.",
       "linking": {
         "freeAnswersUnlinked": "Hændelser, der afslører dine svar eller valg, har ingen identifikator og forbindes ikke med resten af dit besøg.",
+        "freeViewsUnlinked": "Den tid, du bruger på hver side, sendes uden identifikator og forbindes ikke med resten af dit besøg.",
         "none": "Hændelserne forbindes ikke med hinanden: de har ingen besøgsidentifikator.",
         "withinVisit": "Hændelserne under ét besøg forbindes med en identifikator, der kun findes i sidens hukommelse og forsvinder, når siden genindlæses eller lukkes. Forskellige besøg forbindes ikke."
       },

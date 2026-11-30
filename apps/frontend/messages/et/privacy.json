@@ -45,6 +45,7 @@
       "inactive": "See rakendus ei kogu kasutusandmeid ja lehtede laadimisi ei loendata.",
       "linking": {
         "freeAnswersUnlinked": "Sündmustel, mis näitavad sinu vastuseid või eelistusi, puudub tunnus ja neid ei seota ülejäänud külastusega.",
+        "freeViewsUnlinked": "Igal lehel veedetud aeg saadetakse ilma tunnuseta ja seda ei seota ülejäänud külastusega.",
         "none": "Sündmusi omavahel ei seota: neil puudub külastuse tunnus.",
         "withinVisit": "Ühe külastuse sündmused seotakse tunnusega, mida hoitakse ainult lehe mälus ja mis kaob, kui leht uuesti laaditakse või suletakse. Eri külastusi omavahel ei seota."
       },

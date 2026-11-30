@@ -45,6 +45,7 @@
       "inactive": "Applikationen samlar inte in någon användningsdata, och sidladdningar räknas inte.",
       "linking": {
         "freeAnswersUnlinked": "Händelser som avslöjar dina svar eller val har ingen identifierare och kopplas inte till resten av ditt besök.",
+        "freeViewsUnlinked": "Tiden du tillbringar på varje sida skickas utan identifierare och kopplas inte till resten av ditt besök.",
         "none": "Händelserna kopplas inte samman: de har ingen besöksidentifierare.",
         "withinVisit": "Händelserna under ett besök kopplas samman med en identifierare som bara finns i sidans minne och försvinner när sidan laddas om eller stängs. Olika besök kopplas inte samman."
       },

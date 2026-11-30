@@ -720,6 +720,7 @@ export type TranslationKey =
   | 'privacy.notice.hosting'
   | 'privacy.notice.inactive'
   | 'privacy.notice.linking.freeAnswersUnlinked'
+  | 'privacy.notice.linking.freeViewsUnlinked'
   | 'privacy.notice.linking.none'
   | 'privacy.notice.linking.withinVisit'
   | 'privacy.notice.optIn.label'

@@ -17,11 +17,11 @@
  *
  * ## Identifiers in this mode
  *
- * In consent-free mode the browser attaches the visit id only to events that reveal no answer and no leaning; the relay gives each sensitive event a fresh random id of its own, which the browser never sees. So no captured sensitive event (`isSensitiveEvent`: an `answer`, or the `results_ranked_entity` of an opened entity) has a visit-id member, and a non-sensitive event of the same document, such as `menu_open` or a `view`, carries the visit id, a UUIDv7 (visit-id mode `memory`, the default).
+ * In consent-free mode the browser attaches the visit id only to events that reveal no answer and no leaning and are not a `view`; the relay gives each such unlinked event a fresh random id of its own, which the browser never sees. So no captured sensitive event (`isSensitiveEvent`: an `answer`, or the `results_ranked_entity` of an opened entity) and no `view` has a visit-id member, and another event of the same document, such as `menu_open`, carries the visit id, a UUIDv7 (visit-id mode `memory`, the default). The privacy page says that the time spent on each page is not linked.
  *
  * ## Views, not pageviews
  *
- * The browser sends a `view` with the view's visible duration for each page, without a prompt in this mode, and never a pageview: the server counts the pageview as it answers the page request.
+ * The browser sends a `view` with the view's visible duration for each page, without a prompt and without the visit id in this mode, and never a pageview: the server counts the pageview as it answers the page request.
  *
  * Rigidity contract (project E2E Hard Rule): every assertion is hard — no soft assertion, no try/catch around expect(), no .catch fallback.
  */
@@ -208,7 +208,7 @@ test.describe('voter-tracking-consent-free', () => {
     await flushUntil(page, () => eventsNamed(capture, 'answer').length > 0, SEND_MESSAGE);
   });
 
-  test('no prompt is shown, and each view is sent with its duration', async ({ page }) => {
+  test('no prompt is shown, and each view is sent with its duration and without the visit id', async ({ page }) => {
     await walkAndAnswer(page, capture);
     expect(await consentPromptSeen(page), 'a consent prompt appeared during the walk').toBe(false);
     const views = capture
@@ -218,7 +218,7 @@ test.describe('voter-tracking-consent-free', () => {
     for (const { batch, event } of views) {
       expect(batch.locale, `the locale of the batch with the view of ${batch.routeId}`).toBe('en');
       expect(event.attributes.duration, `the view of ${batch.routeId} carries a duration`).toBeGreaterThanOrEqual(0);
-      expect(isUuidV7(visitIdOf(event)), `the view of ${batch.routeId} carries the visit id`).toBe(true);
+      expect(hasVisitId(event), `the view of ${batch.routeId} carries a visit id`).toBe(false);
     }
   });
 
@@ -262,6 +262,10 @@ test.describe('voter-tracking-consent-free', () => {
       page.getByTestId(testIds.voter.privacy.content),
       'the privacy page does not show the consent-free description'
     ).toContainText(FREE_MODE_TEXT, { timeout: TIMEOUTS.slowPage });
+    await expect(
+      page.getByTestId(testIds.voter.privacy.content),
+      'the privacy page does not say that the time spent on each page is not linked'
+    ).toContainText(messageOf('privacy', 'notice.linking.freeViewsUnlinked'));
     await expect(
       page.getByRole('button', { name: DECLINED_BUTTON }),
       'a control that denies consent is shown in consent-free mode'

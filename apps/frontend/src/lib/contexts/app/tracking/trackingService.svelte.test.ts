@@ -286,7 +286,7 @@ describe('trackingService (pure-rune producer)', () => {
     cleanup();
   });
 
-  it('in free mode with no consent sends the events, the sensitive one without an id', async () => {
+  it('in free mode with no consent sends the events, the sensitive one and the view without an id', async () => {
     const { trackingService, getVisitId } = await importTracking(true);
     const cleanup = $effect.root(() => {
       const svc = trackingService(inputs({ projection: activeProjection('free') }));
@@ -297,7 +297,7 @@ describe('trackingService (pure-rune producer)', () => {
       const [body] = bodies();
       const byName = Object.fromEntries(body.events.map((event) => [event.name, event]));
       expect(Object.keys(byName)).toEqual(['view', 'answer_delete', 'menu_open']);
-      expect(byName.view.visitId).toBe(getVisitId());
+      expect(byName.view.visitId).toBeUndefined();
       expect(byName.answer_delete.visitId).toBeUndefined();
       expect(byName.menu_open.visitId).toBe(getVisitId());
     });

@@ -4,7 +4,7 @@
  * The builder applies, in the browser, the rules the relay applies again on arrival, so the browser does not send what the relay would drop: every event is checked against the vocabulary, the visit id goes only on events allowed to carry it, and the body stays within the event and byte caps.
  */
 import { MAX_BATCH_BYTES, MAX_BATCH_EVENTS } from '$lib/analytics/constants';
-import { EventSchema, isSensitiveEvent } from '$lib/analytics/events.schema';
+import { EventSchema, isUnlinkedInFreeMode } from '$lib/analytics/events.schema';
 import { mayAttachVisitId } from './sendPolicy';
 import type { EventName, WireEvent } from '$lib/analytics/events.schema';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
@@ -22,7 +22,7 @@ export type BufferedEvent = {
  * Build the body of one batch.
  *
  * - The envelope's route id and locale are those of `view`; a given `viewEvent` must be the draft of that view.
- * - The `view` event, when a draft is given, comes first, with `ago` 0 and the visit id when one is given and the modes allow it on a non-sensitive event.
+ * - The `view` event, when a draft is given, comes first, with `ago` 0 and the visit id when one is given and the modes allow it on the view, which in consent-free mode they never do (`isUnlinkedInFreeMode`).
  * - Each buffered event gets `ago`, its age at `now` in whole milliseconds and never negative, and the visit id when one is given and the modes allow it on that event.
  * - An event that fails the vocabulary is left out.
  * - Events are dropped from the end, never the `view` event, until the body holds at most `MAX_BATCH_EVENTS` events and `MAX_BATCH_BYTES` UTF-8 bytes.
@@ -42,8 +42,10 @@ export function buildBatch(input: {
   const { view, viewEvent, visitId, projection, now } = input;
 
   /** The event with the visit id added when one is given and the modes allow it. */
-  function withVisitId(event: Record<string, unknown>, sensitive: boolean): Record<string, unknown> {
-    return visitId !== undefined && mayAttachVisitId({ projection, sensitive }) ? { ...event, visitId } : event;
+  function withVisitId(event: Record<string, unknown>, unlinkedInFreeMode: boolean): Record<string, unknown> {
+    return visitId !== undefined && mayAttachVisitId({ projection, unlinkedInFreeMode })
+      ? { ...event, visitId }
+      : event;
   }
 
   const head = new Array<WireEvent>();
@@ -51,7 +53,7 @@ export function buildBatch(input: {
     const wire = checked(
       withVisitId(
         { name: 'view', ago: 0, attributes: { params: viewEvent.params, duration: viewEvent.duration } },
-        isSensitiveEvent('view')
+        isUnlinkedInFreeMode('view')
       )
     );
     if (wire) head.push(wire);
@@ -60,7 +62,7 @@ export function buildBatch(input: {
   const rest = new Array<WireEvent>();
   for (const { name, attributes, at } of input.events) {
     const wire = checked(
-      withVisitId({ name, ago: Math.max(0, Math.round(now - at)), attributes }, isSensitiveEvent(name))
+      withVisitId({ name, ago: Math.max(0, Math.round(now - at)), attributes }, isUnlinkedInFreeMode(name))
     );
     if (wire) rest.push(wire);
   }

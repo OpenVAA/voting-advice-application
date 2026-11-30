@@ -292,9 +292,11 @@ describe('mayAttachVisitId', () => {
   ];
 
   it.each(CASES)(
-    'consent mode %s, visit-id mode %s, sensitive %s gives %s',
-    (consentMode, visitIdMode, sensitive, expected) => {
-      expect(mayAttachVisitId({ projection: projection({ consentMode, visitIdMode }), sensitive })).toBe(expected);
+    'consent mode %s, visit-id mode %s, unlinked in free mode %s gives %s',
+    (consentMode, visitIdMode, unlinkedInFreeMode, expected) => {
+      expect(mayAttachVisitId({ projection: projection({ consentMode, visitIdMode }), unlinkedInFreeMode })).toBe(
+        expected
+      );
     }
   );
 });

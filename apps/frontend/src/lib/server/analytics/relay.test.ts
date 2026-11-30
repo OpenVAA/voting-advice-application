@@ -550,23 +550,25 @@ describe('relay: the visit-id rules', () => {
     expect(namesWithId(queued)).toEqual([]);
   });
 
-  it('consent mode free: every sensitive event loses its visit id and every other event keeps it', async () => {
+  it('consent mode free: every sensitive event and the view lose their visit id and every other event keeps it', async () => {
     const { queued } = await call(post(batch(everyEvent)), { ...LOG_CONFIG, consentMode: 'free' });
     expect(queued.find(({ name }) => name === 'answer')).not.toHaveProperty('visitId');
     expect(queued.find(({ name }) => name === 'menu_open')?.visitId).toBe(VISIT_ID);
     for (const event of queued) {
-      const sensitive = isSensitiveEvent(event.name as EventName);
-      expect(event.visitId === undefined).toBe(sensitive);
+      const unlinked = isSensitiveEvent(event.name as EventName) || event.name === 'view';
+      expect(event.visitId === undefined, event.name).toBe(unlinked);
     }
   });
 
-  it('a view keeps its visit id in memory and gated mode, loses it in visit-id mode none, and keeps it in free mode', async () => {
+  it('a view keeps its visit id in memory and gated mode, and loses it in visit-id mode none and in free mode', async () => {
     const view = withVisitId(VALID_EVENTS.view);
     expect((await call(post(batch([view])))).queued[0].visitId).toBe(VISIT_ID);
     expect((await call(post(batch([view])), { ...LOG_CONFIG, visitIdMode: 'none' })).queued[0]).not.toHaveProperty(
       'visitId'
     );
-    expect((await call(post(batch([view])), { ...LOG_CONFIG, consentMode: 'free' })).queued[0].visitId).toBe(VISIT_ID);
+    expect((await call(post(batch([view])), { ...LOG_CONFIG, consentMode: 'free' })).queued[0]).not.toHaveProperty(
+      'visitId'
+    );
   });
 
   it.each([

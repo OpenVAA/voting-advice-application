@@ -73,11 +73,11 @@ describe('buildBatch', () => {
 
   it.each([
     ['gated', 'memory', true],
-    ['free', 'memory', true],
+    ['free', 'memory', false],
     ['gated', 'none', false],
     ['free', 'none', false]
   ] as const)(
-    'puts the visit id on the view as on a non-sensitive event (consent mode %s, visit-id mode %s)',
+    'puts the visit id on the view as on a sensitive event: only in gated mode with visit-id mode memory (consent mode %s, visit-id mode %s)',
     (consentMode, visitIdMode, carriesId) => {
       const body = buildBatch({
         view: VIEW,

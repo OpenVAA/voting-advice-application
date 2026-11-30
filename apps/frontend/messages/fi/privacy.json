@@ -45,6 +45,7 @@
       "inactive": "Tämä sovellus ei kerää käyttötietoja, eikä sivujen latauksia lasketa.",
       "linking": {
         "freeAnswersUnlinked": "Tapahtumissa, jotka paljastavat vastauksesi tai valintasi, ei ole tunnistetta, eikä niitä yhdistetä muuhun käyntikertaasi.",
+        "freeViewsUnlinked": "Kullakin sivulla viettämäsi aika lähetetään ilman tunnistetta, eikä sitä yhdistetä muuhun käyntikertaasi.",
         "none": "Tapahtumia ei yhdistetä toisiinsa: niissä ei ole käyntikerran tunnistetta.",
         "withinVisit": "Yhden käyntikerran tapahtumat yhdistetään tunnisteella, joka säilyy vain sivun muistissa ja häviää, kun sivu ladataan uudelleen tai suljetaan. Eri käyntikertoja ei yhdistetä toisiinsa."
       },

@@ -45,6 +45,7 @@
       "inactive": "Cette application ne collecte aucune donnée d’utilisation, et les chargements de page ne sont pas comptés.",
       "linking": {
         "freeAnswersUnlinked": "Les évènements qui révèlent vos réponses ou vos préférences ne portent aucun identifiant et ne sont pas reliés au reste de votre visite.",
+        "freeViewsUnlinked": "Le temps que vous passez sur chaque page est envoyé sans identifiant et n’est pas relié au reste de votre visite.",
         "none": "Les évènements ne sont pas reliés entre eux : ils ne portent aucun identifiant de visite.",
         "withinVisit": "Les évènements d’une même visite sont reliés par un identifiant conservé uniquement dans la mémoire de la page, qui disparaît lorsque la page est rechargée ou fermée. Des visites distinctes ne sont pas reliées."
       },

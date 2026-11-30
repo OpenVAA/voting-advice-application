@@ -112,9 +112,11 @@ export function shouldShowConsentChoice(input: SendPolicyInput): boolean {
   return consentAsked(input);
 }
 
-/** The visit id goes on an event only in visit-id mode `memory`, and in consent-free mode never on a sensitive event. */
-export function mayAttachVisitId(input: { projection: AnalyticsProjection; sensitive: boolean }): boolean {
-  return input.projection.visitIdMode === 'memory' && (input.projection.consentMode === 'gated' || !input.sensitive);
+/** The visit id goes on an event only in visit-id mode `memory`, and in consent-free mode never on an event that stays unlinked there (`isUnlinkedInFreeMode`: the sensitive events and the `view`). */
+export function mayAttachVisitId(input: { projection: AnalyticsProjection; unlinkedInFreeMode: boolean }): boolean {
+  return (
+    input.projection.visitIdMode === 'memory' && (input.projection.consentMode === 'gated' || !input.unlinkedInFreeMode)
+  );
 }
 
 /** The survey link's visit id is filled only in visit-id mode `memory` and only when this visitor's events are sent. */

@@ -29,6 +29,7 @@ export const NOTICE_KEYS = [
   'privacy.notice.linking.withinVisit',
   'privacy.notice.linking.none',
   'privacy.notice.linking.freeAnswersUnlinked',
+  'privacy.notice.linking.freeViewsUnlinked',
   'privacy.notice.survey.visitId',
   'privacy.notice.basis.explicitConsent',
   'privacy.notice.basis.consent',
@@ -99,15 +100,15 @@ function appCollects(config: NoticeConfig): boolean {
   return config.app !== 'voter' || config.appOpen;
 }
 
-/** The sentences on how an app's events are joined: by the visit id or not at all, and in the voter app also which events stay unlinked in `free` mode and whether the survey link carries the visit id. */
+/** The sentences on how an app's events are joined: by the visit id or not at all, which events stay unlinked in `free` mode (the voter's answers and every app's `view`), and in the voter app whether the survey link carries the visit id. */
 function linkingParts(config: NoticeConfig): Array<NoticePart> {
-  const parts = [
-    part(config.visitIdMode === 'memory' ? 'privacy.notice.linking.withinVisit' : 'privacy.notice.linking.none')
-  ];
-  if (config.app !== 'voter') return parts;
-  if (config.consentMode === 'free') parts.push(part('privacy.notice.linking.freeAnswersUnlinked'));
-  if (config.visitIdMode === 'memory' && config.survey === 'onWithVisitId')
-    parts.push(part('privacy.notice.survey.visitId'));
+  const memory = config.visitIdMode === 'memory';
+  const free = config.consentMode === 'free';
+  const voter = config.app === 'voter';
+  const parts = [part(memory ? 'privacy.notice.linking.withinVisit' : 'privacy.notice.linking.none')];
+  if (voter && free) parts.push(part('privacy.notice.linking.freeAnswersUnlinked'));
+  if (memory && free) parts.push(part('privacy.notice.linking.freeViewsUnlinked'));
+  if (voter && memory && config.survey === 'onWithVisitId') parts.push(part('privacy.notice.survey.visitId'));
   return parts;
 }
 

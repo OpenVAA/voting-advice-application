@@ -45,6 +45,7 @@
       "inactive": "Dës Applikatioun sammelt keng Notzungsdaten, an d’Luede vu Säite gëtt net gezielt.",
       "linking": {
         "freeAnswersUnlinked": "Evenementer, déi Är Äntwerten oder Preferenzen erkennen loossen, hu keen Identifiant a gi net mam Rescht vun Ärem Besuch verbonnen.",
+        "freeViewsUnlinked": "D’Zäit, déi Dir op all Säit verbréngt, gëtt ouni Identifiant geschéckt a gëtt net mam Rescht vun Ärem Besuch verbonnen.",
         "none": "D’Evenementer gi net matenee verbonnen: si hu keen Identifiant vum Besuch.",
         "withinVisit": "D’Evenementer vun engem Besuch gi mat engem Identifiant verbonnen, deen nëmmen am Späicher vun der Säit gehale gëtt a verschwënnt, wann d’Säit nei gelueden oder zougemaach gëtt. Verschidde Besicher gi net matenee verbonnen."
       },

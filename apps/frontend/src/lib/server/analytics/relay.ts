@@ -28,7 +28,7 @@ import {
   MAX_VISIT_ID_SKEW_MS,
   VIEW_DURATION_ROUNDING_MS
 } from '$lib/analytics/constants';
-import { isSensitiveEvent } from '$lib/analytics/events.schema';
+import { isUnlinkedInFreeMode } from '$lib/analytics/events.schema';
 import { allowedPageviewParams } from '$lib/analytics/pageviewRoutes';
 import { isUuidV7, uuidV7TimestampMs } from '$lib/analytics/uuidv7';
 import { isJsonRequest, isSameOriginRequest } from '$lib/server/http/sameOriginJson';
@@ -208,7 +208,7 @@ function keptVisitId(event: WireEvent, config: AnalyticsConfig, receivedAt: numb
   const { visitId } = event;
   if (visitId === undefined) return undefined;
   if (config.visitIdMode !== 'memory') return undefined;
-  if (config.consentMode === 'free' && isSensitiveEvent(event.name)) return undefined;
+  if (config.consentMode === 'free' && isUnlinkedInFreeMode(event.name)) return undefined;
   if (!isUuidV7(visitId)) return undefined;
   // A negated comparison, so that a NaN timestamp removes the visit id too.
   if (!(Math.abs(receivedAt - uuidV7TimestampMs(visitId)) <= MAX_VISIT_ID_SKEW_MS)) return undefined;

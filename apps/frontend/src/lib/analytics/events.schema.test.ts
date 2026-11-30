@@ -5,7 +5,7 @@ import { REGISTRATION_MODES } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { MAX_EVENT_AGE_MS } from './constants';
 import { SAMPLE_ID, SAMPLE_VISIT_ID, VALID_EVENTS } from './events.fixtures';
-import { EVENT_NAMES, EventSchema, isSensitiveEvent, SENSITIVE_EVENTS } from './events.schema';
+import { EVENT_NAMES, EventSchema, isSensitiveEvent, isUnlinkedInFreeMode, SENSITIVE_EVENTS } from './events.schema';
 import type { EventName } from './events.schema';
 
 /**
@@ -652,5 +652,14 @@ describe('SENSITIVE_EVENTS', () => {
 
   it('is what isSensitiveEvent answers for every name', () => {
     for (const name of EVENT_NAMES) expect(isSensitiveEvent(name)).toBe(SENSITIVE_EVENTS.has(name));
+  });
+});
+
+describe('isUnlinkedInFreeMode', () => {
+  it('holds every sensitive event and the view, and no other event', () => {
+    for (const name of EVENT_NAMES)
+      expect(isUnlinkedInFreeMode(name), name).toBe(name === 'view' || SENSITIVE_EVENTS.has(name));
+    expect(isUnlinkedInFreeMode('view')).toBe(true);
+    expect(isUnlinkedInFreeMode('menu_open')).toBe(false);
   });
 });

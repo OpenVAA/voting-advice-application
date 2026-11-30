@@ -45,6 +45,7 @@
       "inactive": "This application collects no usage data, and page loads are not counted.",
       "linking": {
         "freeAnswersUnlinked": "Events that reveal your answers or preferences carry no identifier and are not linked to the rest of your visit.",
+        "freeViewsUnlinked": "The time you spend on each page is sent without an identifier and is not linked to the rest of your visit.",
         "none": "The events are not joined to each other: they carry no visit identifier.",
         "withinVisit": "The events of one visit are joined by an identifier that is kept only in the page’s memory and is gone when the page is reloaded or closed. Separate visits are not joined."
       },

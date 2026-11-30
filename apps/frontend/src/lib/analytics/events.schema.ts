@@ -315,3 +315,12 @@ export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
 export function isSensitiveEvent(name: EventName): boolean {
   return SENSITIVE_EVENTS.has(name);
 }
+
+/**
+ * True when the event never carries the visit id in consent-free mode: every sensitive event, and the `view`, whose route parameters and duration would otherwise join a visitor's time on each question into one trail collected without consent.
+ *
+ * @param name - An event name of the vocabulary.
+ */
+export function isUnlinkedInFreeMode(name: EventName): boolean {
+  return name === 'view' || isSensitiveEvent(name);
+}
