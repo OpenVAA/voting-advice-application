@@ -244,12 +244,13 @@ Plans:
   2. The logged record holds no answer, address, name, token or query string, shown by a test that throws an error carrying such data and inspects the record.
   3. A burst of client errors is rate-limited at the endpoint, and the consent position (needed or not for this record) is written down.
 **Operator**: none. Seeing the records in the hosted log is part of the runbook rehearsal in Phase 210.
-**Plans**: 3 plans in 3 waves (no migration; `hooks.server.ts` not edited)
+**Plans**: 4 plans in 3 waves (no migration; `hooks.server.ts` not edited; 204-02 optional, droppable)
 
 Plans:
-- [ ] 204-01-PLAN.md — Closed vocabulary and scrubber, shared capped body reader, token bucket, `POST /api/client-error` writing one JSON `Client error` line to stderr; PII and burst tests with mutants (wave 1)
-- [ ] 204-02-PLAN.md — Browser reporter (`init` listeners for error/unhandledrejection, client `handleError`), relay on the shared reader, wrapper `E2E_DEVSERVER_LOG`, project `client-error-reporting` (5 tests) red then green (wave 2)
-- [ ] 204-03-PLAN.md — Operator docs with the consent position and Logs Insights query, tests/README row, phase-close full run (also 204-02's covering run), log scan of real client errors, todo closed (wave 3)
+- [ ] 204-01-PLAN.md — Closed vocabulary and scrubber, shared capped body reader, token bucket, `POST /api/client-error` writing one JSON `Client error` line to stderr; PII, burst (handler and process runtime) tests with mutants (wave 1)
+- [ ] 204-02-PLAN.md — Optional PostHog leg: with `ANALYTICS_PROVIDER=posthog` each accepted report also goes to PostHog as an `$exception` event through the relay's queue and provider (no visit id, no `Sec-GPC` forward); covering run deferred to 204-04 (wave 2)
+- [ ] 204-03-PLAN.md — Browser reporter (`init` listeners for error/unhandledrejection, client `handleError`), relay on the shared reader, wrapper `E2E_DEVSERVER_LOG`, project `client-error-reporting` (5 tests, hydration wait first, build vs `/api/health`) red then green; covering run deferred to 204-04 (wave 2)
+- [ ] 204-04-PLAN.md — Operator docs with the consent position (and the PostHog leg's), Logs Insights query, tests/README row, CLAUDE.md sentence, deferral premise check, phase-close full run (also 204-02's and 204-03's covering run), log scan of real client errors, todo closed (wave 3)
 
 ### Phase 205: Candidate Editing Experience
 **Goal**: A candidate fills in their profile and answers quickly and without losing work.
@@ -397,7 +398,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 201. Nomination Editor Integrity | B | 0/7 | Planned | - |
 | 202. Finnish Default Locale from One Source | B | 0/5 | Planned | - |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/4 | Planned | - |
-| 204. Client Error Reporting | B | 0/3 | Planned | - |
+| 204. Client Error Reporting | B | 0/4 | Planned | - |
 | 205. Candidate Editing Experience | B | 0/6 | Planned | - |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
