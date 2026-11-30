@@ -41,7 +41,7 @@
     "eslint": "^9.39.2",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-simple-import-sort": "^12.1.1",
-    "glob": "^11.0.0",
+    "glob": "^13.0.7",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
     "mailparser": "^3.7.2",

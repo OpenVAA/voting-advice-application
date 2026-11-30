@@ -28,6 +28,6 @@
     "@openvaa/core": "workspace:^",
     "@openvaa/data": "workspace:^",
     "@openvaa/llm": "workspace:^",
-    "js-yaml": "^4.1.0"
+    "js-yaml": "^4.3.2"
   }
 }
