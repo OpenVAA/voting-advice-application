@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 211-08
+current_plan: 211-09
 status: executing
-stopped_at: Completed 211-07-PLAN.md
-last_updated: "2026-11-30T16:15:00.000Z"
-last_activity: "2026-11-30 — Completed 211-07 (browser sends nothing before the choice)"
+stopped_at: Completed 211-08-PLAN.md
+last_updated: "2026-11-30T16:25:00.000Z"
+last_activity: "2026-11-30 — Completed 211-08 (client pageview removed from the vocabulary and relay)"
 progress:
   total_phases: 16
   completed_phases: 0
   total_plans: 13
-  completed_plans: 7
-  percent: 54
+  completed_plans: 8
+  percent: 62
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 211 (Privacy Compliance — Consent, Pageview and Retention), executing on `feat/privacy-compliance`; wave A (196–200) unchanged
-Plan: 211-07 complete; next 211-08 (7 of 13 plans done; wave 3 complete)
+Plan: 211-08 complete; next 211-09 (8 of 13 plans done)
 Status: Executing phase 211
-Last activity: 2026-11-30 — Completed 211-07: the browser sends no pageview and nothing before the choice; the `view` event (with its duration) and the lifecycle listeners only while `maySendEvents`; `refreshView` on a consent change; analytics E2E rewritten (zero relay requests before the choice). The plan-04 double count ends here
+Last activity: 2026-11-30 — Completed 211-08: `pageview` is gone from the wire vocabulary and the relay's rebuild branch; a browser's pageview is dropped and counted as a failed event, so the server count is the only pageview. PRIV-01 and PRIV-02 ticked. Before that, 211-07: the browser sends no pageview and nothing before the choice; the `view` event (with its duration) and the lifecycle listeners only while `maySendEvents`; `refreshView` on a consent change; analytics E2E rewritten (zero relay requests before the choice). The plan-04 double count ends here
 
-Progress: [█████░░░░░] 54%
+Progress: [██████░░░░] 62%
 
 ## Progress
 
 **Phases Complete:** 0 of 15
-**Current Plan:** 211-08
+**Current Plan:** 211-09
 
 ## Accumulated Context
 
@@ -58,7 +58,8 @@ Progress: [█████░░░░░] 54%
 - 211-04: the server counts pageviews (all three apps) in `serverPageviewHandle`, the LAST element of `hooks.server.ts`'s `sequence(...)` — Phase 198/204 merges keep it last. Counts are held in a one-hour window and released at the boundary/shutdown stamped with the window start, no duration/visit id. Voter routes count only when an anonymous `getAppSettings` says the voter app is open (60 s cache, fail closed; fresh provider per lookup). A page load is counted twice (server + client pageview) until plan 07; nothing deploys in between.
 - 211-05: the browser's duration-bearing record is named a view (`startView`, `takeView`, `ViewDraft`, `MAX_VIEW_DURATION_MS`, `VIEW_DURATION_ROUNDING_MS`); the wire `pageview`, the route allowlist names and the batch field `pageview` keep theirs until plan 07 changes the behaviour.
 - 211-06: notice texts are ordered `privacy.notice.*` key parts from `lib/analytics/notice` (`buildConsentPrompt`, `buildPrivacySections`, `noticeConfigOf`), a pure function of the projection, `trackEvents`, voter-app open and the survey link; absent facts = inactive. Voter: one research purpose, explicit consent Art. 9(2)(a); Contestant/Admin: improvement purpose, consent Art. 6(1)(a); pageview count and free-mode events: legitimate interests with GPC objection (drafted for the PRIV-09 reviewer). Components (plans 10–12) render parts as text via `t(part.key, part.params)`. `setOverrides` drops `privacy.notice.` keys.
-- 211-07: the browser sends no pageview (only the server counts it, ending plan 04's double count). A view is timed, and its `view` event (first in the batch, with the visit id of a non-sensitive event) sent, only while `maySendEvents`; the root layout's lifecycle listeners are gated on it too. `setDataConsent` = `resetAllEvents` → `refreshView` → track the grant; `refreshView` is withheld from `AppContext` (`Omit`). PRIV-01/PRIV-02 are closed by plan 08 (the relay still accepts a client `pageview`). E2E absence checks use `expectNoRelayRequest` (flush points + barrier request) on a hydrated page.
+- 211-07: the browser sends no pageview (only the server counts it, ending plan 04's double count). A view is timed, and its `view` event (first in the batch, with the visit id of a non-sensitive event) sent, only while `maySendEvents`; the root layout's lifecycle listeners are gated on it too. `setDataConsent` = `resetAllEvents` → `refreshView` → track the grant; `refreshView` is withheld from `AppContext` (`Omit`). E2E absence checks use `expectNoRelayRequest` (flush points + barrier request) on a hydrated page.
+- 211-08: `pageview` is not in the wire vocabulary; the vocabulary refuses it, so the relay drops a browser's pageview as an invalid event (counted, content never logged). Every wire event may carry `visitId`. The server count (211-04) builds its `pageview` `AnalyticsEvent`s outside the vocabulary; the PostHog `PAGEVIEW` mapping stays. PRIV-01 and PRIV-02 ticked.
 
 ### Roadmap Evolution
 
@@ -74,6 +75,6 @@ Progress: [█████░░░░░] 54%
 ## Session Continuity
 
 **Last session:** 2026-11-30
-**Stopped At:** Completed 211-06-PLAN.md
+**Stopped At:** Completed 211-08-PLAN.md
 **Resume File:** None
-**Next:** execute 211-07 (wave 3); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
+**Next:** execute 211-09 (wave 4); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
