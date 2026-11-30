@@ -374,3 +374,11 @@ describe('isEntryRouteOf — whether a route id is an entry route of a given row
     expect(isEntryRouteOf(APP_GATES[1], ROUTE.AdminAppJobs)).toBe(false);
   });
 });
+
+describe("the Admin App's privacy page is open to every caller", () => {
+  it('belongs to the Admin App, sits outside its protected group and is no entry route, so the hook neither bounces a signed-out caller nor sends a signed-in one away', () => {
+    expect(resolveAppGate(ROUTE.AdminAppPrivacy)?.name).toBe('Admin App');
+    expect(isProtectedRoute(ROUTE.AdminAppPrivacy)).toBe(false);
+    expect(isEntryRoute(ROUTE.AdminAppPrivacy)).toBe(false);
+  });
+});
