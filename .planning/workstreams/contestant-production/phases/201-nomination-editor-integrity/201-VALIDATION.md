@@ -1,0 +1,88 @@
+---
+phase: 201
+slug: nomination-editor-integrity
+status: draft
+nyquist_compliant: true
+wave_0_complete: true
+created: 2026-11-30
+---
+
+# Phase 201 — Validation Strategy
+
+> Per-phase validation contract for feedback sampling during execution.
+
+---
+
+## Test Infrastructure
+
+| Property | Value |
+|----------|-------|
+| **Framework** | pgTAP (`supabase test db`) for the write path; Vitest (jsdom) for the frontend; `svelte-check` for NOM-12's type error; Playwright + @axe-core/playwright through the wrapper for E2E |
+| **Config file** | `apps/supabase/supabase/tests/database/`, `apps/frontend/vitest.config.ts`, `apps/frontend/tsconfig.json`, `tests/playwright.config.ts` |
+| **Quick run command** | `yarn workspace @openvaa/supabase test:db` (needs the local stack, reset under the lock); `yarn workspace @openvaa/frontend vitest run src/lib/contestant` ; `yarn workspace @openvaa/frontend typecheck` |
+| **Targeted E2E command** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project <p>'`, one run per project (the wrapper keeps only its last `--project`). Every `openvaa-stack-up` and `yarn db:reset` runs under the same lock; a red step's scratch edit, its run and its restore (`trap … EXIT`) go inside one locked `bash -c` |
+| **Full suite command** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/201-full --no-db-reset --no-watch'`, at phase close only, on a database whose applied migrations include 00008 (checked, or reset first) |
+| **Estimated runtime** | pgTAP suite: about 2-4 min. Frontend vitest of one folder: under 1 min; whole frontend suite: several min. One targeted project: 3-8 min (perm-contestant-nominations is serial, one worker). Full suite: about 42 min (`E2E_SLOW_HOST=1`) |
+
+---
+
+## Sampling Rate
+
+- **After every task commit:** the task's own `<automated>` command (pgTAP, vitest of the touched folder, or `typecheck`).
+- **After every plan:** its targeted E2E runs, one per project, each new or rewritten test seen red first, then green.
+- **Before `/gsd:verify-work`:** plan 201-07's full-suite run, green and reconciled with the summed deltas against the last full run on record at execution time.
+- **Max feedback latency:** about 4 min for a task (pgTAP suite), about 8 min for a targeted project.
+
+---
+
+## Per-Task Verification Map
+
+| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
+| 201-01-01 | 01 | 1 | NOM-09, NOM-10 | T-201-01..04 | the planted interleaving and the five new refusals are seen red on today's function | pgTAP | `yarn workspace @openvaa/supabase test:db` | ❌ W0 (file 61 created by the task) | ⬜ pending |
+| 201-01-02 | 01 | 1 | NOM-09, NOM-10 | T-201-01..04 | compare-and-set statements; early 22023 refusals; version-map bound | schema + migration | `yarn assert:migrations-frozen` | ✅ | ⬜ pending |
+| 201-01-03 | 01 | 1 | NOM-09, NOM-10 | T-201-05 | applied locally; types, lint, equivalence, pgTAP green; editor E2E green | pgTAP + E2E | `yarn db:lint:sql && yarn workspace @openvaa/supabase test:db && yarn check:schema-equivalence` | ✅ | ⬜ pending |
+| 201-02-01 | 02 | 1 | NOM-12 | — | omission is a type error (guard seen red while the field is optional) | typecheck | `yarn workspace @openvaa/frontend typecheck` | ✅ | ⬜ pending |
+| 201-02-02 | 02 | 1 | NOM-12 | T-201-06 | every caller passes the value; accessor added | typecheck + unit | `yarn workspace @openvaa/frontend typecheck && yarn workspace @openvaa/frontend test:unit` | ✅ | ⬜ pending |
+| 201-02-03 | 02 | 1 | NOM-12 | — | task-state consumers unchanged in the browser | E2E | wrapper `--project perm-unnominated-entities`, `--project contestant-journey` | ✅ | ⬜ pending |
+| 201-03-01 | 03 | 2 | NOM-09 | T-201-07 | concurrency tests seen red (unchosen election: today's page; the other two: planted guard defeat) | E2E | wrapper `--project perm-contestant-nominations` | ❌ W0 (spec created by the task) | ⬜ pending |
+| 201-03-02 | 03 | 2 | NOM-09 | T-201-07 | appeared nominations rebuilt as kept | unit | `yarn workspace @openvaa/frontend vitest run src/lib/contestant/nominations "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/nominations"` | ✅ | ⬜ pending |
+| 201-03-03 | 03 | 2 | NOM-09 | — | concurrency tests green | E2E | wrapper `--project perm-contestant-nominations` | ✅ | ⬜ pending |
+| 201-04-01 | 04 | 3 | NOM-11 | T-201-08 | component-only states reached in a browser, each seen red | E2E | wrapper `--project perm-contestant-nominations` | ❌ W0 (spec created by the task) | ⬜ pending |
+| 201-04-02 | 04 | 3 | NOM-11 | — | forwarded refusal carries its message, or is recorded as a limit | unit + E2E | vitest of the details page; wrapper | ✅ | ⬜ pending |
+| 201-05-01 | 05 | 4 | NOM-11 | — | unscanned states scanned in both themes, each seen red on its named part | E2E (axe) | `yarn assert:a11y-scan-wiring` and wrapper `--project perm-contestant-nominations` | ✅ | ⬜ pending |
+| 201-05-02 | 05 | 4 | NOM-11 | — | phone-width measurements of the states the scan list adds | E2E | wrapper | ✅ | ⬜ pending |
+| 201-06-01 | 06 | 5 | NOM-11 | — | 320 px in six locales; accessible-name and live-region assertions | E2E | wrapper `--project perm-contestant-nominations` | ✅ | ⬜ pending |
+| 201-06-02 | 06 | 5 | NOM-11 | — | the reads no browser can make are carried to Phase 206 by name | docs | `grep -c "Carried from Phase 201" .planning/workstreams/contestant-production/ROADMAP.md` | ✅ | ⬜ pending |
+| 201-07-01 | 07 | 6 | all | T-201-09 | full run green and reconciled; 00008 applied | E2E full | full suite command | ✅ | ⬜ pending |
+| 201-07-02 | 07 | 6 | all | — | todos closed with resolutions | docs | `ls .planning/todos/completed/ | grep -c "177-a-save-built\|177-nomination-write-path\|177-states-held\|177-reads-the-ui\|nominationseditable"` | ✅ | ⬜ pending |
+
+*Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky (no flaky status is acceptable under the cardinal rule)*
+
+---
+
+## Wave 0 Requirements
+
+Existing infrastructure covers all phase requirements. The new files (pgTAP file 61, `concurrent.spec.ts`, `states.spec.ts`) are created by the tasks that first need them, red first.
+
+---
+
+## Manual-Only Verifications
+
+| Behavior | Requirement | Why Manual | Test Instructions |
+|----------|-------------|------------|-------------------|
+| What a screen reader announces for the parent group, Keep/Remove, the message region and the two hints; the lists under VoiceOver in Safari; whether a `Button` with `href` should be announced as a button | NOM-11 (todo rows 4-10) | No automated screen reader; the suite has no WebKit project | Carried to Phase 206's keyboard and screen-reader walk (A11Y-08) by plan 201-06, listed by row in ROADMAP Phase 206 "Carried from Phase 201" |
+| One ruling for `role="status"` on the constituency step's and the election step's hints | NOM-11 (todo row 8) | An operator ruling, not a test | Carried to Phase 206's sitting |
+
+---
+
+## Validation Sign-Off
+
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 600 s
+- [x] `nyquist_compliant: true` set in frontmatter
+
+**Approval:** approved 2026-11-30 (planner, non-interactive)
