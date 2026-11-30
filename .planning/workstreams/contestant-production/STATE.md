@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 211-05
+current_plan: 211-06
 status: executing
-stopped_at: Completed 211-04-PLAN.md
-last_updated: "2026-11-30T15:10:00.000Z"
-last_activity: "2026-11-30 — Completed 211-04 (server-side pageview count)"
+stopped_at: Completed 211-05-PLAN.md
+last_updated: "2026-11-30T15:20:00.000Z"
+last_activity: "2026-11-30 — Completed 211-05 (view machinery rename)"
 progress:
   total_phases: 16
   completed_phases: 0
   total_plans: 13
-  completed_plans: 4
-  percent: 31
+  completed_plans: 5
+  percent: 38
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 211 (Privacy Compliance — Consent, Pageview and Retention), executing on `feat/privacy-compliance`; wave A (196–200) unchanged
-Plan: 211-04 complete; next 211-05 (4 of 13 plans done; wave 2 in progress)
+Plan: 211-05 complete; next 211-06 (5 of 13 plans done; wave 2 in progress)
 Status: Executing phase 211
-Last activity: 2026-11-30 — Completed 211-04: server-side pageview count (document GET, GPC/prefetch excluded, voter app open only, hour window released at the boundary) as the last hook
+Last activity: 2026-11-30 — Completed 211-05: behaviour-free rename of the browser view machinery (startView, takeView, ViewDraft, MAX_VIEW_DURATION_MS, VIEW_DURATION_ROUNDING_MS)
 
 Progress: [███░░░░░░░] 31%
 
 ## Progress
 
 **Phases Complete:** 0 of 15
-**Current Plan:** 211-05
+**Current Plan:** 211-06
 
 ## Accumulated Context
 
@@ -56,6 +56,7 @@ Progress: [███░░░░░░░] 31%
 - 211-02: feedback rate-limit addresses expire in the trigger (in-trigger delete with FOR UPDATE SKIP LOCKED, as access_caller_take; no pg_cron); migration 00006 deletes the expired backlog once. Residue: rows of the last window stay until the next feedback insert (for the 211-13 operator checklist). PRIV-08 stays open until the retention period is shown in the texts.
 - 211-03: the relay builds the client pageview and the `view` with one `viewAttributes` (batch route id and locale, allowlisted params, coarse duration); the view is not sensitive and keeps its visit id under `keptVisitId`, so PostHog links it to the visit (unlike the pageview). `track()` cannot emit `view`. PRIV-02 stays open until plans 04, 07 and 08.
 - 211-04: the server counts pageviews (all three apps) in `serverPageviewHandle`, the LAST element of `hooks.server.ts`'s `sequence(...)` — Phase 198/204 merges keep it last. Counts are held in a one-hour window and released at the boundary/shutdown stamped with the window start, no duration/visit id. Voter routes count only when an anonymous `getAppSettings` says the voter app is open (60 s cache, fail closed; fresh provider per lookup). A page load is counted twice (server + client pageview) until plan 07; nothing deploys in between.
+- 211-05: the browser's duration-bearing record is named a view (`startView`, `takeView`, `ViewDraft`, `MAX_VIEW_DURATION_MS`, `VIEW_DURATION_ROUNDING_MS`); the wire `pageview`, the route allowlist names and the batch field `pageview` keep theirs until plan 07 changes the behaviour.
 
 ### Roadmap Evolution
 
@@ -71,6 +72,6 @@ Progress: [███░░░░░░░] 31%
 ## Session Continuity
 
 **Last session:** 2026-11-30
-**Stopped At:** Completed 211-04-PLAN.md
+**Stopped At:** Completed 211-05-PLAN.md
 **Resume File:** None
-**Next:** execute 211-05 (wave 2); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
+**Next:** execute 211-06 (wave 2); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open

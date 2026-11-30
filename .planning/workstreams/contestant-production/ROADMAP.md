@@ -292,7 +292,7 @@ Plans:
 - [x] 211-02-PLAN.md — Feedback rate-limit addresses expire: trigger delete + appended migration + pgTAP [db] (wave 1)
 - [x] 211-03-PLAN.md — Duration-bearing `view` event added to the vocabulary, relay and providers (wave 1)
 - [x] 211-04-PLAN.md — Server-side pageview count: hour window, GPC, voter-open lookup, last hook (wave 2)
-- [ ] 211-05-PLAN.md — Behaviour-free rename of the browser view machinery (wave 2)
+- [x] 211-05-PLAN.md — Behaviour-free rename of the browser view machinery (wave 2)
 - [ ] 211-06-PLAN.md — Notice model from the live configuration and its strings in seven locales; overrides refused (wave 2)
 - [ ] 211-07-PLAN.md — Browser sends nothing before the choice; `view` only after consent; lifecycle gated; E2E rewritten (wave 3)
 - [ ] 211-08-PLAN.md — Client `pageview` removed from the wire vocabulary and relay (wave 4)
@@ -368,4 +368,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
-| 211. Privacy Compliance — Consent, Pageview and Retention | B | 4/13 | In Progress | - |
+| 211. Privacy Compliance — Consent, Pageview and Retention | B | 5/13 | In Progress | - |
