@@ -20,7 +20,7 @@ The Supabase data provider's `getAppSettings` reads the row:
 - **No row.** Nothing creates a settings row for a project, and an anonymous visitor cannot read the row of a project that is closed for voters. When the provider reads no row, it asks `project_open_for_voters`. For an open project it returns no overrides. For a closed project it returns the shipped `access` defaults with `voterApp` set to `false`, which shows the voter app's maintenance page, together with four stored values it reads through the database function `get_public_app_settings`: `access.contestantApp`, `access.contestantEditing`, the served entity types with their registration modes (`contestantApp.servedEntityTypes`) and the tracking switch (`analytics.trackEvents`, `false` when none is stored). The four values are validated like a readable row. Nothing else that is stored is honoured for that caller: `access.underMaintenance` and every other stored setting stay at their shipped defaults.
 - **Who can read it.** Anonymous visitors can read the row only while the project is open for voters. Signed-in users with a grant on the project can always read it, which lets them preview a closed project.
 
-`analytics.trackEvents` is a dynamic setting like the others; it decides whether usage events other than the page-view count are collected. The analytics provider is not a setting: it is chosen by the server environment variable `ANALYTICS_PROVIDER`, so a stored row cannot name one. A stored `analytics` member that carries any other key fails validation and is dropped.
+`analytics.trackEvents` is a dynamic setting like the others; it decides whether the consented usage events are collected at all. When it is on, each app asks its own consent before it sends any (in the default `gated` consent mode). The server's pageview count is independent of it: with an active provider, the server counts page loads whatever this setting is (see [Analytics](/developers-guide/configuration/analytics#the-server-pageview)). The analytics provider is not a setting: it is chosen by the server environment variable `ANALYTICS_PROVIDER`, so a stored row cannot name one. A stored `analytics` member that carries any other key fails validation and is dropped.
 
 ### Merging
 
@@ -104,7 +104,7 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `contestantApp.questions.hideHero`                         | `false`                                    | boolean                                                                                |
 | `contestantApp.servedEntityTypes`                          | `{ candidate: { registrationModes: [] } }` | map keyed by `candidate`, `organization`; a key present means served; at least one key |
 | `contestantApp.servedEntityTypes.<type>.registrationModes` | none                                       | array of `identity_provider`, `email`, `code`                                          |
-| `analytics.trackEvents`                                    | `false`                                    | boolean; collect events other than the page-view count                                 |
+| `analytics.trackEvents`                                    | `false`                                    | boolean; collect the consented usage events (not the server's page-load count)         |
 
 A question object in `results.cardContents` has `question` (the question's id), an optional `hideLabel` and an optional `format`: `default` or `tag`.
 

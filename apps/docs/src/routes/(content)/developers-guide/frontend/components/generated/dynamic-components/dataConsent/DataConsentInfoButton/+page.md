@@ -1,10 +1,10 @@
 # DataConsentInfoButton
 
-Show a button that opens a modal describing the data the app collects.
+Show a button that opens a modal with the privacy notice of the current app.
 
 ### Dynamic component
 
-Accesses `AppContext` for the translations. The modal shows `common.privacy.dataCollection.content` and `privacy.dataCollection.info`, which name no analytics provider.
+Accesses `AppContext` for the translations, the analytics policy and the survey settings. The modal shows the consent prompt of the app the current route belongs to (`buildConsentPrompt`), or that app's privacy sections (`buildPrivacySections`) when no prompt applies, both built from the live configuration.
 
 ### Properties
 

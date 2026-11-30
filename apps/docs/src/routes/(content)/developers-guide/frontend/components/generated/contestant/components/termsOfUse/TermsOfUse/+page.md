@@ -1,12 +1,12 @@
 # TermsOfUse
 
-A utility component for displaying contestant app terms of use and privacy statement.
+A utility component for displaying the Contestant App's registry statement and its other terms of use.
 
-After the two dynamic texts it shows a section on usage data, `privacy.usageData.title` and `privacy.usageData.content`, when `analytics.trackEvents` is on and an analytics provider is configured (`projection.active` of the app context's `analyticsPolicy`). The keys are not dynamic, so an override of the dynamic texts does not remove the section. The visitor's own Global Privacy Control signal does not hide it: the terms are the same for every user.
+Usage data is never part of the terms: accepting them allows nothing about it. The Contestant App's usage-data notice and choice are the separate opt-in (`UsageDataOptIn`) under the terms in the terms-of-use gate, and the notice on the Contestant privacy page.
 
 ### Dynamic component
 
-Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
+Accesses `ComponentContext` for the translations.
 
 ### Usage
 

@@ -31,7 +31,8 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── email-sent/
     │   ├── forgot-password/
     │   ├── login/
-    │   └── password-reset/
+    │   ├── password-reset/
+    │   └── privacy/
     ├── api/
     │   ├── admin/
     │   │   └── jobs/

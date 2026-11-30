@@ -4,7 +4,12 @@ A template part that outputs the navigation menu for the Admin App for use in `L
 
 ### Dynamic component
 
-- Accesses the `AdminContext` in the future.
+- Accesses the `AdminContext`: `isAuthenticated` chooses the items, and `t` and `getRoute` build them.
+
+### Items
+
+- Signed in: the Admin home, the Admin App's tools and Privacy.
+- Signed out: the login item and Privacy. The privacy page is open to every caller, so the menu of every Admin page links to it.
 
 ### Properties
 

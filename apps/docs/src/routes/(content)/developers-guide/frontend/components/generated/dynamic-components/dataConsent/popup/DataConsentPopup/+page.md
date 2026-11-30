@@ -1,15 +1,18 @@
 # DataConsentPopup
 
-A modal dialog that asks the voter for data consent. It opens as it mounts, and the page under it is inert while it is open.
+A modal dialog that asks for an app's consent to collect usage data. It opens as it mounts, and the page under it is inert while it is open.
 
-Choosing in its consent control records that choice and closes the dialog. Closing it without a choice, by Escape, its close button, a click on the backdrop or a close the platform makes, is a decline: it is recorded exactly as the decline button records it.
+Its title and body are the prompt of its app built from the live configuration (`buildConsentPrompt`). The voter prompt asks explicit consent to collect the voter's answers for research: what is collected and that it reveals political opinions, the one research purpose, the legal basis, how events are joined, the controller, the processor, the retention period, and how to refuse and withdraw. The Admin App's prompt asks consent for the usage data of the Admin App alone, with the same facts and no political-opinion text. The consent control below it offers agree and decline with equal prominence, and records the choice of the app of the current route.
+
+Choosing in the consent control records that choice and closes the dialog. Closing it without a choice, by Escape, its close button, a click on the backdrop or a close the platform makes, is a decline: it is recorded exactly as the decline button records it.
 
 ### Dynamic component
 
-Accesses `AppContext` for the translations and `setDataConsent`.
+Accesses `AppContext` for the translations, `setDataConsent`, the analytics policy and the survey settings.
 
 ### Properties
 
+- `app`: The app whose consent the dialog asks, which picks its prompt and its test id, `` `${app}-consent-prompt` ``. Default: `'voter'`.
 - Any valid properties of a `<Modal>` component.
 
 ### Callbacks
@@ -19,7 +22,8 @@ Accesses `AppContext` for the translations and `setDataConsent`.
 ### Usage
 
 ```tsx
-<DataConsentPopup />
+<DataConsentPopup/>
+<DataConsentPopup app="admin"/>
 ```
 
 ## Source

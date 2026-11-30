@@ -318,6 +318,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { AppLogo } from '$lib/dynamic-components/appLogo';`
 
+- [ConsentNotice](/developers-guide/frontend/components/generated/dynamic-components/dataConsent/ConsentNotice)
+
+  `import { ConsentNotice } from '$lib/dynamic-components/dataConsent';`
+
 - [ContactSupport](/developers-guide/frontend/components/generated/dynamic-components/contactSupport/ContactSupport)
 
   `import { ContactSupport } from '$lib/dynamic-components/contactSupport';`
@@ -508,10 +512,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { TermsOfUseForm } from '$contestant/components/termsOfUse';`
 
-- [TrackingOptOut](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TrackingOptOut)
+- [UsageDataOptIn](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/UsageDataOptIn)
 
-  `import { TrackingOptOut } from '$contestant/components/termsOfUse';`
+  `import { UsageDataOptIn } from '$contestant/components/termsOfUse';`
 
 ---
 
-Total: 125 components
+Total: 126 components

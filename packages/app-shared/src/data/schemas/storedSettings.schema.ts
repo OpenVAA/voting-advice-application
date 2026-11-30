@@ -178,7 +178,7 @@ export const StoredSettingsSchema = z.strictObject({
     })
     .optional(),
   /**
-   * `analytics` is a dynamic setting stored in this column. Its one member, `trackEvents`, says whether usage events other than the identifier-free page-view count are collected; `trackingService.svelte.ts` reads it in its gate and `TermsOfUse.svelte` in its usage-data section. The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`, and the provider's partial-preserve parse drops the whole `analytics` member and keeps the sibling settings.
+   * `analytics` is a dynamic setting stored in this column. Its one member, `trackEvents`, says whether the consented usage events are collected; the tracking service's send policy (`sendPolicy.ts`) and the privacy notice read it. The server's identifier-free page-load count does not. The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`, and the provider's partial-preserve parse drops the whole `analytics` member and keeps the sibling settings.
    */
   analytics: z
     .strictObject({

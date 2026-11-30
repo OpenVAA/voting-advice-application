@@ -344,7 +344,7 @@ export type DynamicSettings = {
    */
   analytics: {
     /**
-     * Whether usage events other than the identifier-free page-view count are collected. The analytics provider, the consent mode and the visit-id mode are deployment configuration of the server and are not settings.
+     * Whether the consented usage events are collected. The server's identifier-free page-load count does not depend on it. The analytics provider, the consent mode and the visit-id mode are deployment configuration of the server and are not settings.
      */
     trackEvents: boolean;
   };
