@@ -1,5 +1,5 @@
 /**
- * Which API key a function runs with: the `default` entry of the platform's key dictionary, else the legacy variable, else an error naming both.
+ * Which API key a function runs with: the entry of the platform's key dictionary that the configured name variable names, else the legacy variable, else an error naming the variables.
  *
  * Every fake key is built by concatenation, so no literal in this file has the shape of a real secret key.
  */
@@ -34,19 +34,41 @@ const KINDS: ReadonlyArray<[ApiKeyKind, string]> = [
 ];
 
 describe('API_KEY_VARIABLES', () => {
-  it('names the platform’s dictionary and legacy variable of each kind', () => {
+  it('names the platform’s dictionary and legacy variable and the project’s name variable of each kind', () => {
     expect(API_KEY_VARIABLES).toEqual({
-      publishable: { dictionary: 'SUPABASE_PUBLISHABLE_KEYS', legacy: 'SUPABASE_ANON_KEY' },
-      secret: { dictionary: 'SUPABASE_SECRET_KEYS', legacy: 'SUPABASE_SERVICE_ROLE_KEY' }
+      publishable: {
+        dictionary: 'SUPABASE_PUBLISHABLE_KEYS',
+        legacy: 'SUPABASE_ANON_KEY',
+        name: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
+      },
+      secret: {
+        dictionary: 'SUPABASE_SECRET_KEYS',
+        legacy: 'SUPABASE_SERVICE_ROLE_KEY',
+        name: 'FUNCTIONS_SECRET_KEY_NAME'
+      }
     });
   });
 });
 
 describe('resolveApiKey', () => {
   it.each(KINDS)('returns the dictionary’s default %s key and names the dictionary', (kind, key) => {
-    const resolved = resolveApiKey(kind, { dictionary: dictionary({ default: key }), legacy: LEGACY });
+    const resolved = resolveApiKey(kind, {
+      dictionary: dictionary({ default: key }),
+      legacy: LEGACY,
+      entry: 'default'
+    });
 
-    expect(resolved).toEqual({ key, variable: API_KEY_VARIABLES[kind].dictionary });
+    expect(resolved).toEqual({ key, variable: API_KEY_VARIABLES[kind].dictionary, entry: 'default' });
+  });
+
+  it.each(KINDS)('returns the %s key of a dictionary whose only entry is the configured name', (kind, key) => {
+    const resolved = resolveApiKey(kind, {
+      dictionary: dictionary({ rotated_2026_12: key }),
+      legacy: LEGACY,
+      entry: 'rotated_2026_12'
+    });
+
+    expect(resolved).toEqual({ key, variable: API_KEY_VARIABLES[kind].dictionary, entry: 'rotated_2026_12' });
   });
 
   it.each(KINDS)('falls back from a dictionary with no usable default to the legacy %s variable', (kind) => {
@@ -65,7 +87,7 @@ describe('resolveApiKey', () => {
     ];
 
     for (const raw of unusable) {
-      expect(resolveApiKey(kind, { dictionary: raw, legacy: LEGACY }), String(raw)).toEqual({
+      expect(resolveApiKey(kind, { dictionary: raw, legacy: LEGACY, entry: 'default' }), String(raw)).toEqual({
         key: LEGACY,
         variable: API_KEY_VARIABLES[kind].legacy
       });
@@ -76,7 +98,7 @@ describe('resolveApiKey', () => {
     const { dictionary: dictionaryName, legacy: legacyName } = API_KEY_VARIABLES[kind];
 
     for (const legacy of [undefined, '']) {
-      const error = captureError(() => resolveApiKey(kind, { dictionary: undefined, legacy }));
+      const error = captureError(() => resolveApiKey(kind, { dictionary: undefined, legacy, entry: 'default' }));
       expect(error.message).toContain(dictionaryName);
       expect(error.message).toContain(legacyName);
     }
@@ -84,7 +106,7 @@ describe('resolveApiKey', () => {
 
   it('puts no value of the environment into its error', () => {
     const raw = dictionary({ ci: OTHER_SECRET });
-    const error = captureError(() => resolveApiKey('secret', { dictionary: raw, legacy: '' }));
+    const error = captureError(() => resolveApiKey('secret', { dictionary: raw, legacy: '', entry: 'default' }));
 
     expect(error.message).not.toContain(OTHER_SECRET);
     expect(error.message).not.toContain(raw);
@@ -139,13 +161,15 @@ describe('apiKeyReader', () => {
   it('returns the resolved key', () => {
     const { read } = reader();
 
-    expect(read('secret', { dictionary: dictionary({ default: SECRET }), legacy: LEGACY })).toBe(SECRET);
-    expect(read('publishable', { dictionary: undefined, legacy: LEGACY })).toBe(LEGACY);
+    expect(read('secret', { dictionary: dictionary({ default: SECRET }), legacy: LEGACY, entry: 'default' })).toBe(
+      SECRET
+    );
+    expect(read('publishable', { dictionary: undefined, legacy: LEGACY, entry: 'default' })).toBe(LEGACY);
   });
 
   it('logs the source of each kind once, on its first read', () => {
     const { lines, read } = reader();
-    const secretValues = { dictionary: dictionary({ default: SECRET }), legacy: LEGACY };
+    const secretValues = { dictionary: dictionary({ default: SECRET }), legacy: LEGACY, entry: 'default' };
 
     read('secret', secretValues);
     expect(lines).toHaveLength(1);
@@ -154,7 +178,7 @@ describe('apiKeyReader', () => {
     read('secret', secretValues);
     expect(lines).toHaveLength(1);
 
-    read('publishable', { dictionary: undefined, legacy: LEGACY });
+    read('publishable', { dictionary: undefined, legacy: LEGACY, entry: 'default' });
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('SUPABASE_ANON_KEY');
   });
@@ -162,7 +186,7 @@ describe('apiKeyReader', () => {
   it('names the legacy variable when the key came from the fallback', () => {
     const { lines, read } = reader();
 
-    read('secret', { dictionary: 'not json', legacy: LEGACY });
+    read('secret', { dictionary: 'not json', legacy: LEGACY, entry: 'default' });
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain('SUPABASE_SERVICE_ROLE_KEY');
@@ -172,8 +196,8 @@ describe('apiKeyReader', () => {
   it('logs no key, no part of one beyond its type prefix and no length', () => {
     const { lines, read } = reader();
 
-    read('secret', { dictionary: dictionary({ default: SECRET }), legacy: LEGACY });
-    read('publishable', { dictionary: dictionary({ default: PUBLISHABLE }), legacy: LEGACY });
+    read('secret', { dictionary: dictionary({ default: SECRET }), legacy: LEGACY, entry: 'default' });
+    read('publishable', { dictionary: dictionary({ default: PUBLISHABLE }), legacy: LEGACY, entry: 'default' });
 
     for (const [line, key] of [
       [lines[0], SECRET],
@@ -188,10 +212,10 @@ describe('apiKeyReader', () => {
   it('logs nothing for a read that throws, and logs the first read that succeeds', () => {
     const { lines, read } = reader();
 
-    captureError(() => read('secret', { dictionary: undefined, legacy: undefined }));
+    captureError(() => read('secret', { dictionary: undefined, legacy: undefined, entry: 'default' }));
     expect(lines).toHaveLength(0);
 
-    read('secret', { dictionary: undefined, legacy: LEGACY });
+    read('secret', { dictionary: undefined, legacy: LEGACY, entry: 'default' });
     expect(lines).toHaveLength(1);
   });
 });

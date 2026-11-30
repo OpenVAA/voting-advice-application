@@ -693,7 +693,9 @@ writeFileSync(
     "SITE_URL=" + process.env.IDP_SITE_URL,
     fromTemplate("SMTP_HOST"),
     fromTemplate("SMTP_PORT"),
-    fromTemplate("SMTP_FROM")
+    fromTemplate("SMTP_FROM"),
+    fromTemplate("FUNCTIONS_SECRET_KEY_NAME"),
+    fromTemplate("FUNCTIONS_PUBLISHABLE_KEY_NAME")
   ].join("\n") + "\n",
   { mode: 0o600 }
 );
