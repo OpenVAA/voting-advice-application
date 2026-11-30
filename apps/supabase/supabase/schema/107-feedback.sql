@@ -16,6 +16,7 @@
 --------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS private;
 
+-- A row holds a client address, so it is kept only as long as the limit needs it: `check_feedback_rate_limit` deletes every other address's row whose window has passed, so a row lives until the next feedback insert after its window ends.
 CREATE TABLE IF NOT EXISTS private.feedback_rate_limits (
   -- The key `private.feedback_client_ip` derives from the request headers, or `unknown`.
   ip_address text PRIMARY KEY,
@@ -128,6 +129,16 @@ BEGIN
           THEN now()
           ELSE private.feedback_rate_limits.window_start
         END;
+
+  -- Delete other addresses' rows whose window has passed; rows another insert holds are left to a later one
+  DELETE FROM private.feedback_rate_limits r
+  WHERE r.ip_address IN (
+    SELECT x.ip_address
+    FROM private.feedback_rate_limits x
+    WHERE x.ip_address <> p_client_ip
+      AND x.window_start + p_window_secs <= now()
+    FOR UPDATE SKIP LOCKED
+  );
 
   SELECT count INTO p_current_count
   FROM private.feedback_rate_limits
