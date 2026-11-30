@@ -101,7 +101,7 @@
     "prettier": "catalog:",
     "tsup": "catalog:",
     "tsx": "catalog:",
-    "turbo": "^2.8.17",
+    "turbo": "^2.11.13",
     "vite": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
