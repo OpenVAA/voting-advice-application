@@ -128,12 +128,6 @@
     "password": "Passwuert",
     "passwordConfirmation": "Passwuert bestätegen",
     "primaryActions": "Primäraktiounen",
-    "privacy": {
-      "dataCollection": {
-        "content": "Mir wéilte Benotzungsdaten anonym sammelen – fir Fuerschungszwecker an zur Verbesserung vun der Applikatioun. D’Donnéeën enthalen Är Äntwerten op d’Froen, d’Zäit, déi Dir beim Beäntwerten a soss anere Sektiounen verbruecht hutt, an déi gekuckte Resultater; d’Donnéeë kënne net mat Iech verbonnen ginn.",
-        "title": "Benotzungsdaten sammelen"
-      }
-    },
     "progress": "Fortschrëtt",
     "publishedBy": "Verëffentlecht vum {publisher}",
     "question": "Fro",

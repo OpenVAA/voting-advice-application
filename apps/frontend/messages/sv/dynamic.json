@@ -114,9 +114,6 @@
     },
     "privacy": {
       "content": "Nedan beskrivs hur applikationen hanterar sekretess och datainsamling.",
-      "dataConsentIntro": {
-        "popup": "Kan vi samla in dina uppgifter helt anonymt för forskningsändamål och för att förbättra applikationen? Vi använder inte cookies, och uppgifterna kan inte kopplas till dig."
-      },
       "heroEmoji": "🛡️"
     },
     "questions": {

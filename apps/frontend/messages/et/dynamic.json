@@ -114,9 +114,6 @@
     },
     "privacy": {
       "content": "Allpool on kirjeldatud rakenduse privaatsus- ja andmekogumistavad.",
-      "dataConsentIntro": {
-        "popup": "Kas võiksime koguda sinu andmeid täiesti anonüümselt teadustöö ja rakenduse arendamise eesmärgil? Me ei kasuta selleks küpsiseid ega saa andmeid sinuga seostada."
-      },
       "heroEmoji": "🛡️"
     },
     "questions": {

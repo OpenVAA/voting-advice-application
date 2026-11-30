@@ -128,12 +128,6 @@
     "password": "Mot de passe",
     "passwordConfirmation": "Confirmer le mot de passe",
     "primaryActions": "Actions principales",
-    "privacy": {
-      "dataCollection": {
-        "content": "Nous souhaiterions collecter des données d’utilisation de façon anonyme à des fins de recherche et pour améliorer l’application. Les données collectées incluent vos réponses aux questions, le temps passé à y répondre et dans d’autres sections ainsi que les résultats consultés, sans possibilité de vous relier à ces données.",
-        "title": "Collecte de données d’utilisation"
-      }
-    },
     "progress": "Progression",
     "publishedBy": "Publié par {publisher}",
     "question": "Question",

@@ -114,9 +114,6 @@
     },
     "privacy": {
       "content": "Tälle sivulle on koottu sovelluksen yksityisyyteen ja tiedon keräämiseen liittyviä tietoja.",
-      "dataConsentIntro": {
-        "popup": "Voisimmeko kerätä tietoja vaalikoneen käytöstäsi täysin nimettömästi tutkimusta ja vaalikoneiden kehittämistä varten? Emme käytä tähän evästeitä eikä tietoja voi yhdistää sinuun."
-      },
       "heroEmoji": "🛡️"
     },
     "questions": {

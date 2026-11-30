@@ -128,12 +128,6 @@
     "password": "Adgangskode",
     "passwordConfirmation": "Bekræft adgangskode",
     "primaryActions": "Primære handlinger",
-    "privacy": {
-      "dataCollection": {
-        "content": "Vi vil gerne indsamle brugsdata anonymt til forskningsformål og for at forbedre applikationen. De indsamlede data inkluderer dine svar, den tid du bruger i applikationen, og hvilke resultater du ser. Dataene kan ikke knyttes til dig.",
-        "title": "Indsamling af brugsdata"
-      }
-    },
     "progress": "Fremgang",
     "publishedBy": "Udgivet af {publisher}",
     "question": "Spørgsmål",

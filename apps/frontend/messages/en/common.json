@@ -128,12 +128,6 @@
     "password": "Password",
     "passwordConfirmation": "Confirm password",
     "primaryActions": "Primary actions",
-    "privacy": {
-      "dataCollection": {
-        "content": "We would like to collected usage data anonymously for research purposes and to improve the application. The data to collect includes your answers to the questions, the time spent answering the questions and in other sections and the results viewed, but the data cannot be connected to you.",
-        "title": "Collecting Usage Data"
-      }
-    },
     "progress": "Progress",
     "publishedBy": "Published by {publisher}",
     "question": "Question",

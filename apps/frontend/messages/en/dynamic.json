@@ -114,9 +114,6 @@
     },
     "privacy": {
       "content": "The privacy and data collection of the application is outlined below.",
-      "dataConsentIntro": {
-        "popup": "Could we collect your data completely anonymously for research purposes and to improve the application? We do not use cookies, and the data cannot be connected to you."
-      },
       "heroEmoji": "🛡️"
     },
     "questions": {

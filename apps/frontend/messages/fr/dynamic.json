@@ -114,9 +114,6 @@
     },
     "privacy": {
       "content": "Les informations relatives à la confidentialité et à la collecte de données de l’application sont présentées ci‑dessous.",
-      "dataConsentIntro": {
-        "popup": "Pouvons‑nous collecter vos données de manière totalement anonyme à des fins de recherche et pour améliorer l’application ? Nous n’utilisons pas de cookies et les données ne peuvent pas être rattachées à vous."
-      },
       "heroEmoji": "🛡️"
     },
     "questions": {

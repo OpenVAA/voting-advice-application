@@ -128,12 +128,6 @@
     "password": "Lösenord",
     "passwordConfirmation": "Bekräfta lösenord",
     "primaryActions": "Primära åtgärder",
-    "privacy": {
-      "dataCollection": {
-        "content": "Vi skulle vilja samla in användningsdata anonymt för forskningsändamål och för att förbättra applikationen. Datan som ska samlas in inkluderar dina svar på frågorna, den tid som ägnas åt att svara på frågorna och i andra avsnitt och de visade resultaten, men data kan inte kopplas till dig.",
-        "title": "Insamling av användningsdata"
-      }
-    },
     "progress": "Framsteg",
     "publishedBy": "Publicerad av {publisher}",
     "question": "Fråga",

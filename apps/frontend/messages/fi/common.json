@@ -128,12 +128,6 @@
     "password": "Salasana",
     "passwordConfirmation": "Vahvista salasana",
     "primaryActions": "Ensijaiset toiminnot",
-    "privacy": {
-      "dataCollection": {
-        "content": "Haluaisimme kerätä koneen käyttötietoja täysin nimettömästi tutkimusta ja sovelluksen kehittämistä varten. Kerättäviin tietoihin sisältyvät muun muassa vaalikonevastaukset, vastaamiseen käytetty aika ja mitä tuloksia on katseltu, mutta tietoja ei voi yhdistää sinuun.",
-        "title": "Vastausten ja käyttötietojen kerääminen"
-      }
-    },
     "progress": "Eteneminen",
     "publishedBy": "Julkaisija: {publisher}",
     "question": "Kysymys",
