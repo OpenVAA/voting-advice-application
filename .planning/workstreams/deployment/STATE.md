@@ -7,15 +7,15 @@ current_phase_name: "Address tech debt: Key rotation, Security advisories"
 current_plan: 10
 status: executing
 stopped_at: Completed 190.1-10-PLAN.md
-last_updated: "2026-11-30T17:49:03.282Z"
+last_updated: "2026-11-30T17:58:06.489Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: 89cfc2423695ab8e96fef3a6126f30871db22085
+state_head: d681ed4e90c600c4cf7afaff94a413dd7a7d97f1
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 282
+  completed_plans: 283
   percent: 80
 ---
 
@@ -286,6 +286,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190.1 P08 | 10min | 3 tasks | 7 files |
 | Phase 190.1 P09 | 10min | 3 tasks | 10 files |
 | Phase 190.1 P10 | 13min | 3 tasks | 14 files |
+| Phase 190.1 P07 | 19min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -692,6 +693,8 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-10: Supabase CLI 3.3.0 taken, not 3.4.0 — the operator waived the 30-day major wait, and 3.4.0 was 6.07 days old under the per-release 7-day rule
 - [Phase 190.1]: 190.1-10: functions deploy passes --yes (v3 consent); supabase link is not a hosted mutation and stays without it; deprecated --project-ref/--db-url kept until v4
 - [Phase 190.1]: 190.1-10: CLI3_GATE left deferred-to-batch-B; the [auth.email]/[auth.sms] enable_signup deprecation deferred with a named fix (deferred-items.md)
+- [Phase 190.1]: 190.1-07: keys reach curl through --config on a printf-fed process substitution and .env rewrites through node reading process.env; keyArgvHygiene.test.ts guards the three scripts
+- [Phase 190.1]: 190.1-07: operator's functions/.env updated by the sitting (SUPABASE_SECRET_KEY JWT deleted, both key-name variables appended, check:env-local exit 0); tracer run = batch A full suite; SEC-09 left Pending until plans 14/15
 
 ### Pending Todos
 
