@@ -226,7 +226,13 @@ Plans:
   2. A mail sent to a candidate by the Admin App or `send-email` is in that candidate's stored locale, and in the project's default locale when none is stored, shown in Inbucket for an fi and an sv candidate (FIX-04).
   3. An account-access mail (sign-in link, recovery link) carries the project's app name and its translation overrides, shown for a project with overrides set (I18N-12).
 **Operator**: none (mail is observed in local Inbucket).
-**Plans**: TBD
+**Plans**: 4 plans in 3 waves (migration `00010`, renumbered at merge if wave B merges in another order)
+
+Plans:
+- [ ] 203-01-PLAN.md — FIX-04/I18N-12 data side: red-first pgTAP (file 61); `resolve_email_variables` falls back to `projects.default_locale` for a missing or malformed stored locale and returns it as a fifth column; service-role reader `account_access_mail_settings`; `send-email` picks recipient locale → project default → first template; types, lint (wave 1)
+- [ ] 203-02-PLAN.md — FIX-04 writer: `updateUserSettings` stores `preferred_locale` (supported codes only); `getBasicUserData` reads the same key; the protected Contestant layout load stores a changed request locale before the gates; PERF-03 count kept at one `getUser` (wave 1)
+- [ ] 203-03-PLAN.md — I18N-12: account-access subjects carry `dynamic.appName` (override or catalogue name), `accountAccess.*` overrides replace sentences per locale as escaped text, locale falls back to the project default; E2E subject constants and docs updated (wave 2, after 203-01)
+- [ ] 203-04-PLAN.md — New `candidate-mail` E2E project (stored locale after sign-in, send-email per locale in Inbucket, branded override mail), red with each fix reverted then green, covering `--project perm-closed-project` run, phase-close full run, todos closed (wave 3)
 
 ### Phase 204: Client Error Reporting
 **Goal**: An operator sees in the server log the runtime errors candidates and voters hit in their browsers, without collecting personal data.
@@ -379,7 +385,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 200. Accessible Component Patterns and Scan Coverage | A | 4/4 | Complete | 2026-11-29 |
 | 201. Nomination Editor Integrity | B | 0/0 | Not started | - |
 | 202. Finnish Default Locale from One Source | B | 0/5 | Planned | - |
-| 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/0 | Not started | - |
+| 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/4 | Planned | - |
 | 204. Client Error Reporting | B | 0/0 | Not started | - |
 | 205. Candidate Editing Experience | B | 0/0 | Not started | - |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
