@@ -289,7 +289,7 @@ Operator touchpoints are concentrated in wave C (all review, walk, browser and s
 **Plans**: 13 plans in 8 waves
 Plans:
 - [x] 211-01-PLAN.md — Retention, controller and processor as deployment settings in the config and projection; fail-closed without refusing start (wave 1)
-- [ ] 211-02-PLAN.md — Feedback rate-limit addresses expire: trigger delete + appended migration + pgTAP [db] (wave 1)
+- [x] 211-02-PLAN.md — Feedback rate-limit addresses expire: trigger delete + appended migration + pgTAP [db] (wave 1)
 - [ ] 211-03-PLAN.md — Duration-bearing `view` event added to the vocabulary, relay and providers (wave 1)
 - [ ] 211-04-PLAN.md — Server-side pageview count: hour window, GPC, voter-open lookup, last hook (wave 2)
 - [ ] 211-05-PLAN.md — Behaviour-free rename of the browser view machinery (wave 2)
@@ -368,4 +368,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
-| 211. Privacy Compliance — Consent, Pageview and Retention | B | 1/13 | In Progress | - |
+| 211. Privacy Compliance — Consent, Pageview and Retention | B | 2/13 | In Progress | - |
