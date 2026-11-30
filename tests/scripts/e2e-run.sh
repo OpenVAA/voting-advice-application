@@ -1206,7 +1206,8 @@ readiness_deadline=$(( $(date +%s) + READINESS_TIMEOUT_S ))
 ready=false
 while [ "$(date +%s)" -lt "$readiness_deadline" ]; do
   rest_code="$(curl -s -o /dev/null -w '%{http_code}' "$SUPABASE_URL/rest/v1/" || echo 000)"
-  buckets="$(curl -s -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" \
+  # The headers go through --config on a process substitution fed by the printf builtin, so the key never reaches a command line.
+  buckets="$(curl -s --config <(printf 'header = "apikey: %s"\nheader = "Authorization: Bearer %s"\n' "$SECRET_KEY" "$SECRET_KEY") \
     "$SUPABASE_URL/storage/v1/bucket" || true)"
   # 2xx OR 4xx both prove the endpoint is answering (a 401/404 is a live service).
   if [[ "$rest_code" =~ ^[24] ]] && printf '%s' "$buckets" | grep -qF 'public-assets'; then
