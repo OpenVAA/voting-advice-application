@@ -1,16 +1,17 @@
 /**
- * Which view the root layout starts after a navigation, and what its flushes send: the real layout, mounted against fake contexts that carry the real tracking service, with the relay's network call stubbed.
+ * Which view the root layout starts after a navigation, what its flushes send, and when it listens to the page lifecycle: the real layout, mounted against fake contexts that carry the real tracking service, with the relay's network call stubbed.
  *
- * The layout starts a view in `afterNavigate` and flushes it in `onNavigate` and when the page becomes hidden. The cases hand the layout's `afterNavigate` callbacks the navigation SvelteKit hands them:
+ * The layout starts a view in `afterNavigate` and flushes it in `onNavigate` and when the page becomes hidden. The tracking service times a view only while events may be sent, and the layout registers its `visibilitychange`, `pagehide` and `pageshow` listeners only then. The cases hand the layout's `afterNavigate` callbacks the navigation SvelteKit hands them:
  *
  * - **The enter navigation**, the one a document's hydration makes. SvelteKit 2.70.3 builds its `to` from the router's state before it has stored the state of the page, so `to.route.id` is `null` and `to.params` is `undefined`; only `to.url` is the page's. `page` from `$app/state` is already the page's own.
  * - **A client navigation**, whose `to` carries the route id and the parameters of the page it lands on.
  *
  * What this file holds:
  *
- * 1. The page a document opens on starts a view, so its pageview goes out at the first hidden flush, together with an event buffered on it.
- * 2. The pageview of that first page goes out at the flush of the client navigation that leaves it.
+ * 1. The page a document opens on starts a view, so its `view` event goes out at the first hidden flush, together with an event buffered on it.
+ * 2. The `view` event of that first page goes out at the flush of the client navigation that leaves it.
  * 3. A client navigation starts the view of the page it lands on, with the parameters the pageview list allows.
+ * 4. The lifecycle listeners: none before a choice in gated mode, all three after a grant and removed again at a refusal, and all three in consent-free mode with no choice.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -72,8 +73,11 @@ const LAYOUT_DATA = { appSettingsData: {}, appCustomizationData: {}, electionDat
 /** An active deployment in the default modes. */
 const PROJECTION: AnalyticsProjection = { active: true, consentMode: 'gated', visitIdMode: 'memory' };
 
-/** A visitor who has granted consent, so the buffered events travel with the pageview. */
+/** A visitor who has granted consent, so the buffered events travel with the view. */
 const PREFERENCES = { dataCollection: { consent: 'granted', date: '2026-10-19' } } as UserPreferences;
+
+/** The stored preferences the service reads; a case may change them after mounting. */
+const preferences = $state<{ current: UserPreferences }>({ current: PREFERENCES });
 
 type SentBody = {
   routeId: string;
@@ -149,11 +153,26 @@ beforeEach(() => {
   onNavigateCallbacks.length = 0;
   fetchSpy = vi.fn<RelayFetch>(() => Promise.resolve(undefined));
   vi.stubGlobal('fetch', fetchSpy);
+});
 
+afterEach(() => {
+  teardown?.();
+  teardown = undefined;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/**
+ * Mount the root layout on a new tracking service.
+ * @param stored - The stored preferences the service starts with.
+ * @param projection - The analytics projection.
+ */
+function mountLayout(stored: UserPreferences = PREFERENCES, projection: AnalyticsProjection = PROJECTION): void {
+  preferences.current = stored;
   service = trackingService({
     appSettings: { current: { analytics: { trackEvents: true } } as unknown as AppSettings },
-    userPreferences: { current: PREFERENCES },
-    projection: { current: PROJECTION },
+    userPreferences: preferences,
+    projection: { current: projection },
     locale: () => 'en'
   });
   appContextHolder.current = {
@@ -179,29 +198,25 @@ beforeEach(() => {
     void unmount(component);
     target.remove();
   };
-});
-
-afterEach(() => {
-  teardown?.();
-  teardown = undefined;
-  vi.unstubAllGlobals();
-});
+}
 
 describe('the root layout starts a view after every navigation', () => {
-  it('starts the view of the page a document opens on, so its first hidden flush sends its pageview and the events buffered on it', () => {
+  beforeEach(() => mountLayout());
+
+  it('starts the view of the page a document opens on, so its first hidden flush sends its view and the events buffered on it', () => {
     setPage(ROUTE.Home, {}, '/en/');
     enter();
     service.track('menu_open');
 
     hide();
 
-    expect(namesPerBody(), 'one request, with the front page pageview and the event').toStrictEqual([
-      ['pageview', 'menu_open']
+    expect(namesPerBody(), 'one request, with the front page view and the event').toStrictEqual([
+      ['view', 'menu_open']
     ]);
     expect(relayBodies()[0].routeId).toBe(ROUTE.Home);
   });
 
-  it('sends the pageview of the page a document opens on at the flush of the navigation that leaves it', () => {
+  it('sends the view of the page a document opens on at the flush of the navigation that leaves it', () => {
     setPage(ROUTE.Home, {}, '/en/');
     enter();
 
@@ -209,9 +224,9 @@ describe('the root layout starts a view after every navigation', () => {
 
     expect(
       relayBodies().map((body) => body.routeId),
-      'the front page pageview, sent as the intro opens'
+      'the front page view, sent as the intro opens'
     ).toStrictEqual([ROUTE.Home]);
-    expect(namesPerBody()).toStrictEqual([['pageview']]);
+    expect(namesPerBody()).toStrictEqual([['view']]);
   });
 
   it('starts the view of the page a client navigation lands on, with the parameters the pageview list allows', () => {
@@ -224,6 +239,70 @@ describe('the root layout starts a view after every navigation', () => {
 
     const [body] = relayBodies();
     expect(body?.routeId).toBe(ROUTE.Question);
-    expect(body?.events[0]).toMatchObject({ name: 'pageview', attributes: { params: { questionId: 'question-1' } } });
+    expect(body?.events[0]).toMatchObject({ name: 'view', attributes: { params: { questionId: 'question-1' } } });
+  });
+});
+
+describe('the root layout listens to the page lifecycle only while events may be sent', () => {
+  /** The number of calls of `spy` that registered or removed a listener of `type`. */
+  function callsOf(spy: { mock: { calls: Array<Array<unknown>> } }, type: string): number {
+    return spy.mock.calls.filter(([called]) => called === type).length;
+  }
+
+  /** Spy on the listener registrations of the document and the window. */
+  function spyOnListeners() {
+    return {
+      documentAdd: vi.spyOn(document, 'addEventListener'),
+      windowAdd: vi.spyOn(window, 'addEventListener'),
+      documentRemove: vi.spyOn(document, 'removeEventListener'),
+      windowRemove: vi.spyOn(window, 'removeEventListener')
+    };
+  }
+
+  /** No choice stored. */
+  const UNDECIDED = {} as UserPreferences;
+
+  // The layout's logout-deadline handler adds one `pageshow` listener of its own whatever the consent, so the tracking listener is the second.
+  const OWN_PAGESHOW_LISTENERS = 1;
+
+  it('registers no listener before a choice in gated mode, and sends nothing', () => {
+    const spies = spyOnListeners();
+    mountLayout(UNDECIDED);
+    setPage(ROUTE.Home, {}, '/en/');
+    enter();
+    navigate(ROUTE.Intro, {}, '/en/intro');
+    hide();
+
+    expect(callsOf(spies.documentAdd, 'visibilitychange'), 'visibilitychange listeners').toBe(0);
+    expect(callsOf(spies.windowAdd, 'pagehide'), 'pagehide listeners').toBe(0);
+    expect(callsOf(spies.windowAdd, 'pageshow'), 'pageshow listeners').toBe(OWN_PAGESHOW_LISTENERS);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('registers the three listeners after a grant, and removes them at a refusal', () => {
+    const spies = spyOnListeners();
+    mountLayout(PREFERENCES);
+    setPage(ROUTE.Home, {}, '/en/');
+    enter();
+
+    expect(callsOf(spies.documentAdd, 'visibilitychange'), 'visibilitychange listeners').toBe(1);
+    expect(callsOf(spies.windowAdd, 'pagehide'), 'pagehide listeners').toBe(1);
+    expect(callsOf(spies.windowAdd, 'pageshow'), 'pageshow listeners').toBe(OWN_PAGESHOW_LISTENERS + 1);
+
+    preferences.current = { dataCollection: { consent: 'denied', date: '2026-10-19' } } as UserPreferences;
+    flushSync();
+
+    expect(callsOf(spies.documentRemove, 'visibilitychange'), 'visibilitychange listeners removed').toBe(1);
+    expect(callsOf(spies.windowRemove, 'pagehide'), 'pagehide listeners removed').toBe(1);
+    expect(callsOf(spies.windowRemove, 'pageshow'), 'pageshow listeners removed').toBe(1);
+  });
+
+  it('registers the three listeners in consent-free mode with no choice', () => {
+    const spies = spyOnListeners();
+    mountLayout(UNDECIDED, { ...PROJECTION, consentMode: 'free' });
+
+    expect(callsOf(spies.documentAdd, 'visibilitychange'), 'visibilitychange listeners').toBe(1);
+    expect(callsOf(spies.windowAdd, 'pagehide'), 'pagehide listeners').toBe(1);
+    expect(callsOf(spies.windowAdd, 'pageshow'), 'pageshow listeners').toBe(OWN_PAGESHOW_LISTENERS + 1);
   });
 });
