@@ -540,6 +540,55 @@ st_assert_no_line s6_confirmed
 st_check "no apply" test "$(count "$APPLY")" = 0
 general
 
+# ---- 4a: the names present, only the settings left: a half-landed apply ----
+
+st_scenario 'the names present, the settings left'
+fresh
+echo present > "$ST_STATE/names"
+run settingsonly --secrets-file "$SF"
+st_assert_status 0
+for l in s4_names_state=present s5_plan_exit=2 s5_changed_resources=1 \
+  "s5_changed_address=$ST" s5_actions=update s5_fs_changed_attributes=none \
+  s5_names_added=none s5_names_removed=none s5_values_changed=none \
+  s5_settings_changed_attributes=auth s5_settings_auth_changed=password_hibp_enabled \
+  s5_settings_api_changed=none s6_confirmed=yes s6_apply_exit=0 \
+  s6_plan_after_exit=0 s6_names_state=present next=push; do
+  st_assert_line "$l"
+done
+st_assert_no_line s4_already
+st_assert_no_line stopped_at
+st_check "one apply" test "$(count "$APPLY")" = 1
+st_check "the setting is on" state_is hibp on
+general
+
+# ---- 4b: the names present, the settings and a third change stop -----------
+
+st_scenario 'the names present, the settings and a third change'
+fresh
+echo present > "$ST_STATE/names"
+SC_PLAN_EXTRA=yes run settingsextra --secrets-file "$SF"
+st_assert_status 1
+st_assert_line stopped_at=5
+st_assert_line "s5_changed_address=module.supabase.supabase_project.this $ST"
+st_assert_no_line s6_
+st_check "no apply" test "$(count "$APPLY")" = 0
+st_check "the setting stays off" state_is hibp off
+general
+
+# ---- 4c: the names present, a settings change plan 03 did not name -------
+
+st_scenario 'the names present, plan 03 named no settings key'
+fresh
+echo present > "$ST_STATE/names"
+write_advisor none
+run settingsnone --secrets-file "$SF"
+st_assert_status 1
+st_assert_line stopped_at=5
+st_assert_line "s5_changed_address=$ST"
+st_assert_no_line s6_
+st_check "no apply" test "$(count "$APPLY")" = 0
+general
+
 # ---- 5: one name present stops at the prechecks -----------------------------
 
 st_scenario 'one name present stops at the prechecks'
