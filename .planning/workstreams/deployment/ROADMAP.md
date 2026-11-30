@@ -85,6 +85,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 - [x] **Phase 189.1.1: Address tech debt:  The consent prompt covers an answer choice for real voters on staging; relay legal review; deploy step to verify-full; uat todos (3); 20 items from 2026-11-21 audit** (completed 2026-11-27)
 - [x] **Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02)** (completed 2026-11-29)
 - [x] **Phase 190: Multi-deployment bootstrap** - `infra/bootstrap` takes a map of deployments, so a second instance deploys from its own repository into the same AWS account (INFRA-21 to INFRA-24, PIPE-13, PIPE-14) (completed 2026-11-27)
+- [ ] **Phase 190.1: Address tech debt: Key rotation, Security advisories**
 
 ## Phase Details
 
@@ -1086,3 +1087,13 @@ Plans:
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [x] 190-13-PLAN.md — Every gate on one commit, the full E2E run judged against `tests/e2e-runs/191-06-full`, the requirement trace, VALIDATION signed.
+
+### Phase 190.1: Address tech debt: Key rotation, Security advisories (INSERTED)
+
+**Goal:** [Urgent work - to be planned]
+**Requirements**: TBD
+**Depends on:** Phase 190
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 190.1 to break down)
