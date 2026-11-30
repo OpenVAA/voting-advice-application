@@ -29,10 +29,14 @@ export function classifyAuditRun({ status, stdout }) {
 }
 
 /**
+ * @typedef {{ id: number, package: string, severity: string, ghsa: string, issue: string, url: string, dependents: Array<string>, pinnedIn?: Array<string> }} Finding
+ * One advisory of either source, in the gate's shape. `pinnedIn` names the Edge Function pins it was found in.
+ */
+
+/**
  * Merge the Edge Function pins' findings into the lockfile audit's, one row per advisory id. An advisory both sources
  * report keeps the lockfile row and gains the pinning files, so the baseline is never handed the same id twice.
  *
- * @template {{ id: number, dependents: Array<string>, pinnedIn?: Array<string> }} Finding
  * @param {Array<Finding>} lockfileFindings - From the `yarn npm audit` run.
  * @param {Array<Finding>} denoFindings - From the Edge Functions' `npm:` pins.
  * @returns {Array<Finding>}

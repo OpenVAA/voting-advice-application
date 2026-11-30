@@ -22,8 +22,14 @@ const SPECIFIER = /(?:\bfrom\s*|^\s*import\s*|\bimport\s*\(\s*)(['"])([^'"]+)\1/
 /** `npm:<name>@<x.y.z>`, optionally followed by a subpath of that same release. */
 const EXACT_NPM_PIN = /^npm:((?:@[^/@]+\/)?[^/@]+)@(\d+\.\d+\.\d+)(?:\/.*)?$/;
 
-/** Every source file under `dir`, recursively, as absolute paths in a stable order. */
+/**
+ * Every source file under `dir`, recursively, as absolute paths in a stable order.
+ *
+ * @param {string} dir - The directory to walk.
+ * @returns {Array<string>}
+ */
 function sourceFiles(dir) {
+  /** @type {Array<string>} */
   const files = [];
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const path = join(dir, entry.name);
@@ -47,7 +53,10 @@ export function readDenoNpmPins(functionsDir) {
       return { kind: 'did-not-run', reason: `${functionsDir} is not a directory.` };
     }
   } catch (error) {
-    return { kind: 'did-not-run', reason: `${functionsDir} could not be read (${error.message}).` };
+    return {
+      kind: 'did-not-run',
+      reason: `${functionsDir} could not be read (${error instanceof Error ? error.message : String(error)}).`
+    };
   }
 
   const files = sourceFiles(functionsDir);

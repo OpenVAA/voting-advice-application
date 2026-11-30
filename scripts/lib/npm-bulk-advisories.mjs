@@ -25,6 +25,7 @@ const TIMEOUT_MS = 30_000;
 export async function queryBulkAdvisories(pins, { fetchImpl = fetch, url = BULK_ADVISORIES_URL } = {}) {
   if (pins.length === 0) return { kind: 'did-not-run', reason: 'there is no pin to query.' };
 
+  /** @type {Record<string, Array<string>>} */
   const body = {};
   for (const { name, version } of pins) {
     body[name] ??= [];
@@ -40,7 +41,10 @@ export async function queryBulkAdvisories(pins, { fetchImpl = fetch, url = BULK_
       signal: AbortSignal.timeout(TIMEOUT_MS)
     });
   } catch (error) {
-    return { kind: 'did-not-run', reason: `POST ${url} failed (${error.message}).` };
+    return {
+      kind: 'did-not-run',
+      reason: `POST ${url} failed (${error instanceof Error ? error.message : String(error)}).`
+    };
   }
   if (response.status !== 200) {
     return { kind: 'did-not-run', reason: `POST ${url} answered ${response.status}.` };
@@ -50,7 +54,10 @@ export async function queryBulkAdvisories(pins, { fetchImpl = fetch, url = BULK_
   try {
     parsed = JSON.parse(await response.text());
   } catch (error) {
-    return { kind: 'did-not-run', reason: `POST ${url} answered a body that is not JSON (${error.message}).` };
+    return {
+      kind: 'did-not-run',
+      reason: `POST ${url} answered a body that is not JSON (${error instanceof Error ? error.message : String(error)}).`
+    };
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return { kind: 'did-not-run', reason: `POST ${url} answered ${JSON.stringify(parsed)}, not an object.` };
@@ -88,14 +95,25 @@ export async function queryBulkAdvisories(pins, { fetchImpl = fetch, url = BULK_
   return advisories.length === 0 ? { kind: 'clean' } : { kind: 'findings', advisories };
 }
 
-/** `x.y.z` with an optional prerelease, as an array of the three numbers and the prerelease identifiers. */
+/**
+ * `x.y.z` with an optional prerelease, as its three numbers and its prerelease identifiers.
+ *
+ * @param {string} text - The version.
+ * @returns {{ core: Array<number>, pre: Array<string> } | undefined}
+ */
 function parseVersion(text) {
   const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(text);
   if (!match) return undefined;
   return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split('.') : [] };
 }
 
-/** Semver precedence of two parsed versions: negative, zero or positive. */
+/**
+ * Semver precedence of two parsed versions: negative, zero or positive.
+ *
+ * @param {{ core: Array<number>, pre: Array<string> }} a - The left version.
+ * @param {{ core: Array<number>, pre: Array<string> }} b - The right version.
+ * @returns {number}
+ */
 function compareVersions(a, b) {
   for (let i = 0; i < 3; i++) if (a.core[i] !== b.core[i]) return a.core[i] - b.core[i];
   if (a.pre.length === 0 || b.pre.length === 0) return b.pre.length - a.pre.length;
@@ -150,7 +168,7 @@ export function inVulnerableRange(version, range) {
  * pins, for the gate's report. The endpoint answers per package, not per release, so the range decides which pins are
  * named; when it cannot be read, or names none of the pins, every pin of the package is named and the finding is kept.
  *
- * @param {Array<{ package: string, id: number, severity: string, url: string, title: string }>} advisories - From `queryBulkAdvisories`.
+ * @param {Array<{ package: string, id: number, severity: string, url: string, title: string, vulnerableVersions?: string }>} advisories - From `queryBulkAdvisories`.
  * @param {Array<{ name: string, version: string, file: string }>} pins - From `readDenoNpmPins`.
  * @param {string} threshold - The baseline's threshold severity.
  * @returns {Array<{ id: number, package: string, severity: string, ghsa: string, issue: string, url: string, dependents: Array<string>, pinnedIn: Array<string> }>}
