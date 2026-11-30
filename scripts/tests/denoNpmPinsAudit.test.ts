@@ -197,7 +197,7 @@ describe('queryBulkAdvisories', () => {
 describe('advisoriesToFindings', () => {
   const pins = [
     { name: 'nodemailer', version: '10.0.11', file: 'account-access/index.ts' },
-    { name: 'nodemailer', version: '6.9.10', file: 'send-email/index.ts' }
+    { name: 'nodemailer', version: '7.0.10', file: 'send-email/index.ts' }
   ];
   const advisory = {
     package: 'nodemailer',
@@ -224,7 +224,7 @@ describe('advisoriesToFindings', () => {
       issue: HIGH_ADVISORY.title,
       url: HIGH_ADVISORY.url,
       dependents: ['send-email/index.ts'],
-      pinnedIn: ['send-email/index.ts (nodemailer@6.9.10)']
+      pinnedIn: ['send-email/index.ts (nodemailer@7.0.10)']
     });
   });
 
