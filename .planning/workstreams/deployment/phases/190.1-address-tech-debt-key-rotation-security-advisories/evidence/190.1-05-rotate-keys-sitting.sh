@@ -57,9 +57,12 @@
 #       FUNCTIONS_*_KEY_NAME; the old publishable key, revealed, equal to the
 #       one the served page inlines (which proves reveal=true works); the
 #       secret_key row of public.storage_config equal to the old secret key
-#       (by digest); and one check-code call of account-access answering
-#       below 500 while a log read shows both kinds read from
-#       `entry <old name>`. Then the background poller starts (below).
+#       (by digest); and rounds of two calls of account-access, check-code
+#       (which reads the secret key) and confirm-address with the
+#       publishable key as bearer (which reads the publishable key and is
+#       refused as unauthenticated), each answering below 500, while a log
+#       read shows both kinds read from `entry <old name>`. Then the
+#       background poller starts (below).
 #   P1  WRITES, only after y: a publishable key named NEW_P, created through
 #       POST api-keys?reveal=true into a mode-600 file; then the key list is
 #       read until it lists the key, and the seconds that took are recorded.
@@ -73,9 +76,9 @@
 #       FUNCTIONS_PUBLISHABLE_KEY_NAME alone, its apply, and a fresh plan
 #       with the same override, which must exit 0. Before the plan, the key
 #       list must list a publishable key named NEW_P.
-#   P4  the checks, read-only: within a bounded wait, a check-code call and
-#       a log read naming `entry NEW_P` for the publishable kind, with no
-#       read from the legacy variable; every check-code answer below 500;
+#   P4  the checks, read-only: within a bounded wait, the two calls of
+#       step 4 and a log read naming `entry NEW_P` for the publishable
+#       kind, with no read from the legacy variable; every answer below 500;
 #       and a public-table read with the new key served. On a failed check
 #       it WRITES the old name back (a plan with both old names, gated as in
 #       P3, and its apply), reads the old entry back in the log, and stops
@@ -124,7 +127,9 @@
 #       absent path, which must not be refused; the poll's refusal window
 #       for the secret kind is recorded.
 #   C1  read-only: the conformance probe with the new publishable key; its
-#       key-model note must list publishable/NEW_P and secret/NEW_S only.
+#       key-model note must list publishable/NEW_P and secret/NEW_S as the
+#       only named keys, beside the legacy anon and service_role keys, which
+#       it must report disabled.
 #   C2  read-only: the final log read over the last 23 hours, its [api-keys]
 #       lines recorded as log_line= (names only) and log_source=api, or,
 #       under --log-read-by-hand, log_source=dashboard-by-hand note=<NOTE>.
@@ -904,20 +909,40 @@ dict_var() {
   esac
 }
 
+# fn_confirm_code HEADERFILE NAME: one confirm-address call of
+# account-access whose bearer token is the publishable key in HEADERFILE.
+# The function reads the caller with its publishable key and refuses that
+# token as unauthenticated (401) before anything else is read or written;
+# prints the HTTP status.
+fn_confirm_code() {
+  local code
+  code=$(curl -sS -o "$L/$2.json" --max-time 30 -w '%{http_code}' -X POST \
+    -H @"$1" -H 'Content-Type: application/json' \
+    --data-binary @"$L/confirm-body.json" "$FN_URL" 2> "$L/$2.err")
+  printf '%s' "${code:-000}"
+}
+
 # log_wait PREFIX HEADERFILE START KIND NAME...: up to 24 rounds, ten
-# seconds apart, of a check-code call and a log read, until the log shows
-# every KIND NAME pair (KIND read from its dictionary's entry NAME). Writes
-# PREFIX_log_status=, PREFIX_log_entry_seen=, PREFIX_log_legacy= (legacy
-# reads of the kinds since START), PREFIX_log_tries=, PREFIX_access_status=
-# (the last check-code answer) and PREFIX_access_5xx=.
+# seconds apart, of two calls of account-access and a log read, until the
+# log shows every KIND NAME pair (KIND read from its dictionary's entry
+# NAME). A function logs a kind only when it reads that key: check-code
+# reads the secret key alone, so each round also makes a confirm-address
+# call, which reads the publishable key. Writes PREFIX_log_status=,
+# PREFIX_log_entry_seen=, PREFIX_log_legacy= (legacy reads of the kinds
+# since START), PREFIX_log_tries=, PREFIX_access_status= (the last
+# check-code answer), PREFIX_confirm_status= (the last confirm-address
+# answer) and PREFIX_access_5xx= (of both calls).
 log_wait() {
-  local p=$1 h=$2 start=$3 tries=0 x5=0 code seen pair kind name legacy
+  local p=$1 h=$2 start=$3 tries=0 x5=0 code ccode seen pair kind name legacy
   shift 3
   while :; do
     tries=$((tries + 1))
     code=$(fn_code "$h" "$p-fn")
     case $code in 5[0-9][0-9]) x5=$((x5 + 1)) ;; esac
     rm -f "$L/$p-fn.json"
+    ccode=$(fn_confirm_code "$h" "$p-confirm")
+    case $ccode in 5[0-9][0-9]) x5=$((x5 + 1)) ;; esac
+    rm -f "$L/$p-confirm.json"
     log_read "$p" "$start"
     [ "$LOG_READ" = yes ] || break
     seen=yes
@@ -932,6 +957,7 @@ log_wait() {
     sleep 10
   done
   rl "${p}_access_status=$code"
+  rl "${p}_confirm_status=$ccode"
   rl "${p}_access_5xx=$x5"
   rl "${p}_log_status=$LOG_STATUS"
   rl "${p}_log_tries=$tries"
@@ -1327,6 +1353,10 @@ step 4 "the prechecks, read-only"
 jq -n --arg pid "$PID" \
   '{operation: "check-code", project_id: $pid, code: "rotation-sitting-check"}' \
   > "$L/check-body.json"
+jq -n --arg pid "$PID" \
+  '{operation: "confirm-address", project_id: $pid,
+    email: "rotation-sitting@example.invalid", locale: "en"}' \
+  > "$L/confirm-body.json"
 {
   echo "select timestamp, event_message"
   echo "from logs"
@@ -1504,7 +1534,11 @@ fi
 
 if [ "$FRESH" = yes ]; then
   headers "$OLD_PUB" "$L/old-pub.h"
-  log_wait s4 "$L/old-pub.h" "$SITTING_T0" "publishable $OLD_P" "secret $OLD_S"
+  # A worker logs each kind once per entry, so a warm worker that logged
+  # before the sitting logs nothing new; nothing changed the names before
+  # the sitting, so the six hours before it count.
+  log_wait s4 "$L/old-pub.h" $((SITTING_T0 - 21600)) "publishable $OLD_P" \
+    "secret $OLD_S"
   if [ "$LOG_READ" = yes ]; then
     set -- "$@" 's4_log_entry_seen=yes' 's4_log_legacy=0'
   elif by_hand s4 4; then
@@ -1513,7 +1547,8 @@ if [ "$FRESH" = yes ]; then
     NEEDS=dashboard-log-read
     set -- "$@" 's4_log_status=200'
   fi
-  set -- "$@" 's4_access_status=!5[0-9][0-9]|000' 's4_access_5xx=0'
+  set -- "$@" 's4_access_status=!5[0-9][0-9]|000' \
+    's4_confirm_status=!5[0-9][0-9]|000' 's4_access_5xx=0'
 fi
 gate 4 "Step P1 (CREATING the new publishable key)" "$@" \
   's4_health_status=200' 's4_served_build_ok=yes' 's4_page_status=200' \
@@ -1952,8 +1987,16 @@ while IFS= read -r x; do rl "c1_probe_line=$x"; done < "$L/c1-bad-scrubbed.txt"
 ISSUED=$(sed -n 's/^NOTE key-model: issued \([^;]*\);.*/\1/p' "$L/c1-probe.out" \
   | head -n 1 | tr -cd 'A-Za-z0-9_/, ')
 rl "c1_key_model_issued=${ISSUED:-none}"
+# The legacy anon and service_role keys stay listed while disabled; the
+# named keys must be the two new ones alone.
+rl "c1_key_model_named=$(printf '%s' "$ISSUED" | tr ',' '\n' | sed 's/^ *//' \
+  | grep -v '^legacy/' | LC_ALL=C sort | paste -s -d, - | sed 's/,/, /g')"
+LEGACY=$(sed -n 's/^NOTE key-model: issued [^;]*; legacy keys \(.*\)$/\1/p' \
+  "$L/c1-probe.out" | head -n 1 | tr -cd 'a-z ')
+rl "c1_legacy_state=${LEGACY:-unread}"
 gate C1 "Step C2 (the final log read)" 'c1_probe_exit=0' 'c1_probe_failed=0' \
-  "c1_key_model_issued=publishable/$NEW_P, secret/$NEW_S"
+  "c1_key_model_named=publishable/$NEW_P, secret/$NEW_S" \
+  'c1_legacy_state=disabled'
 
 fi
 

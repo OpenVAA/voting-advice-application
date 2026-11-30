@@ -450,23 +450,34 @@ case $url in
     fi ;;
   "$(fx url)/functions/v1/account-access")
     k=$(apikey)
-    if [ "$method" != POST ] || [ "$(mode "$hdr")" != 600 ] \
-      || ! jq -e ".operation == \"check-code\" and .project_id == \"$SC_PID\"" "$data" \
-        > /dev/null 2>&1; then
+    op=$(jq -r "select(.project_id == \"$SC_PID\") | .operation // empty" "$data" \
+      2> /dev/null)
+    if [ "$method" != POST ] || [ "$(mode "$hdr")" != 600 ]; then
       printf "{\"error\":\"bad-request\"}" | reply 400; exit 0
     fi
+    case $op in
+      check-code | confirm-address) ;;
+      *) printf "{\"error\":\"bad-request\"}" | reply 400; exit 0 ;;
+    esac
     listed_value publishable "$k" \
       || { printf "{\"message\":\"Invalid API key\"}" | reply 401; exit 0; }
+    echo "account-access $op" >> "$ST_STATE/fn-ops"
     logl() {
       grep -qF "|$1" "$ST_STATE/fnlog" 2> /dev/null \
         || printf "%s|%s\n" "$(date -u +%s)000000" "$1" >> "$ST_STATE/fnlog"
     }
-    pn=$(cat "$ST_STATE/fn-pub-name")
-    [ "${SC_LOG_STALE_PUB:-no}" = yes ] && pn=default
-    if listed_name publishable "$pn"; then
-      logl "[api-keys] the publishable key is read from SUPABASE_PUBLISHABLE_KEYS entry $pn"
-    else
-      logl "[api-keys] the publishable key is read from SUPABASE_ANON_KEY"
+    # As the function: confirm-address reads the caller with the
+    # publishable key and refuses a token that is no session; check-code
+    # reads the secret key alone. Each logs only the kind it reads.
+    if [ "$op" = confirm-address ]; then
+      pn=$(cat "$ST_STATE/fn-pub-name")
+      [ "${SC_LOG_STALE_PUB:-no}" = yes ] && pn=default
+      if listed_name publishable "$pn"; then
+        logl "[api-keys] the publishable key is read from SUPABASE_PUBLISHABLE_KEYS entry $pn"
+      else
+        logl "[api-keys] the publishable key is read from SUPABASE_ANON_KEY"
+      fi
+      printf "{\"error\":\"unauthenticated\"}" | reply 401; exit 0
     fi
     sn=$(cat "$ST_STATE/fn-sec-name")
     if listed_name secret "$sn"; then
@@ -519,8 +530,8 @@ case "$*" in
     fi
     echo "PASS api.max-rows"
     echo "PASS auth.site-url"
-    echo "NOTE key-model: issued $(awk "{ print \$2 \"/\" \$3 }" "$ST_STATE/keys.txt" \
-      | sort | paste -s -d, - | sed "s/,/, /g"); legacy keys disabled"
+    echo "NOTE key-model: issued legacy/anon, legacy/service_role, $(awk "{ print \$2 \"/\" \$3 }" \
+      "$ST_STATE/keys.txt" | sort | paste -s -d, - | sed "s/,/, /g"); legacy keys disabled"
     exit 0 ;;
   *) echo "node stub: unexpected call" >&2; exit 97 ;;
 esac'
@@ -596,7 +607,7 @@ fresh() {
   rm -rf "$FIX/tmp"
   rm -f "$ST_STATE/tf-env" "$ST_STATE/tf-bad" "$ST_STATE/applied" \
     "$ST_STATE/deleted" "$ST_STATE/boots" "$ST_STATE/probe-env" \
-    "$ST_STATE/killed" "$ST_STATE/clipboard"
+    "$ST_STATE/killed" "$ST_STATE/clipboard" "$ST_STATE/fn-ops"
 }
 
 PUBDEL="^curl .* -X DELETE .*/api-keys/$ID_PUBOLD[?]was_compromised=false&reason=scheduled_rotation\$"
@@ -708,7 +719,9 @@ for l in s0_terraform=v1.17.2 s0_godebug=asyncpreemptoff=1 s0_psql_major=17 \
   sk5_confirmed=yes sk5_delete_status=200 sk5_old_listed_after=no \
   sk6_rounds=60 sk6_access_5xx=0 sk6_cleanup=400 \
   c1_probe_exit=0 c1_probe_failed=0 \
-  "c1_key_model_issued=publishable/$NP, secret/$NS" \
+  "c1_key_model_issued=legacy/anon, legacy/service_role, publishable/$NP, secret/$NS" \
+  "c1_key_model_named=publishable/$NP, secret/$NS" c1_legacy_state=disabled \
+  s4_confirm_status=401 pk4_confirm_status=401 sk4_confirm_status=401 \
   c2_log_entry_seen=yes c2_log_legacy=0 log_source=api \
   "log_line=[api-keys] the publishable key is read from SUPABASE_PUBLISHABLE_KEYS entry $NP" \
   "log_line=[api-keys] the secret key is read from SUPABASE_SECRET_KEYS entry $NS" \
@@ -728,6 +741,8 @@ st_check "the poll took samples" reply_matches '^answer_poll_samples=[1-9]'
 st_assert_no_line stopped_at=
 st_check "one publishable DELETE" test "$(count "$PUBDEL")" = 1
 st_check "one secret DELETE" test "$(count "$SECDEL")" = 1
+st_check "the publishable kind was read through confirm-address calls" \
+  grep -qx 'account-access confirm-address' "$ST_STATE/fn-ops"
 st_check "the old publishable key is gone, the new one listed" \
   eval '! listed publishable default && listed publishable '"$NP"
 st_check "the old secret key is gone, the new one listed" \
