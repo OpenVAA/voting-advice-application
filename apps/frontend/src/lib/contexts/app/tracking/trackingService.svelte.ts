@@ -1,13 +1,7 @@
 import { browser } from '$app/environment';
 import { buildBatch } from './batchBuilder';
 import { sendBatch } from './relayTransport';
-import {
-  consentPreferenceKey,
-  isGlobalPrivacyControlSet,
-  mayFillVisitId,
-  maySendEvents,
-  maySendPageview
-} from './sendPolicy';
+import { consentPreferenceKey, isGlobalPrivacyControlSet, mayFillVisitId, maySendEvents } from './sendPolicy';
 import { createViewTracker } from './viewTracker';
 import { getVisitId } from './visitId';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
@@ -37,9 +31,10 @@ export type TrackingServiceInputs = {
  * Reads its `appSettings` / `userPreferences` / `projection` inputs via `.current` getters and exposes its outputs as rune handles — no store bridge over the inputs nor the outputs.
  *
  * What it does:
- *   - The view tracker (`viewTracker.ts`) holds the current view and hands out its pageview once.
+ *   - The view tracker (`viewTracker.ts`) holds the current view and hands out its `view` event once. A view is started only while events may be sent (`maySendEvents`), so no visible time is measured before consent; `refreshView` starts one for the current route when sending becomes allowed and drops the view and the buffer when it stops.
  *   - The event buffer holds the events buffered with `track` until the next flush.
- *   - `submitAllEvents` is the flush: it applies the send policy (`sendPolicy.ts`), builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. Events the send policy does not allow are discarded, never kept for a later flush.
+ *   - `submitAllEvents` is the flush: when events may be sent, it builds one body with `buildBatch` (`batchBuilder.ts`) and hands it to `sendBatch` (`relayTransport.ts`), one keepalive request to the same-origin relay. When they may not, it empties the buffer and sends nothing; events are never kept for a later flush.
+ *   - The browser sends no pageview: the server counts it as it answers the page request.
  *   - The visit id comes from `getVisitId()` (`visitId.ts`), a module variable. Nothing is written to or read from a browser store.
  *
  * ONE TYPE, ONE IMPLEMENTATION: this class implements `TrackingService` (`trackingService.type.ts`) directly.
@@ -48,9 +43,9 @@ export type TrackingServiceInputs = {
  *
  * SPREAD-SAFETY (this is the most spread-sensitive producer in the app layer): the members `appContext` forwards from this producer are carried on through the three downstream `{ ...appContext }` spreads. Svelte 5 compiles bare `$state`/`$derived` CLASS fields to PRIVATE backing fields + PROTOTYPE accessors, which are NOT own-enumerable and are DROPPED by `{ ...instance }` spread. To stay byte-identical at the consumer across that spread, every spread-consumed member MUST be an OWN-ENUMERABLE instance field:
  *   - `analyticsPolicy` / `visitId` are OBJECT-LITERAL `{ current }` handle objects assigned to instance fields (the handle VALUE is copied by spread). Their getters close over `this` via a `const self = this` capture in the constructor so they read the private `$derived` backing.
- *   - `startView`/`track`/`submitAllEvents`/`resetAllEvents`/`setPageVisible` are ARROW-FUNCTION FIELDS so they survive detach after the spread + consumer destructure.
+ *   - `startView`/`refreshView`/`track`/`submitAllEvents`/`resetAllEvents`/`setPageVisible` are ARROW-FUNCTION FIELDS so they survive detach after the spread + consumer destructure.
  *
- * `#views` / `#events` are PRIVATE NON-REACTIVE bookkeeping fields (never read in a tracking scope) — NOT `$state`. They are separate, so clearing the events never loses the current view's pageview.
+ * `#views` / `#events` / `#lastRoute` are PRIVATE NON-REACTIVE bookkeeping fields (never read in a tracking scope) — NOT `$state`. The view and the events are separate, so clearing the events never loses the current view.
  *
  * There is NO `$effect`: the send-policy input is a synchronous `$derived`.
  */
@@ -75,8 +70,14 @@ export class TrackingServiceImpl implements TrackingService {
   /** The monotonic clock of the view tracker and of the buffered events' ages. */
   readonly #now = (): number => performance.now();
 
-  /** The current view and the single send of its pageview. */
+  /** The current view and the single send of its `view` event. */
   readonly #views = createViewTracker({ now: this.#now });
+
+  /** The route last given to `startView`, from which `refreshView` starts a view when sending becomes allowed. */
+  #lastRoute: { routeId: string | null; params: Readonly<Record<string, string | undefined>> | null } = {
+    routeId: null,
+    params: null
+  };
 
   /** The events waiting for the next flush. */
   #events: Array<BufferedEvent> = [];
@@ -128,9 +129,25 @@ export class TrackingServiceImpl implements TrackingService {
   ////////////////////////////////////////////////////////////////////
 
   startView = (routeId: string | null, params: Readonly<Record<string, string | undefined>> | null) => {
-    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
-    this.#views.start({ routeId, locale: this.#locale(), params }, visible);
+    this.#lastRoute = { routeId, params };
+    if (maySendEvents(this.#policyValue)) this.#beginView();
+    else this.#views.clear();
   };
+
+  refreshView = () => {
+    if (!maySendEvents(this.#policyValue)) {
+      this.#views.clear();
+      this.#events = [];
+    } else if (!this.#views.currentView()) {
+      this.#beginView();
+    }
+  };
+
+  /** Start a view of the last route given to `startView`, visible when the document is. */
+  #beginView(): void {
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    this.#views.start({ ...this.#lastRoute, locale: this.#locale() }, visible);
+  }
 
   track = <TName extends TrackingEventName>(name: TName, ...[data]: TrackingDataArgument<TName>): void => {
     this.#events.push({ name, attributes: data ?? {}, at: this.#now() });
@@ -141,18 +158,17 @@ export class TrackingServiceImpl implements TrackingService {
   };
 
   submitAllEvents = () => {
-    const view = this.#views.currentView();
     const buffered = this.#events;
     this.#events = [];
-    if (!view) return;
     const input = this.#policyValue;
-    const pageview = maySendPageview(input) ? this.#views.takeView() : undefined;
-    const sendEvents = maySendEvents(input);
+    if (!maySendEvents(input)) return;
+    const view = this.#views.currentView();
+    if (!view) return;
     const body = buildBatch({
       view,
-      pageview,
-      events: sendEvents ? buffered : [],
-      visitId: sendEvents && input.projection.visitIdMode === 'memory' ? getVisitId() : undefined,
+      viewEvent: this.#views.takeView(),
+      events: buffered,
+      visitId: input.projection.visitIdMode === 'memory' ? getVisitId() : undefined,
       projection: input.projection,
       now: this.#now()
     });

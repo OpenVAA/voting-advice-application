@@ -267,7 +267,7 @@ export class AppContextProvider implements AppContext {
 
     // tracking — an EXPLICIT list, deliberately NOT wholesale, so a new public member of the producer reaches this context only when it is added here on purpose. The members are data properties on the producer (arrow fields and the `{ current }` send-policy handle `analyticsPolicy`), copied by reference; layouts and components evaluate the send-policy functions against that one handle, and its own getter stays live.
     //
-    // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer.
+    // WITHHELD, deliberately: `visitId`. Only `surveyLink(...)` above reads it, straight off `#tracking`, so forwarding it would put the visit id on every context and every `{ ...appContext }` spread for no consumer. Also `refreshView`: it is the consent change's own step, which `setDataConsent` calls straight off `#tracking`.
     Object.assign(this, {
       startView: this.#tracking.startView,
       track: this.#tracking.track,
@@ -357,8 +357,9 @@ export class AppContextProvider implements AppContext {
       ...d,
       [key]: { consent, date: new Date().toISOString() }
     }));
-    // Every change of the choice empties the event buffer, so no event buffered before the change is sent under the new choice. The current view's pageview is kept.
+    // Every change of the choice empties the event buffer, so no event buffered before the change is sent under the new choice. The refresh then starts timing the current view when events may now be sent, or drops it when they may not; the grant is tracked after it, so it rides the first batch of that view.
     this.#tracking.resetAllEvents();
+    this.#tracking.refreshView();
     if (consent === 'granted') {
       this.#tracking.track('dataConsent_granted');
     }

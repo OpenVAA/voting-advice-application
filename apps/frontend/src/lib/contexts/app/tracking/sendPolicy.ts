@@ -2,6 +2,8 @@
  * The browser's analytics send policy: which sends are allowed and which prompts are shown.
  *
  * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting and the visitor's stored consent choice.
+ *
+ * The browser never sends a pageview: the server counts it as it answers the page request. Every send of the browser, the duration-bearing `view` included, needs `maySendEvents`.
  */
 import { appOfRoute } from '$lib/analytics/appOfRoute';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
@@ -44,12 +46,9 @@ export function relayUsable(input: Pick<SendPolicyInput, 'projection' | 'globalP
   return input.projection.active && !input.globalPrivacyControl;
 }
 
-/** The pageview is sent whenever the relay is usable, whatever `trackEvents` and the consent choice are. */
-export function maySendPageview(input: SendPolicyInput): boolean {
-  return relayUsable(input);
-}
-
-/** Every other event needs a usable relay, `trackEvents`, and either consent-free mode or a granted consent. */
+/**
+ * Whether the browser may send anything to the relay: a usable relay, `trackEvents`, and either consent-free mode or a granted consent. The same rule decides whether a view is timed at all, so no visible time is measured before it holds.
+ */
 export function maySendEvents(input: SendPolicyInput): boolean {
   return (
     relayUsable(input) && input.trackEvents && (input.projection.consentMode === 'free' || input.consent === 'granted')

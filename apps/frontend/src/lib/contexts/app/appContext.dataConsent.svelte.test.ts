@@ -37,6 +37,7 @@ const { stubs, prefsHolder, route, trackingInputs } = vi.hoisted(() => {
         track: vi.fn((_name: string, _data?: unknown) => {}),
         submitAllEvents: () => {},
         resetAllEvents: vi.fn(() => {}),
+        refreshView: vi.fn(() => {}),
         setPageVisible: (_visible: boolean) => {},
         gate: { current: {} },
         visitId: { current: undefined as string | undefined }
@@ -144,7 +145,12 @@ describe('AppContextProvider — the stored consent choice of each app', () => {
     route.id = '/contestant/privacy';
     ctx.setDataConsent('granted');
     expect(stubs.tracking.resetAllEvents).toHaveBeenCalledTimes(1);
+    expect(stubs.tracking.refreshView).toHaveBeenCalledTimes(1);
     expect(stubs.tracking.track).toHaveBeenCalledWith('dataConsent_granted');
+    // The grant is tracked after the refresh, so it rides the first batch of the view the refresh started.
+    expect(stubs.tracking.refreshView.mock.invocationCallOrder[0]).toBeLessThan(
+      stubs.tracking.track.mock.invocationCallOrder[0]
+    );
   });
 
   it('hands the tracking service the current route id, read at each call', () => {

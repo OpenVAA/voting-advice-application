@@ -18,7 +18,8 @@ import type { UserPreferences } from './userPreferences.type';
  */
 export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode'> &
   DataContext &
-  TrackingService & {
+  // `refreshView` is withheld: `setDataConsent` calls it on the producer as part of a consent change, and no consumer restarts a view by itself.
+  Omit<TrackingService, 'refreshView'> & {
     /**
      * The tracking producer's send-policy input — the analytics projection, the Global Privacy Control signal, the `trackEvents` setting and the stored consent — so that layouts and components evaluate the send-policy functions of `tracking/sendPolicy.ts` against the one input the producer sends under.
      * A reactive `{ readonly current }` handle: read it as `ctx.analyticsPolicy.current` inside a tracking scope, never through a destructured copy of `current`.

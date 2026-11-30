@@ -53,7 +53,7 @@ const { stubs, dataRootHolder, initialDataRoot, trackingLog } = vi.hoisted(() =>
       },
       // tracking producer: own-enumerable handle objects + arrow-field methods, the producer's whole surface.
       //
-      // The stand-in records what appContext does with it: `track` / `resetAllEvents` / `submitAllEvents` keep a stand-in buffer and a call log, and `analyticsPolicy` reads the projection handle appContext passes in, so a case can check the order of the consent writes and the projection fallback. `visitId` is on the stand-in because the producer has it; appContext must withhold it, which the forward case below asserts.
+      // The stand-in records what appContext does with it: `track` / `resetAllEvents` / `refreshView` / `submitAllEvents` keep a stand-in buffer and a call log, and `analyticsPolicy` reads the projection handle appContext passes in, so a case can check the order of the consent writes and the projection fallback. `visitId` is on the stand-in because the producer has it; appContext must withhold it, which the forward case below asserts.
       tracking: {
         startView: (_routeId: string | null, _params: Readonly<Record<string, string | undefined>> | null) => {},
         track: (name: string, _data?: unknown) => {
@@ -67,6 +67,9 @@ const { stubs, dataRootHolder, initialDataRoot, trackingLog } = vi.hoisted(() =>
         resetAllEvents: () => {
           trackingLog.calls.push('resetAllEvents');
           trackingLog.buffer.length = 0;
+        },
+        refreshView: () => {
+          trackingLog.calls.push('refreshView');
         },
         setPageVisible: (_visible: boolean) => {},
         analyticsPolicy: {
@@ -259,6 +262,8 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
       const instance = setup();
       const keys = Object.keys(instance);
       expect(keys).not.toContain('visitId');
+      // `refreshView` is the consent change's own step, called by `setDataConsent` alone.
+      expect(keys).not.toContain('refreshView');
       // No send handler of any name: the only `send*` member of the context is its own `sendFeedback`.
       expect(keys.filter((key) => key.startsWith('send'))).toEqual(['sendFeedback']);
       expect(instance.analyticsPolicy).toBe(stubs.tracking.analyticsPolicy);
@@ -279,23 +284,28 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
       expect(trackingLog.surveyInput?.visitId).toBe(stubs.tracking.visitId);
     });
 
-    it("setDataConsent('granted') writes the choice, clears the buffer, then starts dataConsent_granted", () => {
+    it("setDataConsent('granted') writes the choice, clears the buffer, refreshes the view, then tracks dataConsent_granted", () => {
       const instance = setup();
       instance.track('menu_open');
       trackingLog.calls.length = 0;
       instance.setDataConsent('granted');
       instance.submitAllEvents();
-      expect(trackingLog.calls).toEqual(['userPreferences.update', 'resetAllEvents', 'track:dataConsent_granted']);
+      expect(trackingLog.calls).toEqual([
+        'userPreferences.update',
+        'resetAllEvents',
+        'refreshView',
+        'track:dataConsent_granted'
+      ]);
       expect(trackingLog.flushed).toEqual([['dataConsent_granted']]);
     });
 
-    it("setDataConsent('denied') writes the choice and clears the buffer", () => {
+    it("setDataConsent('denied') writes the choice, clears the buffer and refreshes the view", () => {
       const instance = setup();
       instance.track('menu_open');
       trackingLog.calls.length = 0;
       instance.setDataConsent('denied');
       instance.submitAllEvents();
-      expect(trackingLog.calls).toEqual(['userPreferences.update', 'resetAllEvents']);
+      expect(trackingLog.calls).toEqual(['userPreferences.update', 'resetAllEvents', 'refreshView']);
       expect(trackingLog.flushed).toEqual([[]]);
     });
   });

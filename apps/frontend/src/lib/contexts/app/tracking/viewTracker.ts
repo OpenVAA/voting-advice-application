@@ -1,7 +1,7 @@
 /**
- * One pageview per view: the state of the current view, from its start to the single send of its pageview.
+ * One `view` event per view: the state of the current view, from its start to the single send of its draft.
  *
- * A view begins when the caller starts it and is sent at the first flush after that; it is never sent again, whatever sequence of hidden, visible and navigation follows. Its duration is the time the page was visible before that send; time after a return to the tab is not measured.
+ * A view begins when the caller starts it and is sent at the first flush after that; it is never sent again, whatever sequence of hidden, visible and navigation follows. Its duration is the time the page was visible before that send; time after a return to the tab is not measured. The caller starts a view only while events may be sent, and clears it when they may not.
  *
  * The tracker holds the view only. The event buffer of the service is separate state, so clearing events can never lose a view.
  */
@@ -10,7 +10,7 @@ import { allowedPageviewParams, isPageviewRoute } from '$lib/analytics/pageviewR
 /** A view the tracker counts: a listed route, its locale and its allowed route parameters. */
 export type View = { routeId: string; locale: string; params: Record<string, string> };
 
-/** The pageview of a view, ready to be put into a batch. */
+/** The `view` event of a view, ready to be put into a batch. */
 export type ViewDraft = View & {
   /** The visible time spent on the view, in whole milliseconds. */
   duration: number;
@@ -30,7 +30,7 @@ type ViewState = {
   visibleSince: number | undefined;
   /** The visible milliseconds accumulated before `visibleSince`. */
   visibleMs: number;
-  /** Whether the pageview of this view has been taken. */
+  /** Whether the draft of this view has been taken. */
   sent: boolean;
 };
 
@@ -44,6 +44,7 @@ export function createViewTracker(deps: { now: () => number }): {
   setVisible(visible: boolean): void;
   takeView(): ViewDraft | undefined;
   currentView(): View | undefined;
+  clear(): void;
 } {
   let state: ViewState | undefined;
 
@@ -73,7 +74,7 @@ export function createViewTracker(deps: { now: () => number }): {
       }
     },
 
-    /** The pageview of the current view, the first time it is asked for; `undefined` afterwards and when there is no view. */
+    /** The draft of the current view, the first time it is asked for; `undefined` afterwards and when there is no view. */
     takeView() {
       if (!state || state.sent) return undefined;
       const running = state.visibleSince === undefined ? 0 : deps.now() - state.visibleSince;
@@ -81,9 +82,14 @@ export function createViewTracker(deps: { now: () => number }): {
       return { ...copyView(state.view), duration: Math.max(0, Math.round(state.visibleMs + running)) };
     },
 
-    /** The current view, whether or not its pageview has been taken. */
+    /** The current view, whether or not its draft has been taken. */
     currentView() {
       return state ? copyView(state.view) : undefined;
+    },
+
+    /** Drop the current view, so nothing of it is sent and no time is measured. */
+    clear() {
+      state = undefined;
     }
   };
 }
