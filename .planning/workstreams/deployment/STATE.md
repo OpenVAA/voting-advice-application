@@ -4,18 +4,18 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 190.1-03-PLAN.md
-last_updated: "2026-11-30T14:01:52.181Z"
+stopped_at: Completed 190.1-04-PLAN.md
+last_updated: "2026-11-30T14:12:21.359Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: b63093156feda25314d6c1c7584fb042c7647f46
+state_head: 02b61135892c4d4f6ba942a762a689730b063821
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 276
+  completed_plans: 277
   percent: 80
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 190.1 execution started
 
@@ -43,7 +43,7 @@ Progress: [██████████████████░░] 172/188
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 4
+**Current Plan:** 5
 
 From 184 on, the numeric order is the dependency order.
 
@@ -280,6 +280,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190.1 P01 | 18 min | 3 tasks | 16 files |
 | Phase 190.1 P02 | 11min | 3 tasks | 10 files |
 | Phase 190.1 P03 | 26 min | 3 tasks | 27 files |
+| Phase 190.1 P04 | 8 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -672,6 +673,7 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-02: a per-package bulk-endpoint advisory is attributed to the pins inside its vulnerable_versions; an unreadable or non-matching range keeps every pin, never drops the finding
 - [Phase 190.1]: 190.1-02: an advisory id both sources report is merged into one row before the baseline partition
 - [Phase 190.1]: 190.1-03: staging's hosted Security Advisor (experimental endpoint, read once) reads 0 ERROR, 60 WARN, 4 INFO; migration 00007 pins search_path = '' on 27 public functions and revokes EXECUTE on 7 SECURITY DEFINER trigger functions; password_hibp_enabled true in hosted-settings.json, held by the parity guard's HOSTED_ONLY list; 18 lints accepted with re-checks; both changes reach staging only through plan 11's deploy
+- [Phase 190.1]: 190.1-04: the API key names the functions read are Terraform-written function secrets FUNCTIONS_SECRET_KEY_NAME / FUNCTIONS_PUBLISHABLE_KEY_NAME from root variables defaulting to default, validated by ^[a-z_][a-z0-9_]*$; a Supabase root carrying them must be applied before plan 06's functions code is deployed
 
 ### Pending Todos
 
@@ -749,8 +751,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-11-30T14:01:49.426Z
-**Stopped At:** Completed 190.1-03-PLAN.md
+Last session: 2026-11-30T14:12:18.488Z
+**Stopped At:** Completed 190.1-04-PLAN.md
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.
