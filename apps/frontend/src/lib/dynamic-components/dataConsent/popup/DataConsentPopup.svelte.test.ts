@@ -11,15 +11,16 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs, pressEscape } from '$lib/components/modal/dialogPlatform.testUtils';
 import { startViewTransition, VT_NO_NAMES_CLASS } from '$lib/utils/viewTransition';
 
-const { context, route, setDataConsent } = vi.hoisted(() => {
+const { context, preferences, route, setDataConsent } = vi.hoisted(() => {
   const route: { id: string | null } = { id: '/(voters)' };
+  const preferences: { current: Record<string, unknown> } = { current: {} };
   const setDataConsent = vi.fn();
   const context = {
     t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${Object.values(params).join(' ')}` : key),
     setDataConsent,
     userPreferences: {
       get current() {
-        return {};
+        return preferences.current;
       }
     },
     appSettings: { survey: undefined },
@@ -43,7 +44,7 @@ const { context, route, setDataConsent } = vi.hoisted(() => {
       }
     }
   };
-  return { context, route, setDataConsent };
+  return { context, preferences, route, setDataConsent };
 });
 
 vi.mock('$app/state', () => ({ page: { route } }));
@@ -73,15 +74,17 @@ afterEach(() => {
   teardown = [];
   Reflect.deleteProperty(document, 'startViewTransition');
   document.documentElement.classList.remove(VT_NO_NAMES_CLASS);
+  route.id = '/(voters)';
+  preferences.current = {};
   vi.clearAllMocks();
 });
 
 /** Mount the prompt and return its dialog, the caller's `onClose` and a lookup of a button by its text or its accessible label. */
-function mountPrompt() {
+function mountPrompt(props: { app?: 'voter' | 'contestant' | 'admin' } = {}) {
   const onClose = vi.fn();
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const popup = mount(DataConsentPopup, { target, props: { onClose } });
+  const popup = mount(DataConsentPopup, { target, props: { onClose, ...props } });
   flushSync();
   teardown.push(() => {
     unmount(popup);
@@ -115,6 +118,12 @@ describe('DataConsentPopup — a modal dialog', () => {
     expect(open[0]).toBe(prompt);
     expect(prompt.getAttribute('aria-label')).toBe(TITLE);
     expect(setDataConsent).not.toHaveBeenCalled();
+  });
+
+  it('carries the voter test id by default', () => {
+    const { prompt } = mountPrompt();
+
+    expect(prompt.getAttribute('data-testid')).toBe('voter-consent-prompt');
   });
 });
 
@@ -249,5 +258,58 @@ describe('DataConsentPopup — View Transitions', () => {
     expect(root.classList.contains(VT_NO_NAMES_CLASS), 'the names should be kept after the prompt closed').toBe(false);
     await settle();
     expect(root.classList.contains(VT_NO_NAMES_CLASS)).toBe(false);
+  });
+});
+
+describe("DataConsentPopup — the Admin App's own prompt", () => {
+  const ADMIN_TITLE = 'privacy.notice.prompt.admin.title';
+
+  /** On an Admin App page, with grants of the voter app and the Contestant App stored and no Admin App choice. */
+  function mountAdminPrompt() {
+    route.id = '/admin/(protected)';
+    preferences.current = {
+      dataCollection: { consent: 'granted', date: '2026-11-30' },
+      contestantConsent: { consent: 'granted', date: '2026-11-30' }
+    };
+    return mountPrompt({ app: 'admin' });
+  }
+
+  it("is named by the Admin App's prompt title and carries the Admin test id", () => {
+    const { prompt } = mountAdminPrompt();
+
+    expect(prompt.getAttribute('aria-label')).toBe(ADMIN_TITLE);
+    expect(prompt.getAttribute('data-testid')).toBe('admin-consent-prompt');
+    expect(prompt.querySelector('[data-testid="admin-consent-notice"]')).not.toBeNull();
+  });
+
+  it("states the Admin App's usage data, the controller and the retention period, and no political-opinion text", () => {
+    const { prompt } = mountAdminPrompt();
+
+    const text = prompt.textContent ?? '';
+    expect(text).toContain('privacy.notice.prompt.admin.usageData');
+    expect(text).toContain('privacy.notice.controller Example Research Org privacy@example.org');
+    expect(text).toContain('privacy.notice.retention 37');
+    expect(text).not.toContain('privacy.notice.prompt.voter');
+    expect(text).not.toContain('privacy.notice.purpose.research');
+  });
+
+  it('offers both choices: a grant of another app is not the Admin App choice', () => {
+    const { prompt, button } = mountAdminPrompt();
+
+    expect(button(GRANTED).disabled).toBe(false);
+    expect(button(DENIED).disabled).toBe(false);
+    button(GRANTED).click();
+    flushSync();
+
+    expect(prompt.hasAttribute('open')).toBe(false);
+    expect(setDataConsent.mock.calls).toEqual([['granted']]);
+  });
+
+  it('a close without a choice records `denied`', () => {
+    const { onClose } = mountAdminPrompt();
+
+    pressEscape();
+
+    expectOneDeclineThenClose(onClose);
   });
 });
