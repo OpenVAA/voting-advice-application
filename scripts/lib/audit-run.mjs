@@ -1,5 +1,5 @@
 /**
- * Classify one finished `yarn npm audit --json` run.
+ * Classify one finished `yarn npm audit --json` run, and merge its findings with those of the Edge Functions' pins.
  *
  * Node built-ins only, no build step: `scripts/assert-dependency-audit.mjs` imports it before anything is built,
  * and `packages/dev-seed/tests/auditBaselineShape.test.ts` unit-tests it.
@@ -25,4 +25,27 @@ export function classifyAuditRun({ status, stdout }) {
   if (lines.length > 0) return { kind: 'findings', lines };
   if (status === 0) return { kind: 'clean' };
   return { kind: 'did-not-run', status };
+}
+
+/**
+ * Merge the Edge Function pins' findings into the lockfile audit's, one row per advisory id. An advisory both sources
+ * report keeps the lockfile row and gains the pinning files, so the baseline is never handed the same id twice.
+ *
+ * @template {{ id: number, dependents: Array<string>, pinnedIn?: Array<string> }} Finding
+ * @param {Array<Finding>} lockfileFindings - From the `yarn npm audit` run.
+ * @param {Array<Finding>} denoFindings - From the Edge Functions' `npm:` pins.
+ * @returns {Array<Finding>}
+ */
+export function mergeFindings(lockfileFindings, denoFindings) {
+  const byId = new Map(lockfileFindings.map((finding) => [finding.id, { ...finding }]));
+  for (const finding of denoFindings) {
+    const known = byId.get(finding.id);
+    if (!known) {
+      byId.set(finding.id, { ...finding });
+      continue;
+    }
+    known.dependents = [...new Set([...known.dependents, ...finding.dependents])];
+    known.pinnedIn = [...new Set([...(known.pinnedIn ?? []), ...(finding.pinnedIn ?? [])])];
+  }
+  return [...byId.values()];
 }

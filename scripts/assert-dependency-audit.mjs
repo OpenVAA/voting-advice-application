@@ -61,16 +61,19 @@
  * Exit codes:
  *   0 - No advisories at or above the threshold outside the accepted baseline.
  *   1 - At least one NEW advisory at or above the threshold. The gate's red.
- *   2 - The gate could not run: the baseline is missing or malformed, or the audit printed no
- *       findings and exited non-zero (or was killed), so it never ran. Never reported as a pass,
- *       whatever the baseline holds, and in --update-baseline mode the baseline is left untouched.
+ *   2 - The gate could not run: the baseline is missing or malformed, the audit printed no
+ *       findings and exited non-zero (or was killed), so it never ran, or the Edge Function pins
+ *       could not be read or their advisories queried. Never reported as a pass, whatever the
+ *       baseline holds, and in --update-baseline mode the baseline is left untouched.
  */
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classifyAuditRun } from './lib/audit-run.mjs';
+import { classifyAuditRun, mergeFindings } from './lib/audit-run.mjs';
+import { readDenoNpmPins } from './lib/deno-npm-pins.mjs';
+import { advisoriesToFindings, queryBulkAdvisories } from './lib/npm-bulk-advisories.mjs';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -84,6 +87,12 @@ const BASELINE_PATH = resolve(REPO_ROOT, 'security/audit-baseline.json');
 const BASELINE_LABEL = relative(REPO_ROOT, BASELINE_PATH);
 
 const VALID_SEVERITIES = ['info', 'low', 'moderate', 'high', 'critical'];
+
+/** The Edge Functions whose `npm:` pins are the gate's second source. `AUDIT_DENO_FUNCTIONS_DIR` replaces it for a test run, and the gate announces the override. */
+const FUNCTIONS_DIR_OVERRIDE = process.env.AUDIT_DENO_FUNCTIONS_DIR;
+const FUNCTIONS_DIR = FUNCTIONS_DIR_OVERRIDE
+  ? resolve(FUNCTIONS_DIR_OVERRIDE)
+  : resolve(REPO_ROOT, 'apps/supabase/supabase/functions');
 
 /** Kept in step with `REVIEW_MARKER` in `packages/dev-seed/tests/auditBaselineShape.test.ts`. This file writes it; that file forbids it. */
 const REVIEW_MARKER = 'REVIEW REQUIRED';
@@ -217,6 +226,33 @@ function runAudit(threshold) {
   return findings;
 }
 
+/**
+ * Read the Edge Functions' exact `npm:` pins and query their advisories, returning those at or above the threshold in the lockfile findings' shape. Either half failing to run exits through `cannotRun`, never as an empty list.
+ */
+async function auditDenoPins(threshold) {
+  if (FUNCTIONS_DIR_OVERRIDE) {
+    console.log(
+      `AUDIT_DENO_FUNCTIONS_DIR is set: the Edge Function pins are read from ${FUNCTIONS_DIR}, not from the repository's functions.\n`
+    );
+  }
+  const read = readDenoNpmPins(FUNCTIONS_DIR);
+  if (read.kind === 'did-not-run') {
+    cannotRun(`the Edge Function npm pins could not be read: ${read.reason}`);
+  }
+  const query = await queryBulkAdvisories(read.pins);
+  if (query.kind === 'did-not-run') {
+    cannotRun(`the advisories of the Edge Function npm pins could not be queried: ${query.reason}`);
+  }
+
+  const findings = query.kind === 'clean' ? [] : advisoriesToFindings(query.advisories, read.pins, threshold);
+  const packages = new Set(read.pins.map((pin) => pin.name)).size;
+  const files = new Set(read.pins.map((pin) => pin.file)).size;
+  console.log(
+    `Deno npm pins: ${packages} package(s) in ${files} file(s), ${findings.length} finding(s) at ${threshold}+\n`
+  );
+  return findings;
+}
+
 // ---------------------------------------------------------------------------
 // Reporting
 // ---------------------------------------------------------------------------
@@ -248,6 +284,7 @@ function printBlock(label, rows) {
     );
     console.log(`    ${row.issue}`);
     console.log(`    ${row.url}`);
+    if (row.pinnedIn?.length) console.log(`    Edge Function pin: ${row.pinnedIn.join(', ')}`);
   }
   console.log();
 }
@@ -298,10 +335,16 @@ function updateBaseline(baseline, findings) {
 // Main
 // ---------------------------------------------------------------------------
 
-function main() {
+/** Both sources, merged before anything is subtracted from them. */
+async function allFindings(threshold) {
+  const lockfile = runAudit(threshold);
+  return mergeFindings(lockfile, await auditDenoPins(threshold));
+}
+
+async function main() {
   const baseline = readBaseline();
   const threshold = baseline.threshold;
-  const findings = runAudit(threshold);
+  const findings = await allFindings(threshold);
 
   const acceptedIds = new Set(baseline.accepted.map((row) => row.id));
   const accepted = findings.filter((finding) => acceptedIds.has(finding.id));
@@ -335,7 +378,7 @@ function main() {
 
 if (UPDATE_BASELINE) {
   const baseline = readBaseline();
-  updateBaseline(baseline, runAudit(baseline.threshold));
+  updateBaseline(baseline, await allFindings(baseline.threshold));
 } else {
-  main();
+  await main();
 }
