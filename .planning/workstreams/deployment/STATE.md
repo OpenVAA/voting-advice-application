@@ -4,13 +4,13 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 19
-status: Phase 190.1 inserted; not yet discussed or planned
+current_plan: 1
+status: executing
 stopped_at: Phase 190.1 context gathered
-last_updated: "2026-11-30T12:48:49.154Z"
-last_activity: 2026-11-29
-last_activity_desc: Phase 189.1.2 complete
-state_head: de3234061de009b3962bf096c71def49cfa1588f
+last_updated: "2026-11-30T12:54:37.855Z"
+last_activity: 2026-11-30
+last_activity_desc: Phase 190.1 execution started
+state_head: 577bd250cc380b49f81438449a4a217ec1fb0016
 progress:
   total_phases: 15
   completed_phases: 12
@@ -27,23 +27,23 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 **Milestone value:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one.
-**Current focus:** Phase 190.1 — Address tech debt: key rotation, security advisories
+**Current focus:** Phase 190.1 — Address tech debt: Key rotation, Security advisories
 
 ## Current Position
 
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
-Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — READY TO EXECUTE
-Plan: Not started
-Status: Phase 190.1 inserted; not yet discussed or planned
-Last activity: 2026-11-29 — Phase 189.1.2 complete
+Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
+Plan: 1 of 15
+Status: Executing Phase 190.1
+Last activity: 2026-11-30 — Phase 190.1 execution started
 
 Progress: [██████████████████░░] 172/188 plans ([████████░░] 80%); 7 of 9 roadmap phases complete, 181.1 inserted besides
 
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 19
+**Current Plan:** 1
 
 From 184 on, the numeric order is the dependency order.
 
