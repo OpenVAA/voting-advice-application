@@ -20,3 +20,7 @@ so 169-06 left it.
 `pop3_port`, sender fields), restart this project's stack only, and confirm the local mail UI and the E2E specs that
 read local mail still work (the E2E helpers address the mail server by port). Also check
 `2026-06-07-supabase-email-link-not-pointing-to-localhost-in-local-dev.md`, which touches the same section.
+
+## Resolved
+
+Closed 2026-11-30 as a duplicate of `2026-11-28-immediate-dependency-bump-supabase-cli-3.md`, which carries this work.

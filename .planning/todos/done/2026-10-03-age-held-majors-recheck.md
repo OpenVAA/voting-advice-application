@@ -55,3 +55,7 @@ advisory on the version in the tree (the audit reports none at high+).
    the AI SDK family moves together (`ai` and both providers on the same `@ai-sdk/provider-utils`), and must keep
    `undici` 5 / `@fastify/busboy` out of the tree (169-09); Vitest needs the per-workspace test counts unchanged.
 3. `@types/node` stays on 24.x while the runtime is Node 24 (types track the runtime major, D-11).
+
+## Resolved
+
+Closed 2026-11-30 as a duplicate of `2026-11-28-immediate-dependency-bump-supabase-cli-3.md`, which carries this work.

@@ -43,3 +43,5 @@ Related todos:
 - `2026-10-03-age-held-majors-recheck.md` (superseded by this one; its hold table is the starting list)
 - `2026-08-28-edge-runtime-secrets-local-wiring.md`
 - `2026-11-28-next-milestone-docker-free-local-supabase.md`
+- `2026-10-03-supabase-config-inbucket-section-deprecated.md` (closed as a duplicate of this one)
+- `done/2026-06-07-supabase-email-link-not-pointing-to-localhost-in-local-dev.md` (closed; touches the same mail section of `config.toml`)
