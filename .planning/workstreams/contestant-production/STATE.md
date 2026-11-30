@@ -127,6 +127,13 @@ Progress: [███░░░░░░░] 27%
 | 199-05 | ~50 min | 2 | 2 |
 | 199-06 | ~60 min | 2 | 7 |
 
+- Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
+- Wave B execution rules (2026-11-30, from the independent plan check):
+  - **Migrations:** each phase takes highest-on-branch + 1 at execution (the migration gate refuses gaps) and is renumbered in wave order 201, 202, 203 at merge, manifest sha recomputed; pgTAP prefix 61 likewise (201 keeps 61, then 62, 63).
+  - **Shared local database:** before every `test:db`, pgTAP and E2E run, check `supabase_migrations.schema_migrations` against the tree under test; otherwise `yarn db:reset` under the E2E lock, then `openvaa-stack-up`.
+  - **E2E budget:** a `--project <perm-…>` run pulls in most of the perm chain (~45 min here); merge red runs, drop covered runs, and defer a plan's targeted run to a later covering run only as an explicit decision with a no-intervening-code-commit check.
+  - **Red-first reverts:** reverse-apply only the plan's own diff, with a `trap … EXIT` restore set before the edit.
+
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
 - **OPS-01:** v2.17 Phase 189.1.2 verified 2026-11-29T14:10:00Z (`.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/189.1.2-VERIFICATION.md`, `status: passed`; ticked in `.planning/workstreams/deployment/ROADMAP.md`). Staging observed serving on the publishable key with the legacy keys disabled on 2026-11-29 (`evidence/189.1.2-15-disable-legacy.md`, `LEGACY_ANON_STATUS_AFTER=401`). 189.1.2's closing full run `E2E_GATE=green` (`evidence/189.1.2-16-closing-e2e.md`). Merged into this branch at `5616eda41`; this branch's phase-end full run `PHASE_E2E=green tests/e2e-runs/196-full` (773/773 at `94df882d2`). Scope: staging only; the `nuorten-2027` project's own key move is owned downstream (its Phases 193/195) and by Phase 210.
