@@ -110,3 +110,12 @@ describe('every configuration renders in every locale', () => {
     }
   });
 });
+
+describe('the pageview sentence', () => {
+  test('says that a load into the browser is counted and a move within the site is not, rather than every page view', () => {
+    const text = render({ key: 'privacy.notice.pageview.counted', params: { hours: 1 } }, 'en');
+    expect(text).not.toMatch(/^Every page load/);
+    expect(text).toMatch(/loaded into your browser/);
+    expect(text).toMatch(/without a new page load is not counted/);
+  });
+});
