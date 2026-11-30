@@ -26,6 +26,7 @@
   import { ErrorMessage } from '$lib/components/errorMessage';
   import { Loading } from '$lib/components/loading';
   import { initAppContext } from '$lib/contexts/app';
+  import { maySendEvents } from '$lib/contexts/app/tracking/sendPolicy';
   import { initAuthContext } from '$lib/contexts/auth';
   import { initComponentContext } from '$lib/contexts/component';
   import { discardContestantDrafts } from '$lib/contexts/contestant/contestantDrafts';
@@ -139,10 +140,10 @@
   // Tracking
   ////////////////////////////////////////////////////////////////////
 
-  // A view is started by its route id and route parameters, never by its URL, and its pageview is sent at the first flush: the next client navigation, the tab becoming hidden, or page hide. The events go to the application's own relay. The pageview code stays here and in the tracking service, never in a load.
+  // The browser sends no pageview: the server counts it as it answers the page request. A view is started by its route id and route parameters, never by its URL, and is timed and flushed only while events may be sent (`maySendEvents`); its `view` event goes out at the first flush: the next client navigation, the tab becoming hidden, or page hide. The events go to the application's own relay. The view code stays here and in the tracking service, never in a load.
 
-  // Whether a provider is configured. Read through `appCtx.analyticsPolicy.current`, never a destructured copy, so a change of the send-policy input reaches the lifecycle effect below.
-  const analyticsActive = $derived(appCtx.analyticsPolicy.current.projection.active);
+  // Whether events may be sent. Read through `appCtx.analyticsPolicy.current`, never a destructured copy, so a change of the consent choice or of the send-policy input reaches the lifecycle effect below.
+  const eventsAllowed = $derived(maySendEvents(appCtx.analyticsPolicy.current));
 
   // Check if the app has been updated and if so, reload the app. The version is checked based on `pollInterval` in apps/frontend/svelte.config.js
   beforeNavigate(({ willUnload, to }) => {
@@ -176,9 +177,9 @@
   });
   onDestroy(() => cancelPendingFocus?.());
 
-  // The page lifecycle's flush points, registered only while a provider is configured. The tab becoming hidden pauses the view's visible time and flushes; page hide flushes when no hidden event came first; a page restored from the back/forward cache starts a new view.
+  // The page lifecycle's flush points, registered only while events may be sent, so no visibility timer runs before consent. The tab becoming hidden pauses the view's visible time and flushes; page hide flushes when no hidden event came first; a page restored from the back/forward cache starts a new view.
   $effect(() => {
-    if (!analyticsActive) return;
+    if (!eventsAllowed) return;
     function onVisibilityChange() {
       if (document.visibilityState === 'hidden') {
         setPageVisible(false);
