@@ -90,7 +90,7 @@ yarn workspace @openvaa/frontend dev
 
 ```bash
 # --- Database only (Supabase + dev-seed; never touches the vite cache or frontend) ---
-yarn db:start                 # Start local Supabase (Postgres, Auth, Storage, Edge Functions, Inbucket)
+yarn db:start                 # Start local Supabase (Postgres, Auth, Storage, Edge Functions, Mailpit)
 yarn db:stop                  # Stop local Supabase
 yarn db:status                # Show Supabase service status
 yarn db:reset                 # Reset the DB only: ensure Supabase is up, then `supabase db reset` (migrations + seed.sql)
@@ -200,11 +200,11 @@ When adding interdependencies:
 
 The development stack uses Supabase CLI for backend services:
 
-1. `supabase start` - Launches local Supabase (Postgres, Auth, Storage, Edge Functions, Inbucket email)
+1. `supabase start` - Launches local Supabase (Postgres, Auth, Storage, Edge Functions, Mailpit email)
 2. `yarn dev` - Starts Vite dev server for the frontend (port 5173)
 
 **Supabase Dashboard**: http://127.0.0.1:54323 (local admin UI)
-**Inbucket**: http://127.0.0.1:54324 (email testing)
+**Mailpit**: http://127.0.0.1:54324 (email testing; the `[local_smtp]` section of `config.toml`)
 **Supabase API**: http://127.0.0.1:54321
 
 **Docker Compose** (`docker-compose.dev.yml`) is only used for production build testing, not development.

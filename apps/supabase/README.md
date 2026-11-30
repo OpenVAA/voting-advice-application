@@ -201,9 +201,9 @@ yarn db:status                # service status and local URLs
 | `54321` | `api.port`                    | the API gateway — PostgREST, Auth, Storage and Edge Functions all sit behind it   |
 | `54322` | `db.port`                     | PostgreSQL itself; what `psql` and every direct connection string points at       |
 | `54323` | `studio.port`                 | Supabase Studio, the local admin UI                                               |
-| `54324` | `inbucket.port`               | the Mailpit web interface, where locally "sent" email is read                     |
-| `54325` | `inbucket.smtp_port`          | Mailpit's SMTP listener, where the stack delivers that mail                       |
-| `54326` | `inbucket.pop3_port`          | Mailpit's POP3 listener                                                           |
+| `54324` | `local_smtp.port`             | the Mailpit web interface, where locally "sent" email is read                     |
+| `54325` | `local_smtp.smtp_port`        | Mailpit's SMTP listener, where the stack delivers that mail                       |
+| `54326` | `local_smtp.pop3_port`        | Mailpit's POP3 listener                                                           |
 | `54327` | `analytics.port`              | the analytics/log service                                                         |
 | `54329` | `db.pooler.port`              | the connection pooler. `[db.pooler] enabled = false`, so nothing binds this today |
 | `8083`  | `edge_runtime.inspector_port` | the Chrome DevTools inspector for debugging Edge Functions                        |

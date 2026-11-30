@@ -2,7 +2,7 @@
 # OpenVAA cloud setup: Node 24, Supabase CLI, deps + build, GSD, and an `openvaa-stack-up` helper.
 set -euo pipefail
 NODE_VER=24.21.0
-SB_VER=2.118.0
+SB_VER=2.122.1
 GSD_VER=1.42.3
 
 # Node 24 (repo engines >=24.15.0) beside the image's Node 22; first on PATH for every shell.
