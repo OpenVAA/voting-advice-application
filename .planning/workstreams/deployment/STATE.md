@@ -4,18 +4,18 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 190.1-01-PLAN.md
-last_updated: "2026-11-30T13:15:17.038Z"
+stopped_at: Completed 190.1-02-PLAN.md
+last_updated: "2026-11-30T13:31:12.580Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: 6ae4f15912a8ea065821c1876ea9d16be4fd8344
+state_head: 45525e34c6bdbe8963d59cbb4c1cf67f7642db50
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 274
+  completed_plans: 275
   percent: 80
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 190.1 execution started
 
@@ -43,7 +43,7 @@ Progress: [██████████████████░░] 172/188
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 2
+**Current Plan:** 3
 
 From 184 on, the numeric order is the dependency order.
 
@@ -278,6 +278,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 189.1.2 P15 | 55min | 3 tasks | 5 files |
 | Phase 189.1.2 P16 | 1h 55min | 3 tasks | 6 files |
 | Phase 190.1 P01 | 18 min | 3 tasks | 16 files |
+| Phase 190.1 P02 | 11min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -666,6 +667,9 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 189.1.2]: Plan 189.1.2-16: the phase's run of record is tests/e2e-runs/189.1.2-16-full-closing-20261129T085613Z, 750 of 750 = 747 + 0 + 3 (akita merge); CI evidence run 46246861637 green 13 of 13
 - [Phase 190.1]: Local stack, catalog, lock, six setup-cli pins and SB_VER on Supabase CLI 2.122.1 (newest age-eligible 2.x); [inbucket] renamed [local_smtp]; E2E fixture reads MAILPIT_URL; database.ts regenerated (ComputedFields: never) so CI drift stays green
 - [Phase 190.1]: Only v3 warning on local CLI surfaces: status INBUCKET_URL deprecation (no reader left); Stopped services line present on status and db reset. 190.1-01 mail-project targeted E2E (9 projects + tracer) deferred to Batch A; -infra must take the [local_smtp] rename before it next starts the shared stack
+- [Phase 190.1]: 190.1-02: the Deno pin reader fails closed on every specifier that is not relative, node: or an exact npm:<name>@<x.y.z> pin (bare names and empty trees included)
+- [Phase 190.1]: 190.1-02: a per-package bulk-endpoint advisory is attributed to the pins inside its vulnerable_versions; an unreadable or non-matching range keeps every pin, never drops the finding
+- [Phase 190.1]: 190.1-02: an advisory id both sources report is merged into one row before the baseline partition
 
 ### Pending Todos
 
@@ -743,8 +747,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-11-30T13:15:14.916Z
-**Stopped At:** Completed 190.1-01-PLAN.md
+Last session: 2026-11-30T13:31:09.075Z
+**Stopped At:** Completed 190.1-02-PLAN.md
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.
