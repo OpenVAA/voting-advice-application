@@ -64,13 +64,15 @@ describe('surveyLink (pure-rune producer)', () => {
     function linkFor(visitIdMode: VisitIdMode): string | undefined {
       const appSettings = handle({
         analytics: { trackEvents: true },
+        access: { voterApp: true },
         survey: { linkTemplate: 'https://survey.example/?s={sessionId}' }
       } as unknown as AppSettings);
       const tracking = trackingService({
         appSettings,
         userPreferences: handle({ dataCollection: { consent: 'granted', date: '2026-10-19' } } as UserPreferences),
         projection: handle({ active: true, consentMode: 'gated' as const, visitIdMode }),
-        locale: () => 'en'
+        locale: () => 'en',
+        routeId: () => '/(voters)'
       });
       return surveyLink({ appSettings, visitId: tracking.visitId }).current;
     }

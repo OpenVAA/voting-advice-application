@@ -110,7 +110,8 @@ vi.mock('$app/state', () => ({
       return {};
     },
     params: {},
-    route: { id: null },
+    // A voter app route, so `setDataConsent` has an app whose choice it writes.
+    route: { id: '/(voters)' },
     url: new URL('http://localhost/')
   }
 }));

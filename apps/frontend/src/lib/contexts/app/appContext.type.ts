@@ -103,7 +103,7 @@ export type AppContext = Omit<ComponentContext, 'locale' | 'locales' | 'darkMode
      */
     startSurveyPopupCountdown: (delay?: number) => void;
     /**
-     * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`).
+     * Set the user's data consent together with the date of giving or denying the consent. The choice is stored under the member of the app the current route belongs to (`consentPreferenceKey`): `dataCollection` in the voter app, `contestantConsent` in the Contestant App, `adminConsent` in the Admin App. Outside the three apps nothing is stored.
      * @param consent - The value for the consent
      */
     setDataConsent: (consent: UserDataCollectionConsent) => void;

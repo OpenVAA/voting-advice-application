@@ -88,6 +88,8 @@ function policyInput(
     projection: { active: true, consentMode: 'gated', visitIdMode: 'memory', ...projection },
     globalPrivacyControl: false,
     trackEvents: true,
+    app: 'contestant',
+    appOpen: true,
     consent: undefined,
     ...rest
   };

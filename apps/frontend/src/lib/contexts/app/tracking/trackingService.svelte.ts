@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { appOfRoute } from '$lib/analytics/appOfRoute';
 import { buildBatch } from './batchBuilder';
 import { sendBatch } from './relayTransport';
 import { consentPreferenceKey, isGlobalPrivacyControlSet, mayFillVisitId, maySendEvents } from './sendPolicy';
@@ -21,7 +22,7 @@ export type TrackingServiceInputs = {
   projection: ReactiveHandle<AnalyticsProjection>;
   locale: () => string;
   /**
-   * The id of the current route, read inside the send-policy input's `$derived` so the input follows navigation. It picks the consent choice the policy reads (`consentPreferenceKey`): the Contestant App's own on a Contestant route, the voter app's otherwise. Default: no route, so the voter app's choice.
+   * The id of the current route, read inside the send-policy input's `$derived` so the input follows navigation. It picks the app and so the consent choice the policy reads (`consentPreferenceKey`): each app's own, never another app's. Default: no route, which belongs to no app, so nothing is sent.
    */
   routeId?: () => string | null | undefined;
 };
@@ -102,11 +103,20 @@ export class TrackingServiceImpl implements TrackingService {
     this.#globalPrivacyControl = browser ? isGlobalPrivacyControlSet(navigator) : false;
 
     // Install the send-policy input as a `$derived` AFTER the input handles are assigned (field-init order). No `$effect`.
-    this.#policyValue = $derived({
-      projection: this.#projection.current,
-      globalPrivacyControl: this.#globalPrivacyControl,
-      trackEvents: this.#appSettings.current.analytics.trackEvents,
-      consent: this.#userPreferences.current[consentPreferenceKey(this.#routeId())]?.consent
+    this.#policyValue = $derived.by(() => {
+      const routeId = this.#routeId();
+      const app = routeId == null ? undefined : appOfRoute(routeId);
+      const key = consentPreferenceKey(routeId);
+      const access = this.#appSettings.current.access;
+      return {
+        projection: this.#projection.current,
+        globalPrivacyControl: this.#globalPrivacyControl,
+        trackEvents: this.#appSettings.current.analytics.trackEvents,
+        app,
+        // Only the voter app closes: a closed voter app sends nothing, whatever choice is stored.
+        appOpen: app !== 'voter' || (access.voterApp !== false && access.underMaintenance !== true),
+        consent: key ? this.#userPreferences.current[key]?.consent : undefined
+      };
     });
 
     // Capture `this` so the handle-object getters reach the private backing field. The handle objects are OWN-ENUMERABLE field VALUES, so the `{ ...instance }` spread copies them intact.

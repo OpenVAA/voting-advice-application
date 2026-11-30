@@ -218,6 +218,8 @@ export class AppContextProvider implements AppContext {
     this.userPreferences = this.#userPreferences;
     this.popupQueue = this.#popupQueue;
 
+    if (browser) this.#dropLegacyContestantChoice();
+
     ////////////////////////////////////////////////////////////////////
     // Producers (field-init order): create AFTER the input handles exist.
     // They read `appSettings` / `userPreferences` via `.current`.
@@ -350,13 +352,26 @@ export class AppContextProvider implements AppContext {
     }, delay * 1000);
   };
 
+  /**
+   * Remove the Contestant App's choice stored under its old key, `contestantDataConsent`, without copying it anywhere. That choice was made with an opt-out box, and a box ticked in advance is not consent, so it must never be read as one (see phase 211). The Contestant App's choice now lives in `contestantConsent`, which starts empty.
+   */
+  #dropLegacyContestantChoice(): void {
+    const stored: UserPreferences & { [LEGACY_CONTESTANT_CONSENT_KEY]?: unknown } = this.#userPreferences.current;
+    if (!(LEGACY_CONTESTANT_CONSENT_KEY in stored)) return;
+    const kept = { ...stored };
+    delete kept[LEGACY_CONTESTANT_CONSENT_KEY];
+    this.#userPreferences.set(kept);
+  }
+
   setDataConsent = (consent: UserDataCollectionConsent): void => {
-    // The Contestant App stores its choice apart from the voter app's, so a choice made in one never answers the other's.
+    // Each app stores its choice apart from the others', so a choice made in one never answers another's. Outside the three apps there is no choice to store.
     const key = consentPreferenceKey(page.route.id);
-    this.#userPreferences.update((d) => ({
-      ...d,
-      [key]: { consent, date: new Date().toISOString() }
-    }));
+    if (key) {
+      this.#userPreferences.update((d) => ({
+        ...d,
+        [key]: { consent, date: new Date().toISOString() }
+      }));
+    }
     // Every change of the choice empties the event buffer, so no event buffered before the change is sent under the new choice. The refresh then starts timing the current view when events may now be sent, or drops it when they may not; the grant is tracked after it, so it rides the first batch of that view.
     this.#tracking.resetAllEvents();
     this.#tracking.refreshView();
@@ -379,6 +394,9 @@ export class AppContextProvider implements AppContext {
     }));
   };
 }
+
+/** The old key of the Contestant App's opt-out choice, removed from the stored preferences at construction. */
+const LEGACY_CONTESTANT_CONSENT_KEY = 'contestantDataConsent';
 
 export function getAppContext() {
   if (!hasContext(CONTEXT_KEY)) error(500, 'GetAppContext() called before initAppContext()');

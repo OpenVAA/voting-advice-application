@@ -1,21 +1,32 @@
 /**
  * The browser's analytics send policy: which sends are allowed and which prompts are shown.
  *
- * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting and the visitor's stored consent choice.
+ * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting, the app of the current route, whether that app is open, and the visitor's stored consent choice for that app.
+ *
+ * Consent is per app: the voter app, the Contestant App and the Admin App each keep their own choice, and no app ever reads another app's. A route outside the three apps has no choice and sends nothing.
  *
  * The browser never sends a pageview: the server counts it as it answers the page request. Every send of the browser, the duration-bearing `view` included, needs `maySendEvents`.
  */
 import { appOfRoute } from '$lib/analytics/appOfRoute';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import type { AnalyticsApp, AnalyticsProjection } from '$lib/analytics/modes';
 import type { ConsentPreferenceKey, ConsentStatus } from '../userPreferences.type';
 
+/** The member of `UserPreferences` holding each app's own consent choice. */
+const CONSENT_KEY_OF_APP: Readonly<Record<AnalyticsApp, ConsentPreferenceKey>> = {
+  voter: 'dataCollection',
+  contestant: 'contestantConsent',
+  admin: 'adminConsent'
+};
+
 /**
- * The member of `UserPreferences` holding the consent choice that applies on a route. The Contestant App keeps its own choice, made when accepting the terms of use, so that it never answers the voter app's consent prompt; every other route reads the choice made in the voter app.
+ * The member of `UserPreferences` holding the consent choice that applies on a route: the choice of the app the route belongs to (`appOfRoute`). An app never reads another app's choice, so a choice made in one app never answers another app's prompt nor covers its events.
  *
  * @param routeId - A SvelteKit route id, e.g. `page.route.id`, or `null` / `undefined` when no route matched.
+ * @returns The app's member, or `undefined` for a route outside the three apps and for no route: there is no choice to read or write there.
  */
-export function consentPreferenceKey(routeId: string | null | undefined): ConsentPreferenceKey {
-  return routeId != null && appOfRoute(routeId) === 'contestant' ? 'contestantDataConsent' : 'dataCollection';
+export function consentPreferenceKey(routeId: string | null | undefined): ConsentPreferenceKey | undefined {
+  const app = routeId == null ? undefined : appOfRoute(routeId);
+  return app === undefined ? undefined : CONSENT_KEY_OF_APP[app];
 }
 
 /** Everything the send policy decides on. */
@@ -26,7 +37,11 @@ export type SendPolicyInput = {
   globalPrivacyControl: boolean;
   /** The `trackEvents` application setting. */
   trackEvents: boolean;
-  /** The visitor's stored consent choice for the app of the current route (`consentPreferenceKey`), or `undefined` when none is stored. */
+  /** The app the current route belongs to (`appOfRoute`), or `undefined` outside the three apps. */
+  app: AnalyticsApp | undefined;
+  /** Whether that app is open. Only the voter app closes: while `access.voterApp` is off or the application is under maintenance. */
+  appOpen: boolean;
+  /** The visitor's stored consent choice for the app of the current route (`consentPreferenceKey`), or `undefined` when none is stored or the route is outside the three apps. */
   consent: ConsentStatus | undefined;
 };
 
@@ -47,28 +62,51 @@ export function relayUsable(input: Pick<SendPolicyInput, 'projection' | 'globalP
 }
 
 /**
- * Whether the browser may send anything to the relay: a usable relay, `trackEvents`, and either consent-free mode or a granted consent. The same rule decides whether a view is timed at all, so no visible time is measured before it holds.
+ * Whether the browser may send anything to the relay: a usable relay, `trackEvents`, a route inside one of the three apps, that app open, and either consent-free mode or a granted consent of that app. The same rule decides whether a view is timed at all, so no visible time is measured before it holds.
  */
 export function maySendEvents(input: SendPolicyInput): boolean {
   return (
-    relayUsable(input) && input.trackEvents && (input.projection.consentMode === 'free' || input.consent === 'granted')
+    relayUsable(input) &&
+    input.trackEvents &&
+    input.app !== undefined &&
+    input.appOpen &&
+    (input.projection.consentMode === 'free' || input.consent === 'granted')
   );
 }
 
-/** The voter's consent prompt is shown when events could be sent in gated mode, the voter app is open and no choice has been made. */
-export function shouldShowVoterPrompt(input: SendPolicyInput & { voterAppAccessible: boolean }): boolean {
+/** True when the consent choice of the route's app is still to be made. */
+function undecided(input: SendPolicyInput): boolean {
+  return input.consent === undefined || input.consent === 'indetermined';
+}
+
+/** True when events could be sent in gated mode once a consent is given. */
+function consentAsked(input: SendPolicyInput): boolean {
+  return relayUsable(input) && input.trackEvents && input.projection.consentMode === 'gated';
+}
+
+/**
+ * The voter's consent prompt is shown on a voter app route when events could be sent in gated mode, the voter app is open and the voter app's choice has not been made.
+ *
+ * @param input - The send-policy input. `voterAppAccessible`, when passed, closes the prompt too.
+ */
+export function shouldShowVoterPrompt(input: SendPolicyInput & { voterAppAccessible?: boolean }): boolean {
   return (
-    relayUsable(input) &&
-    input.trackEvents &&
-    input.projection.consentMode === 'gated' &&
-    input.voterAppAccessible &&
-    (input.consent === undefined || input.consent === 'indetermined')
+    consentAsked(input) &&
+    input.app === 'voter' &&
+    input.appOpen &&
+    input.voterAppAccessible !== false &&
+    undecided(input)
   );
+}
+
+/** The Admin App's consent prompt is shown on an Admin App route when events could be sent in gated mode and the Admin App's choice has not been made. */
+export function shouldShowAdminPrompt(input: SendPolicyInput): boolean {
+  return consentAsked(input) && input.app === 'admin' && undecided(input);
 }
 
 /** The contestant's opt-out is offered when events could be sent in gated mode. */
 export function shouldShowContestantOptOut(input: SendPolicyInput): boolean {
-  return relayUsable(input) && input.trackEvents && input.projection.consentMode === 'gated';
+  return consentAsked(input);
 }
 
 /** The visit id goes on an event only in visit-id mode `memory`, and in consent-free mode never on a sensitive event. */

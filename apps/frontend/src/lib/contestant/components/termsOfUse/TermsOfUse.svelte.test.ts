@@ -55,6 +55,8 @@ function policyInput({
     projection: { ...INACTIVE_PROJECTION, active, consentMode },
     globalPrivacyControl,
     trackEvents: box.trackEvents,
+    app: 'contestant',
+    appOpen: true,
     consent: undefined
   };
 }
