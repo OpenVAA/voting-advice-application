@@ -234,7 +234,13 @@ Plans:
   3. A candidate can answer every opinion question in one view and the answers are saved (UX-03).
   4. A candidate can reorder the chosen values of an ordered multiple-choice answer by pointer and by keyboard, and the order is saved (UX-04).
 **Operator**: none.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 205-01-PLAN.md — the `perm-candidate-editing` dataset and its triad; the profile's info questions grouped under category headings (UX-01) (wave 1)
+- [ ] 205-02-PLAN.md — move up/down buttons with focus kept and a live announcement on ordered multiple-choice answers (UX-04) (wave 2)
+- [ ] 205-03-PLAN.md — the one-view answering page `questions/all` and its entry on the questions overview (UX-03) (wave 2)
+- [ ] 205-04-PLAN.md — autosave foundations: `Input`'s textarea commit while typing; the answer store's write queue, `saveAnswers` and `resetUnsaved({ keep })` (UX-02) (wave 3)
+- [ ] 205-05-PLAN.md — autosave of long-text and open answers on the profile and question pages, with a status line; the a11y scan's draft moved to a choice (UX-02) (wave 4)
+- [ ] 205-06-PLAN.md — docs and todos; the closing full-suite run (wave 5)
 **UI hint**: yes
 
 ### Phase 206: Candidate Flow Sign-off — Language, Fit and Accessibility
@@ -364,7 +370,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 202. Finnish Default Locale from One Source | B | 0/0 | Not started | - |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/0 | Not started | - |
 | 204. Client Error Reporting | B | 0/0 | Not started | - |
-| 205. Candidate Editing Experience | B | 0/0 | Not started | - |
+| 205. Candidate Editing Experience | B | 0/6 | Planned | - |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
