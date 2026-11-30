@@ -499,7 +499,7 @@ Migration `00006_feedback_rate_limit_expiry.sql`: `WHAT IT CHANGES.` / `WHAT IT 
 | Client pageview with duration before consent | Server count per page load, hour window; client `view` only under consent | Fewer, coarser anonymous counts; per-view data from consenting visitors only |
 | Contestant opt-out bundled with terms | Separate unticked opt-in | Fewer contestant events |
 | Admin reads voter choice | Admin's own opt-in | Admin events only after admin opt-in |
-| One voter purpose, "anonymous" text | Two purposes (usage, research), Art. 9 explicit text from live config | Re-prompt once for previous grants (A1) |
+| One voter purpose, "anonymous" text | One research purpose (CONTEXT A2; the two-purpose split first proposed here is superseded), Art. 9 explicit text from live config | No re-prompt: previous grants are kept (CONTEXT A1) |
 | Rate-limit addresses kept forever | Deleted after the window | Storage limitation satisfied up to residue (Pitfall 9) |
 
 ## Infrastructure facts for PRIV-09 (verified in code)
@@ -514,9 +514,9 @@ Migration `00006_feedback_rate_limit_expiry.sql`: `WHAT IT CHANGES.` / `WHAT IT 
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | Voter `dataCollection: granted` must be dropped (re-prompt) because it was given under an inaccurate text | Pattern 4 | If the operator wants to keep prior grants, PostHog keeps receiving linked answers from visitors who never saw the Art. 9 text — legal risk; if dropped unnecessarily, one extra prompt per returning visitor |
-| A2 | Two voter purposes split by `SENSITIVE_EVENTS` (usage vs research) is the right split | Pattern 4/5 | If the operator wants one purpose, the prompt and policy are simpler; the split must be confirmed at discuss/plan |
-| A3 | Missing controller/retention with an active provider should be a startup problem (refuse production start), consistent with `posthog` without key | Pattern 6 | Downstream instance refuses to start after sync until set; alternative is provider `none` + error log without refusal |
+| A1 | SUPERSEDED by CONTEXT § Operator answers A1 (keep old voter grants; no migration). Original claim: Voter `dataCollection: granted` must be dropped (re-prompt) because it was given under an inaccurate text | Pattern 4 | If the operator wants to keep prior grants, PostHog keeps receiving linked answers from visitors who never saw the Art. 9 text — legal risk; if dropped unnecessarily, one extra prompt per returning visitor |
+| A2 | SUPERSEDED by CONTEXT § Operator answers A2 (one research purpose, no two-flag model). Original claim: Two voter purposes split by `SENSITIVE_EVENTS` (usage vs research) is the right split | Pattern 4/5 | If the operator wants one purpose, the prompt and policy are simpler; the split must be confirmed at discuss/plan |
+| A3 | SUPERSEDED by CONTEXT § Operator answers A3 (analytics inactive and an error logged; the server starts). Original claim: Missing controller/retention with an active provider should be a startup problem (refuse production start), consistent with `posthog` without key | Pattern 6 | Downstream instance refuses to start after sync until set; alternative is provider `none` + error log without refusal |
 | A4 | Hour granularity for server pageview time and release | Pattern 2 | Too coarse for the operator's needs, or not coarse enough for the reviewer |
 | A5 | `Sec-Purpose` values `prefetch` / `prefetch;prerender`, `Sec-Fetch-Dest` empty on prefetch | Pattern 1 | Search-summary sources only (MDN host unreachable in this session); a wrong rule miscounts prefetches |
 | A6 | pg_cron is not needed; in-trigger deletion satisfies "addresses expire" with the stated residue | Feedback retention | Reviewer may require bounded absolute expiry → add pg_cron later |
@@ -524,13 +524,18 @@ Migration `00006_feedback_rate_limit_expiry.sql`: `WHAT IT CHANGES.` / `WHAT IT 
 | A8 | Contestant/admin consent per browser (not per account) is acceptable | Pattern 4 | Shared computers: one candidate's opt-in applies to the next; Art. 7(1) demonstrability is weak — reviewer question |
 | A9 | Processor classification by PostHog host (EU/US/other) is accurate for text | Pattern 6 | A custom host gets generic wording |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Re-prompt voters who granted under the old text?** Recommendation: yes (A1). Confirm with the operator before execution.
+   RESOLVED: no re-prompt. CONTEXT § Operator answers, A1: stored voter `granted` values are kept (no real user has granted yet), so the voter app needs no consent-storage migration; plan 09 migrates only the Contestant App's legacy `contestantDataConsent` member, never to `granted`.
 2. **Opt-in placement for existing candidates who accepted the terms already.** They will never see the gate again; they stay at "no choice" (no events) unless they visit the privacy page. Recommendation: accept; optionally a one-time, dismissible opt-in notice on the contestant home (not required by the decisions).
+   RESOLVED: no existing candidates exist (CONTEXT § Operator answers, "Existing candidates"), so no migration and no one-time notice. Plan 11 adds the unticked opt-in to the terms gate and the Contestant privacy page.
 3. **Admin opt-in UI.** Recommendation: the same equal-buttons control as a dismissible prompt queued once on the first `(protected)` admin page when no `adminConsent` exists, plus the control on the new admin privacy page. Dismissal = refusal. (Discretion: the Contestant gate uses an unticked checkbox; both can share the low-level choice control.)
+   RESOLVED by plan 12: a prompt with equal agree/decline choices queued once on mount of the protected Admin layout when no `adminConsent` is stored (dismissal stores `denied`), plus the same control on the new `/admin/privacy` page linked from the Admin menu; the key `adminConsent` comes from plan 09.
 4. **Should `access.underMaintenance` stop voter counting too?** Recommendation: yes, treat as closed in `voterAppOpen`.
+   RESOLVED: yes. Plan 04's server lookup (`voterAppOpen.ts`) counts `access.underMaintenance === true` as closed, and plan 09's client predicate treats maintenance as closed the same way (no prompt, no events).
 5. **Write `denied` when the contestant leaves the box unticked?** Recommendation: the box writes on change only; leaving it unticked writes nothing.
+   RESOLVED by plan 11: `UsageDataOptIn` writes on change only (ticking stores `granted`, unticking `denied`); leaving it unticked writes nothing, and accepting the terms writes no consent.
 
 ## Environment Availability
 
