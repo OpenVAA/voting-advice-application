@@ -83,7 +83,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 - [x] **PRIV-01**: In gated mode no analytics script sends anything before the visitor's choice; the pageview is counted by the server from the page request, without duration, address or user agent and with a coarsened timestamp (Q1–Q3)
 - [x] **PRIV-02**: View events carrying a duration are sent only after consent is granted, or in consent-free mode (Q1)
-- [ ] **PRIV-03**: The Contestant App asks a separate, unticked opt-in independent of the terms of use, and an old opt-out choice is not read as consent (Q4)
+- [x] **PRIV-03**: The Contestant App asks a separate, unticked opt-in independent of the terms of use, and an old opt-out choice is not read as consent (Q4)
 - [ ] **PRIV-04**: The Admin App asks its own separate, unticked opt-in and never inherits another app's choice (Q5)
 - [x] **PRIV-05**: A project whose voter app is not open sends no voter-app analytics and shows no prompt (Q6)
 - [x] **PRIV-06**: The voter prompt is explicit Article 9 consent with separate purposes, the controller, processor, retention and withdrawal named, agree and refuse equally prominent, and its text built from the live configuration (Q7, Q8)
@@ -150,7 +150,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | ADMIN-06 | Phase 209 | Pending |
 | PRIV-01 | Phase 211 | Complete |
 | PRIV-02 | Phase 211 | Complete |
-| PRIV-03 | Phase 211 | Pending |
+| PRIV-03 | Phase 211 | Complete |
 | PRIV-04 | Phase 211 | Pending |
 | PRIV-05 | Phase 211 | Complete |
 | PRIV-06 | Phase 211 | Complete |
