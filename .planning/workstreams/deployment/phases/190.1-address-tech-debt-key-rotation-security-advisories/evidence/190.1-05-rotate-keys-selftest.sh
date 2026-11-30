@@ -860,4 +860,199 @@ st_check "the resumed run printed the recovery" \
 rm -f "$SF".bak-*
 general
 
+# ---- 5: the whole sitting typed at the terminal ------------------------------
+
+st_scenario 'interactive happy path'
+fresh
+st_tty "$FX_TOKEN" "$FX_DBPASS" y y y y y y y y y
+run interactive
+st_assert_status 0
+for l in s0_unattended=no s2_secrets_read=2 pk1_confirmed=yes pk5_confirmed=yes \
+  sk4_confirmed=yes sk5_confirmed=yes c3_secrets_file=not-used; do
+  st_assert_line "$l"
+done
+st_assert_no_line stopped_at=
+st_assert_not_out 'y (unattended)'
+st_check "one DELETE of each kind" \
+  test "$(count "$PUBDEL"):$(count "$SECDEL")" = 1:1
+general
+
+# ---- 6: the log route answers 410 --------------------------------------------
+
+NOTE='dashboard read 2026-12-01, the lines name the new entry'
+st_scenario 'log route answers 410'
+fresh
+secrets_file
+st_tty
+SC_LOG_410=yes run log410a --secrets-file "$SF"
+st_assert_status 1
+for l in s4_log_status=200 pk3_apply_exit=0 pk4_log_status=410 pk4_voter_status=206 \
+  pk4_access_5xx=0 needs=dashboard-log-read stopped_at=P4; do
+  st_assert_line "$l"
+done
+st_check "the reply names the route's refusal" \
+  reply_matches '^answer_pk4_log_line=.*(removed|gone)'
+st_assert_no_line pk4_restored=
+st_assert_no_line pk4_passed=
+st_check "no DELETE and one apply: the new name stays in place" \
+  test "$(count 'api-keys/[0-9a-f-]+[?]was_compromised'):$(grep -c . "$ST_STATE/applied")" = 0:1
+st_check "the functions are on the new publishable name" state_is fn-pub-name "$NP"
+st_check "the old publishable key is still listed" listed publishable default
+st_assert_out 'resume with --from P4'
+general
+SC_LOG_410=yes run log410b --secrets-file "$SF" --from P4 --log-read-by-hand "$NOTE"
+st_assert_status 1
+for l in s0_resumed_from=P4 pk4_log_source=dashboard-by-hand "pk4_log_note=$NOTE" \
+  pk4_passed=yes pk5_delete_status=200 sk4_round_trip=ok sk4_log_status=410 \
+  needs=dashboard-log-read stopped_at=S4; do
+  st_assert_line "$l"
+done
+st_assert_no_line sk5_
+SC_LOG_410=yes run log410c --secrets-file "$SF" --from S4 --log-read-by-hand "$NOTE"
+st_assert_status 1
+for l in s0_resumed_from=S4 sk4_log_source=dashboard-by-hand sk4_passed=yes \
+  sk5_delete_status=200 c1_probe_exit=0 c2_log_status=410 \
+  needs=dashboard-log-read stopped_at=C2; do
+  st_assert_line "$l"
+done
+SC_LOG_410=yes run log410d --secrets-file "$SF" --from C2 --log-read-by-hand "$NOTE"
+st_assert_status 0
+st_assert_line "log_source=dashboard-by-hand note=$NOTE"
+st_assert_line c3_file_publishable_new=yes
+st_assert_no_line stopped_at=
+st_check "one DELETE of each kind over the four runs" \
+  test "$(count "$PUBDEL"):$(count "$SECDEL")" = 1:1
+rm -f "$SF".bak-*
+general
+
+# ---- 7: the plan gate sees a second change ------------------------------------
+
+st_scenario 'plan gate sees a second change'
+fresh
+secrets_file
+st_tty
+SC_PLAN_EXTRA=yes run extra --secrets-file "$SF"
+st_assert_status 1
+st_assert_line pk3_plan_exit=2
+st_assert_line pk3_changed_resources=2
+st_assert_line "pk3_changed_address=$FS module.supabase.supabase_settings.this"
+st_assert_line stopped_at=P3
+st_assert_no_line pk3_confirmed=
+st_assert_not_called "$APPLY"
+st_assert_not_called 'api-keys/[0-9a-f-]+[?]was_compromised'
+st_check "the functions are still on entry default" \
+  eval 'state_is fn-pub-name default && state_is fn-sec-name default'
+st_assert_not_out "$FX_MARK"
+general
+
+# ---- 8: the names in terraform.tfvars are the names in use ---------------------
+
+st_scenario 'names in tfvars equal the old names'
+fresh
+secrets_file
+st_tty
+fgit checkout -q -b same-names "$BASE"
+write_sb_vars default default
+fgit commit -q -am 'the names in use, written out'
+st_run same "$SITTING" --attempt "$A" --deploy-commit "$DEPLOY" \
+  --publishable-name default --secret-name default --secrets-file "$SF"
+fgit checkout -q main
+st_assert_status 1
+st_assert_line s1_tfvars_publishable_name=yes
+st_assert_line s1_inuse_publishable_name=default
+st_assert_line s1_new_names_differ=no
+st_assert_line stopped_at=1
+st_assert_not_called '^curl '
+st_assert_not_called '^terraform -chdir'
+st_assert_not_called '^psql -X'
+general
+
+# ---- 9: a new name already exists before P1 on a fresh run --------------------
+
+st_scenario 'a new name already exists before P1'
+fresh
+echo "$ID_PUBNEW publishable $NP $FX_PUBNEW" >> "$ST_STATE/keys.txt"
+secrets_file
+st_tty
+run exists --secrets-file "$SF"
+st_assert_status 1
+st_assert_line s4_new_publishable_listed=yes
+st_assert_line s4_publishable_count=2
+st_assert_line stopped_at=4
+st_assert_no_line s4_poller_started=
+st_assert_not_called '^curl .* -X POST .*api-keys'
+st_assert_not_called '^aws ssm put-parameter'
+st_assert_not_called "$APPLY"
+general
+
+# ---- 10: the check after the publishable delete fails ---------------------------
+
+st_scenario 'post-delete check fails'
+fresh
+secrets_file
+st_tty
+SC_PUB_REFUSED_AFTER_DELETE=yes run postdelete --secrets-file "$SF"
+st_assert_status 1
+st_assert_line pk5_delete_status=200
+st_assert_line pk6_voter_failed=60
+st_assert_line stopped_at=P6
+st_assert_line 'recovery_publishable=create a publishable key under a new name, set functions_publishable_key_name to it, plan and apply the Supabase root, put the key into the parameter and start new tasks'
+st_check "the reply records the publishable refusal window" \
+  reply_matches '^answer_window_publishable=[0-9]{8}T[0-9]{6}Z[.][.][0-9]{8}T[0-9]{6}Z samples [1-9]'
+st_check "the step's own window line holds the refusal too" \
+  reply_matches '^answer_pk6_window_publishable=[0-9]{8}T'
+st_assert_out 'An old key has been deleted'
+st_check "no secret key was created" eval '! listed secret '"$NS"
+st_check "no secret DELETE" test "$(count "$SECDEL")" = 0
+general
+
+# ---- 11 and 12: secrets files that are refused ----------------------------------
+
+st_scenario 'secrets file mode 644'
+fresh
+secrets_file
+chmod 644 "$SF"
+st_tty
+run mode644 --secrets-file "$SF"
+st_assert_status 2
+st_assert_out 'mode 600'
+st_check "nothing ran" test ! -s "$ST_CALLS"
+st_check "no reply was saved" test ! -d "$FIX/tmp"
+st_assert_scratch_gone
+st_assert_no_secret $SECRETS
+
+st_scenario 'secrets file inside the tree not ignored'
+fresh
+secrets_file
+mv "$SF" "$FIX/secrets.env"
+st_tty
+run intree --secrets-file "$FIX/secrets.env"
+st_assert_status 2
+st_assert_out 'inside the tree and not ignored'
+st_check "nothing ran" test ! -s "$ST_CALLS"
+st_check "no reply was saved" test ! -d "$FIX/tmp"
+st_assert_scratch_gone
+st_assert_no_secret $SECRETS
+mv "$FIX/secrets.env" "$SF"
+
+# ---- 13: an interrupt inside a helper whose output goes to a log ---------------
+
+st_scenario 'interrupt in a redirected helper'
+fresh
+secrets_file
+st_tty
+SC_KILL_AT=plan run interrupt --secrets-file "$SF"
+st_assert_status 130
+st_check "the interrupt arrived inside the plan, whose output goes to a log" \
+  test -e "$ST_STATE/killed"
+st_assert_out 'Interrupted.'
+st_assert_line pk2_served_is=new
+st_assert_line stopped_at=P3
+st_assert_line s4_poller_started=yes
+st_check "the reply was printed on the terminal, not into the plan's log" \
+  grep -q '^---- the reply ----$' "$ST_OUT"
+st_assert_not_called "$APPLY"
+st_assert_not_called 'api-keys/[0-9a-f-]+[?]was_compromised'
+general
+
 st_end
