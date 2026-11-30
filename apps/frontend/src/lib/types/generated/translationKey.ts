@@ -693,7 +693,6 @@ export type TranslationKey =
   | 'maintenance.title'
   | 'privacy.cookies.content'
   | 'privacy.cookies.title'
-  | 'privacy.dataConsentInfoButton'
   | 'privacy.notice.basis.consent'
   | 'privacy.notice.basis.explicitConsent'
   | 'privacy.notice.basis.legitimateInterest'

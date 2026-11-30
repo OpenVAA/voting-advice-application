@@ -334,10 +334,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { DataConsent } from '$lib/dynamic-components/dataConsent';`
 
-- [DataConsentInfoButton](/developers-guide/frontend/components/generated/dynamic-components/dataConsent/DataConsentInfoButton)
-
-  `import { DataConsentInfoButton } from '$lib/dynamic-components/dataConsent';`
-
 - [DataConsentPopup](/developers-guide/frontend/components/generated/dynamic-components/dataConsent/popup/DataConsentPopup)
 
   `import { DataConsentPopup } from '$lib/dynamic-components/dataConsent/popup';`
@@ -518,4 +514,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 126 components
+Total: 125 components

@@ -4,7 +4,6 @@
       "content": "The application does not use cookies to store your data. Your answers and preferences are stored in your browser’s local storage for a better user experience, and this stored copy stays on your device. When usage data is collected, your answers may also be sent as part of it, as described under Usage data.",
       "title": "Cookies"
     },
-    "dataConsentInfoButton": "Further information collecting usage data",
     "notice": {
       "basis": {
         "consent": "The data is collected only with your consent (GDPR Article 6(1)(a)).",

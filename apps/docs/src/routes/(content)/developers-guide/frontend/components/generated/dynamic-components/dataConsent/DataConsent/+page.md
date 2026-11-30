@@ -11,10 +11,9 @@ Agree and decline are the same kind of button, side by side or stacked in one gr
 ### Properties
 
 - `app`: The app whose choice is shown and changed. Default: the app of the current route.
-- `description`: Whether and how to show the data consent description. Default: `'modal'`
-  - `'none'`: Don't show the description.
+- `description`: Whether to state the current choice. Default: `'none'`
+  - `'none'`: Don't state it.
   - `'inline'`: State the current choice (`privacy.notice.choice.current.*`) above the buttons.
-  - `'modal'`: Show a button that opens the notice of the current app in a modal.
 - Any valid attributes of a `<div>` element.
 
 ### Callback Props
@@ -25,7 +24,7 @@ Agree and decline are the same kind of button, side by side or stacked in one gr
 
 ```tsx
 <DataConsent/>
-<DataConsent description="none"/>
+<DataConsent description="inline"/>
 ```
 
 ## Source

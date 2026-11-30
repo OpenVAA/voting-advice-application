@@ -10,10 +10,9 @@ Agree and decline are the same kind of button, side by side or stacked in one gr
 ### Properties
 
 - `app`: The app whose choice is shown and changed. Default: the app of the current route.
-- `description`: Whether and how to show the data consent description. Default: `'modal'`
-  - `'none'`: Don't show the description.
+- `description`: Whether to state the current choice. Default: `'none'`
+  - `'none'`: Don't state it.
   - `'inline'`: State the current choice (`privacy.notice.choice.current.*`) above the buttons.
-  - `'modal'`: Show a button that opens the notice of the current app in a modal.
 - Any valid attributes of a `<div>` element.
 
 ### Callback Props
@@ -24,7 +23,7 @@ Agree and decline are the same kind of button, side by side or stacked in one gr
 
 ```tsx
 <DataConsent/>
-<DataConsent description="none"/>
+<DataConsent description="inline"/>
 ```
 -->
 
@@ -34,11 +33,10 @@ Agree and decline are the same kind of button, side by side or stacked in one gr
   import { getAppContext } from '$lib/contexts/app';
   import { consentKeyOfApp, consentPreferenceKey } from '$lib/contexts/app/tracking/sendPolicy';
   import { concatClass } from '$lib/utils/components';
-  import { DataConsentInfoButton } from './';
   import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
   import type { DataConsentProps } from './DataConsent.type';
 
-  let { app, description = 'modal', onChange, ...restProps }: DataConsentProps = $props();
+  let { app, description = 'none', onChange, ...restProps }: DataConsentProps = $props();
 
   const ctx = getAppContext();
   const { setDataConsent, t } = ctx;
@@ -80,8 +78,5 @@ Agree and decline are the same kind of button, side by side or stacked in one gr
         icon={consent === 'denied' ? 'check' : undefined}
         text={t('privacy.notice.choice.decline')} />
     </div>
-    {#if description === 'modal'}
-      <DataConsentInfoButton class="justify-self-center" color="neutral" variant="normal" />
-    {/if}
   </div>
 {/if}

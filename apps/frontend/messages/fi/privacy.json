@@ -4,7 +4,6 @@
       "content": "Sovellus ei käytä evästeitä tietojen tallentamiseen. Vastauksesi ja asetuksesi tallennetaan selaimesi paikalliseen säilöön (local storage) sovelluksen käyttömukavuuden parantamiseksi, ja tämä tallennettu kopio pysyy laitteellasi. Kun käyttötietoja kerätään, vastauksesi saatetaan myös lähettää osana niitä, kuten kohdassa Käyttötiedot kuvataan.",
       "title": "Evästeet"
     },
-    "dataConsentInfoButton": "Lisätietoja käyttötietojen keräämisestä",
     "notice": {
       "basis": {
         "consent": "Tietoja kerätään vain suostumuksellasi (tietosuoja-asetuksen 6 artiklan 1 kohdan a alakohta).",

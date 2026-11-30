@@ -8,12 +8,11 @@ export type DataConsentProps = SvelteHTMLElements['div'] & {
    */
   app?: AnalyticsApp;
   /**
-   * Whether and how to show the data consent description. @default modal
-   * - `none`: Don't show the description.
-   * - `inline`: Show the consent description above the buttons.
-   * - `modal`: Show a button that opens the description in a modal.
+   * Whether to state the current choice above the buttons. @default none
+   * - `none`: Don't state it.
+   * - `inline`: State the current choice above the buttons.
    */
-  description?: 'none' | 'inline' | 'modal';
+  description?: 'none' | 'inline';
   /**
    * Callback fired when the user changes their data collection consent.
    */

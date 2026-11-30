@@ -116,6 +116,15 @@ describe('DataConsent — the choice of the current app', () => {
     expect(button(DENIED).disabled).toBe(false);
   });
 
+  it('by default renders the two choices and nothing else', () => {
+    route.id = '/(voters)/privacy';
+    box.prefs = {};
+    component = mount(DataConsent, { target, props: {} });
+    flushSync();
+    expect([...target.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([GRANTED, DENIED]);
+    expect(target.querySelector('dialog')).toBeNull();
+  });
+
   it('outside the three apps renders nothing', () => {
     route.id = '/auth/confirm';
     render(BOTH);

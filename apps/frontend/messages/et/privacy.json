@@ -4,7 +4,6 @@
       "content": "Rakendus ei kasuta küpsiseid sinu andmete salvestamiseks. Sinu vastused ja eelistused salvestatakse sinu brauseri kohalikku salvestuskohta (local storage) parema kasutuskogemuse tagamiseks ja see salvestatud koopia jääb sinu seadmesse. Kui kasutusandmeid kogutakse, võidakse nende osana saata ka sinu vastused, nagu on kirjeldatud jaotises Kasutusandmed.",
       "title": "Küpsised"
     },
-    "dataConsentInfoButton": "Lisateave kasutusandmete kogumise kohta",
     "notice": {
       "basis": {
         "consent": "Andmeid kogutakse ainult sinu nõusolekul (isikuandmete kaitse üldmääruse artikli 6 lõike 1 punkt a).",
