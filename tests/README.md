@@ -36,17 +36,18 @@ yarn test:e2e --reporter=line              # less noisy output
 
 ### The root `.env`: the two Supabase keys, and the guard that runs first
 
-The harness takes two Supabase keys from the root `.env`. `PUBLIC_SUPABASE_PUBLISHABLE_KEY` is the key the dev server and the browser send, and the key of a spec that calls the auth service as an unauthenticated caller. `SUPABASE_SECRET_KEY` is the key of the wrapper's readiness check of the `public-assets` bucket, of a step that gives a request to `account-access` a completion witness, of a spec that reads or removes rows as the service role, and of the `bank-auth` spec. For the local stack they are the values of the `PUBLISHABLE_KEY` and `SECRET_KEY` lines of `yarn workspace @openvaa/supabase supabase status -o env`; a stack that prints only the legacy JWTs can be given its `ANON_KEY` and `SERVICE_ROLE_KEY` under the same two names. Without `SUPABASE_SECRET_KEY` the wrapper stops before the run starts, with status 4.
+The harness takes two Supabase keys from the root `.env`. `PUBLIC_SUPABASE_PUBLISHABLE_KEY` is the key the dev server and the browser send, and the key of a spec that calls the auth service as an unauthenticated caller. `SUPABASE_SECRET_KEY` is the key of the wrapper's readiness check of the `public-assets` bucket, of a step that gives a request to `account-access` a completion witness, of a spec that reads or removes rows as the service role, and of the `bank-auth` spec. For the local stack they are the values of the `PUBLISHABLE_KEY` and `SECRET_KEY` lines of `yarn workspace @openvaa/supabase supabase status -o env`. A legacy JWT in `SUPABASE_SECRET_KEY` is refused: the Edge Functions accept the service-role JWT only when the stack has no secret key, so `account-access` would drop every completion witness. Without `SUPABASE_SECRET_KEY` the wrapper stops before the run starts, with status 4.
 
-A root `.env` from before the move to publishable and secret keys can still assign one of three retired names. [`scripts/assert-env-names-current.mjs`](../scripts/assert-env-names-current.mjs) refuses such a file. It runs first in `yarn dev`, `yarn db:seed`, `yarn db:seed:teardown`, `yarn check:env-local` and the wrapper, and prints one line for each retired name, `<file>:<line>: <name> is no longer read: <what to do>`, and never a value. The three lines are:
+A root `.env` from before the move to publishable and secret keys can still assign one of three retired names, or keep the legacy service-role JWT in `SUPABASE_SECRET_KEY`. [`scripts/assert-env-names-current.mjs`](../scripts/assert-env-names-current.mjs) refuses such a file. It runs first in `yarn dev`, `yarn db:seed`, `yarn db:seed:teardown`, `yarn check:env-local` and the wrapper, and prints one line for each finding, beginning `<file>:<line>:` and saying what to do, and never a value. The four lines are:
 
 ```text
 PUBLIC_SUPABASE_ANON_KEY is no longer read: rename it to PUBLIC_SUPABASE_PUBLISHABLE_KEY (the value may stay)
-SUPABASE_SERVICE_ROLE_KEY is no longer read: rename it to SUPABASE_SECRET_KEY (the value may stay)
+SUPABASE_SERVICE_ROLE_KEY is no longer read: rename it to SUPABASE_SECRET_KEY and set it to the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`
 SUPABASE_ANON_KEY is no longer read: delete it (the frontend and the tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+SUPABASE_SECRET_KEY holds a legacy JWT, which the Edge Functions do not accept: set it to the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`
 ```
 
-The wrapper runs the guard before it prepares the database. When the guard refuses, the wrapper prints its lines, writes them to `env-names.log` in the run directory, and exits with status **10**: not a test failure, and no run was made. Rename or delete each line it names and run again.
+The wrapper runs the guard before it prepares the database. When the guard refuses, the wrapper prints its lines, writes them to `env-names.log` in the run directory, and exits with status **10**: not a test failure, and no run was made. Change each line as it says and run again.
 
 ### The identity provider's environment — prepared, served and put back by the wrapper
 

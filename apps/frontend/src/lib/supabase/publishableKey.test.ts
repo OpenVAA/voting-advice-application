@@ -66,7 +66,7 @@ describe('resolvePublishableKey', () => {
   });
 
   it.each([
-    ['a secret key', 'sb_secret_value-of-secret-key'],
+    ['a secret key', 'sb_secret_' + 'value-of-secret-key'],
     ['a JWT whose role is service_role', jwtWithPayload('{"role":"service_role"}')],
     ['a JWT whose payload cannot be read', 'eyJhbGciOiJIUzI1NiJ9.not-json.signature']
   ])('throws an error naming the variable, and not the value, when the key is %s', (_label, key) => {

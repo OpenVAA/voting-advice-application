@@ -122,3 +122,11 @@ EXECUTE FUNCTION public.cleanup_grants_on_delete ('entity', 'faction');
 CREATE TRIGGER cleanup_grants_on_delete
 AFTER DELETE ON public.alliances FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_grants_on_delete ('entity', 'alliance');
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_grants_on_delete ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;

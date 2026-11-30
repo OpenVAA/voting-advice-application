@@ -24,8 +24,8 @@
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets
  */
 
-import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
-import nodemailer from 'npm:nodemailer@10.0.11';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+import nodemailer from 'npm:nodemailer@10.6.1';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { privilegedKeys, publishableKey, secretKey } from '../_shared/apiKeys.ts';
 import { jsonAnswer } from '../_shared/cors.ts';

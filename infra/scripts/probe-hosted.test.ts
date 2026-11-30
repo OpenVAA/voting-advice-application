@@ -258,6 +258,8 @@ function functionsWith(slug: string, change: JsonObject | null): Array<JsonObjec
 
 /**
  * Every planted fault of the batched break at once, one per check, with the marker each finding must hold. These are the faults the live red run plants on the throwaway project.
+ *
+ * `auth.smtp` is the one check absent: the fixture root has the send-email hook on, so the module manages no SMTP settings and the planted port passes. Its faults are planted on a hook-off root in `auth.smtp while the send-email hook is off`.
  */
 const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'api.max-rows', marker: '500' },
@@ -267,7 +269,6 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'auth.redirects', marker: '1 entry' },
   { check: 'auth.signup-closed', marker: 'disable_signup is false' },
   { check: 'auth.email-confirm', marker: 'mailer_autoconfirm is true' },
-  { check: 'auth.smtp', marker: '2465' },
   { check: 'auth.oauth-server', marker: 'oauth_server_enabled is true' },
   { check: 'auth.other-settings', marker: 'password_min_length is 12' },
   { check: 'api.schemas', marker: 'db_schema is "public"' },
@@ -722,35 +723,76 @@ describe('the auth checks', () => {
     expect(finding(responses, 'auth.email-confirm')).toContain('mailer_autoconfirm is true');
   });
 
-  it('fails auth.smtp naming a planted port', () => {
-    const responses = withAuth({ smtp_port: '2465' });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp')).toContain('2465');
+  describe('auth.smtp while the send-email hook is off', () => {
+    /** The fixture root with the hook switched off, so the module sends the root's smtp object. */
+    let hookOff: Expected;
+    beforeAll(() => {
+      hookOff = { ...fixtureExpected, hooks: { ...fixtureExpected.hooks, sendEmail: false } };
+    });
+    /** A project that conforms to the hook-off root, which serves the hook disabled. */
+    function hookOffAuth(fields: JsonObject): Responses {
+      return withAuth({ hook_send_email_enabled: false, ...fields }, hookOff);
+    }
+
+    it('passes matching SMTP settings', () => {
+      expect(failing(hookOffAuth({}), hookOff)).toEqual([]);
+    });
+
+    it('fails naming a planted port', () => {
+      const responses = hookOffAuth({ smtp_port: '2465' });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', hookOff)).toContain('2465');
+    });
+
+    it('fails for the port served as a number', () => {
+      const responses = hookOffAuth({ smtp_port: 2587 });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+    });
+
+    it('fails naming the field and never the value when the user name is not set', () => {
+      const responses = hookOffAuth({ smtp_user_present: false });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', hookOff)).toContain('smtp_user');
+    });
+
+    it('fails naming the field and never the address when the sender address differs', () => {
+      const responses = hookOffAuth({ smtp_admin_email: 'planted@planted.invalid' });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', hookOff)).toContain('smtp_admin_email');
+      expect(finding(responses, 'auth.smtp', hookOff)).not.toContain('planted');
+    });
+
+    it('fails saying the root declares none when it has no smtp object', () => {
+      const expected = { ...hookOff, smtp: null };
+      const responses = hookOffAuth({});
+      expect(failing(responses, expected)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', expected)).toContain('declares no smtp object');
+    });
   });
 
-  it('fails auth.smtp for the port served as a number', () => {
-    const responses = withAuth({ smtp_port: 2587 });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-  });
+  describe('auth.smtp while the send-email hook is on', () => {
+    /** What a fresh project serves when the module never sent SMTP settings. */
+    const unsent: JsonObject = {
+      smtp_host: null,
+      smtp_port: null,
+      smtp_admin_email: null,
+      smtp_sender_name: null,
+      smtp_user_present: false
+    };
 
-  it('fails auth.smtp naming the field and never the value when the user name is not set', () => {
-    const responses = withAuth({ smtp_user_present: false });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp')).toContain('smtp_user');
-  });
+    it('passes a project that was never sent SMTP settings', () => {
+      expect(fixtureExpected.hooks.sendEmail).toBe(true);
+      expect(failing(withAuth(unsent))).toEqual([]);
+    });
 
-  it('fails auth.smtp naming the field and never the address when the sender address differs', () => {
-    const responses = withAuth({ smtp_admin_email: 'planted@planted.invalid' });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp')).toContain('smtp_admin_email');
-    expect(finding(responses, 'auth.smtp')).not.toContain('planted');
-  });
+    it('passes stored SMTP settings that differ from the root, since the hook takes the mail', () => {
+      expect(failing(withAuth({ smtp_port: '2465', smtp_admin_email: 'planted@planted.invalid' }))).toEqual([]);
+    });
 
-  it('fails auth.smtp saying the root declares none when it has no smtp object', () => {
-    const expected = { ...fixtureExpected, smtp: null };
-    const responses = correctResponses(fixtureExpected);
-    expect(failing(responses, expected)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp', expected)).toContain('declares no smtp object');
+    it('passes a root without an smtp object', () => {
+      const expected = { ...fixtureExpected, smtp: null };
+      expect(failing(withAuth(unsent, expected), expected)).toEqual([]);
+    });
   });
 
   it('fails auth.oauth-server when both flags are on', () => {
@@ -994,10 +1036,11 @@ describe('the catalog checks', () => {
 });
 
 describe('the batched break', () => {
-  it('fails every check, each finding holding its own planted marker', () => {
+  it('fails every check but auth.smtp, each finding holding its own planted marker', () => {
     const responses = batchedBreak();
-    expect(failing(responses)).toEqual(CHECKS.map((c) => c.name));
-    expect(BATCHED_BREAK.map((b) => b.check)).toEqual(CHECKS.map((c) => c.name));
+    const allButSmtp = CHECKS.map((c) => c.name).filter((name) => name !== 'auth.smtp');
+    expect(failing(responses)).toEqual(allButSmtp);
+    expect(BATCHED_BREAK.map((b) => b.check)).toEqual(allButSmtp);
     for (const { check, marker } of BATCHED_BREAK) expect(finding(responses, check), check).toContain(marker);
   });
 });
@@ -1597,12 +1640,30 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('exits 1 when the SMTP user name is empty, naming the field and printing no value', async () => {
+  it('exits 1 when the SMTP user name is empty under a hook-off root, naming the field and printing no value', async () => {
+    const hookOffRoot = mkdtempSync(join(tmpdir(), 'probe-hosted-root-'));
+    try {
+      writeFileSync(
+        join(hookOffRoot, 'terraform.tfvars'),
+        FIXTURE_TFVARS.replace(/^enable_send_email_hook\s*=\s*true$/m, 'enable_send_email_hook   = false')
+      );
+      stub.responses.management.auth = { ...stub.responses.management.auth, hook_send_email_enabled: false };
+      stub.smtpUser = '';
+      const run = await runProbe(['--root', hookOffRoot], withToken);
+      expect(run.code).toBe(1);
+      expect(checkLines(run.stdout).filter((l) => l.startsWith('FAIL '))).toHaveLength(1);
+      expect(run.stdout).toMatch(/^FAIL auth\.smtp: .*smtp_user/m);
+      expectNoSecret(run);
+    } finally {
+      rmSync(hookOffRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('passes auth.smtp with an empty SMTP user name while the root has the send-email hook on', async () => {
     stub.smtpUser = '';
     const run = await runProbe(['--root', fixtureRoot], withToken);
-    expect(run.code).toBe(1);
-    expect(checkLines(run.stdout).filter((l) => l.startsWith('FAIL '))).toHaveLength(1);
-    expect(run.stdout).toMatch(/^FAIL auth\.smtp: .*smtp_user/m);
+    expect(run.code).toBe(0);
+    expect(checkLines(run.stdout)).toContain('PASS auth.smtp');
     expectNoSecret(run);
   });
 
@@ -1639,13 +1700,13 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('runs the batched break to exit 1 with one FAIL line per check, no COULD NOT RUN and every line paste-safe', async () => {
+  it('runs the batched break to exit 1 with one FAIL line per check but auth.smtp, no COULD NOT RUN and every line paste-safe', async () => {
     stub.responses = batchedBreak();
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
     expect(lines).toHaveLength(22);
-    expect(lines.every((l) => l.startsWith('FAIL '))).toBe(true);
+    expect(lines.filter((l) => !l.startsWith('FAIL '))).toEqual(['PASS auth.smtp']);
     for (const { check, marker } of BATCHED_BREAK)
       expect(
         lines.find((l) => l.startsWith(`FAIL ${check}: `)),

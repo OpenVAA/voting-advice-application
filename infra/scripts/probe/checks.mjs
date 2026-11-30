@@ -99,7 +99,7 @@ export const CHECKS = [
       return verdict([compare('mailer_autoconfirm', served, expected.auth.mailer_autoconfirm, JSON_FILE)]);
     }
   },
-  /** Host, port, sender address and sender name are the root's `smtp` object, and an SMTP user name is set. A root without an `smtp` object fails it. */
+  /** While the root's `enable_send_email_hook` is off: host, port, sender address and sender name are the root's `smtp` object, and an SMTP user name is set; a root without an `smtp` object fails it. While the hook is on, the hook takes the mail and the module sends no SMTP settings, so whatever the project stores passes. */
   {
     name: 'auth.smtp',
     source: 'management',
@@ -437,8 +437,9 @@ function redirectCheck(expected, served) {
   };
 }
 
-/** The served SMTP settings against the root's smtp object; the sender address and name are compared unnamed. */
+/** The served SMTP settings against the root's smtp object while the send-email hook is off; the sender address and name are compared unnamed. */
 function smtpCheck(expected, served) {
+  if (expected.hooks.sendEmail) return { pass: true };
   if (expected.smtp === null)
     return {
       pass: false,

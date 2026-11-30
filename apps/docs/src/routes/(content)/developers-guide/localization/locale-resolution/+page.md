@@ -8,7 +8,7 @@ strategy: ['url', 'cookie', 'baseLocale'];
 
 Paraglide tries the strategies in this order:
 
-1. **`url`**: the locale prefix of the URL. The base locale, `en`, has no prefix; the other locales do, for example `/fi/results`.
+1. **`url`**: the locale prefix of the URL. The base locale, `en`, has no prefix; the other locales do, for example `/fi/results`. A deployment whose default locale is another one serves that locale without a prefix instead; see [Supported locales](/developers-guide/localization/supported-locales).
 2. **`cookie`**: the locale stored in Paraglide's locale cookie.
 3. **`baseLocale`**: the `baseLocale` in `project.inlang/settings.json`, which is `en`.
 
@@ -36,6 +36,14 @@ Build in-app links from route keys with `buildRoute` or `getRoute`. See [Routing
 ## Switching the locale
 
 The language menu, `LanguageSelection` in `$lib/dynamic-components/navigation/languages`, lists the offered locales when there is more than one. Each item links to the current path localized with `localizeHref`, and the link has `data-sveltekit-reload`, so switching the locale reloads the page. The `locale` in the contexts therefore stays the same for the life of a page.
+
+## Where a message's text comes from
+
+For the resolved locale, the text of a message comes from the first of these that has it:
+
+1. The backend's `translationOverrides` in the app customization, applied at runtime. See [Translations and overrides](/developers-guide/localization/translations-and-overrides).
+2. `instance/messages/<locale>.json`, a deployment's overrides, compiled in at build time. See [Instance overlay](/developers-guide/configuration/static-settings#instance-overlay).
+3. The frontend catalogue, `apps/frontend/messages/<locale>/`.
 
 ## Matching locales in data
 

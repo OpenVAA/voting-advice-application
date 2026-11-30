@@ -800,6 +800,14 @@ CREATE TRIGGER cleanup_storage_on_delete
 AFTER DELETE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_entity_storage_files ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_entity_storage_files ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 -- =====================================================================
 -- Image column update cleanup trigger
 -- =====================================================================
@@ -887,6 +895,14 @@ CREATE TRIGGER cleanup_image_on_update
 BEFORE UPDATE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_old_image_file ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_old_image_file ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 -- =====================================================================
 -- Answer photo cleanup trigger
 -- =====================================================================
@@ -937,5 +953,13 @@ EXECUTE FUNCTION public.cleanup_old_answer_files ();
 CREATE TRIGGER cleanup_answer_files_on_update
 BEFORE UPDATE ON public.organizations FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_old_answer_files ();
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_old_answer_files ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
 
 -- Note: the cleanup triggers need supabase_url and secret_key in storage_config. seed.sql writes the local stack's values, and the bootstrap script `infra/scripts/bootstrap.sql` writes a deployment's.

@@ -1,7 +1,7 @@
 /**
  * Source-level guard over the read sites of `apiKeys.ts`, the one module that reads the platform's API keys.
  *
- * `apiKeys.ts` names the Deno global, so vitest does not import it; what it does with the values it reads is tested in `apiKeyResolution.test.ts`. This file pins the reads themselves against the module's source text: each exported reader hands the resolution the two variables of its own kind, and no read goes through `requireEnv`, which would make the edge-environment guard demand a platform-injected name in the functions' template.
+ * `apiKeys.ts` names the Deno global, so vitest does not import it; what it does with the values it reads is tested in `apiKeyResolution.test.ts`. This file pins the reads themselves against the module's source text: each exported reader hands the resolution the variables of its own kind, and `requireEnv` wraps the project's two name variables and nothing else, since wrapping a platform-injected name would make the edge-environment guard demand it in the functions' template.
  */
 
 import { readFileSync } from 'node:fs';
@@ -21,11 +21,13 @@ function functionBody(name: string): string {
 }
 
 describe('apiKeys.ts read sites', () => {
-  it('reads the platform’s two dictionaries and its two legacy keys, each by its literal name, and nothing else', () => {
+  it('reads the platform’s two dictionaries and two legacy keys and the project’s two name variables, each by its literal name, and nothing else', () => {
     const reads = Array.from(CODE.matchAll(/Deno\.env\.get\(\s*'([A-Z_]+)'\s*\)/g)).map((match) => match[1]);
 
     expect(reads.length).toBe(CODE.split('Deno.env.get(').length - 1);
     expect([...new Set(reads)].sort()).toEqual([
+      'FUNCTIONS_PUBLISHABLE_KEY_NAME',
+      'FUNCTIONS_SECRET_KEY_NAME',
       'SUPABASE_ANON_KEY',
       'SUPABASE_PUBLISHABLE_KEYS',
       'SUPABASE_SECRET_KEYS',
@@ -33,8 +35,17 @@ describe('apiKeys.ts read sites', () => {
     ]);
   });
 
-  it('wraps no read in requireEnv', () => {
-    expect(CODE).not.toContain('requireEnv');
+  it('wraps exactly the two FUNCTIONS_*_KEY_NAME reads in requireEnv', () => {
+    const wrapped = Array.from(
+      CODE.matchAll(/requireEnv\(\s*'([A-Z_]+)',\s*Deno\.env\.get\(\s*'([A-Z_]+)'\s*\)\s*\)/g)
+    );
+
+    expect(wrapped.map((match) => match[1]).sort()).toEqual([
+      'FUNCTIONS_PUBLISHABLE_KEY_NAME',
+      'FUNCTIONS_SECRET_KEY_NAME'
+    ]);
+    for (const [, name, read] of wrapped) expect(read).toBe(name);
+    expect(CODE.split('requireEnv(').length - 1).toBe(wrapped.length);
   });
 
   it.each([
@@ -48,12 +59,23 @@ describe('apiKeys.ts read sites', () => {
     expect(body).toMatch(new RegExp(`legacy: Deno\\.env\\.get\\('${legacy}'\\)`));
   });
 
+  it.each([
+    ['publishableKey', 'FUNCTIONS_PUBLISHABLE_KEY_NAME'],
+    ['secretKey', 'FUNCTIONS_SECRET_KEY_NAME']
+  ])('%s hands the resolution the entry %s names, read through requireEnv', (name, variable) => {
+    expect(functionBody(name)).toMatch(
+      new RegExp(`entry: requireEnv\\('${variable}', Deno\\.env\\.get\\('${variable}'\\)\\)`)
+    );
+  });
+
   it('privilegedKeys lists the keys of the secret dictionary and the legacy service-role key', () => {
     const body = functionBody('privilegedKeys');
 
     expect(body).toContain('privilegedKeyList(');
     expect(body).toMatch(/dictionary: Deno\.env\.get\('SUPABASE_SECRET_KEYS'\)/);
     expect(body).toMatch(/legacy: Deno\.env\.get\('SUPABASE_SERVICE_ROLE_KEY'\)/);
+    expect(body).not.toContain('entry:');
+    expect(body).not.toContain('requireEnv');
   });
 
   it('keeps one reader for the module, so each kind of key is logged once per worker', () => {

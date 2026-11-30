@@ -32,4 +32,15 @@ run "example_supabase_plans" {
     condition     = !contains(output.managed_auth_keys, "smtp_host") && !contains(output.managed_auth_keys, "rate_limit_email_sent")
     error_message = "With the send-email hook on, the auth settings must hold no SMTP key and no mail rate limit: the hook sends the mail."
   }
+
+  # The root exposes only the secrets' names, so the values are read from the root variables the module sends them from; the module's own test asserts that each secret holds its variable's value.
+  assert {
+    condition = (
+      contains(output.managed_function_secret_names, "FUNCTIONS_SECRET_KEY_NAME")
+      && contains(output.managed_function_secret_names, "FUNCTIONS_PUBLISHABLE_KEY_NAME")
+      && var.functions_secret_key_name == "default"
+      && var.functions_publishable_key_name == "default"
+    )
+    error_message = "With no key name set, the Edge Function secrets must include FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME, each naming the API key `default` that every function reads until a rotation sets another name."
+  }
 }

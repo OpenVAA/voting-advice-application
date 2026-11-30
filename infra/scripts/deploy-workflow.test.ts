@@ -130,6 +130,22 @@ function envOf(step: WorkflowStep): Record<string, unknown> {
     : {};
 }
 
+/** The job's own token, in either of the two forms a workflow can name it. */
+const JOB_TOKEN = /github\.token|secrets\.GITHUB_TOKEN/;
+
+/** The `<job>/<step>` of every step of a workflow text whose `env`, `with` or `run:` names the job's own token. */
+function jobTokenHolders(source: string): Array<string> {
+  return workflowJobs(parseWorkflow(source)).flatMap(([jobId, job]) =>
+    jobSteps(job).flatMap((step, index) =>
+      [JSON.stringify(step.env ?? {}), JSON.stringify(step.with ?? {}), runOf(step)].some((part) =>
+        JOB_TOKEN.test(part)
+      )
+        ? [`${jobId}/${String(step.id ?? index)}`]
+        : []
+    )
+  );
+}
+
 /** Whether the step `id` of the deploy job of a workflow text has exactly the environment `expected`. */
 function stepEnvHolds(source: string, id: string, expected: Record<string, string>): boolean {
   const env = envOf(stepWithId(stepsOf(parseWorkflow(source), 'deploy'), id));
@@ -501,6 +517,21 @@ describe('the stages of the deploy job', () => {
     expect(script).toContain('[ "$build_exit" -ne 0 ] && [ "$build_exit" -ne 3 ]');
   });
 
+  it("gives the build step the AWS root and the job's read token for origin, and keeps the checkout without credentials", () => {
+    expect(envOf(stepWithId(steps, 'build'))).toEqual({
+      AWS_ROOT: RESOLVED_AWS_ROOT,
+      ORIGIN_READ_TOKEN: '${{ github.token }}'
+    });
+    expect(stepWithId(steps, 'checkout').with).toEqual({ 'persist-credentials': false });
+  });
+
+  it("names the job's own token in the build step alone", () => {
+    expect(jobTokenHolders(text)).toEqual(['deploy/build']);
+    expect(text.split('\n').filter((line) => JOB_TOKEN.test(line))).toEqual([
+      '          ORIGIN_READ_TOKEN: ${{ github.token }}'
+    ]);
+  });
+
   it('plans with the built digest into a file under $RUNNER_TEMP and applies that file', () => {
     const plan = stepWithId(steps, 'plan');
     expect(runOf(plan)).toContain('-var "image_digest=$DIGEST"');
@@ -716,7 +747,9 @@ describe('the migrations and the functions of the deploy job', () => {
 
   it("deploys the functions from the linked work directory and reads them back with the conformance probe's two function checks", () => {
     const script = runOf(functions);
-    expect(script).toContain('node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR"');
+    expect(script).toContain(
+      'node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --yes --agent no'
+    );
     expect(script).toContain(
       'node infra/scripts/probe-hosted.mjs --root "$SUPABASE_ROOT" --check functions.deployed --check functions.verify-jwt || probe_exit=$?'
     );
@@ -1127,6 +1160,11 @@ describe('the deploy-specific guards are red on a faulty copy', () => {
     expect(rolloutPoll(mutate(text, /^( *)polls=60$/m, '$1polls=200'))).toContain(
       "rollout-poll: the limit of 3000 s is above half the job's 60 minutes"
     );
+  });
+
+  it("sees the job's own token given to the plan step", () => {
+    const mutated = mutate(text, /(id: plan\n {8}env:\n)/, '$1          GH_TOKEN: ${{ github.token }}\n');
+    expect(jobTokenHolders(mutated)).toEqual(['deploy/build', 'deploy/plan']);
   });
 
   it('sees a pull-request trigger', () => {

@@ -192,9 +192,9 @@ jobs:
     # root as the build context.
     #
     # It runs on every change, with no paths-filter and no `if:`. The image copies `apps/`,
-    # `packages/`, `scripts/` and the root manifests, and runs the root lifecycle scripts during its
-    # install. A root lifecycle script that needs a file outside those directories breaks only the
-    # image install, which no other job exercises.
+    # `packages/`, `scripts/`, `instance/` and the root manifests, and runs the root lifecycle
+    # scripts during its install. A root lifecycle script that needs a file outside those
+    # directories breaks only the image install, which no other job exercises.
     #
     # It builds and never pushes: no registry login, no secrets, no third-party build action.
     # `packages/dev-seed/tests/ciDockerImageBuildGate.test.ts` asserts these properties.
@@ -234,7 +234,7 @@ jobs:
       - uses: supabase/setup-cli@v3
         if: steps.changes.outputs.supabase == 'true'
         with:
-          version: 2.118.0
+          version: 3.3.0
 
       - name: "Start Supabase"
         if: steps.changes.outputs.supabase == 'true'
@@ -318,7 +318,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.118.0
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -449,7 +449,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.118.0
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -569,7 +569,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.118.0
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -590,7 +590,7 @@ jobs:
         working-directory: apps/supabase
         run: supabase start
 
-      # `yarn db:types` does not start Supabase: it runs `supabase gen types typescript --local` against
+      # `yarn db:types` does not start Supabase: it runs `supabase gen types typescript` against
       # the stack the previous step started.
       - name: "Regenerate the Supabase types"
         run: yarn db:types
@@ -628,7 +628,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.118.0
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.
@@ -736,7 +736,7 @@ jobs:
 
       - uses: supabase/setup-cli@v3
         with:
-          version: 2.118.0
+          version: 3.3.0
 
       # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a
       # Node below engines.node. setup-yarn-action also caches the Yarn cache and install state.

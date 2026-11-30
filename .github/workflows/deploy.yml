@@ -212,11 +212,13 @@ jobs:
 
       # The build script refuses a working tree that is not the pushed commit, untracked files included, so it runs
       # before `yarn install` writes anything into the checkout. Status 3 means the registry already holds this
-      # commit's image, which is deployed as it is.
+      # commit's image, which is deployed as it is. The script reads origin with the job's read token to confirm the
+      # commit is pushed, which a private repository requires, while the checkout keeps no credential.
       - name: "Build and push the image"
         id: build
         env:
           AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+          ORIGIN_READ_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           . scripts/lib/cli.sh
@@ -416,9 +418,11 @@ jobs:
       # The database is reached through the session pooler on port 5432, whose user name carries the ref;
       # the transaction pooler is never used. PGSSLMODE=verify-full verifies the server against the Supabase root
       # committed under infra/certs and pinned by supabase-ca.test.ts, refusing a server that root did not sign or whose
-      # certificate does not name the pooler host. psql in this step and the Supabase CLI both verify it: the script
-      # gives the CLI an address built from these variables, never --linked, so the CLI reads PGSSLMODE and
-      # PGSSLROOTCERT as psql does. The session pooler offers no SCRAM channel binding, so none is required.
+      # certificate does not name the pooler host. psql in this step and the Supabase CLI both verify it: the scripts
+      # give the CLI an address built from these variables, never --linked. The push's CLI reads PGSSLMODE and
+      # PGSSLROOTCERT as psql does; the drift check's CLI is given them as the address's sslmode and sslrootcert, and
+      # runs without them, because it applies them to its local shadow database too, which offers no TLS. The session
+      # pooler offers no SCRAM channel binding, so none is required.
       - name: "Push the migrations"
         id: migrations
         env:
@@ -512,7 +516,7 @@ jobs:
         run: |
           set -uo pipefail
           deploy_exit=0
-          node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --agent no --output-format text \
+          node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --yes --agent no --output-format text \
             > "$RUNNER_TEMP/functions-deploy.log" 2>&1 || deploy_exit=$?
           echo "functions_deploy_exit=$deploy_exit"
           if [ "$deploy_exit" -ne 0 ]; then

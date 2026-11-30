@@ -9,17 +9,17 @@ The root `.env` takes two Supabase keys, both from the local stack's settings, w
 - `PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the value of the `PUBLISHABLE_KEY` line. The frontend server and every browser send it.
 - `SUPABASE_SECRET_KEY`: the value of the `SECRET_KEY` line. It bypasses row-level security, and only local tooling reads it: the seed commands, the E2E wrapper and the E2E specs.
 
-A stack that still prints only the legacy JWTs (`ANON_KEY` and `SERVICE_ROLE_KEY`) can be given those values under the same two names. [Environment variables](/developers-guide/configuration/environmental-variables) describes both keys.
+Don't put the legacy service-role JWT (`SERVICE_ROLE_KEY`) in `SUPABASE_SECRET_KEY`: the Edge Functions accept it only when the stack has no secret key, and the guard below refuses it. [Environment variables](/developers-guide/configuration/environmental-variables) describes both keys.
 
 ### A `.env` from before the key rename
 
 A root `.env` copied before the move to publishable and secret keys holds up to three lines that nothing reads any more:
 
 - `PUBLIC_SUPABASE_ANON_KEY`: rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.
-- `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY`. The value may stay.
+- `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY` and set it to the `SECRET_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env`. The old value is the legacy service-role JWT.
 - `SUPABASE_ANON_KEY`: delete it.
 
-`scripts/assert-env-names-current.mjs` refuses such a file. It runs first in `yarn dev`, `yarn db:seed` (and so in `yarn db:seed:default` and `yarn db:reset-with-data`), `yarn db:seed:teardown`, `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh`, and stops each of them with one line for every retired name it finds: the file, the line number and what to do. It prints no value. See [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
+`scripts/assert-env-names-current.mjs` refuses such a file. It runs first in `yarn dev`, `yarn db:seed` (and so in `yarn db:seed:default` and `yarn db:reset-with-data`), `yarn db:seed:teardown`, `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh`, and stops each of them with one line for every retired name it finds, and for a `SUPABASE_SECRET_KEY` that still holds a JWT: the file, the line number and what to do. It prints no value. See [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
 
 ## Two families of scripts
 
@@ -44,6 +44,8 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 | `yarn db:types`               | Regenerates `@openvaa/supabase-types` from the local database (see [Generated types](/developers-guide/backend/generated-types)).              |
 
 [Seed data](/developers-guide/development/seed-data) covers the seed commands and their options.
+
+`yarn db:status`, and `yarn db:start` or `yarn db:reset` on a stack that is already running, print a line such as `Stopped services: [supabase_pooler_openvaa-local]` on standard error. It names the services that `apps/supabase/supabase/config.toml` disables, here the connection pooler (`[db.pooler] enabled = false`). This is expected and not an error: the stack runs without them.
 
 ### Whole-environment scripts
 

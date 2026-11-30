@@ -108,7 +108,9 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 --
 -- Uses is_valid_choice_id helper from 011-validation-functions.sql.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.validate_question_choices () RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.validate_question_choices () RETURNS TRIGGER
+SET
+  search_path = '' AS $$
 DECLARE
   p_choice JSONB;
   p_choice_count INTEGER;

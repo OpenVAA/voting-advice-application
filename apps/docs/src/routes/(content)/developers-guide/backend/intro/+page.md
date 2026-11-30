@@ -76,11 +76,11 @@ The pure helpers of the Edge Functions have Vitest unit tests, which `yarn works
 
 `apps/supabase/supabase/config.toml` sets the local ports. The ones you use most:
 
-| Port    | `config.toml` key | Service                                                                                                                 |
-| ------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `54321` | `[api] port`      | the API URL (`PUBLIC_SUPABASE_URL`), through which clients reach the database API, Auth, Storage and the Edge Functions |
-| `54322` | `[db] port`       | PostgreSQL                                                                                                              |
-| `54323` | `[studio] port`   | Supabase Studio, the local admin UI                                                                                     |
-| `54324` | `[inbucket] port` | the email testing server's web interface (see [Email](/developers-guide/backend/email))                                 |
+| Port    | `config.toml` key   | Service                                                                                                                 |
+| ------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `54321` | `[api] port`        | the API URL (`PUBLIC_SUPABASE_URL`), through which clients reach the database API, Auth, Storage and the Edge Functions |
+| `54322` | `[db] port`         | PostgreSQL                                                                                                              |
+| `54323` | `[studio] port`     | Supabase Studio, the local admin UI                                                                                     |
+| `54324` | `[local_smtp] port` | Mailpit, the email testing server's web interface (see [Email](/developers-guide/backend/email))                        |
 
 `yarn db:status` prints the local URLs and keys of the running stack, and `yarn db:stop` stops it.

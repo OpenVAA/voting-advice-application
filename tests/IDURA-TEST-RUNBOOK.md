@@ -200,7 +200,7 @@ yarn dev                       # Supabase + frontend on :5173
 6. Enter the address you will sign in with and press Continue → the terms of use and
    the entity's home, with no password asked. The home shows the address as awaiting
    confirmation.
-7. Open the confirmation mail in Inbucket (`http://127.0.0.1:54324`) and its link → the
+7. Open the confirmation mail in Mailpit (`http://127.0.0.1:54324`) and its link → the
    address becomes the account's, and the next protected page asks for a password.
    Until then, sign in with Bank ID again.
 

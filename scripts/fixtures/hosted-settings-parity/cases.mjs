@@ -144,6 +144,7 @@ const CORRECT_SETTINGS = {
     security_refresh_token_reuse_interval: 10,
     password_min_length: 8,
     password_required_characters: '',
+    password_hibp_enabled: true,
     mailer_secure_email_change_enabled: true,
     security_update_password_require_reauthentication: false,
     mailer_otp_length: 6,
@@ -833,6 +834,16 @@ export const CASES = [
     name: 'a hosted key a row compares removed',
     edit: editSettings((s) => delete s.auth.mailer_otp_length),
     expected: ['auth.email/otp_length']
+  },
+  {
+    name: 'hosted password_hibp_enabled false (a hosted-only check switched off)',
+    edit: editSettings((s) => (s.auth.password_hibp_enabled = false)),
+    expected: ['hosted/auth.password_hibp_enabled']
+  },
+  {
+    name: 'hosted password_hibp_enabled removed',
+    edit: editSettings((s) => delete s.auth.password_hibp_enabled),
+    expected: ['hosted/auth.password_hibp_enabled']
   },
   { name: 'hosted settings that are not JSON', edit: (i) => (i.settings.text = '{ "api": '), expected: ['(channel)'] },
   // The JSON is sent.

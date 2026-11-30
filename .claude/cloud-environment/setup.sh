@@ -2,7 +2,7 @@
 # OpenVAA cloud setup: Node 24, Supabase CLI, deps + build, GSD, and an `openvaa-stack-up` helper.
 set -euo pipefail
 NODE_VER=24.21.0
-SB_VER=2.118.0
+SB_VER=3.3.0
 GSD_VER=1.42.3
 
 # Node 24 (repo engines >=24.15.0) beside the image's Node 22; first on PATH for every shell.
@@ -59,8 +59,15 @@ P=$(printf '%s\n' "$S" | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '"' || 
 K=$(printf '%s\n' "$S" | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '"' || true)
 [ -n "$P" ] || { echo "openvaa-stack-up: PUBLISHABLE_KEY missing from supabase status" >&2; exit 1; }
 [ -n "$K" ] || { echo "openvaa-stack-up: SECRET_KEY missing from supabase status" >&2; exit 1; }
-sed -i -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$P|" \
-  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$K|" .env
+# node reads the keys from its environment, so neither reaches a command line.
+PK="$P" SK="$K" node -e '
+const fs = require("fs");
+const text = fs
+  .readFileSync(".env", "utf8")
+  .replace(/^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*$/m, () => "PUBLIC_SUPABASE_PUBLISHABLE_KEY=" + process.env.PK)
+  .replace(/^SUPABASE_SECRET_KEY=.*$/m, () => "SUPABASE_SECRET_KEY=" + process.env.SK);
+fs.writeFileSync(".env", text);
+'
 [ "$(grep -c -E '^(PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=[^<]' .env)" = 2 ] || {
   echo "openvaa-stack-up: .env lacks a PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY line; copy both from .env.example" >&2
   exit 1
