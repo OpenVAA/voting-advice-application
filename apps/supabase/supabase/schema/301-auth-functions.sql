@@ -851,9 +851,10 @@ EXECUTE ON ALL FUNCTIONS IN SCHEMA private TO anon,
 authenticated,
 service_role;
 
--- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql) and `private.client_address_bucket` (109-deployment-settings.sql). No policy calls either; only the SECURITY DEFINER trigger `check_feedback_rate_limit` and, for the second, the SECURITY DEFINER function `access_caller_take` do, so the API roles get no EXECUTE on them.
+-- The grant above also reaches `private.feedback_client_ip` and `private.purge_expired_feedback_rate_limits` (107-feedback.sql) and `private.client_address_bucket` (109-deployment-settings.sql). No policy calls any of them; only the SECURITY DEFINER trigger `check_feedback_rate_limit`, the pg_cron job that runs the purge as its owner and, for the last, the SECURITY DEFINER function `access_caller_take` do, so the API roles get no EXECUTE on them.
 REVOKE
 EXECUTE ON FUNCTION private.feedback_client_ip (json, boolean),
+private.purge_expired_feedback_rate_limits (),
 private.client_address_bucket (text)
 FROM
   anon,

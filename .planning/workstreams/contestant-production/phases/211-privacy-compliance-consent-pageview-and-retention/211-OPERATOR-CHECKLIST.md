@@ -104,10 +104,10 @@ The code does not keep the visitor's address with a pageview or an event. Access
 - [ ] **`public.feedback` `user_agent` and `url`.** They are stored with no retention. This is outside this phase's scope; a retention or removal decision is needed.
 - [ ] **Consent per browser, not per account (A8).** The choice is stored in the browser and applies to one app in that browser. On a shared computer the next user inherits it. The texts say so (`privacy.notice.scope.perBrowser`). Is that enough?
 - [ ] **Residual addresses.**
-  - **Feedback limit:** the rows of `private.feedback_rate_limits` whose five-minute window has passed are deleted by the next feedback insert, from anyone. The rows of the last window stay until then.
+  - **Feedback limit:** the rows of `private.feedback_rate_limits` whose five-minute window has passed are deleted by the next feedback insert, from anyone, and by the `pg_cron` job `purge-expired-feedback-rate-limits` every five minutes (migration `00007`). An address is kept at most about ten minutes after the start of its last window. Check on the hosted project that the job exists and runs: `SELECT jobname, schedule, active FROM cron.job;` and `SELECT status, end_time FROM cron.job_run_details ORDER BY end_time DESC LIMIT 3;`.
   - **Account-access limit:** the same residue exists in the caller rows of `private.access_throttle` (`account-access`, behind Cloudflare).
 
-  Is an expiry triggered by the next request enough, or is a scheduled purge needed?
+  Is the scheduled purge of the feedback limit enough, and is an expiry triggered by the next request enough for the account-access limit, or does it need a scheduled purge too?
 - [ ] **The Digital Omnibus.** It is not law. Revisit the pageview count and the cookie rules if it passes.
 
 ## 9. Dashboards

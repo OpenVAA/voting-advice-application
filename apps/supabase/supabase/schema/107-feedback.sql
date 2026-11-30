@@ -16,7 +16,7 @@
 --------------------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS private;
 
--- A row holds a client address, so it is kept only as long as the limit needs it: `check_feedback_rate_limit` deletes every other address's row whose window has passed, so a row lives until the next feedback insert after its window ends.
+-- A row holds a client address, so it is kept only as long as the limit needs it: `check_feedback_rate_limit` deletes every other address's row whose window has passed, and the pg_cron job `purge-expired-feedback-rate-limits` at the end of this file deletes every such row every five minutes, so an address is kept at most about ten minutes after the start of its last window even when no more feedback arrives.
 CREATE TABLE IF NOT EXISTS private.feedback_rate_limits (
   -- The key `private.feedback_client_ip` derives from the request headers, or `unknown`.
   ip_address text PRIMARY KEY,
@@ -179,3 +179,40 @@ $$;
 CREATE TRIGGER enforce_feedback_project
 BEFORE INSERT ON public.feedback FOR EACH ROW
 EXECUTE FUNCTION public.enforce_feedback_project ();
+
+--------------------------------------------------------------------------------
+-- Expired rate-limit rows are deleted on a schedule
+--
+-- `purge_expired_feedback_rate_limits` deletes every row whose five-minute window has passed, skipping rows a concurrent insert holds, and returns how many it deleted. The pg_cron job `purge-expired-feedback-rate-limits` runs it every five minutes as the owner, so the trigger's own delete is not the only one and an address does not outlive the feedback traffic. No API role may execute it: EXECUTE is revoked from PUBLIC here, and from the API roles after the blanket `private` grant in 301-auth-functions.sql.
+--------------------------------------------------------------------------------
+CREATE EXTENSION IF NOT EXISTS pg_cron
+WITH
+  SCHEMA pg_catalog;
+
+CREATE OR REPLACE FUNCTION private.purge_expired_feedback_rate_limits () RETURNS integer LANGUAGE sql SECURITY INVOKER
+SET
+  search_path = '' AS $$
+  WITH purged AS (
+    DELETE FROM private.feedback_rate_limits r
+    WHERE r.ip_address IN (
+      SELECT x.ip_address
+      FROM private.feedback_rate_limits x
+      WHERE x.window_start + interval '5 minutes' <= now()
+      FOR UPDATE SKIP LOCKED
+    )
+    RETURNING 1
+  )
+  SELECT count(*)::integer FROM purged;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.purge_expired_feedback_rate_limits ()
+FROM
+  PUBLIC;
+
+SELECT
+  cron.schedule (
+    'purge-expired-feedback-rate-limits',
+    '*/5 * * * *',
+    'SELECT private.purge_expired_feedback_rate_limits()'
+  );

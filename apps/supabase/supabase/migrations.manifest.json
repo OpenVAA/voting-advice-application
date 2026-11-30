@@ -28,6 +28,10 @@
     {
       "file": "00006_feedback_rate_limit_expiry.sql",
       "sha256": "82ac82ea0de957df6650d660ad2726ab218bf9923ed8dc54a501a57149b3da02"
+    },
+    {
+      "file": "00007_feedback_rate_limit_purge_job.sql",
+      "sha256": "cc9953ac7d5ceec74b863174b23109f82533d91da81e04be97173e0b029c44ac"
     }
   ]
 }

@@ -1,6 +1,8 @@
 -- 60-feedback-rate-limit-expiry.test.sql: a feedback rate-limit row lives only until its window has passed
 --
--- `check_feedback_rate_limit` keeps one row per client address in `private.feedback_rate_limits`. After upserting the caller's own row it deletes every other address's row whose five-minute window has passed, so an address is kept no longer than the next feedback insert after its window ends. A row still inside its window is kept, so the limit keeps counting, and the caller's own expired row is reset to a new window rather than deleted.
+-- `check_feedback_rate_limit` keeps one row per client address in `private.feedback_rate_limits`. After upserting the caller's own row it deletes every other address's row whose five-minute window has passed. A row still inside its window is kept, so the limit keeps counting, and the caller's own expired row is reset to a new window rather than deleted.
+--
+-- Independently of feedback traffic, the pg_cron job `purge-expired-feedback-rate-limits` runs `private.purge_expired_feedback_rate_limits` every five minutes, which deletes every expired row and keeps the rows inside their window, so an address outlives its last window by at most one run interval. No API role may execute the purge.
 --
 -- `now()` is frozen in the transaction, so window ages are set as explicit offsets from it. Every address is in 198.51.100.0/24 (TEST-NET-2), and the rows in that range are deleted first, so leftover local state cannot decide an assertion. The final ROLLBACK undoes every change.
 --
@@ -15,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (6);
+  plan (11);
 
 SELECT
   create_test_data ();
@@ -144,6 +146,80 @@ SELECT
     ),
     'the inserting address''s own expired row is reset to a new window with count 1'
   );
+
+-- The scheduled purge, with no feedback insert
+INSERT INTO
+  private.feedback_rate_limits (ip_address, count, window_start)
+VALUES
+  ('198.51.100.20', 4, now() - interval '5 minutes'),
+  ('198.51.100.21', 1, now() - interval '1 minute');
+
+SELECT
+  is (
+    (
+      SELECT
+        schedule || ' ' || command
+      FROM
+        cron.job
+      WHERE
+        jobname = 'purge-expired-feedback-rate-limits'
+    ),
+    '*/5 * * * * SELECT private.purge_expired_feedback_rate_limits()',
+    'a pg_cron job runs the purge every five minutes'
+  );
+
+SELECT
+  cmp_ok (
+    private.purge_expired_feedback_rate_limits (),
+    '>=',
+    1,
+    'the purge reports the expired rows it deleted'
+  );
+
+SELECT
+  ok (
+    NOT EXISTS (
+      SELECT
+        1
+      FROM
+        private.feedback_rate_limits
+      WHERE
+        window_start + interval '5 minutes' <= now()
+    ),
+    'after the purge no row whose window has passed is left'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(
+          ip_address
+          ORDER BY
+            ip_address
+        )
+      FROM
+        private.feedback_rate_limits
+      WHERE
+        ip_address IN ('198.51.100.20', '198.51.100.21')
+    ),
+    ARRAY['198.51.100.21']::text[],
+    'the purge keeps a row inside its window'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  throws_ok (
+    'SELECT private.purge_expired_feedback_rate_limits()',
+    '42501',
+    NULL,
+    'the anon role may not run the purge'
+  );
+
+SELECT
+  reset_role ();
 
 SELECT
   *
