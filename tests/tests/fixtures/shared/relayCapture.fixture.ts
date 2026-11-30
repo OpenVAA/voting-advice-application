@@ -23,7 +23,7 @@
  *  - `getEventNames()` — the names of those events, in the same order.
  *  - `clear()`         — forget everything captured so far.
  *
- * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `reachEveryFlushPoint` reaches every flush point and `expectNoRelayRequest` asserts after it that nothing was sent, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, and `PREFS_KEY` names the stored user preferences. `CONSENT_PROMPT` and `GRANTED_BUTTON`, the consent prompt and its granting button, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
+ * Beside the capture, this module holds what the usage-data specs share about the events and the consent surface: `flushTrackingBuffer` and `flushUntil` reach the hidden flush point, `reachEveryFlushPoint` reaches every flush point and `expectNoRelayRequest` asserts after it that nothing was sent, `hasVisitId` and `visitIdOf` read an event's visit id through the one key `VISIT_ID_KEY`, `PREFS_KEY` names the stored user preferences and `seedStoredPreferences` stores them before the first document. `CONSENT_PROMPT` and `GRANTED_BUTTON`, the consent prompt and its granting button, are re-exported from `consentPrompt.fixture.ts`, where the prompt's surface lives.
  *
  * ## Every event is held to the vocabulary
  *
@@ -33,6 +33,7 @@
  * The capture performs no assertions itself (it is a capture seam) — the consuming spec asserts against what it returns. A body that is not JSON, or an event outside the vocabulary, is not hidden: `getBatches()` throws on it.
  */
 
+import { staticSettings } from '@openvaa/app-shared';
 import { expect } from '@playwright/test';
 import { RELAY_PATH } from '../../../../apps/frontend/src/lib/analytics/constants';
 import { EventSchema } from '../../../../apps/frontend/src/lib/analytics/events.schema';
@@ -62,6 +63,20 @@ export { CONSENT_PROMPT, GRANTED_BUTTON } from '../voter/consentPrompt.fixture';
 
 /** localStorage key the app persists `userPreferences` under (the `localStorageState` call in appContext.svelte.ts). */
 export const PREFS_KEY = 'appContext-userPreferences';
+
+/**
+ * Store `data` as the user preferences of every document the context opens, in the versioned `{ version, data }` envelope the app reads (persistedState.svelte.ts), with the app's current version so the app's version check accepts it. The envelope is written only while the key is absent, so what the app writes back is never overwritten by a later document. Call it before the first navigation.
+ * @param context - The browser context.
+ * @param data - The preferences to store.
+ */
+export async function seedStoredPreferences(context: BrowserContext, data: Record<string, unknown>): Promise<void> {
+  await context.addInitScript(
+    ({ key, envelope }) => {
+      if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, JSON.stringify(envelope));
+    },
+    { key: PREFS_KEY, envelope: { version: staticSettings.appVersion.version, data } }
+  );
+}
 
 /**
  * Reach the hidden flush point on the SAME document. The root layout sends the pending batch when the document becomes hidden, so this overrides `document.visibilityState` with `'hidden'` and dispatches `visibilitychange`; it then removes the override, so the real value shows through again, and dispatches the event once more, which marks the page visible.

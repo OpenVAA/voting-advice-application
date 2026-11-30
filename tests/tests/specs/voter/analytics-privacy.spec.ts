@@ -21,6 +21,12 @@
  *  - The first starts a keepalive `POST` to the relay from page script and leaves the page in the same step, on a context that reaches the app through a recording proxy (the proxy form). It asserts that the request is captured with its body, which Playwright reports because the send starts while the document is still alive, and that the relay answers it with 204, as the proxy records the answer. The answer is not read as the captured request's own response: Playwright resolves `response()` only when the answer arrives before the page is left, never for one that arrives after. The proxy sees the browser's own request and the relay's answer whenever that answer arrives. The test does not show that the `keepalive` flag is necessary for the send to arrive: that necessity remains not observed.
  *  - The second leaves the results page with no flush by hand, so the application makes its own send at page hide. Playwright reports no such send (see `relayProxy.fixture.ts`), so this context reaches the app through a recording proxy, which sees the batch and the relay's answer to it.
  *
+ * ## Each app's own choice
+ *
+ * Two tests, each on a context of its own:
+ *  - A grant made through the voter app's prompt is the voter app's choice only: the Admin App's login page and the Contestant App's login and privacy pages, opened after it, send nothing to the relay.
+ *  - A choice stored under the Contestant App's old opt-out key, `contestantDataConsent`, is never read as consent: with a grant stored there, the Contestant App's pages send nothing, and the member is gone from the device once a page has loaded.
+ *
  * ## The interface does not wait
  *
  * A test holds every request to the relay open with a `context.route` handler, walks to the results through an answer, and asserts that the results show while the batch with the answer is still held. It releases the held requests at its end.
@@ -37,8 +43,11 @@ import {
   createRelayCapture,
   describeBatches,
   flushTrackingBuffer,
+  flushUntil,
   GRANTED_BUTTON,
-  reachEveryFlushPoint
+  PREFS_KEY,
+  reachEveryFlushPoint,
+  seedStoredPreferences
 } from '../../fixtures/shared/relayCapture.fixture';
 import { startRelayRecordingProxy } from '../../fixtures/shared/relayProxy.fixture';
 import {
@@ -254,6 +263,81 @@ test.describe('analytics privacy across the voter, Contestant and Admin apps', (
 
     const pageviews = describeBatches(capture).filter((description) => /\bpageview\b/.test(description));
     expect(pageviews, 'a batch holds a pageview').toStrictEqual([]);
+  });
+});
+
+/** True when `routeId` belongs to the Admin App or the Contestant App. */
+function isOtherApp(routeId: string): boolean {
+  return isUnder(ADMIN, routeId) || isUnder(CONTESTANT, routeId);
+}
+
+/** The descriptions of the captured batches sent from Admin App or Contestant App routes. */
+function otherAppBatches(capture: RelayCaptureFixture): Array<string> {
+  return capture
+    .getBatches()
+    .filter((batch) => isOtherApp(batch.routeId))
+    .map((batch) => `${batch.routeId}: ${batch.events.map((event) => event.name).join(', ')}`);
+}
+
+/** Open the Contestant App's login page and then its privacy page, each hydrated and flushed on its own document. */
+async function visitContestantPages(page: Page): Promise<void> {
+  await page.goto(buildRoute({ route: 'ContestantAppLogin', locale: 'en' }));
+  await expect(page.getByTestId(testIds.contestant.login.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
+  await reachEveryFlushPoint(page);
+  await page.goto(buildRoute({ route: 'ContestantAppPrivacy', locale: 'en' }));
+  await expect(page.getByTestId(testIds.contestant.privacy.home)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
+  await reachEveryFlushPoint(page);
+}
+
+test.describe("each app's own consent choice", () => {
+  test('the Admin App and the Contestant App do not inherit the voter app choice: no relay request after a voter grant', async ({
+    context,
+    page
+  }) => {
+    const capture = createRelayCapture(context);
+
+    // The grant, made in the voter app; its front page's view then reaches the relay, so the grant took effect.
+    await page.goto('/en/');
+    await grantConsentViaPopup(page);
+    await flushUntil(
+      page,
+      () => hasViewUnder(capture, VOTER),
+      'the voter app sent no view after its grant, so the grant did not take effect'
+    );
+
+    // The Admin App's login page, hydrated and flushed.
+    await createAdminLoginPage(page).goToPage();
+    await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
+    await reachEveryFlushPoint(page);
+    // The Contestant App's login and privacy pages.
+    await visitContestantPages(page);
+
+    const sent = otherAppBatches(capture);
+    expect(sent, 'the Admin App or the Contestant App sent batches under the voter app grant').toStrictEqual([]);
+    expect(sent, 'relay requests from the Admin App and the Contestant App').toHaveLength(0);
+  });
+
+  test('a grant stored under the old contestantDataConsent key is not consent: nothing is sent and the member is removed', async ({
+    context,
+    page
+  }) => {
+    await seedStoredPreferences(context, {
+      contestantDataConsent: { consent: 'granted', date: '2026-01-01T00:00:00.000Z' }
+    });
+    const capture = createRelayCapture(context);
+
+    await visitContestantPages(page);
+
+    expect(describeBatches(capture), 'the Contestant App sent batches under the old opt-out key').toStrictEqual([]);
+    const stored = await page.evaluate((key) => window.localStorage.getItem(key), PREFS_KEY);
+    expect(stored, 'the user preferences are still stored').not.toBeNull();
+    const data = (JSON.parse(stored ?? '{}') as { data?: Record<string, unknown> }).data ?? {};
+    expect(Object.keys(data), 'the stored preferences after the Contestant App loaded').not.toContain(
+      'contestantDataConsent'
+    );
+    expect(data.contestantConsent, 'the old choice was copied into the Contestant App choice').toBeUndefined();
   });
 });
 
