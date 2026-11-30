@@ -160,10 +160,11 @@ export class TrackingServiceImpl implements TrackingService {
   submitAllEvents = () => {
     const buffered = this.#events;
     this.#events = [];
-    const input = this.#policyValue;
-    if (!maySendEvents(input)) return;
+    // A view exists only while events may be sent, so a flush with none sends nothing and reads no send-policy input; the root layout's `onDestroy` flush after a server render relies on that.
     const view = this.#views.currentView();
     if (!view) return;
+    const input = this.#policyValue;
+    if (!maySendEvents(input)) return;
     const body = buildBatch({
       view,
       viewEvent: this.#views.takeView(),

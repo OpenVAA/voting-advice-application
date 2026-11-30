@@ -364,6 +364,25 @@ describe('trackingService (pure-rune producer)', () => {
     cleanup();
   });
 
+  // The root layout flushes in `onDestroy`, which also runs after a server render, outside the request whose `page.data` the send-policy input reads.
+  it('a flush with no view reads no send-policy input', async () => {
+    const { trackingService } = await importTracking(false);
+    const cleanup = $effect.root(() => {
+      const svc = trackingService({
+        ...inputs(),
+        projection: {
+          get current(): AnalyticsProjection {
+            throw new Error('the send-policy input was read');
+          }
+        }
+      });
+      svc.track('menu_open');
+      expect(() => svc.submitAllEvents()).not.toThrow();
+      expect(sentBodies).toHaveLength(0);
+    });
+    cleanup();
+  });
+
   it('startView(null, null) starts no view, so a flush sends nothing', async () => {
     const { trackingService } = await importTracking(true);
     const cleanup = $effect.root(() => {
