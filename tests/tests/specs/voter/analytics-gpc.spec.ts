@@ -9,7 +9,7 @@
  *
  * ## The control
  *
- * Zero requests and no prompt would also be seen with an inactive relay, or on a dataset where the prompt is never shown. A second describe therefore makes the same first steps without the signal, and asserts that the prompt shows and that a request reaches the relay. Together the two show that the absences under the signal are the signal's.
+ * Zero requests and no prompt would also be seen with an inactive relay, or on a dataset where the prompt is never shown. A second describe therefore makes the same first steps without the signal, and asserts that the prompt shows and that, once it is answered with a grant, a request reaches the relay; the browser sends nothing before a choice, so the grant is what makes a send possible there. Together the two show that the absences under the signal are the signal's.
  *
  * ## Arming
  *
@@ -154,14 +154,17 @@ test.describe('under Global Privacy Control', () => {
 });
 
 test.describe('without the signal (control)', () => {
-  test('the same first steps show the prompt and send to the relay', async ({ context, page }) => {
+  test('the same first steps show the prompt, and a grant sends to the relay', async ({ context, page }) => {
     const capture = createRelayCapture(context);
 
     await openVoterHome(page);
+    const grant = page.getByRole('dialog', { name: CONSENT_PROMPT }).getByRole('button', { name: GRANTED_BUTTON });
     await expect(
-      page.getByRole('dialog', { name: CONSENT_PROMPT }).getByRole('button', { name: GRANTED_BUTTON }),
+      grant,
       'the consent prompt did not open without the signal: the server must run in the default mode, with ANALYTICS_CONSENT_MODE unset or gated'
     ).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    // Nothing is sent before a choice, so the control grants: what the signal prevents is a send the grant allows.
+    await grant.click();
 
     // Each poll flushes again: a flush made before the page has hydrated reaches no listener.
     await expect

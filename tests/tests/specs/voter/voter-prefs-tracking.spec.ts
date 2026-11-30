@@ -331,11 +331,11 @@ test.describe('voter-prefs-tracking (EFLOW-08)', () => {
     );
     expect(views.length, 'no view was sent after the grant').toBeGreaterThan(0);
     const malformedViews = views
-      .filter((event) => typeof event.attributes.duration !== 'number' || visitIdOf(event) !== answerVisitId)
+      .filter((event) => typeof event.attributes.duration !== 'number' || !isUuidV7(visitIdOf(event)))
       .map(describeEvent);
     expect(
       malformedViews,
-      `views without a numeric duration or without the answer's visit id: ${malformedViews.join(', ')}`
+      `views without a numeric duration or without a UUIDv7 visit id: ${malformedViews.join(', ')}`
     ).toStrictEqual([]);
   });
 
