@@ -1,3 +1,4 @@
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import {
   createAdminForgotPasswordPage,
   createAdminPasswordResetPage,
@@ -9,10 +10,12 @@ import {
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createAdminSetPasswordGate } from '../../fixtures/admin/adminSetPasswordGate.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
+import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { buildRoute } from '../../utils/buildRoute';
 import { declareEntryScans } from '../../utils/entryAxeScan';
 import { ADMIN_ENTRY_SCAN_ADDRESS_PREFIX, ADMIN_FLOWS_CANDIDATE_EXTERNAL_ID } from '../../utils/invitationConstants';
 import { openMailedLink } from '../../utils/mailedLink';
+import { messageOf } from '../../utils/messages';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
@@ -37,10 +40,11 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
  * - A candidate signed in to the Contestant App who opens the Admin App's home by its address, a full page load, is sent to the Contestant App's home, still signed in: opened again, the Contestant App lands on the candidate's home and asks for no sign-in.
  * - A user signed in to the Contestant App whose one grant has been removed, so that the session's grants open neither app, follows a link into the Admin App: the Admin App signs the user out and lands on its login, whose address says the user is not authorized, with no draft of the Contestant App left in the browser. When the sign-out fails the link ends on the error page, with no request to the login page; when that failed sign-out has cleared the cookies it ends on the login page as a sign-out that worked does, with no draft left.
  * - A mailed link the Admin App asked for that cannot be used, with a token nobody issued and then with none, lands on the Admin App's login, which says the link could not be used.
+ * - The Admin menu holds a Privacy item that links to the Admin App's privacy page, on the login page signed out and on the Admin home signed in; signed in, the item opens the page, whose main button leads back to the Admin home.
  *
  * ## What it scans
  *
- * Five states, each in the light theme and in a browser context created dark, through `declareEntryScans`: the login page with both of its links to the forgot-password page, the forgot-password page as it opens, the "email sent" page after a request for an address nobody holds (which is mailed nothing), the set-password view an invited admin is shown on the Admin home, and the password-reset page a signed-in admin opens.
+ * Six states, each in the light theme and in a browser context created dark, through `declareEntryScans`: the login page with both of its links to the forgot-password page, the forgot-password page as it opens, the "email sent" page after a request for an address nobody holds (which is mailed nothing), the set-password view an invited admin is shown on the Admin home, the password-reset page a signed-in admin opens, and the privacy page opened signed out.
  *
  * ## What it writes
  *
@@ -521,6 +525,54 @@ test.describe("the Admin App's entry screens", () => {
         await passwordResetPage.expectShown();
       },
       marker: { testId: testIds.admin.passwordReset.page }
+    },
+    {
+      // The privacy page, opened signed out.
+      name: 'admin-privacy',
+      routeId: 'AdminAppPrivacy',
+      reach: async (page) => {
+        await page.goto(buildRoute({ route: 'AdminAppPrivacy', locale: 'en' }));
+      },
+      marker: { testId: testIds.admin.privacy.content },
+      alsoShown: [{ testId: testIds.admin.privacy.returnButton }]
     }
   ]);
+
+  test('menu: signed out, the Admin menu on the login page links to the privacy page', async ({ page }) => {
+    const navMenu = createNavMenu(page);
+    await createAdminLoginPage(page).goToPage();
+    await navMenu.openMobileNav();
+
+    await navMenu.expectItemLeadsTo(
+      messageOf('privacy', 'notice.page.title'),
+      buildRoute({ route: 'AdminAppPrivacy', locale: 'en' })
+    );
+    await navMenu.expectItemLeadsTo(messageOf('common', 'login'), buildRoute({ route: 'AdminAppLogin', locale: 'en' }));
+  });
+
+  test('menu: signed in, the Admin menu on the Admin home links to the privacy page, which leads back to the home', async ({
+    page
+  }) => {
+    const email = scanFlow.freshAddress();
+    await new SupabaseAdminClient().forceRegisterAdmin(email, OLD_PASSWORD);
+    const loginPage = createAdminLoginPage(page);
+    await loginPage.goToPage();
+    await loginPage.login(email, OLD_PASSWORD);
+    await loginPage.expectAdminHome();
+
+    const navMenu = createNavMenu(page);
+    await navMenu.openMobileNav();
+    await navMenu.expectItemLeadsTo(
+      messageOf('privacy', 'notice.page.title'),
+      buildRoute({ route: 'AdminAppPrivacy', locale: 'en' })
+    );
+    await navMenu.expectNoItemLeadsTo(buildRoute({ route: 'AdminAppLogin', locale: 'en' }));
+
+    await navMenu.menu.getByTestId(testIds.admin.nav.privacy).click();
+    await expect(page.getByTestId(testIds.admin.privacy.content)).toBeVisible();
+    await expect(page.getByTestId(testIds.admin.privacy.returnButton)).toHaveAttribute(
+      'href',
+      new RegExp(`^(?:/en)?${escapeRegExp(buildRoute({ route: 'AdminAppHome', locale: 'en' }))}$`)
+    );
+  });
 });

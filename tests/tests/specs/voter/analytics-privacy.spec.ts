@@ -27,6 +27,12 @@
  *  - A grant made through the voter app's prompt is the voter app's choice only: the Admin App's login page and the Contestant App's login and privacy pages, opened after it, send nothing to the relay.
  *  - A choice stored under the Contestant App's old opt-out key, `contestantDataConsent`, is never read as consent: with a grant stored there, the Contestant App's pages send nothing, and the member is gone from the device once a page has loaded.
  *
+ * ## The Admin App's own prompt
+ *
+ * Two tests, each on a fresh context and signed in as an administrator the describe registers in `beforeAll` and unregisters in `afterAll`:
+ *  - On the first protected page, the Admin home, the Admin App's own prompt opens. While it is open nothing is sent to the relay, and the open prompt passes the axe scan. A decline stores the Admin App's choice alone, and nothing is sent afterwards, on that page or when the Admin home is opened again on a new document, where the prompt is not asked again.
+ *  - A grant through the prompt stores the Admin App's choice alone, and the next navigation, to the Admin privacy page, sends a `view`; that page's control shows the grant.
+ *
  * ## The interface does not wait
  *
  * A test holds every request to the relay open with a `context.route` handler, walks to the results through an answer, and asserts that the results show while the batch with the answer is still held. It releases the held requests at its end.
@@ -55,17 +61,23 @@ import {
   blockForeignOrigins,
   expectOnlyAllowedOrigins
 } from '../../fixtures/shared/requestOrigins.fixture';
+import { DECLINED_BUTTON } from '../../fixtures/voter/consentPrompt.fixture';
 import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
 import { createVoterHomePage } from '../../fixtures/voter/voterHomePage.fixture';
 import { settleNetworkIdle, TIMEOUTS } from '../../helpers';
+import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
+import { messageOf } from '../../utils/messages';
+import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
 import { navigateToFirstQuestion, walkVoterStages } from '../../utils/voterNavigation';
 import type { BrowserContext, Page, Route, TestInfo } from '@playwright/test';
 import type { RelayBatch, RelayCaptureFixture } from '../../fixtures/shared/relayCapture.fixture';
 import type { ProxiedRelayExchange, RelayRecordingProxy } from '../../fixtures/shared/relayProxy.fixture';
 import type { RequestRecorder } from '../../fixtures/shared/requestOrigins.fixture';
+import type { RawAxeRoute } from '../../utils/axeScan';
 
 /** The duration the page-leave batch's view carries; no view the app sends in this test lasts exactly this long, so it tells the test's own request from the app's batches. */
 const PAGE_LEAVE_MARKER_DURATION = 987_600;
@@ -338,6 +350,105 @@ test.describe("each app's own consent choice", () => {
       'contestantDataConsent'
     );
     expect(data.contestantConsent, 'the old choice was copied into the Contestant App choice').toBeUndefined();
+  });
+});
+
+/** The administrator the Admin App's prompt tests sign in as. Registered by their `beforeAll` and unregistered by their `afterAll`. */
+const ANALYTICS_ADMIN_EMAIL = 'analytics-privacy-admin@test.openvaa.local';
+
+/** The Admin App's consent prompt, open over the Admin home, as the axe scan reaches it: the page is opened by signing in, not by the scan. */
+const ADMIN_CONSENT_PROMPT_SCAN: RawAxeRoute = {
+  name: 'admin-consent-prompt',
+  fixture: 'raw',
+  routeId: 'AdminAppHome',
+  contentTestId: testIds.admin.consentPrompt
+};
+
+/** The consent members stored in the browser's user preferences, by member. */
+async function storedConsents(page: Page): Promise<Record<string, unknown>> {
+  const stored = await page.evaluate((key) => window.localStorage.getItem(key), PREFS_KEY);
+  const data = (JSON.parse(stored ?? '{}') as { data?: Record<string, { consent?: unknown }> }).data ?? {};
+  return Object.fromEntries(
+    ['dataCollection', 'contestantConsent', 'adminConsent'].flatMap((member) =>
+      data[member] ? [[member, data[member].consent]] : []
+    )
+  );
+}
+
+/** Sign in to the Admin App as the prompt tests' administrator and land on the Admin home. */
+async function signInToAdminHome(page: Page): Promise<void> {
+  const loginPage = createAdminLoginPage(page);
+  await loginPage.goToPage();
+  await loginPage.login(ANALYTICS_ADMIN_EMAIL, TEST_PASSWORD);
+  await loginPage.expectAdminHome();
+}
+
+test.describe("the Admin App's own consent prompt", () => {
+  const admin = new SupabaseAdminClient();
+
+  test.beforeAll(async () => {
+    await admin.unregisterUser(ANALYTICS_ADMIN_EMAIL);
+    await admin.forceRegisterAdmin(ANALYTICS_ADMIN_EMAIL, TEST_PASSWORD);
+  });
+
+  test.afterAll(async () => {
+    await admin.unregisterUser(ANALYTICS_ADMIN_EMAIL);
+  });
+
+  test('the prompt opens on the first protected page, sends nothing before the choice, passes the axe scan, and after a decline nothing is sent', async ({
+    context,
+    page
+  }, testInfo) => {
+    const capture = createRelayCapture(context);
+    await signInToAdminHome(page);
+
+    const prompt = page.getByTestId(testIds.admin.consentPrompt);
+    await expect(prompt).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await reachEveryFlushPoint(page);
+    expect(describeBatches(capture), 'the Admin App sent batches while its prompt was open').toStrictEqual([]);
+
+    await assertAxeScan(page, ADMIN_CONSENT_PROMPT_SCAN, testInfo, ADMIN_CONSENT_PROMPT_SCAN.name);
+
+    await prompt.getByRole('button', { name: DECLINED_BUTTON }).click();
+    await expect(prompt).toBeHidden({ timeout: TIMEOUTS.slowPage });
+    expect(await storedConsents(page), "the stored choices after the Admin App's decline").toStrictEqual({
+      adminConsent: 'denied'
+    });
+    await reachEveryFlushPoint(page);
+
+    // The protected pages again, on a document of their own: the prompt is not asked again and nothing is sent.
+    await page.goto(buildRoute({ route: 'AdminAppHome', locale: 'en' }));
+    await createAdminLoginPage(page).expectAdminHome();
+    await settleNetworkIdle(page, { timeoutMs: TIMEOUTS.slowPage });
+    await reachEveryFlushPoint(page);
+    await expect(prompt).toBeHidden();
+    expect(describeBatches(capture), 'the Admin App sent batches after its decline').toStrictEqual([]);
+  });
+
+  test('a grant through the prompt stores the Admin App choice alone, and the next navigation sends a view', async ({
+    context,
+    page
+  }) => {
+    const capture = createRelayCapture(context);
+    await signInToAdminHome(page);
+
+    const prompt = page.getByTestId(testIds.admin.consentPrompt);
+    await prompt.getByRole('button', { name: GRANTED_BUTTON }).click();
+    await expect(prompt).toBeHidden({ timeout: TIMEOUTS.slowPage });
+    expect(await storedConsents(page), "the stored choices after the Admin App's grant").toStrictEqual({
+      adminConsent: 'granted'
+    });
+
+    await page.goto(buildRoute({ route: 'AdminAppPrivacy', locale: 'en' }));
+    await expect(page.getByTestId(testIds.admin.privacy.content)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await flushUntil(
+      page,
+      () => hasViewUnder(capture, ROUTE.AdminAppPrivacy),
+      'the Admin App sent no view of its privacy page after its grant'
+    );
+    await expect(page.getByTestId(testIds.admin.privacy.content)).toContainText(
+      messageOf('privacy', 'notice.choice.current.granted')
+    );
   });
 });
 
