@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, test } from 'vitest';
-import { clearOverrides, getOverride, setOverrides } from '../overrides';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { clearOverrides, getOverride, PROTECTED_OVERRIDE_PREFIXES, setOverrides } from '../overrides';
+import { t } from '../wrapper';
+
+vi.mock('$lib/paraglide/messages', () => ({
+  'privacy.notice.prompt.voter.collected': () => 'catalogue text',
+  'privacy.title': () => 'catalogue title'
+}));
 
 describe('Runtime override wrapper', () => {
   beforeEach(() => {
@@ -49,5 +55,22 @@ describe('Runtime override wrapper', () => {
     setOverrides('fi', { dynamic: { appName: 'Finnish Custom' } });
     // getLocale() returns 'en' from the test stub
     expect(getOverride('dynamic.appName')).toBe('English Custom');
+  });
+
+  test('setOverrides drops the protected notice keys and keeps the rest', () => {
+    expect(PROTECTED_OVERRIDE_PREFIXES).toContain('privacy.notice.');
+    setOverrides('en', {
+      privacy: { notice: { prompt: { voter: { collected: 'x' } } }, title: 'y' },
+      'privacy.notice.refusal': 'z'
+    });
+    expect(getOverride('privacy.title')).toBe('y');
+    expect(getOverride('privacy.notice.prompt.voter.collected')).toBeUndefined();
+    expect(getOverride('privacy.notice.refusal')).toBeUndefined();
+  });
+
+  test('t() renders the catalogue text of a notice key whose override was dropped', () => {
+    setOverrides('en', { privacy: { notice: { prompt: { voter: { collected: 'x' } } }, title: 'y' } });
+    expect(t('privacy.notice.prompt.voter.collected')).toBe('catalogue text');
+    expect(t('privacy.title')).toBe('y');
   });
 });
