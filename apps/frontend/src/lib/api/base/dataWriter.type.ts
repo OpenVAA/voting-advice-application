@@ -233,13 +233,13 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    */
   setEntityNominations: (opts: SetEntityNominationsOptions) => DWReturnType<SetEntityNominationsResult, TType>;
 
-  // TODO: Implement
-  // /**
-  //  * Update the user settings.
-  //  * @param settings - An object containing the settings to update.
-  //  * @returns A `Promise` resolving the updated `UserSettings` object or a `Response` containing one.
-  //  */
-  // updateUserSettings: (opts: WithUserSettings) => DWReturnType<UserSettings, TType>;
+  /**
+   * Store the signed-in user's own settings: today the language, kept as the preferred locale the account's mail is sent in.
+   * @param opts.settings - The settings to store.
+   * @returns A `Promise` resolving to the stored `UserSettings` object or a `Response` containing one.
+   * @throws An error if `settings.language` is not a supported locale code, in which case nothing is written, or if the write fails.
+   */
+  updateUserSettings: (opts: WithUserSettings) => DWReturnType<UserSettings, TType>;
 
   ////////////////////////////////////////////////////////////////////
   // Methods for the Admin App
@@ -868,6 +868,9 @@ export type EditablePropsOf<TType extends ServedEntityType> = {
 export type EditableEntityProperty = keyof CandidateEditableProps | keyof OrganizationEditableProps;
 
 export type UserSettings = {
+  /**
+   * A supported locale code, the language the account's mail is sent in. Absent when none is stored.
+   */
   language?: string;
 };
 
