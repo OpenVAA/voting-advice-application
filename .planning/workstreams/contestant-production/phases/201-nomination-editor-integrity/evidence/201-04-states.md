@@ -72,3 +72,5 @@ flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'S=<scratchpad>/201-04; D="apps/fr
 Expected: all 7 `states:` tests red. Tests 1 and 2 fail on the `data-outcome`, 3 on the error message count, 4 on `expectKept`, 5 on the removal line text, 6 on `expectCards`, 7 on `expectForwardedMessage`. After the shell, `diff` of both copies is empty.
 
 DEFERRED_GREEN=201-05-perm-contestant-nominations
+Hand-over commit (this plan's last code commit): `780a7567d` (app source last changed at `a356084fc`). Delta from this plan: +7 tests. Expected perm-contestant-nominations count in 201-05's run, from this plan's side: 106 + 3 (201-03) + 7 (201-04) = 116, plus 201-05's own tests.
+Titles that run must show green: the seven `states:` titles listed above.
