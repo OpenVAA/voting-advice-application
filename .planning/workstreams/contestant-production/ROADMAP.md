@@ -265,12 +265,12 @@ Plans:
   4. A candidate can reorder the chosen values of an ordered multiple-choice answer by pointer and by keyboard, and the order is saved (UX-04).
 **Operator**: none.
 **Plans**: 7 plans
-- [ ] 205-01-PLAN.md — the `perm-candidate-editing` dataset and its triad; the profile's info questions grouped under category headings, shown with two or more info categories (UX-01) (wave 1)
-- [ ] 205-02-PLAN.md — Move up / Move down buttons with focus kept and a live announcement on ordered multiple-choice answers; its E2E runs are made by 205-03 (UX-04) (wave 2)
-- [ ] 205-03-PLAN.md — the one-view answering page `questions/all` and its entry on the questions overview; one red and one covering run for 02 and 03 (UX-03) (wave 3)
-- [ ] 205-04-PLAN.md — autosave foundations: `Input`'s textarea commit while typing; the answer store's write queue, `saveAnswers`, `resetUnsaved({ keep })` and same-entity re-merge (UX-02) (wave 4)
-- [ ] 205-05-PLAN.md — the autosave helper and status line; long-text answers on the profile saved as typed; the covering run for 04 and 05 (UX-02) (wave 5)
-- [ ] 205-06-PLAN.md — the open answer of an answered question saved as typed on the question page, bound to its question and with a later choice change still confirmed; the a11y scan's draft moved to a choice (UX-02) (wave 6)
+- [x] 205-01-PLAN.md — the `perm-candidate-editing` dataset and its triad; the profile's info questions grouped under category headings, shown with two or more info categories (UX-01) (wave 1)
+- [x] 205-02-PLAN.md — Move up / Move down buttons with focus kept and a live announcement on ordered multiple-choice answers; its E2E runs are made by 205-03 (UX-04) (wave 2)
+- [x] 205-03-PLAN.md — the one-view answering page `questions/all` and its entry on the questions overview; one red and one covering run for 02 and 03 (UX-03) (wave 3)
+- [x] 205-04-PLAN.md — autosave foundations: `Input`'s textarea commit while typing; the answer store's write queue, `saveAnswers`, `resetUnsaved({ keep })` and same-entity re-merge (UX-02) (wave 4)
+- [x] 205-05-PLAN.md — the autosave helper and status line; long-text answers on the profile saved as typed; the covering run for 04 and 05 (UX-02) (wave 5)
+- [x] 205-06-PLAN.md — the open answer of an answered question saved as typed on the question page, bound to its question and with a later choice change still confirmed; the a11y scan's draft moved to a choice (UX-02) (wave 6)
 - [ ] 205-07-PLAN.md — docs, READMEs and todos; the closing full-suite run (wave 7)
 **UI hint**: yes
 
