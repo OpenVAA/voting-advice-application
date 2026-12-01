@@ -17,6 +17,7 @@ import {
   resolveAppGate
 } from '$lib/routes';
 import { analyticsConfigProblems } from '$lib/server/analytics/env';
+import { basePrefixRedirectHandle } from '$lib/server/i18n/basePrefixRedirect';
 import { createInFlightCounter, registerShutdownLog } from '$lib/server/shutdown/shutdownLog';
 import { missingRequiredEnv } from '$lib/server/startup/requiredEnv';
 import { createSafeGetSession } from '$lib/supabase/safeGetSession';
@@ -147,6 +148,7 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
   inFlightHandle,
+  basePrefixRedirectHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
   paraglideHandle,

@@ -21,9 +21,12 @@ import { buildRoute } from '../../utils/buildRoute';
 import type { Page, Response } from '@playwright/test';
 
 // The expectation is read from the settings, not from the compiled Paraglide project, so the routing is checked against what the instance asked for rather than against itself.
-const BASE_LOCALE = (staticSettings.supportedLocales.find((locale) => locale.isDefault) ?? staticSettings.supportedLocales[0])
-  .code;
-const OTHER_LOCALES = staticSettings.supportedLocales.map((locale) => locale.code).filter((code) => code !== BASE_LOCALE);
+const BASE_LOCALE = (
+  staticSettings.supportedLocales.find((locale) => locale.isDefault) ?? staticSettings.supportedLocales[0]
+).code;
+const OTHER_LOCALES = staticSettings.supportedLocales
+  .map((locale) => locale.code)
+  .filter((code) => code !== BASE_LOCALE);
 
 /** The front page, a voter page and the Contestant App's entry, each by its unprefixed path. */
 const ROUTES: ReadonlyArray<string> = ['/', buildRoute({ route: 'Privacy', locale: BASE_LOCALE }), '/contestant/login'];
@@ -33,6 +36,13 @@ function prefixed(locale: string, route: string): string {
   return route === '/' ? `/${locale}/` : `/${locale}${route}`;
 }
 
+/** Requests for the default locale's prefix and the address each lands on: the bare prefix, and two routes with a query. */
+const PREFIXED_DEFAULT_CASES: ReadonlyArray<{ path: string; landing: string }> = ROUTES.map((route) =>
+  route === '/'
+    ? { path: prefixed(BASE_LOCALE, route), landing: route }
+    : { path: `${prefixed(BASE_LOCALE, route)}?q=1`, landing: `${route}?q=1` }
+);
+
 async function open(page: Page, path: string): Promise<Response> {
   const response = await page.goto(path);
   expect(response, `no response for ${path}`).not.toBeNull();
@@ -40,9 +50,12 @@ async function open(page: Page, path: string): Promise<Response> {
 }
 
 async function expectLang(page: Page, locale: string, path: string): Promise<void> {
-  await expect(page.locator('html'), `${path} is not served in ${locale}`).toHaveAttribute('lang', locale, {
-    timeout: TIMEOUTS.slowPage
-  });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.lang), {
+      message: `${path} is not served in ${locale}`,
+      timeout: TIMEOUTS.slowPage
+    })
+    .toBe(locale);
 }
 
 test.describe('locale routing', () => {
@@ -70,17 +83,13 @@ test.describe('locale routing', () => {
   });
 
   test("lands a request for the default locale's prefix on the unprefixed URL", async ({ page }) => {
-    for (const route of ROUTES) {
-      const query = route === '/' ? '' : '?q=1';
-      const path = `${prefixed(BASE_LOCALE, route)}${query}`;
+    for (const { path, landing } of PREFIXED_DEFAULT_CASES) {
       const response = await open(page, path);
       const hop = response.request().redirectedFrom();
       expect(hop, `${path} was not redirected`).not.toBeNull();
       expect((await hop!.response())?.status(), `${path} was not redirected with a 307`).toBe(307);
       const settled = new URL(page.url());
-      expect(`${settled.pathname}${settled.search}`, `${path} did not land on its unprefixed address`).toBe(
-        `${route}${query}`
-      );
+      expect(`${settled.pathname}${settled.search}`, `${path} did not land on its unprefixed address`).toBe(landing);
       await expectLang(page, BASE_LOCALE, path);
     }
   });

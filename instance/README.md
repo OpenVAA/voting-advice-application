@@ -51,6 +51,8 @@ static fallback logo.
 The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
 without a prefix, at `/`; every other locale, `en` included when it is not the default, is served
 under its prefix, such as `/en/`. With the example above, `/` serves Finnish and `/sv/` Swedish.
+A request for the default locale's own prefix, such as `/fi/` or `/fi/results`, lands on the
+unprefixed address through a 307 redirect.
 
 ### `static/`
 
