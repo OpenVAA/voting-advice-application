@@ -344,7 +344,9 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   // The editor of a candidate and of an organization on their own entity's pages, with and without a nomination. Its settings serve both entity types. Its setup seeds a candidate and an organization with no nomination row and a candidate with one, and stores one session for each one's editor; the spec selects a session per describe, so the project carries no `storageState` of its own. The three sessions are this dataset's own and no other project reads them.
   { name: 'perm-unnominated-entities' },
   // The editor of a candidate and of a party on the entity's nominations. Its settings serve both entity types. Its setup seeds three elections of three nomination shapes, a candidate and a party with no nomination row, a candidate and a party with nominations and the parties and alliances a nomination can stand under, and stores one session for each of its four editors; each spec selects a session per describe, so the project carries no `storageState` of its own. The four sessions are this dataset's own and no other project reads them. One spec per surface in `perm-contestant-nominations/`; the specs change the project's locks and its elections' nomination shapes, so they run one at a time in one worker.
-  { name: 'perm-contestant-nominations', specMatch: /perm-contestant-nominations\/.+\.spec\.ts/, workers: 1 }
+  { name: 'perm-contestant-nominations', specMatch: /perm-contestant-nominations\/.+\.spec\.ts/, workers: 1 },
+  // A candidate's editor on the profile and the opinion questions. Its setup seeds one candidate with one nomination under no parent and no answers, two info and two opinion categories, a long-text, an ordered multiple-choice and an open-answer question, and stores one session for the candidate's editor, which no other project reads. One spec per surface in `perm-candidate-editing/`; the specs change the candidate's answers and the project's lock, so they run one at a time in one worker.
+  { name: 'perm-candidate-editing', specMatch: /perm-candidate-editing\/.+\.spec\.ts/, workers: 1 }
 ];
 
 const PERM_CHAIN_PROJECTS = PERM_CHAIN.flatMap((entry, i) =>

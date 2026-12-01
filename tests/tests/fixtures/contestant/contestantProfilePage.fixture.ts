@@ -9,6 +9,8 @@
  *  - getQuestion(label)                           — locate a per-question wrapper by displayed label (string | RegExp).
  *  - expectQuestionsVisible(labels)               — assert each label appears inside a profile-info-item.
  *  - expectQuestionsAbsent(labels)                — assert none of the labels is present.
+ *  - expectInfoCategoryGroups(groups)             — the editable info questions' category sections, in order: each named by its heading, with the heading's text and the questions inside it.
+ *  - expectNoInfoCategoryHeadings()               — no category section and no category heading.
  *  - expectRequiredBadge(label)                   — assert the question matching `label` carries a required marker.
  *  - fillQuestion(label, value)                   — locate by label + fill the inner input/textarea.
  *  - commitQuestion(label, value)                 — fill the question's control and leave it, so that the page takes the value into the draft.
@@ -620,6 +622,32 @@ export function createContestantProfilePage(page: Page) {
       for (const label of labels) {
         await expect(questionLocator(label).first()).toBeVisible();
       }
+    },
+
+    /**
+     * Assert the category sections of the editable info questions, in their order: one per group, each named by its heading, its heading's text the group's name, and the questions inside it exactly the group's, in order.
+     */
+    async expectInfoCategoryGroups(groups: Array<{ name: string; questions: Array<RegExp> }>): Promise<void> {
+      const sections = page.getByTestId(testIds.contestant.profile.infoCategory);
+      await expect(sections).toHaveCount(groups.length, { timeout: TIMEOUTS.page });
+      for (const [i, group] of groups.entries()) {
+        const section = sections.nth(i);
+        await expect(section.getByTestId(testIds.contestant.profile.infoCategoryHeading)).toHaveText(group.name);
+        await expect(section).toHaveAccessibleName(group.name);
+        const items = section.getByTestId(testIds.contestant.profile.infoItem);
+        await expect(items).toHaveCount(group.questions.length);
+        for (const [j, label] of group.questions.entries()) {
+          await expect(items.nth(j)).toContainText(label);
+        }
+      }
+    },
+
+    /**
+     * Assert that the profile shows no category section and no category heading.
+     */
+    async expectNoInfoCategoryHeadings(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.profile.infoCategory)).toHaveCount(0);
+      await expect(page.getByTestId(testIds.contestant.profile.infoCategoryHeading)).toHaveCount(0);
     },
 
     /**

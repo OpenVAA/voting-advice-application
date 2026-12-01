@@ -1,0 +1,138 @@
+/**
+ * @file Composition root for the candidate-editing specs.
+ *
+ * Consumed by the specs in `specs/perm/perm-candidate-editing/`: the editor of the dataset's one candidate on the profile and the opinion questions.
+ *
+ * Surface:
+ *   - `test`   — Playwright test extended with the page fixtures the specs speak in.
+ *   - `expect` — re-exported from @playwright/test.
+ *   - `setAnswers(answers)`, `readStoredAnswers()`, `setContestantEditing(editing)` — the state steps a test begins with, and the read it ends with.
+ *   - `candidateEditingPagesOf(page)` — the profile and the entity-pages fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
+ *
+ * The specs' bodies hold no locator: a step they need is a method of a fixture registered here.
+ *
+ * The state steps stand in for the administrator: each writes or reads with the service role, past the rules that bind the candidate's own editor, and touches the dataset's one candidate alone. Every test calls the steps for the state it reads before it opens a page, so that it passes when it is run again and when it is run alone. They are plain functions and not fixtures, so that code which is handed a page and nothing else can call them too.
+ *
+ * A page that is already open does not follow a state step: the entity's answers and the settings are read when a page is loaded, so the step after a state step is a full page load.
+ *
+ * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
+ */
+
+import { expect, test as base } from '@playwright/test';
+import { createContestantEntityHomePage } from './contestantEntityHomePage.fixture';
+import { createContestantEntityPages } from './contestantEntityPages.fixture';
+import { createContestantHomePage } from './contestantHomePage.fixture';
+import { createContestantProfilePage } from './contestantProfilePage.fixture';
+import { createContestantQuestionPage } from './contestantQuestionPage.fixture';
+import { createContestantQuestionsOverviewPage } from './contestantQuestionsOverviewPage.fixture';
+import { CANDIDATE_EDITOR } from '../../utils/permCandidateEditingData';
+import { questionId, readRows } from '../../utils/permStateSteps';
+import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { createNavMenu } from '../shared/navMenu.fixture';
+import type { Page } from '@playwright/test';
+import type { NavMenuFixture } from '../shared/navMenu.fixture';
+import type { ContestantEntityHomePageFixture } from './contestantEntityHomePage.fixture';
+import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixture';
+import type { ContestantHomePageFixture } from './contestantHomePage.fixture';
+import type { ContestantProfilePageFixture } from './contestantProfilePage.fixture';
+import type { ContestantQuestionPageFixture } from './contestantQuestionPage.fixture';
+import type { ContestantQuestionsOverviewPageFixture } from './contestantQuestionsOverviewPage.fixture';
+
+type CandidateEditingFixtures = {
+  /** The home of the candidate the stored session's user edits, as the page signing in lands on. */
+  contestantEntityHomePage: ContestantEntityHomePageFixture;
+  /** The profile, the questions, the preview and the home of the candidate, opened by their URL. */
+  contestantEntityPages: ContestantEntityPagesFixture;
+  /** The home of the candidate as its task list. */
+  contestantHomePage: ContestantHomePageFixture;
+  /** The profile of the candidate. */
+  contestantProfilePage: ContestantProfilePageFixture;
+  /** The page of one opinion question of the candidate. */
+  contestantQuestionPage: ContestantQuestionPageFixture;
+  /** The questions list of the candidate. */
+  contestantQuestionsOverviewPage: ContestantQuestionsOverviewPageFixture;
+  /** The navigation menu. */
+  navMenu: NavMenuFixture;
+};
+
+/** Playwright's `test`, extended with the page fixtures of the candidate-editing specs. */
+export const test = base.extend<CandidateEditingFixtures>({
+  contestantEntityHomePage: async ({ page }, use) => {
+    await use(createContestantEntityHomePage(page, new SupabaseAdminClient()));
+  },
+  contestantEntityPages: async ({ page }, use) => {
+    await use(createContestantEntityPages(page, new SupabaseAdminClient()));
+  },
+  contestantHomePage: async ({ page }, use) => {
+    await use(createContestantHomePage(page));
+  },
+  contestantProfilePage: async ({ page }, use) => {
+    await use(createContestantProfilePage(page));
+  },
+  contestantQuestionPage: async ({ page }, use) => {
+    await use(createContestantQuestionPage(page));
+  },
+  contestantQuestionsOverviewPage: async ({ page }, use) => {
+    await use(createContestantQuestionsOverviewPage(page));
+  },
+  navMenu: async ({ page }, use) => {
+    await use(createNavMenu(page));
+  }
+});
+
+export { expect };
+
+export { setContestantEditing } from '../../utils/permStateSteps';
+
+/**
+ * The page fixtures a scan entry's `reach` speaks in, built over the page it is handed. They are the fixtures the `test` object offers under the same names.
+ * @param page - The page of the scan, already opened under the session the entry's describe sets.
+ * @returns The profile and the entity-pages fixtures of that page.
+ */
+export function candidateEditingPagesOf(page: Page): {
+  contestantEntityPages: ContestantEntityPagesFixture;
+  contestantProfilePage: ContestantProfilePageFixture;
+} {
+  return {
+    contestantEntityPages: createContestantEntityPages(page, new SupabaseAdminClient()),
+    contestantProfilePage: createContestantProfilePage(page)
+  };
+}
+
+/** A stored answer, as the candidate's `answers` column holds one. */
+export type StoredAnswer = { value: unknown; info?: unknown };
+
+/**
+ * Replace the stored answers of the dataset's candidate whole, as an administrator would: afterwards the candidate holds exactly the answers `answers` names, and none to any other question. `{}` clears every answer.
+ *
+ * @param answers - The answers to store, keyed by the question's `external_id`.
+ * @throws If a question is not found, or if the write fails.
+ */
+export async function setAnswers(answers: Readonly<Record<string, StoredAnswer>>): Promise<void> {
+  const step = 'setAnswers';
+  const admin = new SupabaseAdminClient();
+  const stored: Record<string, StoredAnswer> = {};
+  for (const [externalId, answer] of Object.entries(answers)) {
+    stored[await questionId(admin, step, externalId)] = answer;
+  }
+  await admin.update('candidates', await admin.entityId(CANDIDATE_EDITOR.grant), { answers: stored });
+}
+
+/**
+ * Read the stored answers of the dataset's candidate, as an administrator would.
+ *
+ * @returns The stored answers, keyed by the question's `external_id`. An answer to a question that is not found by its id is keyed by that id.
+ * @throws If a read fails.
+ */
+export async function readStoredAnswers(): Promise<Record<string, StoredAnswer>> {
+  const step = 'readStoredAnswers';
+  const admin = new SupabaseAdminClient();
+  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
+  const rows = await readRows(admin, step, 'candidates', { id: { $eq: entityId } });
+  const answers = (rows[0]?.answers ?? {}) as Record<string, StoredAnswer>;
+  const ids = Object.keys(answers);
+  if (!ids.length) return {};
+  const questions = await readRows(admin, step, 'questions', { id: { $in: ids } });
+  const externalIdOf = new Map(questions.map((row) => [String(row.id), String(row.external_id)]));
+  return Object.fromEntries(Object.entries(answers).map(([id, answer]) => [externalIdOf.get(id) ?? id, answer]));
+}

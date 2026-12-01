@@ -73,6 +73,9 @@ export const testIds = {
       // testids supporting the contestantProfilePage fixture. Placement:
       //  - infoItem: per-question wrapper around each editable info question in the contestantCtx.infoQuestions loop (un-keyed; fixture filters by label text).
       infoItem: 'contestant-profile-info-item',
+      // Each category's <section> of the editable info questions, named by its heading through aria-labelledby, and that <h3>. Rendered only while the questions span two or more categories.
+      infoCategory: 'contestant-profile-info-category',
+      infoCategoryHeading: 'contestant-profile-info-category-heading',
       // The identity <section>. Carries data-entity-type="candidate" | "organization", data-name-state="editable" | "locked-confirmed" | "locked-answers" and data-entity-loaded="true" | "false".
       identity: 'contestant-profile-identity',
       // The sentence that says whether the name can be changed. Absent in the locked-answers state.
