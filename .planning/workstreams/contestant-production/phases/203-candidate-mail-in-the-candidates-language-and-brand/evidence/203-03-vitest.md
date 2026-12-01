@@ -55,3 +55,7 @@ Guards that passed before the change by design: "are not read for a request the 
 - `yarn workspace @openvaa/supabase test:unit`: `Test Files  36 passed (36)`, `Tests  1353 passed (1353)`.
 - `TURBO_ENV_MODE=loose yarn workspace @openvaa/supabase typecheck` (deno check): exit 0.
 - `grep -c "resolveMailLocale(request.locale, settings.defaultLocale)"`: 1 in `linkIssue.ts`, 1 in `addressConfirmation.ts`; `index.ts` calls `rpc('account_access_mail_settings', { p_project_id` in both deps builders and parses with `parseMailSettings`.
+
+## LINT
+
+- After the docs and the instance note: `TURBO_ENV_MODE=loose yarn lint:check` exit 0 (docs and frontend svelte-check 0 errors; the printed lint warnings are in files this plan does not touch). `yarn format:check` reports only the untouched docs quick-start page.
