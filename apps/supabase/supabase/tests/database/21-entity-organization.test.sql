@@ -374,8 +374,8 @@ SELECT
         n.nspname = 'public'
         AND p.proname = 'resolve_email_variables'
     ),
-    4,
-    'resolve_email_variables declares 4 output columns'
+    5,
+    'resolve_email_variables declares 5 output columns'
   );
 
 -- =====================================================================

@@ -9,7 +9,7 @@
  *
  * Per-column evidence and the disposition of every output column of every `RETURNS TABLE` RPC are recorded in `RPC-NULLABILITY.md` in this package.
  *
- * `resolve_email_variables` is deliberately absent: its body makes every output column non-null, so it has zero override keys. Its absence is a recorded decision, not an oversight.
+ * `resolve_email_variables` is deliberately absent: its body makes every one of its five output columns non-null, so it has zero override keys. Its absence is a recorded decision, not an oversight.
  */
 import type { Database as GeneratedDatabase } from './database';
 
