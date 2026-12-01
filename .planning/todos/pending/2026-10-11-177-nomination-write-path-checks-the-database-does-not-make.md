@@ -47,6 +47,10 @@ Each item is a property of the schema as it stands at the close of Phase 177. No
 
 **Update 2026-10-18 (Phase 177.1 close; its decision J3 and the operator's rulings of 2026-10-17).** Item 1 is done: one bound of 1000 nominations, stated once in `private.nomination_list_checked` (`apps/supabase/supabase/schema/503-entity-rpcs.sql`) and asked by both writers, `set_entity_nominations` and `create_invitations`, before any object is read; held by the LIST block of `46-nomination-write-helpers.test.sql` and the BOUND block of `47-invitation-nominations.test.sql` (commits `f074142d8` and `d65814195`). Item 4 is documented on `private.parent_nomination_resolved`, the one resolve-or-create step both writers ask: two calls that create the same parent's nomination at once are decided by the uniqueness key `nominations_entity_parent_contest_key`, the second refused whole and succeeding when made again; untested, as no pgTAP file runs two calls in parallel. Item 3 stays the operator's ruling: the shared function neither adds nor removes the check, so a candidate can still name an unconfirmed organization of its own project. Items 2 and 9 touch nothing the phase writes and return to unassigned. Of item 12, "a parent `entity_id` that names no entity, or one of another project" is now refused with SQLSTATE 22023 by both writers and asserted in file 46's XPROJ block, through `set_entity_nominations` and through `create_invitations`; the item's other cells stay unasserted in file 43, which the phase left byte-identical.
 
+## Operator ruling 2026-12-01
+
+Item 3 is ruled: the parent need not be among the listed options; a candidate may name a non-confirmed party ("Other") when registering. No refusal is built (`.planning/v2.18-OPERATOR-DECISIONS-2026-12-01.md` § 2).
+
 ## Related
 
 The cap and the placeholder a move leaves behind: `2026-10-11-177-cap-of-ten-counts-an-editors-own-nominations.md`. A save built on a stale list: `2026-10-11-177-a-save-built-on-nominations-an-administrator-changed.md`. `nominations.created_by` readable by anon: `2026-10-01-nominations-created-by-readable-by-anon.md`.

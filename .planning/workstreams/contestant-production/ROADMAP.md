@@ -338,7 +338,7 @@ Plans:
 **Requirements**: OPS-04
 **Success Criteria** (what must be TRUE):
   1. The runbook covers opening the Contestant App, locking answers, re-opening, and an incident (rollback, maintenance page), each step naming its command or setting, and the pre-launch auth checks of todo `2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md`.
-  2. **Needs the operator** (end of phase, attended session): the rollback and the maintenance page are each exercised once on staging, and a client error is seen in the hosted log.
+  2. **Needs the operator** (end of phase, attended session): the rollback and the maintenance page are each exercised once on staging, and a client error is seen in the hosted log and, where staging forwards analytics to PostHog, as an `$exception` event in PostHog (operator decision 2026-12-01).
   3. **Needs the operator** (same session): the pre-launch auth checks are run once against the production project, with dated results.
   4. **Needs the operator**: the operator approves the runbook as the launch procedure.
 **Operator**: one attended session at the end of the phase: the staging rehearsal, the production pre-launch checks, the approval.
@@ -357,7 +357,7 @@ Every step that needs the operator, by wave. Wave C holds the review and staging
 | C | 207 | Terraform apply of portrait caching to staging, and the header and egress measurement (PERF-04) | Attended Terraform/AWS session on the operator's machine | End of phase, session 1 |
 | C | 207 | Load test against a staging copy, limits recorded (LOAD-05) | Attended staging session | End of phase, session 1 |
 | C | 207 | Raising a limit (hosted setting through Terraform, or a deployed fix) and the re-run (LOAD-06), only if needed | Attended Terraform/AWS session | End of phase, session 2 |
-| E | 210 | Rollback and maintenance-page rehearsal on staging; client error seen in the hosted log (OPS-04, OPS-03) | Attended AWS/staging session | End of phase |
+| E | 210 | Rollback and maintenance-page rehearsal on staging; client error seen in the hosted log and in PostHog where staging forwards to it (OPS-04, OPS-03) | Attended AWS/staging session | End of phase |
 | E | 210 | Pre-launch auth checks on the production project (OPS-04) | Hosted production project | End of phase, same session |
 | E | 210 | Approval of the runbook as the launch procedure (OPS-04) | Approval | End of phase |
 
