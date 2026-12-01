@@ -33,8 +33,10 @@ import { createContestantQuestionsOverviewPage } from './contestantQuestionsOver
 import { createNotEditableNote } from './notEditableNote.fixture';
 import {
   CONTESTANT_NOMINATIONS_PREFIX,
+  NATION_CONSTITUENCY_EXTERNAL_ID,
   NOMINATION_ELECTION_ROUND,
   NOMINATION_ENTITIES,
+  OPEN_ELECTION_EXTERNAL_ID,
   OPINION_QUESTION_EXTERNAL_IDS,
   REQUIRED_INFO_QUESTION_EXTERNAL_ID,
   SEEDED_NOMINATION_SHAPES,
@@ -55,6 +57,7 @@ import { createNavMenu } from '../shared/navMenu.fixture';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import type { Enums } from '@openvaa/supabase-types';
 import type { Page } from '@playwright/test';
+import type { PermEditor } from '../../setup/shared/registerAndStoreSession';
 import type { NominationContestTarget, NominationEntityTarget } from '../../utils/permContestantNominationsData';
 import type { Row } from '../../utils/permStateSteps';
 import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
@@ -335,6 +338,147 @@ export async function changeNomination(
   if (!row) throw new Error(`${step}: ${entity.externalId} holds no nomination ${externalId}`);
   await attempt(step, 'writing the symbol', () =>
     admin.update('nominations', String(row.id), { election_symbol: change.electionSymbol })
+  );
+}
+
+/** The external ids of the parties `setOriginatedPendingParents` writes, and of their nominations. */
+const PENDING_PARTY_PREFIX = `${CONTESTANT_NOMINATIONS_PREFIX}org-pending-`;
+const PENDING_PARTY_NOMINATION_PREFIX = `${CONTESTANT_NOMINATIONS_PREFIX}nom-or-pending-`;
+
+/** The open election in its one constituency, where every party a test adds is nominated. */
+const PENDING_PARTY_CONTEST: NominationContestTarget = Object.freeze({
+  electionExternalId: OPEN_ELECTION_EXTERNAL_ID,
+  constituencyExternalId: NATION_CONSTITUENCY_EXTERNAL_ID
+});
+
+/**
+ * Give an editor of the dataset `count` unconfirmed party nominations that the editor's user originated, as if the user had named that many parties that were not nominated: the limit on such nominations is then reached at `count` of them.
+ *
+ * Each nomination is of a party of its own, written under the dataset's prefix and unconfirmed, so no card lists it, and is nominated in the open election. The dataset's teardown removes them, and `clearOriginatedPendingParents` does in a test's `finally`.
+ *
+ * @param editor - An editor of the dataset, whose user is named as the nominations' originator.
+ * @param count - How many nominations to write.
+ * @throws If the editor's user or entity is not found, or if a write fails.
+ */
+export async function setOriginatedPendingParents(editor: PermEditor, count: number): Promise<void> {
+  const step = 'setOriginatedPendingParents';
+  const admin = new SupabaseAdminClient();
+  const user = await attempt(step, 'reading the user', () => admin.getAuthUserByEmail(editor.email));
+  if (!user) throw new Error(`${step}: the user ${editor.email} was not found`);
+  const owner = await entityRowOf(admin, step, editor.grant);
+  const numbers = Array.from({ length: count }, (_, index) => index + 1);
+
+  await attempt(step, 'importing the parties', () =>
+    admin.bulkImport({
+      organizations: numbers.map((number) => ({
+        external_id: `${PENDING_PARTY_PREFIX}${number}`,
+        project_id: owner.project_id,
+        name: { en: `Pending Party ${number}` },
+        confirmed: false
+      }))
+    })
+  );
+  await importNominations(
+    admin,
+    step,
+    owner.project_id,
+    numbers.map((number) => ({
+      externalId: `${PENDING_PARTY_NOMINATION_PREFIX}${number}`,
+      entity: { entityType: 'organization', externalId: `${PENDING_PARTY_PREFIX}${number}` },
+      contest: PENDING_PARTY_CONTEST,
+      confirmed: false
+    }))
+  );
+  const rows = await readRows(admin, step, 'nominations', {
+    external_id: { $in: numbers.map((number) => `${PENDING_PARTY_NOMINATION_PREFIX}${number}`) }
+  });
+  if (rows.length !== count) throw new Error(`${step}: ${rows.length} of ${count} nominations were written`);
+  for (const row of rows) {
+    await attempt(step, 'naming the originator', () =>
+      admin.update('nominations', String(row.id), { created_by: user.id })
+    );
+  }
+}
+
+/**
+ * Remove every party `setOriginatedPendingParents` wrote, with its nomination.
+ *
+ * @throws If a delete fails.
+ */
+export async function clearOriginatedPendingParents(): Promise<void> {
+  const step = 'clearOriginatedPendingParents';
+  const admin = new SupabaseAdminClient();
+  await attempt(step, 'deleting the nominations', () =>
+    admin.bulkDelete({ nominations: { prefix: PENDING_PARTY_NOMINATION_PREFIX } })
+  );
+  await attempt(step, 'deleting the parties', () =>
+    admin.bulkDelete({ organizations: { prefix: PENDING_PARTY_PREFIX } })
+  );
+}
+
+/**
+ * Hold an election of the dataset over one more of its constituency groups, or stop holding it over that group, as an administrator would. Nothing else of the election is changed.
+ *
+ * A test that adds a group takes it away in a `finally`, because every later test reads the elections. The step after it is a full page load.
+ *
+ * @param electionExternalId - The `external_id` of an election of the dataset.
+ * @param groupExternalId - The `external_id` of a constituency group of the dataset.
+ * @param on - Whether the election is held over the group.
+ * @throws If the election or the group is not found, or if the write fails.
+ */
+export async function setElectionHeldInGroup(
+  electionExternalId: string,
+  groupExternalId: string,
+  on: boolean
+): Promise<void> {
+  const step = 'setElectionHeldInGroup';
+  assertElectionOfDataset(step, electionExternalId);
+  const admin = new SupabaseAdminClient();
+  const elections = await readRows(admin, step, 'elections', { external_id: { $eq: electionExternalId } });
+  const groups = await readRows(admin, step, 'constituency_groups', { external_id: { $eq: groupExternalId } });
+  if (elections.length !== 1 || groups.length !== 1) {
+    throw new Error(`${step}: ${electionExternalId} or ${groupExternalId} was not found`);
+  }
+  await attempt(step, 'writing the link', () =>
+    admin.setElectionConstituencyGroup(String(elections[0].id), String(groups[0].id), on)
+  );
+}
+
+/**
+ * Name a constituency group of the dataset in `elections.startFromConstituencyGroup`, as an administrator would, so that a constituency is chosen before an election. No other setting is written.
+ *
+ * The setting is the project's and every later test reads it: the caller hands what this step returns to `restoreConstituencyFirst` in a `finally`. The step after it is a full page load.
+ *
+ * @param groupExternalId - The `external_id` of a constituency group of the dataset.
+ * @returns The id the setting held before, or `null` when it named no group.
+ * @throws If the group is not found, or if a read or the write fails.
+ */
+export async function chooseConstituencyFirst(groupExternalId: string): Promise<string | null> {
+  const step = 'chooseConstituencyFirst';
+  const admin = new SupabaseAdminClient();
+  const groups = await readRows(admin, step, 'constituency_groups', { external_id: { $eq: groupExternalId } });
+  const groupId = groups[0]?.id;
+  if (groups.length !== 1 || typeof groupId !== 'string') {
+    throw new Error(`${step}: the constituency group ${groupExternalId} was not found`);
+  }
+  const settings = await attempt(step, 'reading the settings', () => admin.getAppSettings());
+  const prior = (settings?.elections as { startFromConstituencyGroup?: unknown } | undefined)
+    ?.startFromConstituencyGroup;
+  await attempt(step, 'writing the setting', () =>
+    admin.updateAppSettings({ elections: { startFromConstituencyGroup: groupId } })
+  );
+  return typeof prior === 'string' ? prior : null;
+}
+
+/**
+ * Put `elections.startFromConstituencyGroup` back to what it held, as an administrator would. No other setting is written.
+ *
+ * @param prior - What `chooseConstituencyFirst` returned.
+ * @throws If the write fails.
+ */
+export async function restoreConstituencyFirst(prior: string | null): Promise<void> {
+  await attempt('restoreConstituencyFirst', 'writing the setting', () =>
+    new SupabaseAdminClient().updateAppSettings({ elections: { startFromConstituencyGroup: prior } })
   );
 }
 

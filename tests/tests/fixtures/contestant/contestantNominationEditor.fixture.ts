@@ -44,9 +44,15 @@
  *  - submit()                             — press the main button.
  *  - cancel()                             — press Cancel, on whichever step is shown, and wait until the editor has been left.
  *  - expectSaveMessage(outcome)           — the outcome the message region carries with its message, or `null` for a region that holds none.
+ *  - failNextSave() / failParentOptions() — answer the write, or the read of the parent options, with a server error until the stubs are lifted.
+ *  - liftRequestStubs()                   — let both requests reach the server again.
+ *  - expectOptionsError()                 — the page is in its error state, with an error message in the cards' place.
+ *  - expectNoSubmit()                     — the page holds no main button.
+ *  - expectForwardedMessage(step, shown)  — the election or constituency step says in its status region that the nominations have changed, or says nothing.
  *
  * The details step, one card:
  *  - expectNotes(card, notes)             — which of the confirmed, new and removed lines the card holds, and the constituency its previous-constituency line names.
+ *  - expectRemovalLine(card, line)        — which of the two removal lines a card about to be removed shows.
  *  - expectStatus(card, value)            — the card's status row, or `null` for a card with none.
  *  - typeSymbol(card, text)               — type into the symbol field and leave it.
  *  - keySymbol(card, text)                — type into the symbol field key by key, as a keyboard does, and leave it.
@@ -90,9 +96,11 @@ import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { contestantUrlRe, ENTITY_SEGMENT_SOURCE } from '../../utils/contestantEntityUrl';
+import { routeUntilEnded } from '../../utils/endableRoute';
 import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import type { Dialog, Locator, Page } from '@playwright/test';
+import type { EndRoute } from '../../utils/endableRoute';
 import type { EntityGrantTarget, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 
 /** The member of the window object that marks a document for `markDocument` and `expectSameDocument`. */
@@ -197,6 +205,33 @@ export type EditorCardStatus = 'confirmed' | 'pending';
 const STATUS_TEXT: Readonly<Record<EditorCardStatus, string>> = Object.freeze({
   confirmed: 'Confirmed',
   pending: 'Pending confirmation'
+});
+
+/** Which of its two lines a card about to be removed shows: the one for a confirmed nomination, or the other. */
+export type EditorRemovalLine = 'confirmed' | 'unconfirmed';
+
+/** The two removal lines, in English. */
+const REMOVAL_LINE_TEXT: Readonly<Record<EditorRemovalLine, string>> = Object.freeze({
+  confirmed:
+    'This nomination is confirmed and will be removed when you continue. A new one would have to be confirmed again.',
+  unconfirmed: 'This nomination will be removed when you continue.'
+});
+
+/** The message that says the nominations have changed, in English. */
+const CHANGED_TEXT =
+  'Your nominations have changed since you opened this page. They are shown here as they are now; please check them and try again.';
+
+/** The two reads and writes of the details step that a step can make fail, by the path of the request the browser makes. */
+const STUBBED_REQUESTS = Object.freeze({
+  save: '**/rest/v1/rpc/set_entity_nominations',
+  parentOptions: '**/rest/v1/rpc/get_nomination_parent_options'
+});
+
+/** What a stubbed request is answered: a server error that names no refusal the application knows. */
+const FAILED_RESPONSE = Object.freeze({
+  status: 500,
+  contentType: 'application/json',
+  body: JSON.stringify({ code: 'XX000', message: 'a failure the test planted', details: null, hint: null })
 });
 
 /** The kinds of a parent option, as its row names them in `data-option-kind`. */
@@ -310,6 +345,8 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
   const cards = stepPage.details.getByTestId(ids.cards).getByTestId(ids.card);
   const changeSelectionLink = stepPage.details.getByTestId(ids.changeSelection);
   const saveMessage = stepPage.details.getByTestId(ids.saveMessage);
+  /** The ends of the request stubs `failNextSave` and `failParentOptions` set. */
+  const endStubs: Array<EndRoute> = [];
   const submitButton = stepPage.details.getByTestId(ids.submit);
   const cancelButton = page.getByTestId(ids.cancel);
 
@@ -829,6 +866,66 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
           { message: 'the message region holds no message', timeout: TIMEOUTS.page }
         )
         .toEqual([]);
+    },
+
+    /**
+     * Make every save of the details step fail until `liftRequestStubs`: the write's request is answered with a server error and never reaches the server. Stubbed before the press it is to fail.
+     */
+    async failNextSave(): Promise<void> {
+      endStubs.push(await routeUntilEnded(page, STUBBED_REQUESTS.save, (route) => route.fulfill(FAILED_RESPONSE)));
+    },
+
+    /**
+     * Make every read of the entities a nomination can stand under fail until `liftRequestStubs`: the read's request is answered with a server error. Stubbed before the details step is loaded.
+     */
+    async failParentOptions(): Promise<void> {
+      endStubs.push(
+        await routeUntilEnded(page, STUBBED_REQUESTS.parentOptions, (route) => route.fulfill(FAILED_RESPONSE))
+      );
+    },
+
+    /**
+     * Take away every stub `failNextSave` and `failParentOptions` set, so the requests reach the server again. Called in a `finally`; calling it with no stub set does nothing.
+     */
+    async liftRequestStubs(): Promise<void> {
+      for (const end of endStubs.splice(0)) end();
+    },
+
+    /**
+     * Assert that the details step is in its error state: an error message stands in the cards' place and no card is shown.
+     */
+    async expectOptionsError(): Promise<void> {
+      await expect(stepPage.details).toHaveAttribute('data-editor-state', 'error', { timeout: TIMEOUTS.slowPage });
+      await expect(stepPage.details.getByTestId(testIds.shared.errorMessage)).toHaveCount(1, {
+        timeout: TIMEOUTS.page
+      });
+      await expect(cards).toHaveCount(0);
+    },
+
+    /**
+     * Assert that the details step holds no main button.
+     */
+    async expectNoSubmit(): Promise<void> {
+      await expect(stepPage.details).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(submitButton).toHaveCount(0, { timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * Assert which of its two removal lines a card about to be removed shows, read in English.
+     */
+    async expectRemovalLine(ref: EditorCardRef, line: EditorRemovalLine): Promise<void> {
+      const card = await shownCard(ref);
+      await expect(card.getByTestId(ids.removedNote)).toHaveText(REMOVAL_LINE_TEXT[line], { timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * Assert that the election or constituency step says, in its status region, that the nominations have changed; or, for `false`, that the region holds no message. Read in English.
+     */
+    async expectForwardedMessage(step: Exclude<NominationEditorStep, 'details'>, shown: boolean): Promise<void> {
+      const region = stepPage[step].getByTestId(ids.forwardedMessage);
+      await expect(region).toHaveAttribute('role', 'status', { timeout: TIMEOUTS.slowPage });
+      if (shown) await expect(region).toHaveText(CHANGED_TEXT, { timeout: TIMEOUTS.page });
+      else await expect(region).toHaveText('', { timeout: TIMEOUTS.page });
     },
 
     /**

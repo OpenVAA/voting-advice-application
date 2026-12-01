@@ -198,7 +198,9 @@ export const testIds = {
       // The main button of the details page. Carries data-action="continue" | "return".
       submit: 'contestant-nomination-submit',
       // Cancel, on every step.
-      cancel: 'contestant-nomination-cancel'
+      cancel: 'contestant-nomination-cancel',
+      // The status region of the election and constituency steps that says what a save the details step could not store came to, after its re-read forwarded the user there.
+      forwardedMessage: 'contestant-nomination-forwarded-message'
     },
     questions: {
       card: 'contestant-questions-card',

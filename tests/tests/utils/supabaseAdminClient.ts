@@ -613,6 +613,23 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Hold an election over a constituency group, or stop holding it over the group: one row of `election_constituency_groups` is inserted or deleted, and nothing else.
+   *
+   * @param electionId - UUID of the election
+   * @param constituencyGroupId - UUID of the constituency group
+   * @param on - Whether the election is held over the group
+   * @throws Error if the write fails, which an insert of a link that exists does
+   */
+  async setElectionConstituencyGroup(electionId: string, constituencyGroupId: string, on: boolean): Promise<void> {
+    const links = this.client.from('election_constituency_groups');
+    const { error } = on
+      ? await links.insert({ election_id: electionId, constituency_group_id: constituencyGroupId })
+      : await links.delete().eq('election_id', electionId).eq('constituency_group_id', constituencyGroupId);
+    if (error)
+      throw new Error(`setElectionConstituencyGroup(${electionId}, ${constituencyGroupId}) failed: ${error.message}`);
+  }
+
+  /**
    * Post-seed read helper.
    *
    * Returns the current persisted `app_settings.settings` JSONB for this client's project, or `null` if the bootstrap row is missing.
