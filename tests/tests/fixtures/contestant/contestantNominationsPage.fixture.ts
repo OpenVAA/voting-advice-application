@@ -13,6 +13,7 @@
  *  - expectHeadingFocused()          — the view's first-level heading has focus, as after a navigation inside the application.
  *  - expectState({ state, locked, editable? }) — the container says whether it lists nominations or is empty, whether the note is shown and, when asked, whether it offers an entry to the editor.
  *  - expectCardCount(count)          — the list holds that many cards; none means the view holds no list.
+ *  - expectListIsAList()             — the list has the role `list` and one list item per card.
  *  - expectCard(index, card)         — the card's election, constituency, symbol and parent as text, a row that is absent, and whether it is confirmed; for a card with a requested parent, the name the user typed and the line under it.
  *  - expectCardOf(card)              — the same, for the one card of the election the card names, wherever it stands in the list.
  *  - expectPendingNote(index, present) — the card holds the line that says it is not confirmed yet, or does not.
@@ -100,7 +101,7 @@ const CONTROLS = 'a, button, input, select, textarea, [role="button"], [role="li
  *
  * @param page - The page the fixture drives.
  * @param admin - A service-role client of the suite's project, used to read an entity's id by its external id.
- * @returns The fixture's steps: `open`, `openInLocale`, `openWithoutEntity`, `expectShown`, `expectHeadingFocused`, `expectState`, `expectCardCount`, `expectCard`, `expectCardOf`, `expectPendingNote`, `expectDescription`, `expectEmptySentence`, `expectLockedNote`, `expectSupportButtons`, `expectNoEditAction`, `expectCardActions`, `pressCardEdit`, `pressCardDelete`, `cancelDelete`, `confirmDelete`, `expectDeleted`, `expectAddAction`, `pressAdd`, `expectReturnAction`, `expectNoReturnAction`, `pressReturn`, `expectButton`, `expectButtonText`, `pressButton`, `expectFitsViewport` and `expectCardValuesInsideCard`.
+ * @returns The fixture's steps: `open`, `openInLocale`, `openWithoutEntity`, `expectShown`, `expectHeadingFocused`, `expectState`, `expectCardCount`, `expectListIsAList`, `expectCard`, `expectCardOf`, `expectPendingNote`, `expectDescription`, `expectEmptySentence`, `expectLockedNote`, `expectSupportButtons`, `expectNoEditAction`, `expectCardActions`, `pressCardEdit`, `pressCardDelete`, `cancelDelete`, `confirmDelete`, `expectDeleted`, `expectAddAction`, `pressAdd`, `expectReturnAction`, `expectNoReturnAction`, `pressReturn`, `expectButton`, `expectButtonText`, `pressButton`, `expectFitsViewport` and `expectCardValuesInsideCard`.
  */
 export function createContestantNominationsPage(page: Page, admin: SupabaseAdminClient) {
   const ids = testIds.contestant.nominations;
@@ -512,6 +513,18 @@ export function createContestantNominationsPage(page: Page, admin: SupabaseAdmin
     /**
      * Assert that the page is no wider than its viewport.
      */
+    /**
+     * Assert that the view's nominations are a list: the list has the role `list` and holds one list item for each card.
+     */
+    async expectListIsAList(): Promise<void> {
+      const list = container.getByTestId(ids.list);
+      await expect(list).toHaveAttribute('role', 'list', { timeout: TIMEOUTS.slowPage });
+      const items = await list.evaluate(
+        (element) => [...element.children].filter((child) => child.tagName === 'LI').length
+      );
+      expect(items, 'one list item for each card').toBe(await cards.count());
+    },
+
     async expectFitsViewport(): Promise<void> {
       await geometry.expectNoHorizontalOverflow();
     },

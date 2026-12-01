@@ -68,3 +68,24 @@ From the state table of `177-20-SUMMARY.md` (*Every state of this phase's screen
 ## Not established by this todo
 
 Items 1 to 6 and 14 to 20 are as the plans' summaries state them and were not re-derived by 177-21. Whether a later plan of the phase came to exercise a state step listed as unused at 177-10's close was checked for the imports of the nominations spec alone: `setAnswers`, `setAnswersLocked`, `setNominationsLocked` and `addNomination` are all imported and used there; which options of `addNomination` (a symbol, `confirmed`) a test passes was not read.
+
+## Resolution (Phase 201, 2026-12-01)
+
+- 1: `states: a save the server cannot complete says so, keeps the draft, and a second press stores it`; `states: one party waiting for confirmation more than the limit refuses the save and keeps the draft` (`780a7567d`).
+- 2: `states: an election the entity stands in several times is listed as kept on the constituency step`; scan `nomination-constituencies-kept`.
+- 3: `states: parent options that cannot be read show the error in place of the cards and no main button`; scan `nomination-details-options-error`.
+- 4: `states: a card unchecked on the election step and a card removed with its button each say how it was removed`; `states: start from the constituency with nominations starts the cards from the stored nominations`.
+- 5: the forwarded refusal now tells the user: the details step holds a one-shot `changed` outcome before its re-read and the election or constituency step shows it in a status region (`a356084fc`); `states: a refused save whose re-read leads to another step tells the user what happened`.
+- 6: stated limit (unreachable: a layout above shows an error view in the page's place); carried to Phase 206 as a limit.
+- 7: scans `nomination-elections-checked`, `nomination-elections-from-constituency`.
+- 8: scans `nomination-constituencies-several-pickers`, `nomination-constituencies-kept`, `nomination-constituencies-group`, `nomination-constituencies-no-election`.
+- 9: scans `nomination-details-moved`, `nomination-details-unlisted-parent`, `nomination-details-empty-group`, `nomination-details-other-named`, `nomination-details-required-error`; phone tests of the moved card, the unlisted-parent card and Other named.
+- 10: scans `nomination-details-loading`, `nomination-details-saving`; the rebuild frame after `changed` is a stated limit (its loading face is the loading scan), carried to Phase 206.
+- 11: scans `nomination-details-invalid-organization`, `nomination-details-removed-candidate`.
+- 12: phone test `the main button reading Return fits the viewport and shows its whole label`.
+- 13: stays Phase 200's stated limit (native confirm).
+- 16: carried (`CARRY: row 11` of the reads todo; Phase 206).
+- 24: every new scan entry has a red patch planting an `image-alt` violation inside its named part (`201-05-scans-red.patch`).
+- 14, 15, 17-23, 25-28: carried by number to `pending/2026-12-01-201-nomination-editor-items-left-open.md`.
+
+Browser proofs (the `concurrent:`, `states:`, `locales:`, `keys:` tests and the new scans and phone tests) are written and typechecked; under the wave-B execution rules their red-first and green runs are made by the orchestrator on the merged wave tree (see the phase's 201-0N-SUMMARY § Deferred E2E).

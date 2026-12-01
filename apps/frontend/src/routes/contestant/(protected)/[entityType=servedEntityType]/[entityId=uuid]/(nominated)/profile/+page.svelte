@@ -221,6 +221,7 @@ Which fields a profile has, and every text that differs between the two entity t
         // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
         entityKnown: true,
         hasNomination: hasNomination(contestantCtx.nominations),
+        nominationEntryOffered: contestantCtx.nominationEntryOffered,
         questionsReady: true,
         unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount,
         requiredNameMissing,

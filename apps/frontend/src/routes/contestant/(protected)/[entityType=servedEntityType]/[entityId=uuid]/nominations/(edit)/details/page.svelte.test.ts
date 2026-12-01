@@ -19,6 +19,7 @@ import { DataRoot, NOMINATION_SHAPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
+import { forwardedOutcome } from '$lib/contestant/nominations';
 import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
 import { ROUTE } from '$lib/routes';
 import { load } from './+page';
@@ -292,6 +293,8 @@ type World = {
   entity?: UserEntity;
   nominations?: Array<EntityNomination>;
   notWritable?: Array<EntityNomination>;
+  /** Nominations the entity holds only after a re-read, which the facts already name as writable. */
+  appearing?: Array<EntityNomination>;
   elections: Array<string>;
   constituencies?: Array<string>;
   taskState?: TaskState;
@@ -303,7 +306,7 @@ async function pageDataOf(world: World): Promise<Record<string, unknown>> {
   const nominationScope = {
     editable: true,
     admissibleElectionIds: ELECTION_DATA.map((election) => election.id),
-    writableNominationIds: (world.nominations ?? []).map((row) => row.id),
+    writableNominationIds: [...(world.nominations ?? []), ...(world.appearing ?? [])].map((row) => row.id),
     severalConstituencies: (world.entity ?? PARTY).type === 'organization'
   };
   const search = new URLSearchParams();
@@ -1072,6 +1075,99 @@ describe('a save that is not stored', () => {
 
     expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('changed');
     expect(one<HTMLInputElement>(cardsOf(root)[1], SYMBOL).value).toBe('21');
+  });
+
+  it('keeps a nomination that appeared in an election that is not chosen, rather than showing it as about to be removed', async () => {
+    const appeared = nomination('nomination-appeared', 'regional', 'region-2');
+    const root = await render({ nominations: [NATIONAL], appearing: [appeared], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'changed' });
+    rereadAs([appeared, NATIONAL]);
+
+    await press(root, SUBMIT);
+    await settled(root);
+    await afterPress();
+
+    expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('changed');
+    expect(summaryOf(root)).toEqual([
+      ['Regional', 'Region 2', 'kept'],
+      ['National', 'The whole country', 'kept']
+    ]);
+    expect(count(root, REMOVED_NOTE)).toBe(0);
+    expect(buttonOf(root)).toEqual({ label: 'common.continue', action: 'continue' });
+  });
+
+  it("keeps a candidate's nomination that appeared at another constituency of the chosen election where it is, rather than moving it", async () => {
+    const appeared = nomination('nomination-appeared', 'regional', 'region-2', { electionSymbol: '8' });
+    const root = await render({
+      entity: CANDIDATE,
+      nominations: [],
+      appearing: [appeared],
+      elections: ['regional'],
+      constituencies: ['region-1']
+    });
+    expect(summaryOf(root)).toEqual([['Regional', 'Region 1', 'new']]);
+    const card = one(root, CARD);
+    radioOf(card, 'other').click();
+    flushSync();
+    commit(one<HTMLInputElement>(card, OTHER_NAME), 'Typed Party');
+    setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'changed' });
+    rereadAs([appeared]);
+
+    await press(root, SUBMIT);
+    await settled(root);
+    await afterPress();
+
+    expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('changed');
+    expect(summaryOf(root)).toEqual([['Regional', 'Region 2', 'kept']]);
+    expect(one(root, CARD).getAttribute('data-moved')).toBe('false');
+    expect(count(root, PREVIOUS)).toBe(0);
+    expect(one<HTMLInputElement>(root, SYMBOL).value).toBe('8');
+    expect(buttonOf(root)).toEqual({ label: 'common.continue', action: 'continue' });
+  });
+
+  it('holds what a forwarded step is to say before the page data is read again', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'changed' });
+    let heldWhenRereadStarted: string | undefined;
+    invalidateAll.mockImplementation(async () => {
+      heldWhenRereadStarted = forwardedOutcome.take(PARTY);
+    });
+
+    await press(root, SUBMIT);
+    await settled(root);
+    await afterPress();
+
+    expect(heldWhenRereadStarted).toBe('changed');
+  });
+
+  it('leaves nothing held for another step when the page itself shows the outcome', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockRejectedValue(new Error('setEntityNominations: the request failed'));
+
+    await press(root, SUBMIT);
+    await settled(root);
+    await afterPress();
+
+    expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('failed');
+    expect(forwardedOutcome.take(PARTY)).toBeUndefined();
+  });
+
+  it('holds nothing for a save refused because nominations are locked', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'nominationsLocked' });
+    let heldWhenRereadStarted: string | undefined;
+    invalidateAll.mockImplementation(async () => {
+      heldWhenRereadStarted = forwardedOutcome.take(PARTY);
+    });
+
+    await press(root, SUBMIT);
+    await afterPress();
+
+    expect(heldWhenRereadStarted).toBeUndefined();
   });
 
   it('says that candidates are listed under a nomination, and keeps the cards, the removal and what was typed', async () => {

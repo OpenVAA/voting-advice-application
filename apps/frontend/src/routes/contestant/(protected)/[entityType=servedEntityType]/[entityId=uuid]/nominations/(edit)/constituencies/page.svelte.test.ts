@@ -16,7 +16,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot, NOMINATION_SHAPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { admissibleElectionsOf } from '$lib/contestant/nominations';
+import { admissibleElectionsOf, forwardedOutcome } from '$lib/contestant/nominations';
 import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
 import { load } from './+page';
 import type { ElectionData } from '@openvaa/data';
@@ -362,6 +362,34 @@ describe('without a constituency group chosen first', () => {
     const button = one<HTMLButtonElement>(root, CONTINUE);
     expect(button.disabled).toBe(false);
     expect(button.hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('after a save the details step forwarded here', () => {
+  const MESSAGE = '[data-testid="contestant-nomination-forwarded-message"]';
+
+  it('says once, in a status region, that the nominations have changed', async () => {
+    forwardedOutcome.hold(CANDIDATE, 'changed');
+    const root = await render(
+      { municipalShape: NOMINATION_SHAPE.OrganizationOnly },
+      { electionIds: ['regional'], constituencyIds: [] }
+    );
+
+    const region = one(root, MESSAGE);
+    expect(region.getAttribute('role')).toBe('status');
+    expect(textOf(region)).toContain('contestantApp.nominations.error.changed');
+    expect(forwardedOutcome.take(CANDIDATE)).toBeUndefined();
+  });
+
+  it('holds an empty status region when no outcome was held for the entity', async () => {
+    forwardedOutcome.hold({ type: 'organization', id: 'another-entity' }, 'changed');
+    const root = await render(
+      { municipalShape: NOMINATION_SHAPE.OrganizationOnly },
+      { electionIds: ['regional'], constituencyIds: [] }
+    );
+
+    expect(textOf(one(root, MESSAGE))).toBe('');
+    forwardedOutcome.take({ type: 'organization', id: 'another-entity' });
   });
 });
 
