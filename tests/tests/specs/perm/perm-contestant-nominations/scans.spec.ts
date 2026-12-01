@@ -1,7 +1,7 @@
 /**
  * @file scans.spec.ts — perm-chain spec, one surface of the `perm-contestant-nominations` project.
  *
- * Scans: thirty states of the editor's three steps and of the nominations view, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds what the states need: an entity with no nomination, several elections of several nomination shapes, parties and alliances to stand under, and a lock or an election's nomination shape that is changed for the whole project.
+ * Scans: thirty-one states of the editor's three steps and of the nominations view, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate. They are here and not in the scan project because only this dataset holds what the states need: an entity with no nomination, several elections of several nomination shapes, parties and alliances to stand under, and a lock or an election's nomination shape that is changed for the whole project.
  *
  * Each entry's `reach` sets its state through the state steps, walks to the state through the fixtures' steps — a full page load after every state step — and ends on the steps that assert the state, before the reach proof and the scan. The describe that declares a session's entries puts back, after each scan, the contestant-editing setting, the nomination shape of each election an entry changes, and the entity's answers and nominations. A state of the details step is scanned under one entity type, but for a failed check and removed cards, which are scanned under both: the other type's cards are the same markup with other sentences and other options, asserted by the editor's other specs. Before it restores anything, the describe lets go of any request a reach held, aborting a held save so that it never lands on the restored rows.
  *
@@ -284,6 +284,27 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       });
       await contestantNominationEditor.expectStep('elections');
       await contestantNominationEditor.expectElections([OPEN_ELECTION_NAME.en, CANDIDATE_ONLY_ELECTION_NAME.en]);
+    }
+  },
+  {
+    // The constituency step with two pickers, each under its election's heading: the open election is held over the regions too for this scan, so both chosen elections ask for a constituency.
+    // Anchor and marker: the pickers' list.
+    name: 'nomination-constituencies-several-pickers',
+    fixture: 'raw',
+    routeId: 'ContestantAppNominations',
+    contentTestId: testIds.contestant.nominationEditor.constituenciesList,
+    postLoginTestId: testIds.contestant.nominationEditor.constituenciesList,
+    reach: async (page) => {
+      const { contestantNominationEditor } = contestantNominationsPagesOf(page);
+      await startFrom(NEW_CANDIDATE_EDITOR.grant, 'none');
+      await setElectionHeldInGroup(OPEN_ELECTION_EXTERNAL_ID, REGIONS_GROUP_EXTERNAL_ID, true);
+      await contestantNominationEditor.open(NEW_CANDIDATE_EDITOR.grant);
+      await contestantNominationEditor.expectStep('elections');
+      await contestantNominationEditor.setElection(LIST_ELECTION_NAME.en, true);
+      await contestantNominationEditor.setElection(OPEN_ELECTION_NAME.en, true);
+      await contestantNominationEditor.continueFromElections();
+      await contestantNominationEditor.expectStep('constituencies');
+      await contestantNominationEditor.expectConstituencyPickers([LIST_ELECTION_NAME.en, OPEN_ELECTION_NAME.en]);
     }
   },
   {
