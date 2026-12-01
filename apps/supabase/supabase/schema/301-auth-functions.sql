@@ -11,6 +11,7 @@
 -- - private.constituency_group_project_id(uuid) - resolves a constituency-group id to its project
 -- - private.is_child_nominee(entity_type, uuid, entity_type, uuid) - whether an entity is nominated under a nomination of the parent
 -- - project_open_for_voters(uuid) - the project-level term of public visibility
+-- - project_default_locale(uuid) - the project's default locale, readable by anon
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
 -- - private.nomination_entities_confirmed(uuid) - whether the entity a nomination links is anon-readable
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
@@ -367,6 +368,24 @@ $$;
 -- The frontend adapter calls this function over PostgREST, as anon and as authenticated, to tell a closed project from an open project with no settings row, so the grant is declared here rather than inherited from default privileges. 30-closed-project.test.sql asserts both rights.
 GRANT
 EXECUTE ON FUNCTION public.project_open_for_voters (uuid) TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
+-- project_default_locale: the project's default locale
+--
+-- Answers `public.projects.default_locale`, the one source of the project's default locale for the frontend: its i18n default, its data adapters' fallback locale and the locale a contestant's name is required in. public.projects has RLS enabled and no anon policy, so SECURITY DEFINER is what lets the voter app read this one column without reading the row.
+--
+-- Answers whether or not the project is open to voters, because the Contestant App's pages of a closed project need the default too, and answers NULL for a project that does not exist.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_default_locale (p_project_id uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT p.default_locale FROM public.projects p WHERE p.id = p_project_id;
+$$;
+
+-- The frontend server reads the default over PostgREST with the anon client, and the browser may read it as authenticated, so the grant is declared here rather than inherited from default privileges. 62-project-default-locale.test.sql asserts both rights.
+GRANT
+EXECUTE ON FUNCTION public.project_default_locale (uuid) TO anon,
 authenticated;
 
 --------------------------------------------------------------------------------
