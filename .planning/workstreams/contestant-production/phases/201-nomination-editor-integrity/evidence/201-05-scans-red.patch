@@ -1,0 +1,199 @@
+diff --git a/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts b/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts
+index b113c199c..8ae042c72 100644
+--- a/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts
++++ b/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts
+@@ -265,6 +265,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.expectChecked([LIST_ELECTION_NAME.en]);
+       await contestantNominationEditor.expectElectionsHint(false);
+       await contestantNominationEditor.expectElectionsContinue(true);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-elections-list"]');
+     }
+   },
+   {
+@@ -284,6 +290,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       });
+       await contestantNominationEditor.expectStep('elections');
+       await contestantNominationEditor.expectElections([OPEN_ELECTION_NAME.en, CANDIDATE_ONLY_ELECTION_NAME.en]);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-elections-list"]');
+     }
+   },
+   {
+@@ -301,6 +313,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.openStep(NEW_CANDIDATE_EDITOR.grant, 'constituencies');
+       await contestantNominationEditor.expectStep('constituencies');
+       await contestantNominationEditor.expectGroupPicker(REGIONS_GROUP_NAME);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-constituencies-list"]');
+     }
+   },
+   {
+@@ -322,6 +340,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.chooseConstituency(NORTH_CONSTITUENCY_NAME.en);
+       await contestantNominationEditor.expectNoElectionSentence(true);
+       await contestantNominationEditor.expectConstituenciesContinue(false);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-constituencies-no-election"]');
+     }
+   },
+   {
+@@ -339,6 +363,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       for (const party of CONFIRMED_PARTIES) await setEntityConfirmed(party, false);
+       await candidateToOpenCard(contestantNominationEditor);
+       await contestantNominationEditor.expectParentEmptyLine(openCard, true);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-parent"]');
+     }
+   },
+   {
+@@ -359,6 +389,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.typeOtherName(openCard, LONG_ORGANIZATION_NAME.en);
+       await contestantNominationEditor.expectOtherName(openCard, LONG_ORGANIZATION_NAME.en);
+       await contestantNominationEditor.expectSubmit('continue', 'saveAndContinue');
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-other"]');
+     }
+   },
+   {
+@@ -381,6 +417,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.expectStep('details');
+       await contestantNominationEditor.expectError(listCard, 'parent');
+       await contestantNominationEditor.expectSaveMessage('invalid');
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-parent"]');
+     }
+   },
+   {
+@@ -401,6 +443,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.expectStep('details');
+       await contestantNominationEditor.expectOptionsError();
+       await contestantNominationEditor.expectNoSubmit();
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-details"] [data-testid="error-message"]');
+     }
+   },
+   {
+@@ -421,6 +469,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.holdNextSave();
+       await contestantNominationEditor.submit();
+       await contestantNominationEditor.expectEditorState('saving');
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector)?.parentElement;
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-submit"]');
+     }
+   },
+   {
+@@ -440,6 +494,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       });
+       await contestantNominationEditor.expectStep('details');
+       await contestantNominationEditor.expectEditorState('loading');
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-details"]');
+     }
+   }
+ ];
+@@ -735,6 +795,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.continueFromElections();
+       await contestantNominationEditor.expectStep('constituencies');
+       await contestantNominationEditor.expectKept(LIST_ELECTION_NAME.en);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-constituencies-kept"]');
+     }
+   },
+   {
+@@ -764,6 +830,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+         ...CONFIRMED_KEPT_NOTES,
+         previousConstituency: NORTH_CONSTITUENCY_NAME.en
+       });
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-previous-constituency"]');
+     }
+   },
+   {
+@@ -789,6 +861,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+         'other'
+       ]);
+       await contestantNominationEditor.expectParentHint(listCard, GREEN_ORGANIZATION_NAME.en, true);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-parent"]');
+     }
+   },
+   {
+@@ -809,6 +887,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.expectCards([{ ...EDIT_CANDIDATE_LIST_CARD, state: 'removed' }]);
+       await contestantNominationEditor.expectSubmit('return', 'saveAndReturn');
+       await contestantNominationEditor.expectNotes(listCard, REMOVED_NOTES);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-removed-note"]');
+     }
+   }
+ ];
+@@ -861,6 +945,12 @@ const NEW_ORGANIZATION_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.expectStep('details');
+       await contestantNominationEditor.expectError(openCard, 'otherName');
+       await contestantNominationEditor.expectSaveMessage('invalid');
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="nomination-editor-other-error"]');
+     }
+   }
+ ];
