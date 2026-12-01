@@ -249,6 +249,8 @@ function fileMatch(fileName: string) {
  *
  * `voter-pageview-only` is in the anchor too. It asserts that only pageviews are sent and that no consent prompt is shown, both of which hold only while the settings row leaves `analytics.trackEvents` off, as `data-setup-base` stores it; a perm setup REPLACEs that row, and the analytics-tracking one turns the setting on. The spec must therefore finish before the first perm setup starts.
  *
+ * `voter-locale-prefix` is in the anchor too. It asserts that each route answers 200 without a redirect and carries the expected `html[lang]`, which holds only while the settings row serves the voter and Contestant apps as `data-setup-base` stores it; every perm setup REPLACEs that row, and some turn an app off or the site into maintenance. The spec must therefore finish before the first perm setup starts.
+ *
  * `contestant-a11y-scan` is in the anchor too. It scans authenticated candidate surfaces against the `app_settings` singleton as `data-setup-base` left it, so it must finish before the first perm setup REPLACEs that singleton. Without the edge it would still precede the perm family — but only INCIDENTALLY, because the anchor happens to name `contestant-journey`, which happens to share the scan's phase. Naming the scan directly means a later edit that moves `contestant-journey` cannot silently move the perm family ahead of it.
  *
  * The entry is conditional on the same `PLAYWRIGHT_NO_A11Y` opt-out that declares the project: Playwright rejects a dependency on a project that was never declared, so an unconditional entry would make `PLAYWRIGHT_NO_A11Y=1` fail at config load. That interaction is resolved here with the file's own existing opt-out convention rather than a new mechanism.
@@ -282,6 +284,7 @@ const PERM_CHAIN_ANCHOR = [
   'admin-account-flows',
   'eperm07-term-trigger',
   'voter-pageview-only',
+  'voter-locale-prefix',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan'])
 ];
 
