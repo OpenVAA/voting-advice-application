@@ -16,7 +16,9 @@ const NOT_OFFERED = 'xx';
 const DISAGREEMENT = "but this build's base locale is";
 
 let clock = 0;
-const now = () => clock;
+function now(): number {
+  return clock;
+}
 let warn: MockInstance<typeof log.warn>;
 let error: MockInstance<typeof log.error>;
 

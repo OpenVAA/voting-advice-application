@@ -42,6 +42,14 @@ const FALLBACK_DEFAULT_LOCALE = staticDefaultLocale;
 let defaultLocale = FALLBACK_DEFAULT_LOCALE;
 
 /**
+ * The static fallback of the default locale: the `isDefault` locale of the static settings, else the first offered one.
+ * @returns The locale code.
+ */
+export function getFallbackDefaultLocale(): string {
+  return FALLBACK_DEFAULT_LOCALE;
+}
+
+/**
  * The default locale: the project's `projects.default_locale` once it has been applied with {@link setDefaultLocale}, else the static fallback.
  * It is the locale `translateObject` falls back to, the data adapters' fallback for a localized column and the locale a contestant's name is required in. Read it through this function every time rather than keeping a copy.
  * @returns The locale code.
