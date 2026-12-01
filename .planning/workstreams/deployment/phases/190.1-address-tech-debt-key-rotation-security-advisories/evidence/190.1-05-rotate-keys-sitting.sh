@@ -1972,6 +1972,31 @@ if want C1; then
 
 step C1 "the conformance probe with the new publishable key"
 [ -n "$NEW_PUB" ] || NEW_PUB=$(revealed publishable "$NEW_P")
+# The poller's check-code call once a second spends account-access's
+# per-caller budget (30 takes per ten minutes), and the probe's own
+# check-code call is then answered 429. The poll's windows end at S6, so
+# the poller stops here, and the probe waits until a check-code call is
+# answered without 429, sleeping each answer's Retry-After (at most 660 s,
+# four tries).
+stop_poller
+headers "$NEW_PUB" "$L/c1-pub.h"
+WAITED=0
+for TRY in 1 2 3 4; do
+  BC=$(curl -sS -D "$L/c1-budget.hdr" -o /dev/null --max-time 30 \
+    -w '%{http_code}' -X POST -H @"$L/c1-pub.h" \
+    -H 'Content-Type: application/json' \
+    --data-binary @"$L/check-body.json" "$FN_URL" 2> /dev/null)
+  [ "$BC" = 429 ] || break
+  RA=$(tr -d '\r' < "$L/c1-budget.hdr" \
+    | sed -nE 's/^[Rr]etry-[Aa]fter:[[:space:]]*([0-9]+).*$/\1/p' | head -n 1)
+  RA=${RA:-600}
+  [ "$RA" -gt 660 ] && RA=660
+  sleep $((RA + 5))
+  WAITED=$((WAITED + RA + 5))
+done
+rm -f "$L/c1-pub.h" "$L/c1-budget.hdr"
+rl "c1_budget_status=${BC:-000}"
+rl "c1_budget_waited_s=$WAITED"
 SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_PUBLISHABLE_KEY=$NEW_PUB \
   node infra/scripts/probe-hosted.mjs --root "$T" \
   > "$L/c1-probe.out" 2> "$L/c1-probe.err"
