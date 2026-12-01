@@ -368,8 +368,7 @@ declareEntryScans([
     // The confirm page a freshly mailed sign-in link opens, in a browser with no session: Continue alone, no notice. The link is opened and never confirmed.
     name: 'auth-confirm-signed-out',
     routeId: 'AuthConfirm',
-    // The mailed link names the locale it was asked for, and the page is at that address.
-    addressLocale: 'en',
+    // The mailed link names the locale it was asked for; that locale is the default, whose prefix lands on the unprefixed address.
     // The page renders under the root layout alone, with no header.
     layoutChrome: false,
     reach: async (page) => {
