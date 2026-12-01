@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appearedIdsOf,
   buildCards,
   desiredSetOf,
   draftFactsOf,
@@ -360,6 +361,106 @@ describe('buildCards', () => {
 
     expect(card.parentRule.types).toEqual(types);
     expect(card.parentChoice).toBe(choice);
+  });
+});
+
+describe('appearedIdsOf', () => {
+  const first = nomination({ id: 'n1', electionId: OPEN.id, constituencyId: 'c1' });
+  const second = nomination({ id: 'n2', electionId: CLOSED.id, constituencyId: 'c2' });
+
+  it('names nothing when no nomination appeared', () => {
+    expect(appearedIdsOf([first, second], [first, second])).toEqual(new Set());
+  });
+
+  it('names a nomination whose id the cards were not built on', () => {
+    expect(appearedIdsOf([first], [first, second])).toEqual(new Set(['n2']));
+  });
+
+  it('names nothing for a nomination that only changed', () => {
+    expect(appearedIdsOf([first], [{ ...first, electionSymbol: '7', updatedAt: '2026-10-02T12:00:00+00:00' }])).toEqual(
+      new Set()
+    );
+  });
+
+  it('names nothing for a nomination that disappeared', () => {
+    expect(appearedIdsOf([first, second], [first])).toEqual(new Set());
+  });
+});
+
+describe('buildCards — an appeared nomination', () => {
+  it('keeps an appeared nomination of an election that is not chosen, rather than removing it', () => {
+    const appeared = nomination({ id: 'n-admin', electionId: CANDIDATES.id, constituencyId: 'c1' });
+
+    const cards = buildCards({
+      entityType: 'candidate',
+      nominations: [appeared],
+      chosen: [pair(OPEN, 'c1')],
+      elections: ELECTIONS,
+      appeared: new Set(['n-admin'])
+    });
+
+    expect(cards.map((card) => `${card.nominationId ?? 'new'}/${card.electionId}/${card.state}`)).toEqual([
+      'new/open/new',
+      'n-admin/candidates/kept'
+    ]);
+  });
+
+  it('keeps an appeared nomination of a chosen election at its own constituency: it does not move, and no new card stands beside it', () => {
+    const appeared = nomination({ id: 'n-admin', electionId: OPEN.id, constituencyId: 'c2' });
+    const chosen = [pair(OPEN, 'c1')];
+
+    const card = only(
+      buildCards({
+        entityType: 'candidate',
+        nominations: [appeared],
+        chosen,
+        elections: ELECTIONS,
+        appeared: new Set(['n-admin'])
+      })
+    );
+
+    expect(card.nominationId).toBe('n-admin');
+    expect(card.state).toBe('kept');
+    expect(card.constituencyId).toBe('c2');
+    expect(card.previousConstituencyId).toBeUndefined();
+
+    // Without the rule the same inputs give the moved card a second press would write.
+    const moved = only(cardsOf('candidate', [appeared], chosen));
+    expect(moved.constituencyId).toBe('c1');
+    expect(moved.previousConstituencyId).toBe('c2');
+  });
+
+  it('for an entity that chooses several constituencies, keeps an appeared nomination at a constituency that is not chosen', () => {
+    const appeared = nomination({ id: 'n-admin', electionId: OPEN.id, constituencyId: 'c2' });
+
+    const cards = buildCards({
+      entityType: 'organization',
+      nominations: [appeared],
+      chosen: [pair(OPEN, 'c1')],
+      elections: ELECTIONS,
+      appeared: new Set(['n-admin'])
+    });
+
+    expect(cards.map((card) => `${card.nominationId ?? 'new'}/${card.constituencyId}/${card.state}`)).toEqual([
+      'n-admin/c2/kept',
+      'new/c1/new'
+    ]);
+  });
+
+  it("removes the entity's own nomination of an election that is not chosen beside an appeared one it keeps", () => {
+    const own = nomination({ id: 'n-own', electionId: CANDIDATES.id, constituencyId: 'c1' });
+    const appeared = nomination({ id: 'n-admin', electionId: CANDIDATES.id, constituencyId: 'c2' });
+
+    const cards = buildCards({
+      entityType: 'candidate',
+      nominations: [own, appeared],
+      chosen: [],
+      elections: ELECTIONS,
+      appeared: new Set(['n-admin'])
+    });
+
+    expect(cards.map((card) => `${card.nominationId}/${card.state}`)).toEqual(['n-own/removed', 'n-admin/kept']);
+    expect(cards.map((card) => card.previousConstituencyId)).toEqual([undefined, undefined]);
   });
 });
 
