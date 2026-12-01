@@ -475,6 +475,12 @@ jobs:
       - name: "Compile the frontend's Paraglide messages"
         run: yarn workspace @openvaa/frontend paraglide:compile
 
+      # The edge runtime reads this file when the stack starts and does not inherit the root env;
+      # the tracked template holds the local stack's values, among them the key names
+      # `account-access` requires.
+      - name: "Configure the Edge Functions' environment"
+        run: cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
+
       # The edge runtime reads PUBLIC_PROJECT_ID through `[edge_runtime.secrets]` in config.toml when the
       # stack starts, and `account-access` answers every request with an internal error without it. The
       # value is the default project of seed.sql, the one the data writer integration test works in.
