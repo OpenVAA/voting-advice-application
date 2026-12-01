@@ -219,22 +219,22 @@ The development stack uses Supabase CLI for backend services:
 
 ## Frontend (SvelteKit)
 
-**Framework**: SvelteKit 2 with adapter-node for production. Svelte 5 runes are forced on for every file outside `node_modules` (`apps/frontend/svelte.config.js`).
+**Framework**: SvelteKit 3 with adapter-node for production. SvelteKit's options are the `sveltekit()` Vite plugin's, kept in `apps/frontend/kit.config.js`; there is no `svelte.config.js`. Svelte 5 runes are forced on for every file outside `node_modules` there. The environment variables the app reads are declared in `apps/frontend/src/env.ts` and read through `#lib/server/privateEnv.ts` and `#lib/utils/publicEnv.ts`.
 
 **Routing**:
 
 - No locale route param: locale is resolved by Paraglide's `url` strategy (`strategy: ['url', 'cookie', 'baseLocale']`), so no `ROUTE` constant carries a locale segment
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
-- Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `$lib/routes`
+- Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
 **Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`.
 
-**Path aliases** — all three declared in `apps/frontend/svelte.config.js`, and there are only three; everything else under `apps/frontend/src/lib/` is reached through SvelteKit's built-in `$lib`:
+**Path aliases** — subpath imports declared in the `imports` field of `apps/frontend/package.json`, four in all, each written with the file's extension (`#lib/utils/constants.ts`, `#layouts/main/index.ts`); `#lib` reaches everything under `apps/frontend/src/lib/`, and the other three are:
 
-- `$types` -> `apps/frontend/src/lib/types`
-- `$contestant` -> `apps/frontend/src/lib/contestant`
-- `$layouts` -> `apps/frontend/src/lib/layouts`
+- `#types/*` -> `apps/frontend/src/lib/types`
+- `#contestant/*` -> `apps/frontend/src/lib/contestant`
+- `#layouts/*` -> `apps/frontend/src/lib/layouts`
 
 **Key directories**:
 
@@ -243,8 +243,8 @@ The development stack uses Supabase CLI for backend services:
 - `apps/frontend/src/lib/dynamic-components/` - Data-aware components, reading `@openvaa/data` objects and the contexts
 - `apps/frontend/src/lib/contestant/` - Contestant-app code, including its own component library
 - `apps/frontend/src/lib/contexts/` - Svelte context providers (app, voter, contestant, data, filter, layout, i18n)
-- `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `$layouts`
-- `apps/frontend/src/lib/routes/` - Route constants, route building and app gates, imported as `$lib/routes`
+- `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `#layouts`
+- `apps/frontend/src/lib/routes/` - Route constants, route building and app gates, imported as `#lib/routes/index.ts`
 - `apps/frontend/src/lib/server/` - Server-only code (admin, server-side API adapters, LLM)
 - `apps/frontend/src/lib/i18n/` - The `t()` wrapper over Paraglide messages, plus runtime translation overrides
 - `apps/frontend/src/lib/utils/` - Helper functions
