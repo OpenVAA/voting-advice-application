@@ -56,6 +56,12 @@
  * The details step, one card:
  *  - expectNotes(card, notes)             — which of the confirmed, new and removed lines the card holds, and the constituency its previous-constituency line names.
  *  - expectRemovalLine(card, line)        — which of the two removal lines a card about to be removed shows.
+ *  - expectParentGroupNames(card, { required }) — the group is named by its legend, and by the Required word while required, and each hint describes its option.
+ *  - expectKeepDescribedByRemovedLine(card) — Keep is described by the removed line, which is a status message.
+ *  - expectMessageRegionLive()            — the message region carries the role `status` or `alert`.
+ *  - expectCardsAreAList()                — the cards' container is a list of one item per card.
+ *  - openStepInLocale(entity, step, locale, selection?) — load a step at the URL of another locale.
+ *  - expectNothingClipped()               — no text of the page's main region is wider than its box, and the heading lies within the viewport.
  *  - expectStatus(card, value)            — the card's status row, or `null` for a card with none.
  *  - typeSymbol(card, text)               — type into the symbol field and leave it.
  *  - keySymbol(card, text)                — type into the symbol field key by key, as a keyboard does, and leave it.
@@ -542,6 +548,91 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
   }
 
   return {
+    /**
+     * Load the address of `step` under `entity` at the URL of `locale`, as a new document, and assert that the document says it is in that locale.
+     * @param locale - A locale the application supports other than its default one, which is served at a URL that begins with the locale.
+     */
+    async openStepInLocale(
+      entity: EntityGrantTarget,
+      step: NominationEditorStep,
+      locale: string,
+      selection?: NominationEditorSelection
+    ): Promise<void> {
+      await page.goto(`/${locale}${await stepAddress(entity, step, selection)}`);
+      await expect(stepPage[step]).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.lang), { timeout: TIMEOUTS.page })
+        .toBe(locale);
+    },
+
+    /**
+     * Assert that the page's main region clips no text: no heading, paragraph, legend, label or list item holds text wider than its own box, and the first-level heading lies within the viewport's width, so a long one wraps.
+     */
+    async expectNothingClipped(): Promise<void> {
+      const findings = await page.evaluate(() => {
+        const main = document.querySelector('main') ?? document.body;
+        const clipped = [...main.querySelectorAll<HTMLElement>('h1, h2, h3, p, legend, label, li')]
+          .filter((element) => element.offsetParent !== null && element.scrollWidth > element.clientWidth + 1)
+          .map((element) => `${element.tagName.toLowerCase()}: ${(element.textContent ?? '').trim().slice(0, 60)}`);
+        const heading = main.querySelector('h1');
+        const right = heading ? heading.getBoundingClientRect().right : 0;
+        return { clipped, headingOutside: right > window.innerWidth + 1 };
+      });
+      expect(findings.clipped, 'elements whose text is wider than their box').toEqual([]);
+      expect(findings.headingOutside, 'the first-level heading lies within the viewport').toBe(false);
+    },
+
+    /**
+     * Assert that a card's parent group is named by its legend and, while `required` holds and nothing is chosen, also by the word its Required mark stands for; and that each option with a hint is described by that hint.
+     */
+    async expectParentGroupNames(ref: EditorCardRef, { required }: { required: boolean }): Promise<void> {
+      const group = parentGroupOf(await shownCard(ref));
+      await expect(group).toHaveAttribute('role', 'radiogroup', { timeout: TIMEOUTS.page });
+      const legend = normalized(
+        await group.evaluate((element) => element.querySelector('legend')?.textContent ?? null)
+      );
+      expect(legend, 'the group has a legend').not.toBe('');
+      await expect(group).toHaveAccessibleName(legend);
+      if (required) await expect(group).toHaveAccessibleName(/Required/);
+      const hints = group.getByTestId(selector.optionHint);
+      const hintCount = await hints.count();
+      expect(hintCount, 'the group holds an option with a hint').toBeGreaterThan(0);
+      for (let index = 0; index < hintCount; index++) {
+        const hint = hints.nth(index);
+        const radio = group.getByTestId(selector.option).filter({ has: hint }).getByRole('radio');
+        await expect(radio).toHaveAccessibleDescription(normalized(await hint.textContent()));
+      }
+    },
+
+    /**
+     * Assert that a removed card's Keep is described by the line that says the nomination will be removed, and that the line is a status message.
+     */
+    async expectKeepDescribedByRemovedLine(ref: EditorCardRef): Promise<void> {
+      const card = await shownCard(ref);
+      const line = card.getByTestId(ids.removedNote);
+      await expect(line).toHaveAttribute('role', 'status', { timeout: TIMEOUTS.page });
+      await expect(card.getByTestId(ids.keep)).toHaveAccessibleDescription(normalized(await line.textContent()));
+    },
+
+    /**
+     * Assert that the details step's message region carries a live role, `status` or `alert`, so a message put into it is announced.
+     */
+    async expectMessageRegionLive(): Promise<void> {
+      await expect(saveMessage).toHaveAttribute('role', /^(status|alert)$/, { timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Assert that the cards are a list: the cards' container has the role `list`, and it holds one list item for each card.
+     */
+    async expectCardsAreAList(): Promise<void> {
+      const list = stepPage.details.getByTestId(ids.cards);
+      await expect(list).toHaveAttribute('role', 'list', { timeout: TIMEOUTS.slowPage });
+      const items = await list.evaluate(
+        (element) => [...element.children].filter((child) => child.tagName === 'LI').length
+      );
+      expect(items, 'one list item for each card').toBe(await cards.count());
+    },
+
     /**
      * Load the editor's entry address under `entity`, as a new document. The application forwards from there to the step that has something to choose.
      */

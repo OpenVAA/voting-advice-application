@@ -10,6 +10,7 @@
  *  - reload()               — load the page again at its own address.
  *  - expectLanded(entity)   — the home's status message is shown and the URL is the home of that entity: its type, and the id of the row that carries its external id.
  *  - expectHydrated()       — the home, loaded as a new document, has hydrated, so that a link followed on it is the application's own navigation.
+ *  - expectTasksAreAList()  — the task list has the role `list`, and each of its rows is a list item.
  *  - expectQuestionsButton(present) — the home offers the questions task, or holds no button for it.
  *  - followMainAction()     — press the home's main action, wait for the page it leads to, and say which page that is.
  *  - followNominationTask() — press the nomination row of the home's task list, wait for the page it leads to, and say which page that is.
@@ -120,6 +121,20 @@ export function createContestantEntityHomePage(page: Page, admin: SupabaseAdminC
         new URL(page.url()).pathname,
         `the home shown is that of the ${entity.entityType} ${entity.externalId}`
       ).toContain(`/${entity.entityType}/${entityId}`);
+    },
+
+    /**
+     * Assert that the home's task rows are a list: the task list has the role `list`, and every child it renders is a list item.
+     */
+    async expectTasksAreAList(): Promise<void> {
+      const list = page.getByTestId(testIds.contestant.home.tasks);
+      await expect(list).toHaveAttribute('role', 'list', { timeout: TIMEOUTS.slowPage });
+      const children = await list.evaluate((element) => [...element.children].map((child) => child.tagName));
+      expect(children.length, 'the task list holds a row').toBeGreaterThan(0);
+      expect(
+        children.every((tag) => tag === 'LI'),
+        'every row of the task list is a list item'
+      ).toBe(true);
     },
 
     /**
