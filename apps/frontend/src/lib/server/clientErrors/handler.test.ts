@@ -14,6 +14,7 @@ import {
 } from '$lib/clientErrors/clientErrorReport';
 import { handleClientError } from './handler';
 import { createTokenBucket } from './rateLimit';
+import type { LogRecord } from '@openvaa/app-shared';
 import type { ClientErrorDeps } from './handler';
 import type { TokenBucket } from './rateLimit';
 
@@ -236,5 +237,68 @@ describe('a burst', () => {
       attributes: { dropped: 1 }
     });
     expect(reportLine.msg).toBe(CLIENT_ERROR_LOG_MESSAGE);
+  });
+});
+
+describe('the forward', () => {
+  /**
+   * Run the handler with a recording `write` and a recording `forward`.
+   *
+   * @param request - The request.
+   * @param deps - Dependencies replacing the defaults.
+   */
+  async function callWithForward(request: Request, deps: Partial<ClientErrorDeps> = {}) {
+    const forwarded = new Array<LogRecord>();
+    const outcome = await call(request, { forward: (record) => forwarded.push(record), ...deps });
+    return { ...outcome, forwarded };
+  }
+
+  it('hands the record the line was written from to the forward', async () => {
+    const { status, lines, forwarded } = await callWithForward(post(CLEAN_REPORT));
+    expect(status).toBe(204);
+    expect(forwarded).toHaveLength(1);
+    expect(`${JSON.stringify(forwarded[0])}\n`).toBe(lines[0]);
+  });
+
+  it('writes the line but does not forward a request that carries Sec-GPC', async () => {
+    const { status, lines, forwarded } = await callWithForward(post(CLEAN_REPORT, { 'sec-gpc': '1' }));
+    expect(status).toBe(204);
+    expect(lines).toHaveLength(1);
+    expect(forwarded).toEqual([]);
+  });
+
+  it.each([
+    ['403', post(CLEAN_REPORT, { 'sec-fetch-site': 'cross-site' })],
+    ['415', post(CLEAN_REPORT, { 'content-type': 'text/plain' })],
+    ['413', post(CLEAN_REPORT, { 'content-length': '5000' })],
+    ['400', post({ ...CLEAN_REPORT, url: '/x' })]
+  ])('forwards nothing for a request answered %s', async (_status, request) => {
+    const { forwarded } = await callWithForward(request);
+    expect(forwarded).toEqual([]);
+  });
+
+  it('forwards nothing for a report the bucket refuses', async () => {
+    const refusing: TokenBucket = { take: () => false, takeDropped: () => 0 };
+    const { status, forwarded } = await callWithForward(post(CLEAN_REPORT), { limiter: refusing });
+    expect(status).toBe(429);
+    expect(forwarded).toEqual([]);
+  });
+
+  it('forwards only the report, never the drop-count line', async () => {
+    const counting: TokenBucket = { take: () => true, takeDropped: () => 2 };
+    const { lines, forwarded } = await callWithForward(post(CLEAN_REPORT), { limiter: counting });
+    expect(lines).toHaveLength(2);
+    expect(forwarded).toHaveLength(1);
+    expect(forwarded[0].msg).toBe(CLIENT_ERROR_LOG_MESSAGE);
+  });
+
+  it('answers 204 after writing the line when the forward throws', async () => {
+    const { status, lines } = await call(post(CLEAN_REPORT), {
+      forward: () => {
+        throw new Error('queue gone');
+      }
+    });
+    expect(status).toBe(204);
+    expect(lines).toHaveLength(1);
   });
 });

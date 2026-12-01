@@ -5,8 +5,10 @@
  */
 import { version } from '$app/environment';
 import { CLIENT_ERROR_BUCKET_CAPACITY, CLIENT_ERROR_REFILL_PER_SECOND } from '$lib/clientErrors/clientErrorReport';
+import { enqueueClientErrorEvents } from '$lib/server/analytics/runtime';
 import { handleClientError } from './handler';
 import { createTokenBucket } from './rateLimit';
+import { toExceptionEvent } from './toExceptionEvent';
 import type { ClientErrorStatus } from './handler';
 
 const limiter = createTokenBucket({
@@ -15,7 +17,7 @@ const limiter = createTokenBucket({
 });
 
 /**
- * Judge one client error report with the handler and write it to the process's error stream.
+ * Judge one client error report with the handler, write it to the process's error stream, and hand its event to the analytics queue, which keeps it only on a deployment that forwards client errors.
  *
  * @param request - The incoming request; its body is read by the handler, never before.
  * @param origin - The server's own origin.
@@ -29,7 +31,11 @@ export async function handleClientErrorRequest(request: Request, origin: string)
       write: (line) => {
         process.stderr.write(line);
       },
-      build: version
+      build: version,
+      forward: (record) => {
+        const event = toExceptionEvent(record);
+        if (event) enqueueClientErrorEvents([event]);
+      }
     }
   );
 }

@@ -5,11 +5,15 @@
  *
  * ## What it reads
  *
- * Three request headers by name, `sec-fetch-site`, `origin` and `content-type`, the declared `content-length`, and the body. No other header is read and no client address or cookie is taken, so the visitor's address, software and session never reach the line.
+ * Five request headers by name, `sec-fetch-site`, `origin`, `content-type`, `content-length` and `sec-gpc`, and the body; `sec-gpc` is read only to decide the forward. No other header is read and no client address or cookie is taken, so the visitor's address, software and session never reach the line.
  *
  * ## What it keeps
  *
  * Only the fields the closed vocabulary admits, each scrubbed again here whatever the browser did: the kind, the route id when it is a page route of the apps, the app it belongs to, a navigation status, the browser's build id, the error's type, its message only for an engine error class and redacted, and at most five path-only stack frames. The server adds its own build id and the receive time.
+ *
+ * ## Where it goes
+ *
+ * The line is always written. The record it was written from is then handed to the optional `forward`, only when the request carries no `Sec-GPC`; the drop-count line is never forwarded.
  *
  * ## When it answers
  *
@@ -47,6 +51,8 @@ export type ClientErrorDeps = {
   build: string;
   /** The handler's clock in epoch milliseconds; `Date.now` by default. */
   now?: () => number;
+  /** Receives the record of each accepted report whose request carries no `Sec-GPC`, after its line is written. */
+  forward?: (record: LogRecord) => void;
 };
 
 /** The statuses the handler answers with: 204 written, 400 not a report, 403 not same-origin, 413 too large, 415 not JSON, 429 over the rate limit. */
@@ -63,7 +69,7 @@ export type ClientErrorStatus = 204 | 400 | 403 | 413 | 415 | 429;
  */
 export async function handleClientError(
   { request, origin }: ClientErrorInput,
-  { limiter, write, build, now = Date.now }: ClientErrorDeps
+  { limiter, write, build, now = Date.now, forward }: ClientErrorDeps
 ): Promise<ClientErrorStatus> {
   const { headers } = request;
   if (!isSameOriginRequest(headers, origin)) return 403;
@@ -89,7 +95,8 @@ export async function handleClientError(
   const lines = new Array<LogRecord>();
   const dropped = limiter.takeDropped();
   if (dropped > 0) lines.push(droppedRecord(dropped, time));
-  lines.push(reportRecord(parsed.report, build, time));
+  const record = reportRecord(parsed.report, build, time);
+  lines.push(record);
 
   let failed = 0;
   for (const record of lines) {
@@ -101,6 +108,14 @@ export async function handleClientError(
   }
   // The count only: the caught error may quote the line it could not write.
   if (failed > 0) log.warn('Client error handler could not write lines', { failed });
+
+  if (forward !== undefined && headers.get('sec-gpc') === null) {
+    try {
+      forward(record);
+    } catch {
+      // A failed forward is not logged: its error may quote the record.
+    }
+  }
   return 204;
 }
 
