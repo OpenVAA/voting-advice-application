@@ -32,7 +32,7 @@
 #   4. Refuses a root .env that still assigns a retired Supabase key variable, or whose SUPABASE_SECRET_KEY holds the legacy service-role JWT (scripts/assert-env-names-current.mjs, whose lines name each one and what to set), then prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it), with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container; its output lands in witness.log
 #   5. POLLS REST + Storage for readiness and asserts the `public-assets` bucket is listed -- `db:status` passing is NOT readiness -- then prepares the identity provider's test environment, starts the mock OIDC issuer and serves `identity-callback` with that environment (see "The identity provider's environment" below)
 #   6. ASSERTS $FRONTEND_PORT has no listener, then spawns the frontend dev server -- root `yarn dev` without its `yarn db:start`, so the stack's status and keys are never printed into the log -- with its stdout+stderr redirected into the run directory as devserver.log, and waits for the port to accept connections. It refuses to adopt a foreign listener, and at teardown it kills only processes in its own spawned process group. The dev server is given the identity provider's test environment and trusts the mock issuer's committed certificate through NODE_EXTRA_CA_CERTS
-#   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output
+#   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output; the specs receive the dev server log's path in E2E_DEVSERVER_LOG
 #   8. Captures the served-application preflight verdict by counting its fixed failure headline in the captured stdout
 #   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the shared stack's edge runtime, stops the host sampler, and releases the sleep assertion
 #   10. Records the UTC end timestamp and the wrapper's own exit status (wrapper-exit)
@@ -1513,6 +1513,7 @@ set -m
   . "$IDP_DIR/playwright.env"
   cd "$REPO_ROOT" &&
     PLAYWRIGHT_JSON_OUTPUT_FILE="$RUN_DIR/results.json" \
+      E2E_DEVSERVER_LOG="$RUN_DIR/devserver.log" \
       PLAYWRIGHT_HTML_OUTPUT_DIR="$RUN_DIR/html" \
       PLAYWRIGHT_HTML_OPEN=never \
       FRONTEND_PORT="$FRONTEND_PORT" \
