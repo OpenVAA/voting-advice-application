@@ -333,6 +333,9 @@ interface StandInRun extends RunResult {
   psqlEnv: Array<string>;
 }
 
+/** How long one run of the copy may take: the subprocess's limit, and the limit of each case that makes one. A run takes about a second alone and several under the parallel infra suite. */
+const STAND_IN_RUN_TIMEOUT_MS = 15_000;
+
 /** Runs the copy in a fresh stand-in root with the case's PG* variables and none of this process's. */
 function runStandIn(target: 'local' | 'linked', pg: Record<string, string>): StandInRun {
   const root = standInRoot();
@@ -350,7 +353,7 @@ function runStandIn(target: 'local' | 'linked', pg: Record<string, string>): Sta
       '--manifest',
       join(root, 'manifest.json')
     ],
-    { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15_000 }
+    { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: STAND_IN_RUN_TIMEOUT_MS }
   );
   function lines(file: string): Array<string> {
     return existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8').split('\n').filter(Boolean) : [];
@@ -377,38 +380,52 @@ const POOLER = {
 };
 
 describe('check-drift.sh gives the CLI the PG* address and keeps every other PG* variable from its shadow database', () => {
-  it('gives the CLI the linked project as an address that carries the TLS verification and no password, never --linked', () => {
-    const { status, stdout, cliArgs } = runStandIn('linked', POOLER);
-    expect(status).toBe(0);
-    expect(stdout).toContain('CLEAN');
-    expect(cliArgs).toContain(
-      `--remote=postgresql://postgres.${REF}@${POOLER_HOST}:5432/postgres?sslmode=verify-full&sslrootcert=${encodeURIComponent(ROOT_CERT)}&connect_timeout=15`
-    );
-    expect(cliArgs).not.toContain('--linked');
-    expect(cliArgs.join(' ')).not.toContain(STAND_IN_PASSWORD);
-  });
+  it(
+    'gives the CLI the linked project as an address that carries the TLS verification and no password, never --linked',
+    () => {
+      const { status, stdout, cliArgs } = runStandIn('linked', POOLER);
+      expect(status).toBe(0);
+      expect(stdout).toContain('CLEAN');
+      expect(cliArgs).toContain(
+        `--remote=postgresql://postgres.${REF}@${POOLER_HOST}:5432/postgres?sslmode=verify-full&sslrootcert=${encodeURIComponent(ROOT_CERT)}&connect_timeout=15`
+      );
+      expect(cliArgs).not.toContain('--linked');
+      expect(cliArgs.join(' ')).not.toContain(STAND_IN_PASSWORD);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
 
-  it('runs the CLI with no PG* variable but the password, and psql with all of them', () => {
-    const { status, cliEnv, psqlEnv } = runStandIn('linked', POOLER);
-    expect(status).toBe(0);
-    expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
-    expect(psqlEnv).toContain('PGSSLMODE=verify-full');
-    expect(psqlEnv).toContain(`PGSSLROOTCERT=${ROOT_CERT}`);
-    expect(psqlEnv).toContain(`PGHOST=${POOLER_HOST}`);
-  });
+  it(
+    'runs the CLI with no PG* variable but the password, and psql with all of them',
+    () => {
+      const { status, cliEnv, psqlEnv } = runStandIn('linked', POOLER);
+      expect(status).toBe(0);
+      expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
+      expect(psqlEnv).toContain('PGSSLMODE=verify-full');
+      expect(psqlEnv).toContain(`PGSSLROOTCERT=${ROOT_CERT}`);
+      expect(psqlEnv).toContain(`PGHOST=${POOLER_HOST}`);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
 
-  it('gives the CLI the local database as an address too, an IPv6 loopback host in brackets', () => {
-    const { status, cliArgs, cliEnv } = runStandIn('local', {
-      PGHOST: '::1',
-      PGPORT: '54322',
-      PGUSER: 'postgres',
-      PGDATABASE: 'postgres',
-      PGPASSWORD: STAND_IN_PASSWORD,
-      PGSSLMODE: 'require'
-    });
-    expect(status).toBe(0);
-    expect(cliArgs).toContain('--remote=postgresql://postgres@[::1]:54322/postgres?sslmode=require&connect_timeout=15');
-    expect(cliArgs).not.toContain('--local');
-    expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
-  });
+  it(
+    'gives the CLI the local database as an address too, an IPv6 loopback host in brackets',
+    () => {
+      const { status, cliArgs, cliEnv } = runStandIn('local', {
+        PGHOST: '::1',
+        PGPORT: '54322',
+        PGUSER: 'postgres',
+        PGDATABASE: 'postgres',
+        PGPASSWORD: STAND_IN_PASSWORD,
+        PGSSLMODE: 'require'
+      });
+      expect(status).toBe(0);
+      expect(cliArgs).toContain(
+        '--remote=postgresql://postgres@[::1]:54322/postgres?sslmode=require&connect_timeout=15'
+      );
+      expect(cliArgs).not.toContain('--local');
+      expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
 });
