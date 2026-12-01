@@ -249,6 +249,8 @@ function fileMatch(fileName: string) {
  *
  * `voter-pageview-only` is in the anchor too. It asserts that only pageviews are sent and that no consent prompt is shown, both of which hold only while the settings row leaves `analytics.trackEvents` off, as `data-setup-base` stores it; a perm setup REPLACEs that row, and the analytics-tracking one turns the setting on. The spec must therefore finish before the first perm setup starts.
  *
+ * `client-error-reporting` is in the anchor too. Its voter and contestant pages must render while it runs: every perm setup REPLACEs the settings row, some of them with a row that turns an app off, and the head's `test-` pre-clear deletes the candidate whose stored session opens the Contestant App. The spec must therefore finish before the first perm setup starts.
+ *
  * `contestant-a11y-scan` is in the anchor too. It scans authenticated candidate surfaces against the `app_settings` singleton as `data-setup-base` left it, so it must finish before the first perm setup REPLACEs that singleton. Without the edge it would still precede the perm family — but only INCIDENTALLY, because the anchor happens to name `contestant-journey`, which happens to share the scan's phase. Naming the scan directly means a later edit that moves `contestant-journey` cannot silently move the perm family ahead of it.
  *
  * The entry is conditional on the same `PLAYWRIGHT_NO_A11Y` opt-out that declares the project: Playwright rejects a dependency on a project that was never declared, so an unconditional entry would make `PLAYWRIGHT_NO_A11Y=1` fail at config load. That interaction is resolved here with the file's own existing opt-out convention rather than a new mechanism.
@@ -282,6 +284,7 @@ const PERM_CHAIN_ANCHOR = [
   'admin-account-flows',
   'eperm07-term-trigger',
   'voter-pageview-only',
+  'client-error-reporting',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan'])
 ];
 
@@ -538,6 +541,15 @@ const BASE_PROJECTS: Array<Project> = [
     testMatch: /voter-pageview-only\.spec\.ts/,
     use: { ...devices['Desktop Chrome'] },
     dependencies: ['data-setup-base']
+  },
+
+  // client-error-reporting — LEAF. A thrown error and an unhandled rejection in the Voter App and the Contestant App reach the dev server's log as `Client error` lines with the build id and route id, and nothing personal reaches the request or the log. Reads the base dataset read-only, with the candidate's stored session (no teardown of its own). Its pages must render while it runs, so it is in `PERM_CHAIN_ANCHOR`. Reads the dev server's log through the wrapper's `E2E_DEVSERVER_LOG` and fails by name without it.
+  {
+    name: 'client-error-reporting',
+    testDir: './tests/specs/ops',
+    testMatch: /client-error-reporting\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
+    dependencies: ['data-setup-base', 'auth-setup']
   },
 
   // cold-entry-dataroot — LEAF. Read-only cold/direct-URL entry regression for the dataRoot #version-bridge alias-indirection staleness. Reads the base dataset read-only (no teardown of its own). `testMatch` is scoped to the cold-entry spec; `voter-journey`'s `testMatch` (/voter-journey\.spec\.ts/) excludes this file, so neither project picks up the other's specs.

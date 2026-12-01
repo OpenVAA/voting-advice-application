@@ -248,7 +248,7 @@ Plans:
 **Plans**: 4 plans in 3 waves (no migration; `hooks.server.ts` not edited; 204-02 optional, droppable)
 
 Plans:
-- [ ] 204-01-PLAN.md — Closed vocabulary and scrubber, shared capped body reader, token bucket, `POST /api/client-error` writing one JSON `Client error` line to stderr; PII, burst (handler and process runtime) tests with mutants (wave 1)
+- [x] 204-01-PLAN.md — Closed vocabulary and scrubber, shared capped body reader, token bucket, `POST /api/client-error` writing one JSON `Client error` line to stderr; PII, burst (handler and process runtime) tests with mutants (wave 1)
 - [ ] 204-02-PLAN.md — Optional PostHog leg: with `ANALYTICS_PROVIDER=posthog` each accepted report also goes to PostHog as an `$exception` event through the relay's queue and provider (no visit id, no `Sec-GPC` forward); covering run deferred to 204-04 (wave 2)
 - [ ] 204-03-PLAN.md — Browser reporter (`init` listeners for error/unhandledrejection, client `handleError`), relay on the shared reader, wrapper `E2E_DEVSERVER_LOG`, project `client-error-reporting` (5 tests, hydration wait first, build vs `/api/health`) red then green; covering run deferred to 204-04 (wave 2)
 - [ ] 204-04-PLAN.md — Operator docs with the consent position (and the PostHog leg's), Logs Insights query, tests/README row, CLAUDE.md sentence, deferral premise check, phase-close full run (also 204-02's and 204-03's covering run), log scan of real client errors, todo closed (wave 3)

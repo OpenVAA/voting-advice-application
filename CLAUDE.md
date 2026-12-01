@@ -43,7 +43,8 @@ tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset
 # The same specs against a server you started yourself. That server MUST be scoped to the
 # project the suite seeds, or the preflight aborts the run and names both ids. Without the identity
 # provider's test environment, which only the wrapper prepares, the `bank-auth` and
-# `contestant-identity-provider` projects fail.
+# `contestant-identity-provider` projects fail, and without the wrapper's E2E_DEVSERVER_LOG (the
+# dev server log's path) the `client-error-reporting` project fails.
 yarn test:e2e                 # Run Playwright E2E tests; EXCLUDES the @probe specs
 yarn test:e2e:deployed        # Read-mostly smoke of a deployed URL; needs SMOKE_EXPECTED_SHA. See tests/README.md § Deployed smoke run
 ```
