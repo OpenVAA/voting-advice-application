@@ -19,7 +19,10 @@ export function isActive(route: string, url: Pick<URL, 'pathname'>): boolean {
  *
  * A leaf's route can be a prefix of another leaf's, as a subsection's Overview item is of its siblings, so the first active leaf is not enough.
  */
-function findCurrentLeaf(items: Array<NavigationSection | NavigationItem>, url: Pick<URL, 'pathname'>): NavigationItem | null {
+function findCurrentLeaf(
+  items: Array<NavigationSection | NavigationItem>,
+  url: Pick<URL, 'pathname'>
+): NavigationItem | null {
   let current: NavigationItem | null = null;
   for (const item of flattenNavigation(items)) {
     if (isActive(item.route, url) && (!current || item.route.length > current.route.length)) current = item;

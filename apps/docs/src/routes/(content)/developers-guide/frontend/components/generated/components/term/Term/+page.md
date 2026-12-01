@@ -17,9 +17,7 @@ The trigger is a focusable `button` (W3C APG tooltip pattern) whose accessible n
 ### Usage
 
 ```tsx
-<Term definition="Hovering is an act of levitation">
-  Hover over me
-</Term>
+<Term definition="Hovering is an act of levitation">Hover over me</Term>
 ```
 
 ## Source

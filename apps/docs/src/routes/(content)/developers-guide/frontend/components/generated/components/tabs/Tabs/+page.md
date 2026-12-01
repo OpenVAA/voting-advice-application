@@ -21,7 +21,13 @@ Show a tab title bar that can be used to switch between different tabs.
 ### Usage
 
 ```tsx
-<Tabs bind:activeTab tabs={[{ id: 'info', label: 'Basic Info' }, { id: 'opinions', label: 'Opinions' }]}/>
+<Tabs
+  bind:activeTab
+  tabs={[
+    { id: 'info', label: 'Basic Info' },
+    { id: 'opinions', label: 'Opinions' }
+  ]}
+/>
 ```
 
 ## Source

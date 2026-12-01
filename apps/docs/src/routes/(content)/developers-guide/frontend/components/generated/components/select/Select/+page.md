@@ -16,7 +16,6 @@ If there's only one option available, the selected value will be set automatical
 - `autocomplete`: Controls autocomplete behavior; supported values: `on` or `off`. @default `off`
 - Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element).
 
-
 ### Accessiblity
 
 In the `autocomplete` mode, the input can be controlled using the keyboard:
@@ -31,11 +30,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 ### Usage
 
 ```tsx
-<Select
-  label="Select option"
-  options={[{ id: '1', label: "Label" }]}
-  bind:selected
-  autocomplete="on" />
+<Select label="Select option" options={[{ id: '1', label: 'Label' }]} bind:selected autocomplete="on" />
 ```
 
 ## Source

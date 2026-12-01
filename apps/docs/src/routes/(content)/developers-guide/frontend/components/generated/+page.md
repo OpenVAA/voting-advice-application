@@ -308,7 +308,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { WarningMessages } from '#lib/components/controller/index.ts';`
 
-
 ### Dynamic Components
 
 - [AdminNav](/developers-guide/frontend/components/generated/dynamic-components/navigation/admin/AdminNav)
@@ -467,7 +466,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';`
 
-
 ### Contestant App Components
 
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
@@ -513,7 +511,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [TrackingOptOut](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TrackingOptOut)
 
   `import { TrackingOptOut } from '$contestant/components/termsOfUse/index.ts';`
-
 
 ---
 

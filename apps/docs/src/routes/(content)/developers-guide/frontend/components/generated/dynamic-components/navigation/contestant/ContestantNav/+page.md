@@ -25,7 +25,7 @@ A template part that outputs the navigation menu for the Contestant App for use 
 
 ```tsx
 <ContestantNav>
-  <NavItem onclick={closeMenu} icon="close" text="Close"/>
+  <NavItem onclick={closeMenu} icon="close" text="Close" />
 </ContestantNav>
 ```
 

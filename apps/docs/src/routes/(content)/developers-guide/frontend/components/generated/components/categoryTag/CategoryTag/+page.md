@@ -13,7 +13,7 @@ Used to display a question category tag with the category's color.
 ### Usage
 
 ```tsx
-<CategoryTag category={question.category}/>
+<CategoryTag category={question.category} />
 ```
 
 ## Source

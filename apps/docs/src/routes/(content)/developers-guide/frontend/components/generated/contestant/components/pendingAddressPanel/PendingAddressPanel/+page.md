@@ -34,7 +34,8 @@ Accesses `ContestantContext`: `registerIdentityProviderAccount` and `t`.
     change: 'settings-email-pending-change',
     status: 'settings-email-pending-status'
   }}
-  changeForm={changingEmail ? emailForm : undefined} />
+  changeForm={changingEmail ? emailForm : undefined}
+/>
 ```
 
 ## Source

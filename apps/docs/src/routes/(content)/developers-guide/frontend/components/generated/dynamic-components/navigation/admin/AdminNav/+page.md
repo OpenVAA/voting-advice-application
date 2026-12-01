@@ -14,7 +14,7 @@ A template part that outputs the navigation menu for the Admin App for use in `L
 
 ```tsx
 <AdminNav>
-  <NavItem onclick={closeMenu} icon="close" text="Close"/>
+  <NavItem onclick={closeMenu} icon="close" text="Close" />
 </AdminNav>
 ```
 

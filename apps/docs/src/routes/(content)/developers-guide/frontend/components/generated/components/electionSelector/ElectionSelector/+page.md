@@ -18,10 +18,7 @@ Each election is a checkbox with the election's name beside it. A name longer th
 ### Usage
 
 ```tsx
-<ElectionSelector
-  elections={ctx.dataRoot.elections}
-  bind:selected
-  onChange={(ids) => console.info('Selected', ids)} />
+<ElectionSelector elections={ctx.dataRoot.elections} bind:selected onChange={(ids) => console.info('Selected', ids)} />
 ```
 
 ## Source

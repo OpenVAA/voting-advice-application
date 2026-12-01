@@ -10,7 +10,7 @@ The logo is rendered as a `<svg>` element, and you can also pass any valid attri
 - `size`: The size of the logo as one of the predefined sizes 'sm', 'md' or 'lg'. For arbitrary values, you can supply a `class` property, such as `h-[3.15rem] w-[3.15rem]`. Default: `'md'`
 - `color`: The color of the logo as one of the predefined colours. For arbitrary values, you can supply a `class` property, such as `fill-[#123456]`. Default: `'neutral'`
 - Any valid attributes of a `<svg>` element.
-  
+
 ### Usage
 
 ```tsx

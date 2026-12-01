@@ -11,7 +11,7 @@ Display an entity's sub-matches.
 ### Usage
 
 ```tsx
-<SubMatches matches={ranking.subMatches}/>
+<SubMatches matches={ranking.subMatches} />
 ```
 
 ## Source

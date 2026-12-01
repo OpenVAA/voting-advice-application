@@ -10,7 +10,7 @@ Display a hero illustration.
 ### Usage
 
 ```tsx
-<Hero content={{ emoji: '🎃' }}/>
+<Hero content={{ emoji: '🎃' }} />
 ```
 
 ## Source

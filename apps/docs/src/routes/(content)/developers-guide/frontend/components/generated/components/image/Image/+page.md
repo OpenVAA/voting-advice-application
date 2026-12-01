@@ -11,7 +11,7 @@ Display an `@openvaa/data: Image` object, automatically switching between dark a
 ### Usage
 
 ```tsx
-<Image image={candidate.image} format="thumbnail" onload={() => console.info('Loaded!')}/>
+<Image image={candidate.image} format="thumbnail" onload={() => console.info('Loaded!')} />
 ```
 
 ## Source

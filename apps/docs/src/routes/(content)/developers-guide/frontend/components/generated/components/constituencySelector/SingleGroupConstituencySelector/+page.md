@@ -20,7 +20,8 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
 <SingleGroupConstituencySelector
   group={election.constituencyGroups[0]}
   bind:selected={selectedId}
-  onChange={(id) => console.info('Selected constituency with id', id)} />
+  onChange={(id) => console.info('Selected constituency with id', id)}
+/>
 ```
 
 ## Source

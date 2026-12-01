@@ -20,7 +20,7 @@ TODO: Consider moving the tracking events away from the component and just addin
 ### Usage
 
 ```tsx
-<EntityListControls entities={allParties} bind:output={filteredParties}/>
+<EntityListControls entities={allParties} bind:output={filteredParties} />
 ```
 
 ## Source

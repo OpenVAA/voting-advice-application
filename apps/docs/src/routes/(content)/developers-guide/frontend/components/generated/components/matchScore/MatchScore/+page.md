@@ -12,7 +12,7 @@ Display an entity's match score.
 ### Usage
 
 ```tsx
-<MatchScore score="25%"/>
+<MatchScore score="25%" />
 ```
 
 ## Source

@@ -9,7 +9,7 @@ Show a popup asking for user feedback.
 ### Usage
 
 ```tsx
-<FeedbackPopup/>
+<FeedbackPopup />
 ```
 
 ## Source

@@ -19,7 +19,7 @@ Accesses `AppContext` for the translations and `setDataConsent`.
 ### Usage
 
 ```tsx
-<DataConsentPopup/>
+<DataConsentPopup />
 ```
 
 ## Source

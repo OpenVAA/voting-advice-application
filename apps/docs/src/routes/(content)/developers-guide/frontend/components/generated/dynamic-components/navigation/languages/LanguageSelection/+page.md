@@ -9,7 +9,7 @@ A template part that language selection options for the navigation menu if these
 ### Usage
 
 ```tsx
-<LanguageSelection/>
+<LanguageSelection />
 ```
 
 ## Source

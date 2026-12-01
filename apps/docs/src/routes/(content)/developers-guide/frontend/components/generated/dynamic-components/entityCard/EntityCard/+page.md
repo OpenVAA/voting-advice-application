@@ -3,6 +3,7 @@
 A card for displaying a possibly wrapped `Entity`, i.e. a candidate or a party, nomination thereof, or a match, in a list or as part of an `Entity`'s details, possibly including a matching score, sub-matches, nested `EntityCard`s and answers to specified questions.
 
 In nested cards, the layout and rendering of contents varies from that of a parent card to make the layout more compact.
+
 - Some elements are smaller and the title is rendered as `<h4>` instead of `<h3>`.
 - The election symbol is shown next to the title.
 - Nested nakedEntity cards are not rendered.

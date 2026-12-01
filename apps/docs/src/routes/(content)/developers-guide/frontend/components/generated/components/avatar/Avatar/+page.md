@@ -12,7 +12,7 @@ Display either an image or a initials-based avatar for an entity. The color of t
 ### Usage
 
 ```tsx
-<Avatar entity={candidate} size="lg" linkFullImage/>
+<Avatar entity={candidate} size="lg" linkFullImage />
 ```
 
 ## Source

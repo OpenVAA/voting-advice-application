@@ -14,7 +14,7 @@ The radio buttons' behaviour is as follows when using a pointer or touch device:
 Keyboard navigation works in the following way:
 
 1. `Tab` focuses the whole radio group
-2. The arrow keys change the focused radio button and *select* it at the same time
+2. The arrow keys change the focused radio button and _select_ it at the same time
 3. When the keyboard focus leaves the radio group, either of the callbacks is triggered, depending on whether value has been changed or not
 4. The event is also dispatched when the user presses the `Space` or `Enter` key
 
@@ -33,7 +33,7 @@ The same component can also be used to display the answers of the voter and anot
 - `otherSelected`: The answer key of the entity in display mode.
 - `otherSelectedIds`: The answer keys of the entity in display mode, in checkbox mode.
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
-- `showLine`:  Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
+- `showLine`: Whether to show a line connecting the choices. @default `true` for ordinal questions, and `false` for categorical questions
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
 - `variant`: Defines the layout variant of the buttons. The `vertical` variant can be used for questions with longer labels. @default `'horizontal'` for ordinal questions, and `'vertical'` for categorical questions.
 - Any valid attributes of a `<fieldset>` element

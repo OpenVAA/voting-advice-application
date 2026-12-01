@@ -22,7 +22,8 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
   elections={ctx.dataRoot.elections}
   bind:selected
   bind:selectionComplete
-  onChange={(sel) => console.info('Selected', sel)} />
+  onChange={(sel) => console.info('Selected', sel)}
+/>
 ```
 
 ## Source

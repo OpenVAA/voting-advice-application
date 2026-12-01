@@ -7,9 +7,11 @@ The button is the control a user operates, so it names `describedBy` in its `ari
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
+
 See `ImagePart.type.ts`.
 
 ### Callbacks
+
 - `onChange`: triggered when a file is chosen, with the originating change event.
 
 ## Source
@@ -53,4 +55,3 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
-

@@ -15,7 +15,7 @@ If there's only one option, it is automatically selected and no interactions are
 ### Usage
 
 ```tsx
-<AccordionSelect bind:activeIndex options={['Basic Info', 'Opinions']}/>
+<AccordionSelect bind:activeIndex options={['Basic Info', 'Opinions']} />
 ```
 
 ## Source

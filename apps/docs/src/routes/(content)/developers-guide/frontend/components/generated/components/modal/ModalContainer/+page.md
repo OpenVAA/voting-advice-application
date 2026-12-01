@@ -6,7 +6,7 @@ A modal dialog.
 
 - `title`: The title of the modal
 - `autofocusId`: Optional id of the element to autofocus when the dialog has opened. Note that this must be a focusable element. By default, the first focusable descendant will be focused.
-- `closeOnBackdropClick`:  Whether to allow closing the modal by clicking outside of it. @default `true`
+- `closeOnBackdropClick`: Whether to allow closing the modal by clicking outside of it. @default `true`
 - `holdOpen`: Whether the modal refuses every close but `closeModal`, while something it started must finish. Its close controls read as unavailable while it is up: the backdrop's button is `aria-disabled`. @default `false`
 - Any valid properties of a `<dialog>` element.
 

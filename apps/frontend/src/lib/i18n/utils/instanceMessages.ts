@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { collectStrings, flattenMessageNodes, getHtmlTags, getPlaceholders, readLocaleCatalog } from './messageCatalog.ts';
+import {
+  collectStrings,
+  flattenMessageNodes,
+  getHtmlTags,
+  getPlaceholders,
+  readLocaleCatalog
+} from './messageCatalog.ts';
 
 /**
  * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, and makes the deployment's default locale Paraglide's base locale. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.

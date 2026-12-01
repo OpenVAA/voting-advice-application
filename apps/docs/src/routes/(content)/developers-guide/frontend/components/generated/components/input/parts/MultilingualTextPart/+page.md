@@ -7,12 +7,15 @@ Each field and its language label carry `lang` set to their locale. Every field 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
+
 See `MultilingualTextPart.type.ts`.
 
 ### Callbacks
+
 - `onChange`: triggered when a locale's field changes, with the originating event and that locale.
 
 ### Bindable functions
+
 - `focus`: Moves focus to the first field, which is the displayed locale's.
 
 ## Source
@@ -56,4 +59,3 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
-
