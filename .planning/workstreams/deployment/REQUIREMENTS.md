@@ -301,7 +301,7 @@ Each is run on a real project, recorded with its date, and acted on.
 - [x] **SEC-06**: The hosted Security Advisor (`GET /v1/projects/{ref}/advisors/security`) is read once on
       staging. Each ERROR or WARN is fixed (an appended migration, or Terraform hosted settings for an auth lint)
       or accepted with a written reason, and INFO is recorded (D-02). [190.1]
-- [ ] **SEC-07**: The local stack moves to Supabase CLI 3.x under the age rule: the catalog, the six
+- [x] **SEC-07**: The local stack moves to Supabase CLI 3.x under the age rule: the catalog, the six
       `setup-cli` pins and the cloud setup pin. `[inbucket]` becomes `[local_smtp]` with the same ports, and every
       reader moves from `INBUCKET_URL` to `MAILPIT_URL`. Every hosted-mutating CLI call carries v3's `--yes`.
       "Stopped services: …" is recorded as expected in the developer docs (D-01). [190.1]
@@ -309,7 +309,7 @@ Each is run on a real project, recorded with its date, and acted on.
       with adapter-node 6 and adapter-static 4 (behind the operator's checkpoint), dotenv 18,
       intl-messageformat 12, the 7-day holds, and the Deno pins. TypeScript 7 stays held on its re-measured
       peers, and `@types/node` stays on 24.x (D-01, D-15, D-16). [190.1]
-- [ ] **SEC-09**: The 189.1.2 key-hygiene leftovers are closed. No secret key reaches a process command line in
+- [x] **SEC-09**: The 189.1.2 key-hygiene leftovers are closed. No secret key reaches a process command line in
       `e2e-run.sh`, `ci-write-local-keys.sh` or the cloud setup script (IN-02). The baseline rows' wording is
       fixed (IN-04). A developer's `functions/.env` gets the 189.1.2 renames and the two new names, with the
       documentation and the guards naming each one (D-08). [190.1]
@@ -469,9 +469,9 @@ closes; those are not listed against the earlier phase here.
 | SEC-04 | Phase 190.1 | Complete |
 | SEC-05 | Phase 190.1 | Complete |
 | SEC-06 | Phase 190.1 | Complete |
-| SEC-07 | Phase 190.1 | Pending |
+| SEC-07 | Phase 190.1 | Complete |
 | SEC-08 | Phase 190.1 | Complete |
-| SEC-09 | Phase 190.1 | Pending |
+| SEC-09 | Phase 190.1 | Complete |
 
 **Coverage:**
 - v1 requirements: 108 total (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9, SEC 9, FUT 1)

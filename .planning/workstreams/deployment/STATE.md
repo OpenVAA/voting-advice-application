@@ -4,18 +4,18 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 13
+current_plan: 15
 status: executing
-stopped_at: Completed 190.1-13-PLAN.md
-last_updated: "2026-12-01T09:01:36.767Z"
+stopped_at: Completed 190.1-15-PLAN.md
+last_updated: "2026-12-01T21:36:30.595Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: 935c5962c16d02f10d5791f9caea4c08250814b0
+state_head: 9b846ce3b9151db0733a2cda386c531758ac7633
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 286
+  completed_plans: 288
   percent: 80
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 13 of 15
+Plan: 15 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 190.1 execution started
 
@@ -43,7 +43,7 @@ Progress: [██████████████████░░] 172/188
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 13
+**Current Plan:** 15
 
 From 184 on, the numeric order is the dependency order.
 
@@ -290,6 +290,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190.1 P11 | 3h40m | 3 tasks | 5 files |
 | Phase 190.1 P12 | 9h25m | 3 tasks | 7 files |
 | Phase 190.1 P13 | 122min | 3 tasks | 829 files |
+| Phase 190.1 P15 | about 1 h 30 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -705,6 +706,7 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-13: SvelteKit 3 landed with sv@1.7.0 (land-with-sv): Kit 3.4.0, adapter-node 6.0.5, adapter-static 4.0.1; config in kit.config.js; #lib/#types/#contestant/#layouts subpath imports
 - [Phase 190.1]: 190.1-13: SvelteKit 3 needs every env variable declared in apps/frontend/src/env.ts (all dynamic); the app reads them through #lib/server/privateEnv.ts and #lib/utils/publicEnv.ts
 - [Phase 190.1]: 190.1-13: cross-spawn 7.1.2 taken under the operator's release-age waiver for cross-spawn 7.1.x only; audit baseline accepted: [], yarn audit:deps exit 0
+- [Phase 190.1]: 190.1-15: CI evidence run 46743429087 on 05f3deabb green on all 13 jobs (dependency-audit success, E2E 750); run 1 (46735022873) red at dev-seed-integration only, fixed by the workflow-only fccf0bc0e and pushed as ci-evidence/190.1-final-2 under its own bound approval, nothing re-run
 
 ### Pending Todos
 
@@ -782,8 +784,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-12-01T09:01:31.463Z
-**Stopped At:** Completed 190.1-13-PLAN.md
+Last session: 2026-12-01T21:36:27.837Z
+**Stopped At:** Completed 190.1-15-PLAN.md
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.
