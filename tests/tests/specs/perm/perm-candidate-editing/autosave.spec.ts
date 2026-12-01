@@ -7,9 +7,9 @@
  *
  * Order and state: the tests run in file order in one worker, and no test depends on a test before it. Every test begins by clearing the candidate's answers with a state step, before it opens a page. A test that makes the page's writes fail lets them through again before it ends; the route lives with the test's page.
  *
- * Titles carry the prefix of the surface they are about: `autosave:` is a text saved as it is typed. The scans carry the titles the scan helper gives them, `axe accessibility scan — <entry>` and its dark twin.
+ * Titles carry the prefix of the surface they are about: `autosave:` is a text saved as it is typed, on the profile or, for an open answer, on the page of one opinion question. The scans carry the titles the scan helper gives them, `axe accessibility scan — <entry>` and its dark twin.
  *
- * Scans: the profile with the biography saved as typed and its status line, in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate.
+ * Scans: the profile with the biography saved as typed and its status line, and the page of an answered opinion question with its open answer saved as typed and its status line, each in the light and the dark theme, declared through `declareScans` of `tests/tests/utils/contestantAxeScan.ts` and so through the one shared gate.
  *
  * Rigidity contract: every assertion is hard, with no soft assertion, no try/catch around an assertion and no fallback on an assertion-bearing locator. Every locator sits behind a fixture.
  */
@@ -26,11 +26,24 @@ import { declareScans } from '../../../utils/contestantAxeScan';
 import {
   CANDIDATE_EDITOR,
   INFO_QUESTION_EXTERNAL_IDS,
-  INFO_QUESTION_LABELS
+  INFO_QUESTION_LABELS,
+  OPINION_QUESTION_EXTERNAL_IDS,
+  OPINION_QUESTION_LABELS
 } from '../../../utils/permCandidateEditingData';
 import { testIds } from '../../../utils/testIds';
 
 const BIOGRAPHY = INFO_QUESTION_LABELS.biography;
+
+/** The stored answer of the opinion question that takes an open answer, chosen as its third step. */
+const STORED_OPINION = { [OPINION_QUESTION_EXTERNAL_IDS.a1]: { value: '3' } };
+
+/** The index of the stored choice among the question's choices. */
+const STORED_CHOICE_INDEX = 2;
+
+/** The stored answer of that question. */
+async function storedOpinion(): Promise<{ value: unknown; info?: unknown } | undefined> {
+  return (await readStoredAnswers())[OPINION_QUESTION_EXTERNAL_IDS.a1];
+}
 
 /** The stored biography, as text that can be searched. */
 async function storedBiography(): Promise<string> {
@@ -82,6 +95,42 @@ test.describe('perm-candidate-editing: long text saved as it is typed', () => {
     expect(await storedBiography()).toContain('Kept text!');
   });
 
+  test('autosave: an edited open answer of an answered question is stored as it is typed', async ({
+    contestantQuestionsOverviewPage,
+    contestantQuestionPage
+  }) => {
+    await setAnswers(STORED_OPINION);
+    await contestantQuestionsOverviewPage.goToPage();
+    await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS.a1);
+    await contestantQuestionPage.typeInfo('Because of the lake');
+    await contestantQuestionPage.expectInfoAutosaveStatus('saved');
+    await contestantQuestionPage.leaveThroughMenu({ answer: 'unasked' });
+    const stored = await storedOpinion();
+    expect(stored?.value).toBe('3');
+    expect(JSON.stringify(stored?.info)).toContain('Because of the lake');
+  });
+
+  test('autosave: a choice changed after an autosaved open answer is asked about, and Cancel drops only the choice', async ({
+    contestantQuestionsOverviewPage,
+    contestantQuestionPage
+  }) => {
+    await setAnswers(STORED_OPINION);
+    await contestantQuestionsOverviewPage.goToPage();
+    await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS.a1);
+    await contestantQuestionPage.typeInfo('An argument');
+    await contestantQuestionPage.expectInfoAutosaveStatus('saved');
+    await contestantQuestionPage.selectOtherChoice();
+    await contestantQuestionPage.leaveThroughMenu({ answer: 'stay' });
+    await contestantQuestionPage.clickCancel();
+    await contestantQuestionsOverviewPage.expectPageVisible();
+
+    const stored = await storedOpinion();
+    expect(stored?.value).toBe('3');
+    expect(JSON.stringify(stored?.info)).toContain('An argument');
+    await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS.a1);
+    await contestantQuestionPage.expectSelectedChoice(STORED_CHOICE_INDEX);
+  });
+
   declareScans({
     // The profile with the biography saved as typed: the field and its status line saying it is saved.
     // Anchor on the status line; marker: the identity section.
@@ -96,6 +145,24 @@ test.describe('perm-candidate-editing: long text saved as it is typed', () => {
       await contestantProfilePage.open();
       await contestantProfilePage.typeIntoQuestion(BIOGRAPHY, 'A biography for the scan');
       await contestantProfilePage.expectAutosaveStatus(BIOGRAPHY, 'saved');
+    }
+  });
+
+  declareScans({
+    // The page of an answered opinion question with its open answer saved as typed: the field and its status line saying it is saved.
+    // Anchor on the status line; marker: the Save button, which only the page of one question renders.
+    name: 'cand-editing-question-autosaved',
+    fixture: 'raw',
+    routeId: 'ContestantAppQuestions',
+    contentTestId: testIds.contestant.autosaveStatus,
+    postLoginTestId: testIds.contestant.questions.saveButton,
+    reach: async (page) => {
+      const { contestantQuestionsOverviewPage, contestantQuestionPage } = candidateEditingPagesOf(page);
+      await setAnswers(STORED_OPINION);
+      await contestantQuestionsOverviewPage.goToPage();
+      await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS.a1);
+      await contestantQuestionPage.typeInfo('An open answer for the scan');
+      await contestantQuestionPage.expectInfoAutosaveStatus('saved');
     }
   });
 });

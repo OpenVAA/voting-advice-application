@@ -21,17 +21,22 @@
  *  - expectQuestionText(textOrRegex)       — assert the page heading matches.
  *  - expectSelectedChoice(index)           — assert the 0-indexed nth choice is the checked one.
  *  - clickCancel()                         — click contestant-questions-cancel, which discards the unsaved edit and returns to the overview.
+ *  - typeInfo(text)                        — type `text` into the open answer of the displayed locale, key by key, without leaving it.
+ *  - expectInfoAutosaveStatus(status)      — the status line under the open answer says `status`.
+ *  - selectOtherChoice()                   — choose the first choice that is not the checked one, so the draft's choice differs from the stored one.
+ *  - leaveThroughMenu({ answer })          — try to leave through the menu's home item: `unasked` asserts that nothing is asked and the home is reached; `stay` dismisses the question the page asks and stays.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
 
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
-import { contestantHomeUrlRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
+import { contestantHomeUrlRe, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
 import { testIds } from '../../utils/testIds';
-import type { Locator, Page } from '@playwright/test';
+import { createNavMenu } from '../shared/navMenu.fixture';
+import type { Dialog, Locator, Page } from '@playwright/test';
 
 /** The sentence that says the question must be answered first, read from the English message source rather than copied. */
 const ANSWER_QUESTION_FIRST = messageOf('contestantApp.questions', 'answerQuestionFirst');
@@ -251,6 +256,67 @@ export function createContestantQuestionPage(page: Page) {
      */
     async clickCancel(): Promise<void> {
       await page.getByTestId('contestant-questions-cancel').click();
+    },
+
+    /**
+     * Type `text` into the open answer of the displayed locale, key by key, without leaving it.
+     */
+    async typeInfo(text: string): Promise<void> {
+      const comment = page.getByTestId(testIds.contestant.questions.commentInput).first();
+      await expect(comment).toBeEditable({ timeout: TIMEOUTS.page });
+      await comment.click();
+      await page.keyboard.type(text);
+    },
+
+    /**
+     * Assert what the status line under the open answer says, by its state.
+     */
+    async expectInfoAutosaveStatus(status: 'saving' | 'saved' | 'failed'): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.autosaveStatus)).toHaveAttribute('data-status', status, {
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Choose the first choice that is not the checked one, so that the draft's choice differs from the stored one.
+     */
+    async selectOtherChoice(): Promise<void> {
+      const choices = page.getByTestId(testIds.contestant.questions.answerInput).getByTestId('question-choice');
+      await expect(choices.first()).toBeVisible({ timeout: TIMEOUTS.page });
+      const count = await choices.count();
+      for (let i = 0; i < count; i += 1) {
+        if (await choices.nth(i).isChecked()) continue;
+        await choices.nth(i).click();
+        await expect(choices.nth(i)).toBeChecked();
+        return;
+      }
+      throw new Error('selectOtherChoice: every choice is checked');
+    },
+
+    /**
+     * Try to leave the page through the menu's home item. With `unasked`, assert that nothing is asked and the page is left; with `stay`, dismiss the question the page asks and assert that the page stays.
+     */
+    async leaveThroughMenu(opts: { answer: 'unasked' | 'stay' }): Promise<void> {
+      const navMenu = createNavMenu(page);
+      const raised: Array<string> = [];
+      const record = async (dialog: Dialog): Promise<void> => {
+        raised.push(dialog.type());
+        await dialog.dismiss();
+      };
+      page.on('dialog', record);
+      try {
+        await navMenu.openMobileNav();
+        await navMenu.menu.getByTestId(testIds.contestant.nav.home).click();
+        if (opts.answer === 'unasked') {
+          await expect(page).toHaveURL(contestantUrlOutsideRe('/questions'), { timeout: TIMEOUTS.slowPage });
+          expect(raised, 'leaving the page should ask nothing').toEqual([]);
+        } else {
+          await expect.poll(() => raised, { timeout: TIMEOUTS.page }).toEqual(['confirm']);
+          await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'));
+        }
+      } finally {
+        page.off('dialog', record);
+      }
     },
 
     /**

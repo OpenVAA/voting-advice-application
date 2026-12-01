@@ -8,7 +8,7 @@
  *   - `expect` — re-exported from @playwright/test.
  *   - `setAnswers(answers)`, `readStoredAnswers()`, `setContestantEditing(editing)` — the state steps a test begins with, and the read it ends with.
  *   - `failAnswerWrites(page)` — make the page's writes of answers fail as a refused write would, until the function it returns is called.
- *   - `candidateEditingPagesOf(page)` — the profile, the entity-pages and the every-question fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
+ *   - `candidateEditingPagesOf(page)` — the profile, entity-pages, question, questions-list and every-question fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
  *
  * The specs' bodies hold no locator: a step they need is a method of a fixture registered here.
  *
@@ -97,17 +97,21 @@ export { setContestantEditing } from '../../utils/permStateSteps';
 /**
  * The page fixtures a scan entry's `reach` speaks in, built over the page it is handed. They are the fixtures the `test` object offers under the same names.
  * @param page - The page of the scan, already opened under the session the entry's describe sets.
- * @returns The profile, the entity-pages and the every-question fixtures of that page.
+ * @returns The profile, the entity-pages, the question, the questions-list and the every-question fixtures of that page.
  */
 export function candidateEditingPagesOf(page: Page): {
   contestantEntityPages: ContestantEntityPagesFixture;
   contestantProfilePage: ContestantProfilePageFixture;
+  contestantQuestionPage: ContestantQuestionPageFixture;
   contestantQuestionsAllPage: ContestantQuestionsAllPageFixture;
+  contestantQuestionsOverviewPage: ContestantQuestionsOverviewPageFixture;
 } {
   return {
     contestantEntityPages: createContestantEntityPages(page, new SupabaseAdminClient()),
     contestantProfilePage: createContestantProfilePage(page),
-    contestantQuestionsAllPage: createContestantQuestionsAllPage(page)
+    contestantQuestionPage: createContestantQuestionPage(page),
+    contestantQuestionsAllPage: createContestantQuestionsAllPage(page),
+    contestantQuestionsOverviewPage: createContestantQuestionsOverviewPage(page)
   };
 }
 
