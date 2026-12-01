@@ -79,6 +79,6 @@ Progress: [██████████] 100%
 ## Session Continuity
 
 **Last session:** 2026-11-30
-**Stopped At:** Completed 211-13-PLAN.md
+**Stopped At:** Phase 211 executed, reviewed (REVIEW-FIX applied) and verified (`human_needed`); post-fix full run `211-postfix-full` 763/763 green
 **Resume File:** None
-**Next:** verify phase 211 (its close waits on Phase 197 per the standing rule, and PRIV-09 on the operator checklist); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open
+**Next:** close phase 211 once its gates clear (its close waits on Phase 197 per the standing rule, and PRIV-09 on the operator checklist); `/gsd:plan-phase 196 --ws contestant-production` (and 197–200 in parallel) remains open

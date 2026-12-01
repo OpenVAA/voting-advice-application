@@ -135,3 +135,7 @@ There are no code gaps. Every code-deliverable success criterion (1-8) is backed
 
 _Verified: 2026-11-30T23:05Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Post-review full run (2026-12-01)
+
+After the review fixes (`211-REVIEW-FIX.md`, HEAD `941365f9d`), the full suite was run again: `tests/e2e-runs/211-postfix-full`, 763 passed, 0 failed, 0 did not run (36.4 min), preflight 1/0, no void marker, `restore: ok`. 763 = 762 + the one CR-01 test. The review's critical and warning findings are fixed; IN-03, IN-04 and IN-06 stay open as info. Status remains `human_needed`: PRIV-09 (operator checklist) and the Phase 197 close rule.
