@@ -315,6 +315,30 @@ export async function addNomination(
 }
 
 /**
+ * Change the election symbol of one nomination of an entity of the dataset, as an administrator would. Nothing else of the row is written, so its confirmation and its parent stay as they are, and its `updated_at` moves on.
+ *
+ * @param entity - An entity of the dataset.
+ * @param externalId - The `external_id` of one of the entity's nominations.
+ * @param change - The symbol the nomination is given, or `null` for none.
+ * @throws If the entity is not of the dataset, if it holds no nomination with that external id, or if a read or the write fails.
+ */
+export async function changeNomination(
+  entity: NominationEntityTarget,
+  externalId: string,
+  change: { electionSymbol: string | null }
+): Promise<void> {
+  const step = 'changeNomination';
+  const admin = new SupabaseAdminClient();
+  const owner = await entityRowOf(admin, step, entity);
+  const rows = await nominationRowsOf(admin, step, entity, String(owner.id));
+  const row = rows.find((found) => found.external_id === externalId);
+  if (!row) throw new Error(`${step}: ${entity.externalId} holds no nomination ${externalId}`);
+  await attempt(step, 'writing the symbol', () =>
+    admin.update('nominations', String(row.id), { election_symbol: change.electionSymbol })
+  );
+}
+
+/**
  * Delete every nomination the application wrote for an entity of the dataset: the rows of the dataset's entities that carry no external id, which a delete by the dataset's prefix does not name.
  *
  * A nomination that stands under one of them is deleted first, whatever it carries, since it cannot outlive the row it stands under. An entity that is no longer in the database has no row to delete, so the step also passes once the dataset itself is gone.
