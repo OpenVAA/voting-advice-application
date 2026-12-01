@@ -157,7 +157,7 @@ See `SelectMultiplePart.type.ts`.
   {#each selectedOptions as option, index (option.id)}
     {@const buttonLabel = t('components.input.deleteOption', { option: option.label })}
     <div class="{inputContainerClass} join-item !justify-end">
-      <span class={inputLabelClass}>{option.label}</span>
+      <span class={inputLabelClass} data-testid="input-option-chosen">{option.label}</span>
       <div class="{inputAndIconContainerClass} grow-0">
         {#if canMove}
           <Button
