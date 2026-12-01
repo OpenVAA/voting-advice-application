@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Nach net gespäichert. Ären Text bleift erhalen a gëtt bei Ärer nächster Ännerung gespäichert oder wann Dir op Späicheren dréckt.",
+      "saved": "Gespäichert",
+      "saving": "Gëtt gespäichert…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Är Basisinformatiounen, Är Meenungen an d’Virukuck ginn op, soubal Dir eng Nominatioun hutt.",
