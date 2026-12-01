@@ -10,6 +10,7 @@ See `MultilingualTextPart.type.ts`.
 
 ### Callbacks
 - `onChange`: triggered when a locale's field changes, with the originating event and that locale.
+- `onInput`: triggered on every edit of a locale's field, with the originating event and that locale.
 
 ### Bindable functions
 - `focus`: Moves focus to the first field, which is the displayed locale's.
@@ -42,7 +43,9 @@ See `MultilingualTextPart.type.ts`.
     describedBy,
     invalid,
     restProps,
-    onChange
+    pendingText,
+    onChange,
+    onInput
   }: MultilingualTextPartProps = $props();
 
   ////////////////////////////////////////////////////////////////////
@@ -79,6 +82,8 @@ See `MultilingualTextPart.type.ts`.
    * Gets the subvalue of `value` for `locale`. Used to ensure typing.
    */
   function getLocalizedValue(locale: string): string {
+    const pending = pendingText?.[locale];
+    if (pending != null) return pending;
     return isLocalizedString(value) ? ((value as LocalizedString)[locale] ?? '') : '';
   }
 
@@ -126,6 +131,7 @@ See `MultilingualTextPart.type.ts`.
           class:rounded-b-none={showLanguageLabels && i !== visibleLocales.length - 1}
           bind:this={fields[i]}
           onchange={(e) => onChange?.(e, locale)}
+          oninput={(e) => onInput?.(e, locale)}
           value={getLocalizedValue(locale)}></textarea>
       </div>
     {:else if type === 'text-multilingual'}
@@ -152,6 +158,7 @@ See `MultilingualTextPart.type.ts`.
             {...concatClass(restProps ?? {}, inputClass)}
             bind:this={fields[i]}
             onchange={(e) => onChange?.(e, locale)}
+            oninput={(e) => onInput?.(e, locale)}
             value={getLocalizedValue(locale)} />
         </div>
       </div>

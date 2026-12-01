@@ -43,6 +43,10 @@ export type MultilingualTextPartProps = {
    */
   invalid?: boolean;
   /**
+   * The text typed into each locale's field since `Input` last reported it. A locale's entry, when present, is shown in place of its entry in `value`. @default undefined
+   */
+  pendingText?: Partial<LocalizedString>;
+  /**
    * Any remaining attributes the caller passed to `Input`, spread onto every locale's field. @default {}
    */
   restProps?: HTMLAttributes<HTMLElement>;
@@ -52,4 +56,10 @@ export type MultilingualTextPartProps = {
    * @param locale - The locale whose field changed.
    */
   onChange?: (event: { currentTarget: HTMLInputElement | HTMLTextAreaElement }, locale: string) => void;
+  /**
+   * Event handler triggered on every edit of a locale's field. It replaces an `oninput` among `restProps`, which `Input` calls itself.
+   * @param event - The originating input event.
+   * @param locale - The locale whose field was edited.
+   */
+  onInput?: (event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement }, locale: string) => void;
 };

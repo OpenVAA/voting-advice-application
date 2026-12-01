@@ -37,7 +37,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `value`: Bindable: the value of the input. Depends on the `type` prop.
 - `error`: Bindable: the message shown as the inline error. A caller sets it to put the input in error, and the input sets it itself when it refuses an entry. Cleared when the user edits the input.
 - `validate`: Whether the `url` and `email` kinds judge an entry when it is committed: refuse one that is not a URL or an address with their own error, and store a usable one without its spaces. With `false` the caller judges the entry and every entry is stored as typed. @default true
-- `commitOn`: When the single-line text kinds (`text`, `url`, `email`) take an entry in: `'change'` when it is committed, or `'input'` on every keystroke, as typed and without the judgement `validate` asks for, which then waits for the commit. @default 'change'
+- `commitOn`: When the text kinds take an entry in: `'change'` when it is committed, or `'input'` while typing. A single-line kind (`text`, `url`, `email`) then takes it on every keystroke, as typed and without the judgement `validate` asks for, which then waits for the commit. A textarea kind reports the text once typing has paused for `TEXTAREA_COMMIT_DELAY_MS`, at once when the field is committed, and before the input is destroyed, always to the `onChange` given when the text was typed: a handler that depends on route state binds its target in the function it passes. @default 'change'
 - `errorTestId`: The test id of the inline error. @default 'input-error'
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
@@ -86,7 +86,7 @@ Multilingual features are only available if the `locales` store contains more th
 <script lang="ts">
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
-  import { flushSync, onMount } from 'svelte';
+  import { flushSync, onDestroy, onMount } from 'svelte';
   import { Button } from '$lib/components/button';
   import { ErrorMessage } from '$lib/components/errorMessage';
   import { Icon } from '$lib/components/icon';
@@ -109,6 +109,7 @@ Multilingual features are only available if the `locales` store contains more th
     inputLabelClass,
     outsideLabelClass,
     selectClass,
+    TEXTAREA_COMMIT_DELAY_MS,
     textareaClass
   } from './shared';
   import type { Id } from '@openvaa/core';
@@ -150,8 +151,6 @@ Multilingual features are only available if the `locales` store contains more th
 
   // reason: pragmatic regex catches obvious typos; server-side does final validation. The 3 disjoint [^\s@]+ groups have no nested quantifiers, so this regex is ReDoS-safe by construction.
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  // const SAVE_INTERVAL_MS = 1000;
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -348,6 +347,10 @@ Multilingual features are only available if the `locales` store contains more th
     },
     locale?: string
   ): Promise<void> {
+    if (pendingReport) {
+      flushCommit();
+      return;
+    }
     ensureValue();
     // We use strong assertions below, because we've already checked the validity of `options`, `value` etc. earlier
 
@@ -435,9 +438,72 @@ Multilingual features are only available if the `locales` store contains more th
     if (isTextKind && commitOn === 'input' && event.currentTarget instanceof HTMLInputElement) {
       value = event.currentTarget.value;
       onChange?.(value);
+    } else if (commitsWhileTyping && type === 'textarea') {
+      pendingText = event.currentTarget.value;
+      scheduleCommit();
     }
     restProps.oninput?.(event);
   }
+
+  /**
+   * Called on every edit of a multilingual field: an edit clears the error and reaches an `oninput` the caller gave. A textarea that commits while typing keeps the text of the edited locale as typed and schedules its report.
+   */
+  function handleMultilingualInput(
+    event: Event & { currentTarget: HTMLInputElement | HTMLTextAreaElement },
+    locale: string
+  ): void {
+    error = undefined;
+    restProps.oninput?.(event as Parameters<NonNullable<typeof restProps.oninput>>[0]);
+    if (!commitsWhileTyping) return;
+    pendingText = {
+      ...((pendingText as Partial<LocalizedString> | undefined) ?? {}),
+      [locale]: event.currentTarget.value
+    };
+    scheduleCommit();
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // Textarea commit while typing
+  ////////////////////////////////////////////////////////////////////
+
+  /** Whether a textarea kind reports its text while the user types. */
+  const commitsWhileTyping = $derived(commitOn === 'input' && type.startsWith('textarea'));
+  /** The timer of the pending report. */
+  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The pending report, holding the `onChange` read when its text was typed, which it is made to. */
+  let pendingReport: { onChange: typeof onChange } | undefined;
+  /** The text typed since the last report: a string for `textarea`, the typed locales for `textarea-multilingual`. The field shows it while a report is pending. */
+  let pendingText = $state<string | Partial<LocalizedString> | undefined>();
+
+  /**
+   * Schedule the report of the typed text, to the `onChange` as read now, once typing has paused.
+   */
+  function scheduleCommit(): void {
+    pendingReport = { onChange };
+    clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(flushCommit, TEXTAREA_COMMIT_DELAY_MS);
+  }
+
+  /**
+   * Make the pending report, if any: set `value` to a new value holding the typed text and hand it to the `onChange` the report holds.
+   */
+  function flushCommit(): void {
+    if (!pendingReport) return;
+    clearTimeout(pendingTimer);
+    pendingTimer = undefined;
+    const report = pendingReport.onChange;
+    pendingReport = undefined;
+    const typed = pendingText;
+    pendingText = undefined;
+    value =
+      typeof typed === 'string'
+        ? typed
+        : ({ ...(isLocalizedString(value) ? (value as LocalizedString) : {}), ...(typed ?? {}) } as LocalizedString);
+    error = undefined;
+    report?.(value);
+  }
+
+  onDestroy(flushCommit);
 
   /**
    * Called by the multi-text row list, which owns its own rows and emits the whole collection.
@@ -551,17 +617,6 @@ Multilingual features are only available if the `locales` store contains more th
   function handleError(key: TranslationKey, payload?: TranslationsPayload): void {
     error = t(key, payload);
   }
-
-  ////////////////////////////////////////////////////////////////////
-  // Periodical onChange firing with textarea
-  ////////////////////////////////////////////////////////////////////
-
-  // TODO: Save focused element as the target, and call handleChange(target) periodically
-
-  // let saveInterval: NodeJS.Timeout;
-
-  // if (type.startsWith('textarea')) {
-  //   onMount(() => { saveInterval = setInterval(() => { // Handle value changes }, SAVE_INTERVAL_MS); }); onDestroy(() => clearInterval(saveInterval)); };
 </script>
 
 <!-- Add containerProps to the outer container and set styles for it -->
@@ -614,7 +669,9 @@ Multilingual features are only available if the `locales` store contains more th
       {describedBy}
       invalid={!!error}
       {restProps}
-      onChange={handleChange} />
+      pendingText={typeof pendingText === 'object' ? pendingText : undefined}
+      onChange={handleChange}
+      onInput={handleMultilingualInput} />
 
     <!-- 3. Single-language textareas -->
   {:else if type === 'textarea'}
@@ -631,7 +688,7 @@ Multilingual features are only available if the `locales` store contains more th
         {...concatClass(restProps, `${textareaClass} vaa-group-join-item`)}
         onchange={handleChange}
         oninput={handleInput}
-        value={`${value}`}></textarea>
+        value={typeof pendingText === 'string' ? pendingText : `${value}`}></textarea>
     </div>
 
     <!-- 4. Select multiple -->
