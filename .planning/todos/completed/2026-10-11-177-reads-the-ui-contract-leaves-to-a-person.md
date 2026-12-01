@@ -52,3 +52,12 @@ Rows 1 to 3 are the contract's three long-text backstop rows; together they are 
 ## Related
 
 `2026-10-09-175-seven-reads-the-ui-contract-leaves-to-a-person.md` and `2026-10-09-176-seven-reads-the-ui-contract-leaves-to-a-person.md` hold the same kind of list for the two phases before. Read 6 of the second is the VoiceOver read of the two lists that row 9 above continues.
+
+## Resolution (Phase 201, 2026-12-01)
+
+- Rows 1-3: `locales: the editor and the nominations view fit 320 px in <da|et|fi|fr|lb|sv>` (six tests, `d1524fa03`): no horizontal scroll and no heading, paragraph, legend, label or list item clipped, on the election, constituency and details steps (also a card in error and a card removed) and the nominations view.
+- Row 5 (assertable part), 7 and 9 (Chromium): `keys: the parent group is named by its legend and its Required mark, each hint describes its option, and the message region and the cards are announced`.
+- Row 6 (assertable part) and 9: `keys: Keep is described by the removed line, and the home's tasks, the view's nominations and the cards are lists`.
+- Carried by row to Phase 206 ("Carried from Phase 201", ROADMAP Phase 206 section; the paragraph's text is in `201-06-SUMMARY.md`): rows 4-7 (what a screen reader announces), row 4's keyboard-alone walk, row 5's pointer half, row 8 (the operator's ruling on `role="status"`), row 9 (VoiceOver in Safari), row 10 (a `Button` with `href`), row 11 (the voter's election page; the pre-registration page no longer exists). Rows 12 and 13 are already Phase 206's.
+
+Browser proofs (the `concurrent:`, `states:`, `locales:`, `keys:` tests and the new scans and phone tests) are written and typechecked; under the wave-B execution rules their red-first and green runs are made by the orchestrator on the merged wave tree (see the phase's 201-0N-SUMMARY § Deferred E2E).

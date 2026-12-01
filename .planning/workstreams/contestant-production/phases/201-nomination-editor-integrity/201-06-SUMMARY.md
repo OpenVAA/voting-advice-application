@@ -49,7 +49,7 @@ Six `locales:` tests measure the editor and the nominations view at 320 px in da
 ## Deferred E2E
 
 - Red run `201-06-red` (script in the evidence): all 6 `locales:` tests and both new `keys:` tests expected red.
-- Green run `201-06-perm-contestant-nominations`: expected perm-contestant-nominations **162** (106 + 3 + 7 + 38 + 8).
+- Green run `201-06-perm-contestant-nominations`: expected perm-contestant-nominations **164** (106 + 3 + 7 + 40 + 8).
 - New titles: the six `locales: the editor and the nominations view fit 320 px in <da|et|fi|fr|lb|sv>`, and the two `keys:` titles in the evidence.
 - These have not run in a browser. Two assumptions carry the most risk: a non-English locale other than fi shows the list election's English name as its fallback (used as the card reference), and the shared `expectNothingClipped` heuristic. A real-tree red in a locale is a finding to fix in the owning component, as the plan says.
 - Status: **complete pending deferred E2E**.

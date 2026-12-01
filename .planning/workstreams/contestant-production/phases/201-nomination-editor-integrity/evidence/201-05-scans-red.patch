@@ -1,5 +1,5 @@
 diff --git a/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts b/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts
-index b113c199c..8ae042c72 100644
+index 29ee2ade9..76ee601a9 100644
 --- a/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts
 +++ b/tests/tests/specs/perm/perm-contestant-nominations/scans.spec.ts
 @@ -265,6 +265,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
@@ -28,7 +28,20 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -301,6 +313,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -305,6 +317,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+       await contestantNominationEditor.continueFromElections();
+       await contestantNominationEditor.expectStep('constituencies');
+       await contestantNominationEditor.expectConstituencyPickers([LIST_ELECTION_NAME.en, OPEN_ELECTION_NAME.en]);
++      await page.evaluate((selector) => {
++        const host = document.querySelector(selector);
++        const planted = document.createElement('img');
++        planted.src = 'data:,';
++        host?.appendChild(planted);
++      }, '[data-testid="contestant-nomination-constituencies-list"]');
+     }
+   },
+   {
+@@ -322,6 +340,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.openStep(NEW_CANDIDATE_EDITOR.grant, 'constituencies');
        await contestantNominationEditor.expectStep('constituencies');
        await contestantNominationEditor.expectGroupPicker(REGIONS_GROUP_NAME);
@@ -41,7 +54,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -322,6 +340,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -343,6 +367,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.chooseConstituency(NORTH_CONSTITUENCY_NAME.en);
        await contestantNominationEditor.expectNoElectionSentence(true);
        await contestantNominationEditor.expectConstituenciesContinue(false);
@@ -54,7 +67,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -339,6 +363,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -360,6 +390,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        for (const party of CONFIRMED_PARTIES) await setEntityConfirmed(party, false);
        await candidateToOpenCard(contestantNominationEditor);
        await contestantNominationEditor.expectParentEmptyLine(openCard, true);
@@ -67,7 +80,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -359,6 +389,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -380,6 +416,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.typeOtherName(openCard, LONG_ORGANIZATION_NAME.en);
        await contestantNominationEditor.expectOtherName(openCard, LONG_ORGANIZATION_NAME.en);
        await contestantNominationEditor.expectSubmit('continue', 'saveAndContinue');
@@ -80,7 +93,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -381,6 +417,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -402,6 +444,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.expectStep('details');
        await contestantNominationEditor.expectError(listCard, 'parent');
        await contestantNominationEditor.expectSaveMessage('invalid');
@@ -93,7 +106,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -401,6 +443,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -422,6 +470,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.expectStep('details');
        await contestantNominationEditor.expectOptionsError();
        await contestantNominationEditor.expectNoSubmit();
@@ -106,7 +119,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -421,6 +469,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -442,6 +496,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.holdNextSave();
        await contestantNominationEditor.submit();
        await contestantNominationEditor.expectEditorState('saving');
@@ -119,7 +132,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -440,6 +494,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -461,6 +521,12 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        });
        await contestantNominationEditor.expectStep('details');
        await contestantNominationEditor.expectEditorState('loading');
@@ -132,7 +145,7 @@ index b113c199c..8ae042c72 100644
      }
    }
  ];
-@@ -735,6 +795,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -756,6 +822,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.continueFromElections();
        await contestantNominationEditor.expectStep('constituencies');
        await contestantNominationEditor.expectKept(LIST_ELECTION_NAME.en);
@@ -145,7 +158,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -764,6 +830,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -785,6 +857,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
          ...CONFIRMED_KEPT_NOTES,
          previousConstituency: NORTH_CONSTITUENCY_NAME.en
        });
@@ -158,7 +171,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -789,6 +861,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -810,6 +888,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
          'other'
        ]);
        await contestantNominationEditor.expectParentHint(listCard, GREEN_ORGANIZATION_NAME.en, true);
@@ -171,7 +184,7 @@ index b113c199c..8ae042c72 100644
      }
    },
    {
-@@ -809,6 +887,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -830,6 +914,12 @@ const EDIT_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.expectCards([{ ...EDIT_CANDIDATE_LIST_CARD, state: 'removed' }]);
        await contestantNominationEditor.expectSubmit('return', 'saveAndReturn');
        await contestantNominationEditor.expectNotes(listCard, REMOVED_NOTES);
@@ -184,7 +197,7 @@ index b113c199c..8ae042c72 100644
      }
    }
  ];
-@@ -861,6 +945,12 @@ const NEW_ORGANIZATION_SCANS: ReadonlyArray<ContestantAxeRoute> = [
+@@ -882,6 +972,12 @@ const NEW_ORGANIZATION_SCANS: ReadonlyArray<ContestantAxeRoute> = [
        await contestantNominationEditor.expectStep('details');
        await contestantNominationEditor.expectError(openCard, 'otherName');
        await contestantNominationEditor.expectSaveMessage('invalid');

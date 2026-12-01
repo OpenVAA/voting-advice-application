@@ -54,3 +54,11 @@ Item 3 is ruled: the parent need not be among the listed options; a candidate ma
 ## Related
 
 The cap and the placeholder a move leaves behind: `2026-10-11-177-cap-of-ten-counts-an-editors-own-nominations.md`. A save built on a stale list: `2026-10-11-177-a-save-built-on-nominations-an-administrator-changed.md`. `nominations.created_by` readable by anon: `2026-10-01-nominations-created-by-readable-by-anon.md`.
+
+## Resolution (Phase 201, 2026-12-01)
+
+- Item 1: done by Phase 177.1 (see above). `p_expected_versions`, added since, is bounded the same way: more than 1000 keys refused with 22023 before any key is read (`private.nomination_versions_checked`; pgTAP file 61 VERSIONS; commit `ed11907b2`).
+- Item 2 (`p_contests` of `get_nomination_parent_options`): bounded since (file 50 BOUND); nothing further.
+- Item 3: ruled by the operator 2026-12-01 (a parent need not be among the listed options); no refusal built (D-201-02). Recorded in the new pending todo for the record.
+- Item 12 (in part) and the tenancy the phase took (NOM-10): an election of another project, a new or moved object at a constituency outside its election or project, and an `entity` parent of another project are refused with 22023 in the validation loop, before any write (pgTAP file 61 EARLY E1-E5, each seen red; E6 the kept-row twin). Cells of files 43 and 50 updated to the earlier codes.
+- Items 4-11, 13, 14 and the rest of 12: not taken by this phase; carried by number to `pending/2026-12-01-201-nomination-editor-items-left-open.md`.

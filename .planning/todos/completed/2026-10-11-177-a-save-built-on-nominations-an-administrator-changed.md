@@ -37,3 +37,12 @@ Option (b) of P-18: **one re-read and one comparison before the write**, in the 
 ## Not established
 
 The second and third rows of the table are read from the function's header and the handler, **not provoked in a test**: no pgTAP cell and no E2E test adds or changes a row between the editor's load and its save.
+
+## Resolution (Phase 201, 2026-12-01)
+
+- **Added meanwhile, in an election the editor reaches** (row 2): the database refuses a set computed from an older read (`p_expected_versions`, OV003), and every DELETE and UPDATE of `set_entity_nominations` is conditional on the `updated_at` its comparison read, so a row changed inside the call's own window is never written over or deleted (migration `00008_nomination_write_integrity.sql`, commit `ed11907b2`; pgTAP `61-nomination-write-integrity.test.sql` WINDOW W1, W2, with W3 holding the lock case at 42501; seen red first, `9816f6503`). After the refusal the details page rebuilds its cards and keeps an appeared nomination where it is stored, never as removed or moved (`appearedIdsOf`, `buildCards` `appeared`, commit `5467d8c63`; unit and component cases). E2E: `concurrent: a nomination an administrator adds in another election while the editor is open is kept, shown and survives the next save` and `concurrent: a nomination an administrator adds at another constituency of a chosen election is kept where it is and survives the next save` (`5c31ac491`).
+- **Changed meanwhile** (row 3): refused with OV003, the card shows the administrator's value and the message says `changed`. E2E `concurrent: a symbol an administrator changes while the editor is open is not written over, and the card shows it`; state step `changeNomination`.
+- **Removed meanwhile** and **lock** rows: unchanged and already observed.
+- "Not established": now provoked by pgTAP (planted interleaving) and by the three `concurrent:` E2E tests.
+
+Browser proofs (the `concurrent:`, `states:`, `locales:`, `keys:` tests and the new scans and phone tests) are written and typechecked; under the wave-B execution rules their red-first and green runs are made by the orchestrator on the merged wave tree (see the phase's 201-0N-SUMMARY § Deferred E2E).
