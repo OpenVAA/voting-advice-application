@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { defaultLocale, translate } from '../';
+import { getDefaultLocale, translate } from '../';
 import { canonize, isLocale, matchLocale, parseAcceptedLanguages } from '../utils';
 
 test('canonize and isLocale', () => {
@@ -42,7 +42,7 @@ test('parseAcceptedLanguages', () => {
 });
 
 test('translate', () => {
-  const defLocale = defaultLocale;
+  const defLocale = getDefaultLocale();
   const strings: LocalizedString = {
     [defLocale]: 'Default',
     'foo-bar': 'Foo',

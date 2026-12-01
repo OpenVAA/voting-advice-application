@@ -23,9 +23,10 @@ vi.mock('$env/dynamic/public', () => ({
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
 // Mock $lib/i18n so tests can assert locale flow into _logout's server POST.
-const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en') }));
+const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
 vi.mock('$lib/i18n', () => ({
-  getLocale: i18nMocks.getLocale
+  getLocale: i18nMocks.getLocale,
+  getDefaultLocale: i18nMocks.getDefaultLocale
 }));
 
 /**

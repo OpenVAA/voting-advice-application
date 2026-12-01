@@ -15,7 +15,7 @@ export type ParaglideLocale = (typeof paraglideLocales)[number];
 // 1. Determine default locale and locale mappings
 /////////////////////////////////////////////////////
 
-let defaultLocale = '';
+let staticDefaultLocale = '';
 
 export const locales: Array<ParaglideLocale> = [];
 
@@ -26,17 +26,40 @@ for (const { code, isDefault } of supportedLocales) {
   if (code == undefined || typeof code !== 'string' || !isParaglideLocale(code))
     error(500, `Invalid locale code in supported locales settings: ${code}`);
   locales.push(code);
-  if (isDefault) defaultLocale = code;
+  if (isDefault) staticDefaultLocale = code;
 }
 
-if (!defaultLocale) {
+if (!staticDefaultLocale) {
   log.debug(
     `[/lib/i18n/init] Using the first locale as default because no locale has isDefault set: ${supportedLocales[0].code}`
   );
-  defaultLocale = supportedLocales[0].code;
+  staticDefaultLocale = supportedLocales[0].code;
 }
 
-export { defaultLocale };
+/** The fallback default: the static `isDefault` locale, else the first offered one. It is also the build's base locale. */
+const FALLBACK_DEFAULT_LOCALE = staticDefaultLocale;
+
+let defaultLocale = FALLBACK_DEFAULT_LOCALE;
+
+/**
+ * The default locale: the project's `projects.default_locale` once it has been applied with {@link setDefaultLocale}, else the static fallback.
+ * It is the locale `translateObject` falls back to, the data adapters' fallback for a localized column and the locale a contestant's name is required in. Read it through this function every time rather than keeping a copy.
+ * @returns The locale code.
+ */
+export function getDefaultLocale(): string {
+  return defaultLocale;
+}
+
+/**
+ * Apply the project's default locale. Only an offered locale is applied; any other value, `null` included, restores the static fallback.
+ * @param locale - The project's default locale, as read from the database.
+ * @returns Whether the value was applied.
+ */
+export function setDefaultLocale(locale: string | null | undefined): boolean {
+  const offered = typeof locale === 'string' && (locales as Array<string>).includes(locale);
+  defaultLocale = offered ? locale : FALLBACK_DEFAULT_LOCALE;
+  return offered;
+}
 
 /////////////////////////////////////////////////////
 // 2. Utility function exports
@@ -65,7 +88,8 @@ export function translateObject<
     .map(([k]) => k);
   if (!nonEmptyKeys.length) return undefined;
   key = nonEmptyKeys.includes(targetLocale) ? targetLocale : matchLocale(targetLocale, nonEmptyKeys);
-  key ??= nonEmptyKeys.includes(defaultLocale) ? defaultLocale : nonEmptyKeys[0];
+  const fallbackLocale = getDefaultLocale();
+  key ??= nonEmptyKeys.includes(fallbackLocale) ? fallbackLocale : nonEmptyKeys[0];
   return (obj[key] ?? undefined) as TValue | undefined;
 }
 

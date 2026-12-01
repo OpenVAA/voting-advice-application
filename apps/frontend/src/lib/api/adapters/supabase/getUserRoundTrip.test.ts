@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { defaultLocale } from '$lib/i18n/init';
+import { getDefaultLocale } from '$lib/i18n/init';
 import { sessionProjectionLoad } from '$lib/server/auth/accountLoads';
 import { createSafeGetSession } from '$lib/supabase/safeGetSession';
 import { load as adminProtectedLoad } from '../../../../routes/admin/(protected)/+layout.server';
@@ -112,7 +112,7 @@ async function runProtectedRequest(grants: ReadonlyArray<GrantShape>, load: Load
   const supabase = client as unknown as SupabaseClient<SupabaseDatabase>;
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
   // reason: App.Locals also declares members this request never reads.
-  const locals = { supabase, safeGetSession, currentLocale: defaultLocale } as unknown as App.Locals;
+  const locals = { supabase, safeGetSession, currentLocale: getDefaultLocale() } as unknown as App.Locals;
   try {
     // The request hook's gate.
     await locals.safeGetSession();
