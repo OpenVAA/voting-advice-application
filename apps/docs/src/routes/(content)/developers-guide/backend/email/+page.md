@@ -43,10 +43,11 @@ The recovery mail is fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/vo
 
 ## The `send-email` function
 
-[`send-email`](/developers-guide/backend/edge-functions#send-email) renders one message per recipient from templates the caller sends, and sends it over SMTP. The `resolve_email_variables` database function, in [`502-email-helpers.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/502-email-helpers.sql), returns each recipient's email address, preferred locale and variables. Only the service role may call it, because it reads `auth.users`.
+[`send-email`](/developers-guide/backend/edge-functions#send-email) renders one message per recipient from templates the caller sends, and sends it over SMTP. The `resolve_email_variables` database function, in [`502-email-helpers.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/502-email-helpers.sql), returns each recipient's email address, preferred locale, the project's default locale and variables. Only the service role may call it, because it reads `auth.users`.
 
 - A recipient is included only when they hold a grant in the project (on the project, on its account, or on an entity in it); other user ids are skipped.
-- The preferred locale comes from the user's `preferred_locale` metadata and defaults to `en`.
+- The preferred locale comes from the user's `preferred_locale` metadata, which the Contestant App stores as the language a candidate uses. When none is stored, or the stored value is not a locale code, the project's default locale is used. Localized names (constituency, election, organization) fall back to the project's default locale too.
+- Each recipient is sent the template in their preferred locale when the caller sent one for it, else the template in the project's default locale when the caller sent one for that, else the first template the caller sent.
 - The variables come from the recipient's candidate or organization grant. For a candidate with several nominations, one of them is used:
 
 | Placeholder                          | Value                                                                          |

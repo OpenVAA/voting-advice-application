@@ -115,9 +115,9 @@ describes the _output_ column, and the body makes both non-null before the `RETU
 each pass of the `FOREACH uid IN ARRAY p_user_ids` loop ever runs.
 
 **A second, independent reason an override would buy nothing here.** The only caller is
-`apps/supabase/supabase/functions/send-email/index.ts:134`, a Deno Edge Function that imports
+`apps/supabase/supabase/functions/send-email/index.ts:131`, a Deno Edge Function that imports
 `createClient` from an `esm.sh` URL (`:1`) and does not import `@openvaa/supabase-types` at all. Its
-`recipient.preferred_locale` read (`:169`) is therefore untyped by this package's `Database`
+`recipient.preferred_locale` and `recipient.default_locale` reads (`:162-163`) is therefore untyped by this package's `Database`
 regardless of what the override file says. No type-level guarantee from `packages/supabase-types`
 reaches `apps/supabase/supabase/functions/**`.
 
