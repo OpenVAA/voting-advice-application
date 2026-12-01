@@ -29,8 +29,13 @@ type FakeQuestion = {
   type: 'text';
   required: boolean;
   customData: { locked?: boolean };
+  /** The question's category, which the grouping cases set. */
+  category?: FakeCategory;
   isAnswered: (answer?: { value?: unknown } | null) => boolean;
 };
+
+/** A category as the page reads one. */
+type FakeCategory = { id: string; name: string };
 
 /** A fake question's `isAnswered`: any saved value answers it. */
 function answeredByAnyValue(answer?: { value?: unknown } | null): boolean {
@@ -44,6 +49,7 @@ type Box = {
   current: EntityUserData<true> | undefined;
   hasUnsaved: boolean;
   infoQuestions: Array<FakeQuestion>;
+  infoQuestionCategories: Array<FakeCategory>;
   unansweredRequiredInfoQuestions: Array<FakeQuestion>;
   opinionQuestions: Array<FakeQuestion>;
   unansweredOpinionQuestions: Array<FakeQuestion>;
@@ -58,6 +64,7 @@ const EMPTY_BOX: Box = {
   current: undefined,
   hasUnsaved: false,
   infoQuestions: [],
+  infoQuestionCategories: [],
   unansweredRequiredInfoQuestions: [],
   opinionQuestions: [],
   unansweredOpinionQuestions: [],
@@ -122,6 +129,9 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     setAnswer,
     save,
     resetUnsaved
+  },
+  get infoQuestionCategories() {
+    return held.current.infoQuestionCategories;
   },
   get requiredInfoQuestions() {
     return held.current.infoQuestions.filter((question) => question.required);
@@ -1327,5 +1337,74 @@ describe('profile page — the note while answers are locked', () => {
     expect(identity.querySelector(SUPPORT_BUTTON)).toBeNull();
     expect(target.querySelectorAll(LOCKED_NOTE)).toHaveLength(1);
     expect(target.querySelectorAll(SUPPORT_BUTTON)).toHaveLength(1);
+  });
+});
+
+describe('profile page — the editable info questions under their categories', () => {
+  const BACKGROUND: FakeCategory = { id: 'qc-bg', name: 'Background' };
+  const CONTACT: FakeCategory = { id: 'qc-ct', name: 'Contact' };
+
+  function infoQuestion(id: string, category: FakeCategory): FakeQuestion {
+    return {
+      id,
+      name: `Question ${id}`,
+      info: '',
+      type: 'text',
+      isAnswered: answeredByAnyValue,
+      required: false,
+      customData: {},
+      category
+    };
+  }
+
+  const CATEGORY = '[data-testid="contestant-profile-info-category"]';
+  const HEADING = '[data-testid="contestant-profile-info-category-heading"]';
+  const ITEM = '[data-testid="contestant-profile-info-item"]';
+
+  function labelsIn(section: HTMLElement): Array<string | undefined> {
+    return [...section.querySelectorAll(ITEM)].map((item) => item.querySelector('label')?.textContent?.trim());
+  }
+
+  it('puts each category’s questions in a section named by its heading, in the order of the categories', () => {
+    const target = render({
+      selectedEntity: CANDIDATE,
+      current: candidateData(),
+      infoQuestionCategories: [BACKGROUND, CONTACT],
+      infoQuestions: [
+        infoQuestion('q-site', CONTACT),
+        infoQuestion('q-intro', BACKGROUND),
+        LOCKED_QUESTION,
+        infoQuestion('q-bio', BACKGROUND)
+      ]
+    });
+    const sections = [...target.querySelectorAll<HTMLElement>(CATEGORY)];
+    expect(sections.map((section) => section.tagName)).toEqual(['SECTION', 'SECTION']);
+    expect(sections.map((section) => section.querySelector(HEADING)?.textContent?.trim())).toEqual([
+      'Background',
+      'Contact'
+    ]);
+    for (const section of sections) {
+      const heading = section.querySelector<HTMLElement>(HEADING)!;
+      expect(heading.tagName).toBe('H3');
+      expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
+    }
+    expect(labelsIn(sections[0])).toEqual([
+      expect.stringContaining('Question q-intro'),
+      expect.stringContaining('Question q-bio')
+    ]);
+    expect(labelsIn(sections[1])).toEqual([expect.stringContaining('Question q-site')]);
+    expect(target.querySelectorAll(ITEM)).toHaveLength(3);
+  });
+
+  it('lists the questions of one category as before, with no heading', () => {
+    const target = render({
+      selectedEntity: CANDIDATE,
+      current: candidateData(),
+      infoQuestionCategories: [BACKGROUND],
+      infoQuestions: [infoQuestion('q-intro', BACKGROUND), infoQuestion('q-bio', BACKGROUND)]
+    });
+    expect(target.querySelector(CATEGORY)).toBeNull();
+    expect(target.querySelector(HEADING)).toBeNull();
+    expect(target.querySelectorAll(ITEM)).toHaveLength(2);
   });
 });
