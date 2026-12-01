@@ -8,6 +8,9 @@ const SINGLE_SEGMENT_ROUTES: ReadonlyMap<string, Route> = new Map([
   ['nominations', 'ContestantAppNominations']
 ]);
 
+/** The path of the page that holds every opinion question. It is tested before the page of one question, whose ids it would otherwise match. */
+const ALL_QUESTIONS_PAGE = 'questions/all';
+
 /** The path prefix of the page of one question. */
 const QUESTION_PREFIX = 'questions/';
 
@@ -20,6 +23,7 @@ const PLAIN_ID = /^[A-Za-z0-9_-]+$/;
  * The sub-paths that name a page are exactly:
  *   - `profile`
  *   - `questions`
+ *   - `questions/all`
  *   - `questions/<a plain id>`
  *   - `preview`
  *   - `nominations`
@@ -32,6 +36,7 @@ const PLAIN_ID = /^[A-Za-z0-9_-]+$/;
 export function entityPageOf(page: string): { route: Route; questionId?: string } | undefined {
   const route = SINGLE_SEGMENT_ROUTES.get(page);
   if (route) return { route };
+  if (page === ALL_QUESTIONS_PAGE) return { route: 'ContestantAppQuestionsAll' };
   if (!page.startsWith(QUESTION_PREFIX)) return undefined;
   const questionId = page.slice(QUESTION_PREFIX.length);
   return PLAIN_ID.test(questionId) ? { route: 'ContestantAppQuestion', questionId } : undefined;

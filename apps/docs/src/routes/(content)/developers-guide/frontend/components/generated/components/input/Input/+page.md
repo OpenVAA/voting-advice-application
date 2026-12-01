@@ -38,12 +38,12 @@ Multilingual features are only available if the `locales` store contains more th
 - `value`: Bindable: the value of the input. Depends on the `type` prop.
 - `error`: Bindable: the message shown as the inline error. A caller sets it to put the input in error, and the input sets it itself when it refuses an entry. Cleared when the user edits the input.
 - `validate`: Whether the `url` and `email` kinds judge an entry when it is committed: refuse one that is not a URL or an address with their own error, and store a usable one without its spaces. With `false` the caller judges the entry and every entry is stored as typed. @default true
-- `commitOn`: When the single-line text kinds (`text`, `url`, `email`) take an entry in: `'change'` when it is committed, or `'input'` on every keystroke, as typed and without the judgement `validate` asks for, which then waits for the commit. @default 'change'
+- `commitOn`: When the text kinds take an entry in: `'change'` when it is committed, or `'input'` while typing. A single-line kind (`text`, `url`, `email`) then takes it on every keystroke, as typed and without the judgement `validate` asks for, which then waits for the commit. A textarea kind reports the text once typing has paused for `TEXTAREA_COMMIT_DELAY_MS`, at once when the field is committed, and before the input is destroyed, always to the `onChange` given when the text was typed: a handler that depends on route state binds its target in the function it passes. @default 'change'
 - `errorTestId`: The test id of the inline error. @default 'input-error'
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
 - `options`: The options to show for a `select` or `select-multiple` input.
-- `ordered`: If `true`, enables ordering of the values of a `select-multiple` input. @default false
+- `ordered`: If `true`, the chosen values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)

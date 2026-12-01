@@ -137,9 +137,6 @@ const PROFILE_LINK_QUESTION_LABEL = /\[qu-info-text-link\]/;
 /** A value of that question other than the one the base candidate has stored. */
 const UNSAVED_PROFILE_LINK = 'https://example.com/an-unsaved-link';
 
-/** An open answer the question page's draft holds and nothing saves. */
-const UNSAVED_OPEN_ANSWER = 'An open answer that is never saved.';
-
 const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
   {
     // Anchor on the home status message, NOT on the page frame: its content is computed from the candidate's completion state, so it exists only once the candidate's own answers have loaded. A frame-level anchor would resolve while the layout's data promises were still pending.
@@ -253,7 +250,7 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     }
   },
   {
-    // State: the logout modal in its unsaved-changes state over a question page, after the open answer was written and left, so the page holds an unsaved draft; the base candidate has no task left, so the modal says only that the changes will be lost.
+    // State: the logout modal in its unsaved-changes state over a question page, after another choice than the stored one was chosen, so the page holds an unsaved draft; a changed choice is never stored on its own, so the shared candidate is not written. The base candidate has no task left, so the modal says only that the changes will be lost.
     // The dialog carries no test id, so the anchor is the header's Log out under it, as on `cand-profile-unsaved-logout`.
     // Marker: the save button, as on `cand-question`.
     // The modal is opened through `openUnsavedLogoutModal`, for the reasons given at `cand-profile-unsaved-logout`. Nothing is saved.
@@ -269,9 +266,8 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       await createContestantQuestionsOverviewPage(page).goToQuestion(0);
       await page.waitForURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
       const questionPage = createContestantQuestionPage(page);
-      await questionPage.expectInfoEditable();
       const headerLogout = createHeaderLogout(page);
-      await questionPage.commitInfo(UNSAVED_OPEN_ANSWER);
+      await questionPage.selectOtherChoice();
       await openUnsavedLogoutModal(page, headerLogout);
     }
   },

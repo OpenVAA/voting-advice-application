@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Ei vielä tallennettu. Tekstisi säilyy ja tallentuu seuraavan muutoksen yhteydessä tai kun painat Tallenna.",
+      "saved": "Tallennettu",
+      "saving": "Tallennetaan…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Perustietosi, mielipiteesi ja esikatselu avautuvat, kun sinulla on ehdokkuus.",

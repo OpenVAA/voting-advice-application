@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Ikke gemt endnu. Din tekst bevares og gemmes ved din næste ændring, eller når du trykker på Gem.",
+      "saved": "Gemt",
+      "saving": "Gemmer…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Dine grundlæggende oplysninger, dine holdninger og forhåndsvisningen åbnes, når du har en opstilling.",

@@ -22,6 +22,8 @@
  *  - goToQuestion(textOrNth)               — expand all categories, click the matching question's edit action, await navigation onto the per-question route. Use instead of page.goto() with an external_id (the URL is keyed on internal id).
  *  - expectProgress({ answered, total })    — assert the header's progress bar: how many opinion questions are answered, out of how many.
  *  - expectCardText(label, text)           — expand all categories, then assert the matching question card holds `text`, such as the comment of a saved answer.
+ *  - clickAnswerAll()                      — click the button to the page of every opinion question and await that page.
+ *  - expectAnswerAll(present)              — assert the button to the page of every opinion question is shown, or absent once the overview is shown.
  *  - expectQuestionsListed(labels)         — expand all categories, then assert that the list holds exactly one card for each label and no other card.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
@@ -101,6 +103,26 @@ export function createContestantQuestionsOverviewPage(page: Page) {
     expectPageVisible,
 
     expandAllCategories,
+
+    /**
+     * Click the button to the page of every opinion question and await that page.
+     */
+    async clickAnswerAll(): Promise<void> {
+      const button = page.getByTestId(testIds.contestant.questions.answerAll);
+      await expect(button).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await button.click();
+      await expect(page.getByTestId(testIds.contestant.questions.allCard).first()).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Assert that the button to the page of every opinion question is shown, or, once the overview is shown, that it is absent.
+     */
+    async expectAnswerAll(present: boolean): Promise<void> {
+      await expectPageVisible();
+      await expect(page.getByTestId(testIds.contestant.questions.answerAll)).toHaveCount(present ? 1 : 0);
+    },
 
     /**
      * Click the empty-state primary action.

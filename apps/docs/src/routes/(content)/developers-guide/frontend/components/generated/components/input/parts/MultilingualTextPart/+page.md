@@ -13,6 +13,7 @@ See `MultilingualTextPart.type.ts`.
 ### Callbacks
 
 - `onChange`: triggered when a locale's field changes, with the originating event and that locale.
+- `onInput`: triggered on every edit of a locale's field, with the originating event and that locale.
 
 ### Bindable functions
 

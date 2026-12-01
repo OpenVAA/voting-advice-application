@@ -11,7 +11,10 @@ files:
   - apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts
   - packages/app-shared/src/settings/dynamicSettings.type.ts
   - packages/app-shared/src/settings/dynamicSettings.ts
-resolves_phase: 205
+status: completed
+completed: 2026-12-01
+completed_by: Phase 205 plan 205-01
+completion_note: "Done as category headings on the one profile page, shown only when the editable info questions span two or more info categories (operator decision 2026-11-30). The app setting (hidden / on-same-page / on-own-pages) and the one-page-per-category layout were not taken; they remain possible follow-ups."
 ---
 
 # Group info questions by category in Contestant App
