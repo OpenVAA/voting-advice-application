@@ -10,6 +10,7 @@
 
 import {
   ALLIANCE_OPTIONS,
+  candidateToOpenCard,
   CHANGED_SYMBOL,
   continueToDetails,
   DEFINE_NOMINATION_LABEL,
@@ -18,6 +19,7 @@ import {
   EDIT_ORGANIZATION_OPEN_CARD,
   ELECTIONS_THAT_ADMIT_A_CANDIDATE,
   ELECTIONS_THAT_ADMIT_A_PARTY,
+  EVERYTHING_ANSWERED,
   LIST_PARTY_OPTIONS,
   NEW_LIST_CARD,
   NEW_OPEN_CARD,
@@ -32,6 +34,7 @@ import {
   nominationsOf,
   setAnswers,
   setContestantEditing,
+  setEntityConfirmed,
   setNominations,
   setNominationShape,
   startFrom,
@@ -41,6 +44,7 @@ import {
   CHILD_CANDIDATE,
   EDIT_CANDIDATE_EDITOR,
   EDIT_ORGANIZATION_EDITOR,
+  GREEN_ORGANIZATION,
   LIST_ELECTION_EXTERNAL_ID,
   LIST_ELECTION_NAME,
   LONG_ORGANIZATION_NAME,
@@ -52,7 +56,8 @@ import {
   OPEN_ELECTION_EXTERNAL_ID,
   OPEN_ELECTION_NAME,
   OPEN_NATION_CONTEST,
-  SEEDED_NOMINATION_SHAPES
+  SEEDED_NOMINATION_SHAPES,
+  SOUTH_CONSTITUENCY_NAME
 } from '../../../utils/permContestantNominationsData';
 import { PHONE_VIEWPORTS, phoneUse } from '../../../utils/phoneViewports';
 import type { EditorCardBoxes } from '../../../fixtures/contestant/contestantNominationEditor.fixture';
@@ -294,6 +299,24 @@ for (const viewport of PHONE_VIEWPORTS) {
           }
         }
       );
+
+      test(
+        `phone ${viewport.width}: "Other" with a long party name typed fits the viewport, with the name field inside its card`,
+        { tag: '@nomination-definition' },
+        async ({ contestantNominationEditor, pageGeometry }) => {
+          const openCard = { election: OPEN_ELECTION_NAME.en };
+          await startFrom(NEW_CANDIDATE_EDITOR.grant, 'none');
+          await candidateToOpenCard(contestantNominationEditor);
+          await contestantNominationEditor.chooseParent(openCard, 'other');
+          await contestantNominationEditor.typeOtherName(openCard, LONG_ORGANIZATION_NAME.en);
+          await contestantNominationEditor.expectOtherName(openCard, LONG_ORGANIZATION_NAME.en);
+          const named = await contestantNominationEditor.boxesOf(openCard);
+          await pageGeometry.expectWithinViewportWidth(named.card, 'the card');
+          await pageGeometry.expectInside(rendered(named.otherName, 'name field'), named.card, 'the name field');
+          await pageGeometry.expectNoHorizontalOverflow();
+          await contestantNominationEditor.expectNoDialog();
+        }
+      );
     });
 
     test.describe("as the nominated party's editor", () => {
@@ -428,6 +451,73 @@ for (const viewport of PHONE_VIEWPORTS) {
             await contestantNominationEditor.expectNoDialog();
           } finally {
             await setNominations(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
+          }
+        }
+      );
+
+      test(
+        `phone ${viewport.width}: the main button reading Return fits the viewport and shows its whole label`,
+        { tag: '@nomination-definition' },
+        async ({ contestantNominationEditor, pageGeometry }) => {
+          await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
+          await setAnswers(EDIT_CANDIDATE_EDITOR.grant, EVERYTHING_ANSWERED);
+          try {
+            await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
+            await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+            await contestantNominationEditor.expectSubmit('return', 'return');
+            const button = await contestantNominationEditor.mainButtonBox();
+            await pageGeometry.expectWithinViewportWidth(button, 'the main button');
+            await pageGeometry.expectShowsWholeText(button, 'the main button');
+            await pageGeometry.expectNoHorizontalOverflow();
+            await contestantNominationEditor.expectNoDialog();
+          } finally {
+            await setAnswers(EDIT_CANDIDATE_EDITOR.grant, NOTHING_ANSWERED);
+          }
+        }
+      );
+
+      test(
+        `phone ${viewport.width}: a moved card fits the viewport, with every option row and the symbol field inside it`,
+        { tag: '@nomination-definition' },
+        async ({ contestantNominationEditor, pageGeometry }) => {
+          const listCard = { election: LIST_ELECTION_NAME.en };
+          await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
+          await contestantNominationEditor.open(EDIT_CANDIDATE_EDITOR.grant);
+          await contestantNominationEditor.expectStep('elections');
+          await contestantNominationEditor.continueFromElections();
+          await contestantNominationEditor.expectStep('constituencies');
+          await contestantNominationEditor.chooseConstituency(SOUTH_CONSTITUENCY_NAME.en);
+          await contestantNominationEditor.continueFromConstituencies();
+          await contestantNominationEditor.expectStep('details');
+          await contestantNominationEditor.expectCards([
+            { ...EDIT_CANDIDATE_LIST_CARD, constituency: SOUTH_CONSTITUENCY_NAME.en, moved: true }
+          ]);
+          const moved = await contestantNominationEditor.boxesOf(listCard);
+          await pageGeometry.expectWithinViewportWidth(moved.card, 'the moved card');
+          await expectPartsInsideCard(pageGeometry, moved, 'the moved card', LIST_PARTY_OPTIONS.length);
+          await pageGeometry.expectNoHorizontalOverflow();
+          await contestantNominationEditor.expectNoDialog();
+        }
+      );
+
+      test(
+        `phone ${viewport.width}: a card whose party is no longer listed fits the viewport, with every option row inside it`,
+        { tag: '@nomination-definition' },
+        async ({ contestantNominationEditor, pageGeometry }) => {
+          const listCard = { election: LIST_ELECTION_NAME.en };
+          await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
+          await setEntityConfirmed(GREEN_ORGANIZATION, false);
+          try {
+            await continueToDetails(contestantNominationEditor, EDIT_CANDIDATE_EDITOR.grant);
+            await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+            // The party the card stands under is the group's first option, beside the three parties still listed and "Other".
+            const unlisted = await contestantNominationEditor.boxesOf(listCard);
+            await pageGeometry.expectWithinViewportWidth(unlisted.card, 'the card');
+            await expectPartsInsideCard(pageGeometry, unlisted, 'the card', LIST_PARTY_OPTIONS.length);
+            await pageGeometry.expectNoHorizontalOverflow();
+            await contestantNominationEditor.expectNoDialog();
+          } finally {
+            await setEntityConfirmed(GREEN_ORGANIZATION, true);
           }
         }
       );
