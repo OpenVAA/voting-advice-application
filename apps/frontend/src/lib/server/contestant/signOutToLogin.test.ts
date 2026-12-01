@@ -7,13 +7,13 @@
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { signOutToLogin } from './signOutToLogin';
 
 const { withdrawLogoutDeadline } = vi.hoisted(() => ({ withdrawLogoutDeadline: vi.fn() }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 
 type HelperEvent = Parameters<typeof signOutToLogin>[0];
 
@@ -115,7 +115,7 @@ describe('signOutToLogin', () => {
 
       expect(isRedirect(failed)).toBe(false);
       expect(isHttpError(failed, 503)).toBe(true);
-      expect((failed as unknown as { body: unknown }).body).toEqual({ message: 'error.default' });
+      expect((failed as unknown as { body: unknown }).body).toEqual({ status: 503, message: 'error.default' });
       expect(getSession).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledTimes(1);
       expect(String(error.mock.calls[0][0])).toContain('network down');

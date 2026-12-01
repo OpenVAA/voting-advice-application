@@ -7,7 +7,7 @@ import { analyticsConfig } from './env';
 import { createProvider } from './providers';
 import { createQueue, registerShutdownFlush } from './queue';
 import { relay } from './relay';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 
 /** Puts events in the queue without waiting and returns how many were kept. */
 type Enqueue = (events: ReadonlyArray<AnalyticsEvent>) => number;

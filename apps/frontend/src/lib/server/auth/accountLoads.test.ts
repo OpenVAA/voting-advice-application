@@ -11,11 +11,11 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { LOGOUT_DEADLINE_SETTLED } from '$lib/auth/logoutDeadline';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute } from '$lib/routes';
+import { LOGOUT_DEADLINE_SETTLED } from '#lib/auth/logoutDeadline.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { passwordResetLoad, sessionProjectionLoad, signedOutReasonLoad } from './accountLoads';
-import type { getUserData } from '$lib/auth/getUserData';
+import type { getUserData } from '#lib/auth/getUserData.ts';
 
 type SessionAnswer = { session: unknown; user: unknown };
 

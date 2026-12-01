@@ -1,12 +1,12 @@
 /**
  * The sign-in screen's server module: a load with no data, and the shared password sign-in action configured for the Contestant App.
  *
- * The sign-in helper and the logout-count withdrawal are replaced, so nothing is signed in. What the shared action does is asserted in `$lib/server/auth/passwordLoginAction.test.ts`; this file asserts the Contestant App's configuration of it.
+ * The sign-in helper and the logout-count withdrawal are replaced, so nothing is signed in. What the shared action does is asserted in `#lib/server/auth/passwordLoginAction.test.ts`; this file asserts the Contestant App's configuration of it.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONTESTANT_GRANTS } from '$lib/auth';
-import { buildRoute } from '$lib/routes';
+import { CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { actions, load } from './+page.server';
 
 const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
@@ -15,10 +15,10 @@ const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/auth', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 // The action builds a data writer only inside the calls it hands the helper, which the replaced helper never makes.
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter: vi.fn() }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: vi.fn() }));
 
 afterEach(() => {
   vi.resetAllMocks();

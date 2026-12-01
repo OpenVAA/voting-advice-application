@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * Create a Supabase client authorised as the admin who started a long-running job, holding that authority for the whole run and taking no part in the request's browser session.

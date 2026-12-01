@@ -1,4 +1,4 @@
-import { ensureColors } from '$lib/utils/color/ensureColors';
+import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { UniversalAdapter } from './universalAdapter';
 import type { DataObjectData } from '@openvaa/data';
 import type { DataProvider, DPReturnType } from './dataProvider.type';

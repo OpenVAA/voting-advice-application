@@ -18,11 +18,11 @@
 
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { isAdminOnlyInProject } from '$lib/auth';
-import { buildRoute } from '$lib/routes';
-import { isMailedLinkType, mailedLinkLanding, verifyMailedLink } from '$lib/server/auth/mailedLink';
-import { signOutOrFail } from '$lib/server/auth/signOutOrFail';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { isAdminOnlyInProject } from '#lib/auth/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import { isMailedLinkType, mailedLinkLanding, verifyMailedLink } from '#lib/server/auth/mailedLink.ts';
+import { signOutOrFail } from '#lib/server/auth/signOutOrFail.ts';
 
 export async function load({ url, locals, fetch }) {
   const tokenHash = url.searchParams.get('token_hash');

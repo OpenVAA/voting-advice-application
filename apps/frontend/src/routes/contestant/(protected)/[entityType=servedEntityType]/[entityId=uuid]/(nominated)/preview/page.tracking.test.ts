@@ -27,8 +27,8 @@ const { createDataProvider, isPreviewOpen } = vi.hoisted(() => ({
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider }));
-vi.mock('$lib/server/contestant/previewOpen', () => ({ isPreviewOpen }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
+vi.mock('#lib/server/contestant/previewOpen.ts', () => ({ isPreviewOpen }));
 
 const USER = {
   id: 'user-1',

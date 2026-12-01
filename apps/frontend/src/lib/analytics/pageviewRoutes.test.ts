@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ROUTE } from '$lib/routes/route';
+import { ROUTE } from '#lib/routes/route.ts';
 import { appOfRoute } from './appOfRoute';
 import { allowedPageviewParams, isPageviewRoute, PAGES_WITHOUT_PAGEVIEW, PAGEVIEW_ROUTES } from './pageviewRoutes';
 

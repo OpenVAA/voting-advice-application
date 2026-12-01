@@ -45,24 +45,24 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 <script lang="ts">
   import { ENTITY_TYPE, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
-  import { Avatar } from '$lib/components/avatar';
-  import { Button } from '$lib/components/button';
-  import { ElectionSymbol } from '$lib/components/electionSymbol';
-  import { EntityTag } from '$lib/components/entityTag';
-  import { InfoAnswer } from '$lib/components/infoAnswer';
-  import { MatchScore } from '$lib/components/matchScore';
-  import { SubMatches } from '$lib/components/subMatches';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { cn, concatClass, getUUID } from '$lib/utils/components';
-  import { unwrapEntity } from '$lib/utils/entities';
-  import { getCardQuestions } from '$lib/utils/entityCards';
-  import { getAllianceSummary } from '$lib/utils/getAllianceSummary';
-  import { findCandidateNominations, findOrganizationNominations } from '$lib/utils/matches';
+  import { Avatar } from '#lib/components/avatar/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ElectionSymbol } from '#lib/components/electionSymbol/index.ts';
+  import { EntityTag } from '#lib/components/entityTag/index.ts';
+  import { InfoAnswer } from '#lib/components/infoAnswer/index.ts';
+  import { MatchScore } from '#lib/components/matchScore/index.ts';
+  import { SubMatches } from '#lib/components/subMatches/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { getCardQuestions } from '#lib/utils/entityCards.ts';
+  import { getAllianceSummary } from '#lib/utils/getAllianceSummary.ts';
+  import { findCandidateNominations, findOrganizationNominations } from '#lib/utils/matches.ts';
   import EntityCard from './EntityCard.svelte';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
-  import type { InfoAnswerProps } from '$lib/components/infoAnswer';
+  import type { InfoAnswerProps } from '#lib/components/infoAnswer/index.ts';
   import type { CardAction, EntityCardProps } from './EntityCard.type';
 
   let {

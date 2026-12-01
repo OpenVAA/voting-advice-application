@@ -19,7 +19,7 @@ To change the size of the emoji, add a `text-[size]` utility class using the `cl
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { HeroEmojiProps } from './HeroEmoji.type';
 
   let { emoji, ...restProps }: HeroEmojiProps = $props();

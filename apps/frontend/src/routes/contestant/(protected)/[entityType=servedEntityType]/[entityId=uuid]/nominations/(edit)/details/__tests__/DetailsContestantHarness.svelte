@@ -6,7 +6,7 @@ Stands in for the Contestant App's layout, for `../afterSave.svelte.test.ts`. It
 -->
 
 <script lang="ts">
-  import { initContestantContext } from '$lib/contexts/contestant';
+  import { initContestantContext } from '#lib/contexts/contestant/index.ts';
   import EntityLayout from '../../../../+layout.svelte';
   import DetailsPage from '../+page.svelte';
 

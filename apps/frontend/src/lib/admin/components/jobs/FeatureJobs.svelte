@@ -15,13 +15,13 @@
 -->
 
 <script lang="ts">
-  import { ADMIN_FEATURE } from '$lib/admin/features';
-  import { Button } from '$lib/components/button';
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { concatClass } from '$lib/utils/components';
-  import { compareDates } from '$lib/utils/sorting';
+  import { ADMIN_FEATURE } from '#lib/admin/features.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { compareDates } from '#lib/utils/sorting.ts';
   import JobDetails from './JobDetails.svelte';
-  import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
   import type { FeatureJobsProps } from './FeatureJobs.type';
 
   let { feature, showFeatureLink = true, ...restProps }: FeatureJobsProps = $props();

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Author from '$lib/components/Author.svelte';
-  import ReferenceList from '$lib/components/ReferenceList.svelte';
+  import Author from '#lib/components/Author.svelte';
+  import ReferenceList from '#lib/components/ReferenceList.svelte';
   import type { Snippet } from 'svelte';
 
   interface Props {

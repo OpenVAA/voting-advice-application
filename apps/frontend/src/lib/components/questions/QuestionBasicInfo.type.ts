@@ -1,4 +1,4 @@
-import type { ExpanderProps } from '$lib/components/expander';
+import type { ExpanderProps } from '#lib/components/expander/index.ts';
 
 export type QuestionBasicInfoProps = Partial<ExpanderProps> & {
   /**

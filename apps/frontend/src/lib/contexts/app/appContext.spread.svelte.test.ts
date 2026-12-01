@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INACTIVE_PROJECTION } from '$lib/analytics/modes';
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Own-enumerability spread regression guard for `AppContextProvider`.
@@ -112,7 +112,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 
 // Upstream contexts (absent headlessly) — return own-enumerable stubs.
 vi.mock('../component', () => ({ getComponentContext: () => stubs.component }));

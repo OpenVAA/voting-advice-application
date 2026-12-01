@@ -45,9 +45,9 @@ const { pageBox } = vi.hoisted(() => ({ pageBox: { url: new URL('http://localhos
 vi.mock('$app/state', () => ({ page: pageBox }));
 
 // The guard removes its `beforeunload` listener only in the browser, and the tests' stub of this module reads as the server.
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key })
 }));
 

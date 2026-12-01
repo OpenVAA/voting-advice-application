@@ -16,8 +16,8 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import { HeroEmoji } from '../heroEmoji';
   import type { SuccessMessageProps } from './SuccessMessage.type';
 

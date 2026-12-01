@@ -10,7 +10,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionExtendedInfoProps } from './QuestionExtendedInfo.type';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string) => key,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),

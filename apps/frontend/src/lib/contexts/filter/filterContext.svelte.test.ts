@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page as mockPage } from '$app/state';
 import FilterContextHarness from './__tests__/FilterContextHarness.svelte';
 import GetFilterContextHarness from './__tests__/GetFilterContextHarness.svelte';
-import type { FilterTree } from '$lib/contexts/voter/filters/filterState.svelte';
+import type { FilterTree } from '#lib/contexts/voter/filters/filterState.svelte.ts';
 import type { FilterContext } from './filterContext.type';
 
 // Helper: assigns to the `mockPage.params` stub. Cast to a permissive Record because SvelteKit's auto-generated `app.d.ts` constrains `page.params` to the route params that exist today (no `electionId` route — that key still lives on the search side; `entityTab` is the route key).

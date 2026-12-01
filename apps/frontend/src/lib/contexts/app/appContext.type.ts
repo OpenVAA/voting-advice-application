@@ -1,4 +1,4 @@
-import type { FeedbackWriter } from '$lib/api/base/feedbackWriter.type';
+import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
 import type { ComponentContext } from '../component';
 import type { DataContext } from '../data';
 import type { ReactiveHandle } from '../utils/reactiveHandle.type';

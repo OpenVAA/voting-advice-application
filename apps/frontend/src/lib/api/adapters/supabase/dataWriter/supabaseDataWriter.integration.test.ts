@@ -36,7 +36,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REFUSAL_CODES, SupabaseDataWriter } from './supabaseDataWriter';
 import type { Database, Json } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { DesiredNomination, LocalizedAnswers } from '$lib/api/base/dataWriter.type';
+import type { DesiredNomination, LocalizedAnswers } from '#lib/api/base/dataWriter.type.ts';
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';

@@ -10,16 +10,16 @@
  * 5. **A failed read signs nobody out.** A read that answers nothing, or user-level data that does not say as a boolean whether the account has a password, asks the request's client whether a session is left: none redirects to the login page with `loginFailed`; one left ends on a 503 in the reader's language.
  * 6. **The load reads no `url`, `route` or `params`.** The event's getters for them throw in every case.
  *
- * `$lib/api/dataWriter` is replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
+ * `#lib/api/dataWriter` is replaced, so no Supabase client is built; the session check is the writer's. The grant reading is the real one, running on the fake event's session.
  */
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { load } from './+layout.server';
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
-import type { GrantClaim, GrantShape } from '$lib/auth';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
+import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
 
 const { createDataWriter, getBasicUserData, getProjectGrants, isSessionGone } = vi.hoisted(() => ({
   createDataWriter: vi.fn(),
@@ -29,7 +29,7 @@ const { createDataWriter, getBasicUserData, getProjectGrants, isSessionGone } = 
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en', errorMessage: 'loginFailed' });
 
@@ -207,7 +207,7 @@ describe("the Admin App's protected server load", () => {
 
     expect(isHttpError(thrown) && { status: thrown.status, body: thrown.body }).toEqual({
       status: 503,
-      body: { message: 'error.default' }
+      body: { status: 503, message: 'error.default' }
     });
     expect(getBasicUserData).not.toHaveBeenCalled();
   });
@@ -289,7 +289,7 @@ describe("the Admin App's protected server load", () => {
 
     expect(isHttpError(thrown) && { status: thrown.status, body: thrown.body }).toEqual({
       status: 503,
-      body: { message: 'error.default' }
+      body: { status: 503, message: 'error.default' }
     });
     expect(isSessionGone).toHaveBeenCalledTimes(1);
   });

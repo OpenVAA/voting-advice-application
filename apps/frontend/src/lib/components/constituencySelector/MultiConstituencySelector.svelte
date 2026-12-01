@@ -35,8 +35,8 @@ Display, for each election, the constituencies to select from, each with a check
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { Id } from '@openvaa/core';
   import type { Constituency, ConstituencyGroup, Election } from '@openvaa/data';
   import type { MultiConstituencySelectorProps } from './MultiConstituencySelector.type';

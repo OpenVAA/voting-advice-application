@@ -1,12 +1,12 @@
 import { getCustomData } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { FilterGroup } from '@openvaa/filters';
-import { ucFirst } from '$lib/utils/text/ucFirst';
+import { ucFirst } from '#lib/utils/text/ucFirst.ts';
 import { buildParentFilters } from './buildParentFilters';
 import { buildQuestionFilter } from './buildQuestionFilter';
 import { retainRelevantFilters } from './filterRelevance';
 import type { Filter } from '@openvaa/filters';
-import type { TranslationKey } from '$types';
+import type { TranslationKey } from '#types/index.ts';
 import type { NominationAndQuestionTree } from '../nominationAndQuestionState.svelte';
 import type { SelectionTree } from '../selectionTree.type';
 

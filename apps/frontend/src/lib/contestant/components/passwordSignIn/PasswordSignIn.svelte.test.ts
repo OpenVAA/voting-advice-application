@@ -16,17 +16,17 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
-import type { RouteOptions } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
-vi.mock('$lib/contexts/contestant', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({
   getContestantContext: () => ({
     t: (key: string) => key,
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) }
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

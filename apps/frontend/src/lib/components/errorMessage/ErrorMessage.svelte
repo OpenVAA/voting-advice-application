@@ -17,9 +17,9 @@
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { HeroEmoji } from '../heroEmoji';
   import type { ErrorMessageProps } from './ErrorMessage.type';
 

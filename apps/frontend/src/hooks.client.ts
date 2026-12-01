@@ -1,6 +1,6 @@
 import { configureLogger, log } from '@openvaa/app-shared';
-import { constants } from '$lib/utils/constants';
-import { resolveLogLevel } from '$lib/utils/logLevel';
+import { constants } from '#lib/utils/constants.ts';
+import { resolveLogLevel } from '#lib/utils/logLevel.ts';
 
 // Configure the shared logger for the BROWSER module graph.
 // The logger's enablement is module-scope state and SvelteKit runs the client and the server as separate module graphs, so this call configures only the browser half; `hooks.server.ts` makes the matching call for SSR.

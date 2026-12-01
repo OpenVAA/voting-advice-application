@@ -1,4 +1,4 @@
-/** Test stub for $app/environment */
+/** Test stub for $app/env */
 export const browser = false;
 export const dev = true;
 export const building = false;

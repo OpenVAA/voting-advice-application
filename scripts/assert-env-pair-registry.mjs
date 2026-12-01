@@ -27,7 +27,7 @@
  * `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, whose un-prefixed name no function reads.
  *
  * Four more are read under ONE name by both the Edge Functions and the frontend SERVER, which takes
- * them from `$env/dynamic/private`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
+ * them from `#lib/server/privateEnv.ts`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
  * IDENTITY_PROVIDER_ISSUER and IDENTITY_PROVIDER_JWKS_URI. Locally the frontend reads them from the
  * root `.env` and the functions from `apps/supabase/supabase/functions/.env`, so each is two values
  * that must agree, kept in two files. These are SAME-NAME pairs; the four above are PREFIXED pairs.
@@ -44,11 +44,11 @@
  * Deno side contains a `Deno.env.get('NAME')` read in CODE under `apps/supabase/supabase/functions`
  * and the frontend side, in CODE under `apps/frontend/src`, either contains the identifier
  * `PUBLIC_NAME` (a prefixed pair) or reads `NAME` as a member of the binding a file imports as
- * `env` from `$env/dynamic/private` (a same-name pair).
+ * `env` from `#lib/server/privateEnv.ts` (a same-name pair).
  *
  * WHY THE FRONTEND PREDICATE IS THE BARE IDENTIFIER RATHER THAN A READ SHAPE. Today every public
  * variable enters the frontend through one line of `apps/frontend/src/lib/utils/constants.ts`
- * (`env.PUBLIC_X` off `$env/dynamic/public`) and reaches its consumers as `constants.PUBLIC_X`.
+ * (`env.PUBLIC_X` off `#lib/utils/publicEnv.ts`) and reaches its consumers as `constants.PUBLIC_X`.
  * Matching only `env.PUBLIC_X` would make the guard evadable by anyone who reads the variable a
  * different way — `import.meta.env`, `process.env`, a `$env/static/public` named import, a
  * `vi.mock` fixture — and an evadable guard is the failure mode, not the false positive. The
@@ -57,7 +57,7 @@
  *
  * THE SAME-NAME PREDICATE IS A READ SHAPE, because a bare identifier cannot tell the frontend
  * server's read of `NAME` from any other use of the same word. It is the member access `X.NAME` on
- * the local binding `X` of `env` in an `import { env } from '$env/dynamic/private'` (renamed with
+ * the local binding `X` of `env` in an `import { env } from '#lib/server/privateEnv.ts'` (renamed with
  * `as` or not), in a file that holds that import. A `PUBLIC_` name is never a same-name pair: the
  * private module does not expose it.
  *
@@ -140,10 +140,10 @@ const ENV_FAMILY = { hash: true };
 const DENO_READ_RE = /Deno\.env\.get\(\s*['"`]([A-Za-z_][A-Za-z0-9_]*)['"`]\s*\)/g;
 
 /**
- * An import of `env` from `$env/dynamic/private`, capturing the braces' contents so the local name
+ * An import of `env` from `#lib/server/privateEnv.ts`, capturing the braces' contents so the local name
  * of `env` can be read from them.
  */
-const PRIVATE_ENV_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*['"]\$env\/dynamic\/private['"]/g;
+const PRIVATE_ENV_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*['"]#lib\/server\/privateEnv\.ts['"]/g;
 
 /** The `env` specifier inside the braces of an import, capturing the local name when it is renamed. */
 const ENV_SPECIFIER_RE = /(?:^|,)\s*env(?:\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*))?\s*(?=,|$)/;
@@ -347,7 +347,7 @@ function escapeRegExp(text) {
 }
 
 /**
- * The names a frontend file reads from `$env/dynamic/private` as a member of its local binding of
+ * The names a frontend file reads from `#lib/server/privateEnv.ts` as a member of its local binding of
  * `env`, outside comments and in ascending index order, leaving out the `PUBLIC_` names.
  */
 function privateEnvReads(text, map) {
@@ -373,7 +373,7 @@ function privateEnvReads(text, map) {
  * The cross-runtime pairs, derived from source.
  *
  * Each pair has a `kind`: `prefixed` when the frontend reads `PUBLIC_NAME`, and `same-name` when the
- * frontend server reads `NAME` itself from `$env/dynamic/private`. In a same-name pair `deno` and
+ * frontend server reads `NAME` itself from `#lib/server/privateEnv.ts`. In a same-name pair `deno` and
  * `frontend` are the same name. A name that is both is reported once, as the prefixed pair.
  *
  * Exported so the runtime agreement checker consumes the SAME derivation rather than a second
@@ -560,7 +560,7 @@ function main() {
       `source scanned: ${census.denoFiles} Deno file(s) under ${DENO_ROOT.split(path.sep).join('/')}, ` +
       `${census.frontendFiles} frontend file(s) under ${FRONTEND_ROOT.split(path.sep).join('/')}; ` +
       `env reads found in code: ${census.denoReads} Deno, ${census.frontendReads} PUBLIC_, ` +
-      `${census.frontendPrivateReads} $env/dynamic/private; ` +
+      `${census.frontendPrivateReads} #lib/server/privateEnv.ts; ` +
       `pairs derived: ${pairs.length} (${pairs.map((pair) => `${pair.name} [${pair.kind}]`).join(', ') || 'none'}); ` +
       `${ENV_EXAMPLE} assignments: ${assignments.length}. ${violations} violation(s).`
   );

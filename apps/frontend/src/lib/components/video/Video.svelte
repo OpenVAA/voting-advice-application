@@ -75,16 +75,16 @@ If not provided, the `video` element will be hidden until these properties are p
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
-  import { Button } from '$lib/components/button';
-  import { Icon } from '$lib/components/icon';
-  import { Loading } from '$lib/components/loading';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
   import { videoPreferences } from './component-stores.svelte';
   import type { VideoContent } from '@openvaa/app-shared';
-  import type { TrackingEvent } from '$lib/contexts/app/tracking';
+  import type { TrackingEvent } from '#lib/contexts/app/tracking/index.ts';
   import type { OptionalVideoProps, PlayButtonAction, VideoProps, VideoTrackingEventData } from './Video.type';
 
   ////////////////////////////////////////////////////////////////////////////////

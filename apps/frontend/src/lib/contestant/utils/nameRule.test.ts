@@ -4,9 +4,9 @@
 
 import { staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { defaultLocale } from '$lib/i18n';
+import { defaultLocale } from '#lib/i18n/index.ts';
 import { isNameEditable, isRequiredNameMissing, nameState, requiredNameLocale } from './nameRule';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { NameState } from './nameRule';
 
 const UNCONFIRMED_CANDIDATE: UserEntity = {

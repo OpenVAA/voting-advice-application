@@ -1,5 +1,10 @@
-import { cookieValues, LOGOUT_DEADLINE_SETTLED, logoutDeadlineState, removalDomainsOf } from '$lib/auth/logoutDeadline';
-import { COOKIE } from '$lib/cookies';
+import {
+  cookieValues,
+  LOGOUT_DEADLINE_SETTLED,
+  logoutDeadlineState,
+  removalDomainsOf
+} from '#lib/auth/logoutDeadline.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**

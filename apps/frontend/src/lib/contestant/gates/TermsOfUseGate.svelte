@@ -23,15 +23,15 @@ None.
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
+  import { TermsOfUseForm, TrackingOptOut } from '#contestant/components/termsOfUse/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import { invalidateAll } from '$app/navigation';
-  import { TermsOfUseForm, TrackingOptOut } from '$contestant/components/termsOfUse';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { shouldShowContestantOptOut } from '$lib/contexts/app/tracking/sendPolicy';
-  import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

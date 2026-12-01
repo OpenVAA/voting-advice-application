@@ -1,5 +1,5 @@
 import type { AnyQuestionVariant } from '@openvaa/data';
-import type { ButtonProps } from '$lib/components/button';
+import type { ButtonProps } from '#lib/components/button/index.ts';
 import type { QuestionExtendedInfoProps } from './QuestionExtendedInfo.type';
 
 export type QuestionExtendedInfoButtonProps = Partial<ButtonProps> &

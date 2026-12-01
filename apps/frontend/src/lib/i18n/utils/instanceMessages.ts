@@ -117,7 +117,7 @@ export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: I
 }
 
 /**
- * The default locale of a deployment: the supported locale marked `isDefault`, otherwise the first one. This is the rule the app's `defaultLocale` in `$lib/i18n` follows, so the locale served without a prefix is the app's default.
+ * The default locale of a deployment: the supported locale marked `isDefault`, otherwise the first one. This is the rule the app's `defaultLocale` in `#lib/i18n` follows, so the locale served without a prefix is the app's default.
  * @param supportedLocales - `staticSettings.supportedLocales`.
  * @returns The default locale's code.
  * @throws When no locale is supported.

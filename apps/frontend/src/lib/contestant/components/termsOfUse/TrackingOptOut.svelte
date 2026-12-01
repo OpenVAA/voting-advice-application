@@ -23,8 +23,8 @@ Accesses `ComponentContext`.
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { TrackingOptOutProps } from './TrackingOptOut.type';
 
   let { optOut = $bindable(false), ...restProps }: TrackingOptOutProps = $props();

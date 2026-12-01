@@ -1,6 +1,6 @@
-import type { createAdminWriter } from '$lib/api/adminWriter';
-import type { BasicUserData, DataWriter } from '$lib/api/base/dataWriter.type';
-import type { EntryFlow, EntryLinkRefusal, EntryLinkRequest } from '$lib/auth/entryFlow';
+import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { EntryFlow, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { JobStates } from './jobStates.type';

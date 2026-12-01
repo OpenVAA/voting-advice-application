@@ -1,6 +1,6 @@
 import type { EntityType } from '@openvaa/data';
 import type { FilterGroup } from '@openvaa/filters';
-import type { FilterTree } from '$lib/contexts/voter/filters/filterState.svelte';
+import type { FilterTree } from '#lib/contexts/voter/filters/filterState.svelte.ts';
 
 /**
  * Symbol-keyed Svelte context exposing the active `FilterGroup` for the current (`electionId`, `entityTab`) URL scope (`entityTab` renamed from `entityTypePlural`), plus a `$state` version counter that bridges `FilterGroup.onChange` imperative notifications into `$derived` reactivity. See `filterContext.svelte.ts` for the implementation analog (`dataContext.svelte.ts` lines 33-50).

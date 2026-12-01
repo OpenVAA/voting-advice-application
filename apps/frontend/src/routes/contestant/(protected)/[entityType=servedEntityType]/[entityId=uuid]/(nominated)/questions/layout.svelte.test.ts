@@ -14,8 +14,8 @@
 import { mergeSettings } from '@openvaa/app-shared';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { settingsOverlay } from '$lib/contexts/utils/settingsOverlay.svelte';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { settingsOverlay } from '#lib/contexts/utils/settingsOverlay.svelte.ts';
 
 /** Everything the layout reads from the contestant context. */
 type Box = {
@@ -44,11 +44,11 @@ const progress = { max: 0, current: { set: setProgress } };
 
 const { context, box } = fakeContestantContext(NOT_LOADED);
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -60,7 +60,7 @@ vi.mock('$lib/contexts/layout', () => ({
 // The other members stay the resolvable stubs: components the layout reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

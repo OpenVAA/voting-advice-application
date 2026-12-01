@@ -1,6 +1,6 @@
 import { ENTITY_TYPE } from '@openvaa/data';
 import type { CandidateData, DataRoot, OrganizationData } from '@openvaa/data';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * The one string an entity the signed-in user edits is shown by, wherever the app names it. It equals the `name` of the object a `DataRoot` builds from `userEntityData(entity)`, and needs no entity to be provided to the root.

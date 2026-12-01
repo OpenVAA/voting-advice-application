@@ -3,9 +3,9 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 
-vi.mock('$lib/api/dataProvider', () => ({
+vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider: () => ({
     getAppCustomization: async () => ({}),
     getAppSettings: async () => ({}),

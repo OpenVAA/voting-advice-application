@@ -7,16 +7,13 @@ The dropdown names `describedBy` in its `aria-describedby`, is marked `aria-requ
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
-
 See `SelectMultiplePart.type.ts`.
 
 ### Callbacks
-
 - `onChange`: triggered when an option is selected in the dropdown.
 - `onDeleteOption`: triggered when a selected option's delete button is pressed.
 
 ### Bindable functions
-
 - `focus`: Moves focus to the dropdown.
 
 ## Source
@@ -60,3 +57,4 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+

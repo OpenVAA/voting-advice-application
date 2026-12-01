@@ -1,5 +1,5 @@
-import { loginErrorKey, SESSION_ENDED_MESSAGES } from '$lib/auth/loginError';
-import type { TranslationKey } from '$types';
+import { loginErrorKey, SESSION_ENDED_MESSAGES } from '#lib/auth/loginError.ts';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * The reasons the login screen of the Contestant App shows a notice for, as the `errorMessage` search parameter or the login page's load names them:

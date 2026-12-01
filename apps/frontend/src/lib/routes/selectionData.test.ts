@@ -4,7 +4,7 @@
 
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { mergeAppSettings, mergeInitialAppSettings } from '$lib/utils/settings';
+import { mergeAppSettings, mergeInitialAppSettings } from '#lib/utils/settings.ts';
 import { selectionDataOf } from './selectionData';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { RootSelectionData } from './selectionData';

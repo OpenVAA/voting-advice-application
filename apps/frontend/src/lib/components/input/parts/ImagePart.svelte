@@ -13,9 +13,9 @@ See `ImagePart.type.ts`.
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { Loading } from '$lib/components/loading';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { iconBadgeClass, inputAndIconContainerClass, inputContainerClass, inputLabelClass } from '../shared';
   import type { Image } from '@openvaa/data';
   import type { ImagePartProps } from './ImagePart.type';

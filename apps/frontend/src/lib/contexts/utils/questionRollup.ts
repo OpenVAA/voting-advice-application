@@ -1,7 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { error } from '@sveltejs/kit';
-import { removeDuplicates } from '$lib/utils/removeDuplicates';
+import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import type { Id } from '@openvaa/core';
 import type { Constituency, Election, EntityType, QuestionCategoryType } from '@openvaa/data';
 

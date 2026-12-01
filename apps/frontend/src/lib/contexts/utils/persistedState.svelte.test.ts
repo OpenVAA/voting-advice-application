@@ -17,7 +17,7 @@ vi.mock('@openvaa/app-shared', () => ({
  * Uses vi.doMock (not hoisted) combined with vi.resetModules() for per-test isolation.
  */
 async function importWithBrowser(browser: boolean) {
-  vi.doMock('$app/environment', () => ({ browser }));
+  vi.doMock('$app/env', () => ({ browser }));
   const mod = await import('./persistedState.svelte');
   return mod;
 }

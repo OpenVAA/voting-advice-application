@@ -19,30 +19,35 @@ Which fields a profile has, and every text that differs between the two entity t
 <script lang="ts">
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
+  import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { iconBadgeClass, Input, InputGroup, QuestionInput } from '#lib/components/input/index.ts';
+  import PreventNavigation from '#lib/components/preventNavigation/PreventNavigation.svelte';
+  import { SuccessMessage } from '#lib/components/successMessage/index.ts';
+  import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
+  import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
+  import {
+    isNameEditable,
+    isRequiredNameMissing,
+    nameState,
+    requiredNameLocale
+  } from '#lib/contestant/utils/nameRule.ts';
+  import { opinionQuestionsStateOf } from '#lib/contestant/utils/opinionQuestionsState.ts';
+  import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { goto } from '$app/navigation';
-  import { NotEditableNote } from '$contestant/components/notEditableNote';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Icon } from '$lib/components/icon';
-  import { iconBadgeClass, Input, InputGroup, QuestionInput } from '$lib/components/input';
-  import PreventNavigation from '$lib/components/preventNavigation/PreventNavigation.svelte';
-  import { SuccessMessage } from '$lib/components/successMessage';
-  import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '$lib/contestant/tasks';
-  import { entityDescriptorOf, servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
-  import { isHiddenIfMissingAnswers } from '$lib/contestant/utils/hideIfMissingAnswers';
-  import { isNameEditable, isRequiredNameMissing, nameState, requiredNameLocale } from '$lib/contestant/utils/nameRule';
-  import { opinionQuestionsStateOf } from '$lib/contestant/utils/opinionQuestionsState';
-  import { lockedAfterRefusedSave, rereadPageData } from '$lib/contestant/utils/rereadPageData';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { IdentityFieldDescriptor } from '$lib/contestant/utils/entityDescriptor';
-  import type { NameState } from '$lib/contestant/utils/nameRule';
-  import type { TranslationKey } from '$types';
+  import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
+  import type { NameState } from '#lib/contestant/utils/nameRule.ts';
+  import type { TranslationKey } from '#types/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

@@ -22,7 +22,7 @@ const { acceptTermsOfUse, initUserData, invalidateAll, setDataRoot } = vi.hoiste
   setDataRoot: vi.fn()
 }));
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({
   getContestantContext: () => ({
     t: (key: string) => key,
     setDataRoot,
@@ -41,7 +41,7 @@ vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appSettings: { analytics: { trackEvents: false } },
     analyticsPolicy: {
@@ -55,11 +55,11 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 
@@ -70,7 +70,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 }));
 
 /**
- * jsdom ships no `window.matchMedia`, and `svelte/motion` reads it at module-evaluation time to honour `prefers-reduced-motion`. The gate reaches the layout components through the `$layouts/main` barrel, which loads `Header.svelte` and therefore the logout button's `TimedModal` transitively, so without this the suite fails during import and never reaches an assertion. The stub answers "no preference", which is the browser default the components are authored against.
+ * jsdom ships no `window.matchMedia`, and `svelte/motion` reads it at module-evaluation time to honour `prefers-reduced-motion`. The gate reaches the layout components through the `#layouts/main` barrel, which loads `Header.svelte` and therefore the logout button's `TimedModal` transitively, so without this the suite fails during import and never reaches an assertion. The stub answers "no preference", which is the browser default the components are authored against.
  */
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {

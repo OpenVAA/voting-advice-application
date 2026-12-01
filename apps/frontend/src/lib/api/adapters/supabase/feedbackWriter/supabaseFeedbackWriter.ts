@@ -1,7 +1,7 @@
-import { UniversalFeedbackWriter } from '$lib/api/base/universalFeedbackWriter';
+import { UniversalFeedbackWriter } from '#lib/api/base/universalFeedbackWriter.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
-import type { FeedbackData } from '$lib/api/base/feedbackWriter.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
 /**

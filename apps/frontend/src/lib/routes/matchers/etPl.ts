@@ -10,7 +10,7 @@
  *
  * All other values return `false` and SvelteKit serves its built-in 404 before the page component mounts, which is what keeps an attacker-supplied segment from reaching the page. Strict boolean-OR allowlist — no regex, no glob, no user-supplied predicate.
  *
- * The matcher filename MUST equal the folder-bracket name used in routes (e.g. `[[entityTab=etPl]]`).
+ * The matcher's key in `src/params.ts` MUST equal the name used in the route brackets (e.g. `[[entityTab=etPl]]`).
  */
 export function match(param: string): param is 'candidates' | 'organizations' | 'alliances' {
   return param === 'candidates' || param === 'organizations' || param === 'alliances';

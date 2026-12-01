@@ -9,7 +9,6 @@ Functional component used to block user navigation with a native question. Somet
 - `onConfirm`: A callback function that is called when the navigation is about to be confirmed, or after the sign-out that an answer to the logout modal led to.
 
 ### Usage
-
 ```tsx
 <PreventNavigation active={() => hasUnsaved} onConfirm={resetAnswers} />
 ```

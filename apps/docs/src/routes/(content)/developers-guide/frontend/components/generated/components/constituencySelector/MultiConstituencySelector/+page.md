@@ -30,8 +30,7 @@ Display, for each election, the constituencies to select from, each with a check
   elections={ctx.dataRoot.elections}
   bind:selected
   bind:selectionComplete
-  onChange={(sel) => console.info('Selected', sel)}
-/>
+  onChange={(sel) => console.info('Selected', sel)} />
 ```
 
 ## Source

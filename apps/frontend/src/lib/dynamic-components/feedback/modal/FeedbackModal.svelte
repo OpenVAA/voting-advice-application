@@ -19,8 +19,8 @@
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { Modal } from '$lib/components/modal';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { Modal } from '#lib/components/modal/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { Feedback } from '..';
   import type { FeedbackModalProps } from './FeedbackModal.type';
 

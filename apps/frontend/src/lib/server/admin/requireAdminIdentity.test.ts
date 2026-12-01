@@ -1,11 +1,11 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '$lib/auth/roles';
-import { constants } from '$lib/utils/constants';
+import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/roles.ts';
+import { constants } from '#lib/utils/constants.ts';
 import { requireAdminAction } from './requireAdminAction';
 import { requireAdminIdentity } from './requireAdminIdentity';
 import { requireVerifiedAdmin } from './requireVerifiedAdmin';
-import type { GrantShape } from '$lib/auth/roles';
+import type { GrantShape } from '#lib/auth/roles.ts';
 
 /**
  * The admin-identity decision and its two presentations, plus the two admin form actions, each of which carries a gate of its own.
@@ -16,21 +16,21 @@ import type { GrantShape } from '$lib/auth/roles';
  *
  * ## Why the fixtures name no role
  *
- * The token claims below are built from `ADMIN_GRANTS` and `CONTESTANT_GRANTS` in `$lib/auth/roles`, the single declaration of those grant shapes, rather than from grant-shape literals. A transcribed literal would keep passing after a rename in the schema the declaration follows.
+ * The token claims below are built from `ADMIN_GRANTS` and `CONTESTANT_GRANTS` in `#lib/auth/roles.ts`, the single declaration of those grant shapes, rather than from grant-shape literals. A transcribed literal would keep passing after a rename in the schema the declaration follows.
  *
  * ## Why `safeGetSession` is transcribed rather than imported
  *
- * The adapter-boundary lint rule forbids importing `$lib/supabase/*` from here, so `locals.safeGetSession` below follows `createSafeGetSession` in `$lib/supabase/safeGetSession.ts` by hand: `getSession()` first, then the verifying `getUser()`, and both values discarded when it errors. It leaves out the per-token memo and the re-read that confirms `getUser()` verified the token just read, which no case here exercises. The forged-cookie case — a session `getSession()` accepts and `getUser()` rejects — is expressible only because the two calls are stubbed separately.
+ * The adapter-boundary lint rule forbids importing `#lib/supabase/*` from here, so `locals.safeGetSession` below follows `createSafeGetSession` in `#lib/supabase/safeGetSession.ts` by hand: `getSession()` first, then the verifying `getUser()`, and both values discarded when it errors. It leaves out the per-token memo and the re-read that confirms `getUser()` verified the token just read, which no case here exercises. The forged-cookie case — a session `getSession()` accepts and `getUser()` rejects — is expressible only because the two calls are stubbed separately.
  */
 
 const featureMocks = vi.hoisted(() => ({
   condenseArguments: vi.fn(async () => true),
   generateQuestionInfo: vi.fn(async () => true)
 }));
-vi.mock('$lib/server/admin/features/condenseArguments', () => ({
+vi.mock('#lib/server/admin/features/condenseArguments.ts', () => ({
   condenseArguments: featureMocks.condenseArguments
 }));
-vi.mock('$lib/server/admin/features/generateQuestionInfo', () => ({
+vi.mock('#lib/server/admin/features/generateQuestionInfo.ts', () => ({
   generateQuestionInfo: featureMocks.generateQuestionInfo
 }));
 

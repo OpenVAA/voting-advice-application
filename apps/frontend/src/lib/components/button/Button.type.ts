@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
-import type { IconName } from '$lib/components/icon';
+import type { IconName } from '#lib/components/icon/index.ts';
 
 export type ButtonProps = ButtonBaseElementProps & {
   /**

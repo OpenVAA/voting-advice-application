@@ -9,7 +9,7 @@
  */
 
 import { log } from '@openvaa/app-shared';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import type { Component } from 'svelte';
 
 export interface DrawerPayload<TProps extends object = Record<string, unknown>> {

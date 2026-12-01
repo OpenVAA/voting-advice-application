@@ -25,9 +25,9 @@
 -->
 
 <script lang="ts">
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { NavGroup, Navigation, NavItem } from '$lib/dynamic-components/navigation';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
   import { LanguageSelection } from '../languages';
   import type { VoterNavProps } from './VoterNav.type';
 

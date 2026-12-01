@@ -19,8 +19,8 @@ Show a radial or a linear score gauge for a sub-match.
 -->
 
 <script lang="ts">
-  import { parseColors } from '$lib/utils/color/parseColors';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { parseColors } from '#lib/utils/color/parseColors.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { ScoreGaugeProps } from './ScoreGauge.type';
 
   let {

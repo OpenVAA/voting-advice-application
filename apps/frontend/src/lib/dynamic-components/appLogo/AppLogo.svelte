@@ -27,8 +27,8 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
 
 <script lang="ts">
   import { staticSettings } from '@openvaa/app-shared';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { AppLogoProps } from './AppLogo.type';
 
   let { alt, inverse = false, size = 'md', ...restProps }: AppLogoProps = $props();
@@ -94,7 +94,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   {#if src}
     <img {src} alt={effectiveAlt ?? ''} class="h-full" />
   {:else}
-    {#await import('$lib/components/openVAALogo') then { OpenVAALogo }}
+    {#await import('#lib/components/openVAALogo/index.ts') then { OpenVAALogo }}
       <OpenVAALogo title={effectiveAlt ?? t('common.openVAA')} {size} color={inverse ? 'primary-content' : 'neutral'} />
     {/await}
   {/if}

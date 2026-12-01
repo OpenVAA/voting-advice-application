@@ -24,8 +24,8 @@ Accesses `AppContext` for the translations and `setDataConsent`.
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Modal } from '$lib/components/modal';
-  import { getAppContext } from '$lib/contexts/app';
+  import { Modal } from '#lib/components/modal/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { DataConsent, DataConsentInfoButton } from '../';
   import type { DataConsentPopupProps } from './DataConsentPopup.type';
 

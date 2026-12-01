@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 /**
  * Reactive dark-mode state as a Svelte 5 CLASS with a primitive `$state` field.

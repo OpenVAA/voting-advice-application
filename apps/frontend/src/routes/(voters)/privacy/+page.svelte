@@ -21,16 +21,16 @@ Read from `ctx.analyticsPolicy.current`:
 -->
 
 <script lang="ts">
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { getAppContext } from '$lib/contexts/app';
-  import { linkTemplateCarriesVisitId } from '$lib/contexts/app/survey.svelte';
-  import { relayUsable } from '$lib/contexts/app/tracking/sendPolicy';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { DataConsent } from '$lib/dynamic-components/dataConsent';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { linkTemplateCarriesVisitId } from '#lib/contexts/app/survey.svelte.ts';
+  import { relayUsable } from '#lib/contexts/app/tracking/sendPolicy.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { DataConsent } from '#lib/dynamic-components/dataConsent/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;

@@ -22,7 +22,7 @@ Use the other properties to set the size and color of the icon. The icon is `ari
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import { ICONS } from './icons';
   import type { IconProps } from './Icon.type';
 

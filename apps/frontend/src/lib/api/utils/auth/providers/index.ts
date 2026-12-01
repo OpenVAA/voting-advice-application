@@ -1,17 +1,17 @@
 /**
  * Provider factory.
  *
- * Returns the active identity provider based on the `PUBLIC_IDENTITY_PROVIDER_TYPE` environment variable. The `'signicat-ftn'` default for an unset variable is applied once, at `$lib/utils/constants`; this module applies none of its own.
+ * Returns the active identity provider based on the `PUBLIC_IDENTITY_PROVIDER_TYPE` environment variable. The `'signicat-ftn'` default for an unset variable is applied once, at `#lib/utils/constants.ts`; this module applies none of its own.
  *
  * Usage:
  * ```typescript
- * import { getActiveProvider } from '$lib/api/utils/auth/providers';
+ * import { getActiveProvider } from '#lib/api/utils/auth/providers/index.ts';
  * const provider = getActiveProvider();
  * const result = await provider.getAuthorizeUrl({ redirectUri });
  * ```
  */
 
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 import { iduraProvider } from './idura';
 import { signicatProvider } from './signicat';
 import type { IdentityProvider, ProviderType } from './types';

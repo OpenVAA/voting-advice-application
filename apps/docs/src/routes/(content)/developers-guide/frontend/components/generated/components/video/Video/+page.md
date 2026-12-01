@@ -48,7 +48,7 @@ If not provided, the `video` element will be hidden until these properties are p
 - `togglePlay`: Toggle video playback or replay.
 - `toggleSound`: Toggle sound
 - `toggleCaptions`: Show or hide captions.
-- `toggleTranscript`: Toggle transcript visibility.
+- `toggleTranscript`:  Toggle transcript visibility.
 - `jump`: Skip the video a number of steps based on text track cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
 - `gotoAndPlay`: Scroll the video to the given time and play.
 - `load`: Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
@@ -68,9 +68,8 @@ If not provided, the `video` element will be hidden until these properties are p
   sources={['https://openvaa.org/video.webm', 'https://openvaa.org/video.mp4']}
   captions="https://openvaa.org/video.vtt"
   poster="https://openvaa.org/video.jpg"
-  aspectRatio={4 / 5}
-  transcript="<p>Transcript text</p>"
-/>
+  aspectRatio={4/5}
+  transcript="<p>Transcript text</p>"/>
 ```
 
 ## Source

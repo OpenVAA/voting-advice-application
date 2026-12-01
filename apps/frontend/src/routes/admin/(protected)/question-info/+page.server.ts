@@ -1,10 +1,10 @@
 import { log } from '@openvaa/app-shared';
 import { QUESTION_INFO_OPERATION } from '@openvaa/question-info';
 import { fail } from '@sveltejs/kit';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { getLocale } from '$lib/paraglide/runtime';
-import { generateQuestionInfo } from '$lib/server/admin/features/generateQuestionInfo';
-import { requireAdminAction } from '$lib/server/admin/requireAdminAction';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { generateQuestionInfo } from '#lib/server/admin/features/generateQuestionInfo.ts';
+import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import type { Actions } from '@sveltejs/kit';
 
 /**

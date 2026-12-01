@@ -13,13 +13,13 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cookieValues } from '$lib/auth/logoutDeadline';
-import { isNavigationHeld, registerNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
-import { contestantLogoutWarning } from '$lib/contestant/utils/logoutWarning';
-import { COOKIE } from '$lib/cookies';
+import { cookieValues } from '#lib/auth/logoutDeadline.ts';
+import { isNavigationHeld, registerNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { contestantLogoutWarning } from '#lib/contestant/utils/logoutWarning.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
 import type { Mock } from 'vitest';
-import type { Task } from '$lib/contestant/tasks/taskState';
-import type { ContestantLogoutWarningSource } from '$lib/contestant/utils/logoutWarning';
+import type { Task } from '#lib/contestant/tasks/taskState.ts';
+import type { ContestantLogoutWarningSource } from '#lib/contestant/utils/logoutWarning.ts';
 
 /** What the button registers with `onNavigate` and with `afterNavigate`, the fake `goto` and the fake page it moves. */
 const { afterNavigateCallbacks, fakePage, goto, onNavigateCallbacks } = vi.hoisted(() => {
@@ -30,7 +30,7 @@ const { afterNavigateCallbacks, fakePage, goto, onNavigateCallbacks } = vi.hoist
     goto: vi.fn(async (href: string) => {
       fakePage.url = new URL(href, 'http://localhost');
     }),
-    onNavigateCallbacks: [] as Array<() => void>
+    onNavigateCallbacks: [] as Array<(navigation: { type: string; shallow: boolean }) => void>
   };
 });
 
@@ -38,7 +38,7 @@ vi.mock('$app/state', () => ({ page: fakePage }));
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => ({ track }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ track }) }));
 
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -46,7 +46,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   afterNavigate: (callback: () => void) => {
     afterNavigateCallbacks.push(callback);
   },
-  onNavigate: (callback: () => void) => {
+  onNavigate: (callback: (navigation: { type: string; shallow: boolean }) => void) => {
     onNavigateCallbacks.push(callback);
   }
 }));
@@ -125,7 +125,7 @@ function contestantProps(props: Record<string, unknown> = {}): Record<string, un
   };
 }
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string, parameters?: Record<string, unknown>) =>
       tShowsParameters && parameters ? saidWith(key, parameters) : key,
@@ -207,7 +207,7 @@ function navigate(writePage: () => void = () => undefined): void {
     onNavigateCallbacks.length + afterNavigateCallbacks.length,
     'the button should listen for navigations'
   ).toBeGreaterThan(0);
-  for (const callback of onNavigateCallbacks) callback();
+  for (const callback of onNavigateCallbacks) callback({ type: 'link', shallow: false });
   writePage();
   flushSync();
   for (const callback of afterNavigateCallbacks) callback();

@@ -1,7 +1,7 @@
 /**
  * The Contestant App's drafts in `localStorage`: the stem of their keys and the one function that removes them.
  *
- * `$app/environment` answers the `browser` each case sets, the browser's by default, because the storage helpers do nothing outside it.
+ * `$app/env` answers the `browser` each case sets, the browser's by default, because the storage helpers do nothing outside it.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import { discardContestantDrafts, EDITED_ANSWERS_KEY_STEM } from './contestantDr
 
 const { environment } = vi.hoisted(() => ({ environment: { browser: true } }));
 
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
   get browser() {
     return environment.browser;
   },

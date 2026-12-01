@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { createDataWriter } from '$lib/api/dataWriter';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { browser } from '$app/env';
 
 /**
  * Throw unless running in a browser. The context writer sites assert this before building a writer, so the `browser` arm can take the tab's memoised Supabase client without an adapter checking its own environment.

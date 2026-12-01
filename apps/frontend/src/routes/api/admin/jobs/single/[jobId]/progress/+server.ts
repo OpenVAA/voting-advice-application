@@ -3,9 +3,9 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { getJob } from '$lib/server/admin/jobs/jobStore';
-import { requireVerifiedAdmin } from '$lib/server/admin/requireVerifiedAdmin';
-import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+import { getJob } from '#lib/server/admin/jobs/jobStore.ts';
+import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 
 type JobProgressResponse = JobInfo | { error: string };
 

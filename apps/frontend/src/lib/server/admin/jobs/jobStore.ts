@@ -2,8 +2,8 @@
  * Centralized job store for tracking admin operations across different features This is a global in-memory store that will be replaced with a database later
  */
 
-import { DEFAULT_MAX_MESSAGES } from '$lib/admin/components/jobs/shared';
-import type { AdminFeature } from '$lib/admin/features';
+import { DEFAULT_MAX_MESSAGES } from '#lib/admin/components/jobs/shared.ts';
+import type { AdminFeature } from '#lib/admin/features.ts';
 import type { JobInfo, JobMessage, PastJobStatus } from './jobStore.type';
 
 // Global in-memory job stores

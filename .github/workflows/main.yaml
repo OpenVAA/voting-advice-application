@@ -521,7 +521,7 @@ jobs:
       # supabaseDataWriter.integration.test.ts is false, so the writer's grant scoping, frozen names
       # and nomination-set writes execute against this instance. The frontend's workspace
       # dependencies are built first because the test imports them as built packages, and
-      # `svelte-kit sync` writes the `.svelte-kit/tsconfig.json` the frontend's tsconfig extends,
+      # `svelte-kit sync` writes the `$app/tsconfig` the frontend's tsconfig extends,
       # without which Vite cannot start.
       - name: "Run the frontend data writer integration test"
         run: |

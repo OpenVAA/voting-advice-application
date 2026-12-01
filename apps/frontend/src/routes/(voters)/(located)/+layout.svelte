@@ -14,17 +14,17 @@ Displays a warning if the selected constituency does not have nominations in all
 
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { isValidResult } from '#lib/api/utils/isValidResult.js';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { Modal } from '#lib/components/modal/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.js';
   import { goto } from '$app/navigation';
-  import { isValidResult } from '$lib/api/utils/isValidResult.js';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Icon } from '$lib/components/icon';
-  import { Loading } from '$lib/components/loading';
-  import { Modal } from '$lib/components/modal';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { sanitizeHtml } from '$lib/utils/sanitize.js';
   import type { Snippet } from 'svelte';
-  import type { DPDataType } from '$lib/api/base/dataTypes';
+  import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();

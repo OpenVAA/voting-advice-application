@@ -21,18 +21,18 @@ The signed-in user's own settings page: the account's address, which cannot be e
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailEntry } from '#lib/components/emailEntry/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
+  import SuccessMessage from '#lib/components/successMessage/SuccessMessage.svelte';
+  import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { invalidateAll } from '$app/navigation';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { EmailEntry } from '$lib/components/emailEntry';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Input } from '$lib/components/input';
-  import { PasswordSetter } from '$lib/components/passwordSetter';
-  import SuccessMessage from '$lib/components/successMessage/SuccessMessage.svelte';
-  import { PendingAddressPanel } from '$lib/contestant/components/pendingAddressPanel';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getUUID } from '$lib/utils/components';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

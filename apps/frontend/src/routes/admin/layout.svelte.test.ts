@@ -6,8 +6,8 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { APP_GATES } from '$lib/routes/appGates';
-import { ROUTE } from '$lib/routes/route';
+import { APP_GATES } from '#lib/routes/appGates.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 
 /** The route of a page only a signed-in admin is shown. */
 const PROTECTED_ROUTE = ROUTE.AdminAppHome;
@@ -38,7 +38,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$lib/contexts/admin', () => ({
+vi.mock('#lib/contexts/admin/index.ts', () => ({
   initAdminContext: () => ({
     appType: { set: () => undefined },
     t: (key: string) => key,
@@ -56,17 +56,17 @@ vi.mock('$lib/contexts/admin', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ navigation: {}, topBarSettings: { use: () => undefined } })
 }));
 
 // The components the layout renders around its page and its message, none of which these cases look at. Each stand-in renders nothing.
-vi.mock('$layouts/main', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
-vi.mock('$lib/dynamic-components/navigation/admin', () => ({ AdminNav: () => undefined }));
+vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
+vi.mock('#lib/dynamic-components/navigation/admin/index.ts', () => ({ AdminNav: () => undefined }));
 
 const AdminLayout = (await import('./+layout.svelte')).default;
 

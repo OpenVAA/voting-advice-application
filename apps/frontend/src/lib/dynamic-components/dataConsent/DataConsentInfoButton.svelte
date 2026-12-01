@@ -18,10 +18,10 @@ Accesses `AppContext` for the translations. The modal shows `common.privacy.data
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import { Modal } from '$lib/components/modal';
-  import { getAppContext } from '$lib/contexts/app';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Modal } from '#lib/components/modal/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { DataConsentInfoButtonProps } from './DataConsentInfoButton.type';
 
   let { ...restProps }: DataConsentInfoButtonProps = $props();

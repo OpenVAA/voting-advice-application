@@ -1,9 +1,9 @@
 import { log, REGISTRATION_MODE } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { createDataProvider, createSupabaseAnonClient } from '$lib/api/dataProvider';
-import { listedRegistrationModes } from '$lib/contestant/utils/registrationOffer';
-import { buildRoute } from '$lib/routes';
-import type { DPDataType } from '$lib/api/base/dataTypes';
+import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
+import { listedRegistrationModes } from '#lib/contestant/utils/registrationOffer.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 
 /**
  * # The guard of the registration addresses

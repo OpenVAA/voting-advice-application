@@ -1,5 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { EntityCardProps } from '$lib/dynamic-components/entityCard';
+import type { EntityCardProps } from '#lib/dynamic-components/entityCard/index.ts';
 
 export type EntityListProps = SvelteHTMLElements['div'] & {
   /**

@@ -254,7 +254,7 @@ export default [
             {
               regex: '^(\\.\\./){2,}lib(/|$)',
               message:
-                'Use the $lib alias instead of deep relative imports. Example: import X from "$lib/components/Foo".'
+                'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
             }
           ]
         }
@@ -305,17 +305,17 @@ export default [
             {
               regex: '^(\\.\\./){2,}lib(/|$)',
               message:
-                'Use the $lib alias instead of deep relative imports. Example: import X from "$lib/components/Foo".'
+                'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
             },
             {
               regex: '^@supabase/',
               message:
-                'Supabase packages are banned outside the adapter. Call through the `$lib/api/dataProvider` or `$lib/api/dataWriter` interface instead.'
+                'Supabase packages are banned outside the adapter. Call through the `#lib/api/dataProvider` or `#lib/api/dataWriter` interface instead.'
             },
             {
-              regex: '^\\$lib/(supabase|api/adapters)(/|$)',
+              regex: '^#lib/(supabase|api/adapters)(/|$)',
               message:
-                'The Supabase adapter and its client factories must not be imported directly. Use the `$lib/api/{dataProvider,dataWriter,feedbackWriter}` selectors instead.'
+                'The Supabase adapter and its client factories must not be imported directly. Use the `#lib/api/{dataProvider,dataWriter,feedbackWriter}` selectors instead.'
             }
           ]
         }

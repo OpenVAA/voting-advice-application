@@ -1,7 +1,7 @@
 /**
  * The guard of the registration addresses, driven directly with a fake request context.
  *
- * `$lib/api/dataProvider` is replaced, so no Supabase client is built: `createSupabaseAnonClient` answers a marker object and `createDataProvider` answers a provider whose `getAppSettings` each case controls. The list of offered modes is the real one.
+ * `#lib/api/dataProvider` is replaced, so no Supabase client is built: `createSupabaseAnonClient` answers a marker object and `createDataProvider` answers a provider whose `getAppSettings` each case controls. The list of offered modes is the real one.
  *
  * What this file holds:
  *
@@ -13,7 +13,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { isRegistrationOffered, refuseUnlessRegistrationOffered } from './registrationGuard';
 import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
 import type { RegistrationNeed } from './registrationGuard';
@@ -26,7 +26,7 @@ const { ANON_CLIENT, createDataProvider, createSupabaseAnonClient, getAppSetting
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider, createSupabaseAnonClient }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
 
 /** What the guard touches of the request, and an address it must not read. */
 type FakeEvent = {

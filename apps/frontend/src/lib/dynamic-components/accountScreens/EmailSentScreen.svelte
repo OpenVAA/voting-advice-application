@@ -32,12 +32,12 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { EmailSentPanel, EmailSentResend, ResendCountdown } from '$lib/dynamic-components/emailSentPanel';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { EmailSentPanel, EmailSentResend, ResendCountdown } from '#lib/dynamic-components/emailSentPanel/index.ts';
   import type { EmailSentScreenProps } from './EmailSentScreen.type';
 
   let { appName, request, resendEntryLink, addressScreenHrefs, returnHref, testId }: EmailSentScreenProps = $props();

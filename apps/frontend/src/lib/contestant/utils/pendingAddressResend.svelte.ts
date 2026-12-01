@@ -1,5 +1,5 @@
-import { ResendCountdown } from '$lib/dynamic-components/emailSentPanel';
-import type { DataWriter } from '$lib/api/base/dataWriter.type';
+import { ResendCountdown } from '#lib/dynamic-components/emailSentPanel/index.ts';
+import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * "Send again" for an address awaiting its confirmation link: the request that mails the link once more, and the count of {@link ResendCountdown} that follows it.

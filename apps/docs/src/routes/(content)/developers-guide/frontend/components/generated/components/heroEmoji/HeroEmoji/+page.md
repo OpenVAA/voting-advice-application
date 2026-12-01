@@ -15,7 +15,7 @@ To change the size of the emoji, add a `text-[size]` utility class using the `cl
 ### Usage
 
 ```tsx
-<HeroEmoji emoji="🚀" />
+<HeroEmoji emoji="🚀"/>
 ```
 
 ## Source

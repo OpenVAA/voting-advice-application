@@ -34,7 +34,7 @@ const { mockConstants, localJwksState } = vi.hoisted(() => ({
 }));
 
 // Mock env modules BEFORE importing modules that depend on them.
-vi.mock('$env/dynamic/public', () => ({
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-idura-client',
     PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
@@ -43,13 +43,13 @@ vi.mock('$env/dynamic/public', () => ({
   }
 }));
 
-vi.mock('$env/dynamic/private', () => ({
+vi.mock('#lib/server/privateEnv.ts', () => ({
   env: {}
 }));
 
-// Mock $lib/server/constants directly to use dynamic values from mockConstants.
+// Mock #lib/server/constants directly to use dynamic values from mockConstants.
 // This is necessary because constants.ts reads env at import time, but we need to inject the signing key generated in beforeAll.
-vi.mock('$lib/server/constants', () => ({
+vi.mock('#lib/server/constants.ts', () => ({
   get constants() {
     return mockConstants;
   }

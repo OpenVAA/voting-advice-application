@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RELAY_PATH } from '$lib/analytics/constants';
+import { RELAY_PATH } from '#lib/analytics/constants.ts';
 import { POST } from './+server';
 
 /**
@@ -13,7 +13,7 @@ import { POST } from './+server';
 
 const handleUsageRequest = vi.hoisted(() => vi.fn<(request: Request, origin: string) => Promise<number>>());
 
-vi.mock('$lib/server/analytics/runtime', () => ({ handleUsageRequest }));
+vi.mock('#lib/server/analytics/runtime.ts', () => ({ handleUsageRequest }));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 

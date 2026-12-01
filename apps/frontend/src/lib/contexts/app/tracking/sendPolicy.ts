@@ -3,8 +3,8 @@
  *
  * Every rule is a pure function of its input. Nothing here reads a global; the caller passes in the projection the server sent, the Global Privacy Control signal, the `trackEvents` setting and the visitor's stored consent choice.
  */
-import { appOfRoute } from '$lib/analytics/appOfRoute';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import { appOfRoute } from '#lib/analytics/appOfRoute.ts';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { ConsentPreferenceKey, ConsentStatus } from '../userPreferences.type';
 
 /**

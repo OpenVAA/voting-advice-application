@@ -9,10 +9,10 @@
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount, untrack } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { buildRoute } from '$lib/routes';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
-import type { RouteOptions } from '$lib/routes';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const ZOE: UserEntity = {
   type: 'candidate',
@@ -86,13 +86,13 @@ const { context, box } = fakeContestantContext(
   })
 );
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
-vi.mock('$lib/contexts/voter', () => ({ getVoterContext: () => undefined }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => undefined }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,

@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { parseParams } from '$lib/routes';
+import { parseParams } from '#lib/routes/index.ts';
 import type { LayoutLoad } from './$types';
 
 /**
@@ -7,7 +7,7 @@ import type { LayoutLoad } from './$types';
  *
  * Name-disjoint dissociation:
  *   - ROUTE side: `params.electionTab` (new) = SELECTED singular election whose results page is being rendered.
- *   - SEARCH side: `?electionId=…` / `electionId[N]=…` (existing PERSISTENT_SEARCH_PARAMS member at `$lib/routes/params.ts`) = AVAILABLE array (zero-or-more), surfaced via `voterContext.selectedElections`. Drives nomination + question filtering; set by the voter at `/elections`.
+ *   - SEARCH side: `?electionId=…` / `electionId[N]=…` (existing PERSISTENT_SEARCH_PARAMS member at `#lib/routes/params.ts`) = AVAILABLE array (zero-or-more), surfaced via `voterContext.selectedElections`. Drives nomination + question filtering; set by the voter at `/elections`.
  * The two keys (`electionTab` vs `electionId`) are literally different identifiers throughout the codebase — they never alias.
  *
  * This loader does NOT force-fill `entityTab` into the URL. Force-filling it (`/results/{electionId}` → `/results/{electionId}/candidates`, `/results` → `/results/candidates`) bounces navigation, because downstream consumers (`buildListRoute`, `+page.ts` coupling-guard) emit same-shape URLs. The implied entity tab lives on `voterContext.currentResultsEntityType`; the URL carries `entityTab` only when the user explicitly selects a tab. The `+layout.svelte` `activeEntityType` derivation + `filterContext` scope tuple read the implied value uniformly.

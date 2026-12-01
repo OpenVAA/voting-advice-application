@@ -1,4 +1,4 @@
-import type { EntryHeldRequest, EntryLinkRefusal, EntryOrigin } from '$lib/auth/entryFlow';
+import type { EntryHeldRequest, EntryLinkRefusal, EntryOrigin } from '#lib/auth/entryFlow/index.ts';
 
 export type EmailSentScreenProps = {
   /**

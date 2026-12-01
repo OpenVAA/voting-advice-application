@@ -2,7 +2,7 @@ import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { passwordLogin } from './passwordLogin';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGrants, readSessionGrants } from './roles';
-import type { InvitationClaimResult } from '$lib/api/base/dataWriter.type';
+import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { PasswordLoginContext } from './passwordLogin';
 import type { GrantClaim, GrantShape } from './roles';
 

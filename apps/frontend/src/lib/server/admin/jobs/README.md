@@ -36,7 +36,7 @@ The system consists of:
 ### Creating a Job
 
 ```typescript
-import { createJob } from '$lib/server/admin/jobs/jobStore';
+import { createJob } from '#lib/server/admin/jobs/jobStore.ts';
 
 const job = createJob('ArgumentCondensation', 'mock.admin@openvaa.org');
 ```
@@ -44,7 +44,7 @@ const job = createJob('ArgumentCondensation', 'mock.admin@openvaa.org');
 ### Using PipelineController
 
 ```typescript
-import { PipelineController } from '$lib/server/admin/jobs/pipelineController';
+import { PipelineController } from '#lib/server/admin/jobs/pipelineController.ts';
 
 // Create controller with job ID
 const controller = new PipelineController(job.id);
@@ -75,7 +75,7 @@ controller.fail('Error message');
 ### Monitoring Jobs
 
 ```typescript
-import { getJob, getActiveJobs, getPastJobs } from '$lib/server/admin/jobs/jobStore';
+import { getJob, getActiveJobs, getPastJobs } from '#lib/server/admin/jobs/jobStore.ts';
 
 // Get specific job
 const job = getJob(jobId);

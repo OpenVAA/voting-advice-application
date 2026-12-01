@@ -8,7 +8,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as EntityCards from '$lib/utils/entityCards';
+import type * as EntityCards from '#lib/utils/entityCards.ts';
 
 /** The settings and data root the faked app context answers with; replaced per test. */
 const fake = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const fake = vi.hoisted(() => ({
   dataRoot: {} as Record<string, unknown>
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
     getRoute: { current: () => '/results/candidate/c1' },
@@ -31,20 +31,20 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/voter', () => ({
+vi.mock('#lib/contexts/voter/index.ts', () => ({
   getVoterContext: () => undefined
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/utils/entityCards', async (importOriginal) => {
+vi.mock('#lib/utils/entityCards.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof EntityCards>();
   return { ...actual, getCardQuestions: vi.fn(actual.getCardQuestions) };
 });
 
-const { getCardQuestions } = await import('$lib/utils/entityCards');
+const { getCardQuestions } = await import('#lib/utils/entityCards.ts');
 const { default: EntityCard } = await import('../EntityCard.svelte');
 
 const ACTION = '[data-testid="entity-card-action"]';

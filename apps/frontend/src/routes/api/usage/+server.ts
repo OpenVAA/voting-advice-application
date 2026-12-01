@@ -1,4 +1,4 @@
-import { handleUsageRequest } from '$lib/server/analytics/runtime';
+import { handleUsageRequest } from '#lib/server/analytics/runtime.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**

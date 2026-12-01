@@ -5,7 +5,6 @@ The row list `Input` renders for its multi-text kinds: one text input per value,
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Behaviour
-
 - Empty rows are dropped on save (`onChange`); duplicates are preserved; array
   order equals on-screen row order.
 - When `multilingual`, a row carries one text per locale and is dropped only when
@@ -19,16 +18,13 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 - When `multilingual`, each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, and is marked `aria-invalid` while `invalid`.
 
 ### Properties
-
 See `MultipleTextPart.type.ts`.
 
 ### Callbacks
-
 - `onChange`: triggered on every edit / add / remove / reorder with the filtered,
   order-preserving value array.
 
 ### Bindable functions
-
 - `focus`: Moves focus to the first row's first field.
 
 ## Source
@@ -72,3 +68,4 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+

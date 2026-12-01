@@ -27,14 +27,14 @@ Accesses `ContestantContext`.
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
+  import { contestantLogoutWarning } from '#contestant/utils/logoutWarning.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import { invalidateAll } from '$app/navigation';
-  import { contestantLogoutWarning } from '$contestant/utils/logoutWarning';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
-  import { concatClass } from '$lib/utils/components';
   import type { ReadFailureProps } from './ReadFailure.type';
 
   let { title, ...restProps }: ReadFailureProps = $props();

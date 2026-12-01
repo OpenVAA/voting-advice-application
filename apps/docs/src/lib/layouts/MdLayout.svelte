@@ -1,7 +1,7 @@
 <script lang="ts">
   import './prism-vs.css';
-  import PeerNavigation from '$lib/components/PeerNavigation.svelte';
-  import TableOfContents from '$lib/components/TableOfContents.svelte';
+  import PeerNavigation from '#lib/components/PeerNavigation.svelte';
+  import TableOfContents from '#lib/components/TableOfContents.svelte';
   import type { Snippet } from 'svelte';
 
   interface Props {

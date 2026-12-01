@@ -1,6 +1,6 @@
 import type { Database, TablesInsert, TablesUpdate } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AdapterConfig } from '$lib/api/base/universalAdapter.type';
+import type { AdapterConfig } from '#lib/api/base/universalAdapter.type.ts';
 import type { tableBuilder } from './supabaseAdapter';
 
 /**

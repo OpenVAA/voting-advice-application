@@ -28,7 +28,7 @@
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { NominationCardProps } from './NominationCard.type';
 
   let { title, titleTestId, rows, children, ...restProps }: NominationCardProps = $props();

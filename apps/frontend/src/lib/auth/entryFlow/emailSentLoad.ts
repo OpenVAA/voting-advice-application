@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
-import type { Route } from '$lib/routes';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { Route } from '#lib/routes/index.ts';
 
 /**
  * Build the universal load of an app's "email sent" page, which answers a document request for the page with a redirect to the app's login screen.
@@ -11,7 +11,7 @@ import type { Route } from '$lib/routes';
  * Tested in `emailSentLoad.test.ts`.
  *
  * @param options.loginRoute - The app's login screen, as a key of the `ROUTE` map.
- * @param options.inBrowser - Whether the load runs in the browser: `browser` of `$app/environment`, read on each call.
+ * @param options.inBrowser - Whether the load runs in the browser: `browser` of `$app/env`, read on each call.
  * @returns The page's load.
  */
 export function emailSentLoad({ loginRoute, inBrowser }: { loginRoute: Route; inBrowser: () => boolean }) {

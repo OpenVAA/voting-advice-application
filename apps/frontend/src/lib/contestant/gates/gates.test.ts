@@ -7,16 +7,16 @@
  * 2. **The set-password predicate.** Needed only when the user-level data says the account has no password — `passwordSet` is exactly `false` — and that its address is proved: an account an identity provider made, still without a proved address, is not asked for a password. It reads nothing else of the user.
  * 3. **The identity-provider predicate.** Needed for an account with no address; for an own party with no name while answers are not locked; and, once the provider found the account, for an account that has given an address. The arrival marker only adds the gate: no value of it removes a gate the user-level data asks for.
  * 4. **The terms-of-use predicate.** Needed when the user-level data carries no acceptance, whether that is `null` or an absent member; not needed for any stored time.
- * 5. **The order.** The shared runner `firstNeededGate` returns the FIRST needed entry of the list it is given; its own cases are in `$lib/auth/gates/gates.test.ts`. The shipped list asks for a password, then what the identity provider's account lacks, then the terms, and its first entry is the set-password gate both apps share.
+ * 5. **The order.** The shared runner `firstNeededGate` returns the FIRST needed entry of the list it is given; its own cases are in `#lib/auth/gates/gates.test.ts`. The shipped list asks for a password, then what the identity provider's account lacks, then the terms, and its first entry is the set-password gate both apps share.
  * 6. **The freeze.** The list is module state the server load shares between concurrent requests. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.
  * 7. **The predicates' parameter type.** The facts hold the user-level data with the password fact, so a caller cannot ask the list about a user whose fact was never read.
  */
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { firstNeededGate, SET_PASSWORD_GATE } from '$lib/auth/gates';
+import { firstNeededGate, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
 import { CONTESTANT_GATES } from './gates';
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
-import type { AddressStateName } from '$lib/contestant/utils/identityProviderAccount';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
+import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 import type { ContestantGate, ContestantGateFacts, ContestantGateId, IdentityProviderArrival } from './gates';
 
 /**

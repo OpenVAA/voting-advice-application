@@ -46,10 +46,10 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { attemptFocus, focusFirstDescendant } from '$lib/utils/aria/focus';
-  import { concatClass } from '$lib/utils/components';
-  import { DELAY } from '$lib/utils/timing';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { attemptFocus, focusFirstDescendant } from '#lib/utils/aria/focus.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import { isTopmostDialog, pushOpenDialog, removeOpenDialog } from './openDialogs';
   import type { ModalContainerProps } from './ModalContainer.type';
 

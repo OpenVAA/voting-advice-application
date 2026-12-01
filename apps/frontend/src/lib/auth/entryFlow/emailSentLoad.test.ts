@@ -4,7 +4,7 @@
 
 import { isRedirect } from '@sveltejs/kit';
 import { describe, expect, it } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { emailSentLoad } from './emailSentLoad';
 import { load as adminLoad } from '../../../routes/admin/email-sent/+page';
 import { load as contestantLoad } from '../../../routes/contestant/email-sent/+page';
@@ -42,7 +42,7 @@ describe('emailSentLoad', () => {
   });
 });
 
-// The tests' stub of `$app/environment` reads as the server, as a document request does.
+// The tests' stub of `$app/env` reads as the server, as a document request does.
 describe('the pages’ loads, as the server runs them', () => {
   it('the Contestant App leads to its login screen', () => {
     expect(thrownBy(contestantLoad)).toMatchObject({

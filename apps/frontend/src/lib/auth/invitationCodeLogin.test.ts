@@ -2,7 +2,7 @@ import { configureLogger, log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { invitationCodeLogin } from './invitationCodeLogin';
 import { CONTESTANT_GRANTS, readGrants } from './roles';
-import type { InvitationClaimResult } from '$lib/api/base/dataWriter.type';
+import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { InvitationCodeLoginContext } from './invitationCodeLogin';
 import type { GrantClaim } from './roles';
 

@@ -1,9 +1,9 @@
 /**
  * What the three steps of the nomination editor share: the selection a step's address carries, what the address of a step does with it, what a step starts from for an entity that has nominations, and where a step's Continue leads.
  *
- * The order of the steps is decided by the shared ordering module of `$lib/routes`, asked the Contestant App's way: over the elections that admit the entity's type, never implying an election from `elections.disallowSelection`, taking a single election held in the chosen constituencies as implied, and passing over both steps for a single election with a single constituency. This module maps the module's outcomes to the editor's three addresses and holds no ordering rule of its own.
+ * The order of the steps is decided by the shared ordering module of `#lib/routes`, asked the Contestant App's way: over the elections that admit the entity's type, never implying an election from `elections.disallowSelection`, taking a single election held in the chosen constituencies as implied, and passing over both steps for a single election with a single constituency. This module maps the module's outcomes to the editor's three addresses and holds no ordering rule of its own.
  *
- * What the entity's nominations change is asked of `startingSelectionOf` and `constituencyChoiceOf` of `$lib/contestant/nominations`, and counted nowhere else: the elections that are chosen on arrival, the constituencies that are selected on arrival, and the elections that have no constituency to choose because the entity holds several nominations in them. Such an election is left out of the question the ordering module is asked, and its nominations are kept as they are stored.
+ * What the entity's nominations change is asked of `startingSelectionOf` and `constituencyChoiceOf` of `#lib/contestant/nominations/index.ts`, and counted nowhere else: the elections that are chosen on arrival, the constituencies that are selected on arrival, and the elections that have no constituency to choose because the entity holds several nominations in them. Such an election is left out of the question the ordering module is asked, and its nominations are kept as they are stored.
  *
  * An entity that chooses several constituencies in one election, an organization, has no such election: in every chosen election it chooses one or more constituencies, the address carries each of them with its election, and every stored nomination of it is selected on arrival in its own constituency. Two elections that share a constituency group therefore each hold their own constituencies. Any other entity chooses one constituency in each election.
  *
@@ -15,7 +15,7 @@
  */
 
 import qs from 'qs';
-import { constituencyChoiceOf, startingSelectionOf } from '$lib/contestant/nominations';
+import { constituencyChoiceOf, startingSelectionOf } from '#lib/contestant/nominations/index.ts';
 import {
   buildRoute,
   constituenciesStepOutcome,
@@ -26,12 +26,12 @@ import {
   NOMINATION_ELECTION_PARAM,
   selectionDataOf,
   usesSingleConstituencyGroup
-} from '$lib/routes';
+} from '#lib/routes/index.ts';
 import type { Id } from '@openvaa/core';
 import type { Constituency, DataRoot, Election } from '@openvaa/data';
-import type { NominationContest } from '$lib/api/base/dataWriter.type';
-import type { NominationContestFacts } from '$lib/contestant/nominations';
-import type { RootSelectionData, Route, SelectionInput } from '$lib/routes';
+import type { NominationContest } from '#lib/api/base/dataWriter.type.ts';
+import type { NominationContestFacts } from '#lib/contestant/nominations/index.ts';
+import type { RootSelectionData, Route, SelectionInput } from '#lib/routes/index.ts';
 import type { NominationScope } from '../nominationScope';
 
 /** What joins the election's id and the constituency's id in a value of `NOMINATION_CONTEST_PARAM`. */

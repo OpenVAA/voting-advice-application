@@ -21,10 +21,10 @@ If there's only one option, it is automatically selected and no interactions are
 <script lang="ts">
   import { untrack } from 'svelte';
   import { scale, slide } from 'svelte/transition';
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { DELAY } from '$lib/utils/timing';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import type { AccordionSelectProps } from './AccordionSelect.type';
 
   let {

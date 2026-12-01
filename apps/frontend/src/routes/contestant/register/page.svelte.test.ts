@@ -22,12 +22,12 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
-import { TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { buildRoute } from '$lib/routes';
 import type { RegistrationMode } from '@openvaa/app-shared';
-import type { RouteOptions } from '$lib/routes';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 /** A post the fake `enhance` saw: the form, whether the page cancelled it, and the page's handler for its result. */
 type Submission = {
@@ -91,13 +91,13 @@ vi.mock('$app/forms', () => ({
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto }));
 
 // The document's `location` cannot be replaced here, so the departure is observed at the module that performs it.
-vi.mock('$lib/components/preventNavigation/navigationGuards', async (importOriginal) => ({
+vi.mock('#lib/components/preventNavigation/navigationGuards.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   leaveByFullLoad
 }));
 
 // The other members stay the test stubs; a case chooses the locale `localizeHref` puts in front of a path.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({ ...(await importOriginal<object>()), localizeHref }));
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({ ...(await importOriginal<object>()), localizeHref }));
 
 type FakeSettings = {
   contestantApp: { servedEntityTypes: Record<string, { registrationModes: Array<RegistrationMode> }> };
@@ -115,16 +115,16 @@ const { context, box } = fakeContestantContext({ appSettings: settingsFor([]) },
   sendEntryLink
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // The mode selector the page renders sends a tracking event through the app context.
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => ({ track: () => undefined }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ track: () => undefined }) }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -133,7 +133,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `$layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
+// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `#layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

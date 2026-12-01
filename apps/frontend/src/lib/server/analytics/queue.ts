@@ -10,9 +10,9 @@
  * `registerShutdownFlush` flushes the queue once when the process emits `sveltekit:shutdown`. adapter-node emits that event before the process exits; the Vite dev server does not, so in development whatever is still queued when the server stops is lost.
  */
 import { log } from '@openvaa/app-shared';
-import { SHUTDOWN_EVENT } from '$lib/server/shutdown/shutdownLog';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
-import type { SignalTarget } from '$lib/server/shutdown/shutdownLog';
+import { SHUTDOWN_EVENT } from '#lib/server/shutdown/shutdownLog.ts';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { SignalTarget } from '#lib/server/shutdown/shutdownLog.ts';
 import type { AnalyticsProvider } from './providers';
 
 /** The most events the queue holds when not given a cap. */

@@ -1,9 +1,9 @@
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
-import type { IdentityProviderArrival } from '$contestant/gates/gates';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
-import type { DPReturnType } from '$lib/api/base/dataProvider.type';
-import type { BasicUserData, EntityUserData, UserEntity } from '$lib/api/base/dataWriter.type';
+import type { IdentityProviderArrival } from '#contestant/gates/gates.ts';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
+import type { DPReturnType } from '#lib/api/base/dataProvider.type.ts';
+import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 // See https://kit.svelte.dev/docs/types#app for information about these interfaces and what to do when importing types
 declare global {

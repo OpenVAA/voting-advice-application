@@ -9,7 +9,9 @@ A simple warning component to be used with BasicPage
 ### Usage
 
 ```tsx
-<Warning>Caveat emptor!</Warning>
+<Warning>
+  Caveat emptor!
+</Warning>
 ```
 
 ## Source

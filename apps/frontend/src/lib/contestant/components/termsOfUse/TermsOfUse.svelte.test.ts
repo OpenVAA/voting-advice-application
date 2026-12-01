@@ -9,15 +9,15 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INACTIVE_PROJECTION } from '$lib/analytics/modes';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { SendPolicyInput } from '$lib/contexts/app/tracking/sendPolicy';
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { SendPolicyInput } from '#lib/contexts/app/tracking/sendPolicy.ts';
 
 const { box } = vi.hoisted(() => ({
   box: { trackEvents: true, policy: undefined as unknown as SendPolicyInput }
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     get appSettings() {
@@ -31,7 +31,7 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 

@@ -53,9 +53,9 @@ text="Add to list">
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { cn, concatClass } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { Loading } from '../loading';
   import type { ButtonProps } from './Button.type';
 

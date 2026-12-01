@@ -4,8 +4,8 @@
  * Tested in `nominationRefusal.test.ts`.
  */
 
-import type { SetEntityNominationsResult } from '$lib/api/base/dataWriter.type';
-import type { TranslationKey } from '$types';
+import type { SetEntityNominationsResult } from '#lib/api/base/dataWriter.type.ts';
+import type { TranslationKey } from '#types/index.ts';
 
 /** Why a write of nominations was not stored: a reason the backend refused it for, or `failed` for a write that was rejected. */
 export type NominationRefusal = Extract<SetEntityNominationsResult, { type: 'refused' }>['reason'] | 'failed';

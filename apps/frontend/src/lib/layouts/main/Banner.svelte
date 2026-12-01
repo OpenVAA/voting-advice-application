@@ -14,16 +14,16 @@ Accesses `AppContext`, and `VoterContext`, `ContestantContext` or `AdminContext`
 -->
 
 <script lang="ts">
+  import { contestantLogoutWarning } from '#contestant/utils/logoutWarning.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { contestantLogoutWarning } from '$contestant/utils/logoutWarning';
-  import { Button } from '$lib/components/button';
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

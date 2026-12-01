@@ -29,20 +29,20 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
 
 <script lang="ts">
   import { ENTITY_TYPE, isObjectType, OBJECT_TYPE } from '@openvaa/data';
-  import { Tabs } from '$lib/components/tabs';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { EntityCard } from '$lib/dynamic-components/entityCard';
-  import { cn, concatClass } from '$lib/utils/components';
-  import { unwrapEntity } from '$lib/utils/entities';
-  import { getAllianceSummary } from '$lib/utils/getAllianceSummary';
-  import { findCandidateNominations, findOrganizationNominations } from '$lib/utils/matches';
-  import { sortQuestions } from '$lib/utils/sorting';
+  import { Tabs } from '#lib/components/tabs/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { getAllianceSummary } from '#lib/utils/getAllianceSummary.ts';
+  import { findCandidateNominations, findOrganizationNominations } from '#lib/utils/matches.ts';
+  import { sortQuestions } from '#lib/utils/sorting.ts';
   import { EntityChildren, EntityInfo, EntityOpinions } from './';
   import type { CustomData, EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { AnswerState } from '$lib/contexts/voter';
-  import type { VoterContext } from '$lib/contexts/voter/voterContext.type';
+  import type { AnswerState } from '#lib/contexts/voter/index.ts';
+  import type { VoterContext } from '#lib/contexts/voter/voterContext.type.ts';
   import type { EntityDetailsProps } from './EntityDetails.type';
 
   let { entity, excludeTabs = [], ...restProps }: EntityDetailsProps = $props();

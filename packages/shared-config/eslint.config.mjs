@@ -140,7 +140,7 @@ export default [
             {
               regex: '^(\\.\\./){2,}lib(/|$)',
               message:
-                'Use the $lib alias instead of deep relative imports. Example: import X from "$lib/components/Foo".'
+                'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
             }
           ]
         }

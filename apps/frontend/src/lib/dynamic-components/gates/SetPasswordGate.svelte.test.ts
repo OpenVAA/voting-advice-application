@@ -11,16 +11,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const logout = vi.fn();
 const setPassword = vi.fn();
 
-vi.mock('$lib/contexts/app', async (importOriginal) => ({
+vi.mock('#lib/contexts/app/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getAppContext: () => ({ track: () => undefined })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, locale: 'en', locales: ['en'], darkMode: false })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 

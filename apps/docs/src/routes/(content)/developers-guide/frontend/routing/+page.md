@@ -18,11 +18,11 @@ No route has a locale segment. The locale prefix in a URL, such as `/fi/election
 | `admin/(protected)/`      | The Admin App pages that need a signed-in session: the dashboard, jobs, question info and argument condensation.                                                                                                                                                                                                                                                                         |
 | `api/`                    | Server endpoints: the Admin App's job control, auth, the bank-authentication (OIDC) exchange, the identity provider's registration endpoint, `data/[collection]`, `feedback`, `usage` (the usage events the browser sends), `health` (the health check a load balancer reads) and `diagnostics` (what the server resolved for a request, off unless `DEPLOYMENT_DIAGNOSTICS` is `true`). |
 
-The `(protected)` group is defined once, as `PROTECTED_GROUP` in `$lib/routes`. The request hook redirects a user without a session away from any route whose id contains it. See [Request hooks](/developers-guide/frontend/intro#request-hooks).
+The `(protected)` group is defined once, as `PROTECTED_GROUP` in `#lib/routes`. The request hook redirects a user without a session away from any route whose id contains it. See [Request hooks](/developers-guide/frontend/intro#request-hooks).
 
-## `$lib/routes`
+## `#lib/routes`
 
-[`$lib/routes`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/routes) holds everything the app knows about its routes:
+[`#lib/routes`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/routes) holds everything the app knows about its routes:
 
 - `ROUTE` in `route.ts` maps a route key, such as `Results` or `ContestantAppProfile`, to a SvelteKit route id. `Route` is the type of the keys.
 - `isContestantRoute`, `isApiRoute` and `isProtectedRoute` in `route.ts`, and `isAdminRoute` in `appGates.ts`, decide membership from a route id, never from a URL path.

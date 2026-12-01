@@ -16,10 +16,10 @@
 
 <script lang="ts">
   import { FILTER_TYPE, isEnumeratedFilter, isFilterType, isTextFilter } from '@openvaa/filters';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Expander } from '$lib/components/expander';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Expander } from '#lib/components/expander/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { AnyEntityVariant } from '@openvaa/data';
   import type { EntityFiltersProps } from './EntityFilters.type';
 

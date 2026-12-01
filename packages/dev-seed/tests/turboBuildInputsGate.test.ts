@@ -103,10 +103,10 @@ describe('the Vite apps build cache key covers what the build reads, and only th
   }
 
   for (const { taskId, dir } of APPS) {
-    it(`the tracked population of ${dir} is non-empty and includes svelte.config.js`, () => {
+    it(`the tracked population of ${dir} is non-empty and includes kit.config.js`, () => {
       const tracked = trackedFiles(dir);
       expect(tracked.length).toBeGreaterThan(0);
-      expect(tracked).toContain('svelte.config.js');
+      expect(tracked).toContain('kit.config.js');
     });
 
     it(`${taskId} hashes every file git tracks in ${dir}`, () => {

@@ -7,12 +7,12 @@
  *
  * It THROWS rather than returning a result union: each provider's existing catch arm already maps a `code`-carrying `Error` to `{ success: false, error: { code } }`, so the collapse changes no public type.
  *
- * HARD RULE: this module reads `$lib/server/constants` -- a server-only secret. NEVER re-export it from `providers/index.ts`. That barrel is the one place a client-reachable import could be introduced by accident; SvelteKit's `$lib/server` guard is the build-time backstop, not the rule.
+ * HARD RULE: this module reads `#lib/server/constants` -- a server-only secret. NEVER re-export it from `providers/index.ts`. That barrel is the one place a client-reachable import could be introduced by accident; SvelteKit's `#lib/server` guard is the build-time backstop, not the rule.
  */
 
 import * as jose from 'jose';
-import { constants } from '$lib/server/constants';
-import { constants as publicConstants } from '$lib/utils/constants';
+import { constants } from '#lib/server/constants.ts';
+import { constants as publicConstants } from '#lib/utils/constants.ts';
 import { fetchJwksLeakSafe } from './fetchJwksLeakSafe';
 import { OIDC_FAILURE } from './oidcFailure';
 
@@ -44,7 +44,7 @@ export const defaultOptions: DecryptAndVerifyOptions = {
    *
    * Do not turn this into a plain property: that converts a per-call read into an import-time snapshot, and the misconfiguration then surfaces frozen rather than as read.
    *
-   * FAILS CLOSED when unset, like {@link audience} and {@link issuer} below, and for a related but distinct reason. `$lib/server/constants` flattens the value with `?? ''`, so an unset variable is an empty string, not `undefined`, and a `!` non-null assertion would hide exactly that case. The consequence would not be a bypass but an illegible failure -- `new URL('')` throws Node's `TypeError` with `code: 'ERR_INVALID_URL'`, a code that names neither this variable nor the fact that it is a configuration fault, and which arrives at the callback's log indistinguishable from any other malformed url in the process.
+   * FAILS CLOSED when unset, like {@link audience} and {@link issuer} below, and for a related but distinct reason. `#lib/server/constants` flattens the value with `?? ''`, so an unset variable is an empty string, not `undefined`, and a `!` non-null assertion would hide exactly that case. The consequence would not be a bypass but an illegible failure -- `new URL('')` throws Node's `TypeError` with `code: 'ERR_INVALID_URL'`, a code that names neither this variable nor the fact that it is a configuration fault, and which arrives at the callback's log indistinguishable from any other malformed url in the process.
    *
    * Whitespace counts as unset, matching `requireConfigured`: `IDENTITY_PROVIDER_JWKS_URI= ` in an env file is a mistake, not a value.
    */
@@ -62,7 +62,7 @@ export const defaultOptions: DecryptAndVerifyOptions = {
   /**
    * FAILS CLOSED when unset, and that is the whole point of this getter.
    *
-   * `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` is `?? ''`-defaulted (`$lib/utils/constants`), so an unset env var yields `''`, NOT `undefined`. jose treats those two differently, and the difference is an authentication bypass: it pushes `aud` onto the presence check whenever the option is `!== undefined` (so `''` still REQUIRES the claim to exist), but it guards the VALUE comparison on truthiness (`if (audience && …)`), so `''` skips the comparison entirely. Measured: a token carrying `aud=some-other-clients-id` is ACCEPTED under `{ audience: '' }` and rejected once the audience is configured. Without this guard, a deployment that has not set the variable accepts any token the IdP mints for any relying party, with no error, no warning and no log line.
+   * `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` is `?? ''`-defaulted (`#lib/utils/constants`), so an unset env var yields `''`, NOT `undefined`. jose treats those two differently, and the difference is an authentication bypass: it pushes `aud` onto the presence check whenever the option is `!== undefined` (so `''` still REQUIRES the claim to exist), but it guards the VALUE comparison on truthiness (`if (audience && …)`), so `''` skips the comparison entirely. Measured: a token carrying `aud=some-other-clients-id` is ACCEPTED under `{ audience: '' }` and rejected once the audience is configured. Without this guard, a deployment that has not set the variable accepts any token the IdP mints for any relying party, with no error, no warning and no log line.
    *
    * Do not "simplify" this into a bare return: handing jose a falsy audience is indistinguishable, at the call site, from checking one.
    *

@@ -1,5 +1,5 @@
 import { API_ROUTES } from './apiRoutes';
-import type { UniversalAdapter } from '$lib/api/base/universalAdapter';
+import type { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import type { ApiRouteAdapter, ApiRouteGetOptions, ApiRoutePostOptions } from './apiRouteAdapter.type';
 import type { ApiGetRoute, ApiPostRoute, ApiRouteReturnType } from './apiRoutes';
 

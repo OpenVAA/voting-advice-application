@@ -39,11 +39,11 @@ Accesses `ContestantContext`: `registerIdentityProviderAccount` and `t`.
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { PendingAddressResend } from '$lib/contestant/utils/pendingAddressResend.svelte';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { EmailSentResend } from '$lib/dynamic-components/emailSentPanel';
-  import { concatClass } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { PendingAddressResend } from '#lib/contestant/utils/pendingAddressResend.svelte.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { EmailSentResend } from '#lib/dynamic-components/emailSentPanel/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { PendingAddressPanelProps } from './PendingAddressPanel.type';
 
   let {

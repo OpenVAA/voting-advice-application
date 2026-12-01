@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import { initFilterContext } from '../filterContext.svelte';
-  import type { FilterTree } from '$lib/contexts/voter/filters/filterState.svelte';
+  import type { FilterTree } from '#lib/contexts/voter/filters/filterState.svelte.ts';
   import type { FilterContext, InitFilterContextArgs } from '../filterContext.type';
 
   type Props = {

@@ -15,9 +15,9 @@ Takes an email address and asks for a mail with which to set a password, through
 -->
 
 <script lang="ts">
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { ForgotPasswordScreen } from '$lib/dynamic-components/accountScreens';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ForgotPasswordScreen } from '#lib/dynamic-components/accountScreens/index.ts';
 
   const { getRoute, sendEntryLink, t } = getAdminContext();
   const { pageStyles } = getLayoutContext();

@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { firstNeededGate, SET_PASSWORD_GATE } from '$lib/auth/gates';
+import { firstNeededGate, SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
 import { ADMIN_GATES } from './adminGates';
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
-import type { AddressStateName } from '$lib/contestant/utils/identityProviderAccount';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
+import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 
 /**
  * User-level data of an admin.

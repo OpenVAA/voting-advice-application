@@ -87,15 +87,15 @@ Multilingual features are only available if the `locales` store contains more th
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
   import { flushSync, onMount } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { assertTranslationKey } from '$lib/i18n/utils';
-  import { toHexColor } from '$lib/utils/color/toHexColor';
-  import { concatClass, getUUID } from '$lib/utils/components';
-  import { checkUrl } from '$lib/utils/links';
-  import { missingRequiredLocale } from '$lib/utils/localizedText';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
+  import { toHexColor } from '#lib/utils/color/toHexColor.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { checkUrl } from '#lib/utils/links.ts';
+  import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
   import MultipleTextPart from './parts/MultipleTextPart.svelte';
@@ -113,8 +113,8 @@ Multilingual features are only available if the `locales` store contains more th
   } from './shared';
   import type { Id } from '@openvaa/core';
   import type { AnyChoice } from '@openvaa/data';
-  import type { TranslationsPayload } from '$lib/i18n/types';
-  import type { TranslationKey } from '$types';
+  import type { TranslationsPayload } from '#lib/i18n/types.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { InputProps } from './Input.type';
 
   // `validate` belongs to the `url` and `email` arms only; widened here so that it can be destructured from every arm.

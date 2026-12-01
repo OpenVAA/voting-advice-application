@@ -31,7 +31,7 @@ apps/docs/
 │   └── app.html
 ├── static/                               # favicon and images
 ├── mdsvex.config.js                      # mdsvex options shared by the build and the link check
-├── svelte.config.js                      # adapter-static, 404.html fallback
+├── kit.config.js                         # sveltekit() plugin options: adapter-static, 404.html fallback
 ├── vite.config.ts                        # Dev server port
 └── eslint.config.js, prettier.config.mjs, tailwind.config.mjs, tsconfig.json
 ```

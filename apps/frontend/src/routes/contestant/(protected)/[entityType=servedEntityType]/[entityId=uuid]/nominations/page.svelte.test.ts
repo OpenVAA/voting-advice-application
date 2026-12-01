@@ -17,12 +17,12 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { taskStateOf } from '$lib/contestant/tasks';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
+import { taskStateOf } from '#lib/contestant/tasks/index.ts';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { selectionSearch } from './(edit)/stepSelection';
-import type { DesiredNomination, EntityNomination, UserEntity } from '$lib/api/base/dataWriter.type';
-import type { TaskState, TaskStateInput } from '$lib/contestant/tasks';
-import type { RouteOptions } from '$lib/routes';
+import type { DesiredNomination, EntityNomination, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 import type { NominationScope } from './nominationScope';
 
 /** Everything the page reads from the contestant context. */
@@ -118,19 +118,19 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, () => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
 vi.mock('$app/navigation', () => ({ invalidateAll: () => invalidateAll() }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -143,7 +143,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

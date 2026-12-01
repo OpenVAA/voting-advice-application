@@ -16,9 +16,9 @@
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { TextEntityFilterProps } from './TextEntityFilter.type';
 
   let { filter, placeholder, variant = 'default', ...restProps }: TextEntityFilterProps = $props();

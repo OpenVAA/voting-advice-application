@@ -59,12 +59,12 @@ export const COMPONENT_DIRS = [
   {
     dir: join(FRONTEND_ROOT, 'src', 'lib', 'components'),
     name: 'Static Components',
-    importPrefix: '$lib/components'
+    importPrefix: '#lib/components'
   },
   {
     dir: join(FRONTEND_ROOT, 'src', 'lib', 'dynamic-components'),
     name: 'Dynamic Components',
-    importPrefix: '$lib/dynamic-components'
+    importPrefix: '#lib/dynamic-components'
   },
   {
     dir: join(FRONTEND_ROOT, 'src', 'lib', 'contestant', 'components'),

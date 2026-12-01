@@ -14,19 +14,19 @@
  * 5. **No session** redirects to the login page before anything is read.
  * 6. **The entity the URL names decides nothing here.** The load resolves the same data with and without the entity params.
  *
- * `$lib/api/dataWriter` and `$lib/api/dataProvider` are replaced, so no Supabase client is built. The sign-out helper and the withdrawal of the logout count are the real ones, running on the fake event.
+ * `#lib/api/dataWriter` and `#lib/api/dataProvider` are replaced, so no Supabase client is built. The sign-out helper and the withdrawal of the logout count are the real ones, running on the fake event.
  */
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute } from '$lib/routes';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { load as entityLoad } from './[entityType=servedEntityType]/[entityId=uuid]/+layout.server';
 import { load } from './+layout.server';
-import type { BasicUserData, UserEntity } from '$lib/api/base/dataWriter.type';
-import type { GrantClaim, GrantShape } from '$lib/auth';
-import type { AddressStateName } from '$lib/contestant/utils/identityProviderAccount';
+import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { GrantClaim, GrantShape } from '#lib/auth/index.ts';
+import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 
 const {
   createDataProvider,
@@ -49,8 +49,8 @@ const {
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 
 const LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en', errorMessage: 'loginFailed' });

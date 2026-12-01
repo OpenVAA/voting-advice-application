@@ -45,8 +45,8 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 -->
 
 <script lang="ts" generics="TValue extends string">
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import Radio from './Radio.svelte';
   import type { RadioGroupProps } from './RadioGroup.type';
 

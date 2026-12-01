@@ -8,8 +8,8 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { polyfillDialogs, pressEscape } from '$lib/components/modal/dialogPlatform.testUtils';
-import { startViewTransition, VT_NO_NAMES_CLASS } from '$lib/utils/viewTransition';
+import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { startViewTransition, VT_NO_NAMES_CLASS } from '#lib/utils/viewTransition.ts';
 
 const { context, route, setDataConsent } = vi.hoisted(() => {
   const route: { id: string | null } = { id: '/(voters)' };
@@ -27,8 +27,8 @@ const { context, route, setDataConsent } = vi.hoisted(() => {
 });
 
 vi.mock('$app/state', () => ({ page: { route } }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

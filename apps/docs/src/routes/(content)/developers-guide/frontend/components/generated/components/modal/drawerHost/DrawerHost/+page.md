@@ -18,7 +18,7 @@ Holds `ModalContainer`'s contract rather than the `<dialog>` defaults: Escape is
 
 ### Teardown safety
 
-The hosted payload is wrapped in `<svelte:boundary>` — the only valid attributes are `onerror`, `failed` and `pending`. The host keeps rendering the payload through the out-animation after its opener stops supplying a value, and a throw raised in that flush would abort the close and leave the dialog open with no way out. The openers' last-defined-value convention (see `openEntityDrawer.svelte.ts` in `$lib/dynamic-components/entityDetails`) prevents the throw; the boundary prevents the hang. A `try/catch` cannot do this job — it cannot intercept an error raised inside Svelte's render flush.
+The hosted payload is wrapped in `<svelte:boundary>` — the only valid attributes are `onerror`, `failed` and `pending`. The host keeps rendering the payload through the out-animation after its opener stops supplying a value, and a throw raised in that flush would abort the close and leave the dialog open with no way out. The openers' last-defined-value convention (see `openEntityDrawer.svelte.ts` in `#lib/dynamic-components/entityDetails`) prevents the throw; the boundary prevents the hang. A `try/catch` cannot do this job — it cannot intercept an error raised inside Svelte's render flush.
 
 ## Source
 

@@ -5,9 +5,9 @@ Main landing page for admin section showing available tools
 -->
 
 <script lang="ts">
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
 
   const { t, getRoute } = getAppContext();
 </script>

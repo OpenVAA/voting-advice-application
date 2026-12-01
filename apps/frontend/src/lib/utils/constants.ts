@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/public';
+import { env } from '#lib/utils/publicEnv.ts';
 
 export const constants = {
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: env.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID ?? '',

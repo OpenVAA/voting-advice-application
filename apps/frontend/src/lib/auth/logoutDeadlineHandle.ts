@@ -1,5 +1,5 @@
 import { log } from '@openvaa/app-shared';
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 import {
   cookieValues,
   everyCopyOf,
@@ -8,7 +8,8 @@ import {
   LOGOUT_PENDING_MAX_AGE_SECONDS,
   logoutDeadlineState
 } from './logoutDeadline';
-import type { Handle, RequestEvent } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 /**
  * Logout-deadline handler.

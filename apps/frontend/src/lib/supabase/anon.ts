@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * Create a Supabase client that carries no session, on purpose and by name.

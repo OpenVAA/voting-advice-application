@@ -18,13 +18,13 @@
 import { DataRoot } from '@openvaa/data';
 import { createRawSnippet, flushSync, mount, unmount, untrack } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { buildRoute } from '$lib/routes';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import type { Snippet } from 'svelte';
 import type { Mock, MockInstance } from 'vitest';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
-import type { RouteOptions } from '$lib/routes';
-import type * as FocusNavigationTargetModule from '$lib/utils/focusNavigationTarget';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
+import type * as FocusNavigationTargetModule from '#lib/utils/focusNavigationTarget.ts';
 
 const { cancels, navigating, requestFocus } = vi.hoisted(() => ({
   /** The cancel function handed out for each request, in request order. */
@@ -41,7 +41,7 @@ const { cancels, navigating, requestFocus } = vi.hoisted(() => ({
   requestFocus: vi.fn<() => () => void>()
 }));
 
-vi.mock('$lib/utils/focusNavigationTarget', async (importOriginal) => {
+vi.mock('#lib/utils/focusNavigationTarget.ts', async (importOriginal) => {
   const original = await importOriginal<typeof FocusNavigationTargetModule>();
   requestFocus.mockImplementation(() => {
     const cancel = vi.fn(original.focusNavigationTarget());
@@ -118,14 +118,14 @@ const { context, box } = fakeContestantContext(
   })
 );
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
-vi.mock('$lib/contexts/voter', () => ({ getVoterContext: () => undefined }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => undefined }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,

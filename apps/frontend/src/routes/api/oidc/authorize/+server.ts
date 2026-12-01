@@ -16,12 +16,12 @@
 
 import { log } from '@openvaa/app-shared';
 import { error, isHttpError, json } from '@sveltejs/kit';
-import { createDataProvider, createSupabaseAnonClient } from '$lib/api/dataProvider';
-import { generateChallenge } from '$lib/api/utils/auth/generateChallenge';
-import { getActiveProvider } from '$lib/api/utils/auth/providers';
-import { identityProviderEntityType } from '$lib/contestant/utils/registrationOffer';
-import { COOKIE, OIDC_FLOW_COOKIE_OPTIONS } from '$lib/cookies';
-import { ROUTE } from '$lib/routes';
+import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
+import { generateChallenge } from '#lib/api/utils/auth/generateChallenge.ts';
+import { getActiveProvider } from '#lib/api/utils/auth/providers/index.ts';
+import { identityProviderEntityType } from '#lib/contestant/utils/registrationOffer.ts';
+import { COOKIE, OIDC_FLOW_COOKIE_OPTIONS } from '#lib/cookies/index.ts';
+import { ROUTE } from '#lib/routes/index.ts';
 import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 
@@ -30,10 +30,10 @@ const SIGN_IN_INTENT = 'sign_in';
 
 export async function POST({ cookies, fetch, locals, request, url }: RequestEvent): Promise<Response> {
   try {
-    const body: unknown = await request.json().catch(() => error(400, { message: 'The body must be JSON' }));
+    const body: unknown = await request.json().catch(() => error(400, 'The body must be JSON'));
     const fields: Record<string, unknown> = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
     if (fields.intent !== undefined && fields.intent !== SIGN_IN_INTENT)
-      error(400, { message: `The intent must be absent or '${SIGN_IN_INTENT}'` });
+      error(400, `The intent must be absent or '${SIGN_IN_INTENT}'`);
     const signIn = fields.intent === SIGN_IN_INTENT;
 
     let entityType: string | undefined;
@@ -80,6 +80,6 @@ export async function POST({ cookies, fetch, locals, request, url }: RequestEven
     // The endpoint's own 4xx contract must survive its own catch: `error()` THROWS, so an in-`try` `error(400, ...)` would otherwise be swallowed and re-reported as a 500. Do not simplify this back into the `console.error` below.
     if (isHttpError(e)) throw e;
     console.error('Failed to construct authorization request:', e);
-    return error(500, { message: 'Failed to construct authorization request' });
+    return error(500, 'Failed to construct authorization request');
   }
 }

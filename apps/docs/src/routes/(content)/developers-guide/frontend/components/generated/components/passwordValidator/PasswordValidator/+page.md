@@ -7,19 +7,18 @@ A progress bar is shown that indicates the number of completed rules.
 The progress bar is colored based on the validation state.
 
 There are two types of rules:
-
 - Positive rules: These are basic requirements that must be met for the password to be valid.
-  These are always enforced and their status is shown in the UI.
-  Completed positive rules are shown in a different color with a checkmark.
+These are always enforced and their status is shown in the UI.
+Completed positive rules are shown in a different color with a checkmark.
 - Negative rules: These are rules that are used to prevent bad password practises.
-  These can be either enforced or non-enforced. Negative rules are shown if they are violated.
+These can be either enforced or non-enforced. Negative rules are shown if they are violated.
 
 Due to the use of debounced validation, the component will only update after a delay when the user stops typing.
 Therefore, the validity should be also checked on form submit as well and on the server side for security reasons.
 
 ### Dynamic component
 
-Accesses validation functions from `$lib/utils/password-validation/passwordValidation`.
+Accesses validation functions from `#lib/utils/password-validation/passwordValidation.ts`.
 
 ### Properties
 

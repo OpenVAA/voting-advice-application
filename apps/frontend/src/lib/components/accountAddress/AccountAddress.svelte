@@ -23,7 +23,7 @@
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { AccountAddressProps } from './AccountAddress.type';
 
   let { label, address, 'data-testid': testId, ...restProps }: AccountAddressProps = $props();
