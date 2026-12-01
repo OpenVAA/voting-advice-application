@@ -36,3 +36,22 @@ parseMailSettings > … (every case: the function did not exist)
 - `yarn vitest run supabase/functions/account-access/`: `Tests  837 passed (837)` (the subject comparisons of `linkIssue.test.ts` and `addressConfirmation.test.ts` now read the rendered subject, since the records hold `{appName}: …`).
 - `yarn test:unit:tests` (the `tests/` unit files, incl. `invitationConstants.test.ts`): `Test Files  22 passed (22)`, `Tests  495 passed (495)`.
 - `git grep "for the voting advice application\|Kirjautumislinkki vaalikoneeseen" -- . ':!.planning'` lists only a dated staging log line in `infra/envs/staging/aws/README.md` (a record of a past mail, left as written).
+
+## Task 2: the settings read in both mail paths
+
+### RED
+
+2026-12-01 ~20:55 UTC, `cd apps/supabase && yarn vitest run supabase/functions/account-access/`, with `mailSettings` added to both deps fakes, the new cases written and the order assertions given the settings step after the sign-up check (link issue) and after the caller checks (address confirmation), against the unchanged modules: `Tests  53 failed | 797 passed (850)`. The new cases among them:
+
+- `linkIssue.test.ts > the project's mail settings >` are read once, for the request's project, after the sign-up check and before the confirm page is asked about; name the sign-in mail / the recovery mail with the project's app name in the request's locale (a); give the project's default locale to a request with no locale, for the confirm page and the mail (b); that cannot be read leave the mail as shipped and write one fixed log line (c); that cannot be read, with a logger that throws, still send the mail (c2)
+- `addressConfirmation.test.ts > confirmAddress: the project's mail settings >` are read once … before the slot; name the mail with the project's app name (a); give the project's default locale to a request with no locale (b); that cannot be read leave the mail as shipped and write one fixed log line (c)
+- the 41 order cases of both files whose step lists now hold `mailSettings` (d)
+
+Guards that passed before the change by design: "are not read for a request the sign-up check refuses" / "for a caller who may not ask", and the address-confirmation (c2) case.
+
+### GREEN
+
+- Same command after the change: `Tests  850 passed (850)` (two address-confirmation cases that read the slot call by position, `recorded.calls[1]`, now read `recorded.calls[2]`).
+- `yarn workspace @openvaa/supabase test:unit`: `Test Files  36 passed (36)`, `Tests  1353 passed (1353)`.
+- `TURBO_ENV_MODE=loose yarn workspace @openvaa/supabase typecheck` (deno check): exit 0.
+- `grep -c "resolveMailLocale(request.locale, settings.defaultLocale)"`: 1 in `linkIssue.ts`, 1 in `addressConfirmation.ts`; `index.ts` calls `rpc('account_access_mail_settings', { p_project_id` in both deps builders and parses with `parseMailSettings`.

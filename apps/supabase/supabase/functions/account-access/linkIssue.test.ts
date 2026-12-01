@@ -6,9 +6,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink, readRecoveryEligibility } from './linkIssue.ts';
-import { renderRecoveryMail, renderSignInMail } from './mailTemplates.ts';
+import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderRecoveryMail, renderSignInMail } from './mailTemplates.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 import type { LinkIssueDeps, LinkIssueOutcome, OutgoingMail } from './linkIssue.ts';
+import type { MailSettings } from './mailTemplates.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const WITNESS = '11111111-2222-3333-4444-555555555555';
@@ -21,6 +22,7 @@ const RECOVERY_TOKEN_HASH = 'recoveryhash0123456789abcdef';
 
 type Step =
   | 'signUpClosed'
+  | 'mailSettings'
   | 'redirectAdmitted'
   | 'requestEligibility'
   | 'recoveryEligibility'
@@ -52,6 +54,8 @@ interface Behaviour {
   witnessRejects?: boolean;
   logThrows?: boolean;
   siteUrl?: string;
+  /** What the project's mail settings read answers. Without it the project overrides nothing. */
+  mailSettings?: () => Promise<MailSettings>;
 }
 
 /** A failure whose message, like a real one, quotes what it failed on. Only its name and code may reach a log line. */
@@ -76,6 +80,10 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
     async signUpClosed() {
       record('signUpClosed');
       return behaviour.signUpClosed ? behaviour.signUpClosed() : true;
+    },
+    async mailSettings(projectId) {
+      record('mailSettings', projectId);
+      return behaviour.mailSettings ? behaviour.mailSettings() : EMPTY_MAIL_SETTINGS;
     },
     async redirectAdmitted(confirmPageUrl) {
       record('redirectAdmitted', confirmPageUrl);
@@ -175,6 +183,7 @@ describe('a successful issue', () => {
     await expect(issueSignInLink(request(), deps)).resolves.toBe('sent');
     expect(steps(recorded)).toEqual([
       'signUpClosed',
+      'mailSettings',
       'redirectAdmitted',
       'requestEligibility',
       'createPasswordlessUser',
@@ -245,7 +254,11 @@ describe('a deployment that must not issue links takes no slot', () => {
       },
       ['signUpClosed']
     ],
-    ['the redirect check answers false', { redirectAdmitted: async () => false }, ['signUpClosed', 'redirectAdmitted']],
+    [
+      'the redirect check answers false',
+      { redirectAdmitted: async () => false },
+      ['signUpClosed', 'mailSettings', 'redirectAdmitted']
+    ],
     [
       'the redirect check rejects',
       {
@@ -253,9 +266,13 @@ describe('a deployment that must not issue links takes no slot', () => {
           throw failure('redirect');
         }
       },
-      ['signUpClosed', 'redirectAdmitted']
+      ['signUpClosed', 'mailSettings', 'redirectAdmitted']
     ],
-    ['the configured site URL is not a bare origin', { siteUrl: 'https://vaa.example/app' }, ['signUpClosed']]
+    [
+      'the configured site URL is not a bare origin',
+      { siteUrl: 'https://vaa.example/app' },
+      ['signUpClosed', 'mailSettings']
+    ]
   ] as Array<[string, Behaviour, Array<Step>]>)(
     'ends before eligibility is asked when %s',
     async (_label, behaviour, expected) => {
@@ -297,7 +314,7 @@ describe('an address the database calls ineligible', () => {
     async (_label, answer) => {
       const { deps, recorded } = harness({ eligibility: (async () => answer) as never });
       await expect(issueSignInLink(request(), deps)).resolves.toBe('not-sent');
-      expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'requestEligibility']);
+      expect(steps(recorded)).toEqual(['signUpClosed', 'mailSettings', 'redirectAdmitted', 'requestEligibility']);
       expect(recorded.mails).toEqual([]);
       expect(recorded.logs).toEqual([]);
     }
@@ -310,7 +327,7 @@ describe('an address the database calls ineligible', () => {
       }
     });
     await expect(issueSignInLink(request(), deps)).resolves.toBe('not-sent');
-    expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'requestEligibility']);
+    expect(steps(recorded)).toEqual(['signUpClosed', 'mailSettings', 'redirectAdmitted', 'requestEligibility']);
   });
 });
 
@@ -324,7 +341,13 @@ describe('a slot that was taken and mailed nothing is given back', () => {
     async (failAt, tail) => {
       const { deps, recorded } = harness({ failAt });
       await expect(issueSignInLink(request(), deps)).resolves.toBe('not-sent');
-      expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'requestEligibility', ...tail]);
+      expect(steps(recorded)).toEqual([
+        'signUpClosed',
+        'mailSettings',
+        'redirectAdmitted',
+        'requestEligibility',
+        ...tail
+      ]);
       expect(callsOf(recorded, 'release')).toHaveLength(1);
       expect(callsOf(recorded, 'release')[0].args).toEqual([{ projectId: PROJECT, address: ADDRESS, code: CODE }]);
       expect(recorded.mails).toEqual([]);
@@ -517,6 +540,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
     await expect(issueRecoveryLink(recoveryRequest(), deps)).resolves.toBe('sent');
     expect(steps(recorded)).toEqual([
       'signUpClosed',
+      'mailSettings',
       'redirectAdmitted',
       'recoveryEligibility',
       'mintRecoveryToken',
@@ -599,6 +623,7 @@ describe('issueRecoveryLink: an address the database answers sign-in for', () =>
     await expect(issueRecoveryLink(recoveryRequest(), deps)).resolves.toBe('sent');
     expect(steps(recorded)).toEqual([
       'signUpClosed',
+      'mailSettings',
       'redirectAdmitted',
       'recoveryEligibility',
       'createPasswordlessUser',
@@ -637,7 +662,7 @@ describe('issueRecoveryLink: an address the database answers nothing for', () =>
   ])('mints nothing, sends nothing, releases nothing and logs nothing for %s', async (_label, answer) => {
     const { deps, recorded } = harness({ recovery: (async () => answer) as never });
     await expect(issueRecoveryLink(recoveryRequest(), deps)).resolves.toBe('not-sent');
-    expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'recoveryEligibility']);
+    expect(steps(recorded)).toEqual(['signUpClosed', 'mailSettings', 'redirectAdmitted', 'recoveryEligibility']);
     expect(recorded.mails).toEqual([]);
     expect(recorded.logs).toEqual([]);
   });
@@ -649,7 +674,7 @@ describe('issueRecoveryLink: an address the database answers nothing for', () =>
       }
     });
     await expect(issueRecoveryLink(recoveryRequest(), deps)).resolves.toBe('not-sent');
-    expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'recoveryEligibility']);
+    expect(steps(recorded)).toEqual(['signUpClosed', 'mailSettings', 'redirectAdmitted', 'recoveryEligibility']);
   });
 });
 
@@ -665,7 +690,11 @@ describe('issueRecoveryLink: a deployment that must not issue links takes no slo
       },
       ['signUpClosed']
     ],
-    ['the redirect check answers false', { redirectAdmitted: async () => false }, ['signUpClosed', 'redirectAdmitted']],
+    [
+      'the redirect check answers false',
+      { redirectAdmitted: async () => false },
+      ['signUpClosed', 'mailSettings', 'redirectAdmitted']
+    ],
     [
       'the redirect check rejects',
       {
@@ -673,9 +702,13 @@ describe('issueRecoveryLink: a deployment that must not issue links takes no slo
           throw failure('redirect');
         }
       },
-      ['signUpClosed', 'redirectAdmitted']
+      ['signUpClosed', 'mailSettings', 'redirectAdmitted']
     ],
-    ['the configured site URL is not a bare origin', { siteUrl: 'https://vaa.example/app' }, ['signUpClosed']]
+    [
+      'the configured site URL is not a bare origin',
+      { siteUrl: 'https://vaa.example/app' },
+      ['signUpClosed', 'mailSettings']
+    ]
   ] as Array<[string, Behaviour, Array<Step>]>)(
     'ends before eligibility is asked when %s',
     async (_label, behaviour, expected) => {
@@ -701,7 +734,13 @@ describe('issueRecoveryLink: a slot that was taken and mailed nothing is given b
     async (failAt, behaviour, tail) => {
       const { deps, recorded } = harness({ ...behaviour, failAt });
       await expect(issueRecoveryLink(recoveryRequest(), deps)).resolves.toBe('not-sent');
-      expect(steps(recorded)).toEqual(['signUpClosed', 'redirectAdmitted', 'recoveryEligibility', ...tail]);
+      expect(steps(recorded)).toEqual([
+        'signUpClosed',
+        'mailSettings',
+        'redirectAdmitted',
+        'recoveryEligibility',
+        ...tail
+      ]);
       expect(callsOf(recorded, 'release')).toHaveLength(1);
       expect(onlyCall(recorded, 'release').args).toEqual([{ projectId: PROJECT, address: ADDRESS, code: null }]);
       expect(recorded.mails).toEqual([]);
@@ -925,5 +964,76 @@ describe('isMissingFunction', () => {
 
   it('reads no inherited code', () => {
     expect(isMissingFunction(Object.create({ code: 'PGRST202' }))).toBe(false);
+  });
+});
+
+describe("the project's mail settings", () => {
+  const BRANDED = parseMailSettings({
+    defaultLocale: 'fi',
+    overrides: { 'dynamic.appName': { sv: 'Unga valkompassen' } }
+  });
+
+  it("are read once, for the request's project, after the sign-up check and before the confirm page is asked about", async () => {
+    const { deps, recorded } = harness();
+    await issueSignInLink(request(), deps);
+    expect(callsOf(recorded, 'mailSettings').map((call) => call.args)).toEqual([[PROJECT]]);
+    expect(steps(recorded).slice(0, 3)).toEqual(['signUpClosed', 'mailSettings', 'redirectAdmitted']);
+  });
+
+  it('are not read for a request the sign-up check refuses', async () => {
+    const { deps, recorded } = harness({ signUpClosed: async () => false });
+    await issueSignInLink(request(), deps);
+    expect(callsOf(recorded, 'mailSettings')).toEqual([]);
+  });
+
+  it.each([
+    ['the sign-in mail', (deps: LinkIssueDeps) => issueSignInLink(request({ locale: 'sv' }), deps)],
+    ['the recovery mail', (deps: LinkIssueDeps) => issueRecoveryLink(recoveryRequest({ locale: 'sv' }), deps)]
+  ])("name %s with the project's app name in the request's locale", async (_label, issue) => {
+    const { deps, recorded } = harness({ mailSettings: async () => BRANDED });
+    await expect(issue(deps)).resolves.toBe('sent');
+    expect(recorded.mails[0].subject.startsWith('Unga valkompassen: ')).toBe(true);
+    expect(recorded.mails[0].locale).toBe('sv');
+  });
+
+  it("give the project's default locale to a request with no locale, for the confirm page and the mail", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => BRANDED });
+    await issueRecoveryLink(recoveryRequest({ locale: undefined }), deps);
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/fi/auth/confirm`]);
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('fi');
+    expect(mail.subject).toBe(renderRecoveryMail('fi', '').subject);
+    expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`);
+  });
+
+  it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {
+    const { deps, recorded } = harness({
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await expect(issueSignInLink(request({ locale: 'fi', witness: WITNESS }), deps)).resolves.toBe('sent');
+    expect(recorded.mails).toHaveLength(1);
+    expect(recorded.mails[0].subject).toBe(renderSignInMail('fi', '').subject);
+    expect(recorded.logs).toEqual([
+      [
+        'the mail settings could not be read; the shipped texts are used',
+        { name: 'AuthApiError', code: 'unexpected_failure' }
+      ]
+    ]);
+    const written = JSON.stringify(recorded.logs);
+    for (const secret of [ADDRESS, CODE, TOKEN_HASH, WITNESS, SITE_URL, 'fi']) expect(written).not.toContain(secret);
+  });
+
+  it('that cannot be read, with a logger that throws, still send the mail', async () => {
+    const { deps, recorded } = harness({
+      logThrows: true,
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await expect(issueRecoveryLink(recoveryRequest(), deps)).resolves.toBe('sent');
+    expect(recorded.mails).toHaveLength(1);
+    expect(recorded.logs).toHaveLength(1);
   });
 });
