@@ -5,7 +5,7 @@
  *
  * ## Messages
  *
- * A message is kept only for the engine error classes of {@link ENGINE_ERROR_TYPES}: the engine composes those from code, while any other class's message is composed by application code, which may interpolate an answer, a name or an address. A kept message is redacted in this order, each step replacing what it finds with a placeholder:
+ * A message is kept only for the engine error classes of {@link ENGINE_ERROR_TYPES}: the engine composes those from code, while any other class's message is composed by application code, which may interpolate an answer, a name or an address. Only its first line is kept, since an engine message has one. A kept message is redacted in this order, each step replacing what it finds with a placeholder:
  *
  * 1. URLs (`scheme://…`) → `[url]`, so no query or fragment survives;
  * 2. quoted spans (`'…'`, `"…"`, `` `…` ``, `“…”`) → `[value]`, since engines quote the data they echo;
@@ -72,11 +72,11 @@ export function redactMessage(message: string): string {
  *
  * @param type - The error's class name, already passed through {@link safeErrorType}.
  * @param message - The error's message, of any type.
- * @returns The redacted message for an engine error class, otherwise `undefined`.
+ * @returns The first line of the message, redacted, for an engine error class, otherwise `undefined`. An engine composes a message of one line; further lines can only come from text passed into it.
  */
 export function keptMessage(type: string, message: unknown): string | undefined {
   if (!ENGINE_ERROR_TYPES.includes(type) || typeof message !== 'string') return undefined;
-  const redacted = redactMessage(message);
+  const redacted = redactMessage(message.split('\n', 1)[0]);
   return redacted === '' ? undefined : redacted;
 }
 

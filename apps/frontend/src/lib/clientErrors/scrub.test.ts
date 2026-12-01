@@ -68,6 +68,10 @@ describe('keptMessage', () => {
     expect(keptMessage('TypeError', 'Cannot read "Matti"')).toBe('Cannot read [value]');
   });
 
+  it('keeps only the first line of an engine message', () => {
+    expect(keptMessage('TypeError', 'bad\n    at Matti Meikalainen (/_app/x.js:1:1)')).toBe('bad');
+  });
+
   it('keeps nothing for a message that is not a string', () => {
     expect(keptMessage('TypeError', undefined)).toBeUndefined();
     expect(keptMessage('TypeError', { name: 'Matti' })).toBeUndefined();
