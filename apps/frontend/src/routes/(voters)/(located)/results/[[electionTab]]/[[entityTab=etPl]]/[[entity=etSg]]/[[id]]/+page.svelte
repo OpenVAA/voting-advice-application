@@ -140,7 +140,7 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   ////////////////////////////////////////////////////////////////////
 
   function handleDrawerClose(): void {
-    // `reset: false` mirrors the entity-card open path (EntityCard's `cardAction` snippet sets `data-sveltekit-noscroll` on its anchor branch). Without it, SvelteKit's default scroll-on-navigation snaps the list back to the top, which reads as "the page scrolls when the drawer closes".
+    // `reset: false` mirrors the entity-card open path (EntityCard's `cardAction` snippet sets `data-sveltekit-reset="false"` on its anchor branch). Without it, SvelteKit's default scroll-on-navigation snaps the list back to the top, which reads as "the page scrolls when the drawer closes".
     goto(buildListRoute(activeElectionId, _urlPlural ?? pluralForEntityType(activeEntityType), page), {
       reset: false
     });

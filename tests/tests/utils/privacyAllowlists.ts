@@ -57,8 +57,8 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
       'voterContext-firstQuestionId',
       // SvelteKit's own navigation state.
       'sveltekit:snapshot',
-      'sveltekit:scroll',
-      'sveltekit:states',
+      'sveltekit:navigation-snapshot',
+      'sveltekit:history-info',
       // The id of the logout modal's count this tab wrote.
       'logout-deadline-tab'
     ],

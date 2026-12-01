@@ -259,7 +259,7 @@ Possibly wraps `content` in a clickable action. The snippet is card-local and is
   {:else if typeof action === 'string'}
     <a
       href={action}
-      data-sveltekit-noscroll={keepScroll ? true : undefined}
+      data-sveltekit-reset={keepScroll ? 'false' : undefined}
       data-testid="entity-card-action"
       {...concatClass({ class: extraClass }, cn('transition-all !text-neutral', shadeOnHover && HOVER_SHADE))}>
       {@render content()}

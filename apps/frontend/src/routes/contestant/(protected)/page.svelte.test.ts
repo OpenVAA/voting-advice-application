@@ -314,7 +314,7 @@ describe('contestant root page — the selection view', () => {
     ]);
     for (const link of links) {
       expect(link.matches(CARD_ACTION)).toBe(true);
-      expect(link.hasAttribute('data-sveltekit-noscroll')).toBe(false);
+      expect(link.hasAttribute('data-sveltekit-reset')).toBe(false);
       expect(link.hasAttribute('aria-label')).toBe(false);
     }
     expect(links[0].textContent).toContain('Ada Alpha');
