@@ -42,7 +42,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
 - `options`: The options to show for a `select` or `select-multiple` input.
-- `ordered`: If `true`, enables ordering of the values of a `select-multiple` input. @default false
+- `ordered`: If `true`, the chosen values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
 - `minItems`: The minimum number of rows for a `multiple-text` input. @default 1
 - `maxItems`: The maximum number of rows for a `multiple-text` input.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
@@ -529,6 +529,21 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
+  /**
+   * Called when a chosen option of an ordered `select-multiple` is moved: swaps it with its neighbour in that direction. Does nothing at an end or for an unordered input.
+   */
+  function handleMoveOption(id: Id, direction: 'up' | 'down'): void {
+    if (!ordered) return;
+    const ids = selectedOptions.map((o) => o.id);
+    const from = ids.indexOf(id);
+    const to = direction === 'up' ? from - 1 : from + 1;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    value = ids;
+    error = undefined;
+    onChange?.(value);
+  }
+
   ////////////////////////////////////////////////////////////////////
   // Errors
   ////////////////////////////////////////////////////////////////////
@@ -635,9 +650,11 @@ Multilingual features are only available if the `locales` store contains more th
       {options}
       {selectedOptions}
       {unselectedOptions}
+      {ordered}
       {restProps}
       onChange={handleChange}
-      onDeleteOption={handleDeleteOption} />
+      onDeleteOption={handleDeleteOption}
+      onMoveOption={handleMoveOption} />
 
     <!-- 5. Image input -->
   {:else if type === 'image'}

@@ -57,6 +57,10 @@ export type SelectMultiplePartProps = {
    */
   unselectedOptions: ReadonlyArray<AnyChoice>;
   /**
+   * Whether the chosen options can be moved: each chosen row gets a Move up and a Move down button while two or more are chosen and the input is neither locked nor disabled. @default false
+   */
+  ordered?: boolean;
+  /**
    * Any remaining attributes the caller passed to `Input`, spread onto the `select`. @default {}
    */
   restProps?: HTMLAttributes<HTMLElement>;
@@ -70,4 +74,10 @@ export type SelectMultiplePartProps = {
    * @param id - The id of the option to remove.
    */
   onDeleteOption?: (id: Id) => void;
+  /**
+   * Event handler triggered when a chosen option's Move up or Move down button is pressed.
+   * @param id - The id of the option to move.
+   * @param direction - Which way to move it.
+   */
+  onMoveOption?: (id: Id, direction: 'up' | 'down') => void;
 };
