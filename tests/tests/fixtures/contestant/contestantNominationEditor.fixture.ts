@@ -46,6 +46,9 @@
  *  - expectSaveMessage(outcome)           — the outcome the message region carries with its message, or `null` for a region that holds none.
  *  - failNextSave() / failParentOptions() — answer the write, or the read of the parent options, with a server error until the stubs are lifted.
  *  - liftRequestStubs()                   — let both requests reach the server again.
+ *  - holdNextSave() / holdParentOptions() — hold the write, or the read of the parent options, in the browser until released.
+ *  - releaseHeldRequests()                — abort a held write, let a held read through, and end the holds.
+ *  - mainButtonBox()                      — the main button, for the geometry steps.
  *  - expectOptionsError()                 — the page is in its error state, with an error message in the cards' place.
  *  - expectNoSubmit()                     — the page holds no main button.
  *  - expectForwardedMessage(step, shown)  — the election or constituency step says in its status region that the nominations have changed, or says nothing.
@@ -226,6 +229,21 @@ const STUBBED_REQUESTS = Object.freeze({
   save: '**/rest/v1/rpc/set_entity_nominations',
   parentOptions: '**/rest/v1/rpc/get_nomination_parent_options'
 });
+
+/**
+ * What releases the requests each page's hold steps hold, by page. Kept outside a fixture instance so that a describe's after-each step, which builds its own instance over the same page, releases what the test's instance held.
+ */
+const heldRequests = new WeakMap<Page, Array<() => Promise<void>>>();
+
+/** The releases of the requests a page's hold steps hold. */
+function heldRequestsOf(page: Page): Array<() => Promise<void>> {
+  let releases = heldRequests.get(page);
+  if (!releases) {
+    releases = [];
+    heldRequests.set(page, releases);
+  }
+  return releases;
+}
 
 /** What a stubbed request is answered: a server error that names no refusal the application knows. */
 const FAILED_RESPONSE = Object.freeze({
@@ -882,6 +900,59 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
       endStubs.push(
         await routeUntilEnded(page, STUBBED_REQUESTS.parentOptions, (route) => route.fulfill(FAILED_RESPONSE))
       );
+    },
+
+    /**
+     * Hold every save of the details step until `releaseHeldRequests`, so the page stays in its saving state: the write's request is held in the browser and never reaches the server. Stubbed before the press.
+     */
+    async holdNextSave(): Promise<void> {
+      const releases = heldRequestsOf(page);
+      const end = await routeUntilEnded(
+        page,
+        STUBBED_REQUESTS.save,
+        (route) =>
+          new Promise<void>((settled) => {
+            releases.push(async () => {
+              await route.abort();
+              settled();
+            });
+          })
+      );
+      releases.push(async () => end());
+    },
+
+    /**
+     * Hold every read of the entities a nomination can stand under until `releaseHeldRequests`, so the details step stays in its loading state. Stubbed before the details step is loaded.
+     */
+    async holdParentOptions(): Promise<void> {
+      const releases = heldRequestsOf(page);
+      const end = await routeUntilEnded(
+        page,
+        STUBBED_REQUESTS.parentOptions,
+        (route) =>
+          new Promise<void>((settled) => {
+            releases.push(async () => {
+              await route.continue();
+              settled();
+            });
+          })
+      );
+      releases.push(async () => end());
+    },
+
+    /**
+     * Let go of every request the hold steps hold on this page, and end the holds. A held save is aborted, never let through: let through after the test's restore, the old write could land on the restored rows. A held read is let through, since it writes nothing. Called by a describe's after-each step before it restores anything; calling it with nothing held does nothing.
+     */
+    async releaseHeldRequests(): Promise<void> {
+      for (const release of heldRequestsOf(page).splice(0)) await release();
+    },
+
+    /**
+     * Hand over the details step's main button for the geometry steps, once it is shown.
+     */
+    async mainButtonBox(): Promise<Locator> {
+      await expect(submitButton).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      return submitButton;
     },
 
     /**
