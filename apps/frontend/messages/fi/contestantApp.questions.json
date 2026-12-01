@@ -1,5 +1,10 @@
 {
   "contestantApp.questions": {
+    "all": {
+      "ingress": "Valitse vastauksesi jokaiseen alla olevaan väittämään ja tallenna ne kaikki kerralla. Voit perustella vastaustasi kysymyksen omalla sivulla.",
+      "title": "Vastaa kaikkiin kysymyksiin"
+    },
+    "answerAll": "Vastaa kaikkiin kysymyksiin yhdellä sivulla",
     "answerQuestion": "Vastaa tähän kysymykseen",
     "answerQuestionFirst": "Vastaa ensin kysymykseen",
     "answerSaveError": "Vastauksen tallentaminen epäonnistui",

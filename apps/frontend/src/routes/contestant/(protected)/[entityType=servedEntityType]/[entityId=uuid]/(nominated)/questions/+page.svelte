@@ -2,7 +2,7 @@
 
 # Contestant app questions intro page
 
-Shows the opinion questions the entity the user edits is asked, for answering.
+Shows the opinion questions the entity the user edits is asked, for answering. While answers are not locked, a button leads to the page that holds every question for answering at once.
 
 ### Settings
 
@@ -111,6 +111,14 @@ Shows the opinion questions the entity the user edits is asked, for answering.
           text={t('common.continue')}
           data-testid="contestant-questions-start" />
       {/if}
+      {#if !contestantCtx.answersLocked}
+        <Button
+          href={getRoute.current('ContestantAppQuestionsAll')}
+          text={t('contestantApp.questions.answerAll')}
+          icon="create"
+          iconPos="left"
+          data-testid="contestant-questions-answer-all" />
+      {/if}
     </div>
   {:else}
     <!-- Page content when some or all answers have been given -->
@@ -139,6 +147,14 @@ Shows the opinion questions the entity the user edits is asked, for answering.
             icon="next"
             data-testid="contestant-questions-continue" />
         {/if}
+      {/if}
+      {#if !contestantCtx.answersLocked}
+        <Button
+          href={getRoute.current('ContestantAppQuestionsAll')}
+          text={t('contestantApp.questions.answerAll')}
+          icon="create"
+          iconPos="left"
+          data-testid="contestant-questions-answer-all" />
       {/if}
     </div>
 
