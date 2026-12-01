@@ -6,6 +6,7 @@ Shows the basic information of the entity the user edits, a candidate or an orga
 
 - The identity section holds the entity's name fields: a candidate's first and last name, or an organization's name and short name by locale. They are editable while the entity is unconfirmed and answers are not locked, and locked otherwise; the section says which, and the sentence of a locked name links to an email to support. The locked info questions follow them.
 - The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
+- A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
 - One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, and one in which the backend refuses a changed name because the entity has been confirmed, stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits.
 
 Which fields a profile has, and every text that differs between the two entity types, is read from the descriptor of the selected entity's type, or is a text whose key the page builds from that type. Whether a name field is editable is one rule for both types. Both are read from the list of the user's entities, so they are right on the server and before the entity's data is in the store.
@@ -20,6 +21,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { goto } from '$app/navigation';
+  import { AutosaveStatus } from '$contestant/components/autosaveStatus';
   import { NotEditableNote } from '$contestant/components/notEditableNote';
   import { MainContent } from '$layouts/main';
   import { Button } from '$lib/components/button';
@@ -29,6 +31,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import PreventNavigation from '$lib/components/preventNavigation/PreventNavigation.svelte';
   import { SuccessMessage } from '$lib/components/successMessage';
   import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '$lib/contestant/tasks';
+  import { createAnswerAutosave } from '$lib/contestant/utils/answerAutosave.svelte';
   import { entityDescriptorOf, servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
   import { isHiddenIfMissingAnswers } from '$lib/contestant/utils/hideIfMissingAnswers';
   import { infoQuestionGroups } from '$lib/contestant/utils/infoQuestionGroups';
@@ -55,6 +58,13 @@ Which fields a profile has, and every text that differs between the two entity t
   // appSettings is a reactive accessor — read via contestantCtx.X, never destructure.
   const appSettings = $derived(contestantCtx.appSettings);
   const { pageStyles } = getLayoutContext();
+
+  /** The autosave of the long-text info answers, which are stored as they are typed. */
+  const autosave = createAnswerAutosave({ userData });
+  /** Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what the autosave is storing. */
+  const hasUnsavedNotAutosaved = $derived(
+    userData.unsavedProperties.length > 0 || userData.unsavedQuestionIds.some((id) => !autosave.handles(id))
+  );
 
   ////////////////////////////////////////////////////////////////////
   // State variables
@@ -223,9 +233,9 @@ Which fields a profile has, and every text that differs between the two entity t
 
   const submitLabel = $derived.by(() => {
     if (prospectiveTarget.continues && !contestantCtx.answersLocked) {
-      return userData.hasUnsaved ? t('common.saveAndContinue') : t('common.continue');
+      return hasUnsavedNotAutosaved ? t('common.saveAndContinue') : t('common.continue');
     }
-    return contestantCtx.answersLocked || !userData.hasUnsaved ? t('common.return') : t('common.saveAndReturn');
+    return contestantCtx.answersLocked || !hasUnsavedNotAutosaved ? t('common.return') : t('common.saveAndReturn');
   });
 
   /** The label of the button that removes the image, which names a candidate's portrait or an organization's logo, while an image is shown and can be removed. */
@@ -341,7 +351,7 @@ Which fields a profile has, and every text that differs between the two entity t
    */
   function handleCancel(): void {
     bypassPreventNavigation = true;
-    userData.resetUnsaved();
+    userData.resetUnsaved({ keep: autosave.keptIds });
     goto(getRoute.current('ContestantAppEntityHome')).then(() => (bypassPreventNavigation = false));
   }
 
@@ -349,7 +359,7 @@ Which fields a profile has, and every text that differs between the two entity t
    * Reset saved answers when leaving the page.
    */
   function handleNavigationConfirm(): void {
-    userData.resetUnsaved();
+    userData.resetUnsaved({ keep: autosave.keptIds });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -362,19 +372,30 @@ Which fields a profile has, and every text that differs between the two entity t
 </script>
 
 <PreventNavigation
-  active={() => !bypassPreventNavigation && userData.hasUnsaved && !contestantCtx.answersLocked}
+  active={() => !bypassPreventNavigation && hasUnsavedNotAutosaved && !contestantCtx.answersLocked}
   onConfirm={handleNavigationConfirm} />
 
 <!-- One editable info question -->
 {#snippet infoQuestionItem(question: AnyQuestionVariant)}
   {@const answer = userData.current?.entity.answers?.[question.id]}
   <div data-testid="contestant-profile-info-item">
-    <QuestionInput
-      {question}
-      {answer}
-      onChange={handleQuestionInputChange}
-      locked={contestantCtx.answersLocked}
-      onShadedBg />
+    {#if getCustomData(question).longText}
+      <QuestionInput
+        {question}
+        {answer}
+        commitOn="input"
+        onChange={({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)}
+        locked={contestantCtx.answersLocked}
+        onShadedBg />
+      <AutosaveStatus status={autosave.status(question.id)} />
+    {:else}
+      <QuestionInput
+        {question}
+        {answer}
+        onChange={handleQuestionInputChange}
+        locked={contestantCtx.answersLocked}
+        onShadedBg />
+    {/if}
   </div>
 {/snippet}
 
@@ -575,7 +596,7 @@ Which fields a profile has, and every text that differs between the two entity t
           icon="next" />
         <Button
           text={t('common.cancel')}
-          disabled={!userData.hasUnsaved}
+          disabled={!hasUnsavedNotAutosaved}
           onclick={handleCancel}
           color="warning"
           data-testid="profile-cancel" />

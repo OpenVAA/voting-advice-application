@@ -17,6 +17,7 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hasActiveNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
 import { hasNomination, taskStateOf } from '$lib/contestant/tasks/taskState';
 import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
 import type { EntityNomination, EntityUserData, UserEntity } from '$lib/api/base/dataWriter.type';
@@ -28,7 +29,7 @@ type FakeQuestion = {
   info: string;
   type: 'text';
   required: boolean;
-  customData: { locked?: boolean };
+  customData: { locked?: boolean; longText?: boolean };
   /** The question's category, which the grouping cases set. */
   category?: FakeCategory;
   isAnswered: (answer?: { value?: unknown } | null) => boolean;
@@ -48,6 +49,10 @@ type Box = {
   answersLocked: boolean;
   current: EntityUserData<true> | undefined;
   hasUnsaved: boolean;
+  /** The ids of the drafted answers. */
+  unsavedQuestionIds: Array<string>;
+  /** The staged properties. Unset, a case that is unsaved with no drafted answer stands for one staged property. */
+  unsavedProperties?: Array<string>;
   infoQuestions: Array<FakeQuestion>;
   infoQuestionCategories: Array<FakeCategory>;
   unansweredRequiredInfoQuestions: Array<FakeQuestion>;
@@ -63,6 +68,7 @@ const EMPTY_BOX: Box = {
   answersLocked: false,
   current: undefined,
   hasUnsaved: false,
+  unsavedQuestionIds: [],
   infoQuestions: [],
   infoQuestionCategories: [],
   unansweredRequiredInfoQuestions: [],
@@ -77,6 +83,7 @@ const {
   resetProperty,
   setAnswer,
   save,
+  saveAnswers,
   resetUnsaved,
   goto,
   invalidateAll,
@@ -91,6 +98,7 @@ const {
   resetProperty: vi.fn(),
   setAnswer: vi.fn(),
   save: vi.fn(),
+  saveAnswers: vi.fn(),
   resetUnsaved: vi.fn(),
   goto: vi.fn(),
   invalidateAll: vi.fn()
@@ -124,10 +132,18 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     get hasUnsaved() {
       return held.current.hasUnsaved;
     },
+    get unsavedQuestionIds() {
+      return held.current.unsavedQuestionIds;
+    },
+    get unsavedProperties() {
+      const facts = held.current;
+      return facts.unsavedProperties ?? (facts.hasUnsaved && facts.unsavedQuestionIds.length === 0 ? ['image'] : []);
+    },
     setProperty,
     resetProperty,
     setAnswer,
     save,
+    saveAnswers,
     resetUnsaved
   },
   get infoQuestionCategories() {
@@ -1406,5 +1422,108 @@ describe('profile page — the editable info questions under their categories', 
     expect(target.querySelector(CATEGORY)).toBeNull();
     expect(target.querySelector(HEADING)).toBeNull();
     expect(target.querySelectorAll(ITEM)).toHaveLength(2);
+  });
+});
+
+describe('profile page — long text saved as it is typed', () => {
+  const BIO: FakeQuestion = {
+    id: 'q-bio',
+    name: 'Biography',
+    info: '',
+    type: 'text',
+    isAnswered: answeredByAnyValue,
+    required: false,
+    customData: { longText: true }
+  };
+  const SITE: FakeQuestion = {
+    id: 'q-site',
+    name: 'Site',
+    info: '',
+    type: 'text',
+    isAnswered: answeredByAnyValue,
+    required: false,
+    customData: {}
+  };
+
+  /** The candidate's data holding `answers`, as the store hands it out. */
+  function dataWith(answers: Record<string, unknown>): EntityUserData<true> {
+    const data = candidateData();
+    return { ...data, entity: { ...data.entity, answers } } as unknown as EntityUserData<true>;
+  }
+
+  function itemOf(target: HTMLElement, name: string): HTMLElement {
+    const item = [...target.querySelectorAll<HTMLElement>('[data-testid="contestant-profile-info-item"]')].find(
+      (element) => element.textContent?.includes(name)
+    );
+    expect(item, `the item of ${name} should be rendered`).toBeDefined();
+    return item!;
+  }
+
+  /** Type a text into the biography's field and leave it. */
+  function typeBiography(target: HTMLElement, text: string): void {
+    const field = itemOf(target, BIO.name).querySelector<HTMLTextAreaElement>('textarea');
+    expect(field, 'the biography should be a textarea').not.toBeNull();
+    field!.value = text;
+    field!.dispatchEvent(new Event('input', { bubbles: true }));
+    field!.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+  }
+
+  /** The answer the page handed the store for the biography. */
+  function stagedBiography(): unknown {
+    const call = setAnswer.mock.calls.findLast(([id]) => id === BIO.id);
+    expect(call, 'the biography should be drafted').toBeDefined();
+    return call![1];
+  }
+
+  beforeEach(() => {
+    saveAnswers.mockReturnValue(new Promise(() => undefined));
+    goto.mockResolvedValue(undefined);
+  });
+
+  it('stores a long text through the autosave and shows its status, and drafts a short text as before', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [BIO, SITE] });
+    typeBiography(target, 'A long biography');
+    expect(saveAnswers).toHaveBeenCalledWith([BIO.id]);
+    expect(
+      itemOf(target, BIO.name).querySelector('[data-testid="contestant-autosave-status"]')?.getAttribute('data-status')
+    ).toBe('saving');
+    expect(itemOf(target, SITE.name).querySelector('[data-testid="contestant-autosave-status"]')).toBeNull();
+
+    commit(itemOf(target, SITE.name).querySelector<HTMLInputElement>('input[type="text"]')!, 'example.org');
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(setAnswer).toHaveBeenCalledWith(SITE.id, expect.anything());
+  });
+
+  it('asks before leaving only once the autosaved draft is changed by something else', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [BIO, SITE] });
+    typeBiography(target, 'A long biography');
+    const staged = stagedBiography();
+    box.set({
+      current: dataWith({ [BIO.id]: staged }),
+      unsavedQuestionIds: [BIO.id],
+      hasUnsaved: true
+    });
+    flushSync();
+    expect(hasActiveNavigationGuard()).toBe(false);
+
+    box.set({ current: dataWith({ [BIO.id]: { value: { en: 'Changed elsewhere' } } }) });
+    flushSync();
+    expect(hasActiveNavigationGuard()).toBe(true);
+  });
+
+  it('keeps the autosaved draft through Cancel and drops every other draft', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [BIO, SITE] });
+    typeBiography(target, 'A long biography');
+    const staged = stagedBiography();
+    box.set({
+      current: dataWith({ [BIO.id]: staged, [SITE.id]: { value: 'x' } }),
+      unsavedQuestionIds: [BIO.id, SITE.id],
+      hasUnsaved: true
+    });
+    flushSync();
+    target.querySelector<HTMLButtonElement>('[data-testid="profile-cancel"]')!.click();
+    flushSync();
+    expect(resetUnsaved).toHaveBeenCalledWith({ keep: [BIO.id] });
   });
 });
