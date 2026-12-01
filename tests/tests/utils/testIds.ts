@@ -8,6 +8,8 @@
  */
 export const testIds = {
   contestant: {
+    // The status line under a field whose text is saved as it is typed. Carries data-status="idle" | "saving" | "saved" | "failed".
+    autosaveStatus: 'contestant-autosave-status',
     login: {
       // The login screen's root. Carries data-register-offered and data-answers-locked, each "true" | "false".
       page: 'contestant-login',

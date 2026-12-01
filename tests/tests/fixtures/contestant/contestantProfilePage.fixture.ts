@@ -16,6 +16,10 @@
  *  - expectMoveAnnounced(label, text)             — the live region of that question's moves says `text`.
  *  - expectNoMoveButtons(label)                   — that question offers no Move button.
  *  - expectChosenRowsFit(label)                   — each chosen row, its Move and Deselect buttons included, lies inside the question's input and the page fits the viewport.
+ *  - typeIntoQuestion(label, text)                — type `text` into the field of the displayed locale of the question matching `label`, without leaving it.
+ *  - expectAutosaveStatus(label, status)          — the status line of that question says `status`.
+ *  - expectQuestionText(label, text)              — the field of the displayed locale of that question shows `text`.
+ *  - leaveThroughMenuUnasked()                    — leave through the menu's home item and land on the home, with no question asked.
  *  - expectInfoCategoryGroups(groups)             — the editable info questions' category sections, in order: each named by its heading, with the heading's text and the questions inside it.
  *  - expectNoInfoCategoryHeadings()               — no category section and no category heading.
  *  - expectRequiredBadge(label)                   — assert the question matching `label` carries a required marker.
@@ -734,6 +738,56 @@ export function createContestantProfilePage(page: Page) {
         await geometry.expectWithinViewportWidth(row, what);
       }
       await geometry.expectNoHorizontalOverflow();
+    },
+
+    /**
+     * Type `text` into the field of the displayed locale of the question matching `label`, key by key, without leaving the field.
+     */
+    async typeIntoQuestion(label: string | RegExp, text: string): Promise<void> {
+      const field = questionLocator(label).first().getByRole('textbox').first();
+      await expect(field).toBeEditable({ timeout: TIMEOUTS.page });
+      await field.click();
+      await page.keyboard.type(text);
+    },
+
+    /**
+     * Assert what the status line of the question matching `label` says, by its state.
+     */
+    async expectAutosaveStatus(label: string | RegExp, status: 'saving' | 'saved' | 'failed'): Promise<void> {
+      await expect(questionLocator(label).first().getByTestId(testIds.contestant.autosaveStatus)).toHaveAttribute(
+        'data-status',
+        status,
+        { timeout: PROFILE_SAVE_TIMEOUT }
+      );
+    },
+
+    /**
+     * Assert the text the field of the displayed locale of the question matching `label` shows.
+     */
+    async expectQuestionText(label: string | RegExp, text: string): Promise<void> {
+      await expect(questionLocator(label).first().getByRole('textbox').first()).toHaveValue(text, {
+        timeout: TIMEOUTS.page
+      });
+    },
+
+    /**
+     * Leave the page through the menu's home item, and assert that the entity's home is reached. A question about unsaved changes fails the step.
+     */
+    async leaveThroughMenuUnasked(): Promise<void> {
+      const raised: Array<string> = [];
+      const record = async (dialog: Dialog): Promise<void> => {
+        raised.push(dialog.type());
+        await dialog.dismiss();
+      };
+      page.on('dialog', record);
+      try {
+        await navMenu.openMobileNav();
+        await navMenu.menu.getByTestId(testIds.contestant.nav.home).click();
+        await expect(page).toHaveURL(contestantUrlOutsideRe('/profile'), { timeout: TIMEOUTS.slowPage });
+        expect(raised, 'leaving the page should ask nothing').toEqual([]);
+      } finally {
+        page.off('dialog', record);
+      }
     },
 
     /**

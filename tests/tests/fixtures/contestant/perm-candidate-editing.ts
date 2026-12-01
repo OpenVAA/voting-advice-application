@@ -7,6 +7,7 @@
  *   - `test`   — Playwright test extended with the page fixtures the specs speak in.
  *   - `expect` — re-exported from @playwright/test.
  *   - `setAnswers(answers)`, `readStoredAnswers()`, `setContestantEditing(editing)` — the state steps a test begins with, and the read it ends with.
+ *   - `failAnswerWrites(page)` — make the page's writes of answers fail as a refused write would, until the function it returns is called.
  *   - `candidateEditingPagesOf(page)` — the profile, the entity-pages and the every-question fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
  *
  * The specs' bodies hold no locator: a step they need is a method of a fixture registered here.
@@ -26,11 +27,13 @@ import { createContestantProfilePage } from './contestantProfilePage.fixture';
 import { createContestantQuestionPage } from './contestantQuestionPage.fixture';
 import { createContestantQuestionsAllPage } from './contestantQuestionsAllPage.fixture';
 import { createContestantQuestionsOverviewPage } from './contestantQuestionsOverviewPage.fixture';
+import { routeUntilEnded } from '../../utils/endableRoute';
 import { CANDIDATE_EDITOR } from '../../utils/permCandidateEditingData';
 import { questionId, readRows } from '../../utils/permStateSteps';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Page } from '@playwright/test';
+import type { EndRoute } from '../../utils/endableRoute';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
 import type { ContestantEntityHomePageFixture } from './contestantEntityHomePage.fixture';
 import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixture';
@@ -144,4 +147,18 @@ export async function readStoredAnswers(): Promise<Record<string, StoredAnswer>>
   const questions = await readRows(admin, step, 'questions', { id: { $in: ids } });
   const externalIdOf = new Map(questions.map((row) => [String(row.id), String(row.external_id)]));
   return Object.fromEntries(Object.entries(answers).map(([id, answer]) => [externalIdOf.get(id) ?? id, answer]));
+}
+
+/** The address of the remote procedure that stores an entity's answers. */
+const ANSWER_WRITES = '**/rest/v1/rpc/upsert_answers';
+
+/**
+ * Make every write of answers the page sends fail, as a backend that refuses it would, until the returned function is called.
+ * @param page - The page whose writes fail.
+ * @returns The function that lets the writes through again.
+ */
+export async function failAnswerWrites(page: Page): Promise<EndRoute> {
+  return routeUntilEnded(page, ANSWER_WRITES, (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'refused' }) })
+  );
 }
