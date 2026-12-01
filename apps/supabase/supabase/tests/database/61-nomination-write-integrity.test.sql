@@ -342,8 +342,7 @@ END;
 $fn$;
 
 CREATE TRIGGER planted_w2
-AFTER
-UPDATE ON public.nominations FOR EACH ROW
+AFTER UPDATE ON public.nominations FOR EACH ROW
 EXECUTE FUNCTION pg_temp.planted_w2 ();
 
 SELECT
@@ -462,7 +461,7 @@ SELECT
       '[]'::jsonb,
       (
         SELECT
-          jsonb_object_agg(gen_random_uuid ()::text, to_jsonb(now()::text))
+          jsonb_object_agg(gen_random_uuid()::text, to_jsonb(now()::text))
         FROM
           generate_series(1, 1001)
       )
@@ -479,7 +478,7 @@ SELECT
       '[]'::jsonb,
       (
         SELECT
-          jsonb_object_agg(gen_random_uuid ()::text, to_jsonb(now()::text))
+          jsonb_object_agg(gen_random_uuid()::text, to_jsonb(now()::text))
         FROM
           generate_series(1, 1000)
       )

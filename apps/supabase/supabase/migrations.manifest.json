@@ -32,6 +32,10 @@
     {
       "file": "00007_account_lookup_indexes.sql",
       "sha256": "7faf61dfdc166ea9b7b9fa4c385c9d72105261a5d9b7713f001e05fa269dfc7b"
+    },
+    {
+      "file": "00008_nomination_write_integrity.sql",
+      "sha256": "840e1ed250a7b1947d33d903825dda9ab57d52645b65b825516205c8e75c27dc"
     }
   ]
 }

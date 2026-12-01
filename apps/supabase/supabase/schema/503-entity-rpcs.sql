@@ -12,6 +12,8 @@
 -- - get_nomination_parent_options() - the entities one entity the caller holds an editor grant on may name as its parent, or NULL
 -- - upsert_answers() - atomic answer write for a single entity
 -- - private.nomination_list_checked() - whether an argument is a nominations array a writer may take: an array of at most 1000 members
+-- - private.nomination_versions_checked() - whether an argument is a version map a writer may take: an object of at most 1000 nomination ids, each mapped to its updated_at
+-- - private.nomination_change_raised() - refuses with OV003 when a write that fell short met a row the caller reads with another updated_at
 -- - private.nomination_object_checked() - the shape of one nomination object, refused or answered with its normalised values
 -- - private.parent_nomination_resolved() - a named parent's nomination at a contest, found or created bare, as the caller
 -- - private.nomination_parent_target() - the parent nomination and custom data a nomination is to hold for a parent kind
@@ -688,6 +690,87 @@ EXECUTE ON FUNCTION private.nomination_list_checked (jsonb, text, text) TO authe
 service_role;
 
 --------------------------------------------------------------------------------
+-- nomination_versions_checked: is this a version map a writer may take
+--
+-- A version map is a JSON object that maps the id of each nomination a writer read to its `updated_at`. Raises SQLSTATE 22023 with `<p_prefix>: <p_label> must be a JSON object that maps each nomination id to its updated_at` for anything that is not a JSON object, an SQL NULL included; with `<p_prefix>: <p_label> names more than 1000 nominations` for an object of more than 1000 keys, counted before any key is read; and with the first message again for a key that does not read as a uuid or a value that is not a string that reads as a timestamptz. The bound is the one `private.nomination_list_checked` states for a nominations array: a map names at most the nominations a writer may hold in one call.
+--
+-- STABLE because `pg_input_is_valid` is. The writers are SECURITY INVOKER and call it as their caller, so `authenticated` and `service_role` hold EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.nomination_versions_checked (p_versions jsonb, p_prefix text, p_label text) RETURNS void LANGUAGE plpgsql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+DECLARE
+  c_max_nominations constant integer := 1000;
+BEGIN
+  IF jsonb_typeof(p_versions) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION '%: % must be a JSON object that maps each nomination id to its updated_at', p_prefix, p_label
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF (SELECT count(*) FROM jsonb_object_keys(p_versions)) > c_max_nominations THEN
+    RAISE EXCEPTION '%: % names more than % nominations', p_prefix, p_label, c_max_nominations
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_each(p_versions) AS x (key, value)
+    WHERE (
+      pg_input_is_valid(x.key, 'uuid')
+      AND jsonb_typeof(x.value) = 'string'
+      AND pg_input_is_valid(x.value #>> '{}', 'timestamptz')
+    ) IS NOT TRUE
+  ) THEN
+    RAISE EXCEPTION '%: % must be a JSON object that maps each nomination id to its updated_at', p_prefix, p_label
+      USING ERRCODE = '22023';
+  END IF;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.nomination_versions_checked (jsonb, text, text)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION private.nomination_versions_checked (jsonb, text, text) TO authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- nomination_change_raised: whether a write that fell short met another writer's change
+--
+-- p_read maps the id of each nomination a statement was to write to the `updated_at` the writer read it with. Raises SQLSTATE OV003 with `set_entity_nominations: the nominations have changed since they were read` when the caller can read one of them with another `updated_at`: another transaction wrote it after the writer's read. Answers nothing otherwise, and the writer then raises its own refusal: a row row-level security hides from the caller, as the nominations lock hides an entity's rows from its editor's writes, and a row another transaction deleted are both unreadable here or unchanged, never a change.
+--
+-- SECURITY INVOKER, so it sees what the caller's policies let it see. `set_entity_nominations` asks it after a DELETE or an UPDATE that affected fewer rows than it named; `authenticated` and `service_role` hold EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.nomination_change_raised (p_read jsonb) RETURNS void LANGUAGE plpgsql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_each_text(p_read) AS r (key, value)
+    JOIN public.nominations n ON n.id = r.key::uuid
+    WHERE n.updated_at IS DISTINCT FROM r.value::timestamptz
+  ) THEN
+    RAISE EXCEPTION 'set_entity_nominations: the nominations have changed since they were read'
+      USING ERRCODE = 'OV003';
+  END IF;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.nomination_change_raised (jsonb)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION private.nomination_change_raised (jsonb) TO authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
 -- nomination_object_checked: the shape of ONE nomination object
 --
 -- Checks the keys of one object of a nominations array, in this order, and raises SQLSTATE 22023 with a message that begins `<p_prefix>: <p_label> ` at the first fault: the object itself, `election_id` and `constituency_id` (each a string that reads as a uuid), `id` (absent, or a string that reads as a uuid; a JSON null is refused), `election_symbol` (a string or null, at most 50 characters after the trim), and `parent`, an object whose `kind` is `none`, `entity`, `other` or `keep`. For `entity` the parent's `entity_type` must be p_parent_type and its `entity_id` a uuid; for `other` the `name` must be a string that is not blank and holds at most 100 characters after the trim. Any other key is not read. p_parent_type is named in the message that refuses another type.
@@ -949,7 +1032,7 @@ service_role;
 --
 -- SECURITY INVOKER: every statement runs as the caller, so the policies of public.nominations, its column grants and its triggers stay the only gate, and a direct write of the same rows meets the same refusals. The body holds one authority question, asked through `user_can` before anything is read: a caller that does not hold `nomination.edit` on the entity is refused with SQLSTATE 42501. While the entity's project's contestant editing (`private.project_contestant_editing`) is anything but `open`, a caller that does not hold `project.edit_nominations` on the project is refused next, whatever the set would write: under `locked` with SQLSTATE OV002 and `set_entity_nominations: editing is locked in this project`, and under `nominationsLocked` with SQLSTATE OV006 and `set_entity_nominations: nominations are locked in this project`. Each code is raised for its lock alone, so a client tells the two locks apart, and either from a row the caller may not write, by the code. search_path is pinned and every name in the body is schema-qualified.
 --
--- p_expected_versions is the writable nominations as the caller read them, the read its set was computed from: a JSON object that maps the id of every writable nomination to its `updated_at`, as `get_entity_nominations` states both on the nominations whose `writable` is true, and `{}` for an entity with none. It is required and is refused with SQLSTATE 22023 when it is not such an object. Right after the writable nominations are read, before any object of the set is checked, the two are compared: a writable nomination that the expectation does not name, an id it names that is no writable nomination, and an `updated_at` that differs from the stored one each refuse the call with SQLSTATE OV003 and `set_entity_nominations: the nominations have changed since they were read`. A set computed from an older read therefore never deletes a nomination created since, and never writes back the values of one moved, edited or confirmed since. The writable nominations are read without a lock, so a write committed by another transaction between that read and this call's own statements is not seen by the comparison.
+-- p_expected_versions is the writable nominations as the caller read them, the read its set was computed from: a JSON object that maps the id of every writable nomination to its `updated_at`, as `get_entity_nominations` states both on the nominations whose `writable` is true, and `{}` for an entity with none. It is required and is checked by `private.nomination_versions_checked`: one that is not such an object, or names more than 1000 nominations, is refused with SQLSTATE 22023. Right after the writable nominations are read, before any object of the set is checked, the two are compared: a writable nomination that the expectation does not name, an id it names that is no writable nomination, and an `updated_at` that differs from the stored one each refuse the call with SQLSTATE OV003 and `set_entity_nominations: the nominations have changed since they were read`. A set computed from an older read therefore never deletes a nomination created since, and never writes back the values of one moved, edited or confirmed since. The writable nominations are read without a lock, so a write another transaction commits after that read is not seen by the comparison; every DELETE and UPDATE the call makes is therefore conditional on the `updated_at` the read saw. A statement that affects fewer rows than it names asks `private.nomination_change_raised`, which refuses the call with the same OV003 and message when the caller reads one of those rows with another `updated_at`. Any other shortfall is the 42501 described below. A row added after the read is never deleted, because the rows to delete are the read's.
 --
 -- p_nominations is a JSON array of objects, and an empty array is a valid set. The keys of one object:
 --   id              - a uuid: the object describes that nomination of the entity. Absent: it describes a new one.
@@ -959,11 +1042,11 @@ service_role;
 --   parent          - an object with a `kind`: `none` (no parent and no requested name), `entity` with `entity_type` and `entity_id` (stand under that organization's or alliance's nomination at the contest), `other` with `name` (store the name of a parent that is not in the system and link nothing) or `keep` (leave the row's parent and requested name as they are; only with an `id`, and not on a move).
 -- Any other key is not read. A candidate names an organization and an organization an alliance. The name of `other` is trimmed, must not be blank and may hold at most 100 characters. Trimming removes leading and trailing white space of any kind, lengths are counted in characters, and a submitted value is compared with a stored one by exact equality after the trim.
 --
--- A malformed argument or object is refused with SQLSTATE 22023 and a message that begins `set_entity_nominations: ` and, for an object, names it as `p_nominations[<index>]`, counted from zero. The whole argument is validated before anything is written. The array is checked by `private.nomination_list_checked` and the shape of each object by `private.nomination_object_checked`, which state those rules for every writer of nominations; the checks that read rows follow each object's shape check.
+-- A malformed argument or object is refused with SQLSTATE 22023 and a message that begins `set_entity_nominations: ` and, for an object, names it as `p_nominations[<index>]`, counted from zero. The whole argument is validated before anything is written. The array is checked by `private.nomination_list_checked` and the shape of each object by `private.nomination_object_checked`, which state those rules for every writer of nominations; the checks that read rows follow each object's shape check. They refuse an object whose election is not an election of the entity's project that the caller can read, a new or moved object whose constituency is not one of its election's constituencies in the entity's project, and an `entity` parent that is no entity of the entity's project.
 --
--- An object's constituency must be one of its election's constituencies, a constituency of a constituency group the election is linked to. The nomination trigger `validate_nomination` judges every new or moved nomination by that rule, for this function as for every writer, and refuses one at any other constituency with SQLSTATE 23514 when the row is inserted; a stored nomination that stays in its constituency is not judged again.
+-- An object's constituency must be one of its election's constituencies, a constituency of a constituency group the election is linked to. The function refuses a new or moved object at any other constituency with SQLSTATE 22023 while it validates the set; the nomination trigger `validate_nomination` judges every new or moved nomination by the same rule for every writer, and refuses with SQLSTATE 23514 when a row is inserted. A stored nomination that stays in its constituency is judged by neither.
 --
--- An array of more than 1000 nominations is refused before any object is read. A parent that is no entity of the entity's project, or an id that names no entity, is refused with SQLSTATE 22023 when the parent is resolved, so nothing the call wrote before it is stored.
+-- An array of more than 1000 nominations is refused before any object is read. A parent that is no entity of the entity's project, or an id that names no entity, is refused with SQLSTATE 22023 while the set is validated, before anything is written; `private.parent_nomination_resolved` asks the same again when it resolves the parent. A parent need not be among the parents `get_nomination_parent_options` lists: an unconfirmed organization of the project is admitted.
 --
 -- The writable nominations: the function writes only the nominations of the entity that the caller can read and for which `private.nomination_writable` holds, those at their election's current round in an election whose nomination shape admits the entity's type. A writable nomination that the set does not name is deleted. Every other nomination of the entity is neither updated nor deleted, and an `id` that names one is refused. A new nomination is written at its election's current_round, read here: the argument carries no round.
 --
@@ -979,7 +1062,7 @@ service_role;
 --
 -- A nomination that carries a requested name cannot be confirmed, and `enforce_nomination_confirmation` judges that rule on the row as the statement writes it, before it turns an edited row's confirmation off. So every UPDATE that writes the custom data states the confirmation too: off where the custom data it writes carries a requested name, and as stored otherwise. A confirmed nomination can then be given a requested name, and is confirmed no longer.
 --
--- Row-level security refuses an UPDATE and a DELETE without an error, by hiding the row: under the nominations lock such a statement affects no row. So the function reads how many rows each UPDATE and DELETE affected and raises SQLSTATE 42501 on a shortfall, and a caller is never answered that a locked or vanished row was saved. The writable rows are read with no locking clause, because under the lock the update policy hides them from a locking read.
+-- Row-level security refuses an UPDATE and a DELETE without an error, by hiding the row: under the nominations lock such a statement affects no row. So the function reads how many rows each UPDATE and DELETE affected and raises SQLSTATE 42501 on a shortfall that is not another writer's change (that one is OV003, above), and a caller is never answered that a locked or vanished row was saved. The writable rows are read with no locking clause, because under the lock the update policy hides them from a locking read.
 --
 -- Where an election's nomination shape requires a candidate's nomination to have a parent or a requested name, `validate_nomination_parent_required` judges it when the transaction ends. The function forces that constraint as its last statement and sets it back to deferred, so the refusal (SQLSTATE 23514) is raised inside the call, and no later statement of the transaction meets the constraint immediate. PostgreSQL offers no way to read a constraint's mode, so the function cannot restore the one it found: a caller that had set the constraint immediate finds it deferred after the call, for the rest of its transaction.
 --
@@ -1069,20 +1152,7 @@ BEGIN
   END IF;
 
   PERFORM private.nomination_list_checked(p_nominations, 'set_entity_nominations', 'p_nominations');
-
-  IF jsonb_typeof(p_expected_versions) IS DISTINCT FROM 'object'
-     OR EXISTS (
-       SELECT 1
-       FROM jsonb_each(p_expected_versions) AS x (key, value)
-       WHERE (
-         pg_input_is_valid(x.key, 'uuid')
-         AND jsonb_typeof(x.value) = 'string'
-         AND pg_input_is_valid(x.value #>> '{}', 'timestamptz')
-       ) IS NOT TRUE
-     ) THEN
-    RAISE EXCEPTION 'set_entity_nominations: p_expected_versions must be a JSON object that maps each nomination id to its updated_at'
-      USING ERRCODE = '22023';
-  END IF;
+  PERFORM private.nomination_versions_checked(p_expected_versions, 'set_entity_nominations', 'p_expected_versions');
 
   -- A candidate stands under an organization and an organization under an alliance.
   v_parent_type := CASE p_entity_type
@@ -1171,9 +1241,30 @@ BEGIN
 
     SELECT e.current_round INTO v_round
     FROM public.elections e
-    WHERE e.id = v_election_id;
+    WHERE e.id = v_election_id
+      AND e.project_id = v_project_id;
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'set_entity_nominations: p_nominations[%] names an election_id that is no election the caller can read', v_index
+      RAISE EXCEPTION 'set_entity_nominations: p_nominations[%] names an election_id that is no election of the entity''s project the caller can read', v_index
+        USING ERRCODE = '22023';
+    END IF;
+
+    -- A new or moved row must stand at one of its election's constituencies; a kept row is not judged again.
+    IF v_is_new AND NOT EXISTS (
+      SELECT 1
+      FROM public.election_constituency_groups ecg
+      JOIN public.constituency_group_constituencies cgc ON cgc.constituency_group_id = ecg.constituency_group_id
+      JOIN public.constituencies c ON c.id = cgc.constituency_id
+      WHERE ecg.election_id = v_election_id
+        AND cgc.constituency_id = v_constituency_id
+        AND c.project_id = v_project_id
+    ) THEN
+      RAISE EXCEPTION 'set_entity_nominations: p_nominations[%] names a constituency_id that is no constituency of its election', v_index
+        USING ERRCODE = '22023';
+    END IF;
+
+    IF v_kind = 'entity'
+       AND private.entity_project_id(v_parent_type, v_parent_entity_id) IS DISTINCT FROM v_project_id THEN
+      RAISE EXCEPTION 'set_entity_nominations: p_nominations[%] names a parent that is no entity of the nomination''s project', v_index
         USING ERRCODE = '22023';
     END IF;
 
@@ -1207,9 +1298,13 @@ BEGIN
 
   IF cardinality(v_delete_ids) > 0 THEN
     DELETE FROM public.nominations n
-    WHERE n.id = ANY (v_delete_ids);
+    WHERE n.id = ANY (v_delete_ids)
+      AND n.updated_at = (v_writable -> n.id::text ->> 'updated_at')::timestamptz;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows <> cardinality(v_delete_ids) THEN
+      PERFORM private.nomination_change_raised((
+        SELECT jsonb_object_agg(d.id, v_writable -> d.id::text -> 'updated_at')
+        FROM unnest(v_delete_ids) AS d (id)));
       RAISE EXCEPTION USING MESSAGE = c_unwritten, ERRCODE = '42501';
     END IF;
     v_deleted := cardinality(v_delete_ids);
@@ -1231,7 +1326,8 @@ BEGIN
     v_name := v_item ->> 'name';
 
     IF v_is_new THEN
-      -- The caller's own row, with no parent. Its id is the caller's to read.
+      -- The caller's own row, with no parent. Its id is the caller's to read, and it was read by no one before this call.
+      v_stored := NULL;
       v_stored_symbol := v_symbol;
       v_stored_parent := NULL;
       v_stored_custom := CASE WHEN v_kind = 'other' THEN jsonb_build_object(c_requested, v_name) END;
@@ -1293,38 +1389,41 @@ BEGIN
       UPDATE public.nominations
       SET election_symbol = v_symbol, parent_nomination_id = v_target_parent, custom_data = v_target_custom,
           confirmed = confirmed AND NOT COALESCE(v_target_custom ? c_requested, false)
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     ELSIF v_symbol_differs AND v_parent_differs THEN
       UPDATE public.nominations
       SET election_symbol = v_symbol, parent_nomination_id = v_target_parent
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     ELSIF v_symbol_differs AND v_custom_differs THEN
       UPDATE public.nominations
       SET election_symbol = v_symbol, custom_data = v_target_custom,
           confirmed = confirmed AND NOT COALESCE(v_target_custom ? c_requested, false)
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     ELSIF v_parent_differs AND v_custom_differs THEN
       UPDATE public.nominations
       SET parent_nomination_id = v_target_parent, custom_data = v_target_custom,
           confirmed = confirmed AND NOT COALESCE(v_target_custom ? c_requested, false)
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     ELSIF v_symbol_differs THEN
       UPDATE public.nominations
       SET election_symbol = v_symbol
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     ELSIF v_parent_differs THEN
       UPDATE public.nominations
       SET parent_nomination_id = v_target_parent
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     ELSE
       UPDATE public.nominations
       SET custom_data = v_target_custom,
           confirmed = confirmed AND NOT COALESCE(v_target_custom ? c_requested, false)
-      WHERE id = v_row_id;
+      WHERE id = v_row_id AND (v_stored IS NULL OR updated_at = (v_stored ->> 'updated_at')::timestamptz);
     END IF;
 
-    -- A row that row-level security hides is not an error and not a target: zero rows.
+    -- Zero rows: another writer changed the row since the read, or row-level security hides it, which is not an error.
     IF NOT FOUND THEN
+      IF v_stored IS NOT NULL THEN
+        PERFORM private.nomination_change_raised(jsonb_build_object(v_row_id, v_stored -> 'updated_at'));
+      END IF;
       RAISE EXCEPTION USING MESSAGE = c_unwritten, ERRCODE = '42501';
     END IF;
 

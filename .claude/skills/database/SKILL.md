@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 66 files planning 3042 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 3 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 67 files planning 3063 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 66 pgTAP files: 65 declare plans summing to 3042, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (64,414 lines in all; measured 2026-11-28)
+- 67 pgTAP files: 66 declare plans summing to 3063, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (65,287 lines in all; measured 2026-12-01)
 - Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -534,7 +534,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        name, an id it names that is no writable nomination, and a differing `updated_at` refuse the call
        with `OV003` and `set_entity_nominations: the nominations have changed since they were read`, so
        a set computed from an older read deletes nothing created since and writes back nothing changed
-       since.
+       since. More than 1000 keys are refused with `22023` before any key is read
+       (`private.nomination_versions_checked`). The comparison reads without a lock, so every DELETE and
+       UPDATE the call makes is also conditional on the `updated_at` it read: a shortfall on a row the
+       caller still reads with another `updated_at` is the same `OV003`
+       (`private.nomination_change_raised`), any other shortfall `42501`
+       (`61-nomination-write-integrity.test.sql`, WINDOW, with planted interleaving triggers).
      - An entity may hold several nominations of one election, at different constituencies or under
        different parents, whatever its type. What bounds them is the uniqueness key
        `nominations_entity_parent_contest_key` (a second nomination of the entity under the same parent
@@ -549,8 +554,11 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        writable nominations as stored are not the ones read) and `OV005` (a removed or moved nomination
        has nominations listed under it, asked of the SECURITY DEFINER
        `private.nominations_listed_under(uuid[])` before the delete, so the parent foreign key never
-       fires). The guards' refusals pass through: `OV004` beginning `A caller may originate at most `
-       for the cap, `23514` for the two nomination-shape rules and the constituency rule.
+       fires). An election of another project, a new or moved object at a constituency that is not its
+       election's in the entity's project, and an `entity` parent of another project are refused with
+       `22023` while the set is validated, before any write (file 61, EARLY). The guards' refusals pass
+       through: `OV004` beginning `A caller may originate at most ` for the cap, `23514` for the two
+       nomination-shape rules (and the constituency rule for every other writer).
      - **The refusal codes.** The six refusals the frontend tells apart carry SQLSTATEs of class `OV`,
        which no PostgreSQL error uses: `OV001` the frozen name (`enforce_entity_immutability`), `OV002`
        contestant editing `'locked'` (`upsert_answers`, `set_entity_nominations`), `OV003` the changed
@@ -573,8 +581,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        object is read (`set_entity_nominations: p_nominations holds more than 1000 nominations`), and a
        parent that is no entity of the entity's project, an id that names no entity included, is
        refused with `22023` (`set_entity_nominations: p_nominations[<i>] names a parent that is no
-       entity of the nomination's project`) for every caller, a project admin included.
-     - Not enforced: the named parent is not held to the options of `get_nomination_parent_options`,
+       entity of the nomination's project`) for every caller, a project admin included, while the set is
+       validated and before any write.
+     - Not enforced: the named parent is not held to the options of `get_nomination_parent_options` (an
+       unconfirmed organization of the project is a valid parent, by the operator's ruling of 2026-12-01),
        two calls that create the same parent's nomination at once are not reconciled (the second is
        refused whole on `nominations_entity_parent_contest_key` and succeeds when made again; no test
        runs two calls in parallel), and a move leaves behind the parent's nomination an earlier call
@@ -1064,14 +1074,14 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **64** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `59`, with `00z` and the five `39a` to `39e`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **67** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `61`, two files numbered `59`, with `00z` and the five `39a` to `39e`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **65** declare plans summing to
-   **3042**, `00z` included (measured 2026-11-28). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **66** declare plans summing to
+   **3063**, `00z` included (measured 2026-12-01). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
    `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (44)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
@@ -1187,8 +1197,8 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
 - Edge Functions: `apps/supabase/supabase/functions/account-access/`, `identity-callback/`, `send-email/`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
-- pgTAP tests: `apps/supabase/supabase/tests/database/` (66 files, `00-helpers` through `60-account-lookup-indexes`)
-- Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the four private write rules `nomination_list_checked`, `nomination_object_checked`, `parent_nomination_resolved` and `nomination_parent_target`)
+- pgTAP tests: `apps/supabase/supabase/tests/database/` (67 files, `00-helpers` through `61-nomination-write-integrity`)
+- Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)
 - Supabase config: `apps/supabase/supabase/config.toml`
 - Generated types: `packages/supabase-types/src/database.ts`
 - Column/property maps: `packages/supabase-types/src/column-map.ts` (COLUMN_MAP, PROPERTY_MAP)
