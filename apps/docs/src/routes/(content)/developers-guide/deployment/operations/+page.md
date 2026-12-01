@@ -160,7 +160,7 @@ Last, point the frontend at the new project: overwrite the publishable key param
 
 **When:** a secret has leaked or may have, someone who held it leaves, or a scheduled rotation is due.
 
-Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, the origin header secret's was carried out on staging, on 2026-11-20, and its window measured; the others are written from the mechanism in the files they name.
+Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, the origin header secret's was carried out on staging, on 2026-11-20, and the publishable and secret keys', on 2026-12-01, each with its window measured; the others are written from the mechanism in the files they name.
 
 ### The two parameters
 
