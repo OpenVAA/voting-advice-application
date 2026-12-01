@@ -126,12 +126,16 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   get requiredInfoQuestions() {
     return held.current.infoQuestions.filter((question) => question.required);
   },
+  get nominationEntryOffered() {
+    return true;
+  },
   /** The entity's task state over the box's saved facts. It is not known while the box holds no entity or no list of nominations. */
   get taskState() {
     const facts = held.current;
     return taskStateOf({
       entityKnown: !!facts.selectedEntity && !!facts.nominations,
       hasNomination: hasNomination(facts.nominations),
+      nominationEntryOffered: true,
       questionsReady: facts.questionsReady,
       unansweredRequiredInfoCount: facts.unansweredRequiredInfoQuestions.length,
       requiredNameMissing: false,

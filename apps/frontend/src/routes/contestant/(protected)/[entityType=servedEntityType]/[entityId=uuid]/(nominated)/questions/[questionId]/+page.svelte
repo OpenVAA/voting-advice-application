@@ -125,6 +125,7 @@ The Save button stores the answer and leads on: to the first opinion question th
         // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
         entityKnown: true,
         hasNomination: hasNomination(contestantCtx.nominations),
+        nominationEntryOffered: contestantCtx.nominationEntryOffered,
         questionsReady: true,
         unansweredRequiredInfoCount,
         requiredNameMissing: profileIncomplete && unansweredRequiredInfoCount === 0,

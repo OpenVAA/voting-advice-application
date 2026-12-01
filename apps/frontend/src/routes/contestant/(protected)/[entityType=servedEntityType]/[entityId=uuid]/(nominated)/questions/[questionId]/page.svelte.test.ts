@@ -106,12 +106,16 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     save,
     resetUnsaved
   },
+  get nominationEntryOffered() {
+    return true;
+  },
   /** The state of an entity that has a nomination and whose question lists are loaded, over the box's saved facts. */
   get taskState() {
     const facts = held.current;
     return taskStateOf({
       entityKnown: true,
       hasNomination: true,
+      nominationEntryOffered: true,
       questionsReady: true,
       unansweredRequiredInfoCount: facts.unansweredRequiredInfoQuestions.length,
       requiredNameMissing: false,
