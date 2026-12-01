@@ -130,15 +130,15 @@ describe('renderTemplateHtml (162-REVIEW WR-02)', () => {
 describe('pickTemplateLocale', () => {
   const available = ['fi', 'en', 'sv'];
 
-  it('picks the recipient\'s locale when the caller sent a template for it', () => {
+  it("picks the recipient's locale when the caller sent a template for it", () => {
     expect(pickTemplateLocale({ preferred: 'sv', projectDefault: 'en', available })).toBe('sv');
   });
 
-  it('picks the project\'s default locale when there is no template in the recipient\'s locale', () => {
+  it("picks the project's default locale when there is no template in the recipient's locale", () => {
     expect(pickTemplateLocale({ preferred: 'da', projectDefault: 'en', available })).toBe('en');
   });
 
-  it('picks the first template when neither the recipient\'s nor the project\'s locale has one', () => {
+  it("picks the first template when neither the recipient's nor the project's locale has one", () => {
     expect(pickTemplateLocale({ preferred: 'da', projectDefault: 'et', available })).toBe('fi');
   });
 
@@ -153,8 +153,8 @@ describe('pickTemplateLocale', () => {
   });
 
   it('picks a prototype member name only when it is literally a template key', () => {
-    expect(pickTemplateLocale({ preferred: 'constructor', projectDefault: 'en', available: ['en', 'constructor'] })).toBe(
-      'constructor'
-    );
+    expect(
+      pickTemplateLocale({ preferred: 'constructor', projectDefault: 'en', available: ['en', 'constructor'] })
+    ).toBe('constructor');
   });
 });

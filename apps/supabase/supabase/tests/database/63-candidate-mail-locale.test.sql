@@ -419,7 +419,9 @@ SELECT
             k
         )
       FROM
-        jsonb_object_keys(public.account_access_mail_settings (test_id ('project_a'))) k
+        jsonb_object_keys(
+          public.account_access_mail_settings (test_id ('project_a'))
+        ) k
     ),
     ARRAY['defaultLocale', 'overrides'],
     'CANDIDATE-MAIL: the answer has exactly the keys defaultLocale and overrides'
