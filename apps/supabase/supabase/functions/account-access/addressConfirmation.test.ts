@@ -13,7 +13,7 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
-import { ADDRESS_CONFIRMATION_MAIL_TEMPLATES } from './mailTemplates.ts';
+import { renderAddressConfirmationMail } from './mailTemplates.ts';
 import type {
   CallerAccount,
   AddressConfirmationDeps,
@@ -200,7 +200,7 @@ describe('confirmAddress: the whole recipe', () => {
     expect(recorded.mails).toHaveLength(1);
     const [mail] = recorded.mails;
     expect(mail.to).toBe(TRIMMED);
-    expect(mail.subject).toBe(ADDRESS_CONFIRMATION_MAIL_TEMPLATES.fi.subject);
+    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
     const link = new URL(mail.text.split('\n')[1]);
     expect(link.origin).toBe(SITE_URL);
     expect(link.pathname).toBe('/fi/auth/confirm');
@@ -211,7 +211,7 @@ describe('confirmAddress: the whole recipe', () => {
   it('mails in the default locale for a locale outside the set', async () => {
     const { deps, recorded } = harness();
     await confirmAddress(request({ locale: 'de' }), CALLER_TOKEN, deps);
-    expect(recorded.mails[0].subject).toBe(ADDRESS_CONFIRMATION_MAIL_TEMPLATES.en.subject);
+    expect(recorded.mails[0].subject).toBe(renderAddressConfirmationMail('en', '').subject);
     expect(new URL(recorded.mails[0].text.split('\n')[1]).pathname).toBe('/en/auth/confirm');
   });
 

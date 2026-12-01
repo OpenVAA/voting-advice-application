@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink, readRecoveryEligibility } from './linkIssue.ts';
-import { RECOVERY_MAIL_TEMPLATES, SIGN_IN_MAIL_TEMPLATES } from './mailTemplates.ts';
+import { renderRecoveryMail, renderSignInMail } from './mailTemplates.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
 import type { LinkIssueDeps, LinkIssueOutcome, OutgoingMail } from './linkIssue.ts';
 
@@ -218,7 +218,7 @@ describe('a successful issue', () => {
     await issueSignInLink(request({ locale: 'fi' }), deps);
     const [mail] = recorded.mails;
     const link = `${SITE_URL}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
-    expect(mail.subject).toBe(SIGN_IN_MAIL_TEMPLATES.fi.subject);
+    expect(mail.subject).toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(link.replace('&', '&amp;'));
     expect(Object.keys(mail).sort()).toEqual(['html', 'locale', 'subject', 'text', 'to']);
@@ -228,7 +228,7 @@ describe('a successful issue', () => {
   it.each([['de'], ['__proto__'], [undefined]])('mails the default locale for the locale %j', async (locale) => {
     const { deps, recorded } = harness();
     await issueSignInLink(request({ locale }), deps);
-    expect(recorded.mails[0].subject).toBe(SIGN_IN_MAIL_TEMPLATES.en.subject);
+    expect(recorded.mails[0].subject).toBe(renderSignInMail('en', '').subject);
     expect(recorded.mails[0].text).toContain(`${SITE_URL}/en/auth/confirm?`);
   });
 });
@@ -572,8 +572,8 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
     await issueRecoveryLink(recoveryRequest({ locale: 'fi' }), deps);
     const mail = onlyMail(recorded);
     const link = `${SITE_URL}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`;
-    expect(mail.subject).toBe(RECOVERY_MAIL_TEMPLATES.fi.subject);
-    expect(mail.subject).not.toBe(SIGN_IN_MAIL_TEMPLATES.fi.subject);
+    expect(mail.subject).toBe(renderRecoveryMail('fi', '').subject);
+    expect(mail.subject).not.toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(link.replace('&', '&amp;'));
     expect(mail.text).not.toContain('magiclink');
@@ -587,7 +587,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
       const { deps, recorded } = harness();
       await issueRecoveryLink(recoveryRequest({ locale }), deps);
       const mail = onlyMail(recorded);
-      expect(mail.subject).toBe(RECOVERY_MAIL_TEMPLATES.en.subject);
+      expect(mail.subject).toBe(renderRecoveryMail('en', '').subject);
       expect(mail.text).toContain(`${SITE_URL}/en/auth/confirm?`);
     }
   );
@@ -618,7 +618,7 @@ describe('issueRecoveryLink: an address the database answers sign-in for', () =>
     expect(onlyCall(recorded, 'createPasswordlessUser').args).toEqual([invitee]);
     expect(onlyCall(recorded, 'mintToken').args).toEqual([invitee]);
     expect(mail.to).toBe(invitee);
-    expect(mail.subject).toBe(SIGN_IN_MAIL_TEMPLATES.fi.subject);
+    expect(mail.subject).toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(link.replace('&', '&amp;'));
   });

@@ -5,17 +5,17 @@
  */
 
 /**
- * The subject of the sign-in mail in English, as the `account-access` Edge Function ships it.
+ * The subject of the sign-in mail in English, as the `account-access` Edge Function ships it for a project that overrides neither the app name nor the subject: the default app name, then the subject.
  *
  * A literal, not an import of the function's templates: a test states the subject it expects, so a changed template fails here instead of being followed silently.
  */
-export const SIGN_IN_LINK_EMAIL_SUBJECT = 'Sign-in link for the voting advice application';
+export const SIGN_IN_LINK_EMAIL_SUBJECT = 'Election Compass: Sign-in link';
 
-/** The subject of the sign-in mail in Finnish, as the `account-access` Edge Function ships it. */
-export const SIGN_IN_LINK_EMAIL_SUBJECT_FI = 'Kirjautumislinkki vaalikoneeseen';
+/** The subject of the sign-in mail in Finnish, as the `account-access` Edge Function ships it for a project with no overrides. */
+export const SIGN_IN_LINK_EMAIL_SUBJECT_FI = 'Vaalikone: Kirjautumislinkki';
 
-/** The subject of the password-recovery mail in English. A literal, as the sign-in subject is, so a changed template fails here. */
-export const RECOVERY_LINK_EMAIL_SUBJECT = 'Reset your password for the voting advice application';
+/** The subject of the password-recovery mail in English, for a project with no overrides. A literal, as the sign-in subject is, so a changed template fails here. */
+export const RECOVERY_LINK_EMAIL_SUBJECT = 'Election Compass: Reset your password';
 
 /**
  * External id of the candidate reserved for invitation tests in the `e2e/base` dataset.
