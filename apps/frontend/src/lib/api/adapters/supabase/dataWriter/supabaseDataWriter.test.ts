@@ -500,7 +500,7 @@ describe('SupabaseDataWriter', () => {
   });
 
   describe('updateUserSettings', () => {
-    it('stores a supported language as the preferred_locale of the user\'s own metadata', async () => {
+    it("stores a supported language as the preferred_locale of the user's own metadata", async () => {
       mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
 
       const result = await writer.updateUserSettings({ settings: { language: 'sv' } });
