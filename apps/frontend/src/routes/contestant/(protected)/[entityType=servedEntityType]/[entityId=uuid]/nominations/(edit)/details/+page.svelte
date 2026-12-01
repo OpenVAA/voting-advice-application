@@ -32,7 +32,7 @@ Nothing is read again before a write: the cards are written as the user sees the
 5. **The limit on nominations that wait for confirmation is reached** (`tooManyPending`). The cards and what was typed are kept.
 6. **Anything else** (`failed`). The cards and what was typed are kept, and a second press tries again.
 
-In cases 2 to 6 the message is the page's own, never the text the save was refused with, and focus returns to the main button, which reads as it did. Nothing of a save that was not stored is in the database.
+When reading the data again forwards the user to another step of the editor, because what the address chose can no longer be served, that step says that the nominations have changed, once. In cases 2 to 6 the message is the page's own, never the text the save was refused with, and focus returns to the main button, which reads as it did. Nothing of a save that was not stored is in the database.
 
 ### Accessibility
 
@@ -62,6 +62,7 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
     buildCards,
     desiredSetOf,
     draftFactsOf,
+    forwardedOutcome,
     NOMINATION_REFUSAL_MESSAGE,
     parentChoicesOf,
     refusalOf,
@@ -546,9 +547,16 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
         log.error(`[Contestant app nomination editor] Error saving the nominations: ${e?.message}`);
         return undefined;
       });
+    // A re-read that forwards to another step of the editor has mounted that step before it resolves, so what that step is to say is held before it. A lock's re-read leads to the nominations view, which says why itself.
+    const entity = contestantCtx.selectedEntity;
+    const lockRefusal =
+      result?.type === 'refused' && (result.reason === 'answersLocked' || result.reason === 'nominationsLocked');
+    if (entity && result?.type !== 'saved' && !lockRefusal) forwardedOutcome.hold(entity, 'changed');
     // The page's loads are run again whatever the outcome, so that the settings, the entity's nominations, its tasks and its question lists are those the database holds. The re-read redirects to the nominations view when nominations can no longer be edited.
     // What the re-read brought has reached the entity's tasks and this page's own data once it resolves.
     await rereadPageData('[Contestant app nomination editor]');
+    // Where this page still shows the outcome, or the re-read led out of the editor, no step is to show the held one.
+    if (entity && (shown || !onEditorStep())) forwardedOutcome.take(entity);
 
     if (result?.type === 'saved') {
       // Where the re-read led out of the editor the user stays there; where it led to another step of the editor, the save still leads to the nominations view.

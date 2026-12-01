@@ -19,6 +19,7 @@ import { DataRoot, NOMINATION_SHAPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
+import { forwardedOutcome } from '$lib/contestant/nominations';
 import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
 import { ROUTE } from '$lib/routes';
 import { load } from './+page';
@@ -1123,6 +1124,50 @@ describe('a save that is not stored', () => {
     expect(count(root, PREVIOUS)).toBe(0);
     expect(one<HTMLInputElement>(root, SYMBOL).value).toBe('8');
     expect(buttonOf(root)).toEqual({ label: 'common.continue', action: 'continue' });
+  });
+
+  it('holds what a forwarded step is to say before the page data is read again', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'changed' });
+    let heldWhenRereadStarted: string | undefined;
+    invalidateAll.mockImplementation(async () => {
+      heldWhenRereadStarted = forwardedOutcome.take(PARTY);
+    });
+
+    await press(root, SUBMIT);
+    await settled(root);
+    await afterPress();
+
+    expect(heldWhenRereadStarted).toBe('changed');
+  });
+
+  it('leaves nothing held for another step when the page itself shows the outcome', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockRejectedValue(new Error('setEntityNominations: the request failed'));
+
+    await press(root, SUBMIT);
+    await settled(root);
+    await afterPress();
+
+    expect(one(root, MESSAGE).getAttribute('data-outcome')).toBe('failed');
+    expect(forwardedOutcome.take(PARTY)).toBeUndefined();
+  });
+
+  it('holds nothing for a save refused because nominations are locked', async () => {
+    const root = await render({ nominations: [NATIONAL], elections: ['national'] });
+    commit(one<HTMLInputElement>(root, SYMBOL), '99');
+    setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'nominationsLocked' });
+    let heldWhenRereadStarted: string | undefined;
+    invalidateAll.mockImplementation(async () => {
+      heldWhenRereadStarted = forwardedOutcome.take(PARTY);
+    });
+
+    await press(root, SUBMIT);
+    await afterPress();
+
+    expect(heldWhenRereadStarted).toBeUndefined();
   });
 
   it('says that candidates are listed under a nomination, and keeps the cards, the removal and what was typed', async () => {
