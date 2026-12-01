@@ -11,6 +11,8 @@ files:
   - package.json
 supersedes:
   - 2026-10-03-age-held-majors-recheck.md
+completed: 2026-12-01
+status: completed
 ---
 
 ## Problem
@@ -45,3 +47,15 @@ Related todos:
 - `2026-11-28-next-milestone-docker-free-local-supabase.md`
 - `2026-10-03-supabase-config-inbucket-section-deprecated.md` (closed as a duplicate of this one)
 - `done/2026-06-07-supabase-email-link-not-pointing-to-localhost-in-local-dev.md` (closed; touches the same mail section of `config.toml`)
+
+## Resolution (2026-12-01, phase 190.1, workstream deployment)
+
+Closed by phase 190.1 (decision D-01). Plan 01 moved the local CLI to 2.122.1 and `[inbucket]` to `[local_smtp]`
+with the same ports, every reader on `MAILPIT_URL` (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-01-local-smtp.md`). Plan 10 took Supabase CLI 3.3.0 in
+the catalog, the six `setup-cli` pins and the cloud setup, added v3's `--yes` to every hosted-mutating call and
+recorded "Stopped services: …" as expected in the developer docs (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-10-cli3.md`). Plans 08 and 09 took the
+phase-169 holds and the advisories' dependents under the age rule, and plan 13 took SvelteKit 3
+(`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-08-lockfile.md`, `190.1-09-held-releases.md`, `190.1-13-kit3.md`). The full E2E run is plan 14's
+(`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-14-closing-e2e.md`). Left over: the `enable_signup` deprecation under CLI 3 and the `-infra` worktree's
+move, in `2026-12-01-supabase-cli-3-follow-ups.md`; the new majors outside the hold table, in
+`2026-11-30-new-majors-outside-the-169-hold-table.md`.

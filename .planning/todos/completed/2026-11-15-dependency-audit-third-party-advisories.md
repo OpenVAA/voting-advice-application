@@ -5,6 +5,8 @@ source: Phase 187 plan 187-15 (read 2026-11-16 on run 43817899191, `ci-evidence/
 target: after the stream merges
 tags: [ci, tooling, improvement]
 keywords: [dependency-audit, advisories, yarn-audit, security, sveltekit, undici]
+completed: 2026-12-01
+status: completed
 ---
 
 Note, 2026-11-20: re-targeted from phase 189 because it needs the merged default branch: the advisories to clear are the merged tree's, not this branch's.
@@ -66,3 +68,12 @@ new row from the rebase's lockfile.
 This one has the advisory titles and the action list (yarn why per advisory, reachability, resolutions entries).
 
 The merged todo is kept at `.planning/todos/completed/2026-10-29-179.1-dependency-audit-sixteen-new-advisories.md`.
+
+## Resolution (2026-12-01, phase 190.1, workstream deployment)
+
+Closed locally by phase 190.1 (decisions D-09, D-11). Plan 08 cleared fourteen of the fifteen accepted rows by
+upgrading their direct dependents, with no `resolutions` entry (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-08-lockfile.md`, the ROW_<id>=cleared lines);
+plan 13 cleared the last, SvelteKit's 1247438, by taking SvelteKit 3, and fixed the new cross-spawn advisory 1250823
+rather than accepting it (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-13-kit3.md`). `security/audit-baseline.json` reads `accepted: []` and
+`yarn audit:deps` exits 0. The CI `dependency-audit` job's `success` on the phase-end `ci-evidence/**` push is
+observed by phase 190.1 plan 15.

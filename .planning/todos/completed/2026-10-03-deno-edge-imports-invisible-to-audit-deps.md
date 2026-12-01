@@ -8,6 +8,8 @@ suggested_phase: next security/CI-hardening phase (before the nodemailer pin is 
 re_check_trigger: "now (structural gap); concretely visible until the send-email nodemailer pin moves (todo 2026-10-03-nodemailer-10-edge-pin-held-until-2026-10-04.md)"
 tags: [supabase, ci, tooling, improvement]
 keywords: [audit, deno, edge-functions, npm-imports, nodemailer, supabase-js, jose, blind-spot, D-09, cigate-03, security, dependency-gate]
+completed: 2026-12-01
+status: completed
 ---
 
 # The audit gate reads `yarn.lock`; the Edge Functions resolve their imports at boot under Deno
@@ -58,3 +60,11 @@ to read; transitive npm dependencies of those imports still float at boot. What 
 checker itself: `deno` 2.9.6 is an npm devDependency of `@openvaa/supabase` (with its `@deno/<platform>` binaries),
 so it is in `yarn.lock`. The blind spot this todo describes is unchanged; option 2 above (a `deno.lock`) was not
 taken (the phase's decisions keep `"lock": false`).
+
+## Resolution (2026-12-01, phase 190.1, workstream deployment)
+
+Closed by phase 190.1 plan 02 (decision D-10). `yarn audit:deps` now extracts every `npm:<pkg>@<version>` under
+`apps/supabase/supabase/functions`, queries the npm bulk advisory endpoint and fails at high or above unless the id
+is accepted; it was red live on a planted `npm:nodemailer@6.9.10` and is green on the tree, and its header states the
+floating-transitives limit (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-02-deno-audit.md`, LIVE_RED_EXIT=1, LIVE_GREEN_EXIT=0, HEADER_LIMIT_STATED=yes).
+`deno.json` keeps `"lock": false`.

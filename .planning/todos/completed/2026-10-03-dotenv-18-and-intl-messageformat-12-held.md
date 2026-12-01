@@ -12,6 +12,8 @@ files:
   - 'apps/frontend/src/lib/i18n/overrides.ts (`import { IntlMessageFormat } from ''intl-messageformat''`)'
 tags: [frontend, tests, tooling, improvement]
 keywords: [dotenv, intl-messageformat, dependency-bump, age-rule, major-version]
+completed: 2026-12-01
+status: completed
 ---
 
 ## Problem
@@ -39,3 +41,9 @@ do not bump either one early through a range widening or an `npmPreapprovedPacka
    - Run `yarn typecheck:tests`, then `npx playwright test --list -c tests/playwright.config.ts`. It must exit 0, and its output must contain no `.env` value.
    - Commit it alone.
 4. Run the full gate set (`169-gates.sh`, or the CI equivalent if the phase has closed).
+
+## Resolution (2026-12-01, phase 190.1, workstream deployment)
+
+Closed by phase 190.1 plan 09. dotenv 18.0.10 and intl-messageformat 12.2.1 were each taken in a commit of their own;
+neither needed a caller change (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-09-held-releases.md`, DOTENV_PRINTS=counts-only,
+INTL_API_CHANGES=none). Batch B's full E2E run on that tree passed 750/750 (`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-batch-B-e2e.md`).

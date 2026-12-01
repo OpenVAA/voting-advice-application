@@ -14,6 +14,8 @@ files:
   - apps/docs/svelte.config.js, apps/docs/vite.config.ts
 tags: [frontend, docs, tooling, improvement]
 keywords: [sveltekit, kit-3, adapter-node, adapter-static, age-rule, d-03, d-15, hold, vite-configloader, sveltekit-3, dependency-bump, vite-config]
+completed: 2026-12-01
+status: completed
 ---
 
 # SvelteKit 3 is held by the age rule
@@ -95,3 +97,13 @@ The fix is to:
 
 Neither fix it nor suppress the notice in a dependency commit on its own. Commit it as its own change next to the
 Kit 3 migration, then check that the notice is gone from `yarn workspace @openvaa/frontend dev` output.
+
+## Resolution (2026-12-01, phase 190.1, workstream deployment)
+
+Landed by phase 190.1 plan 13 behind the operator's checkpoint (D-15, land with `sv@1.7.0`): SvelteKit 3.4.0,
+adapter-node 6.0.5 (with `@sveltejs/adapter-server` 0.1.0) and adapter-static 4.0.1. The config moved into the
+`sveltekit()` plugin options (`kit.config.js`), `$lib` and the three aliases became package.json subpath imports,
+env variables are declared in `src/env.ts`, and Vite's `configLoader: 'native'` extension fix came with it
+(`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-13-kit3.md`). Its browser proof is phase 190.1 plan 14's full E2E run (D-16,
+`.planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-14-closing-e2e.md`). Kit 3 reaches staging with the next deploy. The newer 3.4.1 and adapter-node 6.0.6
+were refused by the age rule on 2026-12-01 and clear on 2026-12-02T20:53Z.
