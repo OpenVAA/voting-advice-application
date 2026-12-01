@@ -3,14 +3,13 @@ gsd_state_version: "1.0"
 milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
-current_phase_name: "Address tech debt: Key rotation, Security advisories"
 current_plan: 15
 status: executing
-stopped_at: Completed 190.1-15-PLAN.md
-last_updated: "2026-12-01T21:36:30.595Z"
-last_activity: 2026-11-30
-last_activity_desc: Phase 190.1 execution started
-state_head: 9b846ce3b9151db0733a2cda386c531758ac7633
+stopped_at: Phase 190.1 complete — all phases complete
+last_updated: "2026-12-01T21:42:46.874Z"
+last_activity: 2026-12-01
+last_activity_desc: Phase 190.1 complete
+state_head: 84beabcc3fbede902e55d910d2405575e5b49c24
 progress:
   total_phases: 15
   completed_phases: 12
@@ -33,10 +32,10 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
-Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 15 of 15
-Status: Ready to execute
-Last activity: 2026-11-30 — Phase 190.1 execution started
+Phase: 190.1
+Plan: Not started
+Status: All phases complete
+Last activity: 2026-12-01 — Phase 190.1 complete
 
 Progress: [██████████████████░░] 172/188 plans ([████████░░] 80%); 7 of 9 roadmap phases complete, 181.1 inserted besides
 
@@ -50,7 +49,7 @@ From 184 on, the numeric order is the dependency order.
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 206
+- Total plans completed: 221
 - Average duration: 14 min
 - Total execution time: 0.2 hours
 
@@ -69,6 +68,7 @@ From 184 on, the numeric order is the dependency order.
 | 189 | 20 | - | - |
 | 189.1 | 10 | - | - |
 | 189.1.2 | 19 | - | - |
+| 190.1 | 15 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -785,7 +785,7 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 ## Session Continuity
 
 Last session: 2026-12-01T21:36:27.837Z
-**Stopped At:** Completed 190.1-15-PLAN.md
+**Stopped At:** Phase 190.1 complete — all phases complete
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.

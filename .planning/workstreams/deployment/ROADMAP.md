@@ -85,7 +85,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 - [x] **Phase 189.1.1: Address tech debt:  The consent prompt covers an answer choice for real voters on staging; relay legal review; deploy step to verify-full; uat todos (3); 20 items from 2026-11-21 audit** (completed 2026-11-27)
 - [x] **Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02)** (completed 2026-11-29)
 - [x] **Phase 190: Multi-deployment bootstrap** - `infra/bootstrap` takes a map of deployments, so a second instance deploys from its own repository into the same AWS account (INFRA-21 to INFRA-24, PIPE-13, PIPE-14) (completed 2026-11-27)
-- [ ] **Phase 190.1: Address tech debt: Key rotation, Security advisories**
+- [x] **Phase 190.1: Address tech debt: Key rotation, Security advisories** (completed 2026-12-01)
 
 ## Phase Details
 
@@ -1093,7 +1093,7 @@ Plans:
 **Goal:** The Edge Functions' publishable and secret keys are rotatable by name, `default` included, and a rotation of both kinds has been observed on staging; `yarn audit:deps` sees the Edge Functions' `npm:` imports and ends with no accepted advisory, or names each leftover with a dated re-check; the hosted Security Advisor has been read once and acted on; and the local stack runs Supabase CLI 3.x with `[local_smtp]`, with every release held since phase 169 taken under the age rule, SvelteKit 3 included behind the operator's checkpoint.
 **Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08, SEC-09
 **Depends on:** Phase 190
-**Plans:** 15/15 plans executed, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
+**Plans:** 15/15 plans complete, in 12 waves. Plan 07 ends with the operator's own `functions/.env` sitting; plans 11 and 15 hold push approvals; plan 13 opens with the SvelteKit 3 decision; plan 10 starts no earlier than 2026-12-02T12:18:22Z (the CLI 3 age gate). Plan 14 makes the phase's one full E2E run, which is also the SvelteKit 3 migration's browser proof.
 
 Plans:
 
