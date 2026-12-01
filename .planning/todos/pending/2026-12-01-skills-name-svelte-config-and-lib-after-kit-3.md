@@ -25,13 +25,25 @@ are declared in `apps/frontend/src/env.ts`. It updated the code and CLAUDE.md, n
 
 Counted on 2026-12-01 (`grep -rcE 'svelte\.config\.js|\$lib' .claude/skills`, the operator's `openvaa-review` skill
 excluded): `components/SKILL.md` names `svelte.config.js` once and `$lib` four times; `components/context-reactivity.md`,
-`database/SKILL.md` and three spike-findings references name `$lib`. The spike `sources/` files are historical spike
-code and are not instructions; leave them.
+`database/SKILL.md` and three spike-findings references name `$lib`. The spike-findings `SKILL.md` and its
+`results-redraw.md` and `page-navigation-and-transitions.md` references also give `goto(..., { noScroll: true })`, which
+Kit 3 replaced with `{ reset: false }`; its `data-sveltekit-noscroll` link attribute is now `data-sveltekit-reset="false"`
+(plan 14 fixed the one use in the code, `EntityCard.svelte`, in bb519e955). The spike `sources/` files are historical
+spike code and are not instructions; leave them.
 
 Phase 190.1 plan 14 could not fix them: its closing gates and full E2E run are judged on a tree that must not change
 outside `.planning` after they run.
 
+One residue in the code as well: `apps/docs/kit.config.js` keeps `alias: { './src/lib/*': './src/lib/*' }` (for
+mdsvex imports), and every `svelte-kit sync` of the docs site prints `config_option_deprecated_alias` ("The
+`config.alias` option is deprecated … Use subpath imports instead"). It does not fail `check` (0 errors, 0 warnings on
+2026-12-01), but the option will be removed in a later Kit.
+
 ## Solution
+
+Move the docs site's mdsvex import path to a subpath import as the frontend did, and drop `alias`; prove it with the
+docs `check`, build and link check.
+
 
 Rewrite the instructional mentions to the Kit 3 forms (`kit.config.js`, `#lib/...` with the extension, `src/env.ts`),
 re-read each skill's examples against the current code, and run the skill-drift gate if one covers these files.
