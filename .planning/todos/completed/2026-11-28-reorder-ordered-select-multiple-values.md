@@ -10,7 +10,10 @@ files:
   - apps/frontend/src/lib/components/input/Input.svelte
   - apps/frontend/src/lib/components/input/parts/SelectMultiplePart.svelte
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
-resolves_phase: 205
+status: completed
+completed: 2026-12-01
+completed_by: Phase 205 plan 205-02
+completion_note: "Done as Move up / Move down buttons on each chosen value of an ordered multiple choice, by pointer (click) and keyboard, with focus kept and the move announced (operator decision 2026-11-30). Drag-and-drop may come later on the same reorder code, Input.handleMoveOption."
 ---
 
 # Add reorder controls to ordered multi-select input

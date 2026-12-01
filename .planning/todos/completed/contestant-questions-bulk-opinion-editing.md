@@ -9,7 +9,10 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions
 tags: [contestant, frontend, feat]
 keywords: [questions, bulk-edit, opinion-answers, contestant-app]
-resolves_phase: 205
+status: completed
+completed: 2026-12-01
+completed_by: Phase 205 plan 205-03
+completion_note: "Done as a page at questions/all that lists every opinion question under its category heading with its answering input and stores them with one Save; open answers stay on each question's own page."
 ---
 
 ## The request
