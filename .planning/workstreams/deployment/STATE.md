@@ -4,18 +4,18 @@ milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: "190.1"
 current_phase_name: "Address tech debt: Key rotation, Security advisories"
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 190.1-11-PLAN.md
-last_updated: "2026-11-30T21:39:30.373Z"
+stopped_at: Completed 190.1-12-PLAN.md
+last_updated: "2026-12-01T06:55:02.065Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 190.1 execution started
-state_head: 24e915efd81e7542bfaf1c61bcff02df01cb6cb6
+state_head: 5a1f03f3ee5601f3fe7190f05c06afd025f791f6
 progress:
   total_phases: 15
   completed_phases: 12
   total_plans: 288
-  completed_plans: 284
+  completed_plans: 285
   percent: 80
 ---
 
@@ -34,7 +34,7 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1 (Address tech debt: Key rotation, Security advisories) — EXECUTING
-Plan: 11 of 15
+Plan: 12 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 190.1 execution started
 
@@ -43,7 +43,7 @@ Progress: [██████████████████░░] 172/188
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 11
+**Current Plan:** 12
 
 From 184 on, the numeric order is the dependency order.
 
@@ -288,6 +288,7 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190.1 P10 | 13min | 3 tasks | 14 files |
 | Phase 190.1 P07 | 19min | 3 tasks | 9 files |
 | Phase 190.1 P11 | 3h40m | 3 tasks | 5 files |
+| Phase 190.1 P12 | 9h25m | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -698,6 +699,8 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 190.1]: 190.1-07: operator's functions/.env updated by the sitting (SUPABASE_SECRET_KEY JWT deleted, both key-name variables appended, check:env-local exit 0); tracer run = batch A full suite; SEC-09 left Pending until plans 14/15
 - [Phase 190.1]: Deploy order for a tree whose functions read FUNCTIONS_*_KEY_NAME: apply the Supabase root's two name secrets first, deploy second (staging done in 190.1-11; downstream root must follow)
 - [Phase 190.1]: Post-deploy key-source reads need a request on each code path: check-code reads only the secret key, a tokenless confirm-address reads the publishable key (190.1-11)
+- [Phase 190.1]: 190.1-12: staging's API keys rotated by name to publishable_2026_11 and secret_2026_11, both default keys deleted after the log checks; no refusal window for either kind
+- [Phase 190.1]: 190.1-12: a check-code 429 during a rotation is account-access's per-caller limit (taken via the admin client), not a key failure; the probe waits out Retry-After with the poll stopped
 
 ### Pending Todos
 
@@ -775,8 +778,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-11-30T21:39:27.927Z
-**Stopped At:** Completed 190.1-11-PLAN.md
+Last session: 2026-12-01T06:54:56.701Z
+**Stopped At:** Completed 190.1-12-PLAN.md
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.

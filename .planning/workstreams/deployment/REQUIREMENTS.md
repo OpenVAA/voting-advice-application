@@ -280,12 +280,12 @@ Each is run on a real project, recorded with its date, and acted on.
       to `default`. A missing entry falls back to the legacy variable as before, and otherwise errors naming the
       name variable, the entry and the dictionary. `privilegedKeyList` is unchanged, and the first-read log line
       names the variable and the entry, never the key (D-04). [190.1]
-- [ ] **SEC-02**: Both kinds of staging API key, the keys named `default` included, are rotated in one
+- [x] **SEC-02**: Both kinds of staging API key, the keys named `default` included, are rotated in one
       unattended sitting script: create, switch every consumer, check, delete. It checks each step's precondition
       and stops with the old key in place when any post-apply check fails. A 1 Hz poll of a voter read, an
       `account-access` call and the storage cleanup records the window. The operations page then states the
       procedure as observed (D-05, D-06). [190.1]
-- [ ] **SEC-03**: During the sitting, the deployed functions' key source (variable and entry name) is read from
+- [x] **SEC-03**: During the sitting, the deployed functions' key source (variable and entry name) is read from
       the function logs through `GET /v1/projects/{ref}/analytics/endpoints/logs`; if that route cannot be read,
       it is read from the dashboard by hand, and the record says so (D-07). [190.1]
 - [ ] **SEC-04**: Each of the 15 accepted advisory rows is cleared by upgrading its direct dependent, with
@@ -464,8 +464,8 @@ closes; those are not listed against the earlier phase here.
 | DOCS-08 | Phase 189 | Complete |
 | DOCS-09 | Phase 189.1.1 | Complete |
 | SEC-01 | Phase 190.1 | Complete |
-| SEC-02 | Phase 190.1 | Pending |
-| SEC-03 | Phase 190.1 | Pending |
+| SEC-02 | Phase 190.1 | Complete |
+| SEC-03 | Phase 190.1 | Complete |
 | SEC-04 | Phase 190.1 | Pending |
 | SEC-05 | Phase 190.1 | Complete |
 | SEC-06 | Phase 190.1 | Complete |
