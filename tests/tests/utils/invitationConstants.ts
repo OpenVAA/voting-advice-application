@@ -91,6 +91,9 @@ export const ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX = 'admin-account-flows-';
 /** The local-part prefix of every address the scans of the Admin App's entry screens invent. They run beside the account-flow spec's journeys, so they clean up under a prefix of their own. */
 export const ADMIN_ENTRY_SCAN_ADDRESS_PREFIX = 'admin-entry-scan-';
 
+/** The local-part prefix of every address the candidate-mail spec invents: its candidates and the admin who sends them mail. */
+export const CANDIDATE_MAIL_ADDRESS_PREFIX = 'candidate-mail-';
+
 /**
  * Every address prefix of this module, one per spec or setup.
  *
@@ -106,7 +109,8 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   PASSWORDLESS_SESSION_ADDRESS_PREFIX,
   CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX,
   ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX,
-  ADMIN_ENTRY_SCAN_ADDRESS_PREFIX
+  ADMIN_ENTRY_SCAN_ADDRESS_PREFIX,
+  CANDIDATE_MAIL_ADDRESS_PREFIX
 ]);
 
 /**
