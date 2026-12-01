@@ -224,7 +224,15 @@ export const testIds = {
       intro: 'contestant-questions-intro',
       // The neutral page of an entity with no opinion questions, and its one button.
       none: 'contestant-questions-none',
-      noneReturn: 'contestant-questions-none-return'
+      noneReturn: 'contestant-questions-none-return',
+      // The overview's button to the page of every opinion question, shown while answers are not locked.
+      answerAll: 'contestant-questions-answer-all',
+      // The page of every opinion question: each category's <section>, each question's card, and its three buttons.
+      allCategory: 'contestant-questions-all-category',
+      allCard: 'contestant-questions-all-card',
+      allSave: 'contestant-questions-all-save',
+      allCancel: 'contestant-questions-all-cancel',
+      allReturn: 'contestant-questions-all-return'
     },
     settings: {
       newPassword: 'settings-new-password',

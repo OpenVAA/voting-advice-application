@@ -7,7 +7,7 @@
  *   - `test`   — Playwright test extended with the page fixtures the specs speak in.
  *   - `expect` — re-exported from @playwright/test.
  *   - `setAnswers(answers)`, `readStoredAnswers()`, `setContestantEditing(editing)` — the state steps a test begins with, and the read it ends with.
- *   - `candidateEditingPagesOf(page)` — the profile and the entity-pages fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
+ *   - `candidateEditingPagesOf(page)` — the profile, the entity-pages and the every-question fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
  *
  * The specs' bodies hold no locator: a step they need is a method of a fixture registered here.
  *
@@ -24,6 +24,7 @@ import { createContestantEntityPages } from './contestantEntityPages.fixture';
 import { createContestantHomePage } from './contestantHomePage.fixture';
 import { createContestantProfilePage } from './contestantProfilePage.fixture';
 import { createContestantQuestionPage } from './contestantQuestionPage.fixture';
+import { createContestantQuestionsAllPage } from './contestantQuestionsAllPage.fixture';
 import { createContestantQuestionsOverviewPage } from './contestantQuestionsOverviewPage.fixture';
 import { CANDIDATE_EDITOR } from '../../utils/permCandidateEditingData';
 import { questionId, readRows } from '../../utils/permStateSteps';
@@ -36,6 +37,7 @@ import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixtu
 import type { ContestantHomePageFixture } from './contestantHomePage.fixture';
 import type { ContestantProfilePageFixture } from './contestantProfilePage.fixture';
 import type { ContestantQuestionPageFixture } from './contestantQuestionPage.fixture';
+import type { ContestantQuestionsAllPageFixture } from './contestantQuestionsAllPage.fixture';
 import type { ContestantQuestionsOverviewPageFixture } from './contestantQuestionsOverviewPage.fixture';
 
 type CandidateEditingFixtures = {
@@ -49,6 +51,8 @@ type CandidateEditingFixtures = {
   contestantProfilePage: ContestantProfilePageFixture;
   /** The page of one opinion question of the candidate. */
   contestantQuestionPage: ContestantQuestionPageFixture;
+  /** The page of every opinion question of the candidate. */
+  contestantQuestionsAllPage: ContestantQuestionsAllPageFixture;
   /** The questions list of the candidate. */
   contestantQuestionsOverviewPage: ContestantQuestionsOverviewPageFixture;
   /** The navigation menu. */
@@ -72,6 +76,9 @@ export const test = base.extend<CandidateEditingFixtures>({
   contestantQuestionPage: async ({ page }, use) => {
     await use(createContestantQuestionPage(page));
   },
+  contestantQuestionsAllPage: async ({ page }, use) => {
+    await use(createContestantQuestionsAllPage(page));
+  },
   contestantQuestionsOverviewPage: async ({ page }, use) => {
     await use(createContestantQuestionsOverviewPage(page));
   },
@@ -87,15 +94,17 @@ export { setContestantEditing } from '../../utils/permStateSteps';
 /**
  * The page fixtures a scan entry's `reach` speaks in, built over the page it is handed. They are the fixtures the `test` object offers under the same names.
  * @param page - The page of the scan, already opened under the session the entry's describe sets.
- * @returns The profile and the entity-pages fixtures of that page.
+ * @returns The profile, the entity-pages and the every-question fixtures of that page.
  */
 export function candidateEditingPagesOf(page: Page): {
   contestantEntityPages: ContestantEntityPagesFixture;
   contestantProfilePage: ContestantProfilePageFixture;
+  contestantQuestionsAllPage: ContestantQuestionsAllPageFixture;
 } {
   return {
     contestantEntityPages: createContestantEntityPages(page, new SupabaseAdminClient()),
-    contestantProfilePage: createContestantProfilePage(page)
+    contestantProfilePage: createContestantProfilePage(page),
+    contestantQuestionsAllPage: createContestantQuestionsAllPage(page)
   };
 }
 
