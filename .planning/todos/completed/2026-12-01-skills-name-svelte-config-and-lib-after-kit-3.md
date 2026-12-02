@@ -13,6 +13,8 @@ files:
   - .claude/skills/spike-findings-voting-advice-application-gsd/references/persistent-rune-stores.md
   - .claude/skills/spike-findings-voting-advice-application-gsd/references/page-navigation-and-transitions.md
 tags: [docs, skills, frontend]
+completed: 2026-12-02
+status: completed
 keywords: [sveltekit-3, kit-config, subpath-imports, lib-alias, skills, svelte-config]
 ---
 
@@ -47,3 +49,27 @@ docs `check`, build and link check.
 
 Rewrite the instructional mentions to the Kit 3 forms (`kit.config.js`, `#lib/...` with the extension, `src/env.ts`),
 re-read each skill's examples against the current code, and run the skill-drift gate if one covers these files.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Closed by plan 190.1.1-04; the measurements are in the phase's `evidence/190.1.1-04-skills-kit3.md`.
+
+- **Skills.** Kit 2 forms (`svelte.config.js`, `$lib`, `$contestant`, `noScroll`, `data-sveltekit-noscroll`,
+  `$app/environment`) outside the spike `sources/`: components 7 -> 0, database 1 -> 0, spike-findings 8 -> 0
+  (plus `$app/environment` and a `logDebugError` import from a `$lib/utils/logger` that no longer exists, both in
+  the persistent-rune-stores example), openvaa-review 4 -> 0 (its three files were clean in the working tree).
+  Each form was taken from the code: `apps/frontend/kit.config.js`, `#lib/components/<dir>/index.ts`,
+  `vi.mock('#lib/contexts/contestant/index.ts', ...)`, `#lib/routes/index.ts`, `#lib/server/constants.ts`,
+  `goto(..., { reset: false })` (Kit 3.4.0's `reset` option) and `data-sveltekit-reset="false"` (as in
+  `EntityCard.svelte`). The spike `sources/` files are left as historical spike code.
+- **Link guard.** `.claude/scripts/audit-skill-links.sh` reads `apps/frontend/package.json`'s `imports` map at run
+  time and checks a `#lib/`, `#types/`, `#contestant/` or `#layouts/` citation against the file it names. CLAUDE.md's
+  dangling count fell from 10 to 5 (the five subpath citations, all real files, no longer reported); a wrong
+  specifier is reported with its resolved path. No skill's dangling count rose (components 2 -> 1, database 49,
+  spike-findings 176 -> 175, openvaa-review 3).
+- **Docs site.** `apps/docs/kit.config.js` no longer sets `alias`. mdsvex reads the layout file with `readFileSync`
+  and writes the same string into each page's import, so a subpath import cannot work (measured: `ENOENT` in
+  mdsvex, and a docs build that hangs with no CPU use); the layout is an absolute path built from
+  `import.meta.url`. `svelte-kit sync` prints no `config_option_deprecated_alias`; the docs `check` (0 errors,
+  0 warnings), `yarn build --filter=@openvaa/docs`, `validate:links` (0 findings) and unit tests pass, and the
+  built server renders `/developers-guide/deployment` with the layout's `id="prose-content"`.

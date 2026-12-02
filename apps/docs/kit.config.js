@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { mdsvex } from 'mdsvex';
@@ -12,15 +13,12 @@ const config = {
     vitePreprocess(),
     mdsvex({
       ...mdsvexOptions,
+      // mdsvex reads the layout from the file system and writes the same path into every page's import, so the path is absolute: a relative one would resolve against each page, and a subpath import is not a file mdsvex can read.
       layout: {
-        _: './src/lib/layouts/MdLayout.svelte'
+        _: fileURLToPath(new URL('./src/lib/layouts/MdLayout.svelte', import.meta.url))
       }
     })
   ],
-  alias: {
-    // Needed for mdsvex imports to work both on the server and client
-    './src/lib/*': './src/lib/*'
-  },
   adapter: adapter({
     pages: 'build',
     assets: 'build',
