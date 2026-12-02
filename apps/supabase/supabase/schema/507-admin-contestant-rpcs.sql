@@ -1,6 +1,7 @@
 -- Admin contestant RPC functions
 --
 -- Functions:
+-- - private.audit_record(), private.audit_record_as() - write one row of public.admin_audit_log, for the signed-in caller or for a named actor
 -- - private.is_placeholder_email() - whether an address is on the placeholder domain of identity-provider accounts
 -- - private.mask_identity_value() - an identifier with its middle replaced by a mask, under a display spec
 -- - admin_update_entity() - an administrator's edit of a candidate's or an organization's names, image and confirmation, guarded by the row's version
@@ -12,11 +13,83 @@
 --
 -- Depends on:
 -- - 102-entities.sql (public.candidates, public.organizations)
--- - 110-admin-audit-log.sql (private.audit_record)
+-- - 110-admin-audit-log.sql (public.admin_audit_log)
 -- - 300-auth-tables.sql (public.grants)
 -- - 301-auth-functions.sql (user_can, private.entity_project_id)
 -- - 305-invitations.sql (public.invitations and its policies)
 -- - 506-invitation-rpcs.sql (create_invitations)
+--------------------------------------------------------------------------------
+-- audit_record: write one audit row for the signed-in caller
+--
+-- The actor is `auth.uid()`, never an argument, so a caller cannot record an action as somebody else. Refused with SQLSTATE 42501 when there is no signed-in user, and when the caller does not hold `project.edit_entities` on p_project_id, so a caller can record only in a project they administer. A NULL p_fields is written as an empty array. The action CHECK refuses an unknown action with 23514.
+--
+-- SECURITY DEFINER because no API role may insert into public.admin_audit_log. The admin RPCs that run with their caller's rights call it, so `authenticated` holds EXECUTE; PostgREST does not serve the private schema.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.audit_record (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_action text,
+  p_fields text[]
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'audit_record: there is no signed-in user'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false) THEN
+    RAISE EXCEPTION 'audit_record: the caller does not administer the project'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.admin_audit_log (project_id, actor_id, entity_type, entity_id, action, fields)
+  VALUES (p_project_id, v_actor, p_entity_type, p_entity_id, p_action, COALESCE(p_fields, '{}'));
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- audit_record_as: write one audit row for a named actor
+--
+-- For the SECURITY DEFINER functions the service role calls, which act for an administrator the Edge Function has already authorized and so have no `auth.uid()` of their own. It checks nothing about the actor beyond its presence: a NULL p_actor is refused with SQLSTATE 22023. No API role and not the service role may execute it; only definer functions owned by the schema owner call it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.audit_record_as (
+  p_actor uuid,
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_action text,
+  p_fields text[]
+) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'audit_record_as: the actor is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.admin_audit_log (project_id, actor_id, entity_type, entity_id, action, fields)
+  VALUES (p_project_id, p_actor, p_entity_type, p_entity_id, p_action, COALESCE(p_fields, '{}'));
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.audit_record (uuid, public.entity_type, uuid, text, text[]),
+private.audit_record_as (uuid, uuid, public.entity_type, uuid, text, text[])
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION private.audit_record (uuid, public.entity_type, uuid, text, text[]) TO authenticated;
+
 --------------------------------------------------------------------------------
 -- is_placeholder_email: is an address on the placeholder domain
 --
@@ -115,7 +188,7 @@ DECLARE
   v_key text;
   v_old jsonb;
   v_project uuid;
-  v_changed text[] := '{}';
+  v_changed text[] := '{}'::text[];
   v_names text[];
   v_version timestamptz;
 BEGIN

@@ -12,6 +12,8 @@
 --
 -- Append-only. A row is written only through private.audit_record and private.audit_record_as, in the transaction of the action it records; no API role holds INSERT, UPDATE or DELETE, and no policy admits any of them. A row names the actor, the entity, the action and the names of the columns the action changed, and never a value of a personal field: not a name, an address, a link nor an identifier.
 --
+-- The two helpers are defined in 507-admin-contestant-rpcs.sql, after 301-auth-functions.sql, whose blanket EXECUTE grant on the private schema reaches only the functions defined before it and must not reach them.
+--
 -- No automatic retention: the rows of a project go with the project. The row-level security, which lets a holder of `project.edit_entities` on the row's project read it, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -59,6 +61,41 @@ GRANT
 SELECT
   ON TABLE public.admin_audit_log TO authenticated;
 
+-- =====================================================================
+-- admin_audit_log (project_id, read-only for the project's administrators)
+-- =====================================================================
+ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
+
+-- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record and private.audit_record_as, and never changed or removed but with their project.
+CREATE POLICY "admin_select_admin_audit_log" ON public.admin_audit_log FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        user_can ('project', project_id, 'project.edit_entities')
+    )
+  );
+
+-- Admin contestant RPC functions
+--
+-- Functions:
+-- - private.audit_record(), private.audit_record_as() - write one row of public.admin_audit_log, for the signed-in caller or for a named actor
+-- - private.is_placeholder_email() - whether an address is on the placeholder domain of identity-provider accounts
+-- - private.mask_identity_value() - an identifier with its middle replaced by a mask, under a display spec
+-- - admin_update_entity() - an administrator's edit of a candidate's or an organization's names, image and confirmation, guarded by the row's version
+-- - admin_detach_entity_editor() - remove one user's editor grant on an entity
+-- - admin_replace_invitation() - replace an unclaimed entity-editor invitation, with a new address or the same one
+-- - admin_create_invitation() - invite an address to edit an entity
+--
+-- Every write is authorized by `project.edit_entities` on the entity's project and recorded in public.admin_audit_log, in the same transaction, by private.audit_record.
+--
+-- Depends on:
+-- - 102-entities.sql (public.candidates, public.organizations)
+-- - 110-admin-audit-log.sql (public.admin_audit_log)
+-- - 300-auth-tables.sql (public.grants)
+-- - 301-auth-functions.sql (user_can, private.entity_project_id)
+-- - 305-invitations.sql (public.invitations and its policies)
+-- - 506-invitation-rpcs.sql (create_invitations)
 --------------------------------------------------------------------------------
 -- audit_record: write one audit row for the signed-in caller
 --
@@ -131,40 +168,6 @@ FROM
 GRANT
 EXECUTE ON FUNCTION private.audit_record (uuid, public.entity_type, uuid, text, text[]) TO authenticated;
 
--- =====================================================================
--- admin_audit_log (project_id, read-only for the project's administrators)
--- =====================================================================
-ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
-
--- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record and private.audit_record_as, and never changed or removed but with their project.
-CREATE POLICY "admin_select_admin_audit_log" ON public.admin_audit_log FOR
-SELECT
-  TO authenticated USING (
-    (
-      SELECT
-        user_can ('project', project_id, 'project.edit_entities')
-    )
-  );
-
--- Admin contestant RPC functions
---
--- Functions:
--- - private.is_placeholder_email() - whether an address is on the placeholder domain of identity-provider accounts
--- - private.mask_identity_value() - an identifier with its middle replaced by a mask, under a display spec
--- - admin_update_entity() - an administrator's edit of a candidate's or an organization's names, image and confirmation, guarded by the row's version
--- - admin_detach_entity_editor() - remove one user's editor grant on an entity
--- - admin_replace_invitation() - replace an unclaimed entity-editor invitation, with a new address or the same one
--- - admin_create_invitation() - invite an address to edit an entity
---
--- Every write is authorized by `project.edit_entities` on the entity's project and recorded in public.admin_audit_log, in the same transaction, by private.audit_record.
---
--- Depends on:
--- - 102-entities.sql (public.candidates, public.organizations)
--- - 110-admin-audit-log.sql (private.audit_record)
--- - 300-auth-tables.sql (public.grants)
--- - 301-auth-functions.sql (user_can, private.entity_project_id)
--- - 305-invitations.sql (public.invitations and its policies)
--- - 506-invitation-rpcs.sql (create_invitations)
 --------------------------------------------------------------------------------
 -- is_placeholder_email: is an address on the placeholder domain
 --
@@ -263,7 +266,7 @@ DECLARE
   v_key text;
   v_old jsonb;
   v_project uuid;
-  v_changed text[] := '{}';
+  v_changed text[] := '{}'::text[];
   v_names text[];
   v_version timestamptz;
 BEGIN
