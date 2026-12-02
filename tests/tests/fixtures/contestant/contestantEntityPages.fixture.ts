@@ -1,0 +1,347 @@
+/**
+ * @file contestantEntityPages fixture.
+ *
+ * Function-fixture for the pages of one entity of the Contestant App: its home, its profile, its questions list, the page of one of its questions and its preview, reached by their URL under the entity or in the form that names no entity, and the entity's draft in browser storage.
+ *
+ * `open`, `openWithoutEntity` and `requestHome` load a new document and assert nothing, so the server decides what the browser is shown from the rows it reads in that request and the caller asserts where it ended. `openHome` and `openQuestion` load a new document and wait for that page. A step that asserts where the browser ended names the entity: two entities of one type differ in the URL by their id alone, so the address is matched as the exact path of that page of that entity.
+ *
+ * Surface:
+ *  - open(entity, entityPage)       — load the URL of that page under the entity.
+ *  - openWithoutEntity(entityPage)  — load the URL of that page in the form that names no entity.
+ *  - homePath(entity)               — the path of the entity's home.
+ *  - requestHome(entity)            — load the entity's home and assert nothing.
+ *  - openHome(entity)               — load the entity's home and wait for it.
+ *  - openQuestion(entity, question) — load the page of one question under the entity and wait for its answer input.
+ *  - reload()                       — reload the page.
+ *  - followLinkInsideTheApp(address) — follow a link to the address as a navigation inside the application.
+ *  - expectOnHome(entity)           — the URL is that entity's home and the home's status message is shown.
+ *  - expectHomeShownAtAnyAddress()  — the home's status message is shown, whatever the address.
+ *  - expectHomeHeadingNames(entity) — the home's first-level heading names the entity.
+ *  - expectHomeHeadingFocused()     — the first-level heading has focus.
+ *  - expectOnProfile(entity)        — the URL is that entity's profile and its identity section is shown.
+ *  - expectOnQuestions(entity)      — the URL is that entity's questions list and the list's intro is shown.
+ *  - expectOnQuestionsOverview(entity) — the URL is that entity's questions list and its list of questions is shown.
+ *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
+ *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
+ *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
+ *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
+ *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
+ *
+ * An entity is given in one of two shapes: one that carries its row id (`ContestantEntityWithId`), or the `EntityGrantTarget` an editor grant names, whose id is read with the service role by its external id. A question is given by its row id or as `{ externalId }`, read the same way. A step that has to read an id throws when the fixture was created without a service-role client.
+ *
+ * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
+ */
+
+import { expect } from '@playwright/test';
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
+import { PROFILE_SAVE_TIMEOUT, SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import { buildRoute } from '../../utils/buildRoute';
+import { DRAFT_KEY_STEM } from '../../utils/contestantDrafts';
+import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { testIds } from '../../utils/testIds';
+import type { ServedEntityType } from '@openvaa/app-shared';
+import type { Page } from '@playwright/test';
+import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
+import type { EntityGrantTarget, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+
+/** A page of an entity that this fixture opens by its URL. */
+export type ContestantEntityPage = 'profile' | 'questions' | 'preview';
+
+/** An entity given with its row id. */
+export interface ContestantEntityWithId {
+  /** The entity's type, as the entity segment of its URL spells it. */
+  entityType: ServedEntityType;
+  /** The row's id. */
+  id: string;
+}
+
+/** An entity as the fixture takes it: with its row id, or as the grant target whose id is read by its external id. */
+export type ContestantEntity = ContestantEntityWithId | EntityGrantTarget;
+
+/** A question as the fixture takes it: its row id, or its external id. */
+export type ContestantQuestion = string | { externalId: string };
+
+/** The route of each page the fixture opens. */
+const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
+  profile: 'ContestantAppProfile',
+  questions: 'ContestantAppQuestions',
+  preview: 'ContestantAppPreview'
+});
+
+/**
+ * Create the fixture for the pages of one entity of the Contestant App.
+ *
+ * @param page - The page the fixture drives.
+ * @param admin - A service-role client of the suite's project, used to read the id of an entity or a question given by its external id. Without it, only entities and questions given with their row id are accepted.
+ * @returns The fixture's steps, listed in the file's header.
+ */
+export function createContestantEntityPages(page: Page, admin?: SupabaseAdminClient) {
+  /**
+   * The service-role client, for a step that reads an id by an external id.
+   * @throws If the fixture was created without one.
+   */
+  function requireAdmin(externalId: string): SupabaseAdminClient {
+    if (!admin) {
+      throw new Error(
+        `createContestantEntityPages: ${externalId} is given by its external id, and the fixture was created without a SupabaseAdminClient to read its id. Pass one as the second argument.`
+      );
+    }
+    return admin;
+  }
+
+  /** The row id of `entity`. */
+  async function entityIdOf(entity: ContestantEntity): Promise<string> {
+    if ('id' in entity) return entity.id;
+    return requireAdmin(entity.externalId).entityId(entity);
+  }
+
+  /**
+   * The row id of `question`.
+   * @throws If no question of the suite's project has the external id given.
+   */
+  async function questionIdOf(question: ContestantQuestion): Promise<string> {
+    if (typeof question === 'string') return question;
+    const found = await requireAdmin(question.externalId).findData('questions', {
+      external_id: { $eq: question.externalId }
+    });
+    const questionId = found.data?.[0]?.id;
+    if (found.type !== 'success' || typeof questionId !== 'string') {
+      throw new Error(`createContestantEntityPages: the question ${question.externalId} was not found`);
+    }
+    return questionId;
+  }
+
+  /** How an assertion message names `entity`. */
+  function nameOf(entity: ContestantEntity): string {
+    return `${entity.entityType} ${'id' in entity ? entity.id : entity.externalId}`;
+  }
+
+  /** The path of `route` under `entity`, with any further params. */
+  async function pathOf(entity: ContestantEntity, route: Route, params: Record<string, string> = {}): Promise<string> {
+    return buildRoute({
+      route,
+      locale: 'en',
+      params: { entityType: entity.entityType, entityId: await entityIdOf(entity), ...params }
+    });
+  }
+
+  /**
+   * Assert that the page's path is exactly `pathname`. The address changes only once the server has answered every request of the action that led there, so the wait has the budget of that action's chain: by default one server round trip, the request for the next page's data after a navigation inside the application.
+   *
+   * @param description - What the address is, for the assertion's message.
+   * @param timeout - The budget of the chain the action that led to the page makes.
+   */
+  async function expectPath(pathname: string, description: string, timeout: number = TIMEOUTS.slowPage): Promise<void> {
+    await expect(page, `the page shown is the ${description}`).toHaveURL(exactPathRe(pathname), { timeout });
+  }
+
+  /** The path of an entity's home, for an entity given with its row id. */
+  function homePath(entity: ContestantEntityWithId): string {
+    return buildRoute({
+      route: 'ContestantAppEntityHome',
+      locale: 'en',
+      params: { entityType: entity.entityType, entityId: entity.id }
+    });
+  }
+
+  return {
+    homePath,
+
+    /**
+     * Load the URL of `entityPage` under `entity`, as a new document.
+     */
+    async open(entity: ContestantEntity, entityPage: ContestantEntityPage): Promise<void> {
+      await page.goto(await pathOf(entity, ROUTE_OF[entityPage]));
+    },
+
+    /**
+     * Load the URL of `entityPage` in the form that names no entity, as a new document. The application resolves it to the one entity the session's user edits.
+     */
+    async openWithoutEntity(entityPage: ContestantEntityPage): Promise<void> {
+      await page.goto(buildEntityLessRoute({ route: ROUTE_OF[entityPage], locale: 'en' }));
+    },
+
+    /**
+     * Load the home URL of `entity`, as a new document, and assert nothing: where the application lands the user is the caller's question.
+     */
+    async requestHome(entity: ContestantEntity): Promise<void> {
+      await page.goto(await pathOf(entity, 'ContestantAppEntityHome'));
+    },
+
+    /**
+     * Load the home of `entity`, as a new document, and wait for it.
+     */
+    async openHome(entity: ContestantEntity): Promise<void> {
+      await this.requestHome(entity);
+      await this.expectOnHome(entity);
+    },
+
+    /**
+     * Load the page of one question under `entity`, as a new document, and wait for its answer input.
+     */
+    async openQuestion(entity: ContestantEntity, question: ContestantQuestion): Promise<void> {
+      await page.goto(await pathOf(entity, 'ContestantAppQuestion', { questionId: await questionIdOf(question) }));
+      await this.expectOnQuestion(entity, question);
+    },
+
+    /**
+     * Reload the page.
+     */
+    async reload(): Promise<void> {
+      await page.reload();
+    },
+
+    /**
+     * Follow a link to the address from the page's own script, so that the application's router takes it as a client-side navigation. The anchor is added for this, so the step does not depend on which links the page shows. The caller asserts where the browser ends.
+     *
+     * @param address - The address the link leads to.
+     */
+    async followLinkInsideTheApp(address: string): Promise<void> {
+      await page.evaluate((href) => {
+        const link = document.createElement('a');
+        link.href = href;
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }, address);
+    },
+
+    /**
+     * Assert that the browser ended on the home of `entity`: the path is exactly that entity's home, and the home's status message is shown. The home may be reached by a sign-in, so the address has the sign-in's budget.
+     */
+    async expectOnHome(entity: ContestantEntity): Promise<void> {
+      await expectPath(
+        await pathOf(entity, 'ContestantAppEntityHome'),
+        `home of the ${nameOf(entity)}`,
+        SIGN_IN_REDIRECT_TIMEOUT
+      );
+      await this.expectHomeShownAtAnyAddress();
+    },
+
+    /**
+     * Assert that the home is shown: its status message is visible. The address is not read.
+     *
+     * For a Back the app's gate redirects: the framework writes no history for a popped navigation, so the address bar keeps the address of the entry screen while the page is the home, until the next navigation.
+     */
+    async expectHomeShownAtAnyAddress(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Assert that the home's first-level heading names the entity.
+     */
+    async expectHomeHeadingNames(entity: { name: string }): Promise<void> {
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(entity.name);
+    },
+
+    /**
+     * Assert that the page's first-level heading has focus.
+     */
+    async expectHomeHeadingFocused(): Promise<void> {
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused({ timeout: TIMEOUTS.page });
+    },
+
+    /**
+     * Assert that the browser ended on the profile of `entity`: the path is exactly that entity's profile, and the profile's identity section is shown.
+     */
+    async expectOnProfile(entity: ContestantEntity): Promise<void> {
+      await expectPath(await pathOf(entity, ROUTE_OF.profile), `profile of the ${nameOf(entity)}`);
+      await expect(page.getByTestId(testIds.contestant.profile.identity)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Assert that the browser ended on the questions list of `entity`: the path is exactly that entity's questions list, and the list's intro is shown. The list may be reached by a profile save, so the address has the save's budget.
+     */
+    async expectOnQuestions(entity: ContestantEntity): Promise<void> {
+      await expectPath(
+        await pathOf(entity, ROUTE_OF.questions),
+        `questions list of the ${nameOf(entity)}`,
+        PROFILE_SAVE_TIMEOUT
+      );
+      await expect(page.getByTestId(testIds.contestant.questions.intro)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Assert that the browser ended on the questions list of `entity` with its list of questions shown, which it is once the entity has answered a question: the path is exactly that entity's questions list.
+     */
+    async expectOnQuestionsOverview(entity: ContestantEntity): Promise<void> {
+      await expectPath(await pathOf(entity, ROUTE_OF.questions), `questions list of the ${nameOf(entity)}`);
+      await expect(page.getByTestId(testIds.contestant.questions.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Assert that the browser ended on the page of one question of `entity`: the path is exactly the page of that question under that entity, and the answer input is shown. The questions list and the page of any other question do not match.
+     *
+     * @throws If the question is given by an external id that no question of the suite's project has.
+     */
+    async expectOnQuestion(entity: ContestantEntity, question: ContestantQuestion): Promise<void> {
+      const questionId = await questionIdOf(question);
+      await expectPath(
+        await pathOf(entity, 'ContestantAppQuestion', { questionId }),
+        `page of the question ${typeof question === 'string' ? question : question.externalId} of the ${nameOf(entity)}`
+      );
+      await expect(page.getByTestId(testIds.contestant.questions.answerInput)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Assert that the browser ended on the preview of `entity`: the path is exactly that entity's preview, and the preview's container is shown.
+     */
+    async expectOnPreview(entity: ContestantEntity): Promise<void> {
+      await expectPath(await pathOf(entity, ROUTE_OF.preview), `preview of the ${nameOf(entity)}`);
+      await expect(page.getByTestId(testIds.contestant.preview.container)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    },
+
+    /**
+     * Click the home's profile entry. The click is a navigation inside the application and loads no new document. The entry is a link the server renders, so the click waits until the page has hydrated, before which the browser follows it itself.
+     */
+    async clickHomeProfileEntry(): Promise<void> {
+      await waitForNavigationFocusReset(page);
+      await page.getByTestId(testIds.contestant.home.profile).click({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Click the home's preview entry. The click is a navigation inside the application and loads no new document. The entry is a link the server renders, so the click waits until the page has hydrated, before which the browser follows it itself.
+     */
+    async clickHomePreviewEntry(): Promise<void> {
+      await waitForNavigationFocusReset(page);
+      await page.getByTestId(testIds.contestant.home.preview).click({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * The ids of the questions the entity's draft in `localStorage` holds an unsaved answer to. Empty when the entity has no draft.
+     *
+     * The key names the signed-in user between the stem and an end naming the entity, and the application removes every other user's drafts when an entity is loaded, so the browser holds at most one key that ends so.
+     */
+    async draftQuestionIds(entity: ContestantEntity): Promise<Array<string>> {
+      const keyEnd = `-${entity.entityType}-${await entityIdOf(entity)}`;
+      const stored = await page.evaluate(
+        ({ stem, end }) => {
+          const keys = Object.keys(window.localStorage).filter((key) => key.startsWith(stem) && key.endsWith(end));
+          if (keys.length > 1) throw new Error(`more than one draft key ends with ${end}`);
+          return keys.length === 1 ? window.localStorage.getItem(keys[0]) : null;
+        },
+        { stem: DRAFT_KEY_STEM, end: keyEnd }
+      );
+      const draft = stored ? (JSON.parse(stored) as { data?: Record<string, unknown> | null }) : null;
+      return Object.keys(draft?.data ?? {});
+    }
+  };
+}
+
+/** The steps of the fixture for the pages of one entity. */
+export type ContestantEntityPagesFixture = ReturnType<typeof createContestantEntityPages>;
+
+/** A pattern for a URL whose path is exactly `pathname`, with an optional trailing slash, query or fragment. */
+function exactPathRe(pathname: string): RegExp {
+  return new RegExp(`${escapeRegExp(pathname)}/?(?=[?#]|$)`);
+}
