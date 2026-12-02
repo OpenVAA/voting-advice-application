@@ -36,7 +36,7 @@ Docker is not started at boot: `openvaa-stack-up` (under the lock) before pgTAP 
 - **After every plan:** red-first then green targeted E2E for every new test (02, 09, 10 on `admin-contestants`; 07 on `perm-candidate-editing`); covering `perm-closed-project` runs in 06 (for 02, 03, 06) and 07 (for 05, 07); 01, 04, 08 have no served change (decided in 208-01's budget)
 - **Before `/gsd:verify-work`:** plan 11's full-suite run, judged against `merge-kit3-full` (872) with the summed deltas (02 +2, 07 +4, 09 +12, 10 +21 as planned)
 - **Max feedback latency:** 60 s for the quick subset
-- **Wave order:** wave 1 runs 01, 02, 03; waves 2-9 run 04, 05, 06, 07, 08, 09, 10, 11 one at a time, so no plan's commits or red window fall inside another plan's targeted or covering run
+- **Wave order:** wave 1's plans share one working tree, so they run one at a time in the order 01, 03, 02 (02's red and green `admin-contestants` runs start only after 01 and 03 have committed their last task); waves 2-9 run 04, 05, 06, 07, 08, 09, 10, 11 one at a time, so no plan's commits or red window fall inside another plan's targeted or covering run
 
 ---
 
