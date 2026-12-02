@@ -628,18 +628,20 @@ export const REFUSAL_CODES = { ..., nominationsLocked: 'OV006', entityChanged: '
 | A6 | A project editor (in `ADMIN_GRANTS`) should have the same contestant-support powers as a project admin (`project.edit_entities`) | Access | If the operator wants admins only, gate operations on `project.manage_editors` instead |
 | A7 | Showing an admin's email as the actor in the history is acceptable to fellow project admins | Pattern 4 | Use "an administrator" / "you" instead |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **"Service-role path" for reads (D-06/D-08).**
+All seven were resolved by the orchestrator's planning resolutions; each entry names the plans that carry its answer.
+
+1. **RESOLVED — "Service-role path" for reads (D-06/D-08).** Service-role-only SQL behind the new `contestant-admin` Edge Function, following the wording (208-03 contract and shared modules, 208-04 SQL, 208-06 function).
    - Known: the list, summary and reveal read `auth.users`/`private.*`; D-08 routes such reads through a service-role route.
    - Unclear: whether an `authenticated`-callable definer RPC with an in-body `user_can` check would satisfy the operator (it is "enforced in the database" per D-18 and saves an Edge hop).
    - Recommendation: follow the wording — service-role-only SQL behind `contestant-admin`. Revisit only if the operator asks.
-2. **D-15 on disjoint fields (Pitfall 3).** The locked rule refuses a contestant's answer autosave after any admin write to the row. Recommend the "keep draft, reload, one-press re-save" UX and confirming it with the operator during planning; no alternative versioning is proposed because D-15 is locked.
-3. **Organizations with several accounts** — list presentation ("first + n") and per-account actions are a recommendation, not a decision.
-4. **History actor display** — admin email vs "an administrator" (A7).
-5. **TOU-F01** (`.planning/todos/pending/2026-10-06-172-admin-confirm-requires-editor-acceptance.md`): D-14's confirmation dialog "says what voters will see"; the todo asks for a warn-or-refuse when no editor accepted the terms. Not in 208's decisions — the planner should either add the warning text to the dialog (cheap, app-only) or leave the todo open and say so.
-6. **Default mask** `{keepStart: 7, keepEnd: 1, mask: '***'}` (renders `010190-***X`) is proposed; confirm, and confirm the Terraform attribute name (`identity_provider.identity_match_mask` → `IDENTITY_MATCH_MASK`).
-7. **Many elections** — recommend one nomination column per election inside a horizontally scrollable, focusable region (`tabindex="0"`, labelled) and, when an election filter is set, only that election's column.
+2. **RESOLVED — D-15 on disjoint fields (Pitfall 3).** Guard accepted as locked with the keep-draft / "changed elsewhere" / reload / one-action re-save UX, flagged to the operator (208-05, 208-07; flag recorded in 208-05 and 208-11 SUMMARYs). The locked rule refuses a contestant's answer autosave after any admin write to the row. Recommend the "keep draft, reload, one-press re-save" UX and confirming it with the operator during planning; no alternative versioning is proposed because D-15 is locked.
+3. **RESOLVED — Organizations with several accounts:** the list shows the first account's address and "+n"; the page lists every account with its own summary and actions (208-04, 208-08, 208-10). Original note: list presentation ("first + n") and per-account actions are a recommendation, not a decision.
+4. **RESOLVED — History actor display:** the acting admin's address is shown to fellow project admins; a deleted actor reads as null (208-04, 208-10). Original note: admin email vs "an administrator" (A7).
+5. **RESOLVED — TOU-F01:** out of scope; the todo stays open and the SUMMARY says so (208-10, 208-11). Original note: **TOU-F01** (`.planning/todos/pending/2026-10-06-172-admin-confirm-requires-editor-acceptance.md`): D-14's confirmation dialog "says what voters will see"; the todo asks for a warn-or-refuse when no editor accepted the terms. Not in 208's decisions — the planner should either add the warning text to the dialog (cheap, app-only) or leave the todo open and say so.
+6. **RESOLVED — Default mask** confirmed as `{keepStart: 7, keepEnd: 1, mask: '***'}`, attribute `identity_provider.identity_match_mask` → `IDENTITY_MATCH_MASK` (208-01, 208-03). Original note: **Default mask** `{keepStart: 7, keepEnd: 1, mask: '***'}` (renders `010190-***X`) is proposed; confirm, and confirm the Terraform attribute name (`identity_provider.identity_match_mask` → `IDENTITY_MATCH_MASK`).
+7. **RESOLVED — Many elections:** one nomination column per election in a labelled, focusable, horizontally scrollable region; only the filtered election's column when a filter is set (208-08, 208-09). Original note: recommend one nomination column per election inside a horizontally scrollable, focusable region (`tabindex="0"`, labelled) and, when an election filter is set, only that election's column.
 
 ## Environment Availability
 

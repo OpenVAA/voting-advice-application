@@ -34,8 +34,9 @@ Docker is not started at boot: `openvaa-stack-up` (under the lock) before pgTAP 
 
 - **After every task commit:** the quick vitest / deno / pgTAP subset the task touches (each task's `<verify>`)
 - **After every plan:** red-first then green targeted E2E for every new test (02, 09, 10 on `admin-contestants`; 07 on `perm-candidate-editing`); covering `perm-closed-project` runs in 06 (for 02, 03, 06) and 07 (for 05, 07); 01, 04, 08 have no served change (decided in 208-01's budget)
-- **Before `/gsd:verify-work`:** plan 11's full-suite run, judged against `merge-kit3-full` (872) with the summed deltas (02 +2, 07 +4, 09 +12, 10 +20 as planned)
+- **Before `/gsd:verify-work`:** plan 11's full-suite run, judged against `merge-kit3-full` (872) with the summed deltas (02 +2, 07 +4, 09 +12, 10 +21 as planned)
 - **Max feedback latency:** 60 s for the quick subset
+- **Wave order:** wave 1 runs 01, 02, 03; waves 2-9 run 04, 05, 06, 07, 08, 09, 10, 11 one at a time, so no plan's commits or red window fall inside another plan's targeted or covering run
 
 ---
 
@@ -44,33 +45,34 @@ Docker is not started at boot: `openvaa-stack-up` (under the lock) before pgTAP 
 | Task | Req / Decision | Behavior | Test Type | Automated command / file | Status |
 |------|----------------|----------|-----------|--------------------------|--------|
 | 208-01-T1 | D-09, D-13, D-14, D-15, D-17, D-12, D-08 | schema source of audit log, mask, admin write RPCs | grep gate | `grep -c OV007 schema/507-…sql` | ⬜ |
-| 208-01-T2 | D-17, D-09, D-13/14, D-15, D-12, D-08, D-18 | audit RLS, mask never throws, admin writes + OV007 + refusals, detach sticky | pgTAP + unit | `64-admin-audit-log`, `65-identity-mask`, `66-admin-entity-writes`; `placeholderEmail.test.ts` | ⬜ |
+| 208-01-T2 | D-17, D-09, D-13/14, D-15, D-12, D-08, D-18 | audit RLS, mask never throws, admin writes + OV007 (only for a newer visible row; any other refusal 42501) + refusals, detach sticky | pgTAP + unit | `64-admin-audit-log`, `65-identity-mask`, `66-admin-entity-writes`; `placeholderEmail.test.ts` | ⬜ |
 | 208-01-T3 | schema push (local) | migration applies; types; equivalence; lint | pgTAP + gates | `yarn db:reset && test:db`, `check:schema-equivalence`, `db:lint:sql` | ⬜ |
 | 208-02-T1 | SC1 data | reserved unconfirmed rows | unit | `packages/dev-seed yarn vitest run` | ⬜ |
 | 208-02-T2 | SC1/SC3 harness | project, personas, dataset tests red→green | E2E | `--project admin-contestants` (`208-02-*`) | ⬜ |
-| 208-03-T1 | D-08 (service route) | shared modules moved, no behaviour change | unit + deno | `test:unit`, `deno check .`, `mailedLink.test.ts` | ⬜ |
+| 208-03-T1 | D-08 (service route) | shared modules moved, no behaviour change; trufflehog exact-path exclusion moved with `signInLink.test.ts`; archived spike sources untouched | unit + deno | `test:unit`, `deno check .`, `mailedLink.test.ts`, scoped `git grep` (excluding `.planning` and `.claude/skills/*/sources/**`) | ⬜ |
 | 208-03-T2 | D-09 config | mask spec from env/Terraform, never throws | unit + asserts | `identityMask.test.ts`; `assert:edge-*`, `assert:hosted-settings-parity` | ⬜ |
 | 208-03-T3 | D-06, D-08 | request contract | unit | `contestant-admin/contract.test.ts` | ⬜ |
-| 208-04-T1 | D-05/06/07/09/10/11 | service-role definers in schema + migration | grep gate | `grep -c "SECURITY DEFINER" schema/508-…sql` | ⬜ |
-| 208-04-T2 | D-05, D-06, D-07, D-09, D-10, D-11, D-17, D-18 | search/filters/paging, placeholder, mask, summary, reveal, link throttle, address check, privileged, census | pgTAP | `67-admin-contestant-reads`, `07-rpc-security` | ⬜ |
-| 208-05-T1 | D-15 contestant | OV007 on stale contestant writes, chaining | pgTAP | `68-entity-version-guard` + updated 10/19/33/36/55 | ⬜ |
+| 208-04-T1 | D-05/06/07/09/10/11 | service-role definers in schema + migration; one privileged helper used by every path | grep gate | `grep -c "SECURITY DEFINER" schema/508-…sql` | ⬜ |
+| 208-04-T2 | D-05, D-06, D-07, D-09, D-10, D-11, D-17, D-18 | search/filters/paging, placeholder, mask, summary, reveal, link throttle, address check, privileged (account path and invitation addressed to a privileged account, send and copy), census | pgTAP | `67-admin-contestant-reads`, `07-rpc-security` | ⬜ |
+| 208-05-T1 | D-15 contestant | OV007 on stale contestant writes, chaining; lock OV002 asked before the version on both RPCs; visible-and-current refused write 42501 | pgTAP | `68-entity-version-guard` + updated 10/19/33/36/55 | ⬜ |
 | 208-05-T2 | D-15 | writer sends/returns versions, maps OV007 | unit | `src/lib/api/adapters/supabase` | ⬜ |
 | 208-05-T3 | D-15 | state chains versions, keeps draft, reloads | unit | `src/lib/contexts/contestant`, whole frontend suite | ⬜ |
-| 208-06-T1 | D-07..D-11 | operations, notice mails, no secrets in logs | unit | `test:unit -- contestant-admin mailTemplates` | ⬜ |
+| 208-06-T1 | D-07..D-11 | operations, notice mails, no secrets in logs; a `privileged` link refusal mints nothing | unit | `test:unit -- contestant-admin mailTemplates` | ⬜ |
 | 208-06-T2 | D-08, D-18 | gate order, served locally | unit + probe | `flowConformance.test.ts`, `deno check .`, OPTIONS/401 probe | ⬜ |
 | 208-06-T3 | regression | account-access projects, base dataset | E2E | `--project perm-closed-project` (`208-06-*`) | ⬜ |
 | 208-07-T1 | D-15 UX | autosave `changed` state | unit | `src/lib/contestant`, `translations.test.ts` | ⬜ |
 | 208-07-T2 | D-15 UX | save pages show changed, keep draft | unit + check | whole frontend suite, `check` | ⬜ |
 | 208-07-T3 | D-15 | contestant stale save in browser; regression | E2E | `perm-candidate-editing` red; `perm-closed-project` green (`208-07-*`) | ⬜ |
-| 208-08-T1 | D-06..D-14 | writer methods, result schemas | unit | `adminWriter` tests, app-shared schema tests, `assert-project-scoped-queries` | ⬜ |
+| 208-08-T1 | D-06..D-14 | writer methods, result schemas; `uploadEntityImage` carries the expected version, OV007 → changed | unit | `adminWriter` tests, app-shared schema tests, `assert-project-scoped-queries` | ⬜ |
 | 208-08-T2 | D-01, D-02, D-03, D-06 | URL query, column map, routes, catalogues | unit | `src/lib/admin src/lib/routes src/lib/i18n`, `assert:i18n-catalog-namespaces` | ⬜ |
 | 208-09-T1 | D-03, D-04, WCAG | table + nomination cell | unit | `src/lib/admin/contestants` | ⬜ |
 | 208-09-T2 | SC1, D-02, D-06 | list route, home, menu | unit + check | whole frontend suite, `check` | ⬜ |
 | 208-09-T3 | SC1, SC3, D-05, D-06, WCAG | list/search/filters, page + function refusals, scans | E2E | `admin-contestants` red→green, `admin-access` (`208-09-*`) | ⬜ |
-| 208-10-T1 | D-18 | ten actions gated first | check + grep | `check`; grep count 10 | ⬜ |
-| 208-10-T2 | D-07..D-14, D-17 | page and dialogs | unit | `AccountSummary`, `EntityFieldsForm` tests; whole suite | ⬜ |
-| 208-10-T3 | SC1 open, SC2/FIX-05, SC3, D-09..D-15, WCAG | every account and entity fix, refusals at page/action/RPC, scans | E2E | `admin-contestants` red→green (`208-10-*`) | ⬜ |
-| 208-11-T1 | docs | docs, skills, todo | format | `yarn format:check` + greps | ⬜ |
+| 208-10-T1 | D-18, D-13, D-15 | localized names merged per locale (others survive); ten actions gated first; portrait upload version-guarded | unit + check + grep | `localizedField.test.ts`; `check`; grep count 10 | ⬜ |
+| 208-10-T2 | D-07..D-14, D-17 | page and dialogs; per-locale name inputs; portrait form version | unit | `AccountSummary`, `EntityFieldsForm` tests; whole suite | ⬜ |
+| 208-10-T3 | SC1 open, SC2/FIX-05, D-13, D-14, D-15, WCAG | open, rename (+ other locales survive), portrait + stale upload refused, confirm, admin version refusal; page and confirm-dialog scans | lint + listing | eslint; `playwright test --list` (9 entries); run in T4 | ⬜ |
+| 208-10-T4 | SC2, SC3, D-09..D-12, WCAG | address, links, reveal, detach, invitation, refusals at page/action/RPC; copy-link and detach-dialog scans | E2E | `admin-contestants` red→green over T3 and T4 titles (`208-10-*`), +21 | ⬜ |
+| 208-11-T1 | docs | docs, skills (`SKILL.md` refusal codes gain OV007), todo | format | `yarn format:check` + greps | ⬜ |
 | 208-11-T2 | phase gate | full suite reconciled; unit suite | E2E + unit | `208-full`; `yarn test:unit` | ⬜ |
 
 *Status: ⬜ pending · ✅ green · ❌ red*
