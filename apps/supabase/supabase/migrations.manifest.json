@@ -32,6 +32,10 @@
     {
       "file": "00007_advisor_fixes.sql",
       "sha256": "5a165f3094b2b589b460fd2bd76a242d1b7743ba99b49c7260f71d2c376c682d"
+    },
+    {
+      "file": "00008_feedback_limit_expiry.sql",
+      "sha256": "8e39d10c833c52f66d15515e3b828bb8e4b2b2d265e5a410b14171745c37a8bd"
     }
   ]
 }
