@@ -9,6 +9,8 @@ files:
   - apps/supabase/supabase/schema/107-feedback.sql
 tags: [voter, supabase, improvement]
 keywords: [feedback, rate-limit, ip-address, retention, privacy]
+completed: 2026-12-02
+status: completed
 ---
 
 ## Problem
@@ -31,3 +33,12 @@ To decide, then build with a pgTAP test:
 - **Purge on a schedule**: a `pg_cron` job that deletes rows whose window has ended, every few minutes. Keeps the trigger as it is, but adds a scheduled job the deployment must have enabled.
 
 Either way, the deployer's checklist item on the feedback limit is updated to the new retention.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Option taken: **Expire rows after the window**, in the trigger (D-A13). `public.check_feedback_rate_limit`, after its own upsert, deletes the rows of `private.feedback_rate_limits` of the other addresses whose five-minute window has ended, skipping rows another transaction has locked (`FOR UPDATE SKIP LOCKED`), as `public.access_caller_take` does for its `caller:` keys. The limit (five per five minutes per address), its key, the advisory lock, the function's SECURITY DEFINER, empty search path and revoked EXECUTE are unchanged. No scheduled job was added.
+
+- Migration `apps/supabase/supabase/migrations/00008_feedback_limit_expiry.sql` with its manifest line, and the same edit in `apps/supabase/supabase/schema/107-feedback.sql`; `yarn check:schema-equivalence`, `yarn assert:migrations-frozen` and `yarn db:lint:sql` exit 0; the generated types are unchanged.
+- pgTAP `apps/supabase/supabase/tests/database/61-feedback-rate-limit-retention.test.sql`: red without 00008 (the expired rows of other addresses survived), green after `supabase migration up`, with files 10, 35 and 60.
+- Docs: the deployer's checklist item on the analytics page (`apps/docs/src/routes/(content)/developers-guide/configuration/analytics/+page.md`) states the new retention, including the residue on a quiet deployment. The deployment guide's sentence is recorded as `DEPLOY_GUIDE_SENTENCE=` in the plan's evidence file, for a later plan of the phase to apply.
+- Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-05-feedback-expiry.md`.
