@@ -53,6 +53,6 @@ None, apart from deferring the E2E run.
 
 - Covered by 201-01's deferred `--project perm-contestant-nominations` run on the merged tree (D-201-20), which pulls in perm-unnominated-entities and contestant-journey. Otherwise: `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/201-02-perm-unnominated-entities --no-db-reset --no-watch --project perm-unnominated-entities'`.
 - No new specs. Delta 0: perm-unnominated-entities 76, contestant-journey 3.
-- Status: **complete pending deferred E2E**.
+- Status: **complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Self-Check: PASSED

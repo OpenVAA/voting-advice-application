@@ -30,6 +30,10 @@ The static gates are green on the phase's tree, on a database freshly reset to 0
 
 ## Deferred E2E
 
-`PHASE_E2E=deferred`. Commands and expected counts are in `evidence/201-07-full-run.md`. Status: **complete pending deferred E2E**.
+`PHASE_E2E=deferred`. Commands and expected counts are in `evidence/201-07-full-run.md`. Status: **complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Self-Check: PASSED
+
+## Wave B close (2026-12-02)
+
+**Status: complete.** `PHASE_E2E=green` on `tests/e2e-runs/waveB-final-full` (872/872, 0 failed, 0 did not run, exit 0, no void marker; reconciled against `196-full` 773 with the summed wave B deltas, +99); `perm-contestant-nominations` 164 = 106 + 58. Wave B fix commits on this phase's code and specs: `00447da3a`, `82c757f33`, `bea6a045c`, `bf615aa54`, `5eeccd496` (the voter constituency guard, operator ruling § 5). Frontend unit suite on the same tree: 10133 passed, 33 skipped. The perm-chain red-first browser runs of 201-03..06 are not shown (operator ruling 2026-12-02 § 5). VALIDATION signed off. Details: `evidence/201-07-full-run.md` § Wave B final full run.

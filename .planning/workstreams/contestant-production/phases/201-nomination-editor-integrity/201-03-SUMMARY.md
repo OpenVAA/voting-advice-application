@@ -49,6 +49,6 @@ Component cases red before the page change: (i) `keeps a nomination that appeare
 - Green run: `... --run-dir tests/e2e-runs/201-03-perm-contestant-nominations --project perm-contestant-nominations`. Expected perm-contestant-nominations 106 + 3 = 109.
 - Title pins (new): the three `concurrent:` titles listed in the evidence.
 - These specs have not run in a browser. Their selectors, the card order and the post-refusal button label were derived from the fixtures and siblings, so the first merged-tree run may need small test-side corrections.
-- Status: **complete pending deferred E2E**.
+- Status: **complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Self-Check: PASSED

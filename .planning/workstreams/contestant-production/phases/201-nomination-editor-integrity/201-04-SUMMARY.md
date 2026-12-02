@@ -64,6 +64,6 @@ Task 2 was done before Task 1 because the branch was decided from the load code:
 - Red run `201-04-red` (command and planted breaks in the evidence): all 7 `states:` tests expected red.
 - Green run: by D-201-21 this is **201-05's covering run** (`201-05-perm-contestant-nominations`). This plan's green run closes only when that run is green with all seven `states:` titles passed. Hand-over commit `780a7567d`. Delta +7.
 - These specs have not run in a browser. The tests at most risk of needing small test-side corrections on the first merged run: 2 (whether a `created_by` written after import counts under the cap trigger), 4 (the picker layout with OPEN over two groups) and 6 (the details load under start-from-constituency).
-- Status: **complete pending deferred E2E**.
+- Status: **complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Self-Check: PASSED

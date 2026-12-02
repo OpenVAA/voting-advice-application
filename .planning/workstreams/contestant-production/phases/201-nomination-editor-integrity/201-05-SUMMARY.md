@@ -55,6 +55,6 @@ None of the plan's list. Stated limits: the rebuild frame after `changed` (its l
 - Red run `201-05-red`: expected the 32 new scan titles red on `image-alt`, the existing scan titles green, and the 8 new phone titles red.
 - Covering green run `201-05-perm-contestant-nominations`: expected perm-contestant-nominations = 106 + 3 + 7 + 32 + 8 = **156**, including every `states:` (201-04) and `concurrent:` (201-03) title. This run is 201-04's green run too (D-201-21; the hand-over check, recorded, prints no apps/packages commit).
 - These entries have not run in a browser. The reaches at most risk of needing test-side adjustment on the first merged run: start-from-constituency addresses (elections-from-constituency, constituencies-group, constituencies-no-election), unlisted-parent (option kinds and hint), and the kept section.
-- Status: **complete pending deferred E2E**.
+- Status: **complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Self-Check: PASSED

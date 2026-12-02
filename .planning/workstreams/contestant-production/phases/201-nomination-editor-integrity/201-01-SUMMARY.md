@@ -61,6 +61,6 @@ metrics:
 - Command: `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/201-01-perm-contestant-nominations --no-db-reset --no-watch --project perm-contestant-nominations'`
 - No new or rewritten specs. Expected count delta: 0 (perm-contestant-nominations 106 on the last full run, plus the deltas of later plans).
 - This run also covers 201-02's projects (perm-unnominated-entities, contestant-journey) on a tree that holds 201-02 (D-201-20).
-- Status: **complete pending deferred E2E**.
+- Status: **complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Self-Check: PASSED
