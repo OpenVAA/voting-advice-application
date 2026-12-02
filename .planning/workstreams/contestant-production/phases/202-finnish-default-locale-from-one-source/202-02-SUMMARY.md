@@ -39,7 +39,7 @@ metrics:
 
 A GET/HEAD request for `/<base>` or `/<base>/…` now answers 307 to the same path without that segment (query kept, leading slashes collapsed so no protocol-relative target), with the base read from Paraglide's runtime; a base-agnostic E2E project `voter-locale-prefix` pins the URL routing, and the three settled-`/en/…` assertions now expect the unprefixed address.
 
-**Status: complete pending deferred E2E.**
+**Status: complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## Commits
 

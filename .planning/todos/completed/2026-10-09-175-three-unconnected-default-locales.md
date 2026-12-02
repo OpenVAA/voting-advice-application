@@ -60,5 +60,5 @@ Closed 2026-12-02 by Phase 202, implementing the maintainer's ruling: `projects.
 
 - The column is read through `public.project_default_locale(uuid)`, granted to anon and authenticated (Plan 202-01).
 - The i18n default (`getDefaultLocale()` / `setDefaultLocale()` in `$lib/i18n`), every data adapter's fallback and the contestant name rule read that one default (Plan 202-03); a per-process memo applies the column on the server and the root load applies it in the browser (Plan 202-04), with a follow test over the real modules.
-- Observed against the real column on a reset database (Plan 202-05: the RPC follows `en → fi → sv`); the served walk is part of the wave-B merged-tree runs.
+- Observed against the real column on a reset database (Plan 202-05: the RPC follows `en → fi → sv`); the served walk (the column changed under a running server) was not made and is carried to Phase 206/207 (ROADMAP § Phase 207, "Carried from Phase 202"); the follow on the served side is held by `projectDefaultLocale.follow.test.ts`, and the full run `tests/e2e-runs/waveB-final-full` is green (872/872).
 - The Edge Functions' default locale is Phase 203's.

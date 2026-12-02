@@ -29,7 +29,7 @@ metrics:
 
 The `fi` overlay builds into a Paraglide project whose `baseLocale` is `"fi"` (generated `.instance/project.inlang/settings.json` and compiled `runtime.js`), the phase's server i18n unit tests pass on that runtime, and `public.project_default_locale` follows `projects.default_locale` `en → fi → sv` for anon and authenticated on a database reset to this tree; everything was restored. The browser run and the served column walk need a served app and are deferred.
 
-**Status: complete pending deferred E2E / served walk.** No source change.
+**Status: complete** (browser run made: `tests/e2e-runs/waveB-202-05-fi` 3/3; the served column walk was not made and is carried to Phase 206/207). No source change.
 
 ## Commits
 

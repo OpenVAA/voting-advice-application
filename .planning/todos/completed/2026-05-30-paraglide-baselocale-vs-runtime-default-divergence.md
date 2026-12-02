@@ -105,5 +105,5 @@ Closed 2026-12-02 by Phase 202 (Finnish default locale from one source), option 
 - The build's base locale is the overlay's default: `defaultLocaleOf(staticSettings.supportedLocales)` feeds Paraglide's `baseLocale` (`1e14eefd8`), so `/` serves the overlay default unprefixed.
 - A GET/HEAD request for the base locale's prefix (`/<base>`, `/<base>/…`) is redirected with a 307 to the unprefixed address, query kept (Plan 202-02).
 - The runtime default follows `projects.default_locale` (Plans 202-03 and 202-04), and the server logs one error when the column disagrees with the build's base (`… but this build's base locale is …`, Plan 202-04).
-- The Finnish build was checked (Plan 202-05: the `fi` overlay compiles to `baseLocale = "fi"`); its browser run of `voter-locale-prefix` is part of the wave-B merged-tree E2E runs.
+- The Finnish build was checked (Plan 202-05: the `fi` overlay compiles to `baseLocale = "fi"`); its browser run of `voter-locale-prefix` against that build passed 3/3 on the merged wave B tree (`tests/e2e-runs/waveB-202-05-fi`, 2026-12-02), and the phase's full run `tests/e2e-runs/waveB-final-full` is green (872/872).
 - GitHub #416: a single-language deployment is served unprefixed when its one locale is the overlay's default.

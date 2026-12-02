@@ -44,7 +44,7 @@ metrics:
 
 A per-process memo reads `projects.default_locale` through `SupabaseDataProvider.getProjectDefaultLocale()` (anon client), applies it to `$lib/i18n` on every request from a handle before `paraglideHandle`, publishes it through the root server load, and the browser applies it in the root universal load; a disagreement with the build's base locale, a not-offered value and a missing project are each logged once. A follow test over the real modules shows the i18n default, adapters and name rule follow a column change.
 
-**Status: complete pending deferred E2E.**
+**Status: complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)).
 
 ## API
 

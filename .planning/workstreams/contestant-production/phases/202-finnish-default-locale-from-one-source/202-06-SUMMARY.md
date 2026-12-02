@@ -5,7 +5,7 @@ subsystem: phase-close
 tags: [e2e, todos, hand-off]
 requires: ["202-01", "202-02", "202-03", "202-04", "202-05"]
 provides:
-  - "evidence/202-06-full-run.md (gate, migrations, fast checks; PHASE_E2E=deferred)"
+  - "evidence/202-06-full-run.md (gate, migrations, fast checks; PHASE_E2E=green on waveB-final-full)"
   - "STATE.md carried bullet for Phases 207/210"
   - ".planning/todos/pending/2026-12-02-nuorten-2027-default-locale-fi.md"
 affects: [207, 210]
@@ -33,7 +33,7 @@ metrics:
 
 Gate recorded (`GATE=197-green`, baseline `196-full` 773/773), the tree's eight migrations applied and pgTAP green (67 files / 3072), lint green, one formatting defect of 202-04 fixed; the closing full-suite E2E run is deferred to the orchestrator. Both `resolves_phase: 202` todos are closed with a Phase 202 resolution, and the Finnish production default is carried to Phases 207/210 with a pending downstream todo.
 
-**Status: complete pending deferred E2E** (`PHASE_E2E=deferred`; the phase is not marked complete here).
+**Status: complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)) (`PHASE_E2E=deferred`; the phase is not marked complete here).
 
 ## Commits
 
@@ -73,3 +73,7 @@ Phase 202 alone: 776 expected. Log scan expected: 0 lines `but this build's base
 - The downstream todo records the hand-off as sent (operator ruling § 3) instead of awaiting the operator's copy.
 
 ## Self-Check: PASSED
+
+## Wave B close (2026-12-02)
+
+**Status: complete.** `PHASE_E2E=green` on `tests/e2e-runs/waveB-final-full` (872/872, 0 failed, 0 did not run, exit 0, no void marker; reconciled against `196-full` 773 with the summed wave B deltas, +99); `voter-locale-prefix` +3, every other project +0 from this phase. Log scan: 0 lines with `but this build's base locale is`, 0 NULL warnings. Wave B fix commit on this phase's specs: `23f94c48e`. The served `yarn dev` column walk of 202-05 Task 2 was not made and is carried to Phase 206/207 (ROADMAP § Phase 207, "Carried from Phase 202"); red A of 202-02 not made (perm chain, § 5). VALIDATION signed off with that one row carried. Details: `evidence/202-06-full-run.md` § Wave B final full run.

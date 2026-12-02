@@ -38,7 +38,7 @@ metrics:
 
 `$lib/i18n` now holds the one runtime default (`getDefaultLocale()` / `setDefaultLocale()`, static `isDefault` as fallback, only offered locales applied); `translateObject`, every adapter arm through `resolveAdapterConfig`, the adapter mixin and `requiredNameLocale()` read it, `toDataObject`/`localizeRow` no longer default to `'en'`, and `SupabaseDataProvider.getProjectDefaultLocale()` reads the column through the 202-01 RPC. Behaviour-neutral until 202-04 calls the setter.
 
-**Status: complete pending deferred E2E** (covered by 202-04's deferred covering run, D-202-14).
+**Status: complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)) (covered by 202-04's deferred covering run, D-202-14).
 
 ## API added
 
