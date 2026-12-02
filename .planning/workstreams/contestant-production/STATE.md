@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: Not started
-status: planning
+current_plan: 208-02 (208-01 complete)
+status: executing
 stopped_at: "Phase 208 context gathered (split: 208.1 act-as to insert)"
-last_updated: "2026-12-02T18:07:20.822Z"
+last_updated: "2026-12-02T19:16:25.704Z"
 last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 16
   completed_phases: 10
-  total_plans: 50
-  completed_plans: 50
+  total_plans: 61
+  completed_plans: 51
   percent: 63
 ---
 
@@ -26,17 +26,17 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: wave B (201–205) complete 2026-12-02; wave C (206 manual sitting, 207 staging/load, 208 admin) next, not planned
+Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Ready to plan wave C
+Status: Executing Phase 208, plan 01 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; pgTAP only, no E2E by design)
 Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 
-Progress: [███████░░░] 67%
+Progress: [████████░░] 84%
 
 ## Progress
 
 **Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
-**Current Plan:** Not started
+**Current Plan:** 208-02 (208-01 complete)
 **Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
@@ -113,6 +113,11 @@ Progress: [███████░░░] 67%
 - Verification: all five passed. 204 warning A (page-path stack frames could carry an entity id) fixed in `3bf152326`; 205's autosave follow-up-save entity warning filed for Phase 207 (`2026-12-02-205-autosave-retry-after-leaving-the-entity.md`).
 - Parent-party ruling: a nomination's parent may be an unconfirmed party ("Other"); no refusal built. PostHog `$exception` leg kept; arrival checked in Phase 210.
 - Downstream (deploy-nuortenvaalikone, workstream nuorten-2027) was sent two hand-offs: `BOOTSTRAP_DEFAULT_LOCALE=fi` / `projects.default_locale='fi'`, and `translationOverrides['dynamic.appName']` for the mails.
+- [Phase 208]: 208-01: every Phase 208 operation is authorized by project.edit_entities
+- [Phase 208]: 208-01: admin_audit_log holds column names only; actor_id ON DELETE SET NULL, entity_id without FK; answers.write and nominations.write reserved for 208.1
+- [Phase 208]: 208-01: mask spec default {keepStart:7, keepEnd:1, mask:'***'}; private.mask_identity_value never throws
+- [Phase 208]: 208-01: audit read policy in 302-rls.sql, audit helpers in 507 (the blanket private EXECUTE grant in 301 must not reach them); private.audit_record is executable by authenticated and checks project.edit_entities itself
+- [Phase 208]: 208-01: admin_create_invitation is its own RPC beside admin_replace_invitation; OV007 is admin_update_entity's row-version refusal
 
 ### Carried to later phases
 
@@ -152,6 +157,8 @@ Progress: [███████░░░] 67%
 - Wave B E2E lock budget after the revisions: about 45 min per perm run; 201 needs ~10–11 runs (~8 h), 202-02 alone ~2 h 10 min, 205 ~9 runs. Several plans hand their targeted run to the next plan's covering run (201-02→201-01, 201-04→201-05, 202-03→202-04, 203-01..03→203-04's full run, 205-02→205-03, 205-04→205-05), each with a no-other-code-commit check. 202-05 holds the lock ~15 min with a temporary fi overlay.
 - Downstream hand-off: 202-06 files a todo for `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027`; copy it into the `deploy-nuortenvaalikone` workstream.
 
+| Phase 208 P01 | 15 min | 3 tasks | 13 files |
+
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
 - **OPS-01:** v2.17 Phase 189.1.2 verified 2026-11-29T14:10:00Z (`.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/189.1.2-VERIFICATION.md`, `status: passed`; ticked in `.planning/workstreams/deployment/ROADMAP.md`). Staging observed serving on the publishable key with the legacy keys disabled on 2026-11-29 (`evidence/189.1.2-15-disable-legacy.md`, `LEGACY_ANON_STATUS_AFTER=401`). 189.1.2's closing full run `E2E_GATE=green` (`evidence/189.1.2-16-closing-e2e.md`). Merged into this branch at `5616eda41`; this branch's phase-end full run `PHASE_E2E=green tests/e2e-runs/196-full` (773/773 at `94df882d2`). Scope: staging only; the `nuorten-2027` project's own key move is owned downstream (its Phases 193/195) and by Phase 210.
@@ -175,5 +182,5 @@ Progress: [███████░░░] 67%
 ## Session Continuity
 
 **Stopped At:** Phase 208 context gathered (split: 208.1 act-as to insert)
-**Resume File:** .planning/workstreams/contestant-production/phases/208-admin-candidate-management/208-CONTEXT.md
+**Resume File:** None
 **Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
