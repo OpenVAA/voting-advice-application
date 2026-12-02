@@ -288,6 +288,24 @@ describe('while a constituency group is chosen first', () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
+  it('keeps the selected constituency and says that no election is held in it when none of several admissible elections is', async () => {
+    const root = await render(
+      {
+        municipalShape: NOMINATION_SHAPE.OrganizationOnly,
+        withCounty: true,
+        startFromConstituencyGroup: 'municipalities'
+      },
+      NOTHING_CHOSEN
+    );
+    await choose(root, 'Municipality X');
+
+    expect(one<HTMLInputElement>(root, PICKER).value).toMatch(/Municipality X\s*$/);
+    expect(textOf(one(root, SENTENCE))).toBe(NO_ELECTION);
+    const button = one<HTMLButtonElement>(root, CONTINUE);
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe(one(root, SENTENCE).id);
+  });
+
   it('holds no sentence for a constituency that lies in one where the one admissible election is held, and goes on to the details step with both', async () => {
     const root = await render(
       { municipalShape: NOMINATION_SHAPE.OrganizationOnly, startFromConstituencyGroup: 'municipalities' },
