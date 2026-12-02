@@ -97,3 +97,13 @@ Not urgent today — Phase 90 perms only exercise the safe subset.
 [#416 feat: remove locale from url for single-language instances](https://github.com/openvaa/voting-advice-application/issues/416)
 
 From GitHub #416: a single-language instance should have URLs without any locale segment. Today that holds only when the one supported locale equals Paraglide's compile-time `baseLocale` (`en`); a Finnish-only deployment still serves `/fi/...` and `/` resolves to English. Whatever resolution is chosen (per-tenant baseLocale build or a custom URL strategy) should make the sole supported locale unprefixed.
+
+## Resolution (Phase 202)
+
+Closed 2026-12-02 by Phase 202 (Finnish default locale from one source), option A (a per-deployment base locale); option B (a runtime URL strategy) was not taken.
+
+- The build's base locale is the overlay's default: `defaultLocaleOf(staticSettings.supportedLocales)` feeds Paraglide's `baseLocale` (`1e14eefd8`), so `/` serves the overlay default unprefixed.
+- A GET/HEAD request for the base locale's prefix (`/<base>`, `/<base>/…`) is redirected with a 307 to the unprefixed address, query kept (Plan 202-02).
+- The runtime default follows `projects.default_locale` (Plans 202-03 and 202-04), and the server logs one error when the column disagrees with the build's base (`… but this build's base locale is …`, Plan 202-04).
+- The Finnish build was checked (Plan 202-05: the `fi` overlay compiles to `baseLocale = "fi"`); its browser run of `voter-locale-prefix` is part of the wave-B merged-tree E2E runs.
+- GitHub #416: a single-language deployment is served unprefixed when its one locale is the overlay's default.

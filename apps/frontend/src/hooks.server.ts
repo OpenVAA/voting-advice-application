@@ -17,6 +17,8 @@ import {
   resolveAppGate
 } from '$lib/routes';
 import { analyticsConfigProblems } from '$lib/server/analytics/env';
+import { basePrefixRedirectHandle } from '$lib/server/i18n/basePrefixRedirect';
+import { projectDefaultLocale, projectDefaultLocaleHandle } from '$lib/server/i18n/projectDefaultLocale';
 import { createInFlightCounter, registerShutdownLog } from '$lib/server/shutdown/shutdownLog';
 import { missingRequiredEnv } from '$lib/server/startup/requiredEnv';
 import { createSafeGetSession } from '$lib/supabase/safeGetSession';
@@ -147,8 +149,10 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
   inFlightHandle,
+  basePrefixRedirectHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
+  projectDefaultLocaleHandle,
   paraglideHandle,
   appGateHandle
 );
@@ -167,13 +171,14 @@ export const handleError: HandleServerError = async ({ error, status }) => {
  * Start-up check of a production server.
  * Runs once, before the server answers its first request and after both dynamic environments are populated. It does nothing in development and during the build.
  * Refuses to start when a required variable is unset or invalid: it throws one error that names every such variable and prints no value.
- * A server that passes the check attaches the listeners that write one line as it exits; one that refuses attaches nothing.
+ * A server that passes the check attaches the listeners that write one line as it exits, and reads its project's default locale before its first request, so a disagreement with the build's base locale is reported at boot; one that refuses attaches nothing.
  */
-export const init: ServerInit = () => {
+export const init: ServerInit = async () => {
   if (dev || building) return;
 
   const missing = missingRequiredEnv({ ...privateEnv, ...publicEnv });
   if (missing.length > 0) throw new Error(`Required environment variables are unset or invalid: ${missing.join(', ')}`);
 
   registerShutdownLog(inFlight);
+  await projectDefaultLocale.resolve();
 };

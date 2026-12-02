@@ -105,6 +105,7 @@ Progress: [███░░░░░░░] 27%
 
 - **Phase 207 (LOAD-05/06):** FIX-05's refresh makes the answering flow send one extra background entity request (`__data.json`) per question-to-question move; full-load hydration of the questions overview measured about 5 to 6 s in dev mode on this box. Both belong in the load model.
 - **Phase 206 (manual sitting):** the visual sign-off of the control edge (`--control-edge-color`) in both themes on shaded and unshaded pages; the stale opt-in `visual-regression` baselines (`voter-results-*`, `contestant-preview-*` and every baseline containing a form control); the native `window.confirm` of PreventNavigation, whose keyboard and screen-reader behaviour is part of the walk.
+- **Phases 207/210 (staging and production sitting):** `projects.default_locale = 'fi'` on the staging and production projects, and `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027` (downstream) for any fresh bootstrap; after boot the server log holds no line with `but this build's base locale is`. Until then a Finnish-overlay deployment requires party names in the column's locale (Phase 202).
 
 ### Performance Metrics
 

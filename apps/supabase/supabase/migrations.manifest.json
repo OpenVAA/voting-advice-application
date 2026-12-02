@@ -36,6 +36,10 @@
     {
       "file": "00008_nomination_write_integrity.sql",
       "sha256": "840e1ed250a7b1947d33d903825dda9ab57d52645b65b825516205c8e75c27dc"
+    },
+    {
+      "file": "00009_project_default_locale.sql",
+      "sha256": "ccc170120bcad6fe2c40d6de4e173a10d7c7479f09f6dad814d0be5228437b98"
     }
   ]
 }

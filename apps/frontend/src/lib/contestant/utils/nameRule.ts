@@ -1,4 +1,4 @@
-import { defaultLocale } from '$lib/i18n';
+import { getDefaultLocale } from '$lib/i18n';
 import { isBlankText, missingRequiredLocale } from '$lib/utils/localizedText';
 import type { UserEntity } from '$lib/api/base/dataWriter.type';
 import type { IdentityFieldDescriptor } from './entityDescriptor';
@@ -59,9 +59,9 @@ export function isRequiredNameMissing(
 }
 
 /**
- * The locale a required locale-keyed name must have an entry in: the default locale of the frontend.
+ * The locale a required locale-keyed name must have an entry in: the project's default locale, as `$lib/i18n` holds it.
  * @returns The locale code.
  */
 export function requiredNameLocale(): string {
-  return defaultLocale;
+  return getDefaultLocale();
 }

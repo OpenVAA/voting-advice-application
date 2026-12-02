@@ -250,6 +250,7 @@ function fileMatch(fileName: string) {
  * `voter-pageview-only` is in the anchor too. It asserts that only pageviews are sent and that no consent prompt is shown, both of which hold only while the settings row leaves `analytics.trackEvents` off, as `data-setup-base` stores it; a perm setup REPLACEs that row, and the analytics-tracking one turns the setting on. The spec must therefore finish before the first perm setup starts.
  *
  * `client-error-reporting` is in the anchor too. Its voter and contestant pages must render while it runs: every perm setup REPLACEs the settings row, some of them with a row that turns an app off, and the head's `test-` pre-clear deletes the candidate whose stored session opens the Contestant App. The spec must therefore finish before the first perm setup starts.
+ * `voter-locale-prefix` is in the anchor too. It asserts that each route answers 200 without a redirect and carries the expected `html[lang]`, which holds only while the settings row serves the voter and Contestant apps as `data-setup-base` stores it; every perm setup REPLACEs that row, and some turn an app off or the site into maintenance. The spec must therefore finish before the first perm setup starts.
  *
  * `contestant-a11y-scan` is in the anchor too. It scans authenticated candidate surfaces against the `app_settings` singleton as `data-setup-base` left it, so it must finish before the first perm setup REPLACEs that singleton. Without the edge it would still precede the perm family — but only INCIDENTALLY, because the anchor happens to name `contestant-journey`, which happens to share the scan's phase. Naming the scan directly means a later edit that moves `contestant-journey` cannot silently move the perm family ahead of it.
  *
@@ -285,6 +286,7 @@ const PERM_CHAIN_ANCHOR = [
   'eperm07-term-trigger',
   'voter-pageview-only',
   'client-error-reporting',
+  'voter-locale-prefix',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan'])
 ];
 
@@ -552,6 +554,15 @@ const BASE_PROJECTS: Array<Project> = [
     testMatch: /client-error-reporting\.spec\.ts/,
     use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
     dependencies: ['data-setup-base', 'auth-setup']
+  },
+
+  // voter-locale-prefix — LEAF. The locale routing the hooks decide: the default locale at unprefixed addresses, every other offered locale under its prefix, and a request for the default locale's prefix landing on the unprefixed address through a 307. Reads the base dataset read-only as an anonymous visitor (no teardown of its own). Its expected locales come from the built `@openvaa/app-shared` settings, so the same spec also runs against a build whose instance overlay sets another default. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.
+  {
+    name: 'voter-locale-prefix',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-locale-prefix\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['data-setup-base']
   },
 
   // cold-entry-dataroot — LEAF. Read-only cold/direct-URL entry regression for the dataRoot #version-bridge alias-indirection staleness. Reads the base dataset read-only (no teardown of its own). `testMatch` is scoped to the cold-entry spec; `voter-journey`'s `testMatch` (/voter-journey\.spec\.ts/) excludes this file, so neither project picks up the other's specs.

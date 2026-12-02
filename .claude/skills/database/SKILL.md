@@ -277,7 +277,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `user_can` takes a permission. The `accounts` read asks this. It reads the caller's rows of
      `public.grants`, as `user_can` does.
    - `project_open_for_voters(project_id)` and `entity_has_confirmed_nomination(type, id, project_id)`:
-     the two anon visibility sub-rules.
+     the two anon visibility sub-rules. Beside the first, `project_default_locale(project_id)` answers the
+     project's `default_locale` to anon and authenticated (NULL for a missing project, whether or not the
+     project is open): the frontend's one source of the project's default locale, since anon cannot read
+     `public.projects`. No policy calls it.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
@@ -298,9 +301,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     six that `anon` can execute (`get_public_app_settings`, `project_open_for_voters`,
-     `storage_path_can`, `storage_path_is_public`, `user_can`, `user_has_account_grant`); for
-     `authenticated`, eleven: the same six plus `claim_invitations`, `get_entity_basic_data`,
+     seven that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
+     `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
+     `user_has_account_grant`); for `authenticated`, twelve: the same seven plus `claim_invitations`, `get_entity_basic_data`,
      `get_entity_nominations`, `get_nomination_parent_options` and `get_user_project_grants`; and sixteen that `service_role` can
      execute and neither API role can (`delete_storage_object`, `email_confirmation_release`,
      `email_confirmation_request`, `email_invitation_hold`, `identity_account_find`,
@@ -1542,6 +1545,22 @@ the table and the three rows. Measured on this date:
 | tables the schema creates in `public` and `private` | 21 and 5 (`access_throttle`, `deployment_settings`, `feedback_rate_limits`, `identity_match_values`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
 | functions the schema creates in `private` | 44 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
 | schema files, migration files | 30, 6 | `git ls-files apps/supabase/supabase/schema \| wc -l`; the same over `migrations` |
+
+**Updated 2026-12-01** (Phase 202, plan 202-01): the project's default locale is readable by the
+frontend. Migration `00009_project_default_locale.sql` adds `public.project_default_locale(uuid)`, a
+STABLE SECURITY DEFINER SQL function with an empty search_path that answers `projects.default_locale`
+(NULL for a missing project, whether or not the project is open), EXECUTE to anon and authenticated.
+`62-project-default-locale.test.sql` proves its properties, rights and answers; `07-rpc-security.test.sql`
+§ 8c's anon and authenticated censuses name it (seven and twelve). Backend Overview, RLS and Auth
+Patterns § 1's helper list and census, the pgTAP counts and `schema-reference.md`'s function table are
+updated. Measured on this date (the new file counted on disk before it was staged):
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 67, 66 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 3063 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
 
 ### What changed under the targets, and what it did to this skill
 

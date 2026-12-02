@@ -16,6 +16,8 @@ declare global {
       }>;
       currentLocale: string;
       preferredLocale?: string;
+      /** The project's default locale the hooks applied to this request, from `projects.default_locale`, or the static fallback while it is unknown. */
+      defaultLocale: string;
     }
     interface PageData {
       // Globally used data
@@ -26,6 +28,8 @@ declare global {
       questionData?: DPReturnType['questions'] | Promise<Error>;
       /** Whether an analytics relay is active and in which modes, from the root loads. */
       analytics?: AnalyticsProjection;
+      /** The project's default locale, from the root server load; the root universal load applies it in the browser. */
+      defaultLocale?: string;
 
       // Voter App
       nominationData?: DPReturnType['nominations'] | Promise<Error>;

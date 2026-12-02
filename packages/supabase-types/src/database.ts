@@ -1326,6 +1326,7 @@ export type Database = {
         };
         Returns: Database['public']['Enums']['nomination_admission'];
       };
+      project_default_locale: { Args: { p_project_id: string }; Returns: string };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };

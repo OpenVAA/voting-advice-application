@@ -23,6 +23,10 @@
  *
  * `analytics` says only whether a relay is active and in which consent and visit-id modes. The provider's name and its key stay on the server, for the reason given above for the session: everything a server load returns is serialised into the hydration payload. This load reads no request URL, so it runs once per document and one document sees one mode.
  *
+ * ## The project's default locale
+ *
+ * `defaultLocale` is the project's default locale the hooks applied to this request, a plain locale code and safe to serialise. `routes/+layout.ts` applies it in the browser.
+ *
  * ## ⚠ Shadowing
  *
  * `routes/+layout.ts` EXISTS, so it shadows this file: a missing layout module behaves as `({ data }) => data`, but a present one forwards only what it explicitly returns. Anything a descendant needs from here must appear in that file's return object. Its symptom when forgotten is an app that works on client-side navigation and 403s on refresh.
@@ -32,12 +36,12 @@ import { SUPABASE_COOKIE_PREFIX } from '$lib/api/dataProvider';
 import { analyticsProjection } from '$lib/server/analytics/env';
 import type { UniversalCookie } from '$lib/api/dataProvider';
 
-export function load({ cookies }) {
+export function load({ cookies, locals }) {
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE. Everything a server load returns is serialised into the HTML and is therefore readable by client JavaScript. `@supabase/ssr` writes its own auth cookies with `httpOnly: false`, so those are already JS-readable and passing them discloses nothing new — but the unfiltered read on the next line also yields this application's genuinely `httpOnly` cookies: the OIDC `oidc_state` and `oidc_nonce` replay/CSRF guards, the `oidc_code_verifier` PKCE companion, the `oidc_entity_type` selector and the `oidc_locale` selector (`api/oidc/authorize/+server.ts`), and the `identity_provider_arrival` marker (`api/oidc/callback/+server.ts`). Serialising ANY of those into the payload defeats the `httpOnly` flag outright, because the whole point of that flag is that client-side JavaScript cannot read the value and an SSR payload is readable by exactly that. `requestCookies` is therefore a LOCAL and never a return value; only `supabaseCookies` leaves this function. The prefix is imported rather than spelled here so that a future `cookieOptions.name` cannot silently empty the array; see `SUPABASE_COOKIE_PREFIX`.
   const requestCookies = cookies.getAll();
   const supabaseCookies: Array<UniversalCookie> = requestCookies
     .filter(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX))
     .map(({ name, value }) => ({ name, value }));
 
-  return { supabaseCookies, analytics: analyticsProjection };
+  return { supabaseCookies, analytics: analyticsProjection, defaultLocale: locals.defaultLocale };
 }

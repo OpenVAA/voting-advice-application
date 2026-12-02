@@ -35,8 +35,6 @@ export interface EntryAxeRoute {
   name: string;
   /** The route whose address the page is at in the scanned state. */
   routeId: RawAxeRoute['routeId'];
-  /** The locale segment that leads the settled address, for a state reached through a link that names its locale, as a mailed link does. Absent, the address is the route's own. */
-  addressLocale?: string;
   /**
    * Bring the page to the state: whatever the state needs written, the navigation, and the choices made on the screen. It is handed a page that has opened nothing.
    */
@@ -70,7 +68,7 @@ export function declareEntryScans(entries: ReadonlyArray<EntryAxeRoute>): void {
 }
 
 /**
- * Assert that the page is in the entry's state, at the entry's route: every marker of the entry is shown, and the settled address is the route's, led by the entry's `addressLocale` where it names one.
+ * Assert that the page is in the entry's state, at the entry's route: every marker of the entry is shown, and the settled address is the route's.
  *
  * @param page - The page, after the entry's `reach`.
  * @param entry - The entry whose state is asserted.
@@ -83,8 +81,7 @@ async function assertEntryReach(page: Page, entry: EntryAxeRoute, label: string)
       `"${label}" does not show ${marker.testId}, which only the scanned state renders`
     ).toBeVisible({ timeout: TIMEOUTS.slowPage });
   }
-  const routePath = buildRoute({ route: entry.routeId, locale: 'en' });
-  const path = entry.addressLocale === undefined ? routePath : `/${entry.addressLocale}${routePath}`;
+  const path = buildRoute({ route: entry.routeId, locale: 'en' });
   expect(new URL(page.url()).pathname, `"${label}" settled at another address than its route's`).toBe(path);
 }
 
