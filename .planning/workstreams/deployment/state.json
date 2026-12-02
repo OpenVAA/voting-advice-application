@@ -50,9 +50,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-new-milestone",
-    "label": "Start a new milestone",
-    "reason": "All phases complete — start a new milestone"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 15 of 16 · 80% · executing"
   },
-  "updated_at": "2026-12-01T21:42:46.900Z"
+  "updated_at": "2026-12-02T07:50:49.250Z"
 }

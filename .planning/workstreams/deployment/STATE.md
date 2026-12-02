@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
-current_phase: "190.1"
-current_plan: 15
-status: executing
-stopped_at: Phase 190.1 complete — all phases complete
-last_updated: "2026-12-01T21:42:46.874Z"
-last_activity: 2026-12-01
-last_activity_desc: Phase 190.1 complete
-state_head: 84beabcc3fbede902e55d910d2405575e5b49c24
+current_phase: 190.1.1
+current_plan: 22
+status: Executing
+stopped_at: "190.1.1: all but D1. Plan 22 (restore drill) waits for the throwaway backup of about 2026-12-03T10:12Z and two dashboard restores"
+last_updated: "2026-12-02T20:35:50.000Z"
+last_activity: 2026-12-02
+last_activity_desc: Phase 190.1.1 executed except plan 22 (D1)
+state_head: 1aa52db79b5179072efddce9685789c6f9afe732
 progress:
-  total_phases: 15
+  total_phases: 16
   completed_phases: 12
-  total_plans: 288
-  completed_plans: 288
-  percent: 80
+  total_plans: 316
+  completed_plans: 315
+  percent: 75
 ---
 
 # Project State
@@ -26,23 +26,23 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 **Milestone value:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one.
-**Current focus:** Phase 190.1 — Address tech debt: Key rotation, Security advisories
+**Current focus:** Phase 190.1.1 — Address tech debt
 
 ## Current Position
 
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
-Phase: 190.1
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-01 — Phase 190.1 complete
+Phase: 190.1.1
+Plan: 27 of 28 complete; 22 (D1, the restore drill) open
+Status: Executing
+Last activity: 2026-12-02 — Phase 190.1.1 executed except plan 22
 
-Progress: [██████████████████░░] 172/188 plans ([████████░░] 80%); 7 of 9 roadmap phases complete, 181.1 inserted besides
+Progress: [██████████████████░░] 172/188 plans ([████████░░] 75%); 7 of 9 roadmap phases complete, 181.1 inserted besides
 
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 15
+**Current Plan:** 22
 
 From 184 on, the numeric order is the dependency order.
 
@@ -775,6 +775,7 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 - Phase 189.1.2 inserted after Phase 189.1.1: Move the deployment to Supabase publishable and secret keys before the legacy keys retire (FUT-02), pulled forward by the operator 2026-11-25 (URGENT)
 - Phase 190 added: Multi-deployment bootstrap — `infra/bootstrap` takes a map of deployments so `OpenVAA/deploy-nuorten-vaalikone-2027` can deploy into the same AWS account (exploration 2026-11-23)
 - Phase 190.1 inserted after Phase 190: Address tech debt: Key rotation, Security advisories (URGENT)
+- Phase 190.1.1 inserted after Phase 190.1: Address tech debt (URGENT)
 
 ## Deferred Items
 
@@ -784,8 +785,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-12-01T21:36:27.837Z
-**Stopped At:** Phase 190.1 complete — all phases complete
-**Resume File:** None
+Last session: 2026-12-02T08:37:40.975Z
+**Stopped At:** Phase 190.1.1 context gathered
+**Resume File:** .planning/workstreams/deployment/phases/190.1.1-address-tech-debt/190.1.1-CONTEXT.md
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.

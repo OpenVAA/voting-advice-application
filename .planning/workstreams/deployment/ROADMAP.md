@@ -86,6 +86,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 - [x] **Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02)** (completed 2026-11-29)
 - [x] **Phase 190: Multi-deployment bootstrap** - `infra/bootstrap` takes a map of deployments, so a second instance deploys from its own repository into the same AWS account (INFRA-21 to INFRA-24, PIPE-13, PIPE-14) (completed 2026-11-27)
 - [x] **Phase 190.1: Address tech debt: Key rotation, Security advisories** (completed 2026-12-01)
+- [ ] **Phase 190.1.1: Address tech debt**
 
 ## Phase Details
 
@@ -1135,3 +1136,40 @@ Plans:
 
 **Wave 12** *(blocked on Wave 11 completion; needs the operator's push approval)*
 - [x] 190.1-15-PLAN.md — The phase-end CI evidence run, read job by job, `dependency-audit` `success`.
+
+### Phase 190.1.1: Address tech debt (INSERTED)
+
+**Goal:** Close the v2.17 tech-debt items the operator put in scope in `190.1.1-TECH-DEBT-CHECKLIST.md`.
+**Requirements**: none assigned; the plans cite the IDs they touch
+**Depends on:** Phase 190.1
+**Plans:** 27/28 plans complete; D1 (plan 22 and a § Restore docs follow-up) is open. Fixes 29, 30 and 31 were added during execution and have evidence files, no plans.
+
+Plans:
+- [x] 190.1.1-01-PLAN.md — tar 8.0.5 under node-gyp, the dead tftest run, the Advisor read, the claim-config drift guard (A1, A6, A9, A12)
+- [x] 190.1.1-02-PLAN.md — Supabase CLI 3: `enable_signup` renamed to `enabled` (A3)
+- [x] 190.1.1-03-PLAN.md — Probe storage policies, the seed check, the accepted-reads risk (A14, A7, A10)
+- [x] 190.1.1-04-PLAN.md — Skills and docs on the SvelteKit 3 forms (D5)
+- [x] 190.1.1-05-PLAN.md — Feedback-limit rows expire, migration 00008 (A13)
+- [x] 190.1.1-06-PLAN.md — The 183 info findings triaged (D6)
+- [x] 190.1.1-07-PLAN.md — Preflight title clause; tcpForward gate test (B2, B1)
+- [x] 190.1.1-08-PLAN.md — Bootstrap check, port range, job timeouts (B4, B9, B7)
+- [x] 190.1.1-09-PLAN.md — deploy.yml: cache, retry, plan and deploy jobs; workflow-errexit (C1, C2, B1)
+- [x] 190.1.1-10-PLAN.md — Input.svelte guard; contestant-journey margin (B3)
+- [x] 190.1.1-11-PLAN.md — One entity-pages fixture; voter smoke (B5, B6)
+- [x] 190.1.1-12-PLAN.md — Bounded shutdown exit (C4)
+- [x] 190.1.1-13-PLAN.md — AWS_PLAN_ROLE_ARN deleted; -infra re-checked (A11, A4)
+- [x] 190.1.1-14-PLAN.md — Portrait caching measured: renditions decided (D4)
+- [x] 190.1.1-15-PLAN.md — The staging secrets sitting (A5)
+- [x] 190.1.1-16-PLAN.md — Restore drill set-up on a throwaway project (D1)
+- [x] 190.1.1-17-PLAN.md — Temporary budget for the alert observation (D2)
+- [x] 190.1.1-18-PLAN.md — Database password and callback secret rotated on staging (A5)
+- [x] 190.1.1-19-PLAN.md — Restore drill steps and self-test (D1)
+- [x] 190.1.1-20-PLAN.md — The pull-request plan job observed (C3)
+- [x] 190.1.1-21-PLAN.md — Staging deployed on SvelteKit 3 (C6)
+- [ ] 190.1.1-22-PLAN.md — The restore drill; waits for the backup of about 2026-12-03T10:12Z and two dashboard restores (D1)
+- [x] 190.1.1-23-PLAN.md — Alert mail, sign-in timing, OIDC statement (D2)
+- [x] 190.1.1-24-PLAN.md — Legal reviewer brief refreshed (A16)
+- [x] 190.1.1-25-PLAN.md — Docs and runbooks as observed; § Restore deferred until plan 22
+- [x] 190.1.1-26-PLAN.md — Targeted E2E, closing gates, full E2E 750 of 750
+- [x] 190.1.1-27-PLAN.md — Phase-end CI evidence run, 13 of 13 jobs
+- [x] 190.1.1-28-PLAN.md — Trace, todos, dated re-checks (A2)
