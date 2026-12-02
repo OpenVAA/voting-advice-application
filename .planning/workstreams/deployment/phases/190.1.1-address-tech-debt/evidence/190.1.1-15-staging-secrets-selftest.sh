@@ -279,7 +279,13 @@ case $url in
     {
       printf "<!doctype html>\n<html lang=\"en\">\n<body>\n\t\t<script>\n"
       printf "\t\t\t\t__sveltekit_x = {\n"
-      printf "\t\t\t\t\t\tenv: {\"PUBLIC_SUPABASE_PUBLISHABLE_KEY\":\"%s\"},\n" "$(fx pub)"
+      # SvelteKit 3 writes the env line with the uneval of devalue (bare
+      # keys, void 0); SC_PAGE_SHAPE=json serves the JSON line of Kit 2.
+      if [ "${SC_PAGE_SHAPE:-kit3}" = json ]; then
+        printf "\t\t\t\t\t\tenv: {\"PUBLIC_SUPABASE_PUBLISHABLE_KEY\":\"%s\"},\n" "$(fx pub)"
+      else
+        printf "\t\t\t\t\t\tenv: {PUBLIC_DEBUG:void 0,PUBLIC_SUPABASE_PUBLISHABLE_KEY:\"%s\",PUBLIC_SUPABASE_URL:\"https://cofbsatfrdysyphajsky.supabase.co\"},\n" "$(fx pub)"
+      fi
       printf "\t\t\t\t\t};\n\t\t</script>\n</body>\n</html>\n"
     } | reply 200 ;;
   https://cofbsatfrdysyphajsky.supabase.co/functions/v1/identity-callback)
@@ -523,6 +529,22 @@ st_assert_not_called "$WRITES"
 st_check "the probe ran in the worktree with the served key and a password file" \
   test "$(cat "$ST_STATE/probe-env" 2> /dev/null)" = ok
 st_assert_out 'The sitting finished.'
+general
+
+st_scenario 'check-root probe with the JSON env line of SvelteKit 2'
+fresh
+secrets_file
+export SC_PAGE_SHAPE=json
+run json --check-root --probe --secrets-file "$SF"
+unset SC_PAGE_SHAPE
+st_assert_status 0
+for l in s4_served_shape=publishable s4_probe_exit=0 s4_probe_failed=0 \
+  s4_plan_exit=0; do
+  st_assert_line "$l"
+done
+st_assert_no_line 'stopped_at='
+st_check "the probe ran with the served key" \
+  test "$(cat "$ST_STATE/probe-env" 2> /dev/null)" = ok
 general
 
 st_scenario 'check-root plan reads a change'

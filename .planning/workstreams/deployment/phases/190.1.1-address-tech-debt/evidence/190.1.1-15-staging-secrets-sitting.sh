@@ -845,10 +845,16 @@ prior_value() {
   echo unread
 }
 
+# served_key PAGE: the publishable key the page's env line inlines, or
+# nothing. SvelteKit 3 writes that line with the uneval of devalue (bare
+# keys, void 0), SvelteKit 2 as JSON; the key is read from either, with or
+# without quotes around its name. A publishable key holds no quote or
+# backslash, so the value ends at the first quote.
 served_key() {
   sed -nE 's/^[[:space:]]*env: (\{.*\})[[:space:]]*,?[[:space:]]*$/\1/p' "$1" \
-    2> /dev/null | head -n 1 | jq -r '.PUBLIC_SUPABASE_PUBLISHABLE_KEY // ""' \
-    2> /dev/null
+    2> /dev/null | head -n 1 \
+    | sed -nE 's/.*[{,]"?PUBLIC_SUPABASE_PUBLISHABLE_KEY"?:"([^"\\]*)".*/\1/p' \
+      2> /dev/null
 }
 
 shape_word() {
