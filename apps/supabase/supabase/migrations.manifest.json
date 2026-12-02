@@ -56,6 +56,10 @@
     {
       "file": "00013_admin_contestant_writes.sql",
       "sha256": "9291e2b1f7101268fc1b8f8711c44737f93038e480a3e354f723a13bd3788617"
+    },
+    {
+      "file": "00014_admin_contestant_reads.sql",
+      "sha256": "e46745d041fff61e99c7c3630a03c7696585926ed5f97de6a3c881726431397c"
     }
   ]
 }
