@@ -1,10 +1,13 @@
 {
   "contestantApp.common": {
     "autosave": {
+      "changed": "Non enregistré, car vos informations ont été modifiées ailleurs entre-temps. Votre texte est conservé. Appuyez sur Enregistrer à nouveau pour l’enregistrer.",
       "failed": "Pas encore enregistré. Votre texte est conservé et sera enregistré lors de votre prochaine modification ou lorsque vous appuierez sur Enregistrer.",
+      "saveAgain": "Enregistrer à nouveau",
       "saved": "Enregistré",
       "saving": "Enregistrement…"
     },
+    "changedElsewhere": "Vos informations ont été modifiées ailleurs pendant que vous les éditiez, rien n’a donc été enregistré. Vos modifications sont conservées et le reste de la page affiche maintenant les informations actuelles. Appuyez à nouveau sur le bouton d’enregistrement pour enregistrer vos modifications.",
     "closedReason": {
       "noNomination": {
         "candidate": "Vos informations de base, vos opinions et l’aperçu s’ouvriront dès que vous aurez une candidature.",

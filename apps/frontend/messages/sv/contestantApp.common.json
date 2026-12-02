@@ -1,10 +1,13 @@
 {
   "contestantApp.common": {
     "autosave": {
+      "changed": "Inte sparat, eftersom dina uppgifter ändrades på annat håll under tiden. Din text finns kvar: tryck på Spara igen för att spara den.",
       "failed": "Inte sparat ännu. Din text finns kvar och sparas vid nästa ändring eller när du trycker på Spara.",
+      "saveAgain": "Spara igen",
       "saved": "Sparat",
       "saving": "Sparar…"
     },
+    "changedElsewhere": "Dina uppgifter ändrades på annat håll medan du redigerade, så ingenting sparades. Dina ändringar finns kvar, och resten av sidan visar nu de aktuella uppgifterna. Tryck på spara-knappen igen för att spara dina ändringar.",
     "closedReason": {
       "noNomination": {
         "candidate": "Din grundläggande information, dina åsikter och förhandsgranskningen öppnas när du har en nominering.",

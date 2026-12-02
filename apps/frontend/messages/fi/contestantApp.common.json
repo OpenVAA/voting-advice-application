@@ -1,10 +1,13 @@
 {
   "contestantApp.common": {
     "autosave": {
+      "changed": "Ei tallennettu, koska tietojasi muutettiin sillä välin muualla. Tekstisi säilyy: tallenna se painamalla Tallenna uudelleen.",
       "failed": "Ei vielä tallennettu. Tekstisi säilyy ja tallentuu seuraavan muutoksen yhteydessä tai kun painat Tallenna.",
+      "saveAgain": "Tallenna uudelleen",
       "saved": "Tallennettu",
       "saving": "Tallennetaan…"
     },
+    "changedElsewhere": "Tietojasi muutettiin muualla muokkauksesi aikana, joten mitään ei tallennettu. Muutoksesi säilyvät, ja sivun muut tiedot on päivitetty ajan tasalle. Tallenna muutoksesi painamalla tallennuspainiketta uudelleen.",
     "closedReason": {
       "noNomination": {
         "candidate": "Perustietosi, mielipiteesi ja esikatselu avautuvat, kun sinulla on ehdokkuus.",

@@ -4,9 +4,9 @@ import type { Id } from '@openvaa/core';
 import type { EntityUserDataState } from '#lib/contexts/contestant/entityUserDataState.type.ts';
 
 /**
- * Where the autosave of one question stands: nothing staged yet, a write running, the last write stored, or the last write not stored.
+ * Where the autosave of one question stands: nothing staged yet, a write running, the last write stored, the last write not stored, or the last write refused because the entity changed elsewhere since it was read. After `'changed'` the text is kept and the entity holds the data read again; one `saveAgain` stores the text.
  */
-export type AutosaveState = 'idle' | 'saving' | 'saved' | 'failed';
+export type AutosaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'changed';
 
 /**
  * The autosave of a page: answers staged through it are drafted and stored one question at a time, each with a status.
@@ -18,6 +18,11 @@ export type AnswerAutosave = {
    * @param answer - The whole answer to draft and store.
    */
   stage(questionId: Id, answer: LocalizedAnswer): void;
+  /**
+   * Store a question's draft again, as the user asks after a write was refused because the entity changed elsewhere. Does nothing while the autosave covers no draft of the question; while a write of it runs, one more write is made once it settles.
+   * @param questionId - The question's id.
+   */
+  saveAgain(questionId: Id): void;
   /**
    * Where the autosave of a question stands.
    * @param questionId - The question's id.
@@ -42,7 +47,7 @@ export type AnswerAutosave = {
 /**
  * Create the autosave of a page over the answer store of the loaded entity. It holds no timer: the input that reports the text decides when to stage it.
  *
- * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text; the next stage of the question, or the page's Save, stores it.
+ * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text; the next stage of the question, or the page's Save, stores it. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran: it is stored by `saveAgain`, the next stage or the page's Save.
  * @param userData - The answer store.
  * @returns The autosave.
  */
@@ -63,35 +68,42 @@ export function createAnswerAutosave({
     return JSON.stringify(userData.current?.entity.answers?.[questionId]) === JSON.stringify(last);
   }
 
-  /** Store a question's draft once, and say whether it was stored. */
-  async function attempt(questionId: Id): Promise<boolean> {
+  /** Store a question's draft once, and say how the write ended. */
+  async function attempt(questionId: Id): Promise<'saved' | 'failed' | 'changed'> {
     try {
       const result = await userData.saveAnswers([questionId]);
-      if (result.type === 'success') return true;
+      if (result.type === 'success') return 'saved';
+      if (result.type === 'changed') return 'changed';
       log.error(`Autosave of question ${questionId} failed: the write was not verified`);
     } catch (e) {
       log.error(`Autosave of question ${questionId} failed: ${e instanceof Error ? e.name : 'unknown error'}`);
     }
-    return false;
+    return 'failed';
   }
 
   async function write(questionId: Id): Promise<void> {
     running.add(questionId);
-    let stored: boolean;
+    let outcome: 'saved' | 'failed' | 'changed';
     do {
       again.delete(questionId);
       states[questionId] = 'saving';
-      stored = await attempt(questionId);
-    } while (again.has(questionId));
+      outcome = await attempt(questionId);
+    } while (outcome !== 'changed' && again.has(questionId));
+    again.delete(questionId);
     running.delete(questionId);
-    states[questionId] = stored ? 'saved' : 'failed';
-    if (stored && !userData.unsavedQuestionIds.includes(questionId)) delete staged[questionId];
+    states[questionId] = outcome;
+    if (outcome === 'saved' && !userData.unsavedQuestionIds.includes(questionId)) delete staged[questionId];
   }
 
   return {
     stage(questionId, answer) {
       userData.setAnswer(questionId, answer);
       staged[questionId] = JSON.parse(JSON.stringify(answer));
+      if (running.has(questionId)) again.add(questionId);
+      else write(questionId);
+    },
+    saveAgain(questionId) {
+      if (!handles(questionId)) return;
       if (running.has(questionId)) again.add(questionId);
       else write(questionId);
     },
