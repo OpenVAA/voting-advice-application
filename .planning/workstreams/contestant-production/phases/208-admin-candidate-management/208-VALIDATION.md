@@ -1,15 +1,15 @@
 ---
 phase: 208
 slug: admin-candidate-management
-status: draft
-nyquist_compliant: false
+status: planned
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-12-02
 ---
 
 # Phase 208 — Validation Strategy
 
-> Per-phase validation contract for feedback sampling during execution. Derived from `208-RESEARCH.md` § Validation Architecture; the planner fills the per-task map.
+> Per-phase validation contract for feedback sampling during execution. Derived from `208-RESEARCH.md` § Validation Architecture; the per-task map is bound to the plans' task ids (208-NN-Tn).
 
 ---
 
@@ -17,48 +17,61 @@ created: 2026-12-02
 
 | Property | Value |
 |----------|-------|
-| **Framework** | vitest (frontend; `apps/supabase` Edge pure modules); pgTAP via `supabase test db`; Playwright + axe through `tests/scripts/e2e-run.sh` |
+| **Framework** | vitest (frontend; `apps/supabase` Edge pure modules; app-shared); pgTAP via `supabase test db`; Playwright + axe through `tests/scripts/e2e-run.sh` |
 | **Config file** | `apps/frontend/vitest.config.ts`, `apps/supabase/vitest.config.ts`, `apps/supabase/supabase/tests/database/*.test.sql`, `tests/playwright.config.ts` |
-| **Quick run command** | `cd apps/frontend && npx svelte-kit sync && yarn test:unit -- <paths>`; `yarn workspace @openvaa/supabase test:unit`; `cd apps/supabase/supabase/functions && npx deno check .`; `yarn workspace @openvaa/frontend check` for `.svelte` edits |
+| **Quick run command** | `cd apps/frontend && npx svelte-kit sync && yarn vitest run <paths>`; `yarn workspace @openvaa/supabase test:unit`; `cd apps/supabase/supabase/functions && npx deno check .`; `yarn workspace @openvaa/frontend check` for `.svelte` edits |
 | **pgTAP** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'yarn db:reset && yarn workspace @openvaa/supabase test:db'` |
-| **Targeted E2E** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/208-NN-<name> --no-db-reset --no-watch --project admin-contestants'` |
-| **Covering E2E (contestant write path)** | same wrapper with `--project perm-closed-project` |
-| **Full suite command** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/208-full --no-db-reset --no-watch'` (phase's final plan only) |
+| **Targeted E2E** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'bash tests/e2e-runs/208-db-check.sh && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/208-NN-<name> --no-db-reset --no-watch --project admin-contestants'` |
+| **Covering E2E (contestant write path, account-access moves, base dataset)** | same wrapper with `--project perm-closed-project` (plans 06 and 07) |
+| **Full suite command** | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'bash tests/e2e-runs/208-db-check.sh && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/208-full --no-db-reset --no-watch'` (plan 11 only, after a database reset) |
 | **Estimated runtime** | Quick < 60 s; pgTAP ~3 min with reset; `admin-contestants` a few minutes; `perm-closed-project` and full ~42-45 min with `E2E_SLOW_HOST=1` |
 
-Docker is not started at boot: `openvaa-stack-up` (under the lock) before pgTAP or E2E. Every E2E run, `openvaa-stack-up` and `yarn db:reset` runs under the E2E lock (STATE.md convention).
+Docker is not started at boot: `openvaa-stack-up` (under the lock) before pgTAP or E2E. Every E2E run, `openvaa-stack-up` and `yarn db:reset` runs under the E2E lock (STATE.md convention; 208-01-PLAN.md § conventions block).
 
 ---
 
 ## Sampling Rate
 
-- **After every task commit:** the quick vitest / deno / pgTAP subset the task touches
-- **After every plan:** red-first then green targeted E2E for every new or rewritten test (`--project admin-contestants`); a plan touching the contestant write path ends with `--project perm-closed-project`
-- **Before `/gsd:verify-work`:** one full-suite run, judged against `merge-kit3-full` (872) with the summed deltas
+- **After every task commit:** the quick vitest / deno / pgTAP subset the task touches (each task's `<verify>`)
+- **After every plan:** red-first then green targeted E2E for every new test (02, 09, 10 on `admin-contestants`; 07 on `perm-candidate-editing`); covering `perm-closed-project` runs in 06 (for 02, 03, 06) and 07 (for 05, 07); 01, 04, 08 have no served change (decided in 208-01's budget)
+- **Before `/gsd:verify-work`:** plan 11's full-suite run, judged against `merge-kit3-full` (872) with the summed deltas (02 +2, 07 +4, 09 +12, 10 +20 as planned)
 - **Max feedback latency:** 60 s for the quick subset
 
 ---
 
 ## Per-Task Verification Map
 
-Requirement / decision → test (to be bound to task ids by the planner):
-
-| Req / Decision | Behavior | Test Type | File |
-|----------------|----------|-----------|------|
-| ADMIN-04 SC1, D-02/D-03/D-06 | List per tab, 50/page, URL state, open a contestant | E2E | `tests/tests/specs/admin/admin-contestants.spec.ts` |
-| D-05 / D-06 | Search over displayed columns (masked id, symbol; not party/constituency names); filters; paging | pgTAP + unit + E2E | admin page query pgTAP; `listQuery.test.ts` |
-| D-09 | Mask never throws; `010190-***X`; placeholder email never shown; reveal audit-logged | pgTAP + unit + E2E | identity mask pgTAP; Edge mask test |
-| D-07 / D-08 | Support summary; invitation state, re-issue, change invited address | Edge unit + pgTAP + E2E | `contestant-admin/*.test.ts`; admin entity writes pgTAP |
-| D-10 | Address change confirmed at once; notice to both; refused when taken or placeholder | Edge unit + E2E | spec + Mailpit |
-| D-11 | Link by account state; single use; shared throttle; audit without link | Edge unit + pgTAP + E2E | spec (copy → open → second open fails) |
-| D-12 | Detach removes only the grant | pgTAP + E2E | admin entity writes pgTAP |
-| D-13 / D-14 | Names on confirmed entity; confirm both ways behind dialog | pgTAP + E2E | spec |
-| D-15 | Stale admin save and stale contestant save/autosave refused (OV007); chained versions; draft kept | unit + pgTAP + E2E | version guard pgTAP; `entityUserDataState`/`answerAutosave` tests |
-| D-17 | One row per action, field names not values; project admins read only | pgTAP + E2E | audit log pgTAP |
-| D-18 / SC3 | Candidate and other-project admin refused: pages, actions, Edge Function, RPCs | E2E + pgTAP | spec; `07-rpc-security` census |
-| SC2 / FIX-05 | Contestant sees admin's change on next in-entity navigation | E2E | spec, two contexts |
-| WCAG | Axe light + dark on list tabs, empty and no-result states, contestant page, dialogs | E2E | `declareLightAndDarkScans` in the spec |
-| i18n | 7 catalogues complete | unit | `translations.test.ts` |
+| Task | Req / Decision | Behavior | Test Type | Automated command / file | Status |
+|------|----------------|----------|-----------|--------------------------|--------|
+| 208-01-T1 | D-09, D-13, D-14, D-15, D-17, D-12, D-08 | schema source of audit log, mask, admin write RPCs | grep gate | `grep -c OV007 schema/507-…sql` | ⬜ |
+| 208-01-T2 | D-17, D-09, D-13/14, D-15, D-12, D-08, D-18 | audit RLS, mask never throws, admin writes + OV007 + refusals, detach sticky | pgTAP + unit | `64-admin-audit-log`, `65-identity-mask`, `66-admin-entity-writes`; `placeholderEmail.test.ts` | ⬜ |
+| 208-01-T3 | schema push (local) | migration applies; types; equivalence; lint | pgTAP + gates | `yarn db:reset && test:db`, `check:schema-equivalence`, `db:lint:sql` | ⬜ |
+| 208-02-T1 | SC1 data | reserved unconfirmed rows | unit | `packages/dev-seed yarn vitest run` | ⬜ |
+| 208-02-T2 | SC1/SC3 harness | project, personas, dataset tests red→green | E2E | `--project admin-contestants` (`208-02-*`) | ⬜ |
+| 208-03-T1 | D-08 (service route) | shared modules moved, no behaviour change | unit + deno | `test:unit`, `deno check .`, `mailedLink.test.ts` | ⬜ |
+| 208-03-T2 | D-09 config | mask spec from env/Terraform, never throws | unit + asserts | `identityMask.test.ts`; `assert:edge-*`, `assert:hosted-settings-parity` | ⬜ |
+| 208-03-T3 | D-06, D-08 | request contract | unit | `contestant-admin/contract.test.ts` | ⬜ |
+| 208-04-T1 | D-05/06/07/09/10/11 | service-role definers in schema + migration | grep gate | `grep -c "SECURITY DEFINER" schema/508-…sql` | ⬜ |
+| 208-04-T2 | D-05, D-06, D-07, D-09, D-10, D-11, D-17, D-18 | search/filters/paging, placeholder, mask, summary, reveal, link throttle, address check, privileged, census | pgTAP | `67-admin-contestant-reads`, `07-rpc-security` | ⬜ |
+| 208-05-T1 | D-15 contestant | OV007 on stale contestant writes, chaining | pgTAP | `68-entity-version-guard` + updated 10/19/33/36/55 | ⬜ |
+| 208-05-T2 | D-15 | writer sends/returns versions, maps OV007 | unit | `src/lib/api/adapters/supabase` | ⬜ |
+| 208-05-T3 | D-15 | state chains versions, keeps draft, reloads | unit | `src/lib/contexts/contestant`, whole frontend suite | ⬜ |
+| 208-06-T1 | D-07..D-11 | operations, notice mails, no secrets in logs | unit | `test:unit -- contestant-admin mailTemplates` | ⬜ |
+| 208-06-T2 | D-08, D-18 | gate order, served locally | unit + probe | `flowConformance.test.ts`, `deno check .`, OPTIONS/401 probe | ⬜ |
+| 208-06-T3 | regression | account-access projects, base dataset | E2E | `--project perm-closed-project` (`208-06-*`) | ⬜ |
+| 208-07-T1 | D-15 UX | autosave `changed` state | unit | `src/lib/contestant`, `translations.test.ts` | ⬜ |
+| 208-07-T2 | D-15 UX | save pages show changed, keep draft | unit + check | whole frontend suite, `check` | ⬜ |
+| 208-07-T3 | D-15 | contestant stale save in browser; regression | E2E | `perm-candidate-editing` red; `perm-closed-project` green (`208-07-*`) | ⬜ |
+| 208-08-T1 | D-06..D-14 | writer methods, result schemas | unit | `adminWriter` tests, app-shared schema tests, `assert-project-scoped-queries` | ⬜ |
+| 208-08-T2 | D-01, D-02, D-03, D-06 | URL query, column map, routes, catalogues | unit | `src/lib/admin src/lib/routes src/lib/i18n`, `assert:i18n-catalog-namespaces` | ⬜ |
+| 208-09-T1 | D-03, D-04, WCAG | table + nomination cell | unit | `src/lib/admin/contestants` | ⬜ |
+| 208-09-T2 | SC1, D-02, D-06 | list route, home, menu | unit + check | whole frontend suite, `check` | ⬜ |
+| 208-09-T3 | SC1, SC3, D-05, D-06, WCAG | list/search/filters, page + function refusals, scans | E2E | `admin-contestants` red→green, `admin-access` (`208-09-*`) | ⬜ |
+| 208-10-T1 | D-18 | ten actions gated first | check + grep | `check`; grep count 10 | ⬜ |
+| 208-10-T2 | D-07..D-14, D-17 | page and dialogs | unit | `AccountSummary`, `EntityFieldsForm` tests; whole suite | ⬜ |
+| 208-10-T3 | SC1 open, SC2/FIX-05, SC3, D-09..D-15, WCAG | every account and entity fix, refusals at page/action/RPC, scans | E2E | `admin-contestants` red→green (`208-10-*`) | ⬜ |
+| 208-11-T1 | docs | docs, skills, todo | format | `yarn format:check` + greps | ⬜ |
+| 208-11-T2 | phase gate | full suite reconciled; unit suite | E2E + unit | `208-full`; `yarn test:unit` | ⬜ |
 
 *Status: ⬜ pending · ✅ green · ❌ red*
 
@@ -66,11 +79,11 @@ Requirement / decision → test (to be bound to task ids by the planner):
 
 ## Wave 0 Requirements
 
-- [ ] `tests/tests/specs/admin/admin-contestants.spec.ts` + fixtures; Playwright project `admin-contestants` (leaf on `data-setup-base`, in `PERM_CHAIN_ANCHOR`)
-- [ ] Reserved unconfirmed base rows in `packages/dev-seed/src/templates/e2e/base.ts`
-- [ ] pgTAP files (numbered highest + 1 at execution)
-- [ ] Edge unit tests under `functions/contestant-admin/`
-- [ ] `adminApp.contestants` message catalogues × 7
+- [ ] `tests/tests/specs/admin/admin-contestants.spec.ts` + fixtures; Playwright project `admin-contestants` (leaf on `data-setup-base`, in `PERM_CHAIN_ANCHOR`) — 208-02
+- [ ] Reserved unconfirmed base rows in `packages/dev-seed/src/templates/e2e/base.ts` — 208-02
+- [ ] pgTAP files (numbered highest + 1 at execution) — 208-01, 208-04, 208-05
+- [ ] Edge unit tests under `functions/contestant-admin/` — 208-03, 208-06
+- [ ] `adminApp.contestants` message catalogues × 7 — 208-08
 
 ---
 
@@ -78,17 +91,17 @@ Requirement / decision → test (to be bound to task ids by the planner):
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Wording of the address-change notice mails (fi, sv) | D-10 | Native review | Joins Phase 206's native-review pass |
+| Wording of the address-change notice mails and of the contestant's "changed elsewhere" message (fi, sv) | D-10, D-15 | Native review | Joins Phase 206's native-review pass |
 
 ---
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60 s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60 s (quick subset)
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** pending (plan 11 completes the sign-off after the full run)

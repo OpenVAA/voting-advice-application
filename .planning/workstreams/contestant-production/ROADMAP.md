@@ -317,8 +317,19 @@ Plans:
   1. An administrator can list the project's candidates, search them by name, and open one.
   2. An administrator can fix a candidate's account data (such as the address) and entity data (such as the name), and the candidate sees the change on their next navigation.
   3. Only a holder of an admin grant on the project reaches these screens, shown by an E2E refusal of a candidate and of another project's admin.
-**Operator**: none.
-**Plans**: TBD
+**Operator**: none (one flag for the operator, recorded in 208-05/208-11 SUMMARY: the row-version guard refuses a contestant's save after any admin write to the row, disjoint fields included).
+**Plans**: 11 plans in 7 waves
+- [ ] 208-01-PLAN.md — audit log, identifier mask, admin write RPCs with the OV007 version guard (migration A, pgTAP)
+- [ ] 208-02-PLAN.md — E2E foundation: reserved base rows, `admin-contestants` project, personas
+- [ ] 208-03-PLAN.md — Edge foundation: shared modules moved, `IDENTITY_MATCH_MASK` + Terraform attribute, `contestant-admin` contract
+- [ ] 208-04-PLAN.md — service-role SQL: list page, account summary, reveal, link request, address check (migration B, pgTAP)
+- [ ] 208-05-PLAN.md — contestant-side version guard: `upsert_answers` / `update_entity_properties`, writer and state chaining (migration C)
+- [ ] 208-06-PLAN.md — `contestant-admin` Edge Function operations and gate; covering run
+- [ ] 208-07-PLAN.md — contestant "changed elsewhere" UX; version-guard spec; covering run
+- [ ] 208-08-PLAN.md — admin writer methods, list query, column map, routes, `adminApp.contestants` catalogues
+- [ ] 208-09-PLAN.md — contestant list page (tabs, search, filters, paging) with E2E and scans
+- [ ] 208-10-PLAN.md — contestant page (account fixes, entity fields, history) with E2E (SC1-SC3) and scans
+- [ ] 208-11-PLAN.md — docs, todo note, phase-closing full-suite run
 **UI hint**: yes
 
 ### Phase 208.1: Admin Act-As in the Contestant App (INSERTED)
@@ -423,7 +434,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
-| 208. Admin Candidate Management | C | 0/0 | Not started | - |
+| 208. Admin Candidate Management | C | 0/11 | Planned | - |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
