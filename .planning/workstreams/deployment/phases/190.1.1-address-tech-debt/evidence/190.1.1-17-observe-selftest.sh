@@ -137,9 +137,20 @@ body() { [ -n "$out" ] && [ "$out" != /dev/null ] && printf "%s\n" "$1" > "$out"
 code=200
 case $url in
   https://staging.openvaa.org/)
-    body "<script>
+    case ${SC_PAGE_FORM:-json} in
+      kit3)
+        body "<script>
+						env: {PUBLIC_DEBUG:void 0,PUBLIC_PROJECT_ID:\"00000000-0000-0000-0000-000000000001\",PUBLIC_SUPABASE_PUBLISHABLE_KEY:\"$(cat "$ST_STATE/publishable")\",PUBLIC_SUPABASE_URL:\"https://$REF.supabase.co\"},
+</script>" ;;
+      kit3-nokey)
+        body "<script>
+						env: {PUBLIC_DEBUG:void 0,PUBLIC_SUPABASE_URL:\"https://$REF.supabase.co\"},
+</script>" ;;
+      *)
+        body "<script>
   env: {\"PUBLIC_SUPABASE_PUBLISHABLE_KEY\":\"$(cat "$ST_STATE/publishable")\"},
 </script>" ;;
+    esac ;;
   https://api.supabase.com/v1/projects/*/config/auth)
     body "{\"rate_limit_otp\":${SC_LIMIT_OTP:-30},\"rate_limit_token_refresh\":150,\"smtp_pass\":\"x\"}" ;;
   https://api.supabase.com/v1/projects/*/api-keys?reveal=true)
@@ -224,7 +235,7 @@ fresh() {
     "$ST_STATE/signins" "$ST_STATE/signin-cases" "$ST_STATE/openssl-n" \
     "$ST_STATE/clipboard"
   rm -rf "$FIX/tmp"
-  unset SC_ACTUAL SC_429_AT SC_KILL_ON_SLEEP SC_OIDC SC_LIMIT_OTP
+  unset SC_ACTUAL SC_429_AT SC_KILL_ON_SLEEP SC_OIDC SC_LIMIT_OTP SC_PAGE_FORM
 }
 
 # seed_observation CREATED_UTC ALARM_SEQ...: the observation budget on the
@@ -497,7 +508,28 @@ st_assert_not_called '^curl .*auth/v1'
 st_assert_not_called '^aws budgets'
 general
 
-# ---- 9: the bootstrap root, untouched in every scenario ------------------------
+# ---- 9: the served env as SvelteKit 3 writes it, devalue's object literal -----
+
+st_scenario 'SvelteKit 3 env literal'
+fresh
+SC_PAGE_FORM=kit3 run kit3 --from T1 --until T1
+st_assert_status 0
+st_assert_line t1_page_status=200
+st_assert_line t1_served_shape=publishable
+st_assert_line t1_settings_status=200
+st_assert_line until_reached=T1
+st_assert_not_called '/auth/v1/admin/users'
+general
+
+fresh
+SC_PAGE_FORM=kit3-nokey run kit3nokey --from T1 --until T1
+st_assert_status 1
+st_assert_line t1_served_shape=other
+st_assert_line stopped_at=T1
+st_assert_not_called '/auth/v1/admin/users'
+general
+
+# ---- 10: the bootstrap root, untouched in every scenario ------------------------
 
 st_scenario 'bootstrap root untouched'
 st_check "no scenario called the terraform stub" test ! -e "$ST_STATE/terraform-calls"

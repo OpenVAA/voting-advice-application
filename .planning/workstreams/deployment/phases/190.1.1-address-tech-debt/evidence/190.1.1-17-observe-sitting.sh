@@ -46,7 +46,8 @@
 #       notification, ACTUAL GREATER_THAN 80 PERCENTAGE, its subscriber
 #       passed from the mode-600 file through a mode-600 JSON file; read
 #       back (b2_created_utc=, b2_limit_read=, b2_notifications=1).
-#   T1  the publishable key the served page inlines, GET /auth/v1/settings
+#   T1  the publishable key the served page inlines (its env property, a
+#       JSON object or devalue's object literal), GET /auth/v1/settings
 #       answering 200, and the sign-in rate limit staging serves (the lower
 #       of rate_limit_otp and rate_limit_token_refresh in the Management
 #       API's auth config), from which the spacing is set so that no
@@ -709,9 +710,12 @@ if want T1; then
   CODE=$(curl -sS -o "$L/t1-page.html" --max-time 30 -w '%{http_code}' \
     "$ORIGIN/" 2> "$L/t1-page.err")
   rl "t1_page_status=${CODE:-000}"
+  # The env property is a JSON object or devalue's object literal (bare
+  # keys, void 0); either way the key's value is a JSON string.
   PUB_KEY=$(sed -nE 's/^[[:space:]]*env: (\{.*\})[[:space:]]*,?[[:space:]]*$/\1/p' \
     "$L/t1-page.html" 2> /dev/null | head -n 1 \
-    | jq -r '.PUBLIC_SUPABASE_PUBLISHABLE_KEY // ""' 2> /dev/null)
+    | grep -oE '[{,][[:space:]]*"?PUBLIC_SUPABASE_PUBLISHABLE_KEY"?[[:space:]]*:[[:space:]]*"[^"\\]*"' \
+    | head -n 1 | sed -E 's/^.*:[[:space:]]*"([^"]*)"$/\1/')
   rm -f "$L/t1-page.html"
   case $PUB_KEY in
     sb_publishable_?*) rl "t1_served_shape=publishable" ;;
