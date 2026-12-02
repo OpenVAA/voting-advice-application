@@ -47,7 +47,8 @@ const LOCAL_UTILITIES = [
   'env',
   'tr',
   'head',
-  'cut'
+  'cut',
+  'sha256sum'
 ] as const;
 
 /** The absolute path of `bash`, from the test process's own `PATH`. */
@@ -495,7 +496,7 @@ describe('every status-reading step of the pipeline workflows under bash -e', ()
 });
 
 describe('the build step of deploy.yml under bash -e', () => {
-  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Build and push the image');
+  const { step, script } = pipelineStep('deploy.yml', 'plan', 'Build and push the image');
   const digest = `sha256:${'0123456789abcdef'.repeat(4)}`;
 
   function runWithBuildScript(body: string): RunnerShellResult {
@@ -695,7 +696,7 @@ describe('the functions step of deploy.yml under bash -e', () => {
 
 describe('a command whose status a step does not read still ends the step under bash -e', () => {
   describe('the plan print of deploy.yml, when the printed plan cannot be read', () => {
-    const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Show the plan');
+    const { step, script } = pipelineStep('deploy.yml', 'plan', 'Show the plan');
     const heading = `### Plan of ${HARNESS_AWS_ROOT}`;
     const options = {
       stubs: {
@@ -719,8 +720,8 @@ describe('a command whose status a step does not read still ends the step under 
   });
 });
 
-describe('the alert step of deploy.yml under bash -e', () => {
-  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Alert the operator');
+describe('the alert step of the plan job of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'plan', 'Alert the operator');
   const topic = RESOLVED_STAND_INS.topic_arn;
 
   /** A run with the build failed, `TOPIC_ARN` and `DEPLOYMENT_KEY` set, and the arguments `aws` saw, one per line. */
@@ -767,6 +768,193 @@ describe('the alert step of deploy.yml under bash -e', () => {
     const { awsArguments } = runAlert('other');
     expect(argumentAfter(awsArguments, '--subject')).toBe('openvaa other deploy failed at build');
     expect(argumentAfter(awsArguments, '--message')).toBe('The other deploy failed at build.');
+  });
+});
+
+describe('the alert step of the deploy job of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Alert the operator');
+
+  it('names the plan check as the stage when the plan differs from the one shown', () => {
+    const run = runUnderRunnerShell(script, {
+      stubs: { aws: 'echo harness-message-id', rm: 'exit 0' },
+      env: {
+        ...standInEnv(step, script),
+        TOPIC_ARN: RESOLVED_STAND_INS.topic_arn,
+        DEPLOYMENT_KEY: 'staging',
+        PLAN_OUTCOME: 'success',
+        PLAN_MATCH_OUTCOME: 'failure',
+        JOB_STATUS: 'failure'
+      }
+    });
+    expect(lines(run.stdout)).toContain('alert_stage=plan-match');
+    expect(run.status).toBe(0);
+  });
+});
+
+/** A stand-in for the JSON `terraform show -json` writes of a saved plan; `secret` stands for a value of the prior state. */
+function planJson(overrides: { timestamp?: string; alertEmail?: string; desiredCount?: number } = {}): string {
+  const secret = 'harness-origin-secret';
+  return JSON.stringify({
+    format_version: '1.2',
+    terraform_version: '1.17.2',
+    timestamp: overrides.timestamp ?? '2026-12-02T10:00:00Z',
+    variables: {
+      alert_email: { value: overrides.alertEmail ?? 'harness@example.invalid' },
+      image_digest: { value: `sha256:${'0'.repeat(64)}` }
+    },
+    planned_values: {
+      root_module: {
+        resources: [
+          { address: 'module.frontend.aws_ecs_service.this', values: { desired_count: overrides.desiredCount ?? 1 } },
+          { address: 'module.frontend.random_password.origin_verify', values: { result: secret } }
+        ]
+      }
+    },
+    resource_changes: [{ address: 'module.frontend.aws_ecs_service.this', change: { actions: ['update'] } }],
+    prior_state: { values: { root_module: { resources: [{ values: { result: secret } }] } } },
+    configuration: { root_module: { variables: { alert_email: { sensitive: true }, image_digest: {} } } },
+    applyable: true,
+    complete: true,
+    errored: false
+  });
+}
+
+/** The value that stands for the prior state's secret in `planJson`, which no step may print. */
+const PLAN_SECRET = 'harness-origin-secret';
+
+/** A `terraform` stub that answers `show -json` with the file `plan.json` of the working directory. */
+const SHOW_JSON_STUB = 'cat plan.json';
+
+describe('the plan hash step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'plan', 'Hash the plan');
+
+  /** A run of the step on the plan `json`. */
+  function runOn(json: string): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { terraform: SHOW_JSON_STUB },
+      files: { 'plan.json': { content: json } },
+      env: { ...standInEnv(step, script), AWS_ROOT: HARNESS_AWS_ROOT }
+    });
+  }
+
+  /** The hashes the step wrote to its output. */
+  function hashesOf(run: RunnerShellResult): Record<string, string> {
+    const line = lines(run.githubOutput).find((candidate) => candidate.startsWith('plan_hashes='));
+    return JSON.parse(line?.slice('plan_hashes='.length) ?? 'null') as Record<string, string>;
+  }
+
+  it('writes one SHA-256 for each section but the timestamp, and prints the section names and nothing of the plan', () => {
+    const run = runOn(planJson());
+    expect(run.status).toBe(0);
+    const hashes = hashesOf(run);
+    expect(Object.keys(hashes)).toEqual(
+      Object.keys(JSON.parse(planJson()) as object)
+        .filter((key) => key !== 'timestamp')
+        .sort()
+    );
+    for (const digest of Object.values(hashes)) expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(lines(run.stdout)).toContain(`plan_sections=${Object.keys(hashes).join(' ')}`);
+    expect(`${run.stdout}${run.stderr}${run.stepSummary}`).not.toContain(PLAN_SECRET);
+    expect(`${run.stdout}${run.stderr}${run.stepSummary}`).not.toContain('harness@example.invalid');
+  });
+
+  it('hashes two plans that differ in the timestamp alone the same, and a sensitive variable outside its section', () => {
+    const first = hashesOf(runOn(planJson()));
+    expect(hashesOf(runOn(planJson({ timestamp: '2026-12-02T11:00:00Z' })))).toEqual(first);
+    expect(hashesOf(runOn(planJson({ alertEmail: 'other@example.invalid' }))).variables).toBe(first.variables);
+  });
+
+  it('exits 1 with its own error line when the plan cannot be read as JSON', () => {
+    const run = runOn('{');
+    expect(lines(run.stdout)).toContain("::error::The plan's JSON could not be hashed.");
+    expect(run.githubOutput).not.toContain('plan_hashes=');
+    expect(run.status).toBe(1);
+  });
+});
+
+describe('the plan check of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Check the plan is the one shown');
+  const hashStep = pipelineStep('deploy.yml', 'plan', 'Hash the plan');
+
+  /** The hashes the plan job's hash step writes for the plan `json`. */
+  function shownHashes(json: string): string {
+    const run = runUnderRunnerShell(hashStep.script, {
+      stubs: { terraform: SHOW_JSON_STUB },
+      files: { 'plan.json': { content: json } },
+      env: { ...standInEnv(hashStep.step, hashStep.script), AWS_ROOT: HARNESS_AWS_ROOT }
+    });
+    const line = lines(run.githubOutput).find((candidate) => candidate.startsWith('plan_hashes='));
+    if (!line) throw new Error(`the hash step wrote no hashes: ${run.stdout}${run.stderr}`);
+    return line.slice('plan_hashes='.length);
+  }
+
+  /** A run of the check on the plan `json`, given the hashes `shown` and the `terraform` stub `terraform`. */
+  function check(json: string, shown: string, terraform: string = SHOW_JSON_STUB): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { terraform },
+      files: { 'plan.json': { content: json } },
+      env: { ...standInEnv(step, script), AWS_ROOT: HARNESS_AWS_ROOT, SHOWN_PLAN_HASHES: shown }
+    });
+  }
+
+  /** The error lines of a run. */
+  function errors(run: RunnerShellResult): Array<string> {
+    return lines(run.stdout).filter((line) => line.startsWith('::error::'));
+  }
+
+  it('passes when the plan made hashes, section for section, to the one shown, a later timestamp aside', () => {
+    const run = check(planJson({ timestamp: '2026-12-02T11:30:00Z' }), shownHashes(planJson()));
+    expect(lines(run.stdout)).toContain('plan_match=yes');
+    expect(errors(run)).toEqual([]);
+    expect(run.status).toBe(0);
+  });
+
+  it('prints only the names of the sections that differ, and exits 1 saying nothing was migrated, deployed or applied', () => {
+    const run = check(planJson({ desiredCount: 2 }), shownHashes(planJson()));
+    expect(lines(run.stdout)).toContain('plan_match=no');
+    expect(lines(run.stdout)).toContain('plan_differing_sections=planned_values');
+    expect(errors(run)).toEqual([
+      '::error::The plan differs from the one shown before approval, in planned_values; nothing was migrated, deployed or applied.'
+    ]);
+    expect(`${run.stdout}${run.stderr}`).not.toContain(PLAN_SECRET);
+    expect(`${run.stdout}${run.stderr}`).not.toContain('desired_count');
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 when terraform cannot show the saved plan', () => {
+    const run = check(planJson(), shownHashes(planJson()), 'echo "stub terraform failed" >&2\nexit 1');
+    expect(lines(run.stdout)).toContain('plan_match=no');
+    expect(errors(run)).toEqual(['::error::terraform show -json exited 1; nothing was migrated, deployed or applied.']);
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 when the saved plan cannot be read as JSON', () => {
+    const run = check('{', shownHashes(planJson()));
+    expect(errors(run)).toEqual([
+      "::error::The plan's JSON could not be hashed; nothing was migrated, deployed or applied."
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['an empty object', '{}'],
+    ['not JSON', 'planned_values']
+  ])('exits 1 when the plan job passed hashes that are %s', (_label, shown) => {
+    const run = check(planJson(), shown);
+    expect(lines(run.stdout)).toContain('plan_match=no');
+    expect(errors(run)).toEqual([
+      '::error::The plan job passed no section hashes to compare with; nothing was migrated, deployed or applied.'
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 naming the section the plan job did not hash', () => {
+    const shown = JSON.parse(shownHashes(planJson())) as Record<string, string>;
+    delete shown.resource_changes;
+    const run = check(planJson(), JSON.stringify(shown));
+    expect(lines(run.stdout)).toContain('plan_differing_sections=resource_changes');
+    expect(run.status).toBe(1);
   });
 });
 
