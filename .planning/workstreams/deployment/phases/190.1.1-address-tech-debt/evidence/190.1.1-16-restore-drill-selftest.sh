@@ -219,7 +219,11 @@ case "$method $url" in
     fi
     reply "$c" "{\"message\":\"Fixture refusal of the create\"}" ;;
 esac
-r=${url#"$M"/projects/}
+case $url in
+  "$M"/projects/*) r=${url#"$M"/projects/} ;;
+  https://*.supabase.co/*) r=${url#https://}; r=${r%%.*} ;;
+  *) r= ;;
+esac
 r=${r%%/*}
 r=${r%%\?*}
 case $url in
@@ -567,6 +571,94 @@ st_assert_not_called "^curl "
 st_assert_not_called "^aws "
 st_assert_not_called "^terraform -chdir"
 st_assert_not_called "^psql -[^-]"
+general
+
+# only_value_lines_changed: the fixture's scratch tfvars differ from what
+# they were only in the four value lines, which now name the throwaway.
+only_value_lines_changed() {
+  local f=$FIX/infra/envs/scratch/supabase/terraform.tfvars changed
+  changed=$(printf '%s\n' "$SCRATCH_VARS_BEFORE" | diff - "$f" | grep '^[<>]' \
+    | grep -v -E '^[<>] (project_ref|organization_id|project_name|region) *= ' | wc -l)
+  [ "$changed" -eq 0 ] \
+    && grep -qx "project_ref     = \"$NEWREF\"" "$f" \
+    && grep -qx 'region          = "eu-north-1"' "$f" \
+    && grep -qE '^project_name    = "openvaa-scratch-drill-[0-9]{8}"$' "$f"
+}
+
+st_scenario "set-up full happy path"
+reset
+run full
+st_assert_status 0
+for l in c2_confirmed=yes c2_main_tfvars_hold=yes c2_init_exit=0 c2_plan_exit=2 \
+  "c2_plan_line=Plan: 1 to import, 2 to add, 0 to change, 0 to destroy." \
+  c2_import_count=1 c2_import_address=module.supabase.supabase_project.this \
+  c2_import_by_ref=yes c2_other_change_count=0 c2_create_count=2 \
+  "c2_planned=module.supabase.supabase_project.this no-op import" \
+  "c2_planned=module.supabase.supabase_settings.this create" \
+  c2_apply_exit=0 c2_plan_after_exit=0 \
+  c3_links=3 c3_link=exit-0 c3_linked_ref_ok=yes c3_shared_dir_linked=no \
+  c3_conn_exit=0 c3_push_exit=0 c3_push_pending=00002 c3_drift_status=0 \
+  c3_history_count=2 c3_manifest_count=2 c3_history_equal=yes \
+  c4_deploy_exit=0 c4_functions_active=3 c4_served_as_declared=yes \
+  "c4_function=send-email status=ACTIVE verify_jwt=true" \
+  c5_keys_status=200 c5_secret_shape=secret c5_boot1_exit=0 c5_boot2_exit=0 \
+  c5_counts2=1,1,1,2,1 c5_check_seed_exit=0 c6_seed_url=throwaway c6_seed_exit=0 \
+  c6_read_status=206 c6_nominations_total=1001 c6_public_objects=1001 \
+  c7_probe_exit=0 "c7_probe=PASS functions.deployed"; do
+  st_assert_line "$l"
+done
+st_check "the reply records a seed time" grep -qE '^answer_c6_seed_s=[0-9]+$' "${ST_REPLY:-/}"
+st_check "the reply records the data-ready time" \
+  grep -qE '^answer_c7_data_ready_utc=20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$' "${ST_REPLY:-/}"
+st_check "the drill file holds the data-ready time" test -n "$(drill_value DRILL_DATA_READY_UTC)"
+st_check "the main tree's scratch tfvars changed in the four value lines only" \
+  only_value_lines_changed
+st_check "the scratch state lies in the drill directory" test -e "$DRILL_DIR/scratch.tfstate"
+st_assert_called "^push-migrations --ref $NEWREF "
+st_assert_no_line "stopped_at="
+general
+
+st_scenario "scratch plan with an update"
+reset
+export SC_PLAN_UPDATE=yes
+run update
+st_assert_status 1
+st_assert_line "c2_other_change_count=1"
+st_assert_line "stopped_at=C2"
+st_assert_not_called "^terraform -chdir=[^ ]* apply"
+st_assert_not_called "^push-migrations"
+general
+
+st_scenario "seed aims at the local stack"
+reset
+export SC_NO_STORAGE_URL=yes
+run local
+st_assert_status 1
+st_assert_line "c6_seed_url=unset"
+st_assert_line "stopped_at=C6"
+st_assert_not_called "^yarn "
+st_assert_no_line "c6_confirmed="
+general
+
+st_scenario "resume from C4"
+reset
+run first
+st_assert_status 0
+: > "$ST_CALLS"
+rm -f "$ST_STATE/deployed"
+run resume --from C4
+st_assert_status 0
+st_assert_line "s0_resumed_from=C4"
+st_assert_line "s2_drill_ref=read"
+st_assert_line "c4_link=already-linked"
+st_assert_line "c4_functions_active=3"
+st_assert_line "c7_probe_exit=0"
+st_assert_not_called "-X POST .*/v1/projects\$"
+st_assert_not_called "^terraform -chdir=[^ ]* (plan|apply)"
+st_assert_not_called "^push-migrations"
+st_assert_called "^sbcli functions deploy --project-ref $NEWREF "
+st_assert_no_line "c2_"
+st_assert_no_line "c3_"
 general
 
 st_end

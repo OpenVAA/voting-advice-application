@@ -486,6 +486,188 @@ project_read() {
   [ -n "$PROJECT_STATUS" ] || PROJECT_STATUS=none
 }
 
+# copy_lines PREFIX FILE: the lines of FILE that begin PREFIX, as reply
+# lines.
+copy_lines() {
+  local x
+  grep "^$1" "$2" > "$L/copy.txt" 2> /dev/null
+  while IFS= read -r x; do rl "$x"; done < "$L/copy.txt"
+}
+
+# dline NAME FILE: the value of the last NAME= line of FILE, kept out of the
+# reply.
+dline() {
+  sed -n "s/^$1=//p" "$2" | tail -n 1
+}
+
+shape_word() {
+  case $1 in
+    '') echo empty ;;
+    sb_publishable_?*) echo publishable ;;
+    sb_secret_?*) echo secret ;;
+    *) echo other ;;
+  esac
+}
+
+# tf ARGS: terraform in the worktree's scratch root, with the access token
+# and the root's sensitive variables in its environment and nowhere else.
+tf() {
+  SUPABASE_ACCESS_TOKEN=$TOKEN TF_VAR_database_password=$DB_PASS \
+    TF_VAR_smtp_user=$SMTP_USER TF_VAR_smtp_password=$SMTP_PASS \
+    TF_IN_AUTOMATION=1 TF_INPUT=0 \
+    terraform -chdir="$WT/$SCRATCH" "$@"
+}
+
+# The facts of the scratch root's plan, from its JSON: the imports, whether
+# the one import is the throwaway by its ref and plans no change, the
+# creations, every other change, and each address with its actions. Only
+# addresses and actions are printed.
+PLAN_JQ='
+[.resource_changes[]?] as $all
+| [$all[] | select(.change.importing != null)] as $imp
+| [$all[] | select(.change.importing == null and .change.actions == ["create"])] as $new
+| [$all[] | select(.change.actions != ["no-op"] and .change.actions != ["create"])] as $other
+| [$imp[] | select(.change.actions != ["no-op"])] as $impchg
+| "c2_import_count=\($imp | length)",
+  "c2_import_address=\(if ($imp | length) == 0 then "none"
+    else ($imp | map(.address) | join(" ")) end)",
+  "c2_import_by_ref=\(if ($imp | length) == 1
+    and ($imp[0].change.importing.id // "") == $ref then "yes" else "no" end)",
+  "c2_import_changes=\($impchg | length)",
+  "c2_create_count=\($new | length)",
+  "c2_other_change_count=\($other | length)",
+  ($all[] | select(.change.importing != null or .change.actions != ["no-op"])
+    | "c2_planned=\(.address) \(.change.actions | join("-"))\(
+      if .change.importing != null then " import" else "" end)")'
+
+# prepare_workdir PREFIX: the linked work directory of Step 14 for the
+# throwaway, its three links pointing into the worktree, linked by the CLI
+# unless it already names the ref.
+prepare_workdir() {
+  local p=$1 n s
+  W=$ROOT/tmp/supabase-linked/$REF
+  mkdir -p "$W/supabase"
+  for n in config.toml migrations functions; do
+    ln -sfn "$WT/apps/supabase/supabase/$n" "$W/supabase/$n"
+  done
+  n=$(find "$W/supabase" -maxdepth 1 -type l | wc -l | tr -d ' ')
+  rl "${p}_links=$n"
+  if [ "$(cat "$W/supabase/.temp/project-ref" 2> /dev/null)" = "$REF" ]; then
+    rl "${p}_link=already-linked"
+  else
+    SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_DB_PASSWORD=$DB_PASS \
+      "$SB_CLI" link --project-ref "$REF" --workdir "$W" --agent no \
+      --output-format text > "$L/$p-link.log" 2>&1
+    s=$?
+    rl "${p}_link=exit-$s"
+    [ "$s" -ne 0 ] && errline "${p}_link_line" "$L/$p-link.log"
+  fi
+  [ "$(cat "$W/supabase/.temp/project-ref" 2> /dev/null)" = "$REF" ] \
+    && rl "${p}_linked_ref_ok=yes" || rl "${p}_linked_ref_ok=no"
+  test -e "$ROOT/apps/supabase/supabase/.temp/project-ref" \
+    && rl "${p}_shared_dir_linked=yes" || rl "${p}_shared_dir_linked=no"
+}
+
+# pg_setup PREFIX: the session pooler connection of Step 15, its host from
+# the drill file or the Management API's pooler config, verify-full against
+# the committed root, and one select 1 answered within five minutes.
+PG_READY=no
+pg_setup() {
+  local p=$1 host code tries s
+  [ "$PG_READY" = yes ] && return 0
+  host=$(drill_get DRILL_POOLER_HOST)
+  if [ -z "$host" ]; then
+    code=$(mgmt "$p-pooler" GET "projects/$REF/config/database/pooler" "$L/$p-pooler.json")
+    rl "${p}_pooler_status=$code"
+    host=$(jq -r '[.[]? | select(.database_type == "PRIMARY")][0].db_host // ""' \
+      "$L/$p-pooler.json" 2> /dev/null)
+    rm -f "$L/$p-pooler.json"
+  fi
+  if printf '%s' "$host" | grep -Eq '^[a-z0-9-]+[.]pooler[.]supabase[.]com$'; then
+    rl "${p}_pooler_host_shape=ok"
+    drill_set DRILL_POOLER_HOST "$host"
+  else
+    rl "${p}_pooler_host_shape=bad"
+    host=
+  fi
+  unset PGHOSTADDR PGSERVICE
+  export PGHOST="$host" PGPORT=5432 PGUSER="postgres.$REF" PGDATABASE=postgres
+  export PGCONNECT_TIMEOUT=10 PGPASSFILE="$L/empty.pgpass"
+  export PGSSLMODE=verify-full PGSSLROOTCERT="$WT/$CA"
+  export PGPASSWORD="$DB_PASS"
+  host=
+  tries=0
+  while :; do
+    tries=$((tries + 1))
+    psql -X -w -At -c 'select 1' > "$L/$p-conn.out" 2>&1
+    s=$?
+    [ "$s" -eq 0 ] && break
+    [ "$tries" -ge 30 ] && break
+    sleep 10
+  done
+  rl "${p}_conn_exit=$s"
+  rl "${p}_conn_tries=$tries"
+  [ "$s" -ne 0 ] && errline "${p}_conn_line" "$L/$p-conn.out"
+  [ "$s" -eq 0 ] && PG_READY=yes
+  gate "$CUR" "the step's work" "${p}_pooler_host_shape=ok" "${p}_conn_exit=0"
+}
+
+# keys_load PREFIX: the throwaway's publishable and secret keys, by the names
+# the scratch root gives the functions, from one api-keys?reveal=true read
+# kept in a mode-600 file only until it is read.
+keys_load() {
+  local p=$1 code pn sn
+  [ -n "$SEC_KEY" ] && [ -n "$PUB_KEY" ] && return 0
+  pn=$(tfvar functions_publishable_key_name "$WT/$SCRATCH/terraform.tfvars")
+  sn=$(tfvar functions_secret_key_name "$WT/$SCRATCH/terraform.tfvars")
+  code=$(mgmt "$p-keys" GET "projects/$REF/api-keys?reveal=true" "$L/$p-keys.json")
+  rl "${p}_keys_status=$code"
+  rl "${p}_key_names=$(jq -r '[.[]? | select(.type == "publishable" or .type == "secret")
+    | "\(.type)/\(.name)"] | join(" ")' "$L/$p-keys.json" 2> /dev/null)"
+  PUB_KEY=$(jq -r --arg n "${pn:-default}" '[.[]? | select(.type == "publishable"
+    and .name == $n)][0].api_key // ""' "$L/$p-keys.json" 2> /dev/null)
+  SEC_KEY=$(jq -r --arg n "${sn:-default}" '[.[]? | select(.type == "secret"
+    and .name == $n)][0].api_key // ""' "$L/$p-keys.json" 2> /dev/null)
+  rm -f "$L/$p-keys.json"
+  rl "${p}_publishable_shape=$(shape_word "$PUB_KEY")"
+  rl "${p}_secret_shape=$(shape_word "$SEC_KEY")"
+  gate "$CUR" "the step's work" "${p}_keys_status=200" \
+    "${p}_publishable_shape=publishable" "${p}_secret_shape=secret"
+}
+
+# push_run: infra/scripts/push-migrations.sh from the worktree. Attended,
+# the operator types the ref on the terminal the push asks on. Unattended,
+# the push runs on a pseudo-terminal and this script types the ref once the
+# push's question appears there; the push's status comes from a file its
+# shell writes, never from the pipe.
+push_run() {
+  local push=$WT/infra/scripts/push-migrations.sh
+  rm -f "$L/push.done" "$L/push.answered"
+  if [ "$UNATTENDED" = no ]; then
+    "$push" --ref "$REF" --workdir "$W" --log-dir "$L/push" \
+      > "$L/c3-push.out" 2> "$L/c3-push.err"
+    PUSH_EXIT=$?
+    rl "c3_push_answered_by=operator"
+    return 0
+  fi
+  : > "$L/push.tty"
+  ( while [ ! -e "$L/push.done" ]; do
+      if [ ! -e "$L/push.answered" ] \
+        && grep -q 'Type the project ref to push to it:' "$L/push.tty" 2> /dev/null; then
+        printf '%s\n' "$REF"
+        : > "$L/push.answered"
+      fi
+      /bin/sleep 1
+    done ) | PUSH_OUT=$L/c3-push.out PUSH_ERR=$L/c3-push.err PUSH_DONE=$L/push.done \
+    script -q /dev/null /bin/bash -c \
+      '"$@" > "$PUSH_OUT" 2> "$PUSH_ERR"; echo $? > "$PUSH_DONE.tmp"; mv "$PUSH_DONE.tmp" "$PUSH_DONE"' \
+      push "$push" --ref "$REF" --workdir "$W" --log-dir "$L/push" > "$L/push.tty" 2>&1
+  PUSH_EXIT=$(cat "$L/push.done" 2> /dev/null)
+  [ -n "$PUSH_EXIT" ] || PUSH_EXIT=none
+  test -e "$L/push.answered" && rl "c3_push_answered_by=sitting" \
+    || rl "c3_push_answered_by=none"
+}
+
 finish() {
   trap - EXIT INT TERM
   exec 1>&4 2>&5
@@ -807,6 +989,284 @@ if want C1; then
     'c1_staging_guard=ok' 'c1_read_status=200' 'c1_project_status=ACTIVE_HEALTHY' \
     "c1_region=$DRILL_REGION" 'c1_organization_ok=yes' 'c1_project_name=!unexpected' \
     'c1_drill_file_mode=600'
+fi
+
+# ---- Step C2: the scratch root ----------------------------------------------
+
+if want C2; then
+  step C2 "the scratch root: the import of the throwaway and the settings"
+  guard c2 "$REF"
+  confirm C2 "Step C2 WRITES the throwaway's ref, organisation, name and region" \
+    "into the scratch root's terraform.tfvars, and APPLIES the scratch root to" \
+    "the throwaway $REF: its settings and its function secrets."
+  set_tfvars "$WT/$SCRATCH/terraform.tfvars"
+  set_tfvars "$ROOT/$SCRATCH/terraform.tfvars"
+  rl "c2_worktree_tfvars_hold=$(yn tfvars_hold "$WT/$SCRATCH/terraform.tfvars")"
+  rl "c2_main_tfvars_hold=$(yn tfvars_hold "$ROOT/$SCRATCH/terraform.tfvars")"
+  tf init -input=false -no-color -lockfile=readonly \
+    "-backend-config=path=$TFSTATE" > "$L/c2-init.log" 2>&1
+  S=$?
+  rl "c2_init_exit=$S"
+  [ "$S" -ne 0 ] && errline c2_init_line "$L/c2-init.log"
+  gate C2 "the plan" 'c2_worktree_tfvars_hold=yes' 'c2_main_tfvars_hold=yes' \
+    'c2_init_exit=0'
+  tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
+    -out="$L/c2.tfplan" > "$L/c2-plan.log" 2>&1
+  S=$?
+  rl "c2_plan_exit=$S"
+  X=$(tr -d '\r' < "$L/c2-plan.log" | grep -m 1 -E '^Plan:|^No changes' | cut -c 1-120)
+  rl "c2_plan_line=${X:-none}"
+  case $S in
+    2)
+      tf show -json "$L/c2.tfplan" 2> "$L/c2-show.err" \
+        | jq -r --arg ref "$REF" "$PLAN_JQ" > "$L/c2-facts.txt" 2> "$L/c2-jq.err"
+      S1=${PIPESTATUS[0]} S2=${PIPESTATUS[1]}
+      rl "c2_show_exit=$S1"
+      [ "$S1" -ne 0 ] && errline c2_show_line "$L/c2-show.err"
+      rl "c2_facts_exit=$S2"
+      [ "$S2" -ne 0 ] && errline c2_facts_line "$L/c2-jq.err"
+      copy_lines c2_ "$L/c2-facts.txt"
+      rm -f "$L/c2-facts.txt"
+      gate C2 "the apply" 'c2_show_exit=0' 'c2_facts_exit=0' 'c2_import_count=1' \
+        "c2_import_address=$PROJECT_ADDR" 'c2_import_by_ref=yes' \
+        'c2_import_changes=0' 'c2_other_change_count=0' 'c2_create_count=[1-9]*'
+      tf apply -input=false -no-color -lock-timeout=60s "$L/c2.tfplan" \
+        > "$L/c2-apply.log" 2>&1
+      S=$?
+      rm -f "$L/c2.tfplan"
+      rl "c2_apply_exit=$S"
+      [ "$S" -ne 0 ] && errline c2_apply_line "$L/c2-apply.log"
+      gate C2 "the fresh plan" 'c2_apply_exit=0'
+      tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode \
+        > "$L/c2-after.log" 2>&1
+      S=$?
+      rl "c2_plan_after_exit=$S"
+      [ "$S" -ne 0 ] && [ "$S" -ne 2 ] && errline c2_plan_after_line "$L/c2-after.log"
+      ;;
+    0)
+      rm -f "$L/c2.tfplan"
+      rl "c2_apply=nothing-to-apply"
+      rl "c2_plan_after_exit=0"
+      ;;
+    *)
+      rm -f "$L/c2.tfplan"
+      errline c2_plan_error_line "$L/c2-plan.log"
+      ;;
+  esac
+  gate C2 "Step C3 (the migrations)" 'c2_plan_exit=0|2' 'c2_plan_after_exit=0'
+fi
+
+# ---- Step C3: the migrations ------------------------------------------------
+
+if want C3; then
+  step C3 "the linked work directory, the connection and the migrations"
+  guard c3 "$REF"
+  confirm C3 "Step C3 LINKS a work directory to the throwaway $REF and PUSHES the" \
+    "repository's migrations to it (infra/scripts/push-migrations.sh)."
+  prepare_workdir c3
+  gate C3 "the connection" 'c3_links=3' 'c3_link=exit-0|already-linked' \
+    'c3_linked_ref_ok=yes' 'c3_shared_dir_linked=no'
+  pg_setup c3
+  push_run
+  rl "c3_push_exit=$PUSH_EXIT"
+  sed -n -E 's/^(push_[a-z_]+|drift_status)=([A-Za-z0-9._-]*)$/c3_\1=\2/p' \
+    "$L/c3-push.out" > "$L/c3-lines.txt" 2> /dev/null
+  copy_lines c3_ "$L/c3-lines.txt"
+  [ "$PUSH_EXIT" != 0 ] && errline c3_push_line "$L/c3-push.err"
+  psql -X -w -At > "$L/c3-history.out" 2> "$L/c3-history.err" <<'SQL'
+-- q:history
+select version from supabase_migrations.schema_migrations order by version collate "C";
+SQL
+  S=$?
+  rl "c3_history_exit=$S"
+  [ "$S" -ne 0 ] && errline c3_history_line "$L/c3-history.err"
+  jq -r '.migrations[].file' "$WT/apps/supabase/supabase/migrations.manifest.json" \
+    2> /dev/null | sed -E 's/^([0-9]{5}).*/\1/' > "$L/c3-manifest.txt"
+  rl "c3_history_count=$(grep -c . "$L/c3-history.out")"
+  rl "c3_manifest_count=$(grep -c . "$L/c3-manifest.txt")"
+  [ -s "$L/c3-manifest.txt" ] && cmp -s "$L/c3-history.out" "$L/c3-manifest.txt" \
+    && rl "c3_history_equal=yes" || rl "c3_history_equal=no"
+  gate C3 "Step C4 (the functions)" 'c3_push_exit=0' 'c3_drift_status=0' \
+    'c3_push_answered_by=operator|sitting|none' 'c3_history_exit=0' \
+    'c3_history_equal=yes'
+fi
+
+# ---- Step C4: the functions -------------------------------------------------
+
+if want C4; then
+  step C4 "the functions"
+  guard c4 "$REF"
+  confirm C4 "Step C4 DEPLOYS the repository's Edge Functions to the throwaway $REF."
+  prepare_workdir c4
+  gate C4 "the deploy" 'c4_links=3' 'c4_link=exit-0|already-linked' \
+    'c4_linked_ref_ok=yes' 'c4_shared_dir_linked=no'
+  SUPABASE_ACCESS_TOKEN=$TOKEN "$SB_CLI" functions deploy --project-ref "$REF" \
+    --workdir "$W" --yes --agent no --output-format text > "$L/c4-deploy.log" 2>&1
+  S=$?
+  rl "c4_deploy_exit=$S"
+  [ "$S" -ne 0 ] && errline c4_deploy_line "$L/c4-deploy.log"
+  # The functions the repository holds, each with the verify_jwt its
+  # config.toml table gives, true where it has none.
+  : > "$L/c4-expected.txt"
+  for F in "$WT"/apps/supabase/supabase/functions/*/; do
+    F=$(basename "$F")
+    case $F in _*) continue ;; esac
+    V=$(awk -v t="[functions.$F]" '
+      $0 == t { inside = 1; next }
+      /^\[/ { inside = 0 }
+      inside && $1 == "verify_jwt" { v = $3 }
+      END { print (v == "" ? "true" : v) }' "$WT/apps/supabase/supabase/config.toml")
+    printf '%s ACTIVE %s\n' "$F" "$V" >> "$L/c4-expected.txt"
+  done
+  sort -o "$L/c4-expected.txt" "$L/c4-expected.txt"
+  TRIES=0
+  while :; do
+    TRIES=$((TRIES + 1))
+    CODE=$(mgmt c4-functions GET "projects/$REF/functions" "$L/c4-functions.json")
+    jq -r 'sort_by(.slug)[] | "\(.slug) \(.status) \(.verify_jwt)"' \
+      "$L/c4-functions.json" > "$L/c4-served.txt" 2> /dev/null
+    cmp -s "$L/c4-expected.txt" "$L/c4-served.txt" && break
+    [ "$TRIES" -ge 12 ] && break
+    sleep 10
+  done
+  rm -f "$L/c4-functions.json"
+  rl "c4_list_status=$CODE"
+  while read -r F X V; do
+    rl "c4_function=$F status=$X verify_jwt=$V"
+  done < "$L/c4-served.txt"
+  rl "c4_functions_expected=$(grep -c . "$L/c4-expected.txt")"
+  rl "c4_functions_active=$(awk '$2 == "ACTIVE" { n++ } END { print n + 0 }' "$L/c4-served.txt")"
+  cmp -s "$L/c4-expected.txt" "$L/c4-served.txt" && rl "c4_served_as_declared=yes" \
+    || rl "c4_served_as_declared=no"
+  gate C4 "Step C5 (the bootstrap)" 'c4_deploy_exit=0' 'c4_list_status=200' \
+    'c4_functions_expected=3' 'c4_functions_active=3' 'c4_served_as_declared=yes'
+fi
+
+# ---- Step C5: the bootstrap -------------------------------------------------
+
+# boot_rows K: the rows the bootstrap writes, as c5_counts<K>=,
+# c5_open_for_voters<K>= and c5_behind_cloudflare<K>=.
+boot_rows() {
+  psql -X -w -At > "$L/c5-rows$1.out" 2> "$L/c5-rows$1.err" <<SQL
+-- q:rows
+select 'd_counts=' || concat_ws(',',
+  (select count(*) from public.accounts),
+  (select count(*) from public.projects),
+  (select count(*) from public.app_settings),
+  (select count(*) from public.storage_config),
+  (select count(*) from private.deployment_settings));
+select 'd_open=' || open_for_voters from public.projects where id = '$PID'::uuid;
+select 'd_behind=' || behind_cloudflare from private.deployment_settings;
+SQL
+  rl "c5_counts$1=$(dline d_counts "$L/c5-rows$1.out")"
+  rl "c5_open_for_voters$1=$(dline d_open "$L/c5-rows$1.out")"
+  rl "c5_behind_cloudflare$1=$(dline d_behind "$L/c5-rows$1.out")"
+}
+
+if want C5; then
+  step C5 "the bootstrap"
+  guard c5 "$REF"
+  keys_load c5
+  pg_setup c5
+  confirm C5 "Step C5 RUNS infra/scripts/bootstrap.sql twice on the throwaway $REF," \
+    "storing its secret key as the storage cleanup's key."
+  for K in 1 2; do
+    SUPABASE_SECRET_KEY=$SEC_KEY PUBLIC_PROJECT_ID=$PID \
+      BOOTSTRAP_STORAGE_URL="https://$REF.supabase.co" BOOTSTRAP_BEHIND_CLOUDFLARE=true \
+      BOOTSTRAP_OPEN_FOR_VOTERS=true \
+      psql -X -w -At -f "$WT/infra/scripts/bootstrap.sql" > "$L/c5-boot$K.log" 2>&1
+    S=$?
+    rl "c5_boot${K}_exit=$S"
+    [ "$S" -ne 0 ] && errline "c5_boot${K}_line" "$L/c5-boot$K.log"
+    boot_rows "$K"
+  done
+  psql -X -w -f "$WT/infra/scripts/check-seed.sql" > "$L/c5-check-seed.log" 2>&1
+  S=$?
+  rl "c5_check_seed_exit=$S"
+  [ "$S" -ne 0 ] && errline c5_check_seed_line "$L/c5-check-seed.log"
+  gate C5 "Step C6 (the smoke dataset)" 'c5_boot1_exit=0' 'c5_boot2_exit=0' \
+    'c5_counts1=1,1,1,2,1' 'c5_counts2=1,1,1,2,1' 'c5_open_for_voters1=true' \
+    'c5_open_for_voters2=true' 'c5_behind_cloudflare1=true' \
+    'c5_behind_cloudflare2=true' 'c5_check_seed_exit=0'
+fi
+
+# ---- Step C6: the smoke dataset ---------------------------------------------
+
+if want C6; then
+  step C6 "the smoke dataset"
+  guard c6 "$REF"
+  keys_load c6
+  pg_setup c6
+  # The seed's address is the one the bootstrap stored for this project: an
+  # empty one would leave the seed with the local stack's address from the
+  # repository's .env.
+  psql -X -w -At > "$L/c6-url.out" 2> "$L/c6-url.err" <<'SQL'
+-- q:storage-url
+select 'd_url=' || value from public.storage_config where key = 'supabase_url';
+SQL
+  SEED_URL=$(dline d_url "$L/c6-url.out")
+  case $SEED_URL in
+    '') rl "c6_seed_url=unset" ;;
+    "https://$REF.supabase.co") rl "c6_seed_url=throwaway" ;;
+    *) rl "c6_seed_url=other" ;;
+  esac
+  gate C6 "the seed" 'c6_seed_url=throwaway'
+  confirm C6 "Step C6 WRITES the smoke dataset (1001 candidates with portraits)" \
+    "into the throwaway $REF. It takes about 15 minutes."
+  T0=$SECONDS
+  (cd "$ROOT" && SUPABASE_URL=$SEED_URL SUPABASE_SECRET_KEY=$SEC_KEY \
+    yarn db:seed --template smoke --allow-remote --project-id "$PID") \
+    > "$L/c6-seed.log" 2>&1
+  S=$?
+  rl "c6_seed_exit=$S"
+  rl "c6_seed_s=$((SECONDS - T0))"
+  [ "$S" -ne 0 ] && errline c6_seed_line "$L/c6-seed.log"
+  printf 'apikey: %s\n' "$PUB_KEY" > "$L/pub.h"
+  CODE=$(curl -sS -o /dev/null -D "$L/c6-headers.txt" --max-time 60 -w '%{http_code}' \
+    -H @"$L/pub.h" -H 'Prefer: count=exact' \
+    "https://$REF.supabase.co/rest/v1/nominations?select=id&project_id=eq.$PID&limit=1" \
+    2> "$L/c6-read.err")
+  rl "c6_read_status=${CODE:-000}"
+  TOTAL=$(tr -d '\r' < "$L/c6-headers.txt" 2> /dev/null \
+    | sed -n 's|^[Cc]ontent-[Rr]ange: *[0-9*-]*/\([0-9]*\)$|\1|p' | head -n 1)
+  rl "c6_nominations_total=${TOTAL:-none}"
+  case $TOTAL in
+    '' | *[!0-9]*) rl "c6_nominations_over_1000=no" ;;
+    *) [ "$TOTAL" -gt 1000 ] && rl "c6_nominations_over_1000=yes" \
+      || rl "c6_nominations_over_1000=no" ;;
+  esac
+  psql -X -w -At > "$L/c6-objects.out" 2> "$L/c6-objects.err" <<'SQL'
+-- q:objects
+select count(*) from storage.objects where bucket_id = 'public-assets';
+SQL
+  S=$?
+  rl "c6_objects_exit=$S"
+  rl "c6_public_objects=$(head -n 1 "$L/c6-objects.out")"
+  gate C6 "the data-ready time" 'c6_seed_exit=0' 'c6_read_status=200|206' \
+    'c6_nominations_over_1000=yes' 'c6_objects_exit=0' 'c6_public_objects=[1-9]*'
+  READY=$(utc_now)
+  drill_set DRILL_DATA_READY_UTC "$READY"
+  rl "c6_data_ready_utc=$READY"
+fi
+
+# ---- Step C7: the conformance probe -----------------------------------------
+
+if want C7; then
+  step C7 "the conformance probe"
+  guard c7 "$REF"
+  keys_load c7
+  pg_setup c7
+  SUPABASE_ACCESS_TOKEN=$TOKEN SUPABASE_PUBLISHABLE_KEY=$PUB_KEY \
+    node "$WT/infra/scripts/probe-hosted.mjs" --root "$WT/$SCRATCH" \
+    > "$L/c7-probe.out" 2> "$L/c7-probe.err"
+  S=$?
+  rl "c7_probe_exit=$S"
+  scrub "$L/c7-probe.out" > "$L/c7-probe.txt" 2> /dev/null
+  while IFS= read -r X; do rl "c7_probe=$X"; done < "$L/c7-probe.txt"
+  [ "$S" -ne 0 ] && errline c7_probe_line "$L/c7-probe.err"
+  READY=$(drill_get DRILL_DATA_READY_UTC)
+  rl "c7_data_ready_utc=${READY:-none}"
+  gate C7 "the end of the set-up" 'c7_probe_exit=0' 'c7_data_ready_utc=20*Z'
 fi
 
 DONE=yes
