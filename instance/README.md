@@ -82,6 +82,8 @@ themselves.
 | A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                      |                        |
 | A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`            |                        |
 
+The mails of the `account-access` Edge Function do not read `instance/messages`: an Edge Function is deployed on its own and sees only the database. They take the app name in their subjects, and any rewording, from the backend's stored `translationOverrides` alone, so a deployment that renames its app sets `translationOverrides['dynamic.appName']` there, and the `accountAccess.*` keys to reword a mail.
+
 ## Validation
 
 The build checks the overlay and fails, naming the file and the offending key, when:

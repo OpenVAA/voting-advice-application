@@ -1,4 +1,4 @@
-import { getLocalized, log, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { getLocalized, log, SERVED_ENTITY_TYPES, staticSettings } from '@openvaa/app-shared';
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '$lib/api/base/answersLockedError';
 import { parseRetryAfter, TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
@@ -81,7 +81,9 @@ import type {
   SignOutOrigin,
   UpdateEntityPropertiesResult,
   UserEntity,
-  UserRole
+  UserRole,
+  UserSettings,
+  WithUserSettings
 } from '$lib/api/base/dataWriter.type';
 import type { GrantClaim } from '$lib/auth/roles';
 import type { AddressState } from '$lib/contestant/utils/identityProviderAccount';
@@ -100,6 +102,20 @@ import type { ParseSource } from '../utils/parseOutcome.type';
  * Deriving the extension from a fixed set makes the produced path a member of a small, known language regardless of what was uploaded.
  */
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']);
+
+/**
+ * The user metadata key the account's preferred locale is stored under, the one `public.resolve_email_variables` reads for the account's mail.
+ */
+const PREFERRED_LOCALE_KEY = 'preferred_locale';
+
+/**
+ * The value when it is the code of one of `staticSettings.supportedLocales`, else `undefined`.
+ */
+function supportedLocaleOf(value: unknown): string | undefined {
+  return typeof value === 'string' && staticSettings.supportedLocales.some(({ code }) => code === value)
+    ? value
+    : undefined;
+}
 
 /**
  * How many sign-outs of the browser's client this document is making now. The client reports a sign-out before its `signOut` returns, so a sign-out reported while this is above zero is this document's own. Only a browser counts: a server render has no other tab to tell its own sign-out from.
@@ -271,6 +287,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     return { type: 'success' as const };
   }
 
+  protected async _updateUserSettings({ settings }: WithUserSettings): DWReturnType<UserSettings> {
+    const language = supportedLocaleOf(settings?.language);
+    if (!language) throw new Error('updateUserSettings: the language is not a supported locale');
+    const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: language } });
+    if (error) throw new Error(`updateUserSettings: ${error.message}`);
+    return { language };
+  }
+
   protected async _acceptTermsOfUse() {
     // The payload states nothing: the scoped helper supplies the project, and the database supplies who accepts and when. No row is read back, because an acceptance that already exists returns none.
     const { error } = await this.scopedFrom('terms_of_use_acceptances').upsert({});
@@ -389,8 +413,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       role = 'contestant';
     }
 
-    // Language from user_metadata or default
-    const language = (user.user_metadata?.language as string) ?? 'en';
+    // The verified user's metadata is the auth service's current row, not the token's copy.
+    const language = supportedLocaleOf(user.user_metadata?.[PREFERRED_LOCALE_KEY]);
 
     // At most one row comes back: row-level security returns only the caller's own rows, the scoped helper adds this adapter's project, and the user and project pair is the table's primary key.
     const { data: acceptance, error: acceptanceError } = await this.scopedFrom('terms_of_use_acceptances')

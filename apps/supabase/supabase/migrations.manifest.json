@@ -40,6 +40,10 @@
     {
       "file": "00009_project_default_locale.sql",
       "sha256": "ccc170120bcad6fe2c40d6de4e173a10d7c7479f09f6dad814d0be5228437b98"
+    },
+    {
+      "file": "00010_candidate_mail_locale_and_brand.sql",
+      "sha256": "40ff1213135d48797c2595e2bb3e4b14c4e5af9e69ef20aa9949b26abbf27140"
     }
   ]
 }

@@ -56,12 +56,16 @@ function readAnswering(response: { data: unknown; error: unknown }) {
 }
 
 /**
- * A client of one signed-in user whose access token claims `grants`, answering every read the protected layouts make. The two auth calls are counted.
+ * A client of one signed-in user whose access token claims `grants`, answering every read the protected layouts make. The auth calls are counted.
  * @param grants - The grant shapes the session's token claims, and the read of the project's grants answers.
+ * @param userMetadata - The user's metadata. By default it stores the request's locale as the preferred locale, so the load has nothing to store.
  * @returns The fake client.
  */
-function fakeClient(grants: ReadonlyArray<GrantShape>) {
-  const user = { id: 'user-1', email: 'user-1@example.com', app_metadata: {}, user_metadata: {} };
+function fakeClient(
+  grants: ReadonlyArray<GrantShape>,
+  userMetadata: Record<string, unknown> = { preferred_locale: 'en' }
+) {
+  const user = { id: 'user-1', email: 'user-1@example.com', app_metadata: {}, user_metadata: userMetadata };
   const session = {
     access_token: `header.${btoa(JSON.stringify({ grants: claimsFor(grants) }))}.signature`,
     expires_at: 1893456000,
@@ -70,7 +74,8 @@ function fakeClient(grants: ReadonlyArray<GrantShape>) {
   return {
     auth: {
       getSession: vi.fn(async () => ({ data: { session }, error: null })),
-      getUser: vi.fn(async () => ({ data: { user }, error: null }))
+      getUser: vi.fn(async () => ({ data: { user }, error: null })),
+      updateUser: vi.fn(async () => ({ data: { user }, error: null }))
     },
     from: vi.fn((table: string) => {
       if (table === 'terms_of_use_acceptances')
@@ -104,10 +109,16 @@ type LoadFn = (event: FakeEvent) => Promise<unknown>;
  * @param grants - The grant shapes the session's token claims.
  * @param load - The protected layout's load.
  * @param path - The request's path.
+ * @param userMetadata - The user's metadata, as `fakeClient` takes it.
  * @returns The client, for its call counts, and what the load resolved.
  */
-async function runProtectedRequest(grants: ReadonlyArray<GrantShape>, load: LoadFn, path: string) {
-  const client = fakeClient(grants);
+async function runProtectedRequest(
+  grants: ReadonlyArray<GrantShape>,
+  load: LoadFn,
+  path: string,
+  userMetadata?: Record<string, unknown>
+) {
+  const client = fakeClient(grants, userMetadata);
   // reason: the fake answers only the calls the request makes; the client type has dozens of members the request never reaches.
   const supabase = client as unknown as SupabaseClient<SupabaseDatabase>;
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
@@ -140,6 +151,19 @@ describe('a protected request verifies its token once', () => {
       '/contestant'
     );
     expect(result).toMatchObject({ gate: null, entities: [] });
+    expect(client.auth.getUser).toHaveBeenCalledTimes(1);
+    expect(client.auth.updateUser).toHaveBeenCalledTimes(0);
+  });
+
+  it('still makes one getUser() round trip when a Contestant App protected page stores the preferred locale', async () => {
+    const { client, result } = await runProtectedRequest(
+      [CANDIDATE_EDITOR],
+      contestantProtectedLoad as unknown as LoadFn,
+      '/contestant',
+      {}
+    );
+    expect(result).toMatchObject({ gate: null, entities: [] });
+    expect(client.auth.updateUser).toHaveBeenCalledTimes(1);
     expect(client.auth.getUser).toHaveBeenCalledTimes(1);
   });
 

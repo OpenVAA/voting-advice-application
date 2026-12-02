@@ -5,6 +5,7 @@
 -- - Candidate cannot insert/delete project data (RLS blocks)
 -- - resolve_email_variables is SECURITY DEFINER (can read auth.users)
 -- - resolve_email_variables is executable by service_role only (anon and authenticated refused)
+-- - account_access_mail_settings is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
 -- - resolve_email_variables resolves entity variables only for the project it was asked for, and refuses the call outright when the project is omitted
 -- - the SECURITY DEFINER functions in `public` that anon and authenticated can execute are pinned by census, and so are those the service role alone can execute
 -- - the auth service's hooks are pinned by census, and the mail hook is executable by supabase_auth_admin and by no API role
@@ -24,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (44);
+  plan (47);
 
 -- Create test fixture data
 SELECT
@@ -225,6 +226,46 @@ SELECT
         )
     )::integer = 1,
     'resolve_email_variables returns data for candidate_a user (SECURITY DEFINER reads auth.users)'
+  );
+
+-- account_access_mail_settings answers a project's mail customisation to the account-access Edge Function's service-role client and to no API role. Each privilege is read through to_regprocedure, so a missing function fails the assertion rather than raising.
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'anon',
+        to_regprocedure('public.account_access_mail_settings(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'account_access_mail_settings is NOT executable by anon'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'authenticated',
+        to_regprocedure('public.account_access_mail_settings(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'account_access_mail_settings is NOT executable by authenticated'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      has_function_privilege(
+        'service_role',
+        to_regprocedure('public.account_access_mail_settings(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'account_access_mail_settings is executable by service_role'
   );
 
 -- =====================================================================

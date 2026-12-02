@@ -271,6 +271,8 @@ function fileMatch(fileName: string) {
  * `contestant-entry-scan` is in the anchor too. Its scans need the two candidates the base dataset reserves for them, a settings row that serves candidates, lists the email and the code mode for them and leaves answers unlocked, and the Contestant App on: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes the candidates. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
  * `admin-account-flows` is in the anchor too. Its walk reads `access.adminApp` and the rest of the settings row `data-setup-base` stores, and every perm setup REPLACEs that row. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ *
+ * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  */
 const PERM_CHAIN_ANCHOR = [
   'voter-journey',
@@ -283,6 +285,7 @@ const PERM_CHAIN_ANCHOR = [
   'contestant-entry-scan',
   'contestant-entry-phone',
   'admin-account-flows',
+  'candidate-mail',
   'eperm07-term-trigger',
   'voter-pageview-only',
   'client-error-reporting',
@@ -680,6 +683,19 @@ const BASE_PROJECTS: Array<Project> = [
     dependencies: ['data-setup-base']
   },
 
+  // candidate-mail — LEAF. A candidate's mail in the candidate's language and the project's name, observed in the mail catcher: the language a signed-in candidate uses is stored with the account, `send-email` sends each candidate the template of their stored language or of the project's default locale, and the `account-access` recovery mail carries the project's app name and translation overrides. It creates its own users, unnominated candidates and one project admin under an address prefix of its own, writes three translation-override keys into the settings row and restores them key by key, and removes everything it created, asserting nothing is left, so it has no teardown project. It depends on `data-setup-base` for the suite's project and its settings, which places it in the scheduling phase of the other base leaves; it is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup REPLACEs the settings row. Its first test signs in from scratch, hence the empty stored session. `testMatch` names the one spec file it shares a `testDir` with others for. One serial walk, hence `fullyParallel: false`.
+  {
+    name: 'candidate-mail',
+    testDir: './tests/specs/contestant',
+    testMatch: /candidate-mail\.spec\.ts/,
+    fullyParallel: false,
+    use: {
+      ...devices['Desktop Chrome'],
+      storageState: { cookies: [], origins: [] }
+    },
+    dependencies: ['data-setup-base']
+  },
+
   // invitation-landing — LEAF. Where a claimed invitation lands its user in the browser: a mailed sign-in link, opened on the confirm page and confirmed with Continue, through the Contestant App's root to the Admin App's home for a promised project editor, and the Admin App's login for an invited project admin. It creates and removes its own users, under an address prefix of its own, and writes project-scope grants for them only, through the application's own claim: it seeds no invitation on an entity and writes on no row of the dataset, so it has no teardown project and changes nothing a voter reads. Every test signs in from scratch, hence the empty stored session. It depends on `data-setup-base` for the suite's project and its settings, which places it in the scheduling phase of the other base leaves. `testMatch` names the one spec file: the project shares its `testDir` with `contestant-journey` and `invitation-contract`, each of which matches its own file alone. One serial walk, hence `fullyParallel: false`.
   {
     name: 'invitation-landing',
@@ -1052,6 +1068,7 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller.
  *   - invitation-contract: an API-only project in the default run, depending on `data-setup-base` and with no stored session. It observes the server contract of invitations on the two rows the base dataset reserves for it.
+ *   - candidate-mail: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows in the mail catcher that a candidate's language is stored and used by `send-email`, and that the account-access mails carry the project's app name and overrides; it creates and removes its own users and candidates, restores the override keys it wrote, and finishes before the first perm setup starts.
  *   - invitation-landing: a browser project in the default run, depending on `data-setup-base` and with no stored session. It shows where a claimed project-scope invitation lands its user, creates and removes its own users, and writes on no row of the dataset.
  *   - contestant-email-registration: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an invited candidate from the sign-in screen through a mailed link, the set-password view and the terms of use to the candidate's home, writes on the one candidate the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.
  *   - contestant-code-registration: a browser project in the default run, depending on `data-setup-base` and with no stored session. It follows an organization invited with a registration code from the registration screen through a mailed link, the set-password view and the terms of use to the organization's home, and shows what the same screens do with a used code and with a code that names nothing. It writes on the one organization the base dataset reserves for it, removes what it wrote, and finishes before the first perm setup starts.

@@ -500,6 +500,34 @@ describe('SupabaseDataWriter', () => {
     });
   });
 
+  describe('updateUserSettings', () => {
+    it("stores a supported language as the preferred_locale of the user's own metadata", async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
+
+      const result = await writer.updateUserSettings({ settings: { language: 'sv' } });
+
+      expect(mockSupabase.auth.updateUser).toHaveBeenCalledTimes(1);
+      expect(mockSupabase.auth.updateUser).toHaveBeenCalledWith({ data: { preferred_locale: 'sv' } });
+      expect(result).toEqual({ language: 'sv' });
+    });
+
+    it.each([
+      ['a code that is not a supported locale', 'xx'],
+      ['an empty string', ''],
+      ['no language', undefined]
+    ])('refuses %s and writes nothing', async (_, language) => {
+      await expect(writer.updateUserSettings({ settings: { language } })).rejects.toThrow('updateUserSettings');
+      expect(mockSupabase.auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it('rejects naming the method when the auth service refuses the write', async () => {
+      mockSupabase.auth.updateUser.mockResolvedValue({ data: {}, error: { message: 'Session expired' } });
+
+      const call = writer.updateUserSettings({ settings: { language: 'fi' } });
+      await expect(call).rejects.toThrow('updateUserSettings: Session expired');
+    });
+  });
+
   describe('acceptTermsOfUse', () => {
     // Both arguments are pinned, and exactly. A payload naming the user or the time is refused by the column privilege, and an upsert without the ignore-duplicates option is refused on a repeat, a failure no mocked client can show.
     it('issues one ignore-duplicates upsert stating nothing but the project', async () => {
@@ -818,7 +846,7 @@ describe('SupabaseDataWriter', () => {
 
     it('extracts user data from the verified session and its JWT claims', async () => {
       mockVerifiedSession(mockSupabase, {
-        user: { id: 'user-1', email: 'cand@test.com', user_metadata: { language: 'fi' } },
+        user: { id: 'user-1', email: 'cand@test.com', user_metadata: { preferred_locale: 'fi' } },
         grants: [{ scope: 'entity', target_type: 'candidate', target_id: 'uuid1', role: 'editor' }]
       });
 
@@ -913,14 +941,35 @@ describe('SupabaseDataWriter', () => {
       expect((await writer.getBasicUserData()).role).toBeNull();
     });
 
-    it('defaults language to en when not in user_metadata', async () => {
+    it('answers no language when no preferred_locale is stored', async () => {
       mockVerifiedSession(mockSupabase, {
         user: { id: 'user-4', email: 'test@test.com', user_metadata: {} },
         grants: []
       });
 
       const result = await writer.getBasicUserData();
-      expect(result.settings.language).toBe('en');
+      expect(result.settings.language).toBeUndefined();
+    });
+
+    it.each([
+      ['a code that is not a supported locale', 'xx'],
+      ['a value that is not a string', 7]
+    ])('answers no language when the stored preferred_locale is %s', async (_, stored) => {
+      mockVerifiedSession(mockSupabase, {
+        user: { id: 'user-4b', email: 'test@test.com', user_metadata: { preferred_locale: stored } },
+        grants: []
+      });
+
+      expect((await writer.getBasicUserData()).settings.language).toBeUndefined();
+    });
+
+    it('does not read a language stored under any other key', async () => {
+      mockVerifiedSession(mockSupabase, {
+        user: { id: 'user-4c', email: 'test@test.com', user_metadata: { language: 'fi' } },
+        grants: []
+      });
+
+      expect((await writer.getBasicUserData()).settings.language).toBeUndefined();
     });
 
     it('throws when no active session', async () => {

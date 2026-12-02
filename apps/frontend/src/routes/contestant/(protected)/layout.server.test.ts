@@ -13,6 +13,7 @@
  * 4b. **The logout count a request carries** is withdrawn in the response only after a sign-out that worked, and kept when the sign-out fails with a session left and the load ends on the error page.
  * 5. **No session** redirects to the login page before anything is read.
  * 6. **The entity the URL names decides nothing here.** The load resolves the same data with and without the entity params.
+ * 7. **The request's locale is stored as the account's preferred locale** when it is a supported locale and differs from the stored one, once, after the user-level read and before the gates. A failed store is logged and changes nothing else.
  *
  * `$lib/api/dataWriter` and `$lib/api/dataProvider` are replaced, so no Supabase client is built. The sign-out helper and the withdrawal of the logout count are the real ones, running on the fake event.
  */
@@ -36,7 +37,8 @@ const {
   getEntityUserData,
   getProjectGrants,
   getQuestionData,
-  getUserEntities
+  getUserEntities,
+  updateUserSettings
 } = vi.hoisted(() => ({
   createDataProvider: vi.fn(),
   createDataWriter: vi.fn(),
@@ -45,8 +47,17 @@ const {
   getEntityUserData: vi.fn(),
   getProjectGrants: vi.fn(),
   getQuestionData: vi.fn(),
-  getUserEntities: vi.fn()
+  getUserEntities: vi.fn(),
+  updateUserSettings: vi.fn()
 }));
+
+/** The request's locale, when a test sets one; otherwise the runtime's own answer. */
+const requestLocale = vi.hoisted(() => ({ current: undefined as string | undefined }));
+
+vi.mock('$lib/paraglide/runtime', async (importOriginal) => {
+  const runtime = await importOriginal<{ getLocale: () => string }>();
+  return { ...runtime, getLocale: () => requestLocale.current ?? runtime.getLocale() };
+});
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
@@ -229,7 +240,14 @@ async function redirectOf(event: FakeEvent): Promise<{ status: number; location:
 }
 
 beforeEach(() => {
-  createDataWriter.mockReturnValue({ getBasicUserData, getEntityUserData, getProjectGrants, getUserEntities });
+  createDataWriter.mockReturnValue({
+    getBasicUserData,
+    getEntityUserData,
+    getProjectGrants,
+    getUserEntities,
+    updateUserSettings
+  });
+  updateUserSettings.mockImplementation(async ({ settings }) => settings);
   createDataProvider.mockReturnValue({ getAppSettings, getQuestionData });
   getAppSettings.mockResolvedValue(settingsServing(['candidate']));
   signOut.mockResolvedValue({ error: null });
@@ -768,5 +786,101 @@ describe('routes/contestant/(protected)/+layout.server.ts — no session', () =>
     expect(getUserEntities).not.toHaveBeenCalled();
     expect(getEntityUserData).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("routes/contestant/(protected)/+layout.server.ts — the request's locale is stored as the account's preferred locale", () => {
+  /**
+   * User-level data whose stored language is `language`.
+   * @param language - The stored language, or `undefined` for none.
+   * @param passwordSet - Whether the account has a password.
+   * @returns The user.
+   */
+  function userSpeaking(language: string | undefined, passwordSet = true): BasicUserData {
+    return { ...userWith(ACCEPTED_AT, 'contestant', passwordSet), settings: language ? { language } : {} };
+  }
+
+  it('stores nothing when the stored language is the request locale', async () => {
+    getBasicUserData.mockResolvedValue(userSpeaking('en'));
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+
+    await runLoad(makeEvent());
+
+    expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
+  it('stores the request locale once when no language is stored, and resolves as before', async () => {
+    const user = userSpeaking(undefined);
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+
+    const data = await runLoad(makeEvent());
+
+    expect(updateUserSettings).toHaveBeenCalledTimes(1);
+    expect(updateUserSettings).toHaveBeenCalledWith({ settings: { language: 'en' } });
+    expect(data).toEqual({ gate: null, user, entities: [CANDIDATE] });
+  });
+
+  it('stores the request locale once when another language is stored', async () => {
+    getBasicUserData.mockResolvedValue(userSpeaking('fi'));
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+
+    await runLoad(makeEvent());
+
+    expect(updateUserSettings).toHaveBeenCalledTimes(1);
+    expect(updateUserSettings).toHaveBeenCalledWith({ settings: { language: 'en' } });
+  });
+
+  it('logs a failed store and serves the page as before, signing nobody out', async () => {
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const failure = new Error('updateUserSettings: Session expired');
+    const user = userSpeaking('fi');
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+    updateUserSettings.mockRejectedValue(failure);
+
+    const data = await runLoad(makeEvent());
+
+    expect(data).toEqual({ gate: null, user, entities: [CANDIDATE] });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error.mock.calls[0][1]).toEqual({ err: failure });
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('stores the request locale before the gates, so a gated user is covered', async () => {
+    getBasicUserData.mockResolvedValue(userSpeaking(undefined, false));
+    getUserEntities.mockRejectedValue(new Error('The list must not be read for a gated user.'));
+
+    const data = await runLoad(makeEvent());
+
+    expect(data).toMatchObject({ gate: 'setPassword' });
+    expect(updateUserSettings).toHaveBeenCalledTimes(1);
+    expect(updateUserSettings.mock.invocationCallOrder[0]).toBeLessThan(getAppSettings.mock.invocationCallOrder[0]);
+  });
+
+  it('stores nothing without a session or when the user-level data cannot be read', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    await redirectOf(makeEvent({ signedIn: false }));
+    getBasicUserData.mockRejectedValue(new Error('No active session'));
+    await redirectOf(makeEvent());
+
+    expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
+  it('stores nothing and logs nothing for a request locale that is compiled but not supported', async () => {
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    getBasicUserData.mockResolvedValue(userSpeaking('en'));
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+    requestLocale.current = 'da';
+    try {
+      await runLoad(makeEvent());
+    } finally {
+      requestLocale.current = undefined;
+    }
+
+    expect(updateUserSettings).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

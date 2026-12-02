@@ -1183,6 +1183,7 @@ export type Database = {
     Functions: {
       _bulk_upsert_record: { Args: { p_item: Json; p_project_id: string; p_table_name: string }; Returns: boolean };
       access_caller_take: { Args: { p_address: string; p_project_id: string }; Returns: number };
+      account_access_mail_settings: { Args: { p_project_id: string }; Returns: Json };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };
       bulk_import: { Args: { p_data: Json }; Returns: Json };
       claim_invitations: { Args: { p_project_id: string }; Returns: Json };
@@ -1333,6 +1334,7 @@ export type Database = {
       resolve_email_variables: {
         Args: { p_project_id: string; p_template_body?: string; p_template_subject?: string; p_user_ids: string[] };
         Returns: {
+          default_locale: string;
           email: string;
           preferred_locale: string;
           user_id: string;

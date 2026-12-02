@@ -13,7 +13,7 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
-import { ADDRESS_CONFIRMATION_MAIL_TEMPLATES } from './mailTemplates.ts';
+import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderAddressConfirmationMail } from './mailTemplates.ts';
 import type {
   CallerAccount,
   AddressConfirmationDeps,
@@ -23,6 +23,7 @@ import type {
 } from './addressConfirmation.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 import type { OutgoingMail } from './linkIssue.ts';
+import type { MailSettings } from './mailTemplates.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const SITE_URL = 'http://localhost:5173';
@@ -38,6 +39,7 @@ const NEW_LINK_TOKEN = 'new-link-token';
 
 type Step =
   | 'callerAccount'
+  | 'mailSettings'
   | 'takeSlot'
   | 'emailInvitationHold'
   | 'releaseSlot'
@@ -68,6 +70,8 @@ interface Behaviour {
   restoreRejects?: boolean;
   logThrows?: boolean;
   siteUrl?: string;
+  /** What the project's mail settings read answers. Without it the project overrides nothing. */
+  mailSettings?: () => Promise<MailSettings>;
 }
 
 const OTHER_PROJECT = '00000000-0000-0000-0000-000000000002';
@@ -103,6 +107,10 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
       record('callerAccount', token);
       if (behaviour.accountThrows) throw failure('callerAccount');
       return behaviour.account === undefined ? ACCOUNT : behaviour.account;
+    },
+    async mailSettings(projectId) {
+      record('mailSettings', projectId);
+      return behaviour.mailSettings ? behaviour.mailSettings() : EMPTY_MAIL_SETTINGS;
     },
     async takeSlot(slot) {
       record('takeSlot', slot);
@@ -159,6 +167,7 @@ describe('confirmAddress: the whole recipe', () => {
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
     expect(steps(recorded)).toEqual([
       'callerAccount',
+      'mailSettings',
       'takeSlot',
       'emailInvitationHold',
       'generateEmailChange:current',
@@ -172,7 +181,7 @@ describe('confirmAddress: the whole recipe', () => {
     const { deps, recorded } = harness();
     await confirmAddress(request(), CALLER_TOKEN, deps);
     expect(recorded.calls[0].args).toEqual([CALLER_TOKEN]);
-    expect(recorded.calls[1].args).toEqual([{ projectId: PROJECT, userId: USER_ID, email: TRIMMED }]);
+    expect(recorded.calls[2].args).toEqual([{ projectId: PROJECT, userId: USER_ID, email: TRIMMED }]);
   });
 
   it('asks both links from the account’s own current address to the trimmed typed one', async () => {
@@ -200,7 +209,7 @@ describe('confirmAddress: the whole recipe', () => {
     expect(recorded.mails).toHaveLength(1);
     const [mail] = recorded.mails;
     expect(mail.to).toBe(TRIMMED);
-    expect(mail.subject).toBe(ADDRESS_CONFIRMATION_MAIL_TEMPLATES.fi.subject);
+    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
     const link = new URL(mail.text.split('\n')[1]);
     expect(link.origin).toBe(SITE_URL);
     expect(link.pathname).toBe('/fi/auth/confirm');
@@ -211,7 +220,7 @@ describe('confirmAddress: the whole recipe', () => {
   it('mails in the default locale for a locale outside the set', async () => {
     const { deps, recorded } = harness();
     await confirmAddress(request({ locale: 'de' }), CALLER_TOKEN, deps);
-    expect(recorded.mails[0].subject).toBe(ADDRESS_CONFIRMATION_MAIL_TEMPLATES.en.subject);
+    expect(recorded.mails[0].subject).toBe(renderAddressConfirmationMail('en', '').subject);
     expect(new URL(recorded.mails[0].text.split('\n')[1]).pathname).toBe('/en/auth/confirm');
   });
 
@@ -265,8 +274,8 @@ describe('confirmAddress: who may ask', () => {
   it('asks the database for the slot on the project the request names, which takes none for a project the account registered no entity in', async () => {
     const { deps, recorded } = harness({ slot: false });
     await expect(confirmAddress(request({ projectId: OTHER_PROJECT }), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot']);
-    expect(recorded.calls[1].args).toEqual([{ projectId: OTHER_PROJECT, userId: USER_ID, email: TRIMMED }]);
+    expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings', 'takeSlot']);
+    expect(recorded.calls[2].args).toEqual([{ projectId: OTHER_PROJECT, userId: USER_ID, email: TRIMMED }]);
   });
 
   it.each([['someone@bank-auth.placeholder'], ['  SOMEONE@Bank-Auth.Placeholder ']])(
@@ -289,7 +298,7 @@ describe('confirmAddress: who may ask', () => {
   it('refuses before the slot when the configured site origin cannot carry a link', async () => {
     const { deps, recorded } = harness({ siteUrl: 'https://vaa.example/app' });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount']);
+    expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings']);
   });
 });
 
@@ -297,20 +306,20 @@ describe('confirmAddress: the slot', () => {
   it('refuses when the slot is not given, and asks the auth service nothing', async () => {
     const { deps, recorded } = harness({ slot: false });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot']);
+    expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings', 'takeSlot']);
   });
 
   it('refuses when the slot cannot be taken, and gives nothing back', async () => {
     const { deps, recorded } = harness({ slotThrows: true });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot']);
+    expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings', 'takeSlot']);
     expect(recorded.logs).toHaveLength(1);
   });
 
   it('treats any answer of the slot but true as not given', async () => {
     const { deps, recorded } = harness({ slot: 'true' as unknown as boolean });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot']);
+    expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings', 'takeSlot']);
   });
 });
 
@@ -320,6 +329,7 @@ describe('confirmAddress: an address another account holds', () => {
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('in-use');
     expect(steps(recorded)).toEqual([
       'callerAccount',
+      'mailSettings',
       'takeSlot',
       'emailInvitationHold',
       'generateEmailChange:current',
@@ -334,6 +344,7 @@ describe('confirmAddress: an address another account holds', () => {
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('in-use');
     expect(steps(recorded)).toEqual([
       'callerAccount',
+      'mailSettings',
       'takeSlot',
       'emailInvitationHold',
       'generateEmailChange:current',
@@ -354,7 +365,13 @@ describe('confirmAddress: an address an open invitation holds', () => {
   it('answers invited when an open invitation the project would honour holds the address, giving the address’s slot back and asking the auth service for no link', async () => {
     const { deps, recorded } = harness({ hold: 'allowed' });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('invited');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot', 'emailInvitationHold', 'releaseSlot']);
+    expect(steps(recorded)).toEqual([
+      'callerAccount',
+      'mailSettings',
+      'takeSlot',
+      'emailInvitationHold',
+      'releaseSlot'
+    ]);
     expect(recorded.calls.at(-1)?.args).toEqual([{ email: TRIMMED }]);
     expect(recorded.mails).toEqual([]);
     expect(recorded.logs).toEqual([]);
@@ -363,7 +380,13 @@ describe('confirmAddress: an address an open invitation holds', () => {
   it('answers in-use when only an invitation the project would not honour holds the address, giving the address’s slot back and asking the auth service for no link', async () => {
     const { deps, recorded } = harness({ hold: 'held' });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('in-use');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot', 'emailInvitationHold', 'releaseSlot']);
+    expect(steps(recorded)).toEqual([
+      'callerAccount',
+      'mailSettings',
+      'takeSlot',
+      'emailInvitationHold',
+      'releaseSlot'
+    ]);
     expect(recorded.calls.at(-1)?.args).toEqual([{ email: TRIMMED }]);
     expect(recorded.mails).toEqual([]);
     expect(recorded.logs).toEqual([]);
@@ -387,7 +410,13 @@ describe('confirmAddress: an address an open invitation holds', () => {
   it('answers refused when the check rejects, giving the slot back, asking the auth service for no link and logging no address, token or user', async () => {
     const { deps, recorded } = harness({ holdThrows: true });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot', 'emailInvitationHold', 'releaseSlot']);
+    expect(steps(recorded)).toEqual([
+      'callerAccount',
+      'mailSettings',
+      'takeSlot',
+      'emailInvitationHold',
+      'releaseSlot'
+    ]);
     expect(recorded.calls.at(-1)?.args).toEqual([{ email: TRIMMED }]);
     expect(recorded.mails).toEqual([]);
     expect(recorded.logs).toHaveLength(1);
@@ -399,7 +428,13 @@ describe('confirmAddress: an address an open invitation holds', () => {
   it('answers refused for an answer of the check that is none of allowed, held and none, giving the slot back and asking for no link', async () => {
     const { deps, recorded } = harness({ hold: true as unknown as InvitationHold });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
-    expect(steps(recorded)).toEqual(['callerAccount', 'takeSlot', 'emailInvitationHold', 'releaseSlot']);
+    expect(steps(recorded)).toEqual([
+      'callerAccount',
+      'mailSettings',
+      'takeSlot',
+      'emailInvitationHold',
+      'releaseSlot'
+    ]);
     expect(recorded.mails).toEqual([]);
   });
 
@@ -482,6 +517,7 @@ describe('confirmAddress: a change of address the current address’s link compl
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
     expect(steps(recorded)).toEqual([
       'callerAccount',
+      'mailSettings',
       'takeSlot',
       'emailInvitationHold',
       'generateEmailChange:current',
@@ -592,5 +628,68 @@ describe('isSingleConfirmation', () => {
     [200, 'not an object']
   ])('is false for the status %d with %j', (status, body) => {
     expect(isSingleConfirmation(status, body)).toBe(false);
+  });
+});
+
+describe("confirmAddress: the project's mail settings", () => {
+  const BRANDED = parseMailSettings({
+    defaultLocale: 'fi',
+    overrides: { 'dynamic.appName': { sv: 'Unga valkompassen' } }
+  });
+
+  it("are read once, for the request's project, after the caller checks and before the slot", async () => {
+    const { deps, recorded } = harness();
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(recorded.calls.filter((call) => call.step === 'mailSettings').map((call) => call.args)).toEqual([[PROJECT]]);
+    expect(steps(recorded).slice(0, 3)).toEqual(['callerAccount', 'mailSettings', 'takeSlot']);
+  });
+
+  it('are not read for a caller who may not ask', async () => {
+    const { deps, recorded } = harness({ account: { ...ACCOUNT, identityProvider: null } });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(steps(recorded)).toEqual(['callerAccount']);
+  });
+
+  it("name the mail with the project's app name in the request's locale", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => BRANDED });
+    await expect(confirmAddress(request({ locale: 'sv' }), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    expect(recorded.mails[0].subject.startsWith('Unga valkompassen: ')).toBe(true);
+  });
+
+  it("give the project's default locale to a request with no locale, for the link and the mail", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => BRANDED });
+    await confirmAddress(request({ locale: undefined }), CALLER_TOKEN, deps);
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('fi');
+    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
+    expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?`);
+  });
+
+  it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {
+    const { deps, recorded } = harness({
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    expect(recorded.mails).toHaveLength(1);
+    expect(recorded.mails[0].subject).toBe(renderAddressConfirmationMail('fi', '').subject);
+    expect(recorded.logs).toEqual([
+      [
+        'the mail settings could not be read; the shipped texts are used',
+        { name: 'AuthApiError', code: 'unexpected_failure' }
+      ]
+    ]);
+  });
+
+  it('that cannot be read, with a logger that throws, still send the mail', async () => {
+    const { deps, recorded } = harness({
+      logThrows: true,
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    expect(recorded.mails).toHaveLength(1);
   });
 });
