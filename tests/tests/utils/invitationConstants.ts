@@ -94,6 +94,9 @@ export const ADMIN_ENTRY_SCAN_ADDRESS_PREFIX = 'admin-entry-scan-';
 /** The local-part prefix of every address the candidate-mail spec invents: its candidates and the admin who sends them mail. */
 export const CANDIDATE_MAIL_ADDRESS_PREFIX = 'candidate-mail-';
 
+/** The local-part prefix of every address the Admin App's contestant-management spec invents: its admins and the editors of its reserved contestants. */
+export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'e2e-admin-contestants-';
+
 /**
  * Every address prefix of this module, one per spec or setup.
  *
@@ -110,7 +113,8 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX,
   ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX,
   ADMIN_ENTRY_SCAN_ADDRESS_PREFIX,
-  CANDIDATE_MAIL_ADDRESS_PREFIX
+  CANDIDATE_MAIL_ADDRESS_PREFIX,
+  ADMIN_CONTESTANTS_ADDRESS_PREFIX
 ]);
 
 /**
