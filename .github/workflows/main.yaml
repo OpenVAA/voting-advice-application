@@ -307,9 +307,10 @@ jobs:
   sql-lint:
     runs-on: ubuntu-latest
     steps:
-      # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
-      # Linux's default ephemeral range, so an outbound socket opened earlier in the job, such as an image pull,
-      # can hold one when `supabase start` binds it. Outbound sockets take their ports from 20000 to 54299 instead.
+      # The stack's host ports (54320 to 54329), the schema-equivalence instances' (55400 to 55509) and the bootstrap
+      # check instance's (55600 to 55609) lie in Linux's default ephemeral range, so an outbound socket opened earlier
+      # in the job, such as an image pull, can hold one when a start binds it. Outbound sockets take their ports from
+      # 20000 to 54299 instead.
       - name: "Keep outbound sockets off the local stack's ports"
         run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
 
@@ -340,6 +341,12 @@ jobs:
       # exits, so it runs before the shared stack starts.
       - name: "Run yarn check:schema-equivalence (schema/ and migrations/ build the same database)"
         run: yarn check:schema-equivalence
+
+      # Runs infra/scripts/bootstrap.sql twice on a fresh database in an isolated instance of its own and
+      # asserts the rows it writes. It stops that instance before it exits, so it runs before the shared
+      # stack starts.
+      - name: "Run the bootstrap check (bootstrap.sql writes its rows and a second run keeps them)"
+        run: bash infra/scripts/check-bootstrap.sh
 
       - name: "Assert psql is available (lint-schema.mjs shells out to it)"
         run: command -v psql || { echo "::error::psql not found on the runner - lint-schema.mjs cannot reach the database without it"; exit 1; }

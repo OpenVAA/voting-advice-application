@@ -11,7 +11,7 @@
  *
  * The shutdown check runs in CI as the step of the `frontend-and-shared-module-validation` job directly after the frontend build, which it needs: it starts `apps/frontend/build/index.js`.
  *
- * The bootstrap script writes rows into a deployment's database. It gets no script key, so that no convenient name can run it against whatever database the environment happens to point at; an operator runs it by hand.
+ * The bootstrap script writes rows into a deployment's database. It gets no script key, so that no convenient name can run it against whatever database the environment happens to point at; an operator runs it by hand. CI runs it only through `infra/scripts/check-bootstrap.sh`, a step of the `sql-lint` job, which runs it against an isolated instance the check starts and stops itself, before the shared stack starts. That check gets no script key either.
  *
  * ⚠ The invariant asserted about `lint:check` is MEMBERSHIP of its `&&` links, never position, never the whole string, never the link count. Links may be appended to the chain freely.
  */
@@ -122,6 +122,26 @@ describe('the schema-equivalence check runs in CI', () => {
     expect(install).toBeGreaterThan(-1);
     expect(check).toBeGreaterThan(install);
     expect(stackStart).toBeGreaterThan(check);
+  });
+});
+
+describe('the bootstrap check runs in CI', () => {
+  it('runs `bash infra/scripts/check-bootstrap.sh` in the sql-lint job, after the install and the schema-equivalence check and before the shared stack starts', () => {
+    const install = SQL_LINT_RUNS.indexOf('yarn install --frozen-lockfile');
+    const equivalence = SQL_LINT_RUNS.indexOf('yarn check:schema-equivalence');
+    const bootstrapCheck = SQL_LINT_RUNS.indexOf('bash infra/scripts/check-bootstrap.sh');
+    const stackStart = SQL_LINT_RUNS.indexOf('supabase start');
+    expect(install).toBeGreaterThan(-1);
+    expect(equivalence).toBeGreaterThan(install);
+    expect(bootstrapCheck).toBeGreaterThan(equivalence);
+    expect(stackStart).toBeGreaterThan(bootstrapCheck);
+  });
+
+  it('keeps the check present and run by no script key', () => {
+    expect(existsSync(resolve(REPO_ROOT, 'infra/scripts/check-bootstrap.sh'))).toBe(true);
+    for (const [key, command] of Object.entries(SCRIPTS)) {
+      expect({ key, runsCheck: command.includes('check-bootstrap.sh') }).toEqual({ key, runsCheck: false });
+    }
   });
 });
 
