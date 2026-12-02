@@ -8,7 +8,7 @@ See `+page.ts` for possible redirects.
 
 ### Settings
 
-- `elections.startFromConstituencyGroup`: If set, only this `ConstituencyGroup` will be displayed for selection. Also affects the route onto which the Continue button directs to.
+- `elections.startFromConstituencyGroup`: If set, only this `ConstituencyGroup` will be displayed for selection. Also affects the route onto which the Continue button directs to. With several elections, Continue is disabled for a selected `Constituency` that implies none for any of them: one in which none of them is held, nor in a `Constituency` it lies in.
 -->
 
 <script lang="ts">
@@ -65,12 +65,14 @@ See `+page.ts` for possible redirects.
   /** Bound to `ConstituencySelector` */
   let selectionComplete = $state(false);
 
-  let canSubmit = $derived(selectionComplete);
+  // Dedupe: when two elections share a constituency group and the selector linked their picks (ConstituencySelector cross-section propagation), `selected` carries the same id under multiple election keys. The URL contract is a set, not a per-election map, so collapse.
+  const constituencyId = $derived(Array.from(new Set(Object.values(selected).filter((id) => id))));
+
+  // A constituency of the group chosen first in which none of the elections is held completes the selection but implies no constituency for any election, so there is nothing to continue with.
+  let canSubmit = $derived(selectionComplete && constituencyId.length > 0);
 
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
-    // Dedupe: when two elections share a constituency group and the selector linked their picks (ConstituencySelector cross-section propagation), `selected` carries the same id under multiple election keys. The URL contract is a set, not a per-election map, so collapse.
-    const constituencyId = Array.from(new Set(Object.values(selected).filter((id) => id)));
     // Deferred-target handling: if a `?next=` target is set, decode it, re-validate it against the Voter App path allowlist and navigate to it. The `(located)/+layout.ts` entry point already filtered it, but a fresh load of `/constituencies?next=...` bypasses that gate, so this layer re-validates before calling goto() to prevent an open redirect.
     const next = page.url.searchParams.get('next');
     if (next) {
