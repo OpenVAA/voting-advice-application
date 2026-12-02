@@ -257,8 +257,29 @@ const NON_PROJECT_SCOPED_TABLES = {
  * and every row it reads or writes passes the row-level security of `nominations`, which holds a
  * nomination to the project of its entity, its election and its constituency. It is dispositioned by
  * identity, as `upsert_answers` is.
+ *
+ * `admin_update_entity` writes the names, image and confirmation of the one candidate or
+ * organization named by its type and id. It takes no project: it runs with the caller's own rights,
+ * reads the entity's project through the caller's row-level security and refuses a caller who does
+ * not hold `project.edit_entities` there, so it is dispositioned by identity.
+ *
+ * `admin_create_invitation` creates an editor invitation for the one entity named by its type and
+ * id, in the entity's own project, read and written under the caller's row-level security. It is
+ * dispositioned by identity.
+ *
+ * `admin_detach_entity_editor` deletes one user's editor grant on the one entity named by its type
+ * and id. It runs with owner rights and asks `user_can` for `project.edit_entities` on that entity's
+ * own project before it deletes, so it is dispositioned by identity.
+ *
+ * `admin_replace_invitation` replaces the one invitation named by its id, read and written under the
+ * caller's row-level security, in the invitation's own project. It is dispositioned by identity.
  */
 const PROJECT_SCOPED_RPCS = {
+  admin_update_entity: 'scoped-by-identity: entity type + entity id + RLS',
+  admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
+  admin_detach_entity_editor:
+    "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
+  admin_replace_invitation: 'scoped-by-identity: invitation id + RLS',
   get_nominations: 'requires p_project_id',
   get_questions: 'requires p_project_id',
   get_user_entities: 'requires p_project_id',
