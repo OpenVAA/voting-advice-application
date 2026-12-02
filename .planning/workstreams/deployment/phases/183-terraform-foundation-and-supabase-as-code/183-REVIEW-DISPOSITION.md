@@ -137,7 +137,7 @@ findings:
     title: "The state bucket keeps every noncurrent state version forever"
   - id: IN-07
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`enable_*_hook = false` does not switch a hook off; it stops managing it"
   - id: IN-08
     severity: info
@@ -161,7 +161,7 @@ findings:
     title: "The scratch root points the throwaway project's auth at the staging origin, and the root outlives its own removal condition"
   - id: IN-13
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The inventory's `join_list` drops a policy literally named `None`, which lets a user or role pass the judge"
   - id: IN-14
     severity: info
@@ -177,11 +177,11 @@ findings:
     title: "The dns-mail runbook reuses named-line prefixes across steps"
   - id: IN-17
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The spec's `toContain` assertion for `inline_policy` would pass on the permission-set finding alone"
   - id: IN-18
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The Terraform version is duplicated between the workflow and `infra/.terraform-version`"
   - id: IN-19
     severity: info
@@ -193,17 +193,17 @@ findings:
     title: "The loopback rule misses the FQDN spelling `localhost.`"
   - id: IN-21
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The `.dockerignore` comment says the templates stay, but only `.env.example` is re-included; `.envrc` is not matched"
   - id: IN-22
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The IAM guard's \"examined nothing\" exit is not covered by any test"
   - id: IN-23
     severity: info
     disposition: skipped
     title: "The validation glob reaches only `infra/envs/<env>/<root>/`, but the comment promises any later root"
-open: 9
+open: 3
 total: 50
 recorded: 2026-10-25T13:47:08.229Z
 ---
@@ -245,22 +245,22 @@ recorded: 2026-10-25T13:47:08.229Z
 | IN-04 | info | fixed | fec76386e (the PR 899–903 review fixes, 2026-11-21); the comment now lives in infra/modules/pipeline-roles/main.tf; triaged in phase 190.1.1 plan 06 |
 | IN-05 | info | fixed | 78428c9d9 (phase 189: the Not yet observed table removed once its rows were settled, 189-15 evidence); triaged in phase 190.1.1 plan 06 |
 | IN-06 | info | skipped | phase 190.1.1 plan 06: real, but a lifecycle rule on the state bucket is a change to the account root infra/bootstrap, applied by hand in an AWS sitting, and that phase applies nothing; kept in .planning/todos/pending/2026-12-02-183-in-06-state-bucket-noncurrent-versions.md |
-| IN-07 | info | open | - |
+| IN-07 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06): the descriptions say false stops the module managing the hook and does not switch it off, in the module and the three Supabase roots; no rename |
 | IN-08 | info | fixed | 5081bc330 (phase 190.1.1 plan 03) |
 | IN-09 | info | fixed | 662adea1a (phase 190 plan 04: the provider in its own module infra/modules/github-oidc-provider); pipeline-roles names roles and policies per deployment; triaged in phase 190.1.1 plan 06 |
 | IN-10 | info | open | - |
 | IN-11 | info | open | - |
 | IN-12 | info | skipped | phase 190.1.1 plan 06: the removal half is settled (the root is now a reusable rehearsal root whose project and state are deleted when a rehearsal ends); the staging origin is real, and its file infra/envs/scratch/supabase/terraform.tfvars is changed by plans 16 and 22 in this phase (the restore drill); kept in .planning/todos/pending/2026-12-02-183-in-12-scratch-root-origin-and-removal.md |
-| IN-13 | info | open | - |
+| IN-13 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06): account-inventory.sh is gone, but its successor check-inline-policies.sh carried the same join_list skip; a None is now kept as a name |
 | IN-14 | info | fixed | fec76386e (the PR 899–903 review fixes, 2026-11-21): the successor check-inline-policies.sh uses mktemp -d under umask 077 with a trap, has no --self-test, and is run by check-inline-policies.test.ts in yarn test:unit:infra; triaged in phase 190.1.1 plan 06 |
 | IN-15 | info | fixed | fec76386e (the PR 899–903 review fixes, 2026-11-21: ~> 1.16), tightened to ~> 1.17 by ba0531046; triaged in phase 190.1.1 plan 06 |
 | IN-16 | info | skipped | phase 190.1.1 plan 06: no defect: replies are per sitting, so no line is attributed to the wrong step, and the recorded sittings of phase 183 (183-16 and 183-19 evidence) cite the current line names, which a renumbering would orphan; no todo |
-| IN-17 | info | open | - |
-| IN-18 | info | open | - |
+| IN-17 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06) |
+| IN-18 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06): the test reads infra/.terraform-version; the workflow is unchanged |
 | IN-19 | info | fixed | 6e7e3757c (phase 190.1.1 plan 02) |
 | IN-20 | info | fixed | 6e7e3757c (phase 190.1.1 plan 02) |
-| IN-21 | info | open | - |
-| IN-22 | info | open | - |
+| IN-21 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06): **/.envrc excluded; the comment says only .env.example is sent |
+| IN-22 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06) |
 | IN-23 | info | skipped | phase 190.1.1 plan 06: real, but the comment is in .github/workflows/main.yaml, which that plan may not edit and plan 08 in this phase changes; kept in .planning/todos/pending/2026-12-02-183-in-23-validation-glob-depth.md |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
