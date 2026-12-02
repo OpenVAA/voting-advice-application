@@ -48,6 +48,9 @@ const SAVE_LABEL_TEXT: Readonly<Record<QuestionSaveLabel, RegExp>> = Object.free
   return: /Return/
 });
 
+/** How long one attempt of `answerCurrentQuestion` waits for the number slider to show its max after End before pressing again. The native slider moves on the key press itself, so an attempt that sees no move within this time is not going to see one. */
+const SLIDER_SETTLE_ATTEMPT_MS = 500;
+
 /** The native input type of an answer choice: checkboxes for a multi-choice question, radios for every other choice question. */
 export type ChoiceInputType = 'checkbox' | 'radio';
 
@@ -157,8 +160,14 @@ export function createContestantQuestionPage(page: Page) {
       }
       // Number question — no id-scoped choices. Wait for the slider then max it.
       await expect(slider).toBeVisible();
-      await slider.focus();
-      await page.keyboard.press('End');
+      const max = await slider.getAttribute('max');
+      if (max === null) throw new Error('the number slider carries no max attribute');
+      // An End pressed while the navigation onto this question is still settling can leave the slider where it was, so the press is repeated until the slider shows its max. Each inner step is a hard assertion; a slider that never reaches its max still fails at the outer timeout.
+      await expect(async () => {
+        await slider.focus();
+        await page.keyboard.press('End');
+        await expect(slider).toHaveValue(max, { timeout: SLIDER_SETTLE_ATTEMPT_MS });
+      }).toPass({ intervals: [100, 250, 500], timeout: TIMEOUTS.page });
       answeredSliderLabel = await slider.getAttribute('aria-labelledby');
     },
 
