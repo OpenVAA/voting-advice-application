@@ -324,7 +324,7 @@ Plans:
 - [x] 208-03-PLAN.md — Edge foundation: shared modules moved, `IDENTITY_MATCH_MASK` + Terraform attribute, `contestant-admin` contract; trufflehog exclusion moved with `signInLink.test.ts` (wave 1)
 - [x] 208-04-PLAN.md — service-role SQL: list page, account summary, reveal, link request (privileged refusal on the account and invitation paths), address check (migration B, pgTAP) (wave 2)
 - [x] 208-05-PLAN.md — contestant-side version guard: `upsert_answers` / `update_entity_properties`, writer and state chaining; lock (OV002) asked before the version (OV007) (migration C) (wave 3)
-- [ ] 208-06-PLAN.md — `contestant-admin` Edge Function operations and gate; covering run (wave 4)
+- [x] 208-06-PLAN.md — `contestant-admin` Edge Function operations and gate; covering run (wave 4)
 - [ ] 208-07-PLAN.md — contestant "changed elsewhere" UX; version-guard spec; covering run (wave 5)
 - [ ] 208-08-PLAN.md — admin writer methods, list query, column map, routes, `adminApp.contestants` catalogues; version-guarded portrait upload (wave 6)
 - [ ] 208-09-PLAN.md — contestant list page (tabs, search, filters, paging) with E2E and scans (wave 7)
