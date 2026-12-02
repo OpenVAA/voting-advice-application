@@ -233,7 +233,7 @@ Plans:
 - [x] 203-01-PLAN.md — FIX-04/I18N-12 data side: red-first pgTAP (file 61, `63-` after merge); `resolve_email_variables` falls back to `projects.default_locale` for a missing or malformed stored locale and returns it as a fifth column; service-role reader `account_access_mail_settings`; migration numbered highest-on-branch + 1 (renumbered at merge in wave order); `send-email` picks recipient locale → project default → first template; types, lint (wave 1)
 - [x] 203-02-PLAN.md — FIX-04 writer: `updateUserSettings` stores `preferred_locale` (supported codes only); `getBasicUserData` reads the same key; the protected Contestant layout load stores a changed, supported request locale before the gates; PERF-03 count kept at one `getUser` (wave 1)
 - [x] 203-03-PLAN.md — I18N-12: account-access subjects carry `dynamic.appName` (override or catalogue name, single-line checked), `accountAccess.*` overrides replace sentences per locale as escaped text, locale falls back to the project default; E2E subject constants with the subject change; docs (wave 2, after 203-01)
-- [ ] 203-04-PLAN.md — New `candidate-mail` E2E project in `PERM_CHAIN_ANCHOR` (stored locale after sign-in, send-email per locale in Inbucket, branded override mail; per-run address tags), one red run with this phase's diffs reverse-applied then green, deferral check for plans 01-03, phase-close full run, todos closed (wave 3)
+- [x] 203-04-PLAN.md — New `candidate-mail` E2E project in `PERM_CHAIN_ANCHOR` (stored locale after sign-in, send-email per locale in Inbucket, branded override mail; per-run address tags), one red run with this phase's diffs reverse-applied then green, deferral check for plans 01-03, phase-close full run, todos closed (wave 3)
 
 ### Phase 204: Client Error Reporting
 **Goal**: An operator sees in the server log the runtime errors candidates and voters hit in their browsers, without collecting personal data.
@@ -249,9 +249,9 @@ Plans:
 
 Plans:
 - [x] 204-01-PLAN.md — Closed vocabulary and scrubber, shared capped body reader, token bucket, `POST /api/client-error` writing one JSON `Client error` line to stderr; PII, burst (handler and process runtime) tests with mutants (wave 1)
-- [ ] 204-02-PLAN.md — Optional PostHog leg: with `ANALYTICS_PROVIDER=posthog` each accepted report also goes to PostHog as an `$exception` event through the relay's queue and provider (no visit id, no `Sec-GPC` forward); covering run deferred to 204-04 (wave 2)
-- [ ] 204-03-PLAN.md — Browser reporter (`init` listeners for error/unhandledrejection, client `handleError`), relay on the shared reader, wrapper `E2E_DEVSERVER_LOG`, project `client-error-reporting` (5 tests, hydration wait first, build vs `/api/health`) red then green; covering run deferred to 204-04 (wave 2)
-- [ ] 204-04-PLAN.md — Operator docs with the consent position (and the PostHog leg's), Logs Insights query, tests/README row, CLAUDE.md sentence, deferral premise check, phase-close full run (also 204-02's and 204-03's covering run), log scan of real client errors, todo closed (wave 3)
+- [x] 204-02-PLAN.md — Optional PostHog leg: with `ANALYTICS_PROVIDER=posthog` each accepted report also goes to PostHog as an `$exception` event through the relay's queue and provider (no visit id, no `Sec-GPC` forward); covering run deferred to 204-04 (wave 2)
+- [x] 204-03-PLAN.md — Browser reporter (`init` listeners for error/unhandledrejection, client `handleError`), relay on the shared reader, wrapper `E2E_DEVSERVER_LOG`, project `client-error-reporting` (5 tests, hydration wait first, build vs `/api/health`) red then green; covering run deferred to 204-04 (wave 2)
+- [x] 204-04-PLAN.md — Operator docs with the consent position (and the PostHog leg's), Logs Insights query, tests/README row, CLAUDE.md sentence, deferral premise check, phase-close full run (also 204-02's and 204-03's covering run), log scan of real client errors, todo closed (wave 3)
 
 ### Phase 205: Candidate Editing Experience
 **Goal**: A candidate fills in their profile and answers quickly and without losing work.
@@ -271,7 +271,7 @@ Plans:
 - [x] 205-04-PLAN.md — autosave foundations: `Input`'s textarea commit while typing; the answer store's write queue, `saveAnswers`, `resetUnsaved({ keep })` and same-entity re-merge (UX-02) (wave 4)
 - [x] 205-05-PLAN.md — the autosave helper and status line; long-text answers on the profile saved as typed; the covering run for 04 and 05 (UX-02) (wave 5)
 - [x] 205-06-PLAN.md — the open answer of an answered question saved as typed on the question page, bound to its question and with a later choice change still confirmed; the a11y scan's draft moved to a choice (UX-02) (wave 6)
-- [ ] 205-07-PLAN.md — docs, READMEs and todos; the closing full-suite run (wave 7)
+- [x] 205-07-PLAN.md — docs, READMEs and todos; the closing full-suite run (wave 7)
 **UI hint**: yes
 
 ### Phase 206: Candidate Flow Sign-off — Language, Fit and Accessibility
@@ -303,6 +303,7 @@ Plans:
   4. **Needs the operator** (attended session 2, only if a limit is below the expected peak): the limit is raised or mitigated (a code change made between the sessions, or a hosted setting changed through Terraform), and a re-run of the same test shows the peak served (LOAD-06).
   5. The test is repeatable from the repository by a documented command, so the runbook can call it before launch.
 **Operator**: one or two attended sessions at the end of the phase, on the operator's machine and AWS session: the Terraform apply of the portrait change, the staging load run, and (if needed) the limit change and re-run.
+**Carried from Phase 202** (202-05 Task 2, not made in wave B; see `202-06-full-run.md` § Not covered by the browser): the served column walk — on a served instance (the `fi` overlay or staging), change `projects.default_locale` en → fi → sv and see, after the 60 s memo, the served `defaultLocale` and an election name's fallback follow it, with the build/column disagreement line logged only on disagreement. The RPC half, the follow unit test and the disagreement line under the `fi` overlay are already green. Phase 206's sitting may take it instead if it serves the `fi` build first.
 **Carried from Phase 199** (199-01 SUMMARY): the answering flow now sends one extra background entity request (`__data.json`) per question-to-question move (FIX-05's refresh), and the full-load hydration of the questions overview measured about 5 to 6 s in dev mode; both belong in the load model (LOAD-05/06).
 **Plans**: TBD
 
@@ -398,11 +399,11 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 198. Account Lookups and Session Round Trip | A | 3/3 | Complete | 2026-11-29 |
 | 199. Correctness Fixes | A | 7/7 | Complete | 2026-11-29 |
 | 200. Accessible Component Patterns and Scan Coverage | A | 4/4 | Complete | 2026-11-29 |
-| 201. Nomination Editor Integrity | B | 0/7 | Planned (revised after plan check) | - |
-| 202. Finnish Default Locale from One Source | B | 0/6 | Planned | - |
-| 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 0/4 | Planned | - |
-| 204. Client Error Reporting | B | 0/4 | Planned | - |
-| 205. Candidate Editing Experience | B | 0/7 | Planned | - |
+| 201. Nomination Editor Integrity | B | 7/7 | Executed; full run green (`waveB-final-full`, 872/872); verification pending | - |
+| 202. Finnish Default Locale from One Source | B | 6/6 | Executed; full run green (`waveB-final-full`, 872/872); verification pending | - |
+| 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 4/4 | Executed; full run green (`waveB-final-full`, 872/872); verification pending | - |
+| 204. Client Error Reporting | B | 4/4 | Executed; full run green (`waveB-final-full`, 872/872); verification pending | - |
+| 205. Candidate Editing Experience | B | 7/7 | Executed; full run green (`waveB-final-full`, 872/872); verification pending | - |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
