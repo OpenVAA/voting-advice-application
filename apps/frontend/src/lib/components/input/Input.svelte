@@ -246,9 +246,11 @@ Multilingual features are only available if the `locales` store contains more th
   $effect(() => {
     if (type === 'select-multiple' && options) {
       // Compute into a local first so the effect never reads the `selectedOptions` state it also writes — reading + writing the same state inside an effect creates a self-invalidating cycle (effect_update_depth_exceeded).
+      // A spread parent that passes no `value` resets it to `undefined` on any later prop change.
+      const ids: Array<Id> = Array.isArray(value) ? (value as Array<Id>) : [];
       const selected = ordered
-        ? (value as Array<Id>).map((v) => options.find((o) => o.id === v)!) // We can be sure all ids are valid bc we checked it above
-        : options.filter((o) => (value as Array<Id>).includes(o.id));
+        ? ids.map((v) => options.find((o) => o.id === v)).filter((o): o is AnyChoice => o != null)
+        : options.filter((o) => ids.includes(o.id));
       selectedOptions = selected;
       unselectedOptions = options.filter((o) => !selected.includes(o));
     }
