@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Not saved yet. Your text is kept and will be saved with your next change or when you press Save.",
+      "saved": "Saved",
+      "saving": "Saving…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Your basic information, your opinions and the preview open once you have a nomination.",

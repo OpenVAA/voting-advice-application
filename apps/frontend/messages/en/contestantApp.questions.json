@@ -1,5 +1,10 @@
 {
   "contestantApp.questions": {
+    "all": {
+      "ingress": "Choose your answer to each statement below, then save them all at once. You can add arguments to an answer on the question's own page.",
+      "title": "Answer All Questions"
+    },
+    "answerAll": "Answer all questions on one page",
     "answerQuestion": "Answer this question",
     "answerQuestionFirst": "Please answer the question first",
     "answerSaveError": "Saving answer failed",

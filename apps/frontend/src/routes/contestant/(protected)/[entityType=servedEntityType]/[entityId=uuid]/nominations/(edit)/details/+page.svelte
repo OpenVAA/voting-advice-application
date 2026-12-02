@@ -27,12 +27,12 @@ Nothing is read again before a write: the cards are written as the user sees the
 
 1. **Nominations can no longer be edited.** Reading the data again leads to the nominations view, which says why. The page shows no message and navigates nowhere itself.
 2. **Answers or nominations are locked**, as the write was refused for (`answersLocked` or `nominationsLocked`), while reading the data again has not led away. The note that nominations can no longer be changed, because editing has ended or because nominations alone are locked, stands in place of a message (`data-outcome="answersLocked"` or `data-outcome="nominationsLocked"`). The cards and what was typed are kept.
-3. **The entity's nominations are no longer those the cards were built on**, as the re-read shows or as the write was refused for. The cards are built again from the nominations as they now are, what was typed is dropped, and the message says that the nominations have changed (`data-outcome="changed"`).
+3. **The entity's nominations are no longer those the cards were built on**, as the re-read shows or as the write was refused for. The cards are built again from the nominations as they now are, what was typed is dropped, and the message says that the nominations have changed (`data-outcome="changed"`). A nomination that appeared since the cards were built is shown as kept where it is stored, never as removed or moved, so a second press does not remove it.
 4. **Candidates are listed under a nomination that was to be removed or moved** (`hasCandidates`). The cards and what was typed are kept.
 5. **The limit on nominations that wait for confirmation is reached** (`tooManyPending`). The cards and what was typed are kept.
 6. **Anything else** (`failed`). The cards and what was typed are kept, and a second press tries again.
 
-In cases 2 to 6 the message is the page's own, never the text the save was refused with, and focus returns to the main button, which reads as it did. Nothing of a save that was not stored is in the database.
+When reading the data again forwards the user to another step of the editor, because what the address chose can no longer be served, that step says that the nominations have changed, once. In cases 2 to 6 the message is the page's own, never the text the save was refused with, and focus returns to the main button, which reads as it did. Nothing of a save that was not stored is in the database.
 
 ### Accessibility
 
@@ -56,9 +56,11 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
   import { Warning } from '#lib/components/warning/index.ts';
   import {
     admissibleElectionsOf,
+    appearedIdsOf,
     buildCards,
     desiredSetOf,
     draftFactsOf,
+    forwardedOutcome,
     NOMINATION_REFUSAL_MESSAGE,
     parentChoicesOf,
     refusalOf,
@@ -82,6 +84,7 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
     selectionOfContests,
     selectionSearch
   } from '../stepSelection';
+  import type { Id } from '@openvaa/core';
   import type { NominationCardRow } from '#contestant/components/nominationCard/index.ts';
   import type {
     EntityNomination,
@@ -191,9 +194,9 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
   });
 
   /**
-   * Build the cards from the entity's nominations as the page now holds them, for what the address chose, and read the parent options for them. The draft is dropped with the cards it was typed on, and so is any message. No card is built while the entity's type, its nominations, the facts of them or the elections are not on the page, since a set written from cards that leave a stored nomination out would remove it.
+   * Build the cards from the entity's nominations as the page now holds them, for what the address chose, and read the parent options for them. A nomination named in `appeared` is kept where it is stored, as `buildCards` states. The draft is dropped with the cards it was typed on, and so is any message. No card is built while the entity's type, its nominations, the facts of them or the elections are not on the page, since a set written from cards that leave a stored nomination out would remove it.
    */
-  function buildCardsAnew(): void {
+  function buildCardsAnew(appeared: ReadonlySet<Id> = new Set()): void {
     const entityType = contestantCtx.selectedEntity?.type;
     const stored = contestantCtx.nominations;
     const facts = data.nominationScope;
@@ -202,7 +205,13 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
     builtFor = key;
     const nominations = managedNominationsOf(stored, facts);
     builtOn = nominations;
-    cards = buildCards({ entityType, nominations, chosen: chosenPairsOf(nominations), elections: admissible });
+    cards = buildCards({
+      entityType,
+      nominations,
+      chosen: chosenPairsOf(nominations),
+      elections: admissible,
+      appeared
+    });
     reported = [];
     otherNameErrors = {};
     saveMessage = undefined;
@@ -538,9 +547,16 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
         log.error(`[Contestant app nomination editor] Error saving the nominations: ${e?.message}`);
         return undefined;
       });
+    // A re-read that forwards to another step of the editor has mounted that step before it resolves, so what that step is to say is held before it. A lock's re-read leads to the nominations view, which says why itself.
+    const entity = contestantCtx.selectedEntity;
+    const lockRefusal =
+      result?.type === 'refused' && (result.reason === 'answersLocked' || result.reason === 'nominationsLocked');
+    if (entity && result?.type !== 'saved' && !lockRefusal) forwardedOutcome.hold(entity, 'changed');
     // The page's loads are run again whatever the outcome, so that the settings, the entity's nominations, its tasks and its question lists are those the database holds. The re-read redirects to the nominations view when nominations can no longer be edited.
     // What the re-read brought has reached the entity's tasks and this page's own data once it resolves.
     await rereadPageData('[Contestant app nomination editor]');
+    // Where this page still shows the outcome, or the re-read led out of the editor, no step is to show the held one.
+    if (entity && (shown || !onEditorStep())) forwardedOutcome.take(entity);
 
     if (result?.type === 'saved') {
       // Where the re-read led out of the editor the user stays there; where it led to another step of the editor, the save still leads to the nominations view.
@@ -575,8 +591,9 @@ In cases 2 to 6 the message is the page's own, never the text the save was refus
     const stored = managedNominationsOf(contestantCtx.nominations, data.nominationScope);
     const refusedAsChanged = result?.type === 'refused' && result.reason === 'changed';
     if (refusedAsChanged || !sameNominations(startedFrom, stored)) {
-      // The re-read has built the cards again already where it also changed what the address chose.
-      if (builtOn === startedFrom) buildCardsAnew();
+      // The re-read has built the cards again already where it also changed what the address chose, but without knowing which nominations appeared since the press, so it is built again with them.
+      const appeared = appearedIdsOf(startedFrom, stored);
+      if (builtOn === startedFrom || appeared.size > 0) buildCardsAnew(appeared);
       await optionsRead;
       return 'changed';
     }

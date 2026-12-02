@@ -1547,3 +1547,18 @@ CREATE POLICY "admin_delete_admin_jobs" ON public.admin_jobs FOR DELETE TO authe
       user_can ('project', project_id, 'project.edit_questions')
   )
 );
+
+-- =====================================================================
+-- admin_audit_log (project_id, read-only for the project's administrators)
+-- =====================================================================
+ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
+
+-- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record and private.audit_record_as, and never changed or removed but with their project.
+CREATE POLICY "admin_select_admin_audit_log" ON public.admin_audit_log FOR
+SELECT
+  TO authenticated USING (
+    (
+      SELECT
+        user_can ('project', project_id, 'project.edit_entities')
+    )
+  );

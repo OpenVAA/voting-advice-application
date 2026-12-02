@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { escapeHtml, renderTemplate, renderTemplateHtml } from './templateVars';
+import { escapeHtml, pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars';
 
 /**
  * Every key `resolve_email_variables` can put in the `variables` JSONB, verbatim from the SQL that builds it.
@@ -124,5 +124,37 @@ describe('renderTemplateHtml (162-REVIEW WR-02)', () => {
 
   it('escapeHtml escapes the ampersand first, so an existing reference is not double-decoded', () => {
     expect(escapeHtml('&lt;')).toBe('&amp;lt;');
+  });
+});
+
+describe('pickTemplateLocale', () => {
+  const available = ['fi', 'en', 'sv'];
+
+  it("picks the recipient's locale when the caller sent a template for it", () => {
+    expect(pickTemplateLocale({ preferred: 'sv', projectDefault: 'en', available })).toBe('sv');
+  });
+
+  it("picks the project's default locale when there is no template in the recipient's locale", () => {
+    expect(pickTemplateLocale({ preferred: 'da', projectDefault: 'en', available })).toBe('en');
+  });
+
+  it("picks the first template when neither the recipient's nor the project's locale has one", () => {
+    expect(pickTemplateLocale({ preferred: 'da', projectDefault: 'et', available })).toBe('fi');
+  });
+
+  it('ignores a preferred locale or project default that is not a string', () => {
+    expect(pickTemplateLocale({ preferred: 7, projectDefault: 'sv', available })).toBe('sv');
+    expect(pickTemplateLocale({ preferred: undefined, projectDefault: null, available })).toBe('fi');
+  });
+
+  it('never picks a prototype member name that is not a template key', () => {
+    expect(pickTemplateLocale({ preferred: '__proto__', projectDefault: 'constructor', available })).toBe('fi');
+    expect(pickTemplateLocale({ preferred: 'toString', projectDefault: 'en', available })).toBe('en');
+  });
+
+  it('picks a prototype member name only when it is literally a template key', () => {
+    expect(
+      pickTemplateLocale({ preferred: 'constructor', projectDefault: 'en', available: ['en', 'constructor'] })
+    ).toBe('constructor');
   });
 });

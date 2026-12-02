@@ -16,7 +16,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot, NOMINATION_SHAPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { admissibleElectionsOf } from '#lib/contestant/nominations/index.ts';
+import { admissibleElectionsOf, forwardedOutcome } from '#lib/contestant/nominations/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { load } from './+page';
 import type { ElectionData } from '@openvaa/data';
@@ -288,6 +288,24 @@ describe('while a constituency group is chosen first', () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
+  it('keeps the selected constituency and says that no election is held in it when none of several admissible elections is', async () => {
+    const root = await render(
+      {
+        municipalShape: NOMINATION_SHAPE.OrganizationOnly,
+        withCounty: true,
+        startFromConstituencyGroup: 'municipalities'
+      },
+      NOTHING_CHOSEN
+    );
+    await choose(root, 'Municipality X');
+
+    expect(one<HTMLInputElement>(root, PICKER).value).toMatch(/Municipality X\s*$/);
+    expect(textOf(one(root, SENTENCE))).toBe(NO_ELECTION);
+    const button = one<HTMLButtonElement>(root, CONTINUE);
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe(one(root, SENTENCE).id);
+  });
+
   it('holds no sentence for a constituency that lies in one where the one admissible election is held, and goes on to the details step with both', async () => {
     const root = await render(
       { municipalShape: NOMINATION_SHAPE.OrganizationOnly, startFromConstituencyGroup: 'municipalities' },
@@ -362,6 +380,34 @@ describe('without a constituency group chosen first', () => {
     const button = one<HTMLButtonElement>(root, CONTINUE);
     expect(button.disabled).toBe(false);
     expect(button.hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('after a save the details step forwarded here', () => {
+  const MESSAGE = '[data-testid="contestant-nomination-forwarded-message"]';
+
+  it('says once, in a status region, that the nominations have changed', async () => {
+    forwardedOutcome.hold(CANDIDATE, 'changed');
+    const root = await render(
+      { municipalShape: NOMINATION_SHAPE.OrganizationOnly },
+      { electionIds: ['regional'], constituencyIds: [] }
+    );
+
+    const region = one(root, MESSAGE);
+    expect(region.getAttribute('role')).toBe('status');
+    expect(textOf(region)).toContain('contestantApp.nominations.error.changed');
+    expect(forwardedOutcome.take(CANDIDATE)).toBeUndefined();
+  });
+
+  it('holds an empty status region when no outcome was held for the entity', async () => {
+    forwardedOutcome.hold({ type: 'organization', id: 'another-entity' }, 'changed');
+    const root = await render(
+      { municipalShape: NOMINATION_SHAPE.OrganizationOnly },
+      { electionIds: ['regional'], constituencyIds: [] }
+    );
+
+    expect(textOf(one(root, MESSAGE))).toBe('');
+    forwardedOutcome.take({ type: 'organization', id: 'another-entity' });
   });
 });
 

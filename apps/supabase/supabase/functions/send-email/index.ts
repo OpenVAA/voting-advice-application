@@ -5,8 +5,8 @@ import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
-import { callerMayOnProject } from './callerAuthority.ts';
-import { renderTemplate, renderTemplateHtml } from './templateVars.ts';
+import { callerMayOnProject } from '../_shared/callerAuthority.ts';
+import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
 import type { SmtpEnv } from '../_shared/mailTransport.ts';
 
 interface SendEmailRequest {
@@ -147,7 +147,6 @@ async function handleRequest(req: Request): Promise<Response> {
     // 4. Render templates per recipient
     // -------------------------------------------------------------------------
     const availableLocales = Object.keys(templates);
-    const defaultLocale = availableLocales[0];
 
     const renderedEmails: Array<{
       user_id: string;
@@ -158,8 +157,12 @@ async function handleRequest(req: Request): Promise<Response> {
     }> = [];
 
     for (const recipient of recipients) {
-      // Select template matching recipient's preferred locale, fallback to first available
-      const locale = availableLocales.includes(recipient.preferred_locale) ? recipient.preferred_locale : defaultLocale;
+      // The recipient's locale, else the project's default locale, else the first template sent.
+      const locale = pickTemplateLocale({
+        preferred: recipient.preferred_locale,
+        projectDefault: recipient.default_locale,
+        available: availableLocales
+      });
 
       const template = templates[locale];
       const vars: Record<string, string> = recipient.variables || {};

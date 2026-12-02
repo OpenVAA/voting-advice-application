@@ -5,17 +5,17 @@
  */
 
 /**
- * The subject of the sign-in mail in English, as the `account-access` Edge Function ships it.
+ * The subject of the sign-in mail in English, as the `account-access` Edge Function ships it for a project that overrides neither the app name nor the subject: the default app name, then the subject.
  *
  * A literal, not an import of the function's templates: a test states the subject it expects, so a changed template fails here instead of being followed silently.
  */
-export const SIGN_IN_LINK_EMAIL_SUBJECT = 'Sign-in link for the voting advice application';
+export const SIGN_IN_LINK_EMAIL_SUBJECT = 'Election Compass: Sign-in link';
 
-/** The subject of the sign-in mail in Finnish, as the `account-access` Edge Function ships it. */
-export const SIGN_IN_LINK_EMAIL_SUBJECT_FI = 'Kirjautumislinkki vaalikoneeseen';
+/** The subject of the sign-in mail in Finnish, as the `account-access` Edge Function ships it for a project with no overrides. */
+export const SIGN_IN_LINK_EMAIL_SUBJECT_FI = 'Vaalikone: Kirjautumislinkki';
 
-/** The subject of the password-recovery mail in English. A literal, as the sign-in subject is, so a changed template fails here. */
-export const RECOVERY_LINK_EMAIL_SUBJECT = 'Reset your password for the voting advice application';
+/** The subject of the password-recovery mail in English, for a project with no overrides. A literal, as the sign-in subject is, so a changed template fails here. */
+export const RECOVERY_LINK_EMAIL_SUBJECT = 'Election Compass: Reset your password';
 
 /**
  * External id of the candidate reserved for invitation tests in the `e2e/base` dataset.
@@ -91,6 +91,12 @@ export const ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX = 'admin-account-flows-';
 /** The local-part prefix of every address the scans of the Admin App's entry screens invent. They run beside the account-flow spec's journeys, so they clean up under a prefix of their own. */
 export const ADMIN_ENTRY_SCAN_ADDRESS_PREFIX = 'admin-entry-scan-';
 
+/** The local-part prefix of every address the candidate-mail spec invents: its candidates and the admin who sends them mail. */
+export const CANDIDATE_MAIL_ADDRESS_PREFIX = 'candidate-mail-';
+
+/** The local-part prefix of every address the Admin App's contestant-management spec invents: its admins and the editors of its reserved contestants. */
+export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'e2e-admin-contestants-';
+
 /**
  * Every address prefix of this module, one per spec or setup.
  *
@@ -106,7 +112,9 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   PASSWORDLESS_SESSION_ADDRESS_PREFIX,
   CONTESTANT_A11Y_SCAN_ADDRESS_PREFIX,
   ADMIN_ACCOUNT_FLOWS_ADDRESS_PREFIX,
-  ADMIN_ENTRY_SCAN_ADDRESS_PREFIX
+  ADMIN_ENTRY_SCAN_ADDRESS_PREFIX,
+  CANDIDATE_MAIL_ADDRESS_PREFIX,
+  ADMIN_CONTESTANTS_ADDRESS_PREFIX
 ]);
 
 /**

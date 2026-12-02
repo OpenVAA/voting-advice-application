@@ -11,6 +11,7 @@ files:
   - apps/frontend/src/lib/contestant/gates/SetPasswordGate.svelte
 tags: [contestant, frontend, ui, improvement]
 keywords: [manual-check, a11y, keyboard, screen-reader, entry-flow]
+resolves_phase: 206
 ---
 
 ## What to do

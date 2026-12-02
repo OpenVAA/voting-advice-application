@@ -68,6 +68,7 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.ContestantAppPreview]: CONTESTANT_ENTITY_PARAMS,
   [ROUTE.ContestantAppProfile]: CONTESTANT_ENTITY_PARAMS,
   [ROUTE.ContestantAppQuestions]: CONTESTANT_ENTITY_PARAMS,
+  [ROUTE.ContestantAppQuestionsAll]: CONTESTANT_ENTITY_PARAMS,
   [ROUTE.ContestantAppQuestion]: Object.freeze({ entityType: isServedEntityType, questionId: isId }),
   [ROUTE.ContestantAppSettings]: NO_PARAMS,
   [ROUTE.ContestantAppEmailSent]: NO_PARAMS,

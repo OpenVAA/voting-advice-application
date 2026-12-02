@@ -8,7 +8,9 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toExceptionEvent } from '#lib/server/clientErrors/toExceptionEvent.ts';
 import { createPostHogProvider, toPostHogBatchItem } from './posthog';
+import type { LogRecord } from '@openvaa/app-shared';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsProvider } from './provider.type';
 
@@ -249,6 +251,28 @@ describe('toPostHogBatchItem', () => {
     const event = structuredClone(EVENTS[1]);
     toPostHogBatchItem(event, () => 'x');
     expect(event).toEqual(EVENTS[1]);
+  });
+
+  it('gives a client error event a fresh id, no session, no person profile, no location and no request member', () => {
+    const record: LogRecord = {
+      level: 50,
+      severityText: 'ERROR',
+      time: 1_792_400_000_000,
+      msg: 'Client error',
+      err: { type: 'TypeError', message: 'x is not a function', stack: 'load /_app/x.js:2:3' },
+      attributes: { kind: 'error', app: 'voter', routeId: '/(voters)/elections', build: 'b1', clientBuild: 'b1' }
+    };
+    const event = toExceptionEvent(record);
+    expect(event).toBeDefined();
+    const item = toPostHogBatchItem(event!, () => 'fresh-id');
+    expect(item.event).toBe('$exception');
+    expect(item.distinct_id).toBe('fresh-id');
+    expect(item.properties).not.toHaveProperty('$session_id');
+    expect(item.properties.$process_person_profile).toBe(false);
+    expect(item.properties.$geoip_disable).toBe(true);
+    const serialised = JSON.stringify(item);
+    for (const key of ['ip', '$ip', 'user_agent', '$current_url', '$referrer'])
+      expect(serialised).not.toContain(`"${key}"`);
   });
 });
 

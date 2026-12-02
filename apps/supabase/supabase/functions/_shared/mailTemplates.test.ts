@@ -1,0 +1,454 @@
+/**
+ * The sign-in mail, the recovery mail and the address-confirmation mail: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence.
+ *
+ * Every completeness case runs over all three mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
+ */
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  DEFAULT_APP_NAMES,
+  DEFAULT_MAIL_LOCALE,
+  EMPTY_MAIL_SETTINGS,
+  MAIL_OVERRIDE_PARTS,
+  parseMailSettings,
+  RECOVERY_MAIL_TEMPLATES,
+  renderAddressConfirmationMail,
+  renderRecoveryMail,
+  renderSignInMail,
+  resolveMailLocale,
+  SIGN_IN_MAIL_LOCALES,
+  SIGN_IN_MAIL_TEMPLATES
+} from './mailTemplates.ts';
+import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
+import type { MailSettings, SignInMailLocale } from './mailTemplates.ts';
+
+/** The subjects the auth service uses for its own mails. A mail of this function must be told apart from each. */
+const AUTH_SERVICE_SUBJECTS = [
+  'Your sign-in link',
+  'Reset your password',
+  'You have been invited',
+  'Confirm your signup',
+  'Confirm your email change'
+];
+
+const MESSAGES = new URL('../../../../frontend/messages/', import.meta.url);
+
+const MESSAGE_DIRECTORIES = readdirSync(MESSAGES, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+
+/** A link as the function builds it, and the same link as the html part must hold it. */
+const LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&type=magiclink';
+const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&amp;type=magiclink';
+
+/** The three mails of the function, each with its override name, its sentences and its renderer. */
+const MAILS = [
+  ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
+  ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
+  [
+    'the address-confirmation mail',
+    'addressConfirmation',
+    ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+    renderAddressConfirmationMail
+  ]
+] as const;
+
+/** Every mail rendered in every locale with no settings, named by its mail and its locale. */
+const RENDERED = MAILS.flatMap(([mail, , sentences, render]) =>
+  SIGN_IN_MAIL_LOCALES.map((locale) => [mail, locale, render(locale, LINK), sentences[locale]] as const)
+);
+
+/** How many times a string holds another. */
+function count(haystack: string, needle: string): number {
+  return haystack.split(needle).length - 1;
+}
+
+/** The text of an html part's sentences, with the character references it uses read back. */
+function unescaped(html: string): string {
+  return html
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/** Settings carrying only the given overrides. */
+function settingsWith(overrides: Record<string, unknown>, defaultLocale: unknown = 'en'): MailSettings {
+  return parseMailSettings({ defaultLocale, overrides });
+}
+
+/**
+ * A value a locale's message catalogue holds.
+ *
+ * @param locale - The message directory to read
+ * @param file - The catalogue file of that directory
+ * @param path - The keys leading to the value
+ */
+function catalogueValue(locale: SignInMailLocale, file: string, path: ReadonlyArray<string>): string {
+  let value: unknown = JSON.parse(readFileSync(new URL(`${locale}/${file}`, MESSAGES), 'utf8'));
+  for (const key of path) value = (value as Record<string, unknown>)[key];
+  return value as string;
+}
+
+describe('the locale set', () => {
+  it('equals the message directories of the frontend', () => {
+    expect(MESSAGE_DIRECTORIES.length).toBeGreaterThan(0);
+    expect([...SIGN_IN_MAIL_LOCALES].sort()).toEqual(MESSAGE_DIRECTORIES);
+  });
+
+  it.each(MAILS)('%s has sentences for every locale and no other', (_mail, _name, sentences) => {
+    expect(Object.keys(sentences).sort()).toEqual([...SIGN_IN_MAIL_LOCALES].sort());
+  });
+
+  it('holds every locale the static settings support, and defaults to their default', () => {
+    const supported = staticSettings.supportedLocales.map(({ code }) => code);
+    expect(supported.length).toBeGreaterThan(0);
+    for (const code of supported) expect(SIGN_IN_MAIL_LOCALES).toContain(code);
+    const defaults = staticSettings.supportedLocales.filter(({ isDefault }) => isDefault).map(({ code }) => code);
+    expect(defaults).toEqual([DEFAULT_MAIL_LOCALE]);
+  });
+
+  it('defaults to a locale of the set', () => {
+    expect(SIGN_IN_MAIL_LOCALES).toContain(DEFAULT_MAIL_LOCALE);
+    expect(DEFAULT_MAIL_LOCALE).toBe('en');
+  });
+});
+
+describe('the default app names', () => {
+  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+    'equal in %s the name the catalogue gives dynamic.appName in dynamic.json',
+    (locale) => {
+      const name = catalogueValue(locale, 'dynamic.json', ['dynamic', 'appName']);
+      expect(name.trim()).not.toBe('');
+      expect(DEFAULT_APP_NAMES[locale]).toBe(name);
+    }
+  );
+});
+
+describe.each(RENDERED)('%s in %s, with no settings', (_mail, locale, mail, sentences) => {
+  it('holds the link exactly once in its text and once, escaped, in its html, and no placeholder', () => {
+    expect(count(mail.text, LINK)).toBe(1);
+    expect(count(mail.html, ESCAPED_LINK)).toBe(1);
+    expect(mail.html).toContain(`<a href="${ESCAPED_LINK}">`);
+    for (const part of [mail.subject, mail.text, mail.html]) {
+      expect(part).not.toContain('{{');
+      expect(part).not.toContain('{appName}');
+    }
+  });
+
+  it('starts its subject with the app name of its locale', () => {
+    expect(mail.subject.startsWith(`${DEFAULT_APP_NAMES[locale]}: `)).toBe(true);
+    expect(sentences.subject.startsWith('{appName}: ')).toBe(true);
+  });
+
+  it('has a subject of its own that is none of the auth service’s', () => {
+    expect(mail.subject.trim()).not.toBe('');
+    for (const theirs of AUTH_SERVICE_SUBJECTS) {
+      expect(mail.subject.toLowerCase()).not.toBe(theirs.toLowerCase());
+    }
+  });
+
+  it('states no duration and no address', () => {
+    for (const part of [mail.subject, mail.text.replace(LINK, ''), unescaped(mail.html.replace(/<[^>]+>/g, ' '))]) {
+      expect(part).not.toMatch(/\d/);
+      expect(part).not.toContain('@');
+    }
+  });
+
+  it('holds no markup character in its sentences', () => {
+    for (const part of MAIL_OVERRIDE_PARTS) expect(sentences[part]).not.toMatch(/[<>&]/);
+  });
+
+  it('has five parts, none of them blank', () => {
+    for (const part of MAIL_OVERRIDE_PARTS) expect(sentences[part].trim()).not.toBe('');
+    const lines = mail.text.split('\n').filter((line) => line.trim() !== '');
+    expect(lines).toHaveLength(4);
+    expect(lines[1]).toBe(LINK);
+    expect(mail.html).not.toContain('<p></p>');
+  });
+});
+
+describe('the default subjects', () => {
+  it.each([
+    [renderSignInMail, 'en', 'Election Compass: Sign-in link'],
+    [renderSignInMail, 'fi', 'Vaalikone: Kirjautumislinkki'],
+    [renderRecoveryMail, 'en', 'Election Compass: Reset your password'],
+    [renderRecoveryMail, 'fi', 'Vaalikone: Salasanan palautus'],
+    [renderAddressConfirmationMail, 'en', 'Election Compass: Confirm your email address']
+  ] as const)('are as shipped (%#)', (render, locale, subject) => {
+    expect(render(locale, LINK).subject).toBe(subject);
+  });
+
+  it.each(MAILS)('%s has a subject no other locale shares', (_mail, _name, _sentences, render) => {
+    const subjects = SIGN_IN_MAIL_LOCALES.map((locale) => render(locale, LINK).subject);
+    expect(new Set(subjects).size).toBe(subjects.length);
+  });
+
+  it('tell the three mails apart in every locale', () => {
+    const subjects = MAILS.flatMap(([, , , render]) =>
+      SIGN_IN_MAIL_LOCALES.map((locale) => render(locale, LINK).subject)
+    );
+    expect(new Set(subjects).size).toBe(subjects.length);
+  });
+});
+
+describe('the English mails', () => {
+  it('the address-confirmation mail does not address its reader as the one who registered', () => {
+    const { text } = renderAddressConfirmationMail('en', LINK);
+    expect(text.startsWith('Someone who registered')).toBe(true);
+    expect(text).not.toMatch(/\byou registered\b|\byour account\b/i);
+  });
+
+  it.each(MAILS)('%s names no sign-in page', (_mail, _name, _sentences, render) => {
+    expect(render('en', LINK).text.toLowerCase()).not.toContain('sign-in page');
+  });
+});
+
+describe('the address-confirmation mail in every locale', () => {
+  /** The first sentence of the sign-in mail's paragraph after the link: the link works once, and only the newest one works. */
+  function onceSentence(locale: SignInMailLocale): string {
+    return SIGN_IN_MAIL_TEMPLATES[locale].once.split(/(?<=\.)\s/)[0];
+  }
+
+  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+    'says in %s, in the sign-in mail’s own words, that the link works once and only the newest one works',
+    (locale) => {
+      const sentence = onceSentence(locale);
+      const mail = renderAddressConfirmationMail(locale, LINK);
+      expect(sentence.length).toBeGreaterThan(20);
+      expect(sentence.endsWith('.')).toBe(true);
+      expect(count(mail.text, sentence)).toBe(1);
+      expect(count(unescaped(mail.html), sentence)).toBe(1);
+    }
+  );
+
+  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+    'differs in %s from the sign-in and the recovery mail in every part but that sentence',
+    (locale) => {
+      const mine = ADDRESS_CONFIRMATION_MAIL_TEMPLATES[locale];
+      for (const other of [SIGN_IN_MAIL_TEMPLATES[locale], RECOVERY_MAIL_TEMPLATES[locale]]) {
+        expect(mine.intro).not.toBe(other.intro);
+        expect(mine.once).not.toBe(other.once);
+        expect(mine.ignore).not.toBe(other.ignore);
+        expect(mine.subject).not.toBe(other.subject);
+      }
+    }
+  );
+});
+
+describe('the forgot-password control', () => {
+  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+    'is named in the recovery mail for %s by the label the catalogue gives it',
+    (locale) => {
+      const label = catalogueValue(locale, 'common.json', ['common', 'account', 'forgotPassword']);
+      const mail = renderRecoveryMail(locale, LINK);
+      expect(label.trim()).not.toBe('');
+      expect(count(mail.text, label)).toBe(1);
+      expect(count(unescaped(mail.html), label)).toBe(1);
+    }
+  );
+});
+
+describe('resolveMailLocale', () => {
+  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))('returns %s for itself', (locale) => {
+    expect(resolveMailLocale(locale)).toBe(locale);
+    expect(resolveMailLocale(locale, 'fi')).toBe(locale);
+  });
+
+  it.each([
+    ['an unknown code', 'de'],
+    ['a known code in upper case', 'FI'],
+    ['a known code with a region', 'en-GB'],
+    ['a known code with a space', ' fi'],
+    ['an empty string', ''],
+    ['the prototype key', '__proto__'],
+    ['the constructor key', 'constructor'],
+    ['an inherited method name', 'toString'],
+    ['a number', 3],
+    ['null', null],
+    ['undefined', undefined],
+    ['an array holding a known code', ['fi']],
+    ['an object', { locale: 'fi' }]
+  ])('returns the default for %s with no fallback, and the fallback when it is in the set', (_label, input) => {
+    expect(resolveMailLocale(input)).toBe(DEFAULT_MAIL_LOCALE);
+    expect(resolveMailLocale(input, 'sv')).toBe('sv');
+  });
+
+  it.each([
+    ['an unknown code', 'de'],
+    ['the prototype key', '__proto__'],
+    ['an inherited method name', 'toString'],
+    ['a number', 7],
+    ['null', null]
+  ])('returns the default for a request with no locale and a fallback that is %s', (_label, fallback) => {
+    expect(resolveMailLocale(undefined, fallback)).toBe(DEFAULT_MAIL_LOCALE);
+  });
+});
+
+describe('parseMailSettings', () => {
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['a string', 'settings'],
+    ['an array', [{ defaultLocale: 'fi' }]],
+    ['a non-string default locale', { defaultLocale: 7 }],
+    ['an array of overrides', { overrides: [] }]
+  ])('answers the empty settings for %s, without throwing', (_label, raw) => {
+    expect(parseMailSettings(raw)).toEqual({ ...EMPTY_MAIL_SETTINGS, defaultLocale: null });
+  });
+
+  it('drops unknown keys, unknown locales and non-string members', () => {
+    const parsed = parseMailSettings({
+      defaultLocale: 'fi',
+      overrides: {
+        'common.closeDialog': { fi: 'Sulje' },
+        'accountAccess.signIn.footer': { fi: 'Ei osa' },
+        'accountAccess.other.subject': { fi: 'Ei posti' },
+        'dynamic.appName': { fi: 'Nimi', de: 'Name', sv: 7 },
+        'accountAccess.recovery.intro': 'not an object'
+      }
+    });
+    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {} });
+  });
+
+  it('round-trips a well-formed answer', () => {
+    const parsed = parseMailSettings({
+      defaultLocale: 'sv',
+      overrides: {
+        'dynamic.appName': { fi: 'Nimi', sv: 'Namn' },
+        'accountAccess.recovery.intro': { sv: 'Hej' },
+        'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
+      }
+    });
+    expect(parsed).toEqual({
+      defaultLocale: 'sv',
+      appNames: { fi: 'Nimi', sv: 'Namn' },
+      sentences: {
+        'accountAccess.recovery.intro': { sv: 'Hej' },
+        'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
+      }
+    });
+  });
+});
+
+describe('the overrides', () => {
+  it('an app-name override in sv names the sv mails and leaves the fi mails as shipped', () => {
+    const settings = settingsWith({ 'dynamic.appName': { sv: 'Unga valkompassen' } });
+    for (const [, , , render] of MAILS) {
+      expect(render('sv', LINK, settings).subject.startsWith('Unga valkompassen: ')).toBe(true);
+      expect(render('fi', LINK, settings).subject.startsWith('Vaalikone: ')).toBe(true);
+    }
+  });
+
+  it('a sentence override is inserted as text in the text part and escaped in the html part, with the app name', () => {
+    const settings = settingsWith({
+      'dynamic.appName': { sv: 'Unga valkompassen' },
+      'accountAccess.recovery.intro': { sv: 'Hej från {appName} <b>!</b>' }
+    });
+    const mail = renderRecoveryMail('sv', LINK, settings);
+    expect(mail.text).toContain('Hej från Unga valkompassen <b>!</b>');
+    expect(mail.html).toContain('Hej från Unga valkompassen &lt;b&gt;!&lt;/b&gt;');
+    expect(mail.html).not.toContain('<b>');
+  });
+
+  it('a subject override replaces the subject, with the app name', () => {
+    const settings = settingsWith({ 'accountAccess.signIn.subject': { fi: '{appName} – linkki' } });
+    expect(renderSignInMail('fi', LINK, settings).subject).toBe('Vaalikone – linkki');
+  });
+
+  it('the app name is escaped in the html part', () => {
+    const settings = settingsWith({
+      'dynamic.appName': { en: 'A & <B>' },
+      'accountAccess.signIn.intro': { en: 'Welcome to {appName}.' }
+    });
+    const mail = renderSignInMail('en', LINK, settings);
+    expect(mail.subject).toBe('A & <B>: Sign-in link');
+    expect(mail.html).toContain('Welcome to A &amp; &lt;B&gt;.');
+    expect(mail.html).not.toContain('<B>');
+  });
+
+  it('a sentence holding a link marker is inert text, and the link stays once per part in its own paragraph', () => {
+    const settings = settingsWith({
+      'accountAccess.signIn.intro': { en: 'Open {{link}} now: $& $1' },
+      'accountAccess.signIn.once': { en: 'Not {{link}}.' }
+    });
+    const mail = renderSignInMail('en', LINK, settings);
+    expect(mail.text).toContain('Open {{link}} now: $& $1');
+    expect(count(mail.text, LINK)).toBe(1);
+    expect(count(mail.html, ESCAPED_LINK)).toBe(1);
+    expect(mail.text.split('\n')[1]).toBe(LINK);
+    expect(mail.html).toContain(`<p><a href="${ESCAPED_LINK}">`);
+  });
+
+  it('an override in fi only leaves the en mail as shipped', () => {
+    const settings = settingsWith({
+      'accountAccess.recovery.intro': { fi: 'Avaa linkki' },
+      'accountAccess.recovery.subject': { fi: 'Palautus' }
+    });
+    expect(renderRecoveryMail('en', LINK, settings)).toEqual(renderRecoveryMail('en', LINK));
+  });
+
+  it.each([
+    ['a subject override with a newline', { 'accountAccess.signIn.subject': { en: 'Line one\nBcc: x' } }],
+    ['a subject override with a carriage return', { 'accountAccess.signIn.subject': { en: 'Line one\rBcc: x' } }],
+    ['a subject override over 200 characters', { 'accountAccess.signIn.subject': { en: `  ${'s'.repeat(201)}  ` } }],
+    ['an app name with a newline', { 'dynamic.appName': { en: 'Name\nBcc: x' } }],
+    ['an app name with a carriage return', { 'dynamic.appName': { en: 'Name\rBcc: x' } }],
+    ['an app name over 100 characters', { 'dynamic.appName': { en: 'n'.repeat(101) } }],
+    ['another sentence over 1000 characters', { 'accountAccess.signIn.intro': { en: 'i'.repeat(1001) } }],
+    ['an empty sentence', { 'accountAccess.signIn.intro': { en: '   ' } }]
+  ])('ignores %s for the shipped text', (_label, overrides) => {
+    expect(renderSignInMail('en', LINK, settingsWith(overrides))).toEqual(renderSignInMail('en', LINK));
+  });
+
+  it('keeps a subject override of exactly 200 characters and an app name of exactly 100 after trimming', () => {
+    const settings = settingsWith({
+      'accountAccess.signIn.subject': { en: ` ${'s'.repeat(200)} ` },
+      'dynamic.appName': { en: ` ${'n'.repeat(100)} ` }
+    });
+    expect(renderSignInMail('en', LINK, settings).subject).toBe('s'.repeat(200));
+    expect(renderRecoveryMail('en', LINK, settings).subject).toBe(`${'n'.repeat(100)}: Reset your password`);
+  });
+});
+
+describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
+  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+    'states %s as the language of its html part and as the locale it was rendered in',
+    (locale) => {
+      const mail = render(locale, LINK);
+      expect(mail.locale).toBe(locale);
+      expect(mail.html.startsWith(`<div lang="${locale}">`)).toBe(true);
+      expect(mail.html.endsWith('</div>')).toBe(true);
+      expect(count(mail.html, 'lang=')).toBe(1);
+    }
+  );
+
+  it('states the default locale as the language of a mail rendered for a value outside the set', () => {
+    const mail = render('de' as SignInMailLocale, LINK);
+    expect(mail.locale).toBe(DEFAULT_MAIL_LOCALE);
+    expect(mail.html.startsWith(`<div lang="${DEFAULT_MAIL_LOCALE}">`)).toBe(true);
+  });
+
+  it('escapes every character HTML gives meaning to', () => {
+    const hostile = "http://x.example/?a=\"><script>alert('1')</script>&b=1";
+    const mail = render('en', hostile);
+    expect(mail.html).not.toContain('<script>');
+    expect(mail.html).toContain('&quot;&gt;&lt;script&gt;alert(&#39;1&#39;)&lt;/script&gt;&amp;b=1');
+    expect(count(mail.text, hostile)).toBe(1);
+  });
+
+  it('inserts a link holding replacement patterns as written', () => {
+    const patterned = "http://x.example/?a=$&b=$1&c=$$&d=$'";
+    expect(count(render('en', patterned).text, patterned)).toBe(1);
+  });
+
+  it('renders the default locale for a value outside the set', () => {
+    for (const hostile of ['__proto__', 'constructor', 'de']) {
+      expect(render(hostile as SignInMailLocale, LINK).subject).toBe(render(DEFAULT_MAIL_LOCALE, LINK).subject);
+    }
+  });
+});

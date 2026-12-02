@@ -36,13 +36,14 @@ at the consumer.
 <!-- BEGIN DERIVED: node scripts/assert-rpc-return-nullability.mjs --write -->
 
 ```text
-apps/supabase/supabase/schema/502-email-helpers.sql:22  resolve_email_variables  (RETURNS TABLE at :27, 4 columns)
+apps/supabase/supabase/schema/502-email-helpers.sql:29  resolve_email_variables  (RETURNS TABLE at :34, 5 columns)
    1. user_id           uuid
    2. email             text
    3. preferred_locale  text
-   4. variables         jsonb
+   4. default_locale    text
+   5. variables         jsonb
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:14  get_nominations  (RETURNS TABLE at :20, 31 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:28  get_nominations  (RETURNS TABLE at :34, 31 columns)
    1. id                    uuid
    2. name                  jsonb
    3. short_name            jsonb
@@ -75,7 +76,7 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:14  get_nominations  (RETURNS 
   30. entity_first_name     text
   31. entity_last_name      text
 
-apps/supabase/supabase/schema/503-entity-rpcs.sql:237  get_entity_user_data  (RETURNS TABLE at :241, 13 columns)
+apps/supabase/supabase/schema/503-entity-rpcs.sql:319  get_entity_user_data  (RETURNS TABLE at :323, 14 columns)
    1. id           uuid
    2. project_id   uuid
    3. name         jsonb
@@ -89,11 +90,12 @@ apps/supabase/supabase/schema/503-entity-rpcs.sql:237  get_entity_user_data  (RE
   11. answers      jsonb
   12. first_name   text
   13. last_name    text
+  14. updated_at   timestamptz
 ```
 
 <!-- END DERIVED -->
 
-## 1. `resolve_email_variables` — 4 columns, 0 overridden, 4 no-change
+## 1. `resolve_email_variables` — 5 columns, 0 overridden, 5 no-change
 
 Declared in `apps/supabase/supabase/schema/502-email-helpers.sql` as `public.resolve_email_variables
 (p_project_id, p_user_ids, p_template_body, p_template_subject)`; generated `Returns` under
@@ -104,8 +106,9 @@ citation in this section is by content, not by line number.
 column is non-null once the body has run, so widening any of them would describe the function
 incorrectly. Two body citations carry the whole argument, both
 in `apps/supabase/supabase/schema/502-email-helpers.sql`: `IF u_email IS NULL THEN` with its
-`CONTINUE`, and `COALESCE(au.raw_user_meta_data->>'preferred_locale', 'en')` in the
-`SELECT ... INTO u_email, u_locale` from `auth.users`.
+`CONTINUE`, and `v_default_locale := COALESCE(v_default_locale, 'en')` before the loop, which
+feeds both `u_locale` (through the `CASE` that answers the stored locale or `v_default_locale`) and
+`default_locale`.
 
 **Correction.** An earlier reading called `email` and `preferred_locale` semantically nullable by
 reasoning from the _source_ column `auth.users.email`. That is the wrong source: the generated type
@@ -113,18 +116,19 @@ describes the _output_ column, and the body makes both non-null before the `RETU
 each pass of the `FOREACH uid IN ARRAY p_user_ids` loop ever runs.
 
 **A second, independent reason an override would buy nothing here.** The only caller is
-`apps/supabase/supabase/functions/send-email/index.ts:134`, a Deno Edge Function that imports
+`apps/supabase/supabase/functions/send-email/index.ts:131`, a Deno Edge Function that imports
 `createClient` from an `esm.sh` URL (`:1`) and does not import `@openvaa/supabase-types` at all. Its
-`recipient.preferred_locale` read (`:169`) is therefore untyped by this package's `Database`
+`recipient.preferred_locale` and `recipient.default_locale` reads (`:162-163`) is therefore untyped by this package's `Database`
 regardless of what the override file says. No type-level guarantee from `packages/supabase-types`
 reaches `apps/supabase/supabase/functions/**`.
 
-| #   | Column             | SQL type | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                                                | Disposition                                             |
-| --- | ------------------ | -------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| 1   | `user_id`          | `uuid`   | `string`     | No                     | **SQL body** — `user_id := uid`, the `FOREACH uid IN ARRAY p_user_ids` loop variable over the non-null `p_user_ids uuid[]` parameter.                                                                                   | No change needed — a loop variable over non-null uuids. |
-| 2   | `email`            | `text`   | `string`     | No                     | **SQL body** — `IF u_email IS NULL THEN` and its `CONTINUE;` run before `email := u_email` and `RETURN NEXT`, so a row with a null email is never emitted. The source column is nullable; the output column is not.     | No change needed — the body filters it out.             |
-| 3   | `preferred_locale` | `text`   | `string`     | No                     | **SQL body** — `COALESCE(au.raw_user_meta_data->>'preferred_locale', 'en')` coalesces to the string literal `'en'` into `u_locale`, assigned by `preferred_locale := u_locale`. A coalesce to a literal cannot be null. | No change needed — the body coalesces it.               |
-| 4   | `variables`        | `jsonb`  | `Json`       | n/a                    | **Type** — `src/database.ts:1` declares `Json` as already including `null`, so a `jsonb` output column needs no widening.                                                                                               | No change needed — nullable by type.                    |
+| #   | Column             | SQL type | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                                                                                            | Disposition                                             |
+| --- | ------------------ | -------- | ------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | `user_id`          | `uuid`   | `string`     | No                     | **SQL body** — `user_id := uid`, the `FOREACH uid IN ARRAY p_user_ids` loop variable over the non-null `p_user_ids uuid[]` parameter.                                                                                                                               | No change needed — a loop variable over non-null uuids. |
+| 2   | `email`            | `text`   | `string`     | No                     | **SQL body** — `IF u_email IS NULL THEN` and its `CONTINUE;` run before `email := u_email` and `RETURN NEXT`, so a row with a null email is never emitted. The source column is nullable; the output column is not.                                                 | No change needed — the body filters it out.             |
+| 3   | `preferred_locale` | `text`   | `string`     | No                     | **SQL body** — `u_locale := CASE WHEN u_stored_locale ~ … THEN u_stored_locale ELSE v_default_locale END`: the first arm needs a non-null match, the second is `v_default_locale`, coalesced to `'en'` before the loop; assigned by `preferred_locale := u_locale`. | No change needed — the body coalesces it.               |
+| 4   | `default_locale`   | `text`   | `string`     | No                     | **SQL body** — `v_default_locale := COALESCE(v_default_locale, 'en')` before the loop, assigned by `default_locale := v_default_locale`. A coalesce to a literal cannot be null.                                                                                    | No change needed — the body coalesces it.               |
+| 5   | `variables`        | `jsonb`  | `Json`       | n/a                    | **Type** — `src/database.ts:1` declares `Json` as already including `null`, so a `jsonb` output column needs no widening.                                                                                                                                           | No change needed — nullable by type.                    |
 
 ## 2. `get_nominations` — 31 columns, 13 overridden, 18 no-change
 
@@ -186,7 +190,7 @@ Three of these dispositions are non-obvious and would otherwise be "fixed" by th
 | 30  | `entity_first_name`    | `text`               | `string`     | **Yes**                | **SQL body** — `c.first_name AS entity_first_name` reads through the `LEFT JOIN public.candidates c`, which does not match on an organization, faction or alliance row. The table Row is `NOT NULL` and would mislead.            | **OVERRIDE**                                                                                                                                                |
 | 31  | `entity_last_name`     | `text`               | `string`     | **Yes**                | **SQL body** — `c.last_name AS entity_last_name`, through the same `LEFT JOIN public.candidates c`. The table Row is `NOT NULL` and would mislead.                                                                                | **OVERRIDE**                                                                                                                                                |
 
-## 3. `get_entity_user_data` — 13 columns, 4 overridden, 9 no-change
+## 3. `get_entity_user_data` — 14 columns, 4 overridden, 10 no-change
 
 Declared in `apps/supabase/supabase/schema/503-entity-rpcs.sql` as `public.get_entity_user_data
 (p_project_id, p_entity_type, p_entity_id)`; generated `Returns` under `get_entity_user_data` in
@@ -201,28 +205,29 @@ are widened by that pair, and the `candidates` table Row would have said the opp
 candidate-to-organization association is not part of this shape: it is stated once, on the nomination
 edge.
 
-**Whole-RPC disposition: 4 columns widened, 9 dispositioned "no change needed"** — 7 of those are
-`jsonb`/`Json` and already nullable by type, and 2 are scalars both branches select from a real row.
+**Whole-RPC disposition: 4 columns widened, 10 dispositioned "no change needed"** — 7 of those are
+`jsonb`/`Json` and already nullable by type, and 3 are scalars both branches select from a real row.
 
 `get_user_entities` and `get_caller_account_state` have no section here: each returns one `jsonb`
 object, is not a `RETURNS TABLE` function, and has the generated type `Json`, which already includes
 `null`. The frontend narrows each answer with `parseRpcAnswer`.
 
-| #   | Column        | SQL type  | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                  | Disposition                                                    |
-| --- | ------------- | --------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1   | `id`          | `uuid`    | `string`     | No                     | **SQL body** — both branches select a real primary key (`c.id` and `o.id`); **Table Row** `id: string` on `candidates` and on `organizations` agrees.                                     | No change needed — a primary key on both branches.             |
-| 2   | `project_id`  | `uuid`    | `string`     | No                     | **SQL body** — both branches select it (`c.project_id` and `o.project_id`); **Table Row** `project_id: string` on both tables agrees.                                                     | No change needed — required on both branches.                  |
-| 3   | `name`        | `jsonb`   | `Json`       | n/a                    | **SQL body** — the candidate branch selects `NULL::jsonb` in the third position, so it really is null on that branch; `Json` already includes `null` (`src/database.ts:1`).               | No change needed — nullable by type, and the body confirms it. |
-| 4   | `short_name`  | `jsonb`   | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 5   | `info`        | `jsonb`   | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 6   | `color`       | `jsonb`   | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 7   | `image`       | `jsonb`   | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 8   | `sort_order`  | `integer` | `number`     | **Yes**                | **Table Row** — `sort_order: number \| null` on `candidates` and on `organizations`; both branches project it unchanged (`c.sort_order`, `o.sort_order`).                                 | **OVERRIDE**                                                   |
-| 9   | `subtype`     | `text`    | `string`     | **Yes**                | **Table Row** — `subtype: string \| null` on `candidates` and on `organizations`; both branches project it unchanged (`c.subtype`, `o.subtype`).                                          | **OVERRIDE**                                                   |
-| 10  | `custom_data` | `jsonb`   | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 11  | `answers`     | `jsonb`   | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
-| 12  | `first_name`  | `text`    | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the twelfth position. The table Row is misleading here: `candidates` declares `first_name: string`, `NOT NULL`. The body wins. | **OVERRIDE** — evidence is the SQL body, not the table.        |
-| 13  | `last_name`   | `text`    | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the thirteenth position. Same misleading table Row: `candidates` declares `last_name: string`, `NOT NULL`.                     | **OVERRIDE** — evidence is the SQL body, not the table.        |
+| #   | Column        | SQL type      | Generated TS | Semantically nullable? | Evidence                                                                                                                                                                                  | Disposition                                                    |
+| --- | ------------- | ------------- | ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1   | `id`          | `uuid`        | `string`     | No                     | **SQL body** — both branches select a real primary key (`c.id` and `o.id`); **Table Row** `id: string` on `candidates` and on `organizations` agrees.                                     | No change needed — a primary key on both branches.             |
+| 2   | `project_id`  | `uuid`        | `string`     | No                     | **SQL body** — both branches select it (`c.project_id` and `o.project_id`); **Table Row** `project_id: string` on both tables agrees.                                                     | No change needed — required on both branches.                  |
+| 3   | `name`        | `jsonb`       | `Json`       | n/a                    | **SQL body** — the candidate branch selects `NULL::jsonb` in the third position, so it really is null on that branch; `Json` already includes `null` (`src/database.ts:1`).               | No change needed — nullable by type, and the body confirms it. |
+| 4   | `short_name`  | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
+| 5   | `info`        | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
+| 6   | `color`       | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
+| 7   | `image`       | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
+| 8   | `sort_order`  | `integer`     | `number`     | **Yes**                | **Table Row** — `sort_order: number \| null` on `candidates` and on `organizations`; both branches project it unchanged (`c.sort_order`, `o.sort_order`).                                 | **OVERRIDE**                                                   |
+| 9   | `subtype`     | `text`        | `string`     | **Yes**                | **Table Row** — `subtype: string \| null` on `candidates` and on `organizations`; both branches project it unchanged (`c.subtype`, `o.subtype`).                                          | **OVERRIDE**                                                   |
+| 10  | `custom_data` | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
+| 11  | `answers`     | `jsonb`       | `Json`       | n/a                    | **Type** — `src/database.ts:1`.                                                                                                                                                           | No change needed — nullable by type.                           |
+| 12  | `first_name`  | `text`        | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the twelfth position. The table Row is misleading here: `candidates` declares `first_name: string`, `NOT NULL`. The body wins. | **OVERRIDE** — evidence is the SQL body, not the table.        |
+| 13  | `last_name`   | `text`        | `string`     | **Yes**                | **SQL body** — `NULL::text` on the organization branch, in the thirteenth position. Same misleading table Row: `candidates` declares `last_name: string`, `NOT NULL`.                     | **OVERRIDE** — evidence is the SQL body, not the table.        |
+| 14  | `updated_at`  | `timestamptz` | `string`     | No                     | **SQL body** — both branches select it (`c.updated_at` and `o.updated_at`); **Table Row** `updated_at: string`, `NOT NULL`, on both tables agrees.                                        | No change needed — required on both branches.                  |
 
 ## Attribution note — one nearby cast that is not this file's business
 

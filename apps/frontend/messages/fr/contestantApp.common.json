@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Pas encore enregistré. Votre texte est conservé et sera enregistré lors de votre prochaine modification ou lorsque vous appuierez sur Enregistrer.",
+      "saved": "Enregistré",
+      "saving": "Enregistrement…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Vos informations de base, vos opinions et l’aperçu s’ouvriront dès que vous aurez une candidature.",

@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Inte sparat ännu. Din text finns kvar och sparas vid nästa ändring eller när du trycker på Spara.",
+      "saved": "Sparat",
+      "saving": "Sparar…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Din grundläggande information, dina åsikter och förhandsgranskningen öppnas när du har en nominering.",

@@ -13,6 +13,8 @@
  *
  * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request made with a privileged key, a secret key or, where the runtime gives no secret key, the legacy service-role key, as its `apikey` or its bearer. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
+ * Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's, else the project's default locale, else `en`. A failed read sends the shipped texts.
+ *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot. The function serves the deployment's one project, PUBLIC_PROJECT_ID, as send-email does: every link it mails lands on the one frontend SITE_URL names, which serves that project alone, so a request whose `project_id` names another project is refused with the bad-request answer before any operation is read. A request names no page, path or URL: every mailed link is built from SITE_URL, the locale and the token, and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
  * Environment variables:
@@ -69,7 +71,8 @@ import {
   issueSignInLink,
   readRecoveryEligibility
 } from './linkIssue.ts';
-import { isRedirectAdmitted } from './signInLink.ts';
+import { parseMailSettings } from '../_shared/mailTemplates.ts';
+import { isRedirectAdmitted } from '../_shared/signInLink.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type {
   AddressConfirmationOutcome,
@@ -295,6 +298,13 @@ function linkIssueDeps(): LinkIssueDeps {
       return closed;
     },
 
+    async mailSettings(projectId) {
+      // The argument name is the SQL function's parameter name.
+      const { data, error } = await admin.rpc('account_access_mail_settings', { p_project_id: projectId });
+      if (error) throw error;
+      return parseMailSettings(data);
+    },
+
     async redirectAdmitted(confirmPageUrl) {
       if (redirectAdmittedMemory.isFresh(confirmPageUrl)) return true;
       const question = new URL(`${supabaseUrl}/auth/v1/verify`);
@@ -400,6 +410,13 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
         email: data.user.email ?? null,
         identityProvider: identityProviderOf(data.user.app_metadata)
       };
+    },
+
+    async mailSettings(projectId) {
+      // The argument name is the SQL function's parameter name.
+      const { data, error } = await admin().rpc('account_access_mail_settings', { p_project_id: projectId });
+      if (error) throw error;
+      return parseMailSettings(data);
     },
 
     async takeSlot({ projectId, userId, email }) {

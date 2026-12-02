@@ -1,5 +1,10 @@
 {
   "contestantApp.questions": {
+    "all": {
+      "ingress": "Vali allpool igale väitele oma vastus ja salvesta need kõik korraga. Vastust saad põhjendada küsimuse enda lehel.",
+      "title": "Vasta kõigile küsimustele"
+    },
+    "answerAll": "Vasta kõigile küsimustele ühel lehel",
     "answerQuestion": "Vasta sellele küsimusele",
     "answerQuestionFirst": "Palun vasta esmalt küsimusele",
     "answerSaveError": "Vastuse salvestamine ebaõnnestus",

@@ -50,6 +50,8 @@
  *  - expectPasswordFieldInRow()    — the password's label is in the same row as its control.
  *  - expectFieldLabelsOnOneLine()  — the email and the password labels are each drawn on one line.
  *  - expectTypedTextAtTheBodySize() — the email and password controls and the sign-in button set their text at the body's size.
+ *  - getEmailField()               — the email control, for a step that measures it.
+ *  - getPasswordField()            — the password control, for a step that measures it.
  *  - expectPasswordServedMasked()  — the HTML the server sends holds the password control masked.
  *  - expectPasswordTogglePair()    — the toggle shows what was typed, and a second press masks it again.
  *  - expectPasswordToggleFromTheKeyboard() — the toggle, reached by Tab and pressed with Space and then Enter, shows and masks what was typed, keeps the focus, says whether it is pressed and keeps its name.
@@ -57,7 +59,7 @@
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
 
-import { expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT,
   SIGN_IN_REDIRECT_TIMEOUT,
@@ -71,7 +73,7 @@ import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import { readScreenShape } from '../shared/screenShape.fixture';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { ScreenShape } from '../shared/screenShape.fixture';
 
 /** Why the login screen shows a notice: a user who was signed out because their account's information could not be read, a mailed link that could not be used, a link that confirms a new address opened after another account took that address, a logout count that ran out with no one to cancel it, or a logout made in another tab or window. */
@@ -127,7 +129,7 @@ export function createContestantLoginPage(page: Page) {
     /**
      * Open the sign-in screen and sign in, for a caller that may be the first to ask the backend for anything.
      *
-     * The app shows its loading screen until its data has arrived, and a backend that is still starting can keep it there. The screen is therefore opened up to three times, each with a bounded wait for the email control. The screen is opened again only after such a wait has already timed out, so the branch decides on a settled result and hides no race.
+     * The app shows its loading screen until its data has arrived, and a backend that is still starting can keep it there. The screen is therefore opened up to three times, each with a bounded wait for the email control. The screen is opened again only after such a wait has already timed out, so the branch decides on a settled result and hides no race. Each opening whose wait runs out is recorded as a `cold-reopen` annotation on the test, so a slow first load that the reopening absorbs is visible in the report.
      *
      * The step asserts nothing about where the sign-in leads: the caller does.
      *
@@ -147,6 +149,12 @@ export function createContestantLoginPage(page: Page) {
             () => true,
             () => false
           );
+        if (!formShown) {
+          test.info().annotations.push({
+            type: 'cold-reopen',
+            description: `opening ${attempt} of ${signIn} showed no sign-in form within ${COLD_SIGN_IN_FORM_WAIT_MS} ms`
+          });
+        }
       }
       if (!formShown) {
         throw new Error(
@@ -557,6 +565,20 @@ export function createContestantLoginPage(page: Page) {
       await expect(page.getByTestId(ids.email)).toHaveCSS('font-size', bodySize);
       await expect(page.getByTestId(testIds.shared.account.password.field)).toHaveCSS('font-size', bodySize);
       await expect(page.getByTestId(ids.submit)).toHaveCSS('font-size', bodySize);
+    },
+
+    /**
+     * The sign-in screen's email control, for a step that measures it. The step asserts nothing.
+     */
+    getEmailField(): Locator {
+      return page.getByTestId(ids.email);
+    },
+
+    /**
+     * The sign-in screen's password control, for a step that measures it. The step asserts nothing.
+     */
+    getPasswordField(): Locator {
+      return page.getByTestId(testIds.shared.account.password.field);
     },
 
     /**

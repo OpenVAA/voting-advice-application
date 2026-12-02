@@ -5,11 +5,19 @@ import type { LocalizedString } from '@openvaa/app-shared';
 import type {
   AddressConfirmationResult,
   BasicUserData,
+  OrganizationEditableProps,
   RequestAddressConfirmationOptions,
-  SetPropertiesOptions,
   UpdateEntityPropertiesResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
+
+/**
+ * A write of the names of the identity's own organization: the organization and the names. The version of the row it is written over is read by the dependency, just before it writes.
+ */
+export type OrganizationNamesWrite = {
+  target: { type: 'organization'; id: string };
+  properties: OrganizationEditableProps;
+};
 
 /**
  * # What a signed-in identity-provider account saves after it arrives
@@ -71,8 +79,8 @@ export interface IdentityProviderRegistrationDeps {
   getBasicUserData: () => Promise<BasicUserData>;
   /** The entities the signed-in user edits. */
   getUserEntities: () => Promise<Array<UserEntity>>;
-  /** The writer's write of an entity's properties. */
-  updateEntityProperties: (opts: SetPropertiesOptions) => Promise<UpdateEntityPropertiesResult>;
+  /** The writer's write of the organization's names, over the version of its row read just before. */
+  updateEntityProperties: (opts: OrganizationNamesWrite) => Promise<UpdateEntityPropertiesResult>;
   /** The writer's request for an address to be proved. */
   requestAddressConfirmation: (opts: RequestAddressConfirmationOptions) => Promise<AddressConfirmationResult>;
   /** Clear the arrival marker. */
@@ -209,7 +217,7 @@ async function saveNames(
   const own = (await deps.getUserEntities()).find((entity) => entity.type === 'organization' && entity.id === ownId);
   if (!own || own.confirmed !== false) return false;
 
-  const properties: SetPropertiesOptions['properties'] = { name };
+  const properties: OrganizationEditableProps = { name };
   if (shortName !== undefined) properties.shortName = shortName;
   const saved = await deps.updateEntityProperties({ target: { type: 'organization', id: ownId }, properties });
   return saved.type === 'saved';

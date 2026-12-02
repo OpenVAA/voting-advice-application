@@ -1,5 +1,10 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "failed": "Pole veel salvestatud. Sinu tekst säilib ja salvestatakse järgmise muudatusega või kui vajutad Salvesta.",
+      "saved": "Salvestatud",
+      "saving": "Salvestamine…"
+    },
     "closedReason": {
       "noNomination": {
         "candidate": "Sinu põhiandmed, arvamused ja eelvaade avanevad, kui sul on kandidatuur.",

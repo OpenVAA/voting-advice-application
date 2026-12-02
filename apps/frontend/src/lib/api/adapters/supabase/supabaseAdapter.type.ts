@@ -1,5 +1,5 @@
 import type { Database, TablesInsert, TablesUpdate } from '@openvaa/supabase-types';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { AdapterConfig } from '#lib/api/base/universalAdapter.type.ts';
 import type { tableBuilder } from './supabaseAdapter';
 
@@ -65,10 +65,12 @@ export interface SupabaseAdapterConfig extends AdapterConfig {
   client: SupabaseClient<Database>;
   /** Current locale for JSONB localization extraction, and the fallback behind each read method's own `options.locale`. Forwarded from `AdapterSource` by `resolveAdapterConfig`, so a caller that knows the request's language sets it once at construction. */
   locale?: string;
-  /** Default locale fallback (from projects.default_locale). */
+  /** The locale a JSONB column falls back to when it carries no entry for `locale`. `resolveAdapterConfig` fills it with the project's default locale; absent, the mixin reads the same from `#lib/i18n/index.ts`. */
   defaultLocale?: string;
   /** Overrides the configured project id; for tests. An empty string is treated as absent and falls back to `constants.PUBLIC_PROJECT_ID`. */
   projectId?: string;
+  /** The request's own verification, `locals.safeGetSession` on the server. When set, user-level reads take their session and user from it instead of verifying the token again. */
+  verifySession?: () => Promise<{ session: Session | null; user: User | null }>;
 }
 
 /**

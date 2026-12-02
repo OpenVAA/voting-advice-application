@@ -155,6 +155,14 @@ nominations: three elections of three nomination shapes (`organization_list`,
 party with no nomination row, a candidate and a party with nominations, and the
 parties and alliances a nomination can stand under.
 
+**`perm-candidate-editing`** (prefix `e2e-perm-candidate-editing-`) is the
+dataset on which a candidate's editor fills in the profile and the opinion
+questions: one candidate with one nomination under no parent and no answers, two
+info categories holding a required short text, a long biography (`longText`), an
+ordered multiple choice of languages and a short text, and two opinion
+categories holding an open-answer question, two five-step scales and a multiple
+choice of one or two values. It serves candidates only.
+
 **`perm-identity-provider`** (prefix `e2e-bankauth-idp-`) is the identity-provider
 specs' minimal dataset, and their setup adds the identity provider's
 registration mode for candidates.

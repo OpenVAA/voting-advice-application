@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
 import { ORGANIZATION_MATCHING_METHODS } from '#lib/utils/organizationMatching.ts';
+import { withEmptyDefaults } from '../utils/emptyParams';
 
 /**
  * Calls every compiled Paraglide message in every locale and fails when one answers with its own key, which is what a compiled message returns when none of its variants matches its inputs.
@@ -178,5 +179,40 @@ describe('the party-matching sentence, for every method the About page passes', 
       PARTY_MATCHING_KEY
     );
     expect(text).toBe(partyMatchingVariant(locale, method));
+  });
+});
+
+/**
+ * Whether a message declares an input formatted as a date, which a compiled message cannot format from an empty string.
+ */
+function declaresDatetime(message: unknown): boolean {
+  if (typeof message === 'string') return false;
+  const variants: Array<Variant> = Array.isArray(message) ? message : [message as Variant];
+  return variants.some((variant) =>
+    (variant.declarations ?? []).some((declaration) => /^local\s+\S+\s*=\s*\S+?\s*:\s*datetime/.test(declaration))
+  );
+}
+
+const RAW_PLACEHOLDER = /\{[A-Za-z_]\w*\}/;
+
+describe('every compiled message with no inputs, through the empty-parameter fill', () => {
+  test.each(baseKeys)('%s', (key) => {
+    if (!compiled) throw new Error(`${compiledIndexPath} is missing: run \`${COMPILE_COMMAND}\` first`);
+    const fn = compiled[key] as CompiledMessage;
+    const failures: Array<string> = [];
+    for (const locale of locales) {
+      const message = catalogues.get(locale)!.get(key) ?? catalogues.get(baseLocale)!.get(key);
+      let text: unknown;
+      try {
+        text = fn(withEmptyDefaults({}), { locale });
+      } catch (e) {
+        if (!declaresDatetime(message)) failures.push(`${locale} threw ${String(e)}`);
+        continue;
+      }
+      if (typeof text !== 'string') failures.push(`${locale} answered ${typeof text}`);
+      else if (text.includes('undefined')) failures.push(`${locale} renders undefined`);
+      else if (RAW_PLACEHOLDER.test(text)) failures.push(`${locale} renders ${text.match(RAW_PLACEHOLDER)![0]}`);
+    }
+    expect(failures, `${key}: ${failures.join('; ')}`).toEqual([]);
   });
 });

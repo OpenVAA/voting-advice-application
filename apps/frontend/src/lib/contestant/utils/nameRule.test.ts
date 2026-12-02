@@ -3,8 +3,8 @@
  */
 
 import { staticSettings } from '@openvaa/app-shared';
-import { describe, expect, it } from 'vitest';
-import { defaultLocale } from '#lib/i18n/index.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
 import { isNameEditable, isRequiredNameMissing, nameState, requiredNameLocale } from './nameRule';
 import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { NameState } from './nameRule';
@@ -115,8 +115,19 @@ describe('nameState', () => {
 });
 
 describe('requiredNameLocale', () => {
+  afterEach(() => {
+    setDefaultLocale(null);
+  });
+
   it('returns the default locale of the i18n module', () => {
-    expect(requiredNameLocale()).toBe(defaultLocale);
+    expect(requiredNameLocale()).toBe(getDefaultLocale());
+  });
+
+  it('follows the default locale once the project default is applied', () => {
+    const other = locales.find((locale) => locale !== getDefaultLocale());
+    expect(other).toBeDefined();
+    setDefaultLocale(other);
+    expect(requiredNameLocale()).toBe(other);
   });
 
   it('returns the locale the static settings mark as the default, or their first locale when none is marked', () => {

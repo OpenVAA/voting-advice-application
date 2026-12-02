@@ -1,5 +1,10 @@
 {
   "contestantApp.questions": {
+    "all": {
+      "ingress": "Vælg dit svar på hvert udsagn nedenfor, og gem dem derefter alle på én gang. Du kan begrunde et svar på spørgsmålets egen side.",
+      "title": "Besvar alle spørgsmål"
+    },
+    "answerAll": "Besvar alle spørgsmål på én side",
     "answerQuestion": "Besvar dette spørgsmål",
     "answerQuestionFirst": "Besvar venligst spørgsmålet først",
     "answerSaveError": "Det lykkedes ikke at gemme svaret",

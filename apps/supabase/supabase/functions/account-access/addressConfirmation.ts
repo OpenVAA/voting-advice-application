@@ -19,10 +19,11 @@
 import { isPlainObject } from '../_shared/guards.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure } from './linkIssue.ts';
-import { renderAddressConfirmationMail, resolveMailLocale } from './mailTemplates.ts';
-import { buildSignInLink, confirmPageUrl } from './signInLink.ts';
+import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 import type { LogDetail, OutgoingMail } from './linkIssue.ts';
+import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 /** What the operation reads of the account the caller's access token names. */
 export interface CallerAccount {
@@ -54,6 +55,8 @@ export interface AddressConfirmationDeps {
   siteUrl: string;
   /** The account a caller's access token names, or null when the auth service refuses the token. Rejects for any other failure. */
   callerAccount(token: string): Promise<CallerAccount | null>;
+  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  mailSettings(projectId: string): Promise<MailSettings>;
   /** Take the account's slot and then the address's slot, neither of them per project. True only when both were taken; false, with nothing taken, for a project the account's identity registration does not name. */
   takeSlot(slot: { projectId: string; userId: string; email: string }): Promise<boolean>;
   /** Give the address's slot back. The account's slot is never given back. */
@@ -78,7 +81,7 @@ export interface AddressConfirmationDeps {
 /**
  * Prove a typed address for the signed-in account of an identity provider.
  *
- * The order: (a) the caller read from their own token, (b) the account and the typed address judged, (c) the slot, which the database does not take for a project the account registered no entity in, (d) which hold an open invitation of the project has on the address, (e) the current address's link, (f) the new address's link, (g) the current token verified, (h) the new link mailed to the typed address. An invitation the project would honour at (d) gives the address's slot back and is `invited`, and one it would not gives it back and is `in-use`; an answer that the address exists at (e) or (f) gives it back and is `in-use`; a verification at (g) that completed the change puts the placeholder back and is `refused`; any failure after (c), an answer at (d) that is none of the three included, gives the slot back and is `refused`.
+ * The order: (a) the caller read from their own token, (b) the account and the typed address judged, then the project's mail settings read, which decide the mail's locale when the request names none and whose failure leaves the shipped texts, (c) the slot, which the database does not take for a project the account registered no entity in, (d) which hold an open invitation of the project has on the address, (e) the current address's link, (f) the new address's link, (g) the current token verified, (h) the new link mailed to the typed address. An invitation the project would honour at (d) gives the address's slot back and is `invited`, and one it would not gives it back and is `in-use`; an answer that the address exists at (e) or (f) gives it back and is `in-use`; a verification at (g) that completed the change puts the placeholder back and is `refused`; any failure after (c), an answer at (d) that is none of the three included, gives the slot back and is `refused`.
  *
  * @param request - The parsed `confirm-address` body
  * @param callerToken - The access token of the request's `Authorization` header, or null when it carried none
@@ -106,7 +109,11 @@ export async function confirmAddress(
   const typed = request.email.trim();
   if (isPlaceholderEmail(typed)) return 'refused';
 
-  const locale = resolveMailLocale(request.locale);
+  const settings = await deps.mailSettings(request.projectId).catch((error) => {
+    say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
+    return EMPTY_MAIL_SETTINGS;
+  });
+  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
   try {
     confirmPageUrl({ siteUrl: deps.siteUrl, locale });
   } catch (error) {
@@ -148,7 +155,7 @@ export async function confirmAddress(
       type: 'email_change',
       app: 'contestant'
     });
-    await deps.sendMail({ to: typed, ...renderAddressConfirmationMail(locale, link) });
+    await deps.sendMail({ to: typed, ...renderAddressConfirmationMail(locale, link, settings) });
     return 'sent';
   } catch (error) {
     say(deps, 'an address confirmation could not be issued or mailed; its slot is given back', describeFailure(error));

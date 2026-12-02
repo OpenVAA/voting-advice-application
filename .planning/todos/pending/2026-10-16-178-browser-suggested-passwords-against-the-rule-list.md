@@ -9,6 +9,7 @@ files:
   - apps/frontend/src/lib/utils/password-validation/passwordValidation.ts
 tags: [contestant, frontend, ui, improvement]
 keywords: [manual-check, password-rules, browser, passwordrules, set-password]
+resolves_phase: 206
 ---
 
 ## What to do

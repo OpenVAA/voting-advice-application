@@ -61,3 +61,27 @@ export function renderTemplateHtml(text: string, vars: Record<string, string>): 
     typeof vars[key] === 'string' ? escapeHtml(vars[key]) : matched
   );
 }
+
+/**
+ * Choose the locale of the template a recipient is sent.
+ *
+ * The recipient's own locale when the caller sent a template for it, else the project's default locale when the caller sent a template for that, else the first template the caller sent. A value counts only when it is a string that is literally one of `available`, so a prototype member name such as `constructor` is never picked unless the caller sent a template under that key.
+ *
+ * @param opts.preferred - The recipient's locale, as `resolve_email_variables` answers it in `preferred_locale`
+ * @param opts.projectDefault - The project's default locale, as `resolve_email_variables` answers it in `default_locale`
+ * @param opts.available - The locales the caller sent templates for, in the order sent; never empty
+ * @returns The locale whose template the recipient is sent
+ */
+export function pickTemplateLocale({
+  preferred,
+  projectDefault,
+  available
+}: {
+  preferred: unknown;
+  projectDefault: unknown;
+  available: ReadonlyArray<string>;
+}): string {
+  if (typeof preferred === 'string' && available.includes(preferred)) return preferred;
+  if (typeof projectDefault === 'string' && available.includes(projectDefault)) return projectDefault;
+  return available[0];
+}

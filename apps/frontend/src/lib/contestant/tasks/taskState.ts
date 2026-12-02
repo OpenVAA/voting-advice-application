@@ -69,8 +69,8 @@ export type TaskStateInput = {
   entityKnown: boolean;
   /** Whether the entity has at least one nomination, as `hasNomination` answers. */
   hasNomination: boolean;
-  /** Whether the nomination editor would let the entity in: its nominations may be edited, by both locks, and an election admits its type. The caller asks the one predicate that states the rule. Read for an entity with no nomination alone. A caller that leaves it out is answered as for an editor that would turn the entity away. */
-  nominationEntryOffered?: boolean;
+  /** Whether the nomination editor would let the entity in: its nominations may be edited, by both locks, and an election admits its type. The caller asks the one predicate that states the rule. Read for an entity with no nomination alone; every caller states it. */
+  nominationEntryOffered: boolean;
   /** Whether the entity's question lists are loaded. They never are for an entity with no nomination, so that case is decided before this is read. */
   questionsReady: boolean;
   /** How many required info questions have no saved answer. */

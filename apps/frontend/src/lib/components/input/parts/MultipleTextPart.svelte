@@ -183,26 +183,26 @@ See `MultipleTextPart.type.ts`.
   ////////////////////////////////////////////////////////////////////
 
   const rowInputClass =
-    'input input-sm input-ghost grow bg-[var(--inputBgColor)] rounded-lg min-h-touch disabled:border-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
+    'input input-sm input-ghost grow min-w-0 basis-full @min-[22rem]:basis-0 bg-[var(--inputBgColor)] rounded-lg min-h-touch disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
 </script>
 
 <!-- a11y note: each row <input> is associated with the group <label> the owning
      `Input` renders, via `aria-labelledby`; that label uses an `id` rather than `for=` because it labels the whole group, not a single control. In multilingual mode each field additionally references its own language label,
      exactly as the single-language multilingual fields do. -->
-<div class="flex flex-col gap-4">
+<div class="@container flex flex-col gap-4">
   {#each rows as _row, index (index)}
     <div class="flex flex-col gap-2">
       {#each fieldLocales as locale, localeIndex}
         {#if !multilingual || locale === currentLocale || isTranslationsVisible}
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             {#if multilingual}
-              <!-- The language label beside the field -->
+              <!-- The language label beside the field. While the translations are hidden it takes no space but still names the field. -->
               <!-- svelte-ignore a11y_label_has_associated_control -->
               <label
                 id="{id}-label-{index}-{locale}"
                 lang={locale}
-                class="{inputLabelClass} transition-opacity"
-                class:opacity-0={!isTranslationsVisible}>{t(assertTranslationKey(`lang.${locale}`))}</label>
+                class={inputLabelClass}
+                class:sr-only={!isTranslationsVisible}>{t(assertTranslationKey(`lang.${locale}`))}</label>
             {/if}
             <input
               type="text"
@@ -218,7 +218,7 @@ See `MultipleTextPart.type.ts`.
               value={fieldValue(index, locale)}
               oninput={(e) => handleInput(index, locale, e)} />
             {#if localeIndex === 0}
-              <div class="flex flex-shrink-0 items-center gap-2">
+              <div class="ms-auto flex flex-shrink-0 items-center gap-2">
                 <!-- Reorder: `collapse`/`expand` are the up/down chevrons
                      (expand_less / expand_more); vertical stack, buttons not drag. -->
                 <Button

@@ -8,6 +8,8 @@
  */
 export const testIds = {
   contestant: {
+    // The status line under a field whose text is saved as it is typed. Carries data-status="idle" | "saving" | "saved" | "failed".
+    autosaveStatus: 'contestant-autosave-status',
     login: {
       // The login screen's root. Carries data-register-offered and data-answers-locked, each "true" | "false".
       page: 'contestant-login',
@@ -73,6 +75,9 @@ export const testIds = {
       // testids supporting the contestantProfilePage fixture. Placement:
       //  - infoItem: per-question wrapper around each editable info question in the contestantCtx.infoQuestions loop (un-keyed; fixture filters by label text).
       infoItem: 'contestant-profile-info-item',
+      // Each category's <section> of the editable info questions, named by its heading through aria-labelledby, and that <h3>. Rendered only while the questions span two or more categories.
+      infoCategory: 'contestant-profile-info-category',
+      infoCategoryHeading: 'contestant-profile-info-category-heading',
       // The identity <section>. Carries data-entity-type="candidate" | "organization", data-name-state="editable" | "locked-confirmed" | "locked-answers" and data-entity-loaded="true" | "false".
       identity: 'contestant-profile-identity',
       // The sentence that says whether the name can be changed. Absent in the locked-answers state.
@@ -198,7 +203,9 @@ export const testIds = {
       // The main button of the details page. Carries data-action="continue" | "return".
       submit: 'contestant-nomination-submit',
       // Cancel, on every step.
-      cancel: 'contestant-nomination-cancel'
+      cancel: 'contestant-nomination-cancel',
+      // The status region of the election and constituency steps that says what a save the details step could not store came to, after its re-read forwarded the user there.
+      forwardedMessage: 'contestant-nomination-forwarded-message'
     },
     questions: {
       card: 'contestant-questions-card',
@@ -221,7 +228,15 @@ export const testIds = {
       intro: 'contestant-questions-intro',
       // The neutral page of an entity with no opinion questions, and its one button.
       none: 'contestant-questions-none',
-      noneReturn: 'contestant-questions-none-return'
+      noneReturn: 'contestant-questions-none-return',
+      // The overview's button to the page of every opinion question, shown while answers are not locked.
+      answerAll: 'contestant-questions-answer-all',
+      // The page of every opinion question: each category's <section>, each question's card, and its three buttons.
+      allCategory: 'contestant-questions-all-category',
+      allCard: 'contestant-questions-all-card',
+      allSave: 'contestant-questions-all-save',
+      allCancel: 'contestant-questions-all-cancel',
+      allReturn: 'contestant-questions-all-return'
     },
     settings: {
       newPassword: 'settings-new-password',
@@ -644,6 +659,11 @@ export const testIds = {
     multilingualToggle: 'multilingual-toggle',
     // testid on the inline ErrorMessage in Input.svelte. Shared across every input type, so selecting it page-wide is only safe when exactly one Input can be in error at that moment; otherwise chain it inside the owning Input's containerProps testid. Consumed unscoped by the contestant-journey invalidUrl step (single Input in error there) and chained inside `contestant.profile.imageUpload` by the contestantProfilePage fixture's portrait-upload assertion, where sibling Inputs can also carry errors.
     inputError: 'input-error',
+    // The select-multiple input's chosen rows: the label of each chosen option, the Move up and Move down buttons of an ordered choice, and the polite live region that announces a move.
+    inputOptionChosen: 'input-option-chosen',
+    inputOptionMoveUp: 'input-option-move-up',
+    inputOptionMoveDown: 'input-option-move-down',
+    inputOptionMoveStatus: 'input-option-move-status',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.

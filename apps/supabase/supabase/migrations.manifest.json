@@ -36,6 +36,34 @@
     {
       "file": "00008_feedback_limit_expiry.sql",
       "sha256": "8e39d10c833c52f66d15515e3b828bb8e4b2b2d265e5a410b14171745c37a8bd"
+    },
+    {
+      "file": "00009_account_lookup_indexes.sql",
+      "sha256": "7faf61dfdc166ea9b7b9fa4c385c9d72105261a5d9b7713f001e05fa269dfc7b"
+    },
+    {
+      "file": "00010_nomination_write_integrity.sql",
+      "sha256": "840e1ed250a7b1947d33d903825dda9ab57d52645b65b825516205c8e75c27dc"
+    },
+    {
+      "file": "00011_project_default_locale.sql",
+      "sha256": "ccc170120bcad6fe2c40d6de4e173a10d7c7479f09f6dad814d0be5228437b98"
+    },
+    {
+      "file": "00012_candidate_mail_locale_and_brand.sql",
+      "sha256": "40ff1213135d48797c2595e2bb3e4b14c4e5af9e69ef20aa9949b26abbf27140"
+    },
+    {
+      "file": "00013_admin_contestant_writes.sql",
+      "sha256": "9291e2b1f7101268fc1b8f8711c44737f93038e480a3e354f723a13bd3788617"
+    },
+    {
+      "file": "00014_admin_contestant_reads.sql",
+      "sha256": "2574138cbf49da702829ff25dca8b21ad1e251b65190a2066ea0669ea0c9c17a"
+    },
+    {
+      "file": "00015_entity_version_guard.sql",
+      "sha256": "bcbc2974f4f5d733ca4b0a158fd3fda580fa7f6bdb6f04160fb3359bc97ce679"
     }
   ]
 }

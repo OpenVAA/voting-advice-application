@@ -1,0 +1,348 @@
+/**
+ * Unit tests for `tests/scripts/e2e-timing.mjs`, the after-the-fact analysis that turns a run directory into `timing.json`.
+ *
+ * The script is run as a caller runs it: as a process, with the running Node binary, against a run directory written into a fresh temporary directory. The fixture logs use the line formats the wrapper and Vite write: `results.json` in the shape of Playwright's JSON reporter, `devserver.log` with `vite:time` and `vite:deps` debug lines, `heartbeat.log` with `<epoch ms> <late ms>` lines and `host-state.log` with `key=value` samples.
+ *
+ * Run: yarn test:unit:tests e2eTiming
+ */
+
+import { spawnSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const SCRIPT = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '../../scripts/e2e-timing.mjs');
+
+/** The run's zero: the earliest result start of the fixture reports. */
+const T0 = Date.parse('2026-11-28T10:00:00.000Z');
+const iso = (offsetMs: number) => new Date(T0 + offsetMs).toISOString();
+
+type ResultFixture = {
+  status: string;
+  startOffsetMs: number;
+  duration: number;
+  annotations?: Array<{ type: string; description?: string }>;
+};
+
+type TestFixture = {
+  title: string;
+  file?: string;
+  project?: string;
+  status: 'expected' | 'unexpected' | 'flaky' | 'skipped';
+  results: Array<ResultFixture>;
+};
+
+/** A report in the shape of Playwright's JSON reporter, one top-level suite per spec file, `stats` counted from the tests. */
+function buildReport(tests: Array<TestFixture>): Record<string, unknown> {
+  const stats = { expected: 0, unexpected: 0, flaky: 0, skipped: 0 };
+  const byFile = new Map<string, Array<TestFixture>>();
+  for (const t of tests) {
+    stats[t.status] += 1;
+    const file = t.file ?? 'a.spec.ts';
+    byFile.set(file, [...(byFile.get(file) ?? []), t]);
+  }
+  const suites = [...byFile.entries()].map(([file, fileTests]) => ({
+    title: file,
+    file,
+    specs: fileTests.map((t) => ({
+      title: t.title,
+      file,
+      tests: [
+        {
+          projectName: t.project ?? 'chromium',
+          status: t.status,
+          annotations: [],
+          results: t.results.map((r) => ({
+            status: r.status,
+            startTime: iso(r.startOffsetMs),
+            duration: r.duration,
+            annotations: r.annotations ?? []
+          }))
+        }
+      ]
+    })),
+    suites: []
+  }));
+  return { suites, stats, errors: [] };
+}
+
+const passed = (title: string, startOffsetMs: number, duration: number): TestFixture => ({
+  title,
+  status: 'expected',
+  results: [{ status: 'passed', startOffsetMs, duration }]
+});
+
+const tempDirs: Array<string> = [];
+
+/** A fresh run directory holding `results.json` (unless null) and the other files given. */
+function runDir(report: Record<string, unknown> | string | null, files: Record<string, string> = {}): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-timing-'));
+  tempDirs.push(dir);
+  if (report !== null) {
+    fs.writeFileSync(path.join(dir, 'results.json'), typeof report === 'string' ? report : JSON.stringify(report));
+  }
+  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content);
+  return dir;
+}
+
+function timing(args: Array<string>) {
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  return { status: r.status, stdout: r.stdout, out: `${r.stdout}${r.stderr}` };
+}
+
+function timingOf(dir: string) {
+  return JSON.parse(fs.readFileSync(path.join(dir, 'timing.json'), 'utf8'));
+}
+
+/** A host-state sample in the wrapper's line contract. */
+function sample(offsetMs: number, load1: number, psiCpu: string, psiMem: string, top: string): string {
+  return `ms=${T0 + offsetMs} load1=${load1} load5=1.00 load15=0.50 mem_avail_kb=1000000 swap_used_kb=0 psi_cpu_some_avg10=${psiCpu} psi_cpu_full_avg10=0.00 psi_mem_some_avg10=${psiMem} psi_mem_full_avg10=na psi_io_some_avg10=0.10 psi_io_full_avg10=0.00 top=${top}`;
+}
+
+const DEVSERVER_LOG = [
+  'VITE v8.3.1  ready in 900 ms',
+  `${iso(-5000)} vite:deps scanning for dependencies...`,
+  `${iso(-4000)} vite:deps static imports crawl ended`,
+  `${iso(1000)} vite:time 8207.27ms /`,
+  `${iso(1100)} vite:time 54.33ms src/routes/+layout.svelte`,
+  `${iso(2000)} vite:time 600.46ms /`,
+  `${iso(2100)} vite:time 1.50s /en/contestant/login?token_hash=SECRET123#frag`,
+  `${iso(2200)} vite:time 12.00ms /.svelte-kit/generated/client/nodes/3.js?v=abc`,
+  `${iso(2300)} vite:time 3.00ms /.svelte-kit/generated/client/nodes/3.js`,
+  '10:00:03 AM [vite] Forced re-optimization of dependencies',
+  '10:00:04 AM [vite] optimized dependencies changed. reloading',
+  '10:00:05 AM [vite] ✨ new dependencies optimized: foo',
+  `${iso(6000)} vite:deps new dependencies found: foo`
+].join('\n');
+
+const HEARTBEAT_LOG = [
+  `${T0 - 1000} 5`,
+  `${T0 + 1000} 10`,
+  `${T0 + 2000} 30`,
+  `${T0 + 3000} 20`,
+  `${T0 + 160_000} 400`,
+  `${T0 + 170_000} 100`,
+  `${T0 + 400_000} 7`
+].join('\n');
+
+/** `alpha` passed at 0 s, `beta` failed between 10 s and 20 s, `gamma` passed at 200 s; `alpha` and `beta` carry cold-reopen annotations. */
+function mainReport() {
+  return buildReport([
+    {
+      title: 'alpha',
+      status: 'expected',
+      results: [
+        {
+          status: 'passed',
+          startOffsetMs: 0,
+          duration: 4000,
+          annotations: [{ type: 'cold-reopen', description: 'opening 1 of /x showed no sign-in form within 10000 ms' }]
+        }
+      ]
+    },
+    {
+      title: 'beta',
+      status: 'unexpected',
+      results: [
+        {
+          status: 'failed',
+          startOffsetMs: 10_000,
+          duration: 10_000,
+          annotations: [{ type: 'cold-reopen', description: 'opening 2 of /y showed no sign-in form within 10000 ms' }]
+        }
+      ]
+    },
+    passed('gamma', 200_000, 3000)
+  ]);
+}
+
+const HOST_STATE_LOG = [
+  sample(5000, 1.5, '10.00', '0.00', '90.0:node,10.0:chrome'),
+  sample(12_000, 3.25, 'na', '1.50', '50.0:node,40.0:beam.smp'),
+  sample(18_000, 2.0, '30.50', 'na', '20.0:edge-runtime'),
+  sample(30_000, 9.9, '99.00', '99.00', '99.0:outside')
+].join('\n');
+
+function mainRunDir(extra: Record<string, string> = {}) {
+  return runDir(mainReport(), {
+    'devserver.log': DEVSERVER_LOG,
+    'heartbeat.log': HEARTBEAT_LOG,
+    'host-state.log': HOST_STATE_LOG,
+    ...extra
+  });
+}
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('usage', () => {
+  it('exits 2 when no run directory is given', () => {
+    const r = timing([]);
+    expect(r.status).toBe(2);
+    expect(r.out).toMatch(/e2e-timing\.mjs: <run-dir> is required/);
+  });
+
+  it('exits 2 when --reference has no value', () => {
+    expect(timing([mainRunDir(), '--reference']).status).toBe(2);
+  });
+
+  it('exits 2 on an unexpected second positional argument', () => {
+    expect(timing([mainRunDir(), 'extra']).status).toBe(2);
+  });
+});
+
+describe('an unreadable report', () => {
+  it('exits 3 naming the code when results.json is missing', () => {
+    const r = timing([runDir(null)]);
+    expect(r.status).toBe(3);
+    expect(r.out).toMatch(/missing/);
+  });
+
+  it('exits 3 naming the code when results.json is cut off', () => {
+    const r = timing([runDir({ suites: [], stats: { expected: 2, unexpected: 0, flaky: 0, skipped: 0 } })]);
+    expect(r.status).toBe(3);
+    expect(r.out).toMatch(/cut-off/);
+  });
+});
+
+describe('a complete run directory', () => {
+  it('exits 0, writes timing.json and prints one summary line', () => {
+    const dir = mainRunDir();
+    const r = timing([dir]);
+    expect(r.status).toBe(0);
+    expect(fs.existsSync(path.join(dir, 'timing.json'))).toBe(true);
+    const lines = r.stdout.split('\n').filter((l) => l.startsWith('e2e-timing.mjs:'));
+    expect(lines).toHaveLength(1);
+  });
+
+  it('writes ratioByPhase as null without --reference', () => {
+    const dir = mainRunDir();
+    timing([dir]);
+    expect(timingOf(dir).ratioByPhase).toBeNull();
+  });
+
+  it('gives the median ratio per bucket against the passed tests of a reference run', () => {
+    const reference = runDir(
+      buildReport([
+        passed('alpha', 0, 2000),
+        { title: 'beta', status: 'unexpected', results: [{ status: 'failed', startOffsetMs: 0, duration: 1000 }] },
+        passed('gamma', 5000, 3000)
+      ])
+    );
+    const dir = mainRunDir();
+    const r = timing([dir, '--reference', reference]);
+    expect(r.status).toBe(0);
+    const ratio = timingOf(dir).ratioByPhase;
+    expect(ratio['0-150s']).toEqual({ n: 1, median: 2 });
+    expect(ratio['150-300s']).toEqual({ n: 1, median: 1 });
+    expect(ratio['300s+']).toEqual({ n: 0, median: null });
+    expect(r.stdout).toMatch(/0-150s median ratio 2/);
+  });
+
+  it('reads first-request latencies, the crawl end and the reload counts from devserver.log', () => {
+    const dir = mainRunDir();
+    timing([dir]);
+    const dev = timingOf(dir).devserver;
+    expect(dev.viteTimeLines).toBe(6);
+    expect(dev.viteDepsLines).toBe(3);
+    expect(dev.crawlEndedOffsetMs).toBe(1000);
+    expect(dev.counts).toEqual({ depsChanged: 1, newDepsOptimized: 1, reloading: 1, forcedReoptimization: 1 });
+    expect(dev.documents['/']).toBe(8207.27);
+    expect(dev.documents['/en/contestant/login']).toBe(1500);
+    expect(dev.nodes['/.svelte-kit/generated/client/nodes/3.js']).toBe(12);
+    expect(dev.slowestFirstRequests[0]).toEqual({ path: '/', firstMs: 8207.27, firstAtOffsetMs: 6000 });
+    expect(dev.slowestFirstRequests.filter((r: { path: string }) => r.path === '/')).toHaveLength(1);
+  });
+
+  it('never carries a query string or fragment into timing.json or the summary line', () => {
+    const dir = mainRunDir();
+    const r = timing([dir]);
+    const written = fs.readFileSync(path.join(dir, 'timing.json'), 'utf8');
+    for (const text of [written, r.out]) {
+      expect(text).not.toMatch(/token_hash|SECRET123|\?v=abc|#frag/);
+    }
+  });
+
+  it('reports zero vite:time lines, not an error, when devserver.log has none', () => {
+    const dir = runDir(mainReport(), { 'devserver.log': 'VITE ready\n' });
+    expect(timing([dir]).status).toBe(0);
+    expect(timingOf(dir).devserver.viteTimeLines).toBe(0);
+    expect(timingOf(dir).devserver.crawlEndedOffsetMs).toBeNull();
+  });
+
+  it('gives the beats, max and p95 lateness per bucket from the run start', () => {
+    const dir = mainRunDir();
+    timing([dir]);
+    const hb = timingOf(dir).heartbeat;
+    expect(hb['0-150s']).toEqual({ beats: 3, maxLateMs: 30, p95LateMs: 30 });
+    expect(hb['150-300s']).toEqual({ beats: 2, maxLateMs: 400, p95LateMs: 400 });
+    expect(hb['300s+']).toEqual({ beats: 1, maxLateMs: 7, p95LateMs: 7 });
+    expect(hb.beforeRunStart).toEqual({ beats: 1 });
+  });
+
+  it('lists the host state in the window of each failed result', () => {
+    const dir = mainRunDir();
+    timing([dir]);
+    const windows = timingOf(dir).failedWindows;
+    expect(windows).toHaveLength(1);
+    expect(windows[0]).toEqual({
+      project: 'chromium',
+      title: 'beta',
+      startOffsetMs: 10_000,
+      endOffsetMs: 20_000,
+      samples: 2,
+      maxLoad1: 3.25,
+      maxPsiCpuSome: 30.5,
+      maxPsiMemSome: 1.5,
+      topExecutables: ['node', 'beam.smp', 'edge-runtime']
+    });
+  });
+
+  it('writes na for a PSI maximum when every sample in the window is na', () => {
+    const dir = runDir(mainReport(), {
+      'host-state.log': [sample(12_000, 1, 'na', 'na', '1.0:node'), sample(15_000, 2, 'na', 'na', '1.0:node')].join(
+        '\n'
+      )
+    });
+    timing([dir]);
+    expect(timingOf(dir).failedWindows[0]).toMatchObject({ samples: 2, maxPsiCpuSome: 'na', maxPsiMemSome: 'na' });
+  });
+
+  it('counts the cold-reopen annotations across tests', () => {
+    const dir = mainRunDir();
+    const r = timing([dir]);
+    expect(timingOf(dir).coldReopens).toEqual({ count: 2, tests: ['alpha', 'beta'] });
+    expect(r.stdout).toMatch(/cold-reopen 2/);
+  });
+});
+
+describe('a void run', () => {
+  it('labels the run void and not evidence, and writes nothing but timing.json', () => {
+    const dir = mainRunDir({ 'VOID-host-suspend.txt': 'gap_ms=60000\n' });
+    const before = fs.readFileSync(path.join(dir, 'results.json'), 'utf8');
+    const r = timing([dir]);
+    expect(r.status).toBe(0);
+    expect(timingOf(dir).void).toBe(true);
+    expect(r.stdout).toMatch(/not evidence/);
+    expect(fs.readFileSync(path.join(dir, 'results.json'), 'utf8')).toBe(before);
+    expect(fs.readdirSync(dir).sort()).toEqual(
+      [
+        'VOID-host-suspend.txt',
+        'devserver.log',
+        'heartbeat.log',
+        'host-state.log',
+        'results.json',
+        'timing.json'
+      ].sort()
+    );
+  });
+
+  it('writes void false for a run without the marker', () => {
+    const dir = mainRunDir();
+    timing([dir]);
+    expect(timingOf(dir).void).toBe(false);
+  });
+});

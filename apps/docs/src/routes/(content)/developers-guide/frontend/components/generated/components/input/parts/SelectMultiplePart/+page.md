@@ -1,6 +1,6 @@
 # SelectMultiplePart
 
-The options dropdown and selected-chips region `Input` renders for its `select-multiple` kind. The dropdown offers only the not-yet-selected options; each selected one gets a row with a delete button.
+The options dropdown and selected-chips region `Input` renders for its `select-multiple` kind. The dropdown offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
 
 The dropdown names `describedBy` in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
 
@@ -14,6 +14,13 @@ See `SelectMultiplePart.type.ts`.
 
 - `onChange`: triggered when an option is selected in the dropdown.
 - `onDeleteOption`: triggered when a selected option's delete button is pressed.
+- `onMoveOption`: triggered when a chosen option's Move up or Move down button is pressed.
+
+### Accessibility
+
+- Each move button is named after its option and the input's label, as the delete button is, and is disabled at its end of the list.
+- After a move, focus stays on the moved option's button of the same direction, or on its other button when that one is now disabled.
+- A polite live region announces the option's new position of the count.
 
 ### Bindable functions
 

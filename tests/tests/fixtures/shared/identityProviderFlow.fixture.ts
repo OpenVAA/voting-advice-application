@@ -91,11 +91,11 @@ const ENTITY_TYPE_COOKIE = 'oidc_entity_type';
 const MOCK_AUTHORIZE_PATH = '/oauth2/authorize';
 
 /**
- * The subject of the mail that confirms a typed address, in English, as the `account-access` Edge Function ships it.
+ * The subject of the mail that confirms a typed address, in English, as the `account-access` Edge Function ships it for a project with no overrides.
  *
  * A literal, not an import of the function's templates: a test states the subject it expects, so a changed template fails here instead of being followed silently.
  */
-export const ADDRESS_CONFIRMATION_EMAIL_SUBJECT = 'Confirm your email address for the voting advice application';
+export const ADDRESS_CONFIRMATION_EMAIL_SUBJECT = 'Election Compass: Confirm your email address';
 
 /** How a test starts the provider's flow. */
 export interface StartIdentityProviderFlowOptions {

@@ -11,7 +11,7 @@ Asks which elections the entity the user edits stands in. The address of this st
 - **Cancel** leads to the nominations view.
 - **While the elections are not on the page**, which is the case in the server-rendered markup, a loading indicator stands in the list's place and Continue is in its loading form. No shorter list and no sentence is shown meanwhile, so a list that is shown is one a user can operate.
 
-Nothing is written on this step.
+Nothing is written on this step. When a save on the details step was not stored and reading the page's data again forwarded the user here, a message under the ingress says once that the nominations have changed.
 
 Everything that differs between entity types is a text whose key the page builds from the selected entity's type.
 
@@ -21,16 +21,19 @@ Everything that differs between entity types is a text whose key the page builds
 
 ### Accessibility
 
+- The message of a forwarded save is in a status region (`role="status"`), which is always rendered so that the message is announced.
 - The checkboxes are a group named by the page's title, and each checkbox is named by its election.
 - The sentence under the group is the description of Continue while Continue is disabled.
 -->
 
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ElectionSelector } from '#lib/components/electionSelector/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { admissibleElectionsOf } from '#lib/contestant/nominations/index.ts';
+  import { admissibleElectionsOf, forwardedOutcome, NOMINATION_REFUSAL_MESSAGE } from '#lib/contestant/nominations/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { electionsHeldIn } from '#lib/routes/index.ts';
@@ -54,6 +57,14 @@ Everything that differs between entity types is a text whose key the page builds
   // appSettings, dataRoot, nominations and selectedEntity are reactive accessors: read via contestantCtx.X inside the tracking scope, never destructured, and dataRoot never through an alias.
   const contestantCtx = getContestantContext();
   const { getRoute, t } = contestantCtx;
+
+  /** What a save refused on the details step says here, when reading the page's data again forwarded the user to this step. */
+  let forwardedMessage = $state<string | undefined>();
+  onMount(() => {
+    const entity = contestantCtx.selectedEntity;
+    const outcome = entity ? forwardedOutcome.take(entity) : undefined;
+    if (outcome) forwardedMessage = t(NOMINATION_REFUSAL_MESSAGE[outcome]);
+  });
 
   ////////////////////////////////////////////////////////////////////
   // The elections
@@ -126,6 +137,11 @@ Everything that differs between entity types is a text whose key the page builds
   title={t(`contestantApp.nominations.elections.title.${textType}`)}
   data-testid="contestant-nomination-elections">
   <p class="text-center">{t(`contestantApp.nominations.elections.ingress.${textType}`)}</p>
+  <div role="status" data-testid="contestant-nomination-forwarded-message">
+    {#if forwardedMessage}
+      <ErrorMessage inline message={forwardedMessage} class="mt-md" />
+    {/if}
+  </div>
 
   {#if ready}
     <ElectionSelector

@@ -1,0 +1,202 @@
+---
+gsd_state_version: 1.0
+milestone: v2.18
+milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
+current_plan: 208-06 (208-01 to 208-05 complete)
+status: executing
+stopped_at: "Completed 208-05-PLAN.md"
+last_updated: "2026-12-02T20:30:00.000Z"
+last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
+progress:
+  total_phases: 16
+  completed_phases: 10
+  total_plans: 61
+  completed_plans: 55
+  percent: 65
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
+
+**Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
+**Current focus:** Wave C — plan Phases 206–208 (wave B closed 2026-12-02)
+
+## Current Position
+
+Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
+Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
+Status: Executing Phase 208, plans 01-04 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 208-05: contestant row-version guard, migration 00015 (upsert_answers with required p_expected_version and { answers, updated_at }, new update_entity_properties, get_entity_user_data.updated_at), pgTAP 68 (34), writer `changed`/`locked` arms, state chains versions and keeps drafts on `changed`; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11, 05's by 07's covering run); 208-06 next
+Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
+
+Progress: [█████████░] 85%
+
+## Progress
+
+**Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
+**Current Plan:** 208-06 (208-01 to 208-05 complete)
+**Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
+
+## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 208.1 inserted after Phase 208: Admin Act-As in the Contestant App (split from 208, D-30..D-36; ADMIN-07)
+
+### Decisions
+
+- Phase numbering starts at 196 (181–190 are v2.17's, 191–195 the `nuorten-2027` workstream's).
+- OPS-01 is executed in the `deployment` workstream (Phase 189.1.2); Phase 196 only verifies and records it. OPS-02's ticking of v2.16 Phases 178 and 179 belongs to the root record; Phase 196 verifies it.
+- PERF-05 is Phase 197 because every later phase's closing full E2E run depends on it.
+- Operator ruling (2026-11-28): maximise parallelism (explicit true dependencies, five waves A–E) and batch operator interventions (wave C: Phase 206 review/walk/browser sitting and Phase 207 Terraform/AWS staging sessions; wave E: Phase 210 rehearsal, production checks, approval). Terraform/AWS steps are operator-attended sessions on the operator's machine.
+- Every phase except 196 and 197 closes only after PERF-05 (197) is green; their work runs in parallel with it. Satisfied 2026-11-29: Phase 197 closed on evidence.
+- PERF-04 sits with LOAD-05/06 in Phase 207 (one staging session, PERF-04 before the load run); LOAD follows PERF-02/03 (198) and the UX work (205), and precedes the runbook (210). ADMIN-04 is Phase 208 (wave C), ADMIN-05/06 Phase 209 (wave D). OPS-04 is last (210).
+- A11Y-10 sits in automated Phase 200; A11Y-13 joins the manual sitting of Phase 206 with I18N-10, I18N-11 and A11Y-08.
+
+- Wave A planned 2026-11-28 on branch `feat/v2.18-contestant-production` (operator: a feat branch, since execution follows). No CONTEXT.md for 196–200 (operator chose to plan without discuss-phase) and no UI-SPEC for 199/200; each plan records its discretionary choices.
+- Cross-phase execution conventions, written into every E2E-running plan: (1) every `tests/scripts/e2e-run.sh`, `openvaa-stack-up`, `yarn db:reset` and every red-step revert/stash-run-restore of a served file runs under the E2E lock (see the lock convention below); (2) tree-state rule: a green run is evidence only if it starts with no uncommitted source edits and no plan in any phase holding an open red window, otherwise it is re-made, not diagnosed; (3) test-count deltas include the named deltas of sibling plans already in HEAD; (4) planning-id diff grep with the anchored plan-number form.
+- **E2E lock convention (supersedes the 2026-11-28 form):** `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c '...'`, the re-point form. The old `~/.openvaa-e2e.lock` is held forever by dockerd (it inherited the lock); never use it. `-o` matters because `openvaa-stack-up` can start dockerd inside the locked shell.
+- Operator ruling 2026-11-28: A11Y-10 / Phase 200 SC2 amended to name the logout modal's unsaved-changes state (profile, question, nomination-details editors) plus empty states; PreventNavigation's native `window.confirm` is a stated limit.
+- FIX-05 is planned in its strict reading: every in-entity navigation (question→question included) refreshes the entity.
+- Execution ordering beyond the roadmap: 200-03 waits (pre-flight gate) for 199-02/199-03; 200-04 for 199-01/199-03. Phase 197's evidence batches (plans 04, 06, 07) need sibling sessions paused and an idle box.
+
+**Phase 197 (closed 2026-11-29)**
+
+- **Operator decision 2026-11-29, "Close 197 on evidence":** the slow first load is not reproducible at 3 workers; criterion 1 is closed as not reproducible, with class 4 (cold transforms during concurrent first loads) the leading candidate; no fix was made and criterion 2 (negative control) is waived. Plans 197-05 and 197-06 were skipped. PERF-05 is ticked, annotated "closed on evidence (operator decision 2026-11-29)". Record: `197-DIAGNOSIS.md` § Operator decision.
+- Closing runs `197-07-full-1..3` at `8d843c8e7`: 750/750 each, cold reopens 0, depsChanged 0. Todo `2026-11-01-e2e-intermittent-slow-first-route-load.md` closed.
+- 197-04: `197-baseline` (3 workers, `--vite-debug`) 750/750 is the phase timing reference. No stressor reproduced the signature at `6acf1eed8` (burst K=3/K=5 ×2 each, a 6-worker full run, all green). Closest miss: 6-worker cold first `/contestant` 9075 ms (30 s redirect wait) and first login form 7168 ms (10 s budget); optimizer, reloads, route toggles and outside load ruled out.
+- `e2e-run.sh` writes `host-state.log` (5 s, PSI, verdict-neutral) on every run and has `--vite-debug`, `--grep` and `--workers`.
+- `tests/scripts/e2e-timing.mjs` writes `timing.json` (ratio by phase, Vite first requests, crawl end, reload counts, heartbeat by phase, failed-window host state, cold-reopen count), verdict-neutral. `signInFromCold` annotates every opening whose 10 s wait runs out as `cold-reopen`; zero cold-reopen across closing full runs is a phase metric.
+- The `coldStartBurst` probe (`--project _probes --grep @cold-burst`, `COLD_BURST_CONTEXTS=K` 1..5) is the PERF-05 control: red = any first-round leg over its suite budget or errored.
+
+**Phase 198 (closed 2026-11-29)**
+
+- Migration 00006 is `00006_account_lookup_indexes.sql`; sibling phases take 00007 or later, in wave order.
+- `auth.users` carries one project trigger, `sync_identity_match_value`, which keeps `private.identity_match_values`. The project never adds an index to an auth table.
+- The server writer verifies through `locals.safeGetSession` via the optional `SupabaseAdapterConfig.verifySession`; other arms keep their own `getUser()`-then-`getSession()`.
+- A `--project perm-closed-project` run covers the whole gate suite except `_probes` (129 of 130 projects); use it as the single covering targeted run when a phase's projects span both the identity-provider and the admin-access chains.
+- Verification was `human_needed` only because no full run had 00006 applied; resolved by `v218-merged-full-2` after `yarn db:reset` (see 198-VERIFICATION.md § Resolution).
+- **Lesson:** the closing run of a phase that adds a migration must reset the database, or check the applied migrations (`supabase_migrations.schema_migrations`), before running. 198-full and v218-merged-full were green against a database at 00005.
+- Environment notes: a fresh worktree needs `npx svelte-kit sync` in `apps/frontend` before vitest; run `yarn lint:check` with `TURBO_ENV_MODE=loose` so deno sees `DENO_CERT`.
+
+**Phase 199 (closed 2026-11-29)**
+
+- FIX-05: the entity load registers `app:contestant-entity`; the entity layout invalidates it (`invalidate(CONTESTANT_ENTITY_DEPENDENCY)`) from `afterNavigate` on every in-app navigation inside one entity, question to question included, applying only changed data and keeping the last good data on failure. It does not refresh on enter, on a navigation that changes or leaves the entity, or on Back/Forward.
+- **Operator "Keep as built" for 199-01:** no server read on Back/Forward (`popstate`). Refreshing there broke contestant-entity-selection's pin "Back to the home reads nothing from the server"; `b2a8eaf0e` returns on `popstate`. A Back/Forward shows the browser's copy until the next in-app navigation.
+- Phase 201 can use `invalidate(CONTESTANT_ENTITY_DEPENDENCY)` from `$lib/contestant/utils/entityDependency` instead of `invalidateAll()`. The `contestantQuestionsOverviewPage.expectPageVisible` / `goToPage` wait is `TIMEOUTS.slowPage`.
+- FIX-06: the select-multiple effect is guarded with a local `ids` array and a type-guard filter; no `$bindable([])` default, no write to `value`.
+- FIX-07: `MultipleTextPart` rows use a container query (`@container`, `basis-full @min-[22rem]:basis-0`, buttons `ms-auto`); the hidden language label is `sr-only` (kept for `aria-labelledby`).
+- FIX-08: the shared Layout closes the open drawer on Escape from a `<svelte:window onkeydown>` listener, skipping a `defaultPrevented` key and any open modal via `openDialogs.hasOpenDialog()`; focus returns to the menu button through `closeDrawer()`. One Escape may dismiss a Term popup and the drawer together.
+- FIX-09: fixed minimally — `formatLinkListItem` formats one item, the `@html` path keeps `checkUrl` per item and `sanitizeHtml` on the joined HTML; DOMPurify still strips `target=_blank`.
+- FIX-10: `t()` passes `withEmptyDefaults(params)` (a Proxy answering `''` for absent string keys) to compiled Paraglide messages; `getOverride` fills omitted ICU arguments with `''` and returns `undefined` (fallback to the compiled message) on a missing date/time argument or a parse/format error; a catalogue guard in `compiledMessages.test.ts` holds every compiled message to this.
+- Closing run `199-full` 758/758 at `ffe330b0e`; 0 `reading 'map'` lines in the dev-server log. Phase 199's six todos (`resolves_phase: 199`) moved to `.planning/todos/completed/`.
+
+**Phase 200 (closed 2026-11-29)**
+
+- Tabs: APG automatic activation, one shared `${id}-panel` per instance, consumers mark their panel with `tabPanelAttributes`. A tab-driven `goto()` passes `keepFocus: true`; `focusNavigationTarget` leaves focus on a tab inside a tablist.
+- Expander: a native disclosure button, `aria-controls` only while open, content absent while collapsed; fixtures select a disclosure by `button[aria-expanded]`.
+- Form-control edge: `--control-edge-color: var(--color-secondary)` under `:root`, drawn by the un-sublayered `.vaa-control-edge` utility on input rows, textareas, multiple-text items and Select (disabled controls keep it). Non-text contrast is measured with `measureControlBoundaryContrast` (the visible boundary, not the inner input's border).
+- A11Y-10 as amended: the logout modal's unsaved state is scanned over profile, question and nomination details; the native `window.confirm` of PreventNavigation is a stated limit. Unsaved-logout scans hold the page clock still and route the sign-out to a failure before every press, so a red reach never signs out a stored session.
+- `--project voter-prefs-tracking` covers the whole anchor and the perm chain. Closing run `200-full` 773/773 at `3954fabd3`.
+- **Lesson from 200-02:** a plan that changes a shared component's DOM must run the whole frontend unit suite, not only the component's own tests.
+- New pending todo: `2026-11-28-dark-theme-custom-variables-never-apply.md`.
+
+**Code review 197–200 (2026-11-29)** — `200-*/197-200-REVIEW.md`, `197-200-REVIEW-FIX.md`: WR-02, WR-03, WR-04, WR-05 and WR-07 fixed; WR-01 and WR-06 checked against the code and found wrong (not changed); IN-01..IN-08 filed as todos `.planning/todos/pending/2026-11-29-*.md` (`893c297a3`).
+
+**Wave B (closed 2026-12-02)** — operator decisions `.planning/v2.18-OPERATOR-DECISIONS-2026-12-01.md`
+
+- Executed in parallel, one worktree and branch per phase (`gsd/v2.18-phase-20N-exec`), E2E deferred to the merged tree; merged in wave order on `gsd/v2.18-wave-b-merge`. Migrations renumbered at merge: 00008 (201 nomination write integrity), 00009 (202 project default locale), 00010 (203 candidate mail locale and brand); pgTAP 61/62/63.
+- Fixes found only by the merged browser runs: 202's spec expected `/<locale>/` (SvelteKit serves `/<locale>`); 201's new specs (four test-side fixes); `ConstituencySelector` emptied a chosen-first constituency implying no election (app fix, 201); 205's "answer all" page bound `valid` to `undefined` (app fix). Operator ruling: the voter constituency page disables Continue when the choice implies no election.
+- Red-first browser runs made only for 202, 203, 204 (and 202-05's Finnish overlay run); 201/205 perm-chain reds not shown (operator ruling § 5). 202-05's served column walk carried to Phase 207.
+- Verification: all five passed. 204 warning A (page-path stack frames could carry an entity id) fixed in `3bf152326`; 205's autosave follow-up-save entity warning filed for Phase 207 (`2026-12-02-205-autosave-retry-after-leaving-the-entity.md`).
+- Parent-party ruling: a nomination's parent may be an unconfirmed party ("Other"); no refusal built. PostHog `$exception` leg kept; arrival checked in Phase 210.
+- Downstream (deploy-nuortenvaalikone, workstream nuorten-2027) was sent two hand-offs: `BOOTSTRAP_DEFAULT_LOCALE=fi` / `projects.default_locale='fi'`, and `translationOverrides['dynamic.appName']` for the mails.
+- [Phase 208]: 208-01: every Phase 208 operation is authorized by project.edit_entities
+- [Phase 208]: 208-01: admin_audit_log holds column names only; actor_id ON DELETE SET NULL, entity_id without FK; answers.write and nominations.write reserved for 208.1
+- [Phase 208]: 208-01: mask spec default {keepStart:7, keepEnd:1, mask:'***'}; private.mask_identity_value never throws
+- [Phase 208]: 208-01: audit read policy in 302-rls.sql, audit helpers in 507 (the blanket private EXECUTE grant in 301 must not reach them); private.audit_record is executable by authenticated and checks project.edit_entities itself
+- [Phase 208]: 208-01: admin_create_invitation is its own RPC beside admin_replace_invitation; OV007 is admin_update_entity's row-version refusal
+- [Phase 208]: 208-03: callerAuthority, signInLink and mailTemplates live in functions/_shared; LINK_APPS/LinkApp moved with signInLink.ts and account-access/contract.ts re-exports them
+- [Phase 208]: 208-03: mask spec from optional env IDENTITY_MATCH_MASK (plain Deno.env.get) over the default, set by Terraform identity_provider.identity_match_mask; no per-provider default in claimConfig.ts
+- [Phase 208]: 208-02: admin-contestants is a leaf on data-setup-base (empty session, serial, own testMatch) in PERM_CHAIN_ANCHOR; its hooks restore the reserved rows (names, image, confirmed, nominations' confirmed), invitations and editor grants and assert no leftovers; no teardown project
+- [Phase 208]: 208-02: reserved base rows ca-admin-contestants-{a,b,c,fix,idp} and or-admin-contestants, nominations stated confirmed: false (the dev-seed writer defaults an unstated confirmed to true), symbols 801-806
+- [Phase 208]: 208-02: the identity-provider persona is made as identity-callback makes one (placeholder 010190-123X@bank-auth.placeholder, no password, app_metadata signicat-ftn / sub / 010190-123X); the prefix e2e-admin-contestants- joins INVITATION_ADDRESS_PREFIXES
+- [Phase 208]: 208-03: contestant-admin wire is snake_case, every operation carries project_id and entity_type, a malformed optional field refuses the body; PAGE_SIZE 50 is never read from a request
+- [Phase 208]: 208-04: account state = identity-provider / signed-in by the first editor account (grant created_at, user id), invited on any unclaimed invitation (expired included), else none; organizations show every account and account_count
+- [Phase 208]: 208-04: free-text search covers the text columns (names, real addresses, masked identifiers, external_id, election symbols); account state and confirmed are narrowed by filters; never party, alliance or constituency names, placeholder addresses or unmasked identifiers
+- [Phase 208]: 208-04: privileged = any grant other than entity editor on a candidate/organization of the project, only in private.admin_account_privileged; an invitation link is refused privileged when its address belongs to a privileged account, before a throttle slot is taken; invitation creation/re-issue are not refused for such an address
+- [Phase 208]: 208-04: history shows the acting admin's address to fellow project admins (null when gone); the page total is a separate count so a page past the end keeps it
+- [Phase 208]: 208-05 OPERATOR FLAG: the row-version guard is accepted as locked — any write to the row (disjoint fields included, e.g. an admin confirming) refuses the contestant's next save once; the draft is kept, the entity reloaded, the save resolves `changed`, one action re-saves; versions chain through #enqueue so a contestant's own writes are never refused
+- [Phase 208]: 208-05: refusal order on upsert_answers / update_entity_properties: NULL version 22023, lock OV002, guarded UPDATE, then private.entity_write_refused: unreadable -> not found (P0001), newer -> OV007, same version -> 42501 (a readable row the caller does not edit is now 42501, not P0001)
+- [Phase 208]: 208-05: update_entity_properties whitelist = candidate first_name/last_name/image, organization name/short_name/image/color; property writes under the lock resolve a new `locked` arm (state: failure); versions travel as the exact PostgREST string
+
+### Carried to later phases
+
+- **Phase 207 (LOAD-05/06):** FIX-05's refresh makes the answering flow send one extra background entity request (`__data.json`) per question-to-question move; full-load hydration of the questions overview measured about 5 to 6 s in dev mode on this box. Both belong in the load model.
+- **Phase 206 (manual sitting):** the visual sign-off of the control edge (`--control-edge-color`) in both themes on shaded and unshaded pages; the stale opt-in `visual-regression` baselines (`voter-results-*`, `contestant-preview-*` and every baseline containing a form control); the native `window.confirm` of PreventNavigation, whose keyboard and screen-reader behaviour is part of the walk.
+- **Phases 207/210 (staging and production sitting):** `projects.default_locale = 'fi'` on the staging and production projects, and `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027` (downstream) for any fresh bootstrap; after boot the server log holds no line with `but this build's base locale is`. Until then a Finnish-overlay deployment requires party names in the column's locale (Phase 202).
+
+### Performance Metrics
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| 197-01 | — | 2 | 1 |
+| 197-02 | ~2 h | 3 | 5 |
+| 197-03 | ~35 min | 2 | 2 |
+| 197-04 | ~2 h | 3 | 2 |
+| 197-05 | skipped | 0 | 0 |
+| 197-06 | skipped | 0 | 0 |
+| 197-07 | ~2 h 20 min | 3 | 6 |
+| 198-01 | ~1 h 45 min | 3 | 10 |
+| 198-02 | — | 2 | — |
+| 198-03 | ~1 h 05 min + 42 min run | 2 | 4 |
+| 199-01 | ~250 min | 3 | 13 |
+| 199-02 | ~107 min | 2 | 4 |
+| 199-03 | ~125 min | 2 | 3 |
+| 199-04 | ~65 min | 3 | 5 |
+| 199-05 | ~50 min | 2 | 2 |
+| 199-06 | ~60 min | 2 | 7 |
+| 208-03 | ~35 min | 3 | 33 |
+| 208-04 | ~45 min | 2 | 6 |
+| 208-05 | ~95 min | 3 | 25 |
+
+- Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
+- Wave B execution rules (2026-11-30, from the independent plan check):
+  - **Migrations:** each phase takes highest-on-branch + 1 at execution (the migration gate refuses gaps) and is renumbered in wave order 201, 202, 203 at merge, manifest sha recomputed; pgTAP prefix 61 likewise (201 keeps 61, then 62, 63).
+  - **Shared local database:** before every `test:db`, pgTAP and E2E run, check `supabase_migrations.schema_migrations` against the tree under test; otherwise `yarn db:reset` under the E2E lock, then `openvaa-stack-up`.
+  - **E2E budget:** a `--project <perm-…>` run pulls in most of the perm chain (~45 min here); merge red runs, drop covered runs, and defer a plan's targeted run to a later covering run only as an explicit decision with a no-intervening-code-commit check.
+  - **Red-first reverts:** reverse-apply only the plan's own diff, with a `trap … EXIT` restore set before the edit.
+
+- Phase 204's PostHog leg (revision 2026-11-30, operator to confirm): route (a), the app forwards the cleaned record through the analytics relay's queue and PostHog provider, opt-in by `ANALYTICS_PROVIDER=posthog`, in its own droppable plan 204-02; the CloudWatch line stays the complete record; no visit or person id, no consent prompt, nothing forwarded under Global Privacy Control; errors with no known page stay CloudWatch-only. Route (b), CloudWatch subscription → Lambda → PostHog, recorded as an alternative, not built.
+- Wave B E2E lock budget after the revisions: about 45 min per perm run; 201 needs ~10–11 runs (~8 h), 202-02 alone ~2 h 10 min, 205 ~9 runs. Several plans hand their targeted run to the next plan's covering run (201-02→201-01, 201-04→201-05, 202-03→202-04, 203-01..03→203-04's full run, 205-02→205-03, 205-04→205-05), each with a no-other-code-commit check. 202-05 holds the lock ~15 min with a temporary fi overlay.
+- Downstream hand-off: 202-06 files a todo for `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027`; copy it into the `deploy-nuortenvaalikone` workstream.
+
+| Phase 208 P01 | 15 min | 3 tasks | 13 files |
+
+### Prerequisites recorded (Phase 196, 2026-11-30)
+
+- **OPS-01:** v2.17 Phase 189.1.2 verified 2026-11-29T14:10:00Z (`.planning/workstreams/deployment/phases/189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/189.1.2-VERIFICATION.md`, `status: passed`; ticked in `.planning/workstreams/deployment/ROADMAP.md`). Staging observed serving on the publishable key with the legacy keys disabled on 2026-11-29 (`evidence/189.1.2-15-disable-legacy.md`, `LEGACY_ANON_STATUS_AFTER=401`). 189.1.2's closing full run `E2E_GATE=green` (`evidence/189.1.2-16-closing-e2e.md`). Merged into this branch at `5616eda41`; this branch's phase-end full run `PHASE_E2E=green tests/e2e-runs/196-full` (773/773 at `94df882d2`). Scope: staging only; the `nuorten-2027` project's own key move is owned downstream (its Phases 193/195) and by Phase 210.
+- **OPS-02:** v2.16 Phase 178 verified 2026-10-16T16:45:00Z, accepted 2026-11-30, completed 2026-11-30; Phase 179 verified 2026-10-22T17:30:00Z, accepted 2026-11-30, completed 2026-11-30 (sources: `.planning/phases/178-sign-in-email-code-registration/178-VERIFICATION.md`, `.planning/phases/179-identity-provider-registration-coverage-close/179-VERIFICATION.md`, `.planning/ROADMAP.md`, `.planning/v2.16-OPERATOR-DECISIONS-2026-11-30.md`). Delivered code present on `94df882d2` per checks B3_1 to B3_5 (REG-14's guard script retired, recorded as `REG14_GUARD_RETIRED=`).
+- The 178/179-named todos cited by A11Y-08/09/13, I18N-10/11 and PERF-02 are this milestone's requirements or closed notes, not open v2.16 work.
+- **Last full run on record is now `tests/e2e-runs/196-full`**, 773/773 at `94df882d2` (the 189.1.2 merge plus phases 197-200), 0 flaky, 0 skipped, wrapper exit 0, no void marker, migrations 00001..00007 applied (database reset before the run after the 00006→00007 renumbering). It is the baseline for wave B's test-count deltas.
+
+### Blockers / Concerns
+
+- Phase 196 closed 2026-11-30 (see "Prerequisites recorded" above).
+- Migration renumbered at the merge: this branch's account lookup indexes are `00007_account_lookup_indexes.sql` (deployment's `00006_storage_secret_key.sql` is applied on staging). Wave B reserves 00008 (201), 00009 (202), 00010 (203); renumber at merge if execution order differs.
+- Wave B cross-phase points from planning, to settle before or during execution:
+  - 201: the "parent among the listed parties" rule (write-path todo item 3) is an operator decision, not built; 201-07 files it as a pending todo (the editor itself sends an unlisted stored party on a constituency move).
+  - 202/203: on a Finnish-default instance a mail whose request names no locale links to `/fi/auth/confirm?…`; 202's `/<base>/…` → unprefixed 307 keeps the query, so it works with one hop.
+  - 203: the account-access mails read `app_settings` overrides, not `instance/messages`; Nuorten vaalikone's mails carry its name only if its imported `app_settings` set `translationOverrides['dynamic.appName']`. Every default account-access subject changes; the fi/sv wording joins Phase 206's native review.
+  - 204: no Content-Security-Policy exists in the tree today; the report endpoint is same-origin. Rate limit is one shared bucket per server task.
+  - 205: UX-04 "reorder by pointer" is planned as Move up / Move down buttons, not drag-and-drop; autosave writes one answer at a time (rate recorded for 207); the date-format half of the autosave todo stays open.
+  - 202-04 holds the E2E lock about 15 minutes with a temporary fi overlay that changes every dev server's build on the box.
+  - Shared files across 201–205 (each plan names its handling): `tests/playwright.config.ts`, `07-rpc-security.test.sql` census, `migrations.manifest.json`, `packages/supabase-types` (regenerate after merge), the data writer, the protected contestant layout load, message catalogues.
+
+## Session Continuity
+
+**Stopped At:** Phase 208 context gathered (split: 208.1 act-as to insert)
+**Resume File:** None
+**Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.

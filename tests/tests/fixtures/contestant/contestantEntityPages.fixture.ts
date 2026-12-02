@@ -20,6 +20,7 @@
  *  - expectHomeHeadingFocused()     — the first-level heading has focus.
  *  - expectOnProfile(entity)        — the URL is that entity's profile and its identity section is shown.
  *  - expectOnQuestions(entity)      — the URL is that entity's questions list and the list's intro is shown.
+ *  - expectQuestionsStart()         — the questions list offers its start button, which it shows only to an entity that has answered no opinion question.
  *  - expectOnQuestionsOverview(entity) — the URL is that entity's questions list and its list of questions is shown.
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
@@ -265,6 +266,13 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
       await expect(page.getByTestId(testIds.contestant.questions.intro)).toBeVisible({
         timeout: TIMEOUTS.slowPage
       });
+    },
+
+    /**
+     * Assert that the questions list offers its start button, which the list shows only in its empty state, to an entity that has answered no opinion question.
+     */
+    async expectQuestionsStart(): Promise<void> {
+      await expect(page.getByTestId(testIds.contestant.questions.start)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /**

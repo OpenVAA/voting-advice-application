@@ -25,6 +25,7 @@ files:
   - apps/frontend/messages/sv/contestantApp.help.json
 tags: [contestant, admin, frontend, supabase, translations, improvement]
 keywords: [native-speaker-review, i18n, contestant-app-name, locales, translations, entity-selection, nothing-to-edit, sign-in-mail, recovery-mail, entry-flow, organization-editing, home, tasks, nominations, nomination-editor, identity-provider, copy, auth-confirm, admin-login]
+resolves_phase: 206
 ---
 
 ## Problem

@@ -8,9 +8,9 @@ export const infoClass = 'm-md small-info';
 export const joinGap = 'gap-xs';
 export const outsideLabelClass = 'font-bold text-secondary mx-md mb-8 mt-lg';
 
-/** The row wrapping a single-line input together with its label and badges. */
+/** The row wrapping a single-line input together with its label and badges. The row draws the control's visible edge. */
 export const inputContainerClass =
-  'flex min-h-touch items-center justify-between gap-2 overflow-hidden rounded-lg bg-[var(--inputBgColor)]';
+  'flex min-h-touch items-center justify-between gap-2 overflow-hidden rounded-lg bg-[var(--inputBgColor)] vaa-control-edge';
 /**
  * The label rendered inside an input row, in small caps. A row has to hold a label of any length beside its control, so the label wraps between words, as every `.label` does by the project's rule in `app.css`. The row gives the label the width of its text on one line whenever the control keeps its minimum width beside it (see {@link inputAndIconContainerClass}); only a longer label wraps. A single word is never broken: the label keeps a minimum width, and a one-word label would otherwise lose its last letter to a second line when the control is at its narrowest.
  */
@@ -25,6 +25,11 @@ export const inputClass =
 /** The `select` element itself. It keeps a minimum width beside a long label. */
 export const selectClass =
   'select select-sm grow text-start w-full min-w-xxl !bg-transparent disabled:border-none disabled:bg-[var(--inputBgColor)]';
-/** The `textarea` element itself. */
+/** The `textarea` element itself, which draws the control's visible edge. */
 export const textareaClass =
-  'textarea bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
+  'textarea bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';
+
+/**
+ * How long, in milliseconds, typing in a textarea that commits while typing must pause before `Input` reports the text.
+ */
+export const TEXTAREA_COMMIT_DELAY_MS = 1000;

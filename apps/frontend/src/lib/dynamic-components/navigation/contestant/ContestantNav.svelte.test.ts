@@ -49,6 +49,7 @@ const dataRoot = new DataRoot();
 const COMPLETE_FACTS: TaskStateInput = {
   entityKnown: true,
   hasNomination: true,
+  nominationEntryOffered: false,
   questionsReady: true,
   unansweredRequiredInfoCount: 0,
   requiredNameMissing: false,

@@ -5,7 +5,7 @@
  *
  * Twenty states, each in the light theme and in a browser context created dark, through `declareEntryScans` and so through the one shared `assertAxeScan`: the login screen with both of its entries; the sign-in screen as it opens, with its two links to the forgot-password page, after a refused sign-in and with its email field in error; the registration screen with nothing chosen, with the email option open and after a code that names nothing; the screen that asks for the address of a valid code, as it opens and with two addresses that differ; the screen that signs in the holder of a used code; the screen that says an email was sent, in its sign-in and its recovery wording; the forgot-password page, as it opens and with the address the sign-in screen's link carried to it; the identity provider's error screen in each of its three classes, opened by its address with a code, as the callback's redirect opens it; the help page; the privacy page, which in the base dataset's state, with no analytics configured, renders no usage-data section and no consent control, so neither is covered here; and the confirm page a mailed sign-in link opens, in a browser with no session, which belongs to neither app but is met by the same visitor. Each state is reached in page-object steps and proved by a marker only that state renders, together with the address of its route, before the scan runs, so no scan can pass against a loading frame or against a screen a redirect led to.
  *
- * Beside the scans, one test opens the menu on the login screen and asserts its signed-out items: Sign in, one Register item, Forgot Password? and Support, each a link to its screen, and no item that leads to a screen a registration code leads to. The menu is not scanned. Another opens the sign-in screen and asserts that its email and password controls and its sign-in button set their text at the body's size.
+ * Beside the scans, one test opens the menu on the login screen and asserts its signed-out items: Sign in, one Register item, Forgot Password? and Support, each a link to its screen, and no item that leads to a screen a registration code leads to. The menu is not scanned. Another opens the sign-in screen and asserts that its email and password controls and its sign-in button set their text at the body's size. Three more measure, in the light and the dark theme, the contrast of a control's edge against what it sits on, which axe does not check (SC 1.4.11): the sign-in screen's email and password fields and the registration screen's code field, each by the boundary of its row against the shaded frame, and the registration screen's first option radio by its border; each must be at least 3:1.
  *
  * ## What it writes
  *
@@ -41,6 +41,11 @@ import {
   ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID
 } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
+import {
+  measureBorderContrastInSchemes,
+  measureControlBoundaryContrast,
+  NON_TEXT_CONTRAST_MINIMUM
+} from '../../utils/nonTextContrast';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
@@ -363,8 +368,7 @@ declareEntryScans([
     // The confirm page a freshly mailed sign-in link opens, in a browser with no session: Continue alone, no notice. The link is opened and never confirmed.
     name: 'auth-confirm-signed-out',
     routeId: 'AuthConfirm',
-    // The mailed link names the locale it was asked for, and the page is at that address.
-    addressLocale: 'en',
+    // The mailed link names the locale it was asked for; that locale is the default, whose prefix lands on the unprefixed address.
     // The page renders under the root layout alone, with no header.
     layoutChrome: false,
     reach: async (page) => {
@@ -411,4 +415,75 @@ test('menu: a signed-out visitor is offered Sign in, Register and Forgot Passwor
 test("sign-in screen: the typed text and the button are at the body's size", async ({ page }) => {
   const loginPage = await openSignIn(page);
   await loginPage.expectTypedTextAtTheBodySize();
+});
+
+// axe has no rule for non-text contrast (SC 1.4.11), so a control whose edge cannot be seen against the shaded frame passes the scans above; its edge is measured instead.
+test('sign-in screen: the email and password fields have an edge of at least 3:1 in the light and the dark theme', async ({
+  page
+}, testInfo) => {
+  const email = await measureBorderContrastInSchemes(
+    page,
+    async () => (await openSignIn(page)).getEmailField(),
+    measureControlBoundaryContrast
+  );
+  const password = await measureBorderContrastInSchemes(
+    page,
+    async () => (await openSignIn(page)).getPasswordField(),
+    measureControlBoundaryContrast
+  );
+  for (const [scheme, ratio] of Object.entries(email))
+    testInfo.annotations.push({ type: 'border-contrast', description: `email field: ${scheme}=${ratio.toFixed(2)}` });
+  for (const [scheme, ratio] of Object.entries(password))
+    testInfo.annotations.push({
+      type: 'border-contrast',
+      description: `password field: ${scheme}=${ratio.toFixed(2)}`
+    });
+  for (const [scheme, ratio] of Object.entries(email))
+    expect(ratio, `the email field edge in the ${scheme} theme`).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MINIMUM);
+  for (const [scheme, ratio] of Object.entries(password))
+    expect(ratio, `the password field edge in the ${scheme} theme`).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MINIMUM);
+});
+
+test('registration screen: the code field has an edge of at least 3:1 in the light and the dark theme', async ({
+  page
+}, testInfo) => {
+  const ratios = await measureBorderContrastInSchemes(
+    page,
+    async () => {
+      const registerPage = createContestantRegisterPage(page);
+      await registerPage.open();
+      await registerPage.chooseMode('code');
+      await registerPage.expectPanelOpen('code');
+      return registerPage.getCodeField();
+    },
+    measureControlBoundaryContrast
+  );
+  for (const [scheme, ratio] of Object.entries(ratios))
+    testInfo.annotations.push({ type: 'border-contrast', description: `code field: ${scheme}=${ratio.toFixed(2)}` });
+  for (const [scheme, ratio] of Object.entries(ratios))
+    expect(ratio, `the code field edge in the ${scheme} theme`).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MINIMUM);
+});
+
+test('registration screen: the option radios have an edge of at least 3:1 in the light and the dark theme', async ({
+  page
+}, testInfo) => {
+  const ratios = await measureBorderContrastInSchemes(
+    page,
+    async () => {
+      const registerPage = createContestantRegisterPage(page);
+      await registerPage.open();
+      await registerPage.expectListedModes(['email', 'code']);
+      return registerPage.getModeRadios().first();
+    },
+    measureControlBoundaryContrast
+  );
+  for (const [scheme, ratio] of Object.entries(ratios))
+    testInfo.annotations.push({
+      type: 'border-contrast',
+      description: `first option radio: ${scheme}=${ratio.toFixed(2)}`
+    });
+  for (const [scheme, ratio] of Object.entries(ratios))
+    expect(ratio, `the first option radio edge in the ${scheme} theme`).toBeGreaterThanOrEqual(
+      NON_TEXT_CONTRAST_MINIMUM
+    );
 });

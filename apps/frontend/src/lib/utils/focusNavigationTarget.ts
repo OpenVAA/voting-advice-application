@@ -6,6 +6,8 @@
  * The target may render after the first frame (the voter question heading waits for lazily imported modules), so when the first lookup finds nothing this waits for the target to appear, bounded by a timeout and cancelled by the next navigation.
  *
  * It never takes focus from the user: a focus move or a pointer press while the target is pending cancels the wait.
+ *
+ * Focus on a tab inside a tablist is left where it is, because a tab's activation changes its panel in place.
  */
 
 /** How long a navigation waits for its focus target to render before giving up, in milliseconds. */
@@ -51,6 +53,10 @@ export function focusNavigationTarget({
   }
 
   function focusIfPresent(): boolean {
+    if (doc.activeElement?.closest('[role="tablist"]')) {
+      cancel();
+      return true;
+    }
     const target = findTarget();
     if (!target) return false;
     cancel();

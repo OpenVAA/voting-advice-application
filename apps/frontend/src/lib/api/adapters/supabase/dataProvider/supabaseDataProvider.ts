@@ -89,6 +89,17 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
   }
 
   /**
+   * The project's default locale, from `projects.default_locale`, or `null` when the database holds no value for the project.
+   * A method of the Supabase provider alone, not of the shared data provider: the value is one locale code read by the server's memo, not a data collection.
+   * @throws When the RPC fails.
+   */
+  async getProjectDefaultLocale(): Promise<string | null> {
+    const { data, error } = await this.supabase.rpc('project_default_locale', { p_project_id: this.projectId });
+    if (error) throw new Error(`getProjectDefaultLocale: ${error.message}`);
+    return typeof data === 'string' ? data : null;
+  }
+
+  /**
    * Fetch application settings from the `app_settings` table.
    *
    * The row is read with `maybeSingle`, so zero rows is a value rather than an error. A readable row is parsed and returned. Zero rows asks `project_open_for_voters` for this provider's project: `true` returns `{}`, and `false` returns the closed-project answer described below, whose `voterApp: false` `(voters)/+layout.svelte` renders as MaintenancePage. An RPC error or a non-boolean answer throws. The RPC decides rather than the missing row because nothing creates a settings row for a project, so an open project may have none.

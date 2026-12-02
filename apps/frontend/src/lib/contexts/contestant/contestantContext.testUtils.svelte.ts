@@ -99,6 +99,9 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
     get nominationsLocked() {
       return box.current.nominationsLocked;
     },
+    get nominationEntryOffered() {
+      return true;
+    },
     get questionsReady() {
       return box.current.questionsReady;
     },

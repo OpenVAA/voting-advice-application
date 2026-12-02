@@ -200,6 +200,10 @@ export type ContestantContext = AppContext &
      */
     nominationsLocked: boolean;
     /**
+     * Whether the nomination editor lets the selected entity in, as `nominationEntryOfferedOf` answers over the two locks, the elections' nomination shapes and the entity's type; false while no entity is selected. A reactive accessor: read `ctx.nominationEntryOffered`, never destructure.
+     */
+    nominationEntryOffered: boolean;
+    /**
      * Required info `Question`s.
      */
     requiredInfoQuestions: Array<AnyQuestionVariant>;

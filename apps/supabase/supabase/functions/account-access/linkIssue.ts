@@ -1,17 +1,22 @@
 /**
- * The order of a link issue: the deployment checks, the eligibility question, the issue, the mail, the release of a slot nothing was mailed for, and the completion witness.
+ * The order of a link issue: the sign-up check, the project's mail settings, the redirect check, the eligibility question, the issue, the mail, the release of a slot nothing was mailed for, and the completion witness.
  *
  * Two requests are issued in that one order. A link request asks the database whether a sign-in mail may go to an address or to the holder of a code. A recovery request asks it which mail, if any, an address earns: the recovery mail for an account that holds a grant, the sign-in mail for an address that has only an invitation. They differ in the eligibility question alone; everything before and after it is one function of this module.
  *
  * Every effect is a dependency passed in, so each path through the order is a unit test. The module has no Deno imports, no URL imports, no reference to the Deno global and no client.
  *
- * THE ORDER IS THE CONTRACT. Both deployment checks come before the database is asked about the address, so a deployment that must not issue links takes no slot. For a sign-in mail the user is created without a password before the token is minted, so nobody is given a password they did not choose. For a recovery mail no user is created at all: the token is minted for the account the database named. A slot that was taken and then mailed nothing is given back, so the address is not locked out for its interval with no mail.
+ * THE ORDER IS THE CONTRACT. Both deployment checks come before the database is asked about the address, so a deployment that must not issue links takes no slot. The project's mail settings are read after the sign-up check and before the redirect check, because they decide the locale of the confirm page when the request names none; a read that fails leaves the shipped texts and never stops the mail. For a sign-in mail the user is created without a password before the token is minted, so nobody is given a password they did not choose. For a recovery mail no user is created at all: the token is minted for the account the database named. A slot that was taken and then mailed nothing is given back, so the address is not locked out for its interval with no mail.
  */
 
-import { renderRecoveryMail, renderSignInMail, resolveMailLocale } from './mailTemplates.ts';
-import { buildSignInLink, confirmPageUrl } from './signInLink.ts';
+import {
+  EMPTY_MAIL_SETTINGS,
+  renderRecoveryMail,
+  renderSignInMail,
+  resolveMailLocale
+} from '../_shared/mailTemplates.ts';
+import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
-import type { SignInMailLocale } from './mailTemplates.ts';
+import type { MailSettings, SignInMailLocale } from '../_shared/mailTemplates.ts';
 
 /** Whether a mail was handed to the transport. */
 export type LinkIssueOutcome = 'sent' | 'not-sent';
@@ -47,6 +52,8 @@ export interface LinkIssueDeps {
   siteUrl: string;
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
   signUpClosed(): Promise<boolean>;
+  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  mailSettings(projectId: string): Promise<MailSettings>;
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
   /** The address a sign-in mail may go to, or null for "do nothing". A non-null answer has taken the address's slot. */
@@ -153,7 +160,11 @@ async function attempt(
     return 'not-sent';
   }
 
-  const locale = resolveMailLocale(request.locale);
+  const settings = await deps.mailSettings(request.projectId).catch((error) => {
+    say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
+    return EMPTY_MAIL_SETTINGS;
+  });
+  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
   const confirmPage = confirmPageUrl({ siteUrl: deps.siteUrl, locale });
   if ((await deps.redirectAdmitted(confirmPage)) !== true) {
     say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
@@ -180,7 +191,8 @@ async function attempt(
       type: mail === 'recovery' ? 'recovery' : 'magiclink',
       app: request.app
     });
-    const rendered = mail === 'recovery' ? renderRecoveryMail(locale, link) : renderSignInMail(locale, link);
+    const rendered =
+      mail === 'recovery' ? renderRecoveryMail(locale, link, settings) : renderSignInMail(locale, link, settings);
     await deps.sendMail({ to: address, ...rendered });
     return 'sent';
   } catch (error) {

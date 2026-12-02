@@ -1,0 +1,24 @@
+---
+created: 2026-11-29
+title: Log a translation override that cannot be formatted at warn level
+area: frontend
+tags: [frontend, translations, admin, improvement]
+keywords: [overrides, logging, icu, customization, log-level]
+source: "Phases 197-200 code review, IN-03"
+files:
+  - apps/frontend/src/lib/i18n/overrides.ts
+---
+
+# Log a translation override that cannot be formatted at warn level
+
+## Origin
+
+Finding IN-03 (info) of the phases 197-200 code review, `.planning/workstreams/contestant-production/phases/200-accessible-component-patterns-and-scan-coverage/197-200-REVIEW.md`, filed as a todo on 2026-11-29 rather than fixed in the review-fix pass.
+
+## Problem
+
+An override that an administrator saved with invalid ICU silently falls back to the compiled message, logged only at `debug` in `getOverride`'s catch. Production log levels hide that, so a broken customisation is never noticed.
+
+## Solution
+
+Log at `warn` and include the key, but not the params, which may carry user data. Consider whether the Admin App should validate ICU on save as well.

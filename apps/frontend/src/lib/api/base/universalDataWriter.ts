@@ -35,7 +35,9 @@ import type {
   StartJobOptions,
   UnverifiedAnswers,
   UpdateEntityPropertiesResult,
-  UserEntity
+  UserEntity,
+  UserSettings,
+  WithUserSettings
 } from './dataWriter.type';
 
 /**
@@ -150,6 +152,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._acceptTermsOfUse();
   }
 
+  updateUserSettings(opts: WithUserSettings): DWReturnType<UserSettings> {
+    return this._updateUserSettings(opts);
+  }
+
   getUserEntities(opts: GetUserEntitiesOptions = {}): DWReturnType<Array<UserEntity>> {
     return this._getUserEntities(opts);
   }
@@ -250,6 +256,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: { password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _acceptTermsOfUse(): DWReturnType<DataApiActionResult>;
+  /**
+   * Store the signed-in user's own settings; see `DataWriter.updateUserSettings`.
+   */
+  protected abstract _updateUserSettings(opts: WithUserSettings): DWReturnType<UserSettings>;
   protected abstract _getUserEntities(opts: GetUserEntitiesOptions): DWReturnType<Array<UserEntity>>;
   protected abstract _getEntityUserData<TNominations extends boolean | undefined>(
     opts: GetEntityUserDataOptions<TNominations>

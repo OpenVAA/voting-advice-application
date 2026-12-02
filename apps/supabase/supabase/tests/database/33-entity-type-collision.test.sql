@@ -22,6 +22,19 @@ SELECT
 SELECT
   create_test_data ();
 
+-- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
+CREATE FUNCTION pg_temp.version_of (
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $fn$
+  SELECT CASE p_entity_type
+    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
+    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
+  END;
+$fn$;
+
 -- =====================================================================
 -- Extra fixture, local to this transaction
 -- =====================================================================
@@ -553,8 +566,9 @@ SELECT
         test_id ('question_b')::text,
         '{"value": 1}'::jsonb
       ),
+      pg_temp.version_of ('candidate', test_id ('org_a')),
       false
-    ),
+    ) -> 'answers',
     jsonb_build_object(
       test_id ('question_b')::text,
       '{"value": 1}'::jsonb
@@ -562,19 +576,17 @@ SELECT
     'the candidate''s editor writes the candidate''s answers through the shared id named as a candidate'
   );
 
--- The same editor naming the organization reaches no row it may update.
+-- The same editor naming the organization reaches no row it may update. The organization is readable to every caller and holds the version the call names, so the refusal is 42501 and not OV007.
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), false)$$,
+      $$SELECT public.upsert_answers ('organization', %L, jsonb_build_object(%L, '{"value": 2}'::jsonb), pg_temp.version_of ('organization', %L), false)$$,
       test_id ('org_a'),
-      test_id ('question_a')::text
-    ),
-    'P0001',
-    format(
-      'Entity not found or access denied: %s',
+      test_id ('question_a')::text,
       test_id ('org_a')
     ),
+    '42501',
+    'upsert_answers: the entity cannot be edited by the caller',
     'the candidate''s editor cannot write the organization''s answers through the shared id named as an organization'
   );
 
@@ -632,8 +644,9 @@ SELECT
         test_id ('question_a')::text,
         '{"value": 2}'::jsonb
       ),
+      pg_temp.version_of ('organization', test_id ('org_a')),
       false
-    ),
+    ) -> 'answers',
     jsonb_build_object(
       test_id ('question_a')::text,
       '{"value": 2}'::jsonb
@@ -650,8 +663,9 @@ SELECT
         test_id ('question_b')::text,
         '{"value": 2}'::jsonb
       ),
+      pg_temp.version_of ('candidate', test_id ('org_a')),
       true
-    ),
+    ) -> 'answers',
     jsonb_build_object(
       test_id ('question_b')::text,
       '{"value": 2}'::jsonb
@@ -707,7 +721,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('faction', %L, '{}'::jsonb, false)$$,
+      $$SELECT public.upsert_answers ('faction', %L, '{}'::jsonb, now(), false)$$,
       test_id ('faction_a')
     ),
     'P0001',
@@ -718,7 +732,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('alliance', %L, '{}'::jsonb, false)$$,
+      $$SELECT public.upsert_answers ('alliance', %L, '{}'::jsonb, now(), false)$$,
       test_id ('org_a')
     ),
     'P0001',
@@ -729,7 +743,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers (NULL, %L, '{}'::jsonb, false)$$,
+      $$SELECT public.upsert_answers (NULL, %L, '{}'::jsonb, now(), false)$$,
       test_id ('org_a')
     ),
     'P0001',

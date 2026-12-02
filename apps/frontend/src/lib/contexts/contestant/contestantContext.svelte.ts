@@ -86,7 +86,7 @@ type QuestionBlocksShape = {
  * `entryFlow` is what the screens that lead to a mailed link keep between them: a registration code with the status its check answered, and the one link request the "email sent" screen can repeat. It is held by the private `EntryFlowHolder` `#entryFlow` of this instance, built with `#requestLink`, and nothing else. The server builds one context for each render, so a field of the instance is one visitor's alone, where a binding of the module would be every visitor's. It is written whole by `holdEntryCode`, `sendEntryLink` (which `resendEntryLink` calls) and `clearEntryFlow`, which forward to the holder, cleared by `#reset` on logout, and gone when the tab reloads. `sendEntryLink` is the one way a screen asks for a link: it resolves alike for a request that succeeded, failed or never answered, and holds nothing of an answer, so no screen can show what the server did with an address. It passes on only a refusal over the per-caller limit, as its wait, which the server makes before it reads the address. `entryFlow` is a reactive accessor replaced whole on every write: read `ctx.entryFlow`, never destructure. The four functions and the writer forward beside them are stable.
  *
  * ── Field-init order ─────────────────────────────────────────────────────────
- * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#userData` is declared AFTER `#answersLocked` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#taskState` is declared below the unanswered lists and the name flag it reads. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
+ * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#userData` is declared AFTER `#answersLocked` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#nominationEntryOffered` is declared below `#electionShapes`, and `#taskState` below it, the unanswered lists and the name flag it reads. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
  *
  * @internal — test seam — do not construct directly; requires effect context; use `initContestantContext()`. Calling `new ContestantContextProvider()` outside `initContestantContext()` bypasses the `CONTEXT_KEY` double-init guard and will throw `effect_orphan` outside a component `<script>` or `$effect.root`.
  * @throws When constructed outside a Svelte effect context (effect_orphan).
@@ -217,6 +217,19 @@ export class ContestantContextProvider implements ContestantContext {
     }));
   });
 
+  // Whether the nomination editor lets the selected entity in, by the two locks, the elections' nomination shapes and the entity's type.
+  #nominationEntryOffered = $derived.by(() => {
+    const selected = this.#selectedEntity;
+    return (
+      !!selected &&
+      nominationEntryOfferedOf({
+        locks: { nominationsLocked: this.#nominationsLocked, answersLocked: this.#answersLocked },
+        elections: this.#electionShapes,
+        entityType: selected.type
+      })
+    );
+  });
+
   // Every input is read here, in this derived's own scope, and handed over as a value.
   #taskState = $derived.by(() => {
     const selected = this.#selectedEntity;
@@ -232,13 +245,7 @@ export class ContestantContextProvider implements ContestantContext {
     return taskStateOf({
       entityKnown,
       hasNomination: hasNomination(nominations),
-      nominationEntryOffered:
-        !!selected &&
-        nominationEntryOfferedOf({
-          locks: { nominationsLocked: this.#nominationsLocked, answersLocked: this.#answersLocked },
-          elections: this.#electionShapes,
-          entityType: selected.type
-        }),
+      nominationEntryOffered: this.#nominationEntryOffered,
       questionsReady: this.#questionsReady && storeHoldsSelected,
       unansweredRequiredInfoCount: this.#unansweredRequiredInfoQuestions.length,
       requiredNameMissing: this.#requiredNameMissing,
@@ -586,6 +593,9 @@ export class ContestantContextProvider implements ContestantContext {
   }
   get nominationsLocked() {
     return this.#nominationsLocked;
+  }
+  get nominationEntryOffered() {
+    return this.#nominationEntryOffered;
   }
   // Re-reads the auth context's live accessor on every access, so the read stays reactive.
   get isAuthenticated() {

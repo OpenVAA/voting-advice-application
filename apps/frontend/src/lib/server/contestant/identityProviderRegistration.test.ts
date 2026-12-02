@@ -78,7 +78,7 @@ function depsWith(overrides: Partial<IdentityProviderRegistrationDeps> = {}) {
     getAnswersLocked: async () => false,
     getBasicUserData: async () => userIn('none'),
     getUserEntities: async () => [organization(OWN_ORGANIZATION)],
-    updateEntityProperties: async () => ({ type: 'saved', properties: {}, localizedNames: {} }),
+    updateEntityProperties: async () => ({ type: 'saved', properties: {}, localizedNames: {}, version: 'v1' }),
     requestAddressConfirmation: async () => 'sent',
     deleteArrivalMarker: () => undefined,
     ...overrides
@@ -358,7 +358,7 @@ describe('save, the address', () => {
     const deps = depsWith({
       updateEntityProperties: vi.fn(async () => {
         order.push('names');
-        return { type: 'saved' as const, properties: {}, localizedNames: {} };
+        return { type: 'saved' as const, properties: {}, localizedNames: {}, version: 'v1' };
       }),
       requestAddressConfirmation: vi.fn(async () => {
         order.push('address');
