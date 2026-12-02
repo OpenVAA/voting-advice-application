@@ -1,4 +1,4 @@
-import { getLocalized, isPlainObject, log, SERVED_ENTITY_TYPES, staticSettings } from '@openvaa/app-shared';
+import { getLocalized, log, SERVED_ENTITY_TYPES, staticSettings } from '@openvaa/app-shared';
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
@@ -669,7 +669,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       throw new Error(`setAnswers: ${error.message}`);
     }
     // The reply is `{ answers, updated_at }`. A reply without a version leaves the write as unverified as a malformed one.
-    const reply: Record<string, unknown> | undefined = isPlainObject(data) ? data : undefined;
+    const reply = data !== null && typeof data === 'object' && !Array.isArray(data) ? data : undefined;
     const version = typeof reply?.updated_at === 'string' && reply.updated_at !== '' ? reply.updated_at : undefined;
     // The RPC hands back the whole answers blob it just wrote, which is the same unvalidated jsonb shape a read returns, so it is validated on the way back in rather than asserted.
     //
@@ -739,7 +739,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       if (isEntityChangedRefusal(error)) return { type: 'changed' };
       throw new Error(`updateEntityProperties: ${error.message}`);
     }
-    const data: Partial<Record<string, Json>> = isPlainObject(reply) ? (reply as Partial<Record<string, Json>>) : {};
+    const data: Partial<Record<string, Json>> =
+      reply !== null && typeof reply === 'object' && !Array.isArray(reply) ? reply : {};
     const version = data.updated_at;
     if (typeof version !== 'string' || version === '')
       throw new Error('updateEntityProperties: the reply holds no version of the stored row');

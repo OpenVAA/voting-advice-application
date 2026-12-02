@@ -9,16 +9,20 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 
 /**
+ * The result of `saveAnswers`, discriminated by `type`.
+ * - `success`: the named answers were stored.
+ * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator. Nothing was stored, the drafts are kept and the entity was read again, so saving again stores them over what is stored now.
+ * - `failure`: the write could not be confirmed, and the drafts are kept.
+ */
+export type SaveAnswersResult = { type: 'success' } | { type: 'changed' } | { type: 'failure' };
+
+/**
  * What `save()` resolves to, discriminated by `type`.
  * - `success`: everything unsaved was stored, and nothing is unsaved.
  * - `nameRefused`: the backend refused a changed name because the entity has been confirmed. The answers and the other properties of the same save were stored, the edited names were discarded, and nothing is unsaved.
- * - `failure`: the save could not be confirmed. Every unsaved answer and property is kept, so the save can be made again.
+ * - `changed`: the entity changed since it was read, by its editor elsewhere or by an administrator. What the save stored before the refusal stays stored; everything else unsaved is kept, and the entity was read again, so saving again stores it over what is stored now.
+ * - `failure`: the save could not be confirmed, or editing is locked. Every unsaved answer and property it did not store is kept, so the save can be made again.
  */
-/**
- * The result of `saveAnswers`: whether the named answers were stored.
- */
-export type SaveAnswersResult = { type: 'success' } | { type: 'failure' };
-
 export type SaveUserDataResult =
   | {
       type: 'success' | 'nameRefused';
@@ -27,6 +31,7 @@ export type SaveUserDataResult =
        */
       listedPropertySaved: boolean;
     }
+  | { type: 'changed' }
   | { type: 'failure' };
 
 /**
