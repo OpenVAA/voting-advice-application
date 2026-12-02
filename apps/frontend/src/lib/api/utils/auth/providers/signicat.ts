@@ -34,7 +34,7 @@ import type {
  * - Name claims: Standard OIDC `given_name` and `family_name`
  * - Extra claims: `birthdate` (Finnish date of birth), returned to the caller only
  *
- * Keyed on `sub`, and it MUST NOT be keyed on `birthdate`, which is NOT an identifier: the Edge Function twin of this config (`identity-callback/claimConfig.ts`) turns `identityMatchProp`'s value into both the `app_metadata.identity_match_value` lookup key and the placeholder email local part, so keying on a birthdate collapses every candidate sharing a date of birth into a single Supabase auth account. The two configs must stay in agreement -- a mismatch keys the frontend and the backend to different claims.
+ * Keyed on `sub`, and it MUST NOT be keyed on `birthdate`, which is NOT an identifier: the Edge Function twin of this config (`identity-callback/claimConfig.ts`) turns `identityMatchProp`'s value into both the `app_metadata.identity_match_value` lookup key and the placeholder email local part, so keying on a birthdate collapses every candidate sharing a date of birth into a single Supabase auth account. The two configs must stay in agreement -- a mismatch keys the frontend and the backend to different claims -- and `claimConfigAgreement.test.ts` fails when they do not.
  */
 export const SIGNICAT_FTN_AUTH_CONFIG: AuthConfig = {
   identityMatchProp: 'sub',

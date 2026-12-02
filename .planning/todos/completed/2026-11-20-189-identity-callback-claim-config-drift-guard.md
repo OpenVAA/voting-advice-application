@@ -12,6 +12,8 @@ files:
   - apps/supabase/supabase/config.toml
 tags: [contestant, frontend, supabase, tests, improvement]
 keywords: [identity-callback, claim-config, drift-guard, oidc, duplication]
+completed: 2026-12-02
+status: completed
 ---
 
 ## Problem
@@ -46,3 +48,21 @@ no Deno imports (`claimConfig.test.ts` already runs under vitest). The test must
 provider keyword exists on one side only. A deliberate difference, such as the frontend's
 `extractClaims`, which the Edge Function does not read, is named in the test so that it cannot grow
 silently.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Closed by plan 190.1.1-01. `apps/frontend/src/lib/api/utils/auth/providers/claimConfigAgreement.test.ts`
+compares the Edge Function's `PROVIDER_CONFIGS` with each frontend provider's `authConfig`, read
+through the new `IDENTITY_PROVIDERS` record of `providers/index.ts` (keyed by `ProviderType`, and the
+record `getActiveProvider` now selects from). It fails on a difference of `identityMatchProp`,
+`firstNameProp` or `lastNameProp`, on a provider keyword present on one side only, and on any field
+outside those three except the frontend-only `extractClaims`, which the test names. The Deno module is
+imported at run time through a computed URL: a static import put `claimConfig.ts` and `nameCase.ts`
+into the frontend's TypeScript program, whose file list does not cover `apps/supabase`, and
+`yarn workspace @openvaa/frontend typecheck` refused it.
+
+Red before green, on the working tree and reverted before any commit: `idura-ftn`'s
+`identityMatchProp` changed to `hetu` (exit 1, "idura-ftn.identityMatchProp differs"), a third keyword
+`example-ftn` added to `PROVIDER_CONFIGS` only (exit 1, "provider keyword example-ftn is in
+`PROVIDER_CONFIGS` ... and missing from `IDENTITY_PROVIDERS`"), and an extra `birthdateProp` field on
+the Deno side (exit 1). Evidence: `evidence/190.1.1-01-tar-and-claims.md` in the phase directory.
