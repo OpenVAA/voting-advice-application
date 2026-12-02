@@ -12,14 +12,14 @@
  * 6. **An entity with no nomination** is served like any other: nobody is signed out or redirected, no question is read, and the load resolves the entity's user data with question data that holds no category and no question.
  * 7. **The request's locale.** The entity, with its nominations, and the questions are both read in the locale of the request.
  *
- * `$lib/api/dataWriter` and `$lib/api/dataProvider` are replaced, so no Supabase client is built, and the runtime's `getLocale` answers what a case sets. The fake locals carry a sign-out spy, and the cases that could reach a sign-out assert that it was never called.
+ * `#lib/api/dataWriter` and `#lib/api/dataProvider` are replaced, so no Supabase client is built, and the runtime's `getLocale` answers what a case sets. The fake locals carry a sign-out spy, and the cases that could reach a sign-out assert that it was never called.
  */
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { load } from './+layout.server';
 import { load as rootLoad } from '../../+page.server';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 const { createDataProvider, createDataWriter, getEntityUserData, getLocale, getQuestionData } = vi.hoisted(() => ({
   createDataProvider: vi.fn(),
@@ -30,10 +30,10 @@ const { createDataProvider, createDataWriter, getEntityUserData, getLocale, getQ
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 // The locale the request resolved to is whatever a case makes the runtime answer; everything else of the runtime is the shared stub.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({ ...(await importOriginal<object>()), getLocale }));
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({ ...(await importOriginal<object>()), getLocale }));
 
 const APP_ROOT = '/contestant';
 

@@ -20,16 +20,16 @@ Sibling tracking concerns:
 <script lang="ts">
   import { onMount } from 'svelte';
   import { slide } from 'svelte/transition';
+  import { MainContent } from '#layouts/main/index.ts';
+  import AccordionSelect from '#lib/components/accordionSelect/AccordionSelect.svelte';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import AccordionSelect from '$lib/components/accordionSelect/AccordionSelect.svelte';
-  import { Button } from '$lib/components/button';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '$lib/routes';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
-  import { DELAY } from '$lib/utils/timing';
   import type { Election } from '@openvaa/data';
   import type { Snippet } from 'svelte';
 
@@ -107,7 +107,7 @@ Sibling tracking concerns:
   // Handlers (all selector changes push to URL)
   ////////////////////////////////////////////////////////////////////
 
-  // The absence of `noScroll` here is DELIBERATE, not an oversight beside its `handleEntityTabChange` sibling one level down: switching election replaces the whole list with different content, so the default scroll-to-top is the correct landing. Entity-tab switches keep scroll; election switches do not.
+  // The absence of `reset: false` here is DELIBERATE, not an oversight beside its `handleEntityTabChange` sibling one level down: switching election replaces the whole list with different content, so the default scroll-to-top is the correct landing. Entity-tab switches keep scroll; election switches do not.
   function handleElectionChange(details: { option: unknown }): void {
     const { id } = details.option as Election;
     const plural = _urlPlural ?? pluralForEntityType(activeEntityType);

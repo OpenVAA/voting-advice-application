@@ -30,7 +30,12 @@ function allowedState(): DeviceState {
       'VoterContext-answerStore',
       'contestantContext-userData-editedAnswers-candidate-3f2a8c1e'
     ],
-    sessionStorage: ['voterContext-firstQuestionId', 'sveltekit:snapshot', 'sveltekit:scroll', 'sveltekit:states'],
+    sessionStorage: [
+      'voterContext-firstQuestionId',
+      'sveltekit:snapshot',
+      'sveltekit:navigation-snapshot',
+      'sveltekit:history-info'
+    ],
     cookies: [
       'PARAGLIDE_LOCALE',
       'sb-127-auth-token',

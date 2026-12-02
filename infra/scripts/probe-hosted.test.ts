@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CHECKS, runChecks } from './probe/checks.mjs';
+import { CHECKS, pasteSafe, runChecks } from './probe/checks.mjs';
 import { ProbeInputError, readExpected } from './probe/expected.mjs';
 import { collect } from './probe/sources.mjs';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
@@ -107,6 +107,7 @@ interface Expected {
   publicProjectId: string | null;
   projectUrl: string;
   buckets: Array<{ id: string; public: boolean }>;
+  storagePolicies: Array<{ name: string; bucket: string }>;
   anonTimeout: string;
   postgresMajor: number;
   hookFunctions: Array<string>;
@@ -151,6 +152,7 @@ interface Catalog {
   major: unknown;
   anonConfig: Array<string> | null;
   hooks: Record<string, boolean>;
+  storagePolicies: Array<string>;
   role: string;
   bypassrls: boolean;
   seed: { clean: true } | { clean: false; classes: Array<string> };
@@ -214,6 +216,7 @@ function correctResponses(expected: Expected): Responses {
       major: expected.postgresMajor,
       anonConfig: ['search_path=public', `statement_timeout=${expected.anonTimeout}`],
       hooks: Object.fromEntries(expected.hookFunctions.map((signature) => [signature, true])),
+      storagePolicies: expected.storagePolicies.map((policy) => policy.name),
       role: 'postgres',
       bypassrls: true,
       seed: { clean: true }
@@ -279,6 +282,7 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'functions.served', marker: 'send-email answered 404' },
   { check: 'functions.identity-callback-unverified', marker: 'answered 401' },
   { check: 'storage.buckets', marker: 'private-assets' },
+  { check: 'storage.policies', marker: 'entity_insert_private_assets' },
   { check: 'db.hook-functions', marker: 'public.custom_access_token_hook(jsonb)' },
   { check: 'db.anon-timeout', marker: '3s' },
   { check: 'db.postgres-major', marker: '16' },
@@ -321,10 +325,27 @@ function batchedBreak(expected: Expected = fixtureExpected): Responses {
     major: 16,
     anonConfig: ['statement_timeout=3s'],
     hooks: { ...responses.catalog.hooks, 'public.custom_access_token_hook(jsonb)': false },
+    storagePolicies: privateAssetsLost(expected),
     seed: { clean: false, classes: ['seed user'] }
   };
   return responses;
 }
+
+/** The served policy names of a project that lost every `private-assets` policy while the bucket itself is still served. */
+function privateAssetsLost(expected: Expected = fixtureExpected): Array<string> {
+  return expected.storagePolicies.filter((policy) => policy.bucket !== 'private-assets').map((policy) => policy.name);
+}
+
+/** The names of the `private-assets` policies the migrations create. */
+const PRIVATE_ASSETS_POLICIES = [
+  'authenticated_select_private_assets',
+  'entity_delete_private_assets',
+  'entity_insert_private_assets',
+  'entity_update_private_assets',
+  'project_delete_private_assets',
+  'project_insert_private_assets',
+  'project_update_private_assets'
+];
 
 /** `correctResponses` with the given served auth fields replaced. */
 function withAuth(fields: JsonObject, expected: Expected = fixtureExpected): Responses {
@@ -507,6 +528,62 @@ describe('readExpected', () => {
     });
   });
 
+  it('reads the storage.objects policies the migrations create, each with its bucket', () => {
+    const policies = fixtureExpected.storagePolicies;
+    expect(policies).toHaveLength(15);
+    expect(policies.map((p) => p.name)).toEqual([...policies.map((p) => p.name)].sort());
+    expect(
+      policies
+        .filter((p) => p.bucket === 'private-assets')
+        .map((p) => p.name)
+        .sort()
+    ).toEqual(PRIVATE_ASSETS_POLICIES);
+    expect(policies.filter((p) => p.bucket === 'public-assets')).toHaveLength(8);
+    expect(policies).toContainEqual({ name: 'anon_select_public_assets', bucket: 'public-assets' });
+  });
+
+  it('applies the storage.objects policy statements in filename order, skipping comments and other tables', () => {
+    withRepo(
+      {
+        ...SEND_EMAIL_INDEX,
+        'apps/supabase/supabase/migrations/00003_later.sql': [
+          '-- CREATE POLICY "commented_out" ON storage.objects FOR SELECT TO anon USING (bucket_id = \'public-assets\');',
+          'CREATE POLICY "planted_select_public_assets" ON storage.objects',
+          "  FOR SELECT TO anon USING (bucket_id = 'public-assets');",
+          'CREATE POLICY "other_table" ON public.elections FOR SELECT TO anon USING (true);',
+          'ALTER POLICY "project_update_public_assets" ON storage.objects RENAME TO "renamed_update_public_assets";',
+          ''
+        ].join('\n'),
+        'apps/supabase/supabase/migrations/00002_middle.sql':
+          'drop policy if exists "entity_insert_private_assets" on storage.objects;\n'
+      },
+      (repo) => {
+        const policies = (readExpected({ repoRoot: repo, root: fixtureRoot }) as Expected).storagePolicies;
+        const names = policies.map((p) => p.name);
+        expect(names).toHaveLength(15);
+        expect(names).not.toContain('entity_insert_private_assets');
+        expect(names).not.toContain('commented_out');
+        expect(names).not.toContain('other_table');
+        expect(names).not.toContain('project_update_public_assets');
+        expect(policies).toContainEqual({ name: 'planted_select_public_assets', bucket: 'public-assets' });
+        expect(policies).toContainEqual({ name: 'renamed_update_public_assets', bucket: 'public-assets' });
+      }
+    );
+  });
+
+  it('names the policy when a storage.objects policy names no bucket', () => {
+    withRepo(
+      {
+        ...SEND_EMAIL_INDEX,
+        'apps/supabase/supabase/migrations/00002_middle.sql':
+          'CREATE POLICY "no_bucket" ON storage.objects FOR SELECT TO anon USING (true);\n'
+      },
+      (repo) => {
+        expect(() => readExpected({ repoRoot: repo, root: fixtureRoot })).toThrow(/migrations: .*no_bucket/);
+      }
+    );
+  });
+
   it("reads the anon timeout, the Postgres major and the hook functions' signatures", () => {
     expect(fixtureExpected.anonTimeout).toBe('8s');
     expect(fixtureExpected.postgresMajor).toBe(17);
@@ -661,6 +738,13 @@ describe('the registry', () => {
 
   it('passes every check for the correct responses', () => {
     expect(failing(correctResponses(fixtureExpected))).toEqual([]);
+  });
+
+  it('holds 23 checks, storage.policies reading the catalog right after storage.buckets', () => {
+    const names = CHECKS.map((c) => c.name);
+    expect(names).toHaveLength(23);
+    expect(names.indexOf('storage.policies')).toBe(names.indexOf('storage.buckets') + 1);
+    expect(CHECKS.find((c) => c.name === 'storage.policies')?.source).toBe('catalog');
   });
 });
 
@@ -1025,6 +1109,55 @@ describe('the catalog checks', () => {
     expect(finding(responses, 'db.postgres-major')).toContain('17');
   });
 
+  it('passes storage.policies when the served names are the expected ones in another order', () => {
+    const responses = withCatalog({
+      storagePolicies: [...correctResponses(fixtureExpected).catalog.storagePolicies].reverse()
+    });
+    expect(failing(responses)).toEqual([]);
+  });
+
+  it('fails only storage.policies naming private-assets and each of its seven policies when all are missing', () => {
+    const responses = withCatalog({ storagePolicies: privateAssetsLost() });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('private-assets');
+    expect(text).not.toContain('public-assets');
+    for (const name of PRIVATE_ASSETS_POLICIES) expect(text, name).toContain(name);
+  });
+
+  it('fails only storage.policies naming the bucket and the one policy that is missing', () => {
+    const responses = withCatalog({
+      storagePolicies: correctResponses(fixtureExpected).catalog.storagePolicies.filter(
+        (name) => name !== 'entity_insert_private_assets'
+      )
+    });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('private-assets');
+    expect(text).toContain('entity_insert_private_assets');
+    expect(text).not.toContain('entity_delete_private_assets');
+  });
+
+  it('fails storage.policies naming a served policy no migration creates as unexpected', () => {
+    const served = correctResponses(fixtureExpected).catalog.storagePolicies;
+    const responses = withCatalog({ storagePolicies: [...served, 'Give anon users access to folder 1oj01fe_0'] });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('unexpected');
+    expect(text).toContain('Give anon users access to folder 1oj01fe_0');
+  });
+
+  it('names an unexpected policy whose name fails the paste screen by its length alone', () => {
+    const served = correctResponses(fixtureExpected).catalog.storagePolicies;
+    const planted = 'a=b ' + 'f'.repeat(40);
+    const responses = withCatalog({ storagePolicies: [...served, planted] });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('unexpected');
+    expect(text).not.toContain('f'.repeat(32));
+    expect(pasteSafe(text)).toBe(true);
+  });
+
   it('fails only no-seed naming the finding classes and nothing else', () => {
     const responses = withCatalog({ seed: { clean: false, classes: ['seed user', 'demo key'] } });
     expect(failing(responses)).toEqual(['no-seed']);
@@ -1261,6 +1394,7 @@ function catalogEnv(catalog: Catalog): Record<string, string> {
       major: catalog.major,
       anon_config: catalog.anonConfig,
       hooks: catalog.hooks,
+      storage_policies: catalog.storagePolicies,
       role: catalog.role,
       bypassrls: catalog.bypassrls
     }),
@@ -1387,6 +1521,8 @@ describe('probe-hosted.mjs', () => {
     expect(query).toContain('rolbypassrls');
     expect(query).toContain("to_regprocedure('public.custom_access_token_hook(jsonb)')");
     expect(query).toContain("to_regprocedure('public.send_email_hook(jsonb)')");
+    expect(query).toContain('pg_policies');
+    expect(query).not.toMatch(/\bqual\b|with_check/);
     expect(seed.args[0]).toBe('-X');
     expect(seed.args[seed.args.indexOf('-f') + 1]).toMatch(/infra\/scripts\/check-seed\.sql$/);
     for (const call of calls) {
@@ -1705,7 +1841,7 @@ describe('probe-hosted.mjs', () => {
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
-    expect(lines).toHaveLength(22);
+    expect(lines).toHaveLength(23);
     expect(lines.filter((l) => !l.startsWith('FAIL '))).toEqual(['PASS auth.smtp']);
     for (const { check, marker } of BATCHED_BREAK)
       expect(
@@ -1787,6 +1923,34 @@ describe('probe-hosted.mjs', () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/^FAIL functions\.deployed: .*send-email/);
     expect(lines[1]).toBe('PASS functions.verify-jwt');
+  });
+
+  it('runs --check storage.policies from the catalog alone, failing it by name when the private-assets policies are gone', async () => {
+    const green = await runProbe(['--root', fixtureRoot, '--check', 'storage.policies']);
+    expect(green.code).toBe(0);
+    expect(checkLines(green.stdout)).toEqual(['PASS storage.policies']);
+    expect(stub.log).toEqual([]);
+    expect(psqlCalls().length).toBeGreaterThan(0);
+    stub.responses.catalog.storagePolicies = privateAssetsLost();
+    const red = await runProbe(['--root', fixtureRoot, '--check', 'storage.policies']);
+    expect(red.code).toBe(1);
+    const lines = checkLines(red.stdout);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^FAIL storage\.policies: .*private-assets.*entity_insert_private_assets/);
+    expect(stub.log).toEqual([]);
+    expectNoSecret(red);
+  });
+
+  it('exits 2 with COULD NOT RUN catalog when the catalog answer holds no list of policy names', async () => {
+    const answer = JSON.parse(catalogEnv(stub.responses.catalog).FAKE_PSQL_CATALOG);
+    for (const policies of [undefined, null, 'entity_insert_private_assets', [1, 2]]) {
+      const run = await runProbe(['--root', fixtureRoot, '--check', 'storage.policies'], {
+        FAKE_PSQL_CATALOG: JSON.stringify({ ...answer, storage_policies: policies })
+      });
+      expect(run.code, JSON.stringify(policies)).toBe(2);
+      expect(run.stdout).toMatch(/^COULD NOT RUN catalog: /m);
+      expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+    }
   });
 
   it('exits 2 with the usage when --check names no check of the registry or no name at all', async () => {

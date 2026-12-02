@@ -31,7 +31,7 @@ const { box, context } = vi.hoisted(() => {
   return { box, context };
 });
 
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('@openvaa/app-shared', async (importActual) => {
   const actual = await importActual<typeof AppShared>();
   return {

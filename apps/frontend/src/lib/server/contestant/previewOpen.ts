@@ -3,7 +3,7 @@
  *
  * The answer is computed from rows the server read in the request it answers: the entity with its saved answers and nominations and the question data of its elections, which the caller read, and the election and constituency data, which this module reads through the request's own provider. Nothing a browser sent is trusted: the module is handed no count, no flag and no list that a request's URL or body carried.
  *
- * The rule is defined elsewhere and only called here. `hasNomination` and `previewOpenOf` of `$lib/contestant/tasks` say when a preview is open; `requiredInfoQuestionsOf` and `unansweredQuestionsOf` of the same module say which questions an entity must answer and which it has not; `contestsOfNominations` and `rollUpQuestionCategories` of `$lib/contexts/utils/questionRollup` say which elections and constituencies an entity's nominations name, skipping and logging an id the data does not hold, and which categories and questions the entity is asked. The Contestant App's context calls the same six in the browser, so the home's preview entry and this answer follow one rule.
+ * The rule is defined elsewhere and only called here. `hasNomination` and `previewOpenOf` of `#lib/contestant/tasks` say when a preview is open; `requiredInfoQuestionsOf` and `unansweredQuestionsOf` of the same module say which questions an entity must answer and which it has not; `contestsOfNominations` and `rollUpQuestionCategories` of `#lib/contexts/utils/questionRollup` say which elections and constituencies an entity's nominations name, skipping and logging an id the data does not hold, and which categories and questions the entity is asked. The Contestant App's context calls the same six in the browser, so the home's preview entry and this answer follow one rule.
  *
  * The module keeps nothing between calls. A data root holds every object it was given, so one bound outside a call would answer the next request from this request's rows: the data root, the rolled-up lists and every value derived from an entity are locals of the call that built them, and the module's top level holds imports, types and function declarations alone.
  *
@@ -12,12 +12,17 @@
 
 import { log } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
-import { hasNomination, previewOpenOf, requiredInfoQuestionsOf, unansweredQuestionsOf } from '$lib/contestant/tasks';
-import { contestsOfNominations, rollUpQuestionCategories } from '$lib/contexts/utils/questionRollup';
+import {
+  hasNomination,
+  previewOpenOf,
+  requiredInfoQuestionsOf,
+  unansweredQuestionsOf
+} from '#lib/contestant/tasks/index.ts';
+import { contestsOfNominations, rollUpQuestionCategories } from '#lib/contexts/utils/questionRollup.ts';
 import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
-import type { DPDataType } from '$lib/api/base/dataTypes';
-import type { SavedAnswers } from '$lib/contestant/tasks';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
+import type { SavedAnswers } from '#lib/contestant/tasks/index.ts';
 
 /** The two reads the answer needs beyond what its caller holds. A data provider satisfies it. */
 export type PreviewOpenReader = {

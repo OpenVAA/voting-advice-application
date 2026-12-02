@@ -26,8 +26,8 @@ const { createDataProvider, createDataWriter } = vi.hoisted(() => ({
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 
 const USER = {
   id: 'user-1',

@@ -3,7 +3,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 import { clearLogoutDeadline, cookieValues, withdrawAnyCount, writeLogoutDeadline } from './logoutDeadline';
 
 /** Split a cookie string as the page writes it into its value and its attributes, attribute names lower-cased. */

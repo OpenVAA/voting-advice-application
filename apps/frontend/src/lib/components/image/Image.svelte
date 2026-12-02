@@ -15,8 +15,8 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getImageUrl } from '$lib/utils/image';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getImageUrl } from '#lib/utils/image.ts';
   import type { ImageProps } from './Image.type';
 
   let { image, format, alt, ...restProps }: ImageProps = $props();

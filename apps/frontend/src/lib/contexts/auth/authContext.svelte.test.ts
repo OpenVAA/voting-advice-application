@@ -16,8 +16,8 @@ const { announceLogout, sessionSource, withdrawAnyCount, writer } = vi.hoisted((
   }
 }));
 
-vi.mock('$lib/auth/logoutDeadline', () => ({ withdrawAnyCount }));
-vi.mock('$lib/auth/logoutAnnouncement', () => ({ announceLogout }));
+vi.mock('#lib/auth/logoutDeadline.ts', () => ({ withdrawAnyCount }));
+vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({ announceLogout }));
 
 // `isAuthenticated` is `$derived(!!page.data.session)`. The mocked `page.data` getter delegates to `sessionSource.read()`, which the test backs with a `$state` cell so toggling it propagates through the `$derived`.
 vi.mock('$app/state', () => ({

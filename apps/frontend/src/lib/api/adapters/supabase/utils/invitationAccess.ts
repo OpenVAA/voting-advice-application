@@ -5,7 +5,7 @@ import type {
   InvitationClaimResult,
   InvitationCodeStatus,
   InvitationSkipReason
-} from '$lib/api/base/dataWriter.type';
+} from '#lib/api/base/dataWriter.type.ts';
 
 /** One promised grant, in the database's own column names. */
 const GrantSpecSchema = z.object({

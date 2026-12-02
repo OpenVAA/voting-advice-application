@@ -1,20 +1,20 @@
 import { getLocalized, log, SERVED_ENTITY_TYPES, staticSettings } from '@openvaa/app-shared';
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
-import { AnswersLockedError } from '$lib/api/base/answersLockedError';
-import { parseRetryAfter, TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
-import { UniversalDataWriter, UNVERIFIED_ANSWERS } from '$lib/api/base/universalDataWriter';
-// Imported from the module rather than the `$lib/auth` barrel on purpose: the barrel also re-exports `getUserData`, which reaches `$lib/api/dataWriter` and back to this file.
-import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGrants } from '$lib/auth/roles';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
+import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
+import { UniversalDataWriter, UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
+// Imported from the module rather than the `#lib/auth` barrel on purpose: the barrel also re-exports `getUserData`, which reaches `#lib/api/dataWriter` and back to this file.
+import { ADMIN_GRANTS, CONTESTANT_GRANTS, hasAnyGrant, parseGrantClaims, readGrants } from '#lib/auth/roles.ts';
 import {
   addressStateOf,
   hasDefaultLocaleName,
   isPlaceholderAddress
-} from '$lib/contestant/utils/identityProviderAccount';
-import { ROUTE } from '$lib/routes';
-import { ensureColors } from '$lib/utils/color/ensureColors';
-import { toHexColor } from '$lib/utils/color/toHexColor';
-import { constants } from '$lib/utils/constants';
-import { normalizeLocalizedName } from '$lib/utils/localizedText';
+} from '#lib/contestant/utils/identityProviderAccount.ts';
+import { ROUTE } from '#lib/routes/index.ts';
+import { ensureColors } from '#lib/utils/color/ensureColors.ts';
+import { toHexColor } from '#lib/utils/color/toHexColor.ts';
+import { constants } from '#lib/utils/constants.ts';
+import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { parseEntityNominations } from '../utils/entityNominations';

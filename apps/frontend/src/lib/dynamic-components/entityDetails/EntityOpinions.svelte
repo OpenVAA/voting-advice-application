@@ -17,11 +17,11 @@
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
-  import { CategoryTag } from '$lib/components/categoryTag';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { OpinionQuestionInput, QuestionOpenAnswer } from '$lib/components/questions';
-  import { getAppContext } from '$lib/contexts/app';
-  import { unwrapEntity } from '$lib/utils/entities';
+  import { CategoryTag } from '#lib/components/categoryTag/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { OpinionQuestionInput, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
   import type { AnyEntityVariant } from '@openvaa/data';
   import type { EntityOpinionsProps } from './EntityOpinions.type';
 

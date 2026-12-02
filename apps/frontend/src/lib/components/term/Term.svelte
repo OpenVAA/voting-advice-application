@@ -23,7 +23,7 @@ The trigger is a focusable `button` (W3C APG tooltip pattern) whose accessible n
 -->
 
 <script lang="ts">
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { TermProps } from './Term.type';
 
   let {

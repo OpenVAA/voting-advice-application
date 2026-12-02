@@ -38,19 +38,19 @@ An entity with no nomination is known on the server, so its page waits for nothi
 -->
 
 <script lang="ts">
-  import { NotEditableNote } from '$contestant/components/notEditableNote';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { InfoBadge } from '$lib/components/infoBadge';
-  import { homeAction, taskLabelKey } from '$lib/contestant/tasks';
-  import { entityDescriptorOf, servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
-  import { isHiddenIfMissingAnswers } from '$lib/contestant/utils/hideIfMissingAnswers';
-  import { contestantLogoutWarning } from '$lib/contestant/utils/logoutWarning';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
-  import type { IconName } from '$lib/components/icon';
-  import type { Task, TaskId } from '$lib/contestant/tasks';
+  import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { homeAction, taskLabelKey } from '#lib/contestant/tasks/index.ts';
+  import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
+  import { contestantLogoutWarning } from '#lib/contestant/utils/logoutWarning.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import type { IconName } from '#lib/components/icon/index.ts';
+  import type { Task, TaskId } from '#lib/contestant/tasks/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

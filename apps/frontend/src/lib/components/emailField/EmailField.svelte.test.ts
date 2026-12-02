@@ -17,7 +17,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', locales: ['en'], t: (key: string) => key, darkMode: false })
 }));
 
@@ -27,7 +27,7 @@ const { inputsRendered } = vi.hoisted(() => ({
 }));
 
 // The library's `Input` is wrapped so that a case can tell which component rendered the control. The wrapper renders the real one.
-vi.mock('$lib/components/input', async (importOriginal) => {
+vi.mock('#lib/components/input/index.ts', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const render = actual.Input as unknown as (anchor: unknown, props: Record<string, unknown>) => unknown;
   return {

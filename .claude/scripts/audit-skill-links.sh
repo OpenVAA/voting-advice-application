@@ -106,7 +106,13 @@ set -euo pipefail
 #     paths and server routes (`/@fs`), import specifiers (`./x`, `../x`), and
 #     build-alias paths (`$lib/...`, and runes such as `$derived.by` that look
 #     like one). The last four classes are not rooted at the repository root,
-#     so this guard has nothing to say about them.
+#     so this guard has nothing to say about them. Subpath-import specifiers
+#     (`#lib/...`, `#types/...`, `#contestant/...`, `#layouts/...`) are NOT
+#     exempt: each is resolved through the `imports` map of
+#     `apps/frontend/package.json`, read once at run time, to the file under
+#     `apps/frontend/` it names, and that file is checked like any
+#     repo-relative citation. A `#` token that matches no key of the map is
+#     checked as the path it is written as.
 #
 # What this guard deliberately does NOT forgive: a path that resolves only
 # relative to the package a skill documents (`src/index.ts` in the `filters`
@@ -160,6 +166,38 @@ PATHS_BY_NAME=$(mktemp)
 trap 'rc=$?; rm -f "$BASENAMES_FILE" "$PATHS_BY_NAME"; exit $rc' EXIT
 git ls-files 2>/dev/null | sed 's#.*/##' | sort -u > "$BASENAMES_FILE" || true
 git ls-files 2>/dev/null | awk -F/ '{ print $NF "\t" $0 }' | sort > "$PATHS_BY_NAME" || true
+
+# The frontend's subpath imports, one "<key><TAB><repo-relative target>" line per
+# key, longest key first so the most specific key wins, as in Node's resolution.
+FRONTEND_PACKAGE="apps/frontend/package.json"
+SUBPATH_IMPORTS=$(node -e '
+  const pkg = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  const dir = process.argv[1].replace(/package\.json$/, "");
+  Object.entries(pkg.imports ?? {})
+    .filter(([, target]) => typeof target === "string")
+    .sort(([a], [b]) => b.length - a.length)
+    .forEach(([key, target]) => console.log(key + "\t" + dir + target.replace(/^\.\//, "")));
+' "$FRONTEND_PACKAGE")
+
+# Print the repo-relative path a subpath-import specifier resolves to; fail when
+# no key of the map matches it.
+resolve_subpath_import() {
+  local token="$1" key target prefix
+  while IFS=$'\t' read -r key target; do
+    [[ -z "$key" ]] && continue
+    if [[ "$key" == *'*' ]]; then
+      prefix="${key%\*}"
+      if [[ "$token" == "$prefix"* ]]; then
+        printf '%s' "${target%\*}${token#"$prefix"}"
+        return 0
+      fi
+    elif [[ "$token" == "$key" ]]; then
+      printf '%s' "$target"
+      return 0
+    fi
+  done <<< "$SUBPATH_IMPORTS"
+  return 1
+}
 
 # A token is path-SHAPED but deliberately not a repo-relative citation.
 is_exempt_shape() {
@@ -230,7 +268,7 @@ audit_file() {
   local file_skipped=0
   local details=""
 
-  local token path lineno target total unique_path unique_count
+  local token path lineno target total unique_path unique_count resolved
   while IFS= read -r token; do
     [[ -z "$token" ]] && continue
 
@@ -256,7 +294,9 @@ audit_file() {
     file_checked=$((file_checked + 1))
 
     target="$path"
-    if [[ "$path" != */* ]]; then
+    if [[ "$path" == '#'* ]] && resolved=$(resolve_subpath_import "$path"); then
+      target="$resolved"
+    elif [[ "$path" != */* ]]; then
       if [[ "$path" =~ ^[0-9]{3}-.+\.sql$ ]]; then
         # Check 3a — positional: the schema is cited by bare filename.
         target="$SCHEMA_DIR/$path"

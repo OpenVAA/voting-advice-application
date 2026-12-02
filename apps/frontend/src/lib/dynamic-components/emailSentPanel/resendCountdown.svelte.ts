@@ -1,5 +1,5 @@
-import { secondsLeft } from '$lib/auth/entryFlow';
-import { WallClock } from '$lib/utils/wallClock.svelte';
+import { secondsLeft } from '#lib/auth/entryFlow/index.ts';
+import { WallClock } from '#lib/utils/wallClock.svelte.ts';
 import type { EmailSentStatus } from './EmailSentPanel.type';
 
 /**

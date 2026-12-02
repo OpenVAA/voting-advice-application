@@ -36,8 +36,8 @@
  * - SUPABASE_SECRET_KEYS: the secret key for admin operations (auto-set by Supabase), read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_SERVICE_ROLE_KEY Supabase also sets
  */
 
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.117.2';
-import * as jose from 'npm:jose@6.2.12';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
+import * as jose from 'npm:jose@6.2.18';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { secretKey } from '../_shared/apiKeys.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';

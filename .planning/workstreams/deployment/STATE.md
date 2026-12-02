@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
-current_phase: "190"
-current_plan: 14
-status: completed
-stopped_at: "Phase 190 complete: 14/14 plans, VERIFICATION passed after operator rulings (destroy.yml object form fixed; PR plan job deferred; 6 scopable + 7 unscopable cross-deployment reads accepted)"
-last_updated: "2026-11-27T10:30:00.000Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase 190 complete
-state_head: 018341305141a79a9e3f6c32117873e502a0292f
+current_phase: "190.1"
+current_plan: 15
+status: executing
+stopped_at: Phase 190.1 complete — all phases complete
+last_updated: "2026-12-01T21:42:46.874Z"
+last_activity: 2026-12-01
+last_activity_desc: Phase 190.1 complete
+state_head: 84beabcc3fbede902e55d910d2405575e5b49c24
 progress:
-  total_phases: 14
+  total_phases: 15
   completed_phases: 12
-  total_plans: 273
-  completed_plans: 254
-  percent: 92
+  total_plans: 288
+  completed_plans: 288
+  percent: 80
 ---
 
 # Project State
@@ -26,30 +26,30 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 **Milestone value:** A deployer can stand up a tested OpenVAA instance on AWS and Supabase Cloud from the repository, and every statement the project makes about a hosted deployment has been observed on one.
-**Current focus:** Phase 190 — Multi-deployment bootstrap
+**Current focus:** Phase 190.1 — Address tech debt: Key rotation, Security advisories
 
 ## Current Position
 
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
-Phase: 190 (Multi-deployment bootstrap) — COMPLETE 2026-11-27
-Plan: 14 of 14 (all executed; VERIFICATION passed after the operator rulings of 2026-11-27)
-Status: In progress (branch planning/deployment-190, rebased 2026-11-26 onto feat/deployment-terraform-supabase 8bbe93f9f; requirement ids renumbered to INFRA-21 to INFRA-24, PIPE-13 and PIPE-14, since 189.1.1 holds INFRA-20 and PIPE-12)
-Last activity: 2026-11-27 — 190-13 complete: every gate 0 on GATES_HEAD 80903cde1, full E2E 747/747 (tests/e2e-runs/190-13-full), VALIDATION signed; evidence deploy repeated green after the rebase onto 189.1.1 (run 45963033722); verifier human_needed 11/14
+Phase: 190.1
+Plan: Not started
+Status: All phases complete
+Last activity: 2026-12-01 — Phase 190.1 complete
 
-Progress: [██████████████████░░] 172/188 plans ([█████████░] 91%); 7 of 9 roadmap phases complete, 181.1 inserted besides
+Progress: [██████████████████░░] 172/188 plans ([████████░░] 80%); 7 of 9 roadmap phases complete, 181.1 inserted besides
 
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 14
+**Current Plan:** 15
 
 From 184 on, the numeric order is the dependency order.
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 187
+- Total plans completed: 221
 - Average duration: 14 min
 - Total execution time: 0.2 hours
 
@@ -67,6 +67,8 @@ From 184 on, the numeric order is the dependency order.
 | 188 | 20 | - | - |
 | 189 | 20 | - | - |
 | 189.1 | 10 | - | - |
+| 189.1.2 | 19 | - | - |
+| 190.1 | 15 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -256,6 +258,39 @@ From 184 on, the numeric order is the dependency order.
 | Phase 190 P04 | 15 min | 3 tasks | 17 files |
 | Phase 190 P08 | 10 min | 2 tasks | 5 files |
 | Phase 190 P11 | about 4 h 45 min (operator applies) | 3 tasks | 2 files |
+| Phase 189.1.2 P02 | 7min | 3 tasks | 6 files |
+| Phase 189.1.2 P03 | 11 min | 3 tasks | 12 files |
+| Phase 189.1.2 P01 | 199 min | 3 tasks | 15 files |
+| Phase 189.1.2 P04 | 12 min | 3 tasks | 12 files |
+| Phase 189.1.2 P05 | 13 min | 2 tasks | 24 files |
+| Phase 189.1.2 P08 | 65min | 3 tasks | 6 files |
+| Phase 189.1.2 P09 | 20min | 3 tasks | 3 files |
+| Phase 189.1.2 P10 | 33 min | 3 tasks | 4 files |
+| Phase 189.1.2 P17 | 12 min | 2 tasks | 9 files |
+| Phase 189.1.2 P06 | 12 min | 2 tasks | 19 files |
+| Phase 189.1.2 P18 | 5 min | 2 tasks | 9 files |
+| Phase 189.1.2 P07 | 16 min | 3 tasks | 22 files |
+| Phase 189.1.2 P11 | 15min | 3 tasks | 21 files |
+| Phase 189.1.2 P12 | 69min | 3 tasks | 11 files |
+| Phase 189.1.2 P19 | 60 min | 3 tasks | 2 files |
+| Phase 189.1.2 P13 | 36min | 3 tasks | 3 files |
+| Phase 189.1.2 P14 | 10h 48m | 3 tasks | 6 files |
+| Phase 189.1.2 P15 | 55min | 3 tasks | 5 files |
+| Phase 189.1.2 P16 | 1h 55min | 3 tasks | 6 files |
+| Phase 190.1 P01 | 18 min | 3 tasks | 16 files |
+| Phase 190.1 P02 | 11min | 3 tasks | 10 files |
+| Phase 190.1 P03 | 26 min | 3 tasks | 27 files |
+| Phase 190.1 P04 | 8 min | 3 tasks | 11 files |
+| Phase 190.1 P05 | 34min | 3 tasks | 3 files |
+| Phase 190.1 P06 | 11min | 3 tasks | 11 files |
+| Phase 190.1 P08 | 10min | 3 tasks | 7 files |
+| Phase 190.1 P09 | 10min | 3 tasks | 10 files |
+| Phase 190.1 P10 | 13min | 3 tasks | 14 files |
+| Phase 190.1 P07 | 19min | 3 tasks | 9 files |
+| Phase 190.1 P11 | 3h40m | 3 tasks | 5 files |
+| Phase 190.1 P12 | 9h25m | 3 tasks | 7 files |
+| Phase 190.1 P13 | 122min | 3 tasks | 829 files |
+| Phase 190.1 P15 | about 1 h 30 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -597,6 +632,81 @@ The operator's 28 rulings are in `v2.17-DISCUSSION-POINTS.md` under "Rulings as 
 - [Phase 189.1.1]: 189.1.1-21: Task 2 closed from plan 22's targeted run (48 of contestant-entity-selection passed on a tree holding the fix); the red first targeted run kept on record, UNPLANNED_RED_1_FIXED_BY=189.1.1-22; PLAN_E2E_DELTA=0
 - [Phase 189.1.1]: 189.1.1-20: the tree since the deploy is budget-only on the deployed smoke's paths (two closure files changed in wait budgets alone; the image copies no tests/), so plan 19's deploy observation stands and no redeploy is owed
 - [Phase 189.1.1]: 189.1.1-20: the phase's full E2E run is green on 46386184165f (747 passed = 745 + 2, per project and per title); the red first run stays on record under RED_RUN_1_, fixed by plans 21 and 22
+- [Phase 189.1.2]: 189.1.2-02: B3_PARITY=ignores-data — check:schema-equivalence is EQUAL with migration 00006's storage_config insert and delete in place, so the row rename service_role_key -> secret_key ships in the migration (no dual-read fallback, no ROW_RENAME_BY=bootstrap)
+- [Phase 189.1.2]: 189.1.2-02: delete_storage_object sends a value beginning sb_ as apikey alone and keeps the exact Authorization: Bearer header for any other value (the legacy path byte-identical)
+- [Phase 189.1.2]: 189.1.2-03: infra/modules/supabase takes legacy_api_keys_enabled (bool, default null) on supabase_project.this, passed through staging, example and scratch; null leaves the switch unmanaged; no terraform.tfvars sets it until plan 15
+- [Phase 189.1.2]: 189.1.2-03: the phase's E2E baseline is tests/e2e-runs/190-13-full (747 passed, head 80903cde1), the last full run STATE.md recorded and the only one after 189.1.1's last code commit; copied unchanged from phase 190's scratchpad worktree into this checkout. Listing at the start 749 (130 projects); E2E_PRE_PHASE_DELTA=2 is _probes 0->2 alone (the @probe specs the full suite excludes)
+- [Phase 189.1.2]: 189.1.2-03: FUT-02 promoted as a v1 requirement under SUPA; the count is 99 (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9, FUT 1), not the planned 93, because phase 190's six ids landed after planning; the ROADMAP total and milestone paragraph corrected from a stale 92
+- [Phase 189.1.2]: 189.1.2-01: _shared/apiKeyResolution.ts holds the key rule (tested); _shared/apiKeys.ts holds only the literal Deno.env.get reads, since assert:edge-env-defaults forbids the Deno global in a module with a same-name test
+- [Phase 189.1.2]: 189.1.2-01: B4=holds - the local gateway serves the suite with the CLI's sb_publishable/sb_secret keys under the current names (contestant-email-registration 16/16, storage-cleanup 3/3, served shape sb_publishable)
+- [Phase 189.1.2]: 189.1.2-04: the load check also refuses a secret key, a service-role JWT and an unreadable JWT under SUPABASE_PUBLISHABLE_KEY, as the probe does (T-189.1.2-10)
+- [Phase 189.1.2]: 189.1.2-04: infra/scripts/load-check/README.md keeps its anon-key wording for plan 11, which owns it
+- [Phase 189.1.2]: 189.1.2-05: the frontend resolves its public key through resolvePublishableKey() (apps/frontend/src/lib/supabase/publishableKey.ts), which throws naming PUBLIC_SUPABASE_PUBLISHABLE_KEY and its remedy when a client is created; constants.ts still throws nothing at import
+- [Phase 189.1.2]: 189.1.2-05: the $env/dynamic/public test stub seeds a placeholder PUBLIC_SUPABASE_PUBLISHABLE_KEY, as it seeds PUBLIC_PROJECT_ID, since every client factory now throws without one
+- [Phase 189.1.2]: 189.1.2-08: script A0 runs the A2 probe and the push decision on every invocation; --from takes 1 to 8
+- [Phase 189.1.2]: 189.1.2-08: script A0 stops on a parameter holding another value rather than asking, and holds no overwrite flag or deletion
+- [Phase 189.1.2]: 189.1.2-08: the sitting self-tests stub only service-facing commands (aws, gh, curl, the Supabase CLI, yarn, pbcopy); git, node and text tools run for real on fixtures
+- [Phase 189.1.2]: Script A's step 4 (read-only preconditions) runs on every invocation, so a resume re-proves staging and step 6 has the stored storage address
+- [Phase 189.1.2]: Script A compares the stored secret_key row with the typed key as sha256 digests (SQL sha256, shell shasum); only the boolean reaches the reply
+- [Phase 189.1.2]: Script A: s8_function_source=legacy stops without a question; unreadable goes on and leaves the proof to script B's call after its apply
+- [Phase 189.1.2]: Script A reads the functions' key source from the Management API logs.all route over function_logs; phase 184 saw 410 there, so unreadable is the expected outcome
+- [Phase 189.1.2]: 189.1.2-10: script B's plan gates (null plan empty; the committed plan one in-place change of legacy_api_keys_enabled to false), the apply's gate and the deletion's gate stop without asking; the rollback line is armed when y is typed at step 7
+- [Phase 189.1.2]: 189.1.2-10: script B reads the Supabase root's other sensitive variables from the dns-mail outputs and the identity-provider SSM parameters, and adapts step 4's falsification baseline to the probe's legacy state so a resume after the apply passes
+- [Phase 189.1.2]: 189.1.2-17: the task environment specification refuses any variable name containing SUPABASE_SECRET_KEY or SERVICE_ROLE (FORBIDDEN_FRAGMENTS); the task list's entry is PUBLIC_SUPABASE_PUBLISHABLE_KEY, so the staging parameter is /openvaa/staging/frontend/PUBLIC_SUPABASE_PUBLISHABLE_KEY
+- [Phase 189.1.2]: 189.1.2-17: B1 recorded yes (minimum healthy 100 percent plus a rolling-back circuit breaker; phase 185 Step 10 observed the old task serving through a failed rollout); the missing-parameter failure mode is unobserved, so plan 13 still pushes only after the new parameter is seen present with the publishable prefix
+- [Phase 189.1.2]: 189.1.2-06: the harness's publishable-key reader reads PUBLIC_SUPABASE_PUBLISHABLE_KEY alone; the un-prefixed public twin is read nowhere
+- [Phase 189.1.2]: 189.1.2-06: the smoke gate's first check is secret-key-absent; FORBIDDEN_KEY_VARIABLES keeps SUPABASE_SERVICE_ROLE_KEY and SUPABASE_SECRET_KEY
+- [Phase 189.1.2]: 189.1.2-06: withholdStackKeys.test.ts unchanged, its names are the CLI's status-output names
+- [Phase 189.1.2]: CI reads the CLI's PUBLISHABLE_KEY and SECRET_KEY status lines (B4=holds); ANON_KEY and SERVICE_ROLE_KEY are read nowhere in CI
+- [Phase 189.1.2]: The key writer appends PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY; SUPABASE_PUBLISHABLE_KEY is exported only by the dev-seed-integration job, where the frontend data writer integration test reads it
+- [Phase 189.1.2]: ci-write-local-keys.sh status reads carry || true: under pipefail a missing line ended the script silently before its named guard
+- [Phase 189.1.2]: 189.1.2-07: the E2E wrapper refuses a root .env that assigns a retired Supabase key name with exit 10, before it prepares the database; dev, db:seed, db:seed:teardown, check:env-local and lint:check run scripts/assert-env-names-current.mjs first
+- [Phase 189.1.2]: 189.1.2-07: dev-seed reads SUPABASE_SECRET_KEY; its refusal names the retired SUPABASE_SERVICE_ROLE_KEY it replaces; the local fallback stays the public demo JWT
+- [Phase 189.1.2]: 189.1.2-11: the operations page names the functions' dependence on the key called default (the helper reads only that entry) and gives no procedure for rotating a leaked default key; the gap is a deferred item
+- [Phase 189.1.2]: 189.1.2-11: runbook key prompts and the AWS parameter put gate on the key's prefix (sb_publishable_/sb_secret_), printing a word and never a value; hand-written runbook curls send a new key as apikey alone
+- [Phase 189.1.2]: 189.1.2-12: lint:check is judged link by link on the committed tree; its one red link on the working tree is the operator's uncommitted skill file (nomenclature.md:14)
+- [Phase 189.1.2]: 189.1.2-12: the full run's expected count is 747: the pre-phase delta of 2 is the @probe tests a full run excludes, and every phase delta is 0
+- [Phase 189.1.2]: 189.1.2-12: E2E_FULL_HEAD=d0017e292 is the tree plans 19 and 13 publish; full run 747/747 on the sb keys, B4 holds for the whole suite
+- [Phase 189.1.2]: 189.1.2-19: CI run 46174963200 on ci-evidence/189.1.2-final (3524e5aec) is green on 12 of 13 jobs, e2e-tests 747 passed; dependency-audit red on the 15 known advisory rows is deferred to the phase-end CI evidence run per the operator's 2026-11-28 ruling
+- [Phase 189.1.2]: 189.1.2-13: staging served phase 190's evidence build 1a3050da7, not DEPLOY_PARENT; the operator accepted a path-by-path comparison (staging roots, their modules, frontend, supabase, packages, migrations and the AWS state key identical) in place of Task 1's literal served-build check
+- [Phase 189.1.2]: 189.1.2-14: staging's storage cleanup row holds the secret key; the trigger's sb_ branch proven on staging (pg_net delete 200); functions' key source unread (logs.all 410, replacement route /analytics/endpoints/logs recorded as a finding for plan 15)
+- [Phase 189.1.2]: 189.1.2-15: sitting B ran unattended on its fourth attempt by script B's --secrets-file mode under the operator's standing authorization; staging's legacy keys are disabled through Terraform (legacy_api_keys_enabled = false), the legacy anon key refused with 401 85 s after the apply
+- [Phase 189.1.2]: 189.1.2-15: push_status=0 not recorded for run 46236662553 (push_up_to_date=yes, nothing pushed); the plan-14 D3 ruling applies
+- [Phase 189.1.2]: 189.1.2-15: FUT-02 left unmarked in REQUIREMENTS.md as directed; plan 16 traces it
+- [Phase 189.1.2]: Plan 189.1.2-16: the deployed code is compared with the closing deploy 6b87b20cf (run 46240457382); outside .planning only security/audit-baseline.json, .github/workflows/main.yaml and scripts/tests/ciStackPortsGate.test.ts differ, none reaches staging (orchestrator ruling, no redeploy)
+- [Phase 189.1.2]: Plan 189.1.2-16: the 15 high+ advisories of CI run 46174963200 are accepted into security/audit-baseline.json until the Supabase CLI 3 dependency pass (operator ruling 2026-11-29)
+- [Phase 189.1.2]: Plan 189.1.2-16: every main.yaml job that starts a local stack narrows net.ipv4.ip_local_port_range to 20000-54299 first (sql-lint's 54322 bind collision), held by scripts/tests/ciStackPortsGate.test.ts
+- [Phase 189.1.2]: Plan 189.1.2-16: the phase's run of record is tests/e2e-runs/189.1.2-16-full-closing-20261129T085613Z, 750 of 750 = 747 + 0 + 3 (akita merge); CI evidence run 46246861637 green 13 of 13
+- [Phase 190.1]: Local stack, catalog, lock, six setup-cli pins and SB_VER on Supabase CLI 2.122.1 (newest age-eligible 2.x); [inbucket] renamed [local_smtp]; E2E fixture reads MAILPIT_URL; database.ts regenerated (ComputedFields: never) so CI drift stays green
+- [Phase 190.1]: Only v3 warning on local CLI surfaces: status INBUCKET_URL deprecation (no reader left); Stopped services line present on status and db reset. 190.1-01 mail-project targeted E2E (9 projects + tracer) deferred to Batch A; -infra must take the [local_smtp] rename before it next starts the shared stack
+- [Phase 190.1]: 190.1-02: the Deno pin reader fails closed on every specifier that is not relative, node: or an exact npm:<name>@<x.y.z> pin (bare names and empty trees included)
+- [Phase 190.1]: 190.1-02: a per-package bulk-endpoint advisory is attributed to the pins inside its vulnerable_versions; an unreadable or non-matching range keeps every pin, never drops the finding
+- [Phase 190.1]: 190.1-02: an advisory id both sources report is merged into one row before the baseline partition
+- [Phase 190.1]: 190.1-03: staging's hosted Security Advisor (experimental endpoint, read once) reads 0 ERROR, 60 WARN, 4 INFO; migration 00007 pins search_path = '' on 27 public functions and revokes EXECUTE on 7 SECURITY DEFINER trigger functions; password_hibp_enabled true in hosted-settings.json, held by the parity guard's HOSTED_ONLY list; 18 lints accepted with re-checks; both changes reach staging only through plan 11's deploy
+- [Phase 190.1]: 190.1-04: the API key names the functions read are Terraform-written function secrets FUNCTIONS_SECRET_KEY_NAME / FUNCTIONS_PUBLISHABLE_KEY_NAME from root variables defaulting to default, validated by ^[a-z_][a-z0-9_]*$; a Supabase root carrying them must be applied before plan 06's functions code is deployed
+- [Phase 190.1]: 190.1-05: the rotation sitting names the secret kind's poll window window_privileged=, not window_secret=, because attempt.sh's screen refuses a reply line whose name ends in a secret word; plan 12 reads answer_window_privileged=
+- [Phase 190.1]: 190.1-05: --log-read-by-hand stands in only for the log read of the step the run resumes from (step 4 on a fresh run); a failed P4 or S4 restores the old name (and S4 the old row) behind the same one-update plan gate without asking, then stops with the old key in place
+- [Phase 190.1]: 190.1-05: step 1 takes the names in use from each tfvars line's value before its last change (default before any); step 4 checks them against the key list
+- [Phase 190.1]: 190.1-06: the functions' key lookup is by the configured entry name (FUNCTIONS_*_KEY_NAME, required through requireEnv); default survives only as the template's and Terraform's value; privilegedKeyList unchanged
+- [Phase 190.1]: 190.1-08: the four new lockfile names (@rolldown/binding-wasm32-wasi, destroy, tinyclip, @isaacs/nonrecursive-glob-match) taken on the operator's approval of 2026-11-30
+- [Phase 190.1]: 190.1-08: audit baseline down to SvelteKit 1247438, held until plan 13 or 2026-12-14
+- [Phase 190.1]: 190.1-08: TypeScript 7 held by typescript-eslint 8.74.0 (<6.1.0), svelte-check and Kit 2 peers
+- [Phase 190.1]: 190.1-09: Edge Function pins moved to nodemailer 10.6.1, supabase-js 2.119.2, jose 6.2.18 (10.6.2 and 2.120.0 were under 7 days); one jose 6.2.18 across the tree
+- [Phase 190.1]: 190.1-09: dotenv 18.0.10 taken without quiet (its line is counts-only) and intl-messageformat 12.2.1 with overrides.ts unchanged, each in its own commit
+- [Phase 190.1]: 190.1-09: TypeScript 7 still held; trigger is the first of typescript-eslint 8.74.0, svelte-check 4.7.8, Kit 3.4.1 to admit 7
+- [Phase 190.1]: 190.1-10: Supabase CLI 3.3.0 taken, not 3.4.0 — the operator waived the 30-day major wait, and 3.4.0 was 6.07 days old under the per-release 7-day rule
+- [Phase 190.1]: 190.1-10: functions deploy passes --yes (v3 consent); supabase link is not a hosted mutation and stays without it; deprecated --project-ref/--db-url kept until v4
+- [Phase 190.1]: 190.1-10: CLI3_GATE left deferred-to-batch-B; the [auth.email]/[auth.sms] enable_signup deprecation deferred with a named fix (deferred-items.md)
+- [Phase 190.1]: 190.1-07: keys reach curl through --config on a printf-fed process substitution and .env rewrites through node reading process.env; keyArgvHygiene.test.ts guards the three scripts
+- [Phase 190.1]: 190.1-07: operator's functions/.env updated by the sitting (SUPABASE_SECRET_KEY JWT deleted, both key-name variables appended, check:env-local exit 0); tracer run = batch A full suite; SEC-09 left Pending until plans 14/15
+- [Phase 190.1]: Deploy order for a tree whose functions read FUNCTIONS_*_KEY_NAME: apply the Supabase root's two name secrets first, deploy second (staging done in 190.1-11; downstream root must follow)
+- [Phase 190.1]: Post-deploy key-source reads need a request on each code path: check-code reads only the secret key, a tokenless confirm-address reads the publishable key (190.1-11)
+- [Phase 190.1]: 190.1-12: staging's API keys rotated by name to publishable_2026_11 and secret_2026_11, both default keys deleted after the log checks; no refusal window for either kind
+- [Phase 190.1]: 190.1-12: a check-code 429 during a rotation is account-access's per-caller limit (taken via the admin client), not a key failure; the probe waits out Retry-After with the poll stopped
+- [Phase 190.1]: 190.1-13: SvelteKit 3 landed with sv@1.7.0 (land-with-sv): Kit 3.4.0, adapter-node 6.0.5, adapter-static 4.0.1; config in kit.config.js; #lib/#types/#contestant/#layouts subpath imports
+- [Phase 190.1]: 190.1-13: SvelteKit 3 needs every env variable declared in apps/frontend/src/env.ts (all dynamic); the app reads them through #lib/server/privateEnv.ts and #lib/utils/publicEnv.ts
+- [Phase 190.1]: 190.1-13: cross-spawn 7.1.2 taken under the operator's release-age waiver for cross-spawn 7.1.x only; audit baseline accepted: [], yarn audit:deps exit 0
+- [Phase 190.1]: 190.1-15: CI evidence run 46743429087 on 05f3deabb green on all 13 jobs (dependency-audit success, E2E 750); run 1 (46735022873) red at dev-seed-integration only, fixed by the workflow-only fccf0bc0e and pushed as ci-evidence/190.1-final-2 under its own bound approval, nothing re-run
 
 ### Pending Todos
 
@@ -664,6 +774,7 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 - Phase 189.1.1 inserted after Phase 189.1: Address tech debt: the consent prompt covers an answer choice for real voters on staging; relay legal review; deploy step to verify-full; UAT todos (3); 20 items from the 2026-11-21 audit (URGENT)
 - Phase 189.1.2 inserted after Phase 189.1.1: Move the deployment to Supabase publishable and secret keys before the legacy keys retire (FUT-02), pulled forward by the operator 2026-11-25 (URGENT)
 - Phase 190 added: Multi-deployment bootstrap — `infra/bootstrap` takes a map of deployments so `OpenVAA/deploy-nuorten-vaalikone-2027` can deploy into the same AWS account (exploration 2026-11-23)
+- Phase 190.1 inserted after Phase 190: Address tech debt: Key rotation, Security advisories (URGENT)
 
 ## Deferred Items
 
@@ -673,8 +784,8 @@ Filed in phase 188 on 2026-11-19, under `.planning/todos/pending/`:
 
 ## Session Continuity
 
-Last session: 2026-11-24T21:10:00.000Z
-**Stopped At:** Phase 190 complete
+Last session: 2026-12-01T21:36:27.837Z
+**Stopped At:** Phase 190.1 complete — all phases complete
 **Resume File:** None
 
 - [Phase 190]: 190-14 evidence deploy attempt 1 (run 45564561423) failed at the migration push: staging's database holds migrations 00005-00024 of the pre-restack history, which the restacked stack dropped (bba309b72). Outside Phase 190; operator ruling 2026-11-25: wait for the session rewriting the staging database, then re-run the run.

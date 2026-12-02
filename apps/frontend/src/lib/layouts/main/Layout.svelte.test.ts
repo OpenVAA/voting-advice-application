@@ -23,7 +23,7 @@ const video = $state<{ show: boolean; hasContent: boolean; player: unknown; mode
   mode: undefined
 });
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
     track: () => undefined,
@@ -44,11 +44,11 @@ vi.mock('$lib/contexts/app', () => ({
 }));
 
 // The header's Log out reads the Admin App's context in the Admin App.
-vi.mock('$lib/contexts/admin', () => ({
+vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({ logout: async () => undefined })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     pageStyles: { current: { drawer: { background: '' } } },
     navigation,
@@ -59,7 +59,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

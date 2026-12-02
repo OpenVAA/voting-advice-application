@@ -1,6 +1,6 @@
 <script lang="ts">
-  import ReferenceList from '$lib/components/ReferenceList.svelte';
-  import Author from '$lib/components/Author.svelte';
+  import ReferenceList from '#lib/components/ReferenceList.svelte';
+  import Author from '#lib/components/Author.svelte';
 </script>
 
 # What are VAAs and why are they useful?

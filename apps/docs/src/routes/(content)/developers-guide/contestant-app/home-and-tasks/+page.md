@@ -18,13 +18,13 @@ A task's status is `complete`, `incomplete` or `blocked`, or it has no status (`
 
 - The questions do not wait for the profile: both open as soon as the entity has a nomination.
 - An entity that is asked no opinion question has no `questions` task.
-- The nomination task's route is decided by one input of `taskStateOf`, `nominationEntryOffered`: whether the editor lets the entity in, which is that `access.contestantEditing` is `'open'` and an election of the root load admits the entity's type, as `nominationEntryOfferedOf` of `$lib/contestant/nominations` answers. The context reads the elections from the page data, so the answer is the same on the server and on the first frame, and the same as the editor's guard decides on. It is read for an entity with no nomination alone. The input is optional, and a caller that leaves it out is answered as for an editor that would turn the entity away, so the task leads to the view. See [Defining nominations](/developers-guide/contestant-app/defining-nominations).
+- The nomination task's route is decided by one input of `taskStateOf`, `nominationEntryOffered`: whether the editor lets the entity in, which is that `access.contestantEditing` is `'open'` and an election of the root load admits the entity's type, as `nominationEntryOfferedOf` of `#lib/contestant/nominations` answers. The context reads the elections from the page data, so the answer is the same on the server and on the first frame, and the same as the editor's guard decides on. It is read for an entity with no nomination alone. The input is optional, and a caller that leaves it out is answered as for an editor that would turn the entity away, so the task leads to the view. See [Defining nominations](/developers-guide/contestant-app/defining-nominations).
 - The nomination task's label, from `taskLabelKey(task, answersLocked)`, follows where the task leads: "Define your nomination" while it is incomplete and leads into the editor, and "View your nominations" once it is complete or while it leads to the view.
 - The preview is not a task. It opens once the entity has a nomination and neither a required info question nor an opinion question is unanswered. A missing name does not close it.
 
 ## The task state
 
-The rules are one pure function, `taskStateOf(input)`, in [`taskState.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/tasks/taskState.ts), imported as `$lib/contestant/tasks`. It takes values the caller has already read and returns a fresh `TaskState`:
+The rules are one pure function, `taskStateOf(input)`, in [`taskState.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/tasks/taskState.ts), imported as `#lib/contestant/tasks`. It takes values the caller has already read and returns a fresh `TaskState`:
 
 | Member        | Value                                                                                                                                   |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,7 +58,7 @@ Whether the entity has a nomination is read from the page data, so it is known o
 
 ## The buttons that continue
 
-Every button that leads the user onward asks the task state through one function of `$lib/contestant/tasks`. No page holds a rule of its own.
+Every button that leads the user onward asks the task state through one function of `#lib/contestant/tasks`. No page holds a rule of its own.
 
 | Button                                 | Function                                            | Leads to                                                                                                                                                                                                                                               |
 | -------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

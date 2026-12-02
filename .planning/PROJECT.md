@@ -628,6 +628,7 @@ This document evolves at phase transitions and milestone boundaries.
 2. Core Value check — still the right priority?
 3. Audit Out of Scope — reasons still valid?
 4. Update Context with current state
+5. For the deployment workstream, read the hosted Supabase Security Advisor on staging by hand (the Management API's `GET /v1/projects/{ref}/advisors/security`, or the dashboard's Advisors page) and fix each ERROR and WARN or accept it with a written reason: no gate reads it (phase 190.1 decision A2, phase 190.1.1 decision A9)
 
 ---
 

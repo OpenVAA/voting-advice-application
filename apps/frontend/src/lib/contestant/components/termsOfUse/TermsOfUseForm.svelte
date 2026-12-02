@@ -21,10 +21,10 @@ Accesses `ContestantContext`.
 -->
 
 <script lang="ts">
-  import { Expander } from '$lib/components/expander';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { Expander } from '#lib/components/expander/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { TermsOfUse } from '.';
   import type { TermsOfUseFormProps } from './TermsOfUseForm.type';
 

@@ -53,6 +53,9 @@ const SAVE_LABEL_TEXT: Readonly<Record<QuestionSaveLabel, RegExp>> = Object.free
   return: /Return/
 });
 
+/** How long one attempt of `answerCurrentQuestion` waits for the number slider to show its max after End before pressing again. The native slider moves on the key press itself, so an attempt that sees no move within this time is not going to see one. */
+const SLIDER_SETTLE_ATTEMPT_MS = 500;
+
 /** The native input type of an answer choice: checkboxes for a multi-choice question, radios for every other choice question. */
 export type ChoiceInputType = 'checkbox' | 'radio';
 
@@ -64,6 +67,18 @@ export function createContestantQuestionPage(page: Page) {
     const typeSelector = inputType ? `[type="${inputType}"]` : '';
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+name(+type) conjunction not expressible via getByTestId
     return page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]${typeSelector}`);
+  }
+
+  /** The `aria-labelledby` of the number slider `answerCurrentQuestion` answered last. Each mount of the number input labels its slider with a fresh id, and the question page remounts its input for every question, so a slider still carrying this id belongs to the answered question, not the current one. */
+  let answeredSliderLabel: string | null = null;
+
+  /**
+   * The number sliders on the page, except the one `answerCurrentQuestion` answered last. The slider carries no question id, so this is how a read tells the current question's slider from one still mounted for the question that is leaving. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used.
+   */
+  function currentSliders(): Locator {
+    const notAnswered = answeredSliderLabel ? `:not([aria-labelledby="${answeredSliderLabel}"])` : '';
+    // eslint-disable-next-line playwright/no-restricted-locators -- testid+attribute negation not expressible via getByTestId
+    return page.locator(`[data-testid="${testIds.voter.questions.numberSlider}"]${notAnswered}`);
   }
 
   return {
@@ -121,18 +136,13 @@ export function createContestantQuestionPage(page: Page) {
      *     enables (the smallest count inside the authored min/max window).
      *   - radio (single/boolean/ordinal) → click the first choice.
      *
-     * Settles first by waiting for either a slider OR a choice belonging to THIS question (`name=questionChoices-{questionId}`) to be visible.
+     * Settles first by waiting for whichever answer control of THIS question appears: a choice belonging to it (`name=questionChoices-{questionId}`), or a number slider other than the one answered last. Call it once per visit to a question: a second call on the same visit finds no slider it has not answered.
      */
     async answerCurrentQuestion(questionId: string): Promise<void> {
-      // Page-level locators: the candidate page remounts via `{#key question.id}` so exactly one question renders at a time. (The number input's root carries its own `number-scale-input` testid, which overrides the `contestant-questions-answer` restProp — so we cannot scope through that container for sliders; a page-level slider locator is correct.)
-      const slider = page.getByTestId(testIds.voter.questions.numberSlider);
       const scopedChoices = choicesFor(questionId);
-      // Settle on THIS question's id-scoped choices first (reliable — a stale slider lingering from an outgoing number question can NOT satisfy an id-scoped choice wait). If they never appear, it is the number question.
-      const isChoiceQuestion = await scopedChoices
-        .first()
-        .waitFor({ state: 'visible', timeout: 4000 })
-        .then(() => true)
-        .catch(() => false);
+      const slider = currentSliders().first();
+      await expect(scopedChoices.first().or(slider).first()).toBeVisible();
+      const isChoiceQuestion = (await scopedChoices.count()) > 0;
       if (isChoiceQuestion) {
         // Checkbox multi-choice needs a selection count inside the authored min/max window; radio needs 1.
         const isCheckbox = (await scopedChoices.first().getAttribute('type')) === 'checkbox';
@@ -154,9 +164,16 @@ export function createContestantQuestionPage(page: Page) {
         return;
       }
       // Number question — no id-scoped choices. Wait for the slider then max it.
-      await expect(slider.first()).toBeVisible();
-      await slider.first().focus();
-      await page.keyboard.press('End');
+      await expect(slider).toBeVisible();
+      const max = await slider.getAttribute('max');
+      if (max === null) throw new Error('the number slider carries no max attribute');
+      // An End pressed while the navigation onto this question is still settling can leave the slider where it was, so the press is repeated until the slider shows its max. Each inner step is a hard assertion; a slider that never reaches its max still fails at the outer timeout.
+      await expect(async () => {
+        await slider.focus();
+        await page.keyboard.press('End');
+        await expect(slider).toHaveValue(max, { timeout: SLIDER_SETTLE_ATTEMPT_MS });
+      }).toPass({ intervals: [100, 250, 500], timeout: TIMEOUTS.page });
+      answeredSliderLabel = await slider.getAttribute('aria-labelledby');
     },
 
     /**

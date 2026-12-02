@@ -5,7 +5,7 @@ import {
   assertSupportedLocalesCompiled,
   defaultLocaleOf,
   instanceMessagesProject
-} from './src/lib/i18n/utils/instanceMessages';
+} from './src/lib/i18n/utils/instanceMessages.ts';
 import type { CompilerOptions } from '@inlang/paraglide-js';
 
 const frontendDir = fileURLToPath(new URL('./', import.meta.url));

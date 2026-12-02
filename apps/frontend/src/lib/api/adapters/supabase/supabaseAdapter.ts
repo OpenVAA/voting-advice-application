@@ -3,7 +3,7 @@ import { constants } from '$lib/utils/constants';
 import { normaliseProjectId, projectIdProblem } from '$lib/utils/projectId';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { UniversalAdapter } from '$lib/api/base/universalAdapter';
+import type { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import type {
   ProjectScopedTable,
   ScopedTableAccess,

@@ -16,7 +16,7 @@ import type { NavItemProps } from './NavItem.type';
 
 const closeMenu = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ navigation: { close: closeMenu } })
 }));
 

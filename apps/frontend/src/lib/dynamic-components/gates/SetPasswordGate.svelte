@@ -37,11 +37,11 @@ Accesses the component context for its translations, and nothing of any app's co
 -->
 
 <script lang="ts">
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';
   import { invalidateAll } from '$app/navigation';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
-  import { PasswordSaveForm } from '$lib/dynamic-components/passwordSaveForm';
-  import type { PasswordSaveStatus } from '$lib/dynamic-components/passwordSaveForm';
+  import type { PasswordSaveStatus } from '#lib/dynamic-components/passwordSaveForm/index.ts';
   import type { SetPasswordGateProps } from './SetPasswordGate.type';
 
   let { email, setPassword, logout, onSaved, testId }: SetPasswordGateProps = $props();

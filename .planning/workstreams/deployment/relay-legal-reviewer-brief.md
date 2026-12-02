@@ -1,8 +1,10 @@
 # Usage analytics in OpenVAA: a brief for the legal reviewer
 
-**Date:** 24 November 2026
+**Updated:** 2 December 2026; first issued 24 November 2026
 **Prepared for:** a qualified reviewer of data protection and electronic-communications law
 **Status:** facts for review. Nothing in this brief is a legal conclusion.
+
+**Hand-over note.** Every factual statement of this brief was checked again on 2 December 2026, against the application's code and against the test site, staging, which since that day serves the build identified as c23a6fd. One statement had changed and is corrected: the feedback form no longer keeps a sender's network address with no expiry; it now keeps it until the sender's five-minute window has ended and someone next sends feedback (section 3). The consent prompt that section 6 describes as the release under review is the one staging now serves. Two observations made in PostHog's own interface on 19 November 2026 (section 5) could not be checked again from outside PostHog and are left with that date. The questions in section 8 are unchanged. Nothing in this brief, this note included, is a legal conclusion.
 
 ## 1. What we ask of you, and what is already decided
 
@@ -50,7 +52,7 @@ These events carry a visit id. A visit id is a random code made when the page is
 
 **What is never collected.** The analytics never collect the visitor's network (IP) address, the browser's identification (its "user agent"), cookies, or any identifier stored on the device. No fingerprint is computed: the application calculates nothing from the visitor's address or browser that could recognise them again. For analytics, the only thing stored on the device is the consent choice, in the browser's local storage, a small store the browser keeps for each web site.
 
-**Outside the analytics.** Two other features keep a network address, and are listed so that the picture is complete. The feedback form limits how often one address may send feedback, and keeps the sender's address with a count, with no expiry. The sign-in service limits repeated requests from one address for ten minutes, and keeps the address for that window. Separately, the voter app keeps the voter's answers in the browser's local storage so that they survive a reload; that copy stays on the device and is not analytics.
+**Outside the analytics.** Two other features keep a network address, and are listed so that the picture is complete. The feedback form limits how often one address may send feedback, and keeps the sender's address with a count until its five-minute window has ended and someone next sends feedback; on a quiet site, the last senders' addresses stay until then. The sign-in service limits repeated requests from one address for ten minutes, and keeps the address for that window. Separately, the voter app keeps the voter's answers in the browser's local storage so that they survive a reload; that copy stays on the device and is not analytics.
 
 ## 4. Where it goes
 
@@ -67,7 +69,7 @@ The relay answers the browser as soon as the data is queued, and forwards it eve
 - **The visitor's address stops at the relay.** The relay reads only five technical details of the request and its content. It does not read the visitor's address, browser identification or cookies. PostHog receives the data from the application server, so it sees the server's address, never the visitor's.
 - **No person profiles.** Every event asks PostHog not to build a profile of a person from it.
 - **No location.** Every event asks PostHog not to look up a location from an address (PostHog calls this GeoIP).
-- **IP discarding observed.** On the staging PostHog project, the setting that discards client addresses read as switched on when checked through PostHog's interface on 19 November 2026. On the same day, the events of one consenting visit were inspected in PostHog and carried no address, no location, no browser identification, no web address and no person profile.
+- **IP discarding observed.** On the staging PostHog project, the setting that discards client addresses read as switched on when checked through PostHog's interface on 19 November 2026. On the same day, the events of one consenting visit were inspected in PostHog and carried no address, no location, no browser identification, no web address and no person profile. Neither has been checked again since: both can be read only inside PostHog.
 - **A fresh code per pageview.** PostHog needs an identifier on every record. The relay gives each pageview a new random one, so no two pageviews can be linked.
 - **The consent-free mode.** A deployment may choose to collect events without asking (section 6). In that mode the sensitive events never carry the visit id: each gets a new random code, so no two answers can be linked to each other or to a pageview. Staging does not use this mode.
 - **Checked by tests.** Automated tests fail if the analytics code reads a visitor's address, browser identification or a forwarded address, or computes a fingerprint of any kind.

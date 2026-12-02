@@ -1,5 +1,5 @@
 import { isEmoji, isImage, isLocalizedObject } from '@openvaa/app-shared';
-import { translateObject } from '$lib/i18n';
+import { translateObject } from '#lib/i18n/index.ts';
 import type { HeroContent, LocalizedHeroContent } from '@openvaa/app-shared';
 
 /**

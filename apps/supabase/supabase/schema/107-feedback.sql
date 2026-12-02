@@ -3,7 +3,7 @@
 -- At least one of rating or description must be present (CHECK constraint).
 -- No UPDATE policy -- feedback is immutable after insert.
 -- RLS policies are in 302-rls.sql.
--- Rate limiting trigger prevents spam (5 requests per 5 minutes per IP).
+-- Rate limiting trigger prevents spam (5 requests per 5 minutes per IP). It keeps each address only until the next feedback after its window has ended.
 -- The rate limit reads `private.deployment_settings` and keys a trusted `cf-connecting-ip` by `private.client_address_bucket`, both in 109-deployment-settings.sql.
 --
 -- `project_id` is nullable and its foreign key is ON DELETE SET NULL, so feedback outlives the project it is about. The two go together: SET NULL into a NOT NULL column would make the project delete fail.
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS private.feedback_rate_limits (
   ip_address text PRIMARY KEY,
   -- Requests from the address in the current window.
   count integer NOT NULL DEFAULT 1,
-  -- When the current window began; check_feedback_rate_limit starts a new one after five minutes.
+  -- When the current window began; check_feedback_rate_limit starts a new one after five minutes, and the next feedback from any other address deletes the row once its window has ended.
   window_start timestamptz NOT NULL DEFAULT now()
 );
 
@@ -96,6 +96,8 @@ CREATE TABLE public.feedback (
 
 --------------------------------------------------------------------------------
 -- Rate limiting: 5 requests per 5-minute window per client IP
+--
+-- After its own upsert, each insert deletes the rows of the other addresses whose window has ended, skipping rows another transaction has locked (`FOR UPDATE SKIP LOCKED`), so concurrent inserts from different addresses never wait on each other's rows. An address therefore stays in `private.feedback_rate_limits` until its window has ended and the next feedback from anyone arrives; on a quiet deployment the last senders' addresses stay until then.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.check_feedback_rate_limit () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -129,6 +131,15 @@ BEGIN
           ELSE private.feedback_rate_limits.window_start
         END;
 
+  DELETE FROM private.feedback_rate_limits r
+  WHERE r.ip_address IN (
+    SELECT x.ip_address
+    FROM private.feedback_rate_limits x
+    WHERE x.ip_address <> p_client_ip
+      AND x.window_start + p_window_secs <= now()
+    FOR UPDATE SKIP LOCKED
+  );
+
   SELECT count INTO p_current_count
   FROM private.feedback_rate_limits
   WHERE ip_address = p_client_ip;
@@ -146,12 +157,22 @@ CREATE TRIGGER check_feedback_rate_limit
 BEFORE INSERT ON public.feedback FOR EACH ROW
 EXECUTE FUNCTION public.check_feedback_rate_limit ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.check_feedback_rate_limit ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 --------------------------------------------------------------------------------
 -- A feedback row must name its project when inserted
 --
 -- The INSERT policies are `WITH CHECK (true)`, so this trigger is what refuses a NULL `project_id`, for every caller. It is INSERT-only because the foreign key's ON DELETE SET NULL is itself an UPDATE, which an UPDATE guard would refuse. A NULL project therefore still arises through ON DELETE SET NULL, and through an UPDATE by the service role or the owner; the API roles have no feedback UPDATE policy.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 BEGIN
   IF NEW.project_id IS NULL THEN
     RAISE EXCEPTION 'feedback.project_id must name a project'

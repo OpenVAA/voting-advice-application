@@ -16,10 +16,10 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnswersLockedError } from '$lib/api/base/answersLockedError';
-import { hasActiveNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
-import { taskStateOf } from '$lib/contestant/tasks/taskState';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
+import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { taskStateOf } from '#lib/contestant/tasks/taskState.ts';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 
 /** A question as the page reads one. */
 type FakeQuestion = {
@@ -146,15 +146,15 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     locale: 'en',
     locales: ['en', 'fi', 'sv'],
@@ -163,7 +163,7 @@ vi.mock('$lib/contexts/component', () => ({
     darkMode: false
   })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false, load: () => undefined },
     setRouteTitle: () => undefined,
@@ -178,22 +178,22 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   invalidateAll
 }));
 
-vi.mock('$lib/contestant/utils/readAnswersLocked', () => ({ readAnswersLocked }));
+vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
 // The heading reads the app's contexts and the answer input a question of the data model. Each is replaced by a component that renders nothing.
-vi.mock('$lib/dynamic-components/questionHeading', () => ({ QuestionHeading: () => undefined }));
+vi.mock('#lib/dynamic-components/questionHeading/index.ts', () => ({ QuestionHeading: () => undefined }));
 /** The props the page last handed the answer input, through which a case chooses an answer. */
 const answerInput = vi.hoisted(() => ({
   props: undefined as { onChange: (change: { value: unknown; question: unknown }) => void } | undefined
 }));
-vi.mock('$lib/components/questions', async (importOriginal) => ({
+vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   OpinionQuestionInput: (_anchor: unknown, props: NonNullable<typeof answerInput.props>) => {
     answerInput.props = props;
   }
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

@@ -1,5 +1,5 @@
 import { LLMProvider } from '@openvaa/llm';
-import { constants } from '$lib/server/constants';
+import { constants } from '#lib/server/constants.ts';
 
 /**
  * Get an LLMProvider instance based on env settings.

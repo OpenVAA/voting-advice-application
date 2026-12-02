@@ -11,8 +11,8 @@
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { firstNeededGate, SET_PASSWORD_GATE } from './gates';
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
-import type { AddressStateName } from '$lib/contestant/utils/identityProviderAccount';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
+import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 import type { Gate, UserGateFacts } from './gates';
 
 /**

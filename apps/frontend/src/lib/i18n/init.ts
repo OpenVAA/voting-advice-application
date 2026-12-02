@@ -1,6 +1,6 @@
 import { isLocalizedObject, log, staticSettings } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
-import { getLocale, locales as paraglideLocales, setLocale } from '$lib/paraglide/runtime';
+import { getLocale, locales as paraglideLocales, setLocale } from '#lib/paraglide/runtime.js';
 import { matchLocale } from './utils';
 
 export { clearOverrides, setOverrides } from './overrides';

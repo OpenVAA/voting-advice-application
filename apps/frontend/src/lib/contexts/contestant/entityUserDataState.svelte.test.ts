@@ -1,7 +1,7 @@
 import { getLocalized } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UNVERIFIED_ANSWERS } from '$lib/api/base/universalDataWriter';
+import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
 import { EDITED_ANSWERS_KEY_STEM, editedAnswersKey, entityUserDataState } from './entityUserDataState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type {
@@ -16,13 +16,13 @@ import type {
   SavedOrganizationProps,
   SetAnswersResult,
   UpdateEntityPropertiesResult
-} from '$lib/api/base/dataWriter.type';
-import type { UniversalDataWriter } from '$lib/api/base/universalDataWriter';
+} from '#lib/api/base/dataWriter.type.ts';
+import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { EntityUserDataState } from './entityUserDataState.type';
 
 // The store reaches its writer through the getter it is constructed with — here a fake, so no browser guard is crossed — but `localStorageWritable` only persists when `browser` is `true`.
 // The default app-environment stub sets `browser = false`, so override it here.
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
   browser: true,
   dev: true,
   building: false,

@@ -60,7 +60,7 @@ export function focusNavigationTarget({
     const target = findTarget();
     if (!target) return false;
     cancel();
-    // `preventScroll` keeps the scroll position that `goto({ noScroll })` navigations ask for.
+    // `preventScroll` keeps the scroll position that `goto(..., { reset: false })` navigations ask for.
     target.focus({ preventScroll: true });
     return true;
   }

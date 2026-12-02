@@ -13,15 +13,15 @@ See `+page.ts` for possible redirects.
 
 <script lang="ts">
   import qs from 'qs';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { filterPersistent } from '#lib/routes/filterPersistent.ts';
+  import { isVoterAppPath, parseParams, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { ConstituencySelector } from '$lib/components/constituencySelector';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { isVoterAppPath, parseParams, usesSingleConstituencyGroup } from '$lib/routes';
-  import { filterPersistent } from '$lib/routes/filterPersistent';
   import type { Id } from '@openvaa/core';
 
   ////////////////////////////////////////////////////////////////////

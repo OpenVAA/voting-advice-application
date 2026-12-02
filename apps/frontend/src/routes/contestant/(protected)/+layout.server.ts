@@ -22,19 +22,19 @@ import {
   staticSettings
 } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { CONTESTANT_GATES } from '$contestant/gates/gates';
-import { createDataProvider } from '$lib/api/dataProvider';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { isAdminOnlyInProject } from '$lib/auth';
-import { firstNeededGate } from '$lib/auth/gates';
-import { COOKIE } from '$lib/cookies';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
-import { signOutToLogin } from '$lib/server/contestant/signOutToLogin';
+import { CONTESTANT_GATES } from '#contestant/gates/gates.ts';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { firstNeededGate } from '#lib/auth/gates/index.ts';
+import { isAdminOnlyInProject } from '#lib/auth/index.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import { signOutToLogin } from '#lib/server/contestant/signOutToLogin.ts';
 import type { Cookies } from '@sveltejs/kit';
-import type { IdentityProviderArrival } from '$contestant/gates/gates';
-import type { DPDataType } from '$lib/api/base/dataTypes';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { IdentityProviderArrival } from '#contestant/gates/gates.ts';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 export async function load(event) {
   const { cookies, fetch, locals, params } = event;

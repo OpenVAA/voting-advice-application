@@ -6,9 +6,9 @@ import {
   StoredSettingsSchema
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
-import { UniversalDataProvider } from '$lib/api/base/universalDataProvider';
-import { parseAnswers } from '$lib/api/utils/parseAnswers';
-import { constants } from '$lib/utils/constants';
+import { UniversalDataProvider } from '#lib/api/base/universalDataProvider.ts';
+import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
+import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { bySortOrderThenId } from '../utils/bySortOrderThenId';
 import { convertFilterValue } from '../utils/convertFilterValue';
@@ -30,7 +30,7 @@ import type {
   ElectionData,
   QuestionCategoryData
 } from '@openvaa/data';
-import type { DPDataType } from '$lib/api/base/dataTypes';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   GetAppCustomizationOptions,
   GetConstituenciesOptions,
@@ -39,9 +39,9 @@ import type {
   GetEntitiesOptions,
   GetNominationsOptions,
   GetQuestionsOptions
-} from '$lib/api/base/getDataOptions.type';
-import type { AppCustomization } from '$lib/contexts/app';
-import type { TranslationKey } from '$types';
+} from '#lib/api/base/getDataOptions.type.ts';
+import type { AppCustomization } from '#lib/contexts/app/index.ts';
+import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type {
   GetQuestionsPayload,

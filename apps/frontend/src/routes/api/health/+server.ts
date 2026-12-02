@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { version } from '$app/environment';
+import { version } from '$app/env';
 
 /**
  * The health answer a load balancer reads to decide whether this server may receive traffic.

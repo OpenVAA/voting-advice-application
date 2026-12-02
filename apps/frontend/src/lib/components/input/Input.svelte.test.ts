@@ -22,7 +22,7 @@ const { i18n } = vi.hoisted(() => ({
   i18n: { locale: 'en', locales: ['en', 'fi'] as ReadonlyArray<string> }
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     get locale() {
       return i18n.locale;

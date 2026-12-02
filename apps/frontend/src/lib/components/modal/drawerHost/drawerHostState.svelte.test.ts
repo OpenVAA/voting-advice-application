@@ -7,7 +7,7 @@ import type { DrawerPayload } from './drawerHostState.svelte';
 
 const warn = vi.hoisted(() => vi.fn());
 vi.mock('@openvaa/app-shared', () => ({ log: { warn, error: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
-vi.mock('$app/environment', () => ({ browser: true }));
+vi.mock('$app/env', () => ({ browser: true }));
 
 const { drawerHost } = await import('./drawerHostState.svelte');
 

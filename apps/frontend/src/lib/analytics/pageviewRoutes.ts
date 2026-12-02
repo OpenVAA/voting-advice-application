@@ -3,11 +3,11 @@
  *
  * A page route added to the tree must be listed here before it ships; a unit test walks the route tree and fails until it is. Listing a route with no names sends its pageview with no parameter. A parameter that identifies an entity or a nomination, or that carries a free path, is never listed, and a listed parameter travels only when its value passes the validator beside it.
  */
-import { ADMIN_PROT, CONTESTANT_PROT, ROUTE } from '$lib/routes/route';
+import { match as isEntityTypePlural } from '#lib/routes/matchers/etPl.ts';
+import { match as isEntityTypeSingular } from '#lib/routes/matchers/etSg.ts';
+import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
+import { ADMIN_PROT, CONTESTANT_PROT, ROUTE } from '#lib/routes/route.ts';
 import { ID_PATTERN } from './constants';
-import { match as isEntityTypePlural } from '../../params/etPl';
-import { match as isEntityTypeSingular } from '../../params/etSg';
-import { match as isServedEntityType } from '../../params/servedEntityType';
 
 /** A check on the value of one route parameter. */
 export type ParamValidator = (value: string) => boolean;
@@ -33,7 +33,7 @@ const CONTESTANT_ENTITY_PARAMS: Readonly<Record<string, ParamValidator>> = Objec
 /**
  * Every page route of the three apps, mapped to the parameter names its pageview may carry, each with the validator its value must pass.
  *
- * A key is written with its `ROUTE` constant, or with the route-id constant of `$lib/routes/route` for the two protected roots, which `ROUTE` does not hold.
+ * A key is written with its `ROUTE` constant, or with the route-id constant of `#lib/routes/route` for the two protected roots, which `ROUTE` does not hold.
  */
 export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, ParamValidator>>>> = Object.freeze({
   // Voter App

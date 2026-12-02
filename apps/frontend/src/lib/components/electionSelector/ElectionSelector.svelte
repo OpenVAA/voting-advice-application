@@ -26,7 +26,7 @@ Each election is a checkbox with the election's name beside it. A name longer th
 -->
 
 <script lang="ts">
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { ElectionSelectorProps } from './ElectionSelector.type';
 
   let { elections, selected = $bindable([]), onChange, ...restProps }: ElectionSelectorProps = $props();

@@ -1,7 +1,7 @@
 /**
  * @file emailBucket fixture.
  *
- * Self-contained Mailpit (Inbucket) access for E2E tests. Talks directly to the Mailpit REST API (port 54324, started by `supabase start`) — it owns its own HTTP plumbing and does not depend on any other email module. Sibling to the other candidate fixtures (contestantLoginPage.fixture.ts, etc.); composed in `contestant-journey.ts`.
+ * Self-contained Mailpit access for E2E tests. Talks directly to the Mailpit REST API (`MAILPIT_URL`, default port 54324, started by `supabase start`) — it owns its own HTTP plumbing and does not depend on any other email module. Sibling to the other candidate fixtures (contestantLoginPage.fixture.ts, etc.); composed in `contestant-journey.ts`.
  *
  * Surface:
  *  - expectEmail(subject)              → polls Mailpit until a message with
@@ -24,9 +24,9 @@ import { load } from 'cheerio';
 import type { Page } from '@playwright/test';
 
 /**
- * URL of the Mailpit REST API (Inbucket), started by `supabase start`.
+ * URL of the Mailpit REST API, started by `supabase start` from the `[local_smtp]` section of `config.toml`. Overridden by the `MAILPIT_URL` environment variable.
  */
-const MAILPIT_URL = process.env.INBUCKET_URL ?? 'http://localhost:54324';
+const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://localhost:54324';
 
 /**
  * Polling timeout (ms) for expectEmail / getEmail / getLinksInEmail.

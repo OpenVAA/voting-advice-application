@@ -18,10 +18,10 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { checkUrl, getLinkText } from '$lib/utils/links';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { checkUrl, getLinkText } from '#lib/utils/links.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { InfoAnswerProps } from './InfoAnswer.type';
 
   let { answer, question, format = 'default', ...restProps }: InfoAnswerProps = $props();

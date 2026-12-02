@@ -11,7 +11,7 @@ yarn db:reset
 yarn db:types
 ```
 
-`yarn db:types` runs the package's `generate` script, which asks the Supabase CLI to generate types from the running local database (`supabase gen types typescript --local`) and writes them, formatted with Prettier, to `src/database.ts`. It reads the database, not the migration file, so a database that has not been reset since a schema edit produces the old types. Commit the regenerated file together with the schema change; see [Backend overview](/developers-guide/backend/intro#schema-and-migrations) for the whole sequence.
+`yarn db:types` runs the package's `generate` script, which asks the Supabase CLI to generate types from the running local database (`supabase gen types typescript`) and writes them, formatted with Prettier, to `src/database.ts`. It reads the database, not the migration file, so a database that has not been reset since a schema edit produces the old types. Commit the regenerated file together with the schema change; see [Backend overview](/developers-guide/backend/intro#schema-and-migrations) for the whole sequence.
 
 ## The files
 

@@ -15,9 +15,9 @@ Accesses `AppContext`: `appSettings` and `analyticsPolicy`.
 -->
 
 <script lang="ts">
-  import { getAppContext } from '$lib/contexts/app';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

@@ -30,10 +30,10 @@ While seconds are left, and while a request the button made is in flight, the bu
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { EmailSentResendProps } from './EmailSentResend.type';
 
   let {

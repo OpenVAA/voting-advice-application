@@ -1,10 +1,10 @@
 # Data API and adapters
 
-The Data API in [`$lib/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api) is how the frontend reads and writes data. Layouts, pages, contexts and server routes never query Supabase themselves; they ask the Data API for an adapter and call its methods.
+The Data API in [`#lib/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api) is how the frontend reads and writes data. Layouts, pages, contexts and server routes never query Supabase themselves; they ask the Data API for an adapter and call its methods.
 
 ## The four entry points
 
-Four modules at the root of `$lib/api` are the only way in. Each exports a factory:
+Four modules at the root of `#lib/api` are the only way in. Each exports a factory:
 
 | Module              | Factory                | Returns                  | Used for                                                                                                                                                      |
 | ------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,15 +23,15 @@ Every factory takes an `AdapterSource`, which names where the adapter's Supabase
 
 - **`{ fetch, locals }`**: a server load, form action or endpoint. The adapter uses the per-request client that `hooks.server.ts` put on `event.locals`.
 - **`{ fetch, client }`**: a caller that already holds a client. A universal load builds one with `createSupabaseUniversalClient` from the Supabase auth cookies that `routes/+layout.server.ts` passes down. An Admin App job passes the client from `createSupabaseJobClient`. A route that must run without a session passes `createSupabaseAnonClient({ fetch })`.
-- **`{ fetch, browser: true }`**: browser-only code. The adapter uses the tab's single client from `$lib/supabase/browser`.
+- **`{ fetch, browser: true }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser`.
 
 Every arm also accepts `locale` and `defaultLocale`, the locales the adapter extracts localized values in. A method's own `locale` option overrides them.
 
 The root layout's universal load, `routes/+layout.ts`, shows the `client` arm:
 
 ```ts
-import { createDataProvider, createSupabaseUniversalClient } from '$lib/api/dataProvider';
-import { getLocale } from '$lib/paraglide/runtime';
+import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider';
+import { getLocale } from '#lib/paraglide/runtime';
 
 export async function load({ data, fetch }) {
   const lang = getLocale();
@@ -42,7 +42,7 @@ export async function load({ data, fetch }) {
 }
 ```
 
-Outside `$lib/api` and `$lib/supabase`, code may not read a Supabase client off `locals` or an adapter: an ESLint adapter-boundary rule bans it, with an annotated allowlist in `apps/frontend/eslint.config.mjs`.
+Outside `#lib/api` and `#lib/supabase`, code may not read a Supabase client off `locals` or an adapter: an ESLint adapter-boundary rule bans it, with an annotated allowlist in `apps/frontend/eslint.config.mjs`.
 
 ## Reading data
 
@@ -57,7 +57,7 @@ Outside `$lib/api` and `$lib/supabase`, code may not read a Supabase client off 
 ## Writing data
 
 - **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`getActiveJobs`, `getPastJobs`, `startJob`, `getJobProgress`, `abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
-- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `insertJobResult` and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `$lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
+- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `insertJobResult` and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
 - **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter. The `anon_insert_feedback` policy and a rate-limit trigger gate the insert.
 
 In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` wraps the data and admin writers, and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.
@@ -68,14 +68,14 @@ All the adapters except the local ones extend [`UniversalAdapter`](https://githu
 
 ## The server-side local adapter
 
-[`$lib/server/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/server/api) holds adapters that only run on the server. Its `dataProvider.ts` and `feedbackWriter.ts` load the local adapter when `staticSettings.dataAdapter.type` is `'local'`, and nothing otherwise. The default setting is `'supabase'`.
+[`#lib/server/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/server/api) holds adapters that only run on the server. Its `dataProvider.ts` and `feedbackWriter.ts` load the local adapter when `staticSettings.dataAdapter.type` is `'local'`, and nothing otherwise. The default setting is `'supabase'`.
 
 - `LocalServerDataProvider` reads `<collection>.json` files from the directory in `LOCAL_DATA_DIR`.
 - `LocalServerFeedbackWriter` writes each feedback item as a file in the `feedbacks` subdirectory.
 
 They are served by two API routes, `GET /api/data/[collection]` and `POST /api/feedback`, which answer with an error when no server adapter is loaded.
 
-The `apiRoute` adapters in `$lib/api/adapters/apiRoute`, `ApiRouteDataProvider` and `ApiRouteDataFeedbackWriter`, call those two routes. No module constructs them, because `createDataProvider` and `createFeedbackWriter` always return the Supabase adapters. Setting `dataAdapter.type` to `'local'` therefore loads the local adapter behind the routes but does not switch the app's reads to it.
+The `apiRoute` adapters in `#lib/api/adapters/apiRoute`, `ApiRouteDataProvider` and `ApiRouteDataFeedbackWriter`, call those two routes. No module constructs them, because `createDataProvider` and `createFeedbackWriter` always return the Supabase adapters. Setting `dataAdapter.type` to `'local'` therefore loads the local adapter behind the routes but does not switch the app's reads to it.
 
 ## How loaded data reaches components
 

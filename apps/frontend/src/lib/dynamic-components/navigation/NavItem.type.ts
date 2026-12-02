@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { HTMLAttributes, SvelteHTMLElements } from 'svelte/elements';
-import type { IconName } from '$lib/components/icon';
+import type { IconName } from '#lib/components/icon/index.ts';
 
 /**
  * The properties of a navigation item.

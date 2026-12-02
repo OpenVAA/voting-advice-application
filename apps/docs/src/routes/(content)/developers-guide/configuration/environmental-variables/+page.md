@@ -16,7 +16,7 @@ cp .env.example .env
 
 This one file is read by:
 
-- **The frontend.** `apps/frontend/svelte.config.js` points SvelteKit's env loader (`kit.env.dir`) at the repository root, so both `$env/dynamic/public` and `$env/dynamic/private` read this file. SvelteKit exposes only `PUBLIC_`-prefixed variables to the browser, so a private key in the same file does not reach the client.
+- **The frontend.** `apps/frontend/kit.config.js` points SvelteKit's env loader (`env.dir`) at the repository root, so both `$app/env/public` and `$app/env/private` read this file. SvelteKit exposes only `PUBLIC_`-prefixed variables to the browser, so a private key in the same file does not reach the client.
 - **The Vite config**, which reads `FRONTEND_PORT` from it. A value set in the shell overrides the file.
 - **The seed tool** (`yarn db:seed`) and **the Playwright config**, which both load it.
 
@@ -33,7 +33,7 @@ cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/function
 yarn db:stop && yarn db:start
 ```
 
-A running Edge runtime keeps the environment it started with, so restart the stack after every change. The template lists the eleven variables the functions need: the identity-provider settings, `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID`, `SITE_URL` and the SMTP settings. The runtime sets `SUPABASE_URL` and the project's API keys itself; see [The Supabase keys](#the-supabase-keys). [Edge Functions](/developers-guide/backend/edge-functions#configuration) shows which function reads which variable.
+A running Edge runtime keeps the environment it started with, so restart the stack after every change. The template lists the thirteen variables the functions need: `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME`, both `default` locally, the identity-provider settings, `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID`, `SITE_URL` and the SMTP settings. The runtime sets `SUPABASE_URL` and the project's API keys itself; see [The Supabase keys](#the-supabase-keys). [Edge Functions](/developers-guide/backend/edge-functions#configuration) shows which function reads which variable.
 
 ## Variables that exist twice
 
@@ -64,25 +64,27 @@ A Supabase project has two kinds of API key, and no key is a pair between the tw
 
 Where a stack or a deployment still issues the legacy JWTs, the anon JWT works as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The service-role JWT does not work as `SUPABASE_SECRET_KEY`: the Edge Functions accept it only when the platform gives them no secret key, so `account-access` would ignore the requests the E2E suite signs with it.
 
-The Edge Functions take their keys from the platform, not from either `.env`. Each reads the platform's JSON dictionary first, `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS`, and falls back to the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, only when the dictionary gives no key. The functions' `.env` template lists none of them.
+The Edge Functions take their keys from the platform, not from either `.env`. Each reads the entry of the platform's JSON dictionary, `SUPABASE_PUBLISHABLE_KEYS` or `SUPABASE_SECRET_KEYS`, that `FUNCTIONS_PUBLISHABLE_KEY_NAME` or `FUNCTIONS_SECRET_KEY_NAME` names, and falls back to the legacy name the platform also injects, `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY`, only when that entry is missing. The functions' `.env` template lists none of the four key variables. It does declare the two names, with the value `default`, the name the local stack always gives its keys, and the functions refuse to run without them; a hosted project sets them through the Supabase root's variables `functions_publishable_key_name` and `functions_secret_key_name`.
 
 A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY`, or whose `SUPABASE_SECRET_KEY` holds a JWT, is refused by `scripts/assert-env-names-current.mjs`, which runs first in `yarn dev`, the seed commands, `yarn check:env-local` and the E2E wrapper; see [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read).
 
+The functions' `.env` takes the same renames, and `yarn check:env-local` refuses it on the same lines. Since no function reads a key from that file, each of those lines may be deleted there instead. A functions' `.env` copied before the two key-name variables existed lacks `FUNCTIONS_SECRET_KEY_NAME=default` and `FUNCTIONS_PUBLISHABLE_KEY_NAME=default`: copy both from `apps/supabase/supabase/functions/.env.example`. `yarn check:env-local` names each line still retired and each required variable still missing, and prints no value.
+
 ## Reading variables in the frontend
 
-Only two modules read the environment, and every other module imports a `constants` object from one of them:
+SvelteKit sees only the variables that [`src/env.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/env.ts) declares, each read at run time. Two modules hand them to the rest of the app, and every other module imports a `constants` object from one of them:
 
-- [`$lib/utils/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$env/dynamic/public`: the `PUBLIC_` variables, usable anywhere.
-- [`$lib/server/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$env/dynamic/private`: the private variables, usable only on the server.
+- [`#lib/utils/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$app/env/public`, through `#lib/utils/publicEnv.ts`: the `PUBLIC_` variables, usable anywhere.
+- [`#lib/server/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$app/env/private`, through `#lib/server/privateEnv.ts`: the private variables, usable only on the server.
 
 ```ts
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 const projectId = constants.PUBLIC_PROJECT_ID;
 ```
 
-Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, add it to the right `constants` module and to `.env.example`.
+Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
 
-Because both modules use `$env/dynamic/*`, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
+Because `src/env.ts` declares every variable as dynamic, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
 
 The [`.env.example`](https://github.com/OpenVAA/voting-advice-application/blob/main/.env.example) file explains each variable in more detail.
 

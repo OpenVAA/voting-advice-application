@@ -73,7 +73,7 @@ hold the entity's tasks:
   page, an empty list for an entity with none and `undefined` on a page whose data holds no entity.
   It follows the load and not the store, so it changes when that load reruns.
 - `taskState` — one `$derived.by` that hands values the context reads in its own scope to the pure
-  `taskStateOf` of `$lib/contestant/tasks`: whether the entity has a nomination from `nominations`,
+  `taskStateOf` of `#lib/contestant/tasks/index.ts`: whether the entity has a nomination from `nominations`,
   and the counts of unanswered questions from the store and the question lists, read only while the
   store holds the entity the route names and `questionsReady` is true.
 

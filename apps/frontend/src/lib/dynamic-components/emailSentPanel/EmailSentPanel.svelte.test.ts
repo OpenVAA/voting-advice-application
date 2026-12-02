@@ -16,7 +16,7 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESEND_WAIT_SECONDS } from '$lib/auth/entryFlow';
+import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import type { Component } from 'svelte';
 
 const { fakeT } = vi.hoisted(() => {
@@ -38,12 +38,12 @@ const { fakeT } = vi.hoisted(() => {
   };
 });
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: fakeT, darkMode: false })
 }));
 
 // The support sentence the body holds reads the app context for its link.
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
     t: fakeT,

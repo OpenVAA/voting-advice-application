@@ -1,6 +1,6 @@
-import { OIDC_ERROR, oidcErrorFromFunction } from '$contestant/utils/oidcError';
-import type { OidcError } from '$contestant/utils/oidcError';
-import type { IdentityProviderArrival } from '$lib/contestant/gates/gates';
+import { OIDC_ERROR, oidcErrorFromFunction } from '#contestant/utils/oidcError.ts';
+import type { OidcError } from '#contestant/utils/oidcError.ts';
+import type { IdentityProviderArrival } from '#lib/contestant/gates/gates.ts';
 
 /**
  * The outcome of {@link invokeIdentityCallback}: the arrival marker, `null` for a sign-in, and the sign-in token, or one closed code with a fixed cause for the operator's log.

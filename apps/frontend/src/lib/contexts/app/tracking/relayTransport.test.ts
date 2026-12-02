@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RELAY_PATH } from '$lib/analytics/constants';
+import { RELAY_PATH } from '#lib/analytics/constants.ts';
 import { sendBatch } from './relayTransport';
 
 /** Let pending promise callbacks run, so a rejection that nobody handles would surface. */

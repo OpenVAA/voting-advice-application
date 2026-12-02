@@ -87,7 +87,7 @@ describe('signOutOrFail', () => {
       const failed = await thrownBy(() => signOutOrFail(makeLocals(), 'Label'));
 
       expect(isHttpError(failed, 503)).toBe(true);
-      expect((failed as { body: unknown }).body).toEqual({ message: 'error.default' });
+      expect((failed as { body: unknown }).body).toEqual({ status: 503, message: 'error.default' });
       expect(getSession).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledTimes(1);
     }

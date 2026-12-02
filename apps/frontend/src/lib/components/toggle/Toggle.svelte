@@ -51,8 +51,8 @@
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { concatClass } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { ToggleProps } from './Toggle.type';
 
   let { label, options, selected = $bindable(), ...restProps }: ToggleProps = $props();

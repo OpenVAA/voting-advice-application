@@ -49,14 +49,14 @@ const VIOLATIONS = [
     } satisfies Record<Ext, string>
   },
   {
-    name: 'a direct $lib/api/adapters import',
+    name: 'a direct #lib/api/adapters import',
     ruleId: 'no-restricted-imports',
     messageSubstring: 'must not be imported directly',
     source: {
       '.ts':
-        "import { supabaseAdapter } from '$lib/api/adapters/supabase/supabaseAdapter';\n\nexport const probe = supabaseAdapter;\n",
+        "import { supabaseAdapter } from '#lib/api/adapters/supabase/supabaseAdapter';\n\nexport const probe = supabaseAdapter;\n",
       '.svelte':
-        '<script lang="ts">\n  import { supabaseAdapter } from \'$lib/api/adapters/supabase/supabaseAdapter\';\n\n  const probe = supabaseAdapter;\n</script>\n\n<p>{typeof probe}</p>\n'
+        '<script lang="ts">\n  import { supabaseAdapter } from \'#lib/api/adapters/supabase/supabaseAdapter\';\n\n  const probe = supabaseAdapter;\n</script>\n\n<p>{typeof probe}</p>\n'
     } satisfies Record<Ext, string>
   },
   {
@@ -84,9 +84,9 @@ const VIOLATIONS = [
 /** Clean code that reaches the same capability THROUGH the interface. The guard must stay silent on it, or "it fires" is a constant rather than a discriminating signal. */
 const CLEAN: Record<Ext, string> = {
   '.ts':
-    "import { dataWriter } from '$lib/api/dataWriter';\n\nexport async function probe() {\n  await dataWriter.logout();\n}\n",
+    "import { dataWriter } from '#lib/api/dataWriter';\n\nexport async function probe() {\n  await dataWriter.logout();\n}\n",
   '.svelte':
-    '<script lang="ts">\n  import { dataWriter } from \'$lib/api/dataWriter\';\n\n  const onLogout = () => dataWriter.logout();\n</script>\n\n<button onclick={onLogout}>Log out</button>\n'
+    '<script lang="ts">\n  import { dataWriter } from \'#lib/api/dataWriter\';\n\n  const onLogout = () => dataWriter.logout();\n</script>\n\n<button onclick={onLogout}>Log out</button>\n'
 };
 
 const BOUNDARY_RULE_IDS = ['no-restricted-imports', 'no-restricted-syntax'];
@@ -234,7 +234,7 @@ describe('adapter-boundary ESLint guard — REVIEW-ADP-06', () => {
         filePath: guardedPath
       });
       const hits = result.messages.filter(
-        (m) => m.ruleId === 'no-restricted-imports' && m.message.includes('Use the $lib alias instead of deep relative')
+        (m) => m.ruleId === 'no-restricted-imports' && m.message.includes('Use the #lib alias instead of deep relative')
       );
       expect(hits.length).toBeGreaterThan(0);
     });

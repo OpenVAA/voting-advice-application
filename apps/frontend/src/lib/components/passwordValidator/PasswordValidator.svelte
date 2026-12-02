@@ -17,7 +17,7 @@ Therefore, the validity should be also checked on form submit as well and on the
 
 ### Dynamic component
 
-Accesses validation functions from `$lib/utils/password-validation/passwordValidation`.
+Accesses validation functions from `#lib/utils/password-validation/passwordValidation.ts`.
 
 ### Properties
 
@@ -40,10 +40,10 @@ When using this component, the `validPassword` property should be bound to a boo
   import { onDestroy } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { tweened } from 'svelte/motion';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { assertTranslationKey } from '$lib/i18n/utils/assertTranslationKey';
-  import { minPasswordLength, validatePasswordDetails } from '$lib/utils/password-validation/passwordValidation';
-  import type { ValidationDetail } from '$lib/utils/password-validation/passwordValidation';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/assertTranslationKey.ts';
+  import { minPasswordLength, validatePasswordDetails } from '#lib/utils/password-validation/passwordValidation.ts';
+  import type { ValidationDetail } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { PasswordValidatorProps } from './PasswordValidator.type';
 
   let {

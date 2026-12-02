@@ -18,16 +18,16 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import opinionDrawing from '$lib/components/icon/svg/custom/opinion';
-import checkDrawing from '$lib/components/icon/svg/material/check';
-import profileDrawing from '$lib/components/icon/svg/material/face';
-import nominationDrawing from '$lib/components/icon/svg/material/how_to_vote';
-import lockDrawing from '$lib/components/icon/svg/material/lock';
-import previewDrawing from '$lib/components/icon/svg/material/switch_account';
-import { taskStateOf } from '$lib/contestant/tasks';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import type { BasicUserData, UserEntity } from '$lib/api/base/dataWriter.type';
-import type { TaskState, TaskStateInput } from '$lib/contestant/tasks';
+import opinionDrawing from '#lib/components/icon/svg/custom/opinion.ts';
+import checkDrawing from '#lib/components/icon/svg/material/check.ts';
+import profileDrawing from '#lib/components/icon/svg/material/face.ts';
+import nominationDrawing from '#lib/components/icon/svg/material/how_to_vote.ts';
+import lockDrawing from '#lib/components/icon/svg/material/lock.ts';
+import previewDrawing from '#lib/components/icon/svg/material/switch_account.ts';
+import { taskStateOf } from '#lib/contestant/tasks/index.ts';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 
 /** Everything the page and the components below it read from the contestant context. */
 type Box = {
@@ -96,22 +96,22 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

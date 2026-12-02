@@ -1,9 +1,9 @@
 import { createServerClient, isBrowser } from '@supabase/ssr';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 import { createSupabaseBrowserClient } from './browser';
 import { resolvePublishableKey } from './publishableKey';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * Derive the auth-cookie name prefix `@supabase/ssr` uses for a given project URL.

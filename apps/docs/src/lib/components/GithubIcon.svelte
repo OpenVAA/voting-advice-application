@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { OPENVAA_REPO_URL } from '$lib/consts';
+  import { OPENVAA_REPO_URL } from '#lib/consts.ts';
 </script>
 
 <a href={OPENVAA_REPO_URL} target="_blank" rel="noopener noreferrer" class="inline-flex justify-end">

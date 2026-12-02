@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events';
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueue, registerShutdownFlush } from './queue';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsProvider } from './providers';
 
 /** A recording stand-in provider: each `capture` call is kept with a copy of the batch it received. */

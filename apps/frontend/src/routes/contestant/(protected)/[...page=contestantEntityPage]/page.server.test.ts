@@ -14,10 +14,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { match as isContestantEntityPage } from '#lib/routes/matchers/contestantEntityPage.ts';
+import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { load } from './+page.server';
-import { match as isContestantEntityPage } from '../../../../params/contestantEntityPage';
-import { match as isServedEntityType } from '../../../../params/servedEntityType';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 /** The generated event type names this route's own id; the erased signature below is the surface the load touches. */
 type FakeEvent = {

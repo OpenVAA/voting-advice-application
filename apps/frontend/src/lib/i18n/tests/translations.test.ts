@@ -2,13 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
-import { t } from '$lib/i18n/wrapper';
+import { t } from '#lib/i18n/wrapper.ts';
 import { collectStrings, flattenMessageKeys, getHtmlTags, getPlaceholders } from '../utils/messageCatalog';
 
 /**
  * Structure tests for the Paraglide message catalog in `apps/frontend/messages/`.
  *
- * These must stay FILESYSTEM assertions: `vitest.config.ts` aliases `$lib/paraglide/*` to mocks, so a `t()` call here would prove nothing about the real catalog.
+ * These must stay FILESYSTEM assertions: `vitest.config.ts` aliases `#lib/paraglide/*` to mocks, so a `t()` call here would prove nothing about the real catalog.
  */
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');

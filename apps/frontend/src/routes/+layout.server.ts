@@ -32,9 +32,9 @@
  * `routes/+layout.ts` EXISTS, so it shadows this file: a missing layout module behaves as `({ data }) => data`, but a present one forwards only what it explicitly returns. Anything a descendant needs from here must appear in that file's return object. Its symptom when forgotten is an app that works on client-side navigation and 403s on refresh.
  */
 
-import { SUPABASE_COOKIE_PREFIX } from '$lib/api/dataProvider';
-import { analyticsProjection } from '$lib/server/analytics/env';
-import type { UniversalCookie } from '$lib/api/dataProvider';
+import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
+import { analyticsProjection } from '#lib/server/analytics/env.ts';
+import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
 export function load({ cookies, locals }) {
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE. Everything a server load returns is serialised into the HTML and is therefore readable by client JavaScript. `@supabase/ssr` writes its own auth cookies with `httpOnly: false`, so those are already JS-readable and passing them discloses nothing new — but the unfiltered read on the next line also yields this application's genuinely `httpOnly` cookies: the OIDC `oidc_state` and `oidc_nonce` replay/CSRF guards, the `oidc_code_verifier` PKCE companion, the `oidc_entity_type` selector and the `oidc_locale` selector (`api/oidc/authorize/+server.ts`), and the `identity_provider_arrival` marker (`api/oidc/callback/+server.ts`). Serialising ANY of those into the payload defeats the `httpOnly` flag outright, because the whole point of that flag is that client-side JavaScript cannot read the value and an SSR payload is readable by exactly that. `requestCookies` is therefore a LOCAL and never a return value; only `supabaseCookies` leaves this function. The prefix is imported rather than spelled here so that a future `cookieOptions.name` cannot silently empty the array; see `SUPABASE_COOKIE_PREFIX`.

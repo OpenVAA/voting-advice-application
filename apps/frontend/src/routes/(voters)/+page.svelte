@@ -10,12 +10,12 @@ The frontpage of the app for voters.
 -->
 
 <script lang="ts">
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { Footer } from '$lib/dynamic-components/footer';
-  import { SurveyBanner } from '$lib/dynamic-components/survey/banner';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { Footer } from '#lib/dynamic-components/footer/index.ts';
+  import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

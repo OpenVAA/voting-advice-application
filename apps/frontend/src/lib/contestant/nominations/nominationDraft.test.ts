@@ -10,7 +10,7 @@ import {
   validateCards
 } from './nominationDraft';
 import type { EntityType, NominationShape } from '@openvaa/data';
-import type { EntityNomination, EntityNominationParent, NominationContest } from '$lib/api/base/dataWriter.type';
+import type { EntityNomination, EntityNominationParent, NominationContest } from '#lib/api/base/dataWriter.type.ts';
 import type { EditorCard, ListedParent, ParentChoices } from './nominationDraft';
 
 /**

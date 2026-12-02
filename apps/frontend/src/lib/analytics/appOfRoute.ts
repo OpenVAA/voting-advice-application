@@ -1,4 +1,4 @@
-import { isAdminRoute, isContestantRoute, isVoterRoute } from '$lib/routes';
+import { isAdminRoute, isContestantRoute, isVoterRoute } from '#lib/routes/index.ts';
 import type { AnalyticsApp } from './modes';
 
 /**

@@ -5,10 +5,10 @@
 
 import { staticSettings } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { createDataProvider } from '$lib/api/dataProvider';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
-import { mergeAppSettings } from '$lib/utils/settings';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import { mergeAppSettings } from '#lib/utils/settings.ts';
 
 export async function load({ parent, fetch }) {
   const lang = getLocale();

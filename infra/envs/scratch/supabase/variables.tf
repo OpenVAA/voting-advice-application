@@ -31,13 +31,13 @@ variable "public_origin" {
 }
 
 variable "enable_access_token_hook" {
-  description = "Whether the custom access token hook is switched on. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
+  description = "Whether the module manages the custom access token hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool
   nullable    = false
 }
 
 variable "enable_send_email_hook" {
-  description = "Whether the send-email hook is switched on. While it is on, the auth service sends no mail of its own, and the module sends it no SMTP setting, no SMTP credential and no mail rate limit. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
+  description = "Whether the module manages the send-email hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. While it is on, the auth service sends no mail of its own, and the module sends it no SMTP setting, no SMTP credential and no mail rate limit. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool
   nullable    = false
 }
@@ -117,4 +117,28 @@ variable "legacy_api_keys_enabled" {
   description = "Whether the project's legacy anon and service_role JWT keys are enabled: false disables them and true enables them again. Null, the default, leaves the switch unmanaged, so the module writes nothing. Set it in terraform.tfvars only in the sitting that disables the keys, whose plan holds this one change."
   type        = bool
   default     = null
+}
+
+variable "functions_secret_key_name" {
+  description = "Name of the secret API key the Edge Functions use: the entry of their SUPABASE_SECRET_KEYS dictionary they read, sent to them as FUNCTIONS_SECRET_KEY_NAME. A key cannot be re-created under a name it already has, so a rotation creates a secret key under a new name, sets this variable to that name, applies, checks that the functions read the new key, and only then deletes the old one."
+  type        = string
+  default     = "default"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_secret_key_name))
+    error_message = "functions_secret_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
+  }
+}
+
+variable "functions_publishable_key_name" {
+  description = "Name of the publishable API key the Edge Functions use: the entry of their SUPABASE_PUBLISHABLE_KEYS dictionary they read, sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME. A key cannot be re-created under a name it already has, so a rotation creates a publishable key under a new name, sets this variable to that name, applies, checks that the functions read the new key, and only then deletes the old one."
+  type        = string
+  default     = "default"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_publishable_key_name))
+    error_message = "functions_publishable_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
+  }
 }

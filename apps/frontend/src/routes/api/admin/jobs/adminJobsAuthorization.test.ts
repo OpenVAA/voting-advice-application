@@ -15,7 +15,7 @@ import { GET } from './active/+server';
  */
 
 const jobStoreMocks = vi.hoisted(() => ({ getActiveJobs: vi.fn(() => []) }));
-vi.mock('$lib/server/admin/jobs/jobStore', () => ({
+vi.mock('#lib/server/admin/jobs/jobStore.ts', () => ({
   getActiveJobs: jobStoreMocks.getActiveJobs
 }));
 

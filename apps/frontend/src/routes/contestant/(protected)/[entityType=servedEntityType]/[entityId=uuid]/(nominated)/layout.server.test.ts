@@ -22,7 +22,7 @@ const { getLocale, localizeHref } = vi.hoisted(() => ({
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getLocale,
   localizeHref

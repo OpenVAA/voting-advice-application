@@ -8,8 +8,8 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
-import type { RouteOptions } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const EMAIL = 'first.candidate-with-a-long-address@subdomain.example.org';
 
@@ -19,7 +19,7 @@ const state = $state<{ user: { email?: string } | undefined }>({ user: undefined
 /** The titles the view registered with the layout, in order. */
 const routeTitles = new Array<string>();
 
-vi.mock('$lib/contexts/contestant', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({
   getContestantContext: () => ({
     t: (key: string) => key,
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
@@ -39,17 +39,17 @@ vi.mock('$lib/contexts/contestant', () => ({
 }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: (title: string) => routeTitles.push(title)

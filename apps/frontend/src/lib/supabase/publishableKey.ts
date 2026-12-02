@@ -1,5 +1,5 @@
-import { constants } from '$lib/utils/constants';
-import { isPrivilegedKey } from '$lib/utils/privilegedKey';
+import { constants } from '#lib/utils/constants.ts';
+import { isPrivilegedKey } from '#lib/utils/privilegedKey.ts';
 
 /** The remedy the missing-key error ends with: where the variable is set, and where a local stack's value comes from. */
 const PUBLISHABLE_KEY_REMEDY =

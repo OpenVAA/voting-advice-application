@@ -45,6 +45,8 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 
 [Seed data](/developers-guide/development/seed-data) covers the seed commands and their options.
 
+`yarn db:status`, and `yarn db:start` or `yarn db:reset` on a stack that is already running, print a line such as `Stopped services: [supabase_pooler_openvaa-local]` on standard error. It names the services that `apps/supabase/supabase/config.toml` disables, here the connection pooler (`[db.pooler] enabled = false`). This is expected and not an error: the stack runs without them.
+
 ### Whole-environment scripts
 
 | Command                    | What it does                                                                     |

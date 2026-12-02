@@ -1,5 +1,5 @@
 import { staticSettings } from '@openvaa/app-shared';
-import type { FeedbackWriter } from '$lib/api/base/feedbackWriter.type';
+import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
 
 let module: Promise<{ feedbackWriter?: FeedbackWriter<'server'> }>;
 

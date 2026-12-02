@@ -2,15 +2,20 @@ import { CONTESTANT_EDITING, getContestantEditing, log } from '@openvaa/app-shar
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, onMount, setContext } from 'svelte';
+import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
+import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
+import { discardGuardedEdits, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
+import {
+  hasNomination,
+  requiredInfoQuestionsOf,
+  taskStateOf,
+  unansweredQuestionsOf
+} from '#lib/contestant/tasks/index.ts';
+import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
+import { isNameEditable, isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
+import { contestantHomeRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
-import { EntryFlowHolder } from '$lib/auth/entryFlow';
-import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '$lib/auth/logoutAnnouncement';
-import { discardGuardedEdits, leaveTo, leaveUnasked } from '$lib/components/preventNavigation/navigationGuards';
-import { nominationEntryOfferedOf } from '$lib/contestant/nominations';
-import { hasNomination, requiredInfoQuestionsOf, taskStateOf, unansweredQuestionsOf } from '$lib/contestant/tasks';
-import { entityDescriptorOf } from '$lib/contestant/utils/entityDescriptor';
-import { isNameEditable, isRequiredNameMissing } from '$lib/contestant/utils/nameRule';
-import { contestantHomeRoute } from '$lib/routes';
 import { entityUserDataState } from './entityUserDataState.svelte';
 import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
@@ -19,7 +24,7 @@ import { prepareDataWriter } from '../utils/prepareDataWriter';
 import { contestsOfNominations, rollUpQuestionCategories } from '../utils/questionRollup';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, NominationShape, QuestionCategory } from '@openvaa/data';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   DataWriter,
   DesiredNomination,
@@ -28,10 +33,10 @@ import type {
   NominationParentOption,
   SetEntityNominationsResult,
   UserEntity
-} from '$lib/api/base/dataWriter.type';
-import type { EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '$lib/auth/entryFlow';
-import type { ContestantLoginError } from '$lib/contestant/utils/loginError';
-import type { NameFieldValues } from '$lib/contestant/utils/nameRule';
+} from '#lib/api/base/dataWriter.type.ts';
+import type { EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
+import type { NameFieldValues } from '#lib/contestant/utils/nameRule.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { ContestantContext } from './contestantContext.type';

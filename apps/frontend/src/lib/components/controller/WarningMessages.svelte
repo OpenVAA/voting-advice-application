@@ -15,8 +15,8 @@
 -->
 
 <script lang="ts">
-  import { DEFAULT_MAX_MESSAGES, DEFAULT_MESSAGES_HEIGHT } from '$lib/admin/components/jobs/shared';
-  import { getAdminContext } from '$lib/contexts/admin';
+  import { DEFAULT_MAX_MESSAGES, DEFAULT_MESSAGES_HEIGHT } from '#lib/admin/components/jobs/shared.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { WarningMessagesProps } from './WarningMessages.type';
 
   let { warnings = [], errors = [], ..._restProps }: WarningMessagesProps = $props();

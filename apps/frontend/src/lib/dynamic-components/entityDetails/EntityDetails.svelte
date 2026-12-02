@@ -41,8 +41,8 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { EntityChildren, EntityInfo, EntityOpinions } from './';
   import type { CustomData, EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { AnswerState } from '$lib/contexts/voter';
-  import type { VoterContext } from '$lib/contexts/voter/voterContext.type';
+  import type { AnswerState } from '#lib/contexts/voter/index.ts';
+  import type { VoterContext } from '#lib/contexts/voter/voterContext.type.ts';
   import type { EntityDetailsProps } from './EntityDetails.type';
 
   let { entity, excludeTabs = [], ...restProps }: EntityDetailsProps = $props();

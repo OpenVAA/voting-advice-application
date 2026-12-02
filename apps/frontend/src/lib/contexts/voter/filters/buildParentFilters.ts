@@ -1,6 +1,6 @@
 import { ObjectFilter } from '@openvaa/filters';
-import { unwrapEntity } from '$lib/utils/entities';
-import { removeDuplicates } from '$lib/utils/removeDuplicates';
+import { unwrapEntity } from '#lib/utils/entities.ts';
+import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import type { AnyEntityVariant, AnyNominationVariant, EntityType } from '@openvaa/data';
 
 /**

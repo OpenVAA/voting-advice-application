@@ -14,7 +14,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { load } from './+page.server';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 /** The generated event type names this route's own id and locals; the erased signature below is the surface the load touches. */
 type FakeEvent = {

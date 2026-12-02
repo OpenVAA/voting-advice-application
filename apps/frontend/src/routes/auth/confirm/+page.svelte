@@ -12,13 +12,13 @@ A mailed link opens this page, which verifies nothing. Its form holds the link's
 -->
 
 <script lang="ts">
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { t } from '$lib/i18n';
-  import { getUUID } from '$lib/utils/components';
-  import type { SubmitFunction } from '@sveltejs/kit';
-  import type { TranslationKey } from '$types';
+  import type { TranslationKey } from '#types/index.ts';
+  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

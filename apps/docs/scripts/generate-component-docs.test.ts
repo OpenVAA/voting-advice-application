@@ -35,7 +35,7 @@ describe('generateComponentDocs', () => {
     await expect(
       generateComponentDocs({
         outputDir: out,
-        componentDirs: [{ dir: empty, name: 'Empty', importPrefix: '$lib/components' }],
+        componentDirs: [{ dir: empty, name: 'Empty', importPrefix: '#lib/components' }],
         libRoot: root
       })
     ).rejects.toThrow(/no component/i);
@@ -51,7 +51,7 @@ describe('generateComponentDocs', () => {
 
     await generateComponentDocs({
       outputDir: out,
-      componentDirs: [{ dir: components, name: 'Static', importPrefix: '$lib/components' }],
+      componentDirs: [{ dir: components, name: 'Static', importPrefix: '#lib/components' }],
       libRoot: root
     });
 
@@ -69,7 +69,7 @@ describe('generateComponentDocs', () => {
     await generateComponentDocs({
       outputDir: out,
       componentDirs: [
-        { dir: statics, name: 'Static', importPrefix: '$lib/components' },
+        { dir: statics, name: 'Static', importPrefix: '#lib/components' },
         {
           dir: contestant,
           name: 'Contestant',

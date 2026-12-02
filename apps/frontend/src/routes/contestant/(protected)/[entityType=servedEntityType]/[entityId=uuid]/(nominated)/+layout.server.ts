@@ -12,9 +12,9 @@
  */
 
 import { redirect } from '@sveltejs/kit';
-import { hasNomination } from '$lib/contestant/tasks';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
+import { hasNomination } from '#lib/contestant/tasks/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
 
 export async function load({ params, parent }) {
   const parentData = await parent();

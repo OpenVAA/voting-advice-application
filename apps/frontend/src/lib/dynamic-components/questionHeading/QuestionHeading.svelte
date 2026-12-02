@@ -25,16 +25,16 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
-  import { CategoryTag } from '$lib/components/categoryTag';
-  import { ElectionTag } from '$lib/components/electionTag';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { Term } from '$lib/components/term';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { concatClass } from '$lib/utils/components';
-  import { getElectionsToShow } from '$lib/utils/questions';
-  import { escapeRegExp } from '$lib/utils/regexp';
+  import { CategoryTag } from '#lib/components/categoryTag/index.ts';
+  import { ElectionTag } from '#lib/components/electionTag/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { Term } from '#lib/components/term/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { getElectionsToShow } from '#lib/utils/questions/index.ts';
+  import { escapeRegExp } from '#lib/utils/regexp.ts';
   import type { TermDefinition } from '@openvaa/app-shared';
   import type { QuestionHeadingProps } from './QuestionHeading.type';
 

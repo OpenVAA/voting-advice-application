@@ -55,6 +55,9 @@ export type ContestantNavClosedReason = 'noNomination' | 'previewNotReady';
 /** Every item of the contestant menu that can be closed, in the order the menu lists them. */
 const CLOSABLE_ITEMS: ReadonlyArray<ContestantNavClosableItem> = ['profile', 'questions', 'preview'];
 
+/** How long one attempt of `openMobileNav` waits for the menu after its click before clicking again. A click made before hydration opens nothing, and every attempt that waits for it delays the opening by this much. */
+const MENU_OPEN_ATTEMPT_MS = 500;
+
 export interface NavMenuFixture {
   /** The nav-menu root Locator. */
   readonly menu: Locator;
@@ -139,11 +142,11 @@ export function createNavMenu(page: Page): NavMenuFixture {
     async openMobileNav(): Promise<void> {
       // The hamburger is mobile-only chrome (Header.svelte). Hard-assert it is visible before clicking, then hard-assert the menu opened — per the fixture rigidity contract (no best-effort swallowing).
       await expect(toggle).toBeVisible();
-      // Hydration-race guard: the toggle renders via SSR before its Svelte `onclick={openDrawer}` handler is hydrated. A click in the SSR→hydration gap is a no-op (the drawer never opens, the `nav-menu` keeps its `hidden` class). `toPass` retries the click+open-assert so a pre-hydration no-op click is retried once the handler is bound. Each inner step is still a HARD assertion (no swallowing) — `toPass` only governs the retry, and a genuine never-opening drawer still fails at the outer timeout.
+      // Hydration-race guard: the toggle renders via SSR before its Svelte `onclick={openDrawer}` handler is hydrated. A click in the SSR→hydration gap is a no-op (the drawer never opens, the `nav-menu` keeps its `hidden` class). `toPass` retries the click+open-assert so a pre-hydration no-op click is retried once the handler is bound. A hydrated click shows the menu within a frame, so each attempt waits only `MENU_OPEN_ATTEMPT_MS` before clicking again, and clicks only while the menu is still hidden: an open drawer's overlay covers the toggle. Each inner step is still a HARD assertion (no swallowing) — `toPass` only governs the retry, and a genuine never-opening drawer still fails at the outer timeout.
       await expect(async () => {
-        await toggle.click();
-        await expect(menu).toBeVisible({ timeout: 2_000 });
-      }).toPass({ timeout: 15_000 });
+        if (await menu.isHidden()) await toggle.click();
+        await expect(menu).toBeVisible({ timeout: MENU_OPEN_ATTEMPT_MS });
+      }).toPass({ intervals: [100, 250, 500], timeout: 15_000 });
     },
 
     async expectNavMenuItems(expected: Array<RegExp | string>): Promise<void> {

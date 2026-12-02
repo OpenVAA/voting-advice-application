@@ -172,15 +172,15 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     locale: 'en',
     locales: ['en', 'fi', 'sv'],
@@ -189,7 +189,7 @@ vi.mock('$lib/contexts/component', () => ({
     darkMode: false
   })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -204,9 +204,9 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   invalidateAll
 }));
 
-vi.mock('$lib/contestant/utils/readAnswersLocked', () => ({ readAnswersLocked }));
+vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

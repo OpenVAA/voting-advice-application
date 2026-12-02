@@ -22,7 +22,7 @@ The locale is not part of any route. Three hooks handle the prefix:
 - `basePrefixRedirectHandle` in [`src/lib/server/i18n/basePrefixRedirect.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/i18n/basePrefixRedirect.ts), early in the `sequence` of `src/hooks.server.ts`, answers a GET or HEAD request for `/<base locale>` or `/<base locale>/…` with a 307 to the same path without that segment, the query kept. The base locale is read from Paraglide's runtime, so the rule is the same for every build. Other requests pass on.
 - `paraglideHandle` in [`src/hooks.server.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.server.ts) runs Paraglide's `paraglideMiddleware` on every request. It resolves the locale, stores it in `event.locals.currentLocale`, and writes it into the `lang` attribute of the `<html>` element through the `%lang%` placeholder in `app.html`.
 
-After that, code reads the locale with `getLocale()` from `$lib/paraglide/runtime`, or from the `locale` member of the contexts. The root `+layout.ts` passes it to the data provider, so the data is read in the same locale.
+After that, code reads the locale with `getLocale()` from `#lib/paraglide/runtime`, or from the `locale` member of the contexts. The root `+layout.ts` passes it to the data provider, so the data is read in the same locale.
 
 ## Building localized links
 
@@ -36,7 +36,7 @@ Build in-app links from route keys with `buildRoute` or `getRoute`. See [Routing
 
 ## Switching the locale
 
-The language menu, `LanguageSelection` in `$lib/dynamic-components/navigation/languages`, lists the offered locales when there is more than one. Each item links to the current path localized with `localizeHref`, and the link has `data-sveltekit-reload`, so switching the locale reloads the page. The `locale` in the contexts therefore stays the same for the life of a page.
+The language menu, `LanguageSelection` in `#lib/dynamic-components/navigation/languages`, lists the offered locales when there is more than one. Each item links to the current path localized with `localizeHref`, and the link has `data-sveltekit-reload`, so switching the locale reloads the page. The `locale` in the contexts therefore stays the same for the life of a page.
 
 ## Where a message's text comes from
 
@@ -48,4 +48,4 @@ For the resolved locale, the text of a message comes from the first of these tha
 
 ## Matching locales in data
 
-When `translate` from `$lib/i18n` picks a translation from a multi-locale value, it falls back to a soft match with `matchLocale` from `$lib/i18n/utils` if the value has no exact match for the locale. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).
+When `translate` from `#lib/i18n` picks a translation from a multi-locale value, it falls back to a soft match with `matchLocale` from `#lib/i18n/utils` if the value has no exact match for the locale. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).

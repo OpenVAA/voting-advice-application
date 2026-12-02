@@ -1,5 +1,5 @@
 import type { AnyQuestionVariant, Constituency, Election, QuestionCategory } from '@openvaa/data';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   BasicUserData,
   DataWriter,
@@ -9,10 +9,10 @@ import type {
   NominationParentOption,
   SetEntityNominationsResult,
   UserEntity
-} from '$lib/api/base/dataWriter.type';
-import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '$lib/auth/entryFlow';
-import type { TaskState } from '$lib/contestant/tasks';
-import type { ContestantLoginError } from '$lib/contestant/utils/loginError';
+} from '#lib/api/base/dataWriter.type.ts';
+import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { TaskState } from '#lib/contestant/tasks/index.ts';
+import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { QuestionBlocks } from '../utils/questionBlockState.type';
@@ -152,7 +152,7 @@ export type ContestantContext = AppContext &
      */
     selectedEntity: UserEntity | undefined;
     /**
-     * The built route that "home" leads to from the current page: the home of the entity the route's `entityType` and `entityId` params name together, and the app root on a page whose route names no entity. The rule is `contestantHomeRoute` in `$lib/routes`.
+     * The built route that "home" leads to from the current page: the home of the entity the route's `entityType` and `entityId` params name together, and the app root on a page whose route names no entity. The rule is `contestantHomeRoute` in `#lib/routes/index.ts`.
      *
      * A reactive accessor derived from the route params: read it as `contestantCtx.homeRoute` inside the tracking scope and never destructure it.
      */
@@ -222,7 +222,7 @@ export type ContestantContext = AppContext &
      */
     nominations: ReadonlyArray<EntityNomination> | undefined;
     /**
-     * The state of the tasks of the entity the route names: its tasks, the next step, whether the preview is open, whether every status is decided (`known`) and whether every task is complete (`allComplete`). Whether the entity has a nomination is read from the page data; the counts are read from the store and the question lists, and only while the store holds the entity the route names and `questionsReady` is true. The rules are `taskStateOf` in `$lib/contestant/tasks`.
+     * The state of the tasks of the entity the route names: its tasks, the next step, whether the preview is open, whether every status is decided (`known`) and whether every task is complete (`allComplete`). Whether the entity has a nomination is read from the page data; the counts are read from the store and the question lists, and only while the store holds the entity the route names and `questionsReady` is true. The rules are `taskStateOf` in `#lib/contestant/tasks/index.ts`.
      *
      * A reactive accessor replaced wholesale on every change: read it as `contestantCtx.taskState` inside the tracking scope and never destructure it.
      */

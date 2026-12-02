@@ -70,7 +70,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 vi.mock('../component', () => ({ getComponentContext: () => stubs.component }));
 vi.mock('../data', () => ({ getDataContext: () => stubs.data }));
 vi.mock('./tracking', () => ({

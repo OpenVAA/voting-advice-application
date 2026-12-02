@@ -1,6 +1,6 @@
 import type { DeepPartial } from '@openvaa/app-shared';
 import type { AnyQuestionVariant } from '@openvaa/data';
-import type { RouteOptions } from '$lib/routes';
+import type { RouteOptions } from '#lib/routes/index.ts';
 import type { ContestantContext } from './contestantContext.type';
 
 /**
@@ -46,7 +46,7 @@ export type FakeBoxHolder<TBox> = {
 };
 
 /**
- * Build a fake contestant context for a component test, to hand to a `vi.mock` of `$lib/contexts/contestant`.
+ * Build a fake contestant context for a component test, to hand to a `vi.mock` of `#lib/contexts/contestant/index.ts`.
  *
  * Every member of {@link FakeBox} is a getter over the box, as the real context's reactive accessors are, and answers `undefined` while the box holds no value for it. Nothing is derived from the box: a member such as `taskState` is whatever the box holds. `t` answers a message's key, and `getRoute` answers `/route/` followed by the route's name.
  *

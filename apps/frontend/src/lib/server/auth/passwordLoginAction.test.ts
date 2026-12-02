@@ -12,8 +12,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '$lib/auth';
-import { buildRoute } from '$lib/routes';
+import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { passwordLoginAction } from './passwordLoginAction';
 
 const { claimInvitations, createDataWriter, getProjectGrants, passwordLogin, withdrawLogoutDeadline } = vi.hoisted(
@@ -27,9 +27,9 @@ const { claimInvitations, createDataWriter, getProjectGrants, passwordLogin, wit
 );
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/auth', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 
 /** What the action touches of the request. */
 type FakeEvent = {

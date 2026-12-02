@@ -13,9 +13,9 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
-import type { AddressStateName } from '$lib/contestant/utils/identityProviderAccount';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
+import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 
 const { context, box } = fakeContestantContext(
   {
@@ -49,10 +49,10 @@ const { navigating } = vi.hoisted(() => ({
   navigating: { from: null, to: null, type: null, willUnload: null, delta: null, complete: null }
 }));
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string) => key,
     locale: 'en',
@@ -61,7 +61,7 @@ vi.mock('$lib/contexts/component', () => ({
     darkMode: false
   })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 vi.mock('$app/state', async (importOriginal) => ({

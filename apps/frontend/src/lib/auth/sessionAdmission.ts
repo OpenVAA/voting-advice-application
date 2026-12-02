@@ -1,6 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { hasAnyGrant } from './roles';
-import type { InvitationClaimResult } from '$lib/api/base/dataWriter.type';
+import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim, GrantShape } from './roles';
 
 /**

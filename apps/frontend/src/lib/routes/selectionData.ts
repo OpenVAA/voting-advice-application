@@ -1,8 +1,8 @@
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
-import { mergeInitialAppSettings } from '$lib/utils/settings';
+import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
 import type { DynamicSettings } from '@openvaa/app-shared';
-import type { DPDataType } from '$lib/api/base/dataTypes';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 
 /** The members of the root load's data the selection of elections and constituencies is decided from. Each is the error itself when its read failed. */
 export type RootSelectionData = {

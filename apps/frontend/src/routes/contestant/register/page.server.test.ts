@@ -11,7 +11,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 import * as server from './+page.server';
 
 const { createDataProvider, createSupabaseAnonClient, getAppSettings } = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const { createDataProvider, createSupabaseAnonClient, getAppSettings } = vi.hois
   getAppSettings: vi.fn()
 }));
 
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider, createSupabaseAnonClient }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
 
 const LOCALE = 'fi';
 

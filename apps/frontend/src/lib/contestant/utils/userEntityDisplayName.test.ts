@@ -5,7 +5,7 @@
 import { DataRoot } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { userEntityData, userEntityDisplayName } from './userEntityDisplayName';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 const CANDIDATE: UserEntity = {
   type: 'candidate',

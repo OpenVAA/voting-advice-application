@@ -6,14 +6,14 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
-import type { RouteOptions } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const SUPPORT_EMAIL = 'support@example.org';
 
 const { app } = vi.hoisted(() => ({ app: { type: 'contestant' as 'contestant' | 'admin' } }));
 
-vi.mock('$lib/contexts/app', () => {
+vi.mock('#lib/contexts/app/index.ts', () => {
   // The sentences the cases render, each with the placeholder the block fills. Every other key translates to itself.
   const sentences: Record<string, string> = {
     'contestantApp.help.supportEmailSubject': 'Support Request: {appName}',
@@ -40,7 +40,7 @@ vi.mock('$lib/contexts/app', () => {
   };
 });
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 

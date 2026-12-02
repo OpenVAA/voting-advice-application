@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
-import type { ButtonProps } from '$lib/components/button';
-import type { ConfirmationModalProps } from '$lib/components/modal/confirmation';
+import type { ButtonProps } from '#lib/components/button/index.ts';
+import type { ConfirmationModalProps } from '#lib/components/modal/confirmation/index.ts';
 
 export type ButtonWithConfirmationProps = Omit<ButtonProps, 'href' | 'on:click'> &
   Pick<ConfirmationModalProps, 'onCancel' | 'onConfirm' | 'cancelLabel' | 'confirmLabel'> & {

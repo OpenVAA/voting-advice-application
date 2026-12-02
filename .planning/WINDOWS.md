@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 252
+open_count: 253
 waived_count: 1
 fixed_count: 43
-total_count: 296
-last_updated: 2026-11-28T11:46:38.900Z
+total_count: 297
+last_updated: 2026-12-02T10:14:57.096Z
 ---
 
 # Broken Windows Ledger
@@ -311,6 +311,7 @@ last_updated: 2026-11-28T11:46:38.900Z
 | 294 | 187 | unrun-verify | infra/bootstrap/README.md |  | Step 9 item 4's revised jq (Application Auto Scaling mapping, sso:GetRoleCredentials left out) tested on a synthetic trail only; not rerun against the 2026-11-14 CloudTrail history | open |  | 2026-11-16T07:09:19.314Z |  |
 | 295 | 188 | deviation | apps/frontend/src/routes/contestant/register/sign-in/+page.server.ts |  | code-sign-in is called from the frontend server, so its per-caller bucket is likely the server's address; operator decision before 188-10 (188 deferred-items.md 2) | open |  | 2026-11-18T19:00:50.746Z |  |
 | 296 | 189.1.2 | unrun-verify | tests/playwright.config.ts |  | 189.1.2-01 Task 3: contestant-identity-provider one-project run red three times on ff5bfb82a (upstream projects fail intermittently, each green alone); its 44 tests did not run | fixed |  | 2026-11-28T10:20:47.992Z | 2026-11-28T11:46:38.900Z |
+| 297 | 190.1.1 | unrun-verify | infra/envs/example/aws/main.tf |  | 190.1.1-06: terraform validate and test of infra/envs/example/aws not observed locally (AWS provider start timed out under Rosetta and host load); the edit is comment-only; the phase's closing gates and CI run it | open |  | 2026-12-02T10:14:57.096Z |  |
 
 ````json
 [
@@ -3887,6 +3888,19 @@ last_updated: 2026-11-28T11:46:38.900Z
     "reason": "",
     "recorded_at": "2026-11-28T10:20:47.992Z",
     "resolved_at": "2026-11-28T11:46:38.900Z",
+    "milestone": "v2.16"
+  },
+  {
+    "id": 297,
+    "kind": "unrun-verify",
+    "phase": "190.1.1",
+    "file": "infra/envs/example/aws/main.tf",
+    "line": null,
+    "description": "190.1.1-06: terraform validate and test of infra/envs/example/aws not observed locally (AWS provider start timed out under Rosetta and host load); the edit is comment-only; the phase's closing gates and CI run it",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-02T10:14:57.096Z",
+    "resolved_at": null,
     "milestone": "v2.16"
   }
 ]

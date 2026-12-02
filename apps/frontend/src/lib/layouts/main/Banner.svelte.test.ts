@@ -54,7 +54,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: {
       get current() {
@@ -67,7 +67,7 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     topBarSettings: {
       get current() {
@@ -78,7 +78,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({
   getContestantContext: () => ({
     t: (key: string) => key,
     logout: contestantLogout,
@@ -91,7 +91,7 @@ vi.mock('$lib/contexts/contestant', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/admin', () => ({
+vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
     logout: adminLogout,
     getRoute: { current: (route: string) => `/route/${route}` },
@@ -99,7 +99,7 @@ vi.mock('$lib/contexts/admin', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 

@@ -1,6 +1,6 @@
-import { analyticsStartupProblems } from '$lib/server/analytics/config';
-import { isPrivilegedKey } from '$lib/utils/privilegedKey';
-import { projectIdProblem } from '$lib/utils/projectId';
+import { analyticsStartupProblems } from '#lib/server/analytics/config.ts';
+import { isPrivilegedKey } from '#lib/utils/privilegedKey.ts';
+import { projectIdProblem } from '#lib/utils/projectId.ts';
 
 /** The environment a start-up rule reads: variable names mapped to their raw values. */
 export type StartupEnv = Readonly<Record<string, string | undefined>>;

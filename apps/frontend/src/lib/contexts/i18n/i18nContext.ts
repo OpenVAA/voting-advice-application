@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, setContext } from 'svelte';
-import { getLocale, locales, t, translate } from '$lib/i18n';
+import { getLocale, locales, t, translate } from '#lib/i18n/index.ts';
 import type { I18nContext } from './i18nContext.type';
 
 const CONTEXT_KEY = Symbol();

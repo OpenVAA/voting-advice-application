@@ -11,8 +11,8 @@
  */
 
 import { redirect } from '@sveltejs/kit';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
 
 export async function load({ parent }): Promise<{ view?: 'nothingToEdit' | 'select' | 'readFailed' }> {
   const parentData = await parent();

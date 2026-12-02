@@ -1,5 +1,5 @@
 /**
- * The facts the nominations view and the nomination editor both rest on, decided from the settings and the temporary data root of `selectionDataOf` in `$lib/routes`.
+ * The facts the nominations view and the nomination editor both rest on, decided from the settings and the temporary data root of `selectionDataOf` in `#lib/routes/index.ts`.
  *
  * The function takes values a load has already read and makes no request.
  *
@@ -12,11 +12,11 @@ import {
   choosesSeveralConstituenciesOf,
   nominationsEditableOf,
   writableNominationsOf
-} from '$lib/contestant/nominations';
+} from '#lib/contestant/nominations/index.ts';
 import type { Id } from '@openvaa/core';
 import type { Election, EntityType } from '@openvaa/data';
-import type { EntityNomination } from '$lib/api/base/dataWriter.type';
-import type { SelectionData } from '$lib/routes';
+import type { EntityNomination } from '#lib/api/base/dataWriter.type.ts';
+import type { SelectionData } from '#lib/routes/index.ts';
 
 /** What is known of an entity's nominations before any page of the nominations tree renders. */
 export type NominationScope = {

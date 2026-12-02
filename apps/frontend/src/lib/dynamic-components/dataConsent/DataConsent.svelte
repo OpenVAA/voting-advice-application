@@ -26,15 +26,15 @@ Accesses `AppContext` to set and read `userPreferences`. The choice shown and ch
 -->
 
 <script lang="ts">
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { consentPreferenceKey } from '#lib/contexts/app/tracking/sendPolicy.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/assertTranslationKey.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { page } from '$app/state';
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
-  import { consentPreferenceKey } from '$lib/contexts/app/tracking/sendPolicy';
-  import { assertTranslationKey } from '$lib/i18n/utils/assertTranslationKey';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
   import { DataConsentInfoButton } from './';
-  import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
+  import type { ConsentStatus } from '#lib/contexts/app/userPreferences.type.ts';
   import type { DataConsentProps } from './DataConsent.type';
 
   let { description = 'modal', onChange, ...restProps }: DataConsentProps = $props();

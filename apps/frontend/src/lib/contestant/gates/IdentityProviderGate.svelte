@@ -42,26 +42,26 @@ None.
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { AccountAddress } from '#lib/components/accountAddress/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailEntry } from '#lib/components/emailEntry/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
+  import { hasDefaultLocaleName } from '#lib/contestant/utils/identityProviderAccount.ts';
+  import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
+  import { isBlankText } from '#lib/utils/localizedText.ts';
   import { invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import { AccountAddress } from '$lib/components/accountAddress';
-  import { Button } from '$lib/components/button';
-  import { EmailEntry } from '$lib/components/emailEntry';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { Input } from '$lib/components/input';
-  import { PendingAddressPanel } from '$lib/contestant/components/pendingAddressPanel';
-  import { hasDefaultLocaleName } from '$lib/contestant/utils/identityProviderAccount';
-  import { requiredNameLocale } from '$lib/contestant/utils/nameRule';
-  import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
-  import { assertTranslationKey } from '$lib/i18n/utils';
-  import { getUUID } from '$lib/utils/components';
-  import { isBlankText } from '$lib/utils/localizedText';
   import type { LocalizedString } from '@openvaa/app-shared';
-  import type { RegisterIdentityProviderAccountOptions } from '$lib/api/base/dataWriter.type';
-  import type { AddressState } from '$lib/contestant/utils/identityProviderAccount';
+  import type { RegisterIdentityProviderAccountOptions } from '#lib/api/base/dataWriter.type.ts';
+  import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

@@ -14,8 +14,8 @@
  * The parent protected load is deliberately UNCHANGED: it already awaited `parent()` unconditionally for other data, so it was never newly serialised and takes its client from a call it was already making.
  */
 
-import { createDataProvider, createSupabaseUniversalClient } from '$lib/api/dataProvider';
-import { getLocale } from '$lib/paraglide/runtime';
+import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 export async function load({ data, fetch }) {
   const lang = getLocale();

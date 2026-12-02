@@ -12,7 +12,7 @@ import type { AdapterSource } from './dataProvider';
  */
 
 const browserMocks = vi.hoisted(() => ({ client: { id: 'the-tab-singleton' } }));
-vi.mock('$lib/supabase/browser', () => ({
+vi.mock('#lib/supabase/browser.ts', () => ({
   createSupabaseBrowserClient: () => browserMocks.client
 }));
 

@@ -36,8 +36,8 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { NumberScaleInputProps } from './NumberScaleInput.type';
 
   let {

@@ -7,13 +7,13 @@ const GROUP_SEGMENT = /^\([^)]+\)$/;
 const PARAM = /\[(\[)?(\.\.\.)?(\w+?)(?:=(\w+))?\]\]?/g;
 
 /**
- * Build the path of a route id from its params by the rules SvelteKit's `resolveRoute` applies: group segments are dropped, each param is replaced by its value whatever matcher it names, an optional param without a value is left out, and a required param without a value throws `Missing parameter`. No matcher is run.
+ * Build the path of a route id from its params by the rules SvelteKit's `resolve` applies: group segments are dropped, each param is replaced by its value whatever matcher it names, an optional param without a value is left out, and a required param without a value throws `Missing parameter`. No matcher is run.
  *
  * @param route - A SvelteKit route id.
  * @param params - The values of the route's params.
  * @returns The path, beginning with a separator.
  */
-export function resolveRoute(route: string, params: Record<string, string | undefined> = {}): string {
+export function resolve(route: string, params: Record<string, string | undefined> = {}): string {
   const segments = route
     .slice(1)
     .split('/')
@@ -36,6 +36,3 @@ export function resolveRoute(route: string, params: Record<string, string | unde
     .join('/');
   return `/${path}`;
 }
-
-export const base = '';
-export const assets = '';

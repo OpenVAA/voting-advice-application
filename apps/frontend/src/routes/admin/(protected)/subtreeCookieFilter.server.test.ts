@@ -13,7 +13,7 @@
  *
  * ## ⚠ Why the prefix is INJECTED rather than read from the real constant
  *
- * Under this workspace's vitest configuration `SUPABASE_COOKIE_PREFIX` resolves to the three-character `'sb-'` FALLBACK, because `$env/dynamic/public` supplies no `PUBLIC_SUPABASE_URL` in a unit run and `resolveSupabaseCookiePrefix` degrades rather than throwing (it is evaluated at module scope, and a throw there would take the SSR process down at server start). Against that fallback the decoy below — a name that begins with the vendor prefix but is NOT the storage key — genuinely matches, so a spec written against the ambient constant would pass in production and fail here, i.e. it would be environment-dependent. This project treats an intermittently-failing test as a defect, not as a flake to annotate.
+ * Under this workspace's vitest configuration `SUPABASE_COOKIE_PREFIX` resolves to the three-character `'sb-'` FALLBACK, because `$app/env/public` supplies no `PUBLIC_SUPABASE_URL` in a unit run and `resolveSupabaseCookiePrefix` degrades rather than throwing (it is evaluated at module scope, and a throw there would take the SSR process down at server start). Against that fallback the decoy below — a name that begins with the vendor prefix but is NOT the storage key — genuinely matches, so a spec written against the ambient constant would pass in production and fail here, i.e. it would be environment-dependent. This project treats an intermittently-failing test as a defect, not as a flake to annotate.
  *
  * Mocking the module the loads import the constant FROM removes the environment from the question and makes a strictly STRONGER claim: the decoy case now fails unless the load actually reads `SUPABASE_COOKIE_PREFIX` at request time. A load that spelled `'sb-'` as a literal would ignore the injected storage key, forward the decoy, and be caught here: that is the fail-open shape this spec exists for.
  *
@@ -23,7 +23,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 import { load as argumentCondensationLoad } from './argument-condensation/+layout.server';
 import { load as questionInfoLoad } from './question-info/+layout.server';
 
@@ -32,8 +32,8 @@ import { load as questionInfoLoad } from './question-info/+layout.server';
  */
 const { STORAGE_KEY } = vi.hoisted(() => ({ STORAGE_KEY: 'sb-testproject-auth-token' }));
 
-// The seam the two loads import the prefix through — `$lib/api/dataProvider`, never `$lib/supabase/universal`, because the adapter-boundary guard bans the direct module path at every route. Replacing the module here is what makes the decoy case below deterministic AND load-bearing; see the docstring's fourth section for the measurement behind it.
-vi.mock('$lib/api/dataProvider', () => ({ SUPABASE_COOKIE_PREFIX: STORAGE_KEY }));
+// The seam the two loads import the prefix through — `#lib/api/dataProvider`, never `#lib/supabase/universal`, because the adapter-boundary guard bans the direct module path at every route. Replacing the module here is what makes the decoy case below deterministic AND load-bearing; see the docstring's fourth section for the measurement behind it.
+vi.mock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: STORAGE_KEY }));
 
 /** One cookie as the request jar carries it. The real jar also carries `path` and friends; they are present here so the projection has something to drop. */
 type RequestCookie = { name: string; value: string; path: string };

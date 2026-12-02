@@ -6,10 +6,10 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toLogRecord } from '$lib/analytics/mappers/toLogRecord';
+import { toLogRecord } from '#lib/analytics/mappers/toLogRecord.ts';
 import { createLogProvider } from './log';
 import { createNoneProvider } from './none';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 
 /** A visit id that cannot occur by coincidence in any output. */
 const PLANTED_VISIT_ID = '0192f0c4-7a11-7c3e-9d5b-zz9plural0001';

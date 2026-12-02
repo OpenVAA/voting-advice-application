@@ -45,17 +45,15 @@ When reading the data again forwards the user to another step of the editor, bec
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onDestroy, tick, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
-  import { NominationCard } from '$contestant/components/nominationCard';
-  import { NotEditableNote } from '$contestant/components/notEditableNote';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Input } from '$lib/components/input';
-  import { Loading } from '$lib/components/loading';
-  import { PreventNavigation } from '$lib/components/preventNavigation';
-  import { Warning } from '$lib/components/warning';
+  import { NominationCard } from '#contestant/components/nominationCard/index.ts';
+  import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
+  import { Warning } from '#lib/components/warning/index.ts';
   import {
     admissibleElectionsOf,
     appearedIdsOf,
@@ -69,14 +67,16 @@ When reading the data again forwards the user to another step of the editor, bec
     sameNominations,
     somethingToWrite,
     validateCards
-  } from '$lib/contestant/nominations';
-  import { nominationsSaveAction } from '$lib/contestant/tasks';
-  import { entityDescriptorOf, servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
-  import { rereadPageData } from '$lib/contestant/utils/rereadPageData';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { EntitySelector } from '$lib/dynamic-components/entitySelector';
-  import { CONTESTANT_NOMINATION_EDITOR } from '$lib/routes';
+  } from '#lib/contestant/nominations/index.ts';
+  import { nominationsSaveAction } from '#lib/contestant/tasks/index.ts';
+  import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { EntitySelector } from '#lib/dynamic-components/entitySelector/index.ts';
+  import { CONTESTANT_NOMINATION_EDITOR } from '#lib/routes/index.ts';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import {
     EDITOR_STEP_ROUTE,
     hasSelectionStep,
@@ -91,7 +91,7 @@ When reading the data again forwards the user to another step of the editor, bec
     NominationContest,
     NominationParentOption,
     SetEntityNominationsResult
-  } from '$lib/api/base/dataWriter.type';
+  } from '#lib/api/base/dataWriter.type.ts';
   import type {
     CardError,
     CardErrorKind,
@@ -99,8 +99,8 @@ When reading the data again forwards the user to another step of the editor, bec
     ListedParent,
     NominationRefusal,
     ParentChoices
-  } from '$lib/contestant/nominations';
-  import type { EntitySelectorOption } from '$lib/dynamic-components/entitySelector';
+  } from '#lib/contestant/nominations/index.ts';
+  import type { EntitySelectorOption } from '#lib/dynamic-components/entitySelector/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

@@ -1,4 +1,4 @@
-import type { AdminFeature } from '$lib/admin/features';
+import type { AdminFeature } from '#lib/admin/features.ts';
 
 /**
  * Information about an admin job. A job is a long-running process that is used to perform a task.

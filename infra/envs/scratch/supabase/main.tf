@@ -43,6 +43,9 @@ module "supabase" {
   identity_callback_server_secret   = var.identity_callback_server_secret
 
   legacy_api_keys_enabled = var.legacy_api_keys_enabled
+
+  functions_secret_key_name      = var.functions_secret_key_name
+  functions_publishable_key_name = var.functions_publishable_key_name
 }
 
 output "project_ref" {

@@ -3,7 +3,7 @@
 -- apps/supabase/supabase/seed.sql is for a local stack only. It creates users with a published password, and writes the local stack's address and the public demo key into public.storage_config. This check fails when it finds any of that, and names each finding:
 --   - a seed user: a row of auth.users whose address is in the `openvaa.test` domain, or whose id is one of the two the seed uses
 --   - a local address: the `supabase_url` row of public.storage_config is absent, does not begin with `https://`, or names `kong`, `localhost`, `127.0.0.1` or `host.docker.internal`. A name counts only as a whole word, so a host that merely contains one of them inside a longer word is not refused.
---   - the demo key: the `secret_key` row of public.storage_config holds a JWT whose issuer is `supabase-demo`
+--   - the demo key: the `secret_key` row of public.storage_config holds a JWT whose issuer is `supabase-demo`, or one of the default publishable and secret keys (`sb_publishable_`, `sb_secret_`) of the local Supabase CLI, which gives every local stack the same pair. Those two are recognised by their SHA-256, so neither key is written here.
 --   - a cleanup key that cannot delete: the `secret_key` row of public.storage_config is absent, or holds neither a secret key (`sb_secret_`) nor a JWT whose role is `service_role`, such as a publishable key or an anon JWT. The storage cleanup sends that row's key, and the Storage API refuses a delete sent with any other kind.
 --
 -- It reads and never writes, and it never prints a key. Of a seed user it prints the id, and the address only when the address is in the seed's domain.
@@ -27,6 +27,11 @@ DECLARE
     '00000000-0000-0000-0000-000000000011'
   ]::uuid[];
   listed_users constant integer := 10;
+  -- SHA-256 (hex, of the UTF-8 text) of the local Supabase CLI's default secret key and default publishable key.
+  local_default_key_hashes constant text[] := ARRAY[
+    'c85debb55f2f204d868cc1552c42faa143b4c675f61363ab040dd50b5b5304cd',
+    '9705102db0d5f99ee08daa19a73e510d9877a2a9add9369da247cbbe6c2a0140'
+  ];
   findings text[] := ARRAY[]::text[];
   seed_user_count bigint;
   seed_user_list text;
@@ -91,6 +96,10 @@ BEGIN
     IF claims ->> 'iss' = 'supabase-demo' THEN
       findings := findings || 'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'::text;
     END IF;
+  END IF;
+
+  IF encode(sha256(convert_to(secret_key, 'UTF8')), 'hex') = ANY (local_default_key_hashes) THEN
+    findings := findings || 'demo key: the secret_key row of public.storage_config holds a default key of the local Supabase CLI, the same on every local install'::text;
   END IF;
 
   IF secret_key IS NULL THEN

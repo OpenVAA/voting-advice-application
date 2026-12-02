@@ -20,7 +20,7 @@ import type {
   EntityNomination,
   NominationContest,
   NominationParentChoice
-} from '$lib/api/base/dataWriter.type';
+} from '#lib/api/base/dataWriter.type.ts';
 
 /** The value of the option that names no parent. */
 export const NO_PARENT_CHOICE = 'none';

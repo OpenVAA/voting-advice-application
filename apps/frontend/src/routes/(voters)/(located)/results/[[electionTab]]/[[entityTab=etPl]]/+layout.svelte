@@ -16,12 +16,12 @@ When the active entity type cannot be resolved — no nominations for the active
 -->
 
 <script lang="ts">
+  import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { buildListRoute, pluralForEntityType } from '#lib/routes/index.ts';
+  import { ucFirst } from '#lib/utils/text/ucFirst.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { tabPanelAttributes, Tabs } from '$lib/components/tabs';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { buildListRoute, pluralForEntityType } from '$lib/routes';
-  import { ucFirst } from '$lib/utils/text/ucFirst';
   import type { EntityType } from '@openvaa/data';
   import type { Snippet } from 'svelte';
 
@@ -78,12 +78,11 @@ When the active entity type cannot be resolved — no nominations for the active
   // Handlers (all selector changes push to URL)
   ////////////////////////////////////////////////////////////////////
 
-  // `noScroll: true`: the entity-type tabs sit in the lower half of the page, so SvelteKit's default scroll-to-top would throw a voter who has scrolled down to reach them back up to the intro on every switch.
-  // `keepFocus: true`: the switch changes the tab panel in place, so focus stays on the tab, as the tabs pattern expects, rather than being reset to the document body.
+  // `reset: false`: the entity-type tabs sit in the lower half of the page, so SvelteKit's default scroll-to-top would throw a voter who has scrolled down to reach them back up to the intro on every switch, and the tab panel changes in place, so focus stays on the tab, as the tabs pattern expects, rather than being reset to the document body.
   function handleEntityTabChange(tab: EntityTab): void {
     const plural = pluralForEntityType(tab.id);
     if (!plural) return;
-    goto(buildListRoute(activeElectionId, plural, page), { noScroll: true, keepFocus: true });
+    goto(buildListRoute(activeElectionId, plural, page), { reset: false });
     track('results_changeTab', { entityType: tab.id });
   }
 </script>

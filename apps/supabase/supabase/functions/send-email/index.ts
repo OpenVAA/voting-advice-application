@@ -1,5 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
-import nodemailer from 'npm:nodemailer@10.0.11';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
+import nodemailer from 'npm:nodemailer@10.6.1';
 import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';

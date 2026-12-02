@@ -14,9 +14,9 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { SendPolicyInput } from '$lib/contexts/app/tracking/sendPolicy';
-import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { SendPolicyInput } from '#lib/contexts/app/tracking/sendPolicy.ts';
+import type { ConsentStatus } from '#lib/contexts/app/userPreferences.type.ts';
 
 const { acceptTermsOfUse, box, context, invalidateAll, setDataConsent } = vi.hoisted(() => {
   const box = { policy: undefined as unknown as SendPolicyInput };
@@ -41,14 +41,14 @@ const { acceptTermsOfUse, box, context, invalidateAll, setDataConsent } = vi.hoi
   return { acceptTermsOfUse, box, context, invalidateAll, setDataConsent };
 });
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 

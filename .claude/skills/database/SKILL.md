@@ -1032,7 +1032,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`,
      `IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_ISSUER` (the last two through
      `requireVerifyClaimBinding`, § 6) and `IDENTITY_CALLBACK_SERVER_SECRET`, the server's
-     credential, which the frontend server holds too (`$lib/server/constants`) and sends in
+     credential, which the frontend server holds too (`#lib/server/constants.ts`) and sends in
      `x-identity-callback-secret` (the route `apps/frontend/src/routes/api/oidc/callback/+server.ts`
      reads the secret, and `apps/frontend/src/lib/server/auth/identityCallback.ts` makes the call;
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an
@@ -1150,7 +1150,10 @@ SELECT plan(N); SELECT create_test_data();` and ends with
 4. RLS policies use `(SELECT auth.uid())` and `(SELECT auth.jwt())` scalar subqueries -- never
    bare `auth.uid()` or `auth.jwt()`
 5. RLS policies specify `TO anon` or `TO authenticated` -- never omit the role
-6. New SECURITY DEFINER functions use schema-qualified calls and set `search_path = ''`
+6. Every function in `public` uses schema-qualified names and sets `search_path = ''`, SECURITY
+   INVOKER or DEFINER alike, and a SECURITY DEFINER trigger function has EXECUTE revoked from
+   PUBLIC, anon and authenticated (a trigger fires without it); `60-function-hardening.test.sql`
+   fails on a function that misses either
 7. New tables have B-tree indexes on project_id and any FK columns
 8. Triggers follow naming convention: `set_updated_at`, `validate_{thing}`,
    `enforce_{constraint}`, `cleanup_{resource}`
@@ -1526,7 +1529,7 @@ frontend files. No schema, policy, function or pgTAP file changed, so no count w
 `schema-reference.md` and `rls-policy-map.md` are unchanged.
 
 **Updated 2026-11-28** (Phase 198, plan 198-01): the account lookups use indexes. Migration
-`00007_account_lookup_indexes.sql` adds `private.identity_match_values` (one row per account holding an
+`00009_account_lookup_indexes.sql` adds `private.identity_match_values` (one row per account holding an
 `identity_match_value`, indexed on it, RLS with no policy, every API role revoked), the definer trigger
 function `private.sync_identity_match_value` and the trigger `sync_identity_match_value` on `auth.users`
 (after insert and after an update of `raw_app_meta_data`), and backfills the table. `identity_account_find`
@@ -1547,7 +1550,7 @@ the table and the three rows. Measured on this date:
 | schema files, migration files | 30, 6 | `git ls-files apps/supabase/supabase/schema \| wc -l`; the same over `migrations` |
 
 **Updated 2026-12-01** (Phase 202, plan 202-01): the project's default locale is readable by the
-frontend. Migration `00009_project_default_locale.sql` adds `public.project_default_locale(uuid)`, a
+frontend. Migration `00011_project_default_locale.sql` adds `public.project_default_locale(uuid)`, a
 STABLE SECURITY DEFINER SQL function with an empty search_path that answers `projects.default_locale`
 (NULL for a missing project, whether or not the project is open), EXECUTE to anon and authenticated.
 `62-project-default-locale.test.sql` proves its properties, rights and answers; `07-rpc-security.test.sql`

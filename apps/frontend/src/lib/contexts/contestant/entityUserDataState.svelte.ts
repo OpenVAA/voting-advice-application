@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
-import { UNVERIFIED_ANSWERS } from '$lib/api/base/universalDataWriter';
-import { toHexColor } from '$lib/utils/color/toHexColor';
-import { normalizeLocalizedName, sameLocalizedName } from '$lib/utils/localizedText';
+import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
+import { toHexColor } from '#lib/utils/color/toHexColor.ts';
+import { normalizeLocalizedName, sameLocalizedName } from '#lib/utils/localizedText.ts';
 import { discardContestantDrafts, EDITED_ANSWERS_KEY_STEM } from './contestantDrafts';
 import { localStorageState, removePersistedByPrefix } from '../utils/persistedState.svelte';
 import type { LocalizedAnswer, ServedEntityType } from '@openvaa/app-shared';
@@ -20,8 +20,8 @@ import type {
   SetAnswersResult,
   SetPropertiesOptions,
   UpdateEntityPropertiesResult
-} from '$lib/api/base/dataWriter.type';
-import type { UniversalDataWriter } from '$lib/api/base/universalDataWriter';
+} from '#lib/api/base/dataWriter.type.ts';
+import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { PersistedState } from '../utils/persistedState.svelte';
 import type { EntityUserDataState, SaveAnswersResult, SaveUserDataResult } from './entityUserDataState.type';
 

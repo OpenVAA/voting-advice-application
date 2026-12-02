@@ -567,7 +567,7 @@ types, which `yarn db:types` generates from a database reset from the migrations
 
 The type bridge in `packages/supabase-types/src/` connects DB column names to TypeScript property names:
 
-- **database.ts** -- generated from Supabase introspection (`npx supabase gen types typescript --local`). Provides Row, Insert, Update types per table.
+- **database.ts** -- generated from Supabase introspection (`npx supabase gen types typescript`). Provides Row, Insert, Update types per table.
 - **column-map.ts** -- maps only columns where snake_case differs from TypeScript camelCase.
 - **PROPERTY_MAP** -- auto-generated reverse of COLUMN_MAP.
 - **index.ts** -- exports Database, COLUMN_MAP, PROPERTY_MAP, ColumnName, PropertyName.
@@ -587,4 +587,4 @@ Key mappings from COLUMN_MAP:
 - project_id -> projectId, account_id -> accountId, default_locale -> defaultLocale
 - created_at -> createdAt, updated_at -> updatedAt
 
-To regenerate: `cd apps/supabase && npx supabase gen types typescript --local > ../../packages/supabase-types/src/database.ts`
+To regenerate: `cd apps/supabase && npx supabase gen types typescript > ../../packages/supabase-types/src/database.ts`

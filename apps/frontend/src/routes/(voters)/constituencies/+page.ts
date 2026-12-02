@@ -13,15 +13,15 @@
  * Not implied = Set or not set as long as not implied.
  * If `startFromConstituencyGroup` is set and both ids can be implied, the Election selector route will redirect to Questions, but we leave the decision to that route.
  *
- * The rows are decided by `constituenciesStepOutcome` of `$lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
+ * The rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  */
 
 import { staticSettings } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
-import { t } from '$lib/i18n';
-import { buildRoute, constituenciesStepOutcome, parseParams, selectionDataOf } from '$lib/routes';
-import { mergeAppSettings } from '$lib/utils/settings';
-import type { Route } from '$lib/routes';
+import { t } from '#lib/i18n/index.ts';
+import { buildRoute, constituenciesStepOutcome, parseParams, selectionDataOf } from '#lib/routes/index.ts';
+import { mergeAppSettings } from '#lib/utils/settings.ts';
+import type { Route } from '#lib/routes/index.ts';
 
 export async function load({ parent, params, route, url }) {
   const { appSettingsData, constituencyData, electionData } = await parent();
@@ -32,7 +32,7 @@ export async function load({ parent, params, route, url }) {
     constituencyData: await constituencyData,
     mergeSettings: (data) => mergeAppSettings(staticSettings, data)
   });
-  if (!selectionData) error(500, { message: t('error.default') });
+  if (!selectionData) error(500, t('error.default'));
   const { appSettings, dataRoot } = selectionData;
 
   // Every election is on offer and `elections.disallowSelection` is honoured. A constituency is never implied while `startFromConstituencyGroup` is set: the constituency must then be selected, and the election selection comes after this page.

@@ -11,7 +11,7 @@
  * Deliberately conservative and fail-safe: anything that is not a plain relative app path returns `undefined`, and both callers then fall back to their app home — which is exactly the behaviour they already have when `redirectTo` is absent. A rejected value therefore degrades the deep link; it cannot break the login.
  */
 
-import { deLocalizeUrl } from '$lib/paraglide/runtime';
+import { deLocalizeUrl } from '#lib/paraglide/runtime.js';
 
 /**
  * The `redirectTo` value for a visitor bounced to a login page from `url`: the in-app path with the locale prefix and the leading separator removed, which is the form `safeRedirectTarget` accepts and the login action puts back behind the locale.

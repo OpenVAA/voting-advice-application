@@ -1,4 +1,4 @@
-# A template pipeline root that a forker copies to start a deployment of their own. CI validates it; nothing applies it. It has the same wiring as the staging root and differs only in its backend and its variable file. Replace the bucket below with your own state bucket and the stand-in values in terraform.tfvars with your own before the first apply.
+# A template pipeline root that a forker copies to start a deployment of their own. CI validates it; nothing applies it. It has the same wiring as the staging root and differs only in its backend and its variable file. Replace the bucket below with your own state bucket, the state_bucket_name of your bootstrap root, and the stand-in values in terraform.tfvars with your own before the first apply.
 terraform {
   required_version = "~> 1.17"
 
@@ -14,7 +14,7 @@ terraform {
   }
 
   # Literal on purpose: no variable, no partial configuration and no -backend-config, so that this root can never be paired with another root's state key.
-  # A copy under infra/envs/<key>/ sets this key to pipeline/<key>/aws/terraform.tfstate, with its own deployment key in place of example.
+  # A copy under infra/envs/<key>/ sets this key to pipeline/<key>/aws/terraform.tfstate, with its own deployment key in place of example. The key must be the deployment's key in the bootstrap root's deployment map, as environment in terraform.tfvars must: the bootstrap root derives the one state key the deploy role may reach from it, so any other key is refused at the pipeline's init.
   backend "s3" {
     bucket       = "REPLACE-ME-tfstate"
     key          = "pipeline/example/aws/terraform.tfstate"

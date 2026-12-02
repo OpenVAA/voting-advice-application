@@ -1,4 +1,4 @@
-import { translate, translateObject } from '$lib/i18n';
+import { translate, translateObject } from '#lib/i18n/index.ts';
 import type { LocalizedTermDefinition, TermDefinition } from '@openvaa/app-shared';
 
 export function translateQuestionTerms(

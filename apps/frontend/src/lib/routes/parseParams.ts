@@ -11,7 +11,7 @@ export function parseParams({
   url
 }: {
   params?: Record<string, string> | null;
-  url?: URL | null;
+  url?: Pick<URL, 'search'> | null;
 }): Partial<Params> {
   const parsed: Partial<Params> = {};
   if (url) {

@@ -1,10 +1,10 @@
 import { log } from '@openvaa/app-shared';
-import { resolveRoute } from '$app/paths';
+import { resolve } from '$app/paths';
 import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
-import type { GrantClaim } from '$lib/auth/roles';
-import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
-import type { IdentityProviderRegistrationResult } from '$lib/server/contestant/identityProviderRegistration';
+import type { GrantClaim } from '#lib/auth/roles.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type {
   AbortJobOptions,
@@ -81,6 +81,7 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     try {
       const reply = await this.post({ url: UNIVERSAL_API_ROUTES.identityProviderRegistration, body: opts });
       const result = typeof reply === 'object' && reply !== null ? (reply as { result?: unknown }).result : undefined;
+
       return typeof result === 'string' ? (result as IdentityProviderRegistrationResult) : undefined;
     } catch (error) {
       log.error('The identity-provider registration request failed', { err: error });
@@ -203,51 +204,40 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
 
   async getActiveJobs(opts: GetActiveJobsOptions): Promise<Array<JobInfo>> {
     const params = buildGetJobParams(opts);
-    return (await this.get({
-      url: UNIVERSAL_API_ROUTES.jobsActive,
-      params
-    })) as Array<JobInfo>;
+
+    return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsActive, params })) as Array<JobInfo>;
   }
 
   async getPastJobs(opts: GetPastJobsOptions): Promise<Array<JobInfo>> {
     const params = buildGetJobParams(opts);
-    return (await this.get({
-      url: UNIVERSAL_API_ROUTES.jobsPast,
-      params
-    })) as Array<JobInfo>;
+
+    return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsPast, params })) as Array<JobInfo>;
   }
 
   async startJob(body: StartJobOptions): Promise<JobInfo> {
-    return (await this.post({
-      url: UNIVERSAL_API_ROUTES.jobStart,
-      body
-    })) as JobInfo;
+    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobStart, body })) as JobInfo;
   }
 
   async getJobProgress({ jobId }: GetJobProgressOptions): Promise<JobInfo> {
-    return (await this.get({
-      url: resolveRoute(UNIVERSAL_API_ROUTES.jobProgress, { jobId })
-    })) as JobInfo;
+    return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId }) })) as JobInfo;
   }
 
   async abortJob({ jobId, reason }: AbortJobOptions): Promise<DataApiActionResult> {
     return (await this.post({
-      url: resolveRoute(UNIVERSAL_API_ROUTES.jobAbort, { jobId }),
+      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }),
       body: { reason: reason || 'Admin requested abort' }
     })) as DataApiActionResult;
   }
 
   async abortAllJobs(): Promise<DataApiActionResult> {
-    return (await this.post({
-      url: UNIVERSAL_API_ROUTES.jobAbortAll
-    })) as DataApiActionResult;
+    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobAbortAll })) as DataApiActionResult;
   }
 
   /////////////////////////////////////////////////////////////////////
   // PROTECTED INTERNAL METHODS TO BE IMPLEMENTED BY SUBCLASSES
   /////////////////////////////////////////////////////////////////////
-
   protected abstract _checkInvitationCode(opts: { code: string }): DWReturnType<InvitationCodeStatus>;
+
   protected abstract _requestSignInLink(opts: RequestSignInLinkOptions): DWReturnType<DataApiActionResult>;
   protected abstract _requestPasswordRecovery(opts: RequestPasswordRecoveryOptions): DWReturnType<DataApiActionResult>;
   protected abstract _requestAddressConfirmation(

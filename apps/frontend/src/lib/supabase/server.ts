@@ -1,9 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
 import type { SetAllCookies } from '@supabase/ssr';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * The cookie adapter `createSupabaseServerClient` writes this request's auth cookies through.

@@ -19,11 +19,11 @@
  */
 
 import { fail, redirect } from '@sveltejs/kit';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { CONTESTANT_GRANTS, invitationCodeLogin } from '$lib/auth';
-import { buildRoute } from '$lib/routes';
-import { withdrawLogoutDeadline } from '$lib/server/auth/logoutDeadline';
-import { isRegistrationOffered, refuseUnlessRegistrationOffered } from '$lib/server/contestant/registrationGuard';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { CONTESTANT_GRANTS, invitationCodeLogin } from '#lib/auth/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
+import { isRegistrationOffered, refuseUnlessRegistrationOffered } from '#lib/server/contestant/registrationGuard.ts';
 
 export async function load(event) {
   await refuseUnlessRegistrationOffered(event, 'code');

@@ -8,7 +8,9 @@
 --------------------------------------------------------------------------------
 -- jsonb_recursive_merge: recursive deep merge of two JSONB values
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.jsonb_recursive_merge (p_base jsonb, p_patch jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION public.jsonb_recursive_merge (p_base jsonb, p_patch jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
   SELECT CASE
     WHEN jsonb_typeof(p_base) = 'object' AND jsonb_typeof(p_patch) = 'object' THEN
       (SELECT jsonb_object_agg(
@@ -44,7 +46,9 @@ CREATE OR REPLACE FUNCTION public.merge_jsonb_column (
   p_column_name text,
   p_row_id uuid,
   p_partial_data jsonb
-) RETURNS void LANGUAGE plpgsql SECURITY INVOKER AS $$
+) RETURNS void LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 BEGIN
   EXECUTE format(
     'UPDATE public.%I SET %I = public.jsonb_recursive_merge(%I, $1) WHERE id = $2',

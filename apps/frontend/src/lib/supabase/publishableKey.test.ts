@@ -8,7 +8,7 @@ import { resolvePublishableKey } from './publishableKey';
 /** The `constants` the resolver reads, replaced per case. */
 const { constants } = vi.hoisted(() => ({ constants: { PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' } }));
 
-vi.mock('$lib/utils/constants', () => ({ constants }));
+vi.mock('#lib/utils/constants.ts', () => ({ constants }));
 
 /**
  * Run the resolver and return the message of the error it throws.

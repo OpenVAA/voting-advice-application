@@ -55,7 +55,7 @@ Follow these steps in order. Each step names the file to create or modify.
    - Pattern: follow existing COLUMN_MAP entries (e.g., sort_order -> 'order', custom_data -> 'customData')
 
 9. **Regenerate database types** `packages/supabase-types/src/database.ts` (repo root relative)
-   - Run: `cd apps/supabase && npx supabase gen types typescript --local > ../../packages/supabase-types/src/database.ts`
+   - Run: `cd apps/supabase && npx supabase gen types typescript > ../../packages/supabase-types/src/database.ts`
 
 10. **Add test data** `tests/database/00-helpers.test.sql`
     - Add a `test_id` entry for the new entity in the predictable UUID constants section
@@ -190,7 +190,7 @@ After completing any extension, verify:
 
 1. `cd apps/supabase && supabase db reset` -- schema loads without errors
 2. `cd apps/supabase && supabase test db` -- all pgTAP tests pass (existing + new)
-3. `cd apps/supabase && npx supabase gen types typescript --local` -- types regenerate without errors
+3. `cd apps/supabase && npx supabase gen types typescript` -- types regenerate without errors
 4. Check that all content table policies follow the naming convention: `{role}_{operation}_{table}`
 5. Check that new indexes follow the naming convention: `idx_{table}_{column}`
 6. If bulk operations updated: test bulk_import with the new table's data structure

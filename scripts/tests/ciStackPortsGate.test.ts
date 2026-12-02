@@ -1,11 +1,12 @@
 /**
  * Every CI job that starts a local Supabase stack first moves the runner's ephemeral port range off the stack's host ports.
  *
- * The stack binds fixed host ports (`apps/supabase/supabase/config.toml`, 54320 to 54329), and the schema-equivalence check starts two
- * isolated instances on 55400 to 55409 and 55500 to 55509. All of them lie inside Linux's default ephemeral range, 32768 to 60999, from
- * which the kernel draws the local port of every outbound socket. An image pull or a download earlier in the job can therefore hold one
- * of them when the stack binds it, and `supabase start` fails with "address already in use". Each such job runs
- * `sudo sysctl -w net.ipv4.ip_local_port_range="<low> <high>"` before its first stack start, with a range that contains none of those ports.
+ * The stack binds fixed host ports (`apps/supabase/supabase/config.toml`, 54320 to 54329), the schema-equivalence check starts two
+ * isolated instances on 55400 to 55409 and 55500 to 55509, and the bootstrap check one on 55600 to 55609. All of them lie inside Linux's
+ * default ephemeral range, 32768 to 60999, from which the kernel draws the local port of every outbound socket. An image pull or a
+ * download earlier in the job can therefore hold one of them when the stack binds it, and `supabase start` fails with "address already
+ * in use". Each such job runs `sudo sysctl -w net.ipv4.ip_local_port_range="<low> <high>"` before its first stack start, with a range
+ * that contains none of those ports.
  */
 
 import { readFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ const WORKFLOW_LINES = readFileSync(resolve(REPO_ROOT, '.github/workflows/main.y
   .filter((line) => !/^\s*#/.test(line));
 
 /** The commands that bind the stack's or the isolated instances' host ports. */
-const STACK_STARTS = ['supabase start', 'yarn check:schema-equivalence'];
+const STACK_STARTS = ['supabase start', 'yarn check:schema-equivalence', 'bash infra/scripts/check-bootstrap.sh'];
 
 const RANGE_STEP = /^(-\s+)?run:\s*sudo sysctl -w net\.ipv4\.ip_local_port_range="(\d+) (\d+)"$/;
 
@@ -48,10 +49,19 @@ function stackPorts(): Array<number> {
     .filter((port) => port > 10000);
 }
 
-/** The ports of the schema-equivalence check's two isolated instances: ten from each port base. */
+/** The scripts that start isolated instances, each declaring a `PORT_BASE_<NAME>=<port>` line per instance. */
+const ISOLATED_INSTANCE_SCRIPTS = [
+  'apps/supabase/scripts/check-schema-equivalence.sh',
+  'infra/scripts/check-bootstrap.sh'
+];
+
+/** The ports of the isolated instances the schema-equivalence and bootstrap checks start: ten from each port base. */
 function isolatedInstancePorts(): Array<number> {
-  const script = readFileSync(resolve(REPO_ROOT, 'apps/supabase/scripts/check-schema-equivalence.sh'), 'utf8');
-  const bases = [...script.matchAll(/^PORT_BASE_[A-Z]+=(\d+)$/gm)].map((match) => Number(match[1]));
+  const bases = ISOLATED_INSTANCE_SCRIPTS.flatMap((path) =>
+    [...readFileSync(resolve(REPO_ROOT, path), 'utf8').matchAll(/^PORT_BASE_[A-Z]+=(\d+)$/gm)].map((match) =>
+      Number(match[1])
+    )
+  );
   return bases.flatMap((base) => Array.from({ length: 10 }, (_, offset) => base + offset));
 }
 
@@ -72,7 +82,10 @@ describe('CI keeps outbound sockets off the local stack ports', () => {
       ])
     );
     expect(stackPorts()).toEqual(expect.arrayContaining([54320, 54321, 54322, 54323, 54324, 54325, 54327, 54329]));
-    expect(isolatedInstancePorts()).toHaveLength(20);
+    expect(isolatedInstancePorts()).toHaveLength(30);
+    expect(isolatedInstancePorts()).toEqual(expect.arrayContaining([55400, 55509, 55600, 55609]));
+    const sqlLint = STACK_JOBS.find(({ name }) => name === 'sql-lint');
+    expect(sqlLint?.lines).toContain('run: bash infra/scripts/check-bootstrap.sh');
   });
 
   it.each(STACK_JOBS.map(({ name, lines }) => ({ name, lines })))(

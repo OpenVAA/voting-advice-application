@@ -16,8 +16,8 @@
  * As soon as the events are in the queue. It never waits for a provider. A request that carries `Sec-GPC` is answered exactly like an accepted one, so the answer does not reveal that it was dropped.
  */
 import { log } from '@openvaa/app-shared';
-import { appOfRoute } from '$lib/analytics/appOfRoute';
-import { parseBatch } from '$lib/analytics/batch.schema';
+import { appOfRoute } from '#lib/analytics/appOfRoute.ts';
+import { parseBatch } from '#lib/analytics/batch.schema.ts';
 import {
   MAX_BODY_BYTES,
   MAX_PAGEVIEW_DURATION_MS,

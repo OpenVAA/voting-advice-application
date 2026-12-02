@@ -82,4 +82,4 @@ Without `SMTP_USER` and `SMTP_PASS` a function also accepts a server certificate
 
 ## Reading email locally
 
-The local stack does not deliver email to real inboxes. Everything it sends, from `send-email` and from `account-access`, is caught by the email testing server configured in the `[inbucket]` section of `config.toml`. Read it in the server's web interface at [http://127.0.0.1:54324](http://127.0.0.1:54324) while the stack is running.
+The local stack does not deliver email to real inboxes. Everything it sends, from `send-email` and from `account-access`, is caught by Mailpit, the email testing server configured in the `[local_smtp]` section of `config.toml`. Read it in Mailpit's web interface at [http://127.0.0.1:54324](http://127.0.0.1:54324) while the stack is running.

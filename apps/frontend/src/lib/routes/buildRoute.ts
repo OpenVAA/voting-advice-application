@@ -1,12 +1,12 @@
 import qs from 'qs';
-import { resolveRoute } from '$app/paths';
-import { localizeHref } from '$lib/paraglide/runtime';
-import { removeDuplicates } from '$lib/utils/removeDuplicates';
+import { localizeHref } from '#lib/paraglide/runtime.js';
+import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
+import { resolve } from '$app/paths';
 import { filterPersistent } from './filterPersistent';
 import { isRouteParam } from './params';
 import { parseParams } from './parseParams';
 import { DEFAULT_PARAMS, ROUTE } from './route';
-import type { locales as paraglideLocales } from '$lib/paraglide/runtime';
+import type { locales as paraglideLocales } from '#lib/paraglide/runtime.js';
 import type { Params } from './params';
 import type { Route } from './route';
 
@@ -63,9 +63,9 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
   // The route passed as argument, the current route or a default one (Home)
   const routeId = route ? ROUTE[route] : current?.route?.id || ROUTE.Home;
 
-  // Build url reason: SvelteKit's `resolveRoute` typings demand a literal route-id and a params record narrowed to that route. We assemble both dynamically from the generic ROUTE map at runtime, so the literal-type contract cannot be honored structurally — `as any` is the documented escape hatch for this pattern.
+  // Build url reason: SvelteKit's `resolve` typings demand a literal route-id and a params record narrowed to that route. We assemble both dynamically from the generic ROUTE map at runtime, so the literal-type contract cannot be honored structurally — `as any` is the documented escape hatch for this pattern.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let url = resolveRoute(routeId as any, flattenParams(routeParams) as any);
+  let url = resolve(routeId as any, flattenParams(routeParams) as any);
   if (Object.keys(searchParams).length) url += `?${qs.stringify(searchParams, { encodeValuesOnly: true })}`;
 
   // Add locale prefix via Paraglide
@@ -78,7 +78,7 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
 export interface BuildRouteCurrent {
   params?: Record<string, string>;
   route?: { id?: string | null };
-  url?: URL;
+  url?: Pick<URL, 'search'>;
 }
 
 /**

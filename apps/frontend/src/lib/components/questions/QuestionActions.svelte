@@ -37,9 +37,9 @@ If `separateSkip` is set to `true`, the `onNext` callback is switched to a `onSk
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { QuestionActionsProps } from './QuestionActions.type';
 
   let {

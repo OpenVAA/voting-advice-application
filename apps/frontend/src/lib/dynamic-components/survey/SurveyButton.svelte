@@ -30,9 +30,9 @@ Accesses `AppContext` to set and read the current survey status and link.
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { SurveyButtonProps } from './SurveyButton.type';
 
   let { clicked = $bindable(false), onClick = undefined, ...restProps }: SurveyButtonProps = $props();

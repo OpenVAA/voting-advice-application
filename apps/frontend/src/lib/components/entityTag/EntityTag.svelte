@@ -17,12 +17,12 @@
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { concatClass } from '$lib/utils/components';
-  import { unwrapEntity } from '$lib/utils/entities';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
   import EntityTag from './EntityTag.svelte';
   import type { EntityType } from '@openvaa/data';
-  import type { IconName } from '$lib/components/icon';
+  import type { IconName } from '#lib/components/icon/index.ts';
   import type { EntityTagProps } from './EntityTag.type';
 
   let { entity, variant = 'default', hideParent, ...restProps }: EntityTagProps = $props();

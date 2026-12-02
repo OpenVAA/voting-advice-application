@@ -1,11 +1,11 @@
 <script lang="ts">
   import Self from './NavigationItem.svelte';
   import { hasChildren, isActive, isCurrentLeaf } from '../utils/navigation';
-  import type { NavigationItem as NavigationItemType, NavigationSection } from '$lib/navigation.type';
+  import type { NavigationItem as NavigationItemType, NavigationSection } from '#lib/navigation.type.ts';
 
   interface Props {
     item: NavigationItemType | NavigationSection;
-    url: URL;
+    url: Pick<URL, 'pathname'>;
     onLinkClick?: () => unknown;
   }
 

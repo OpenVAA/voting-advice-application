@@ -5,7 +5,9 @@
  *
  * Every case runs with a PATH that holds no `docker`. The unguarded script stops at that missing tool with a message of its own, so a case that sees its own refusal shows the guard runs first, on any host. The two accepting cases end at that same missing tool, which shows the guard let them through.
  *
- * No case holds a credential or reaches a database.
+ * The cases of the CLI's connection run a copy of the script in a throwaway repository root, beside a stub CLI at `node_modules/.bin/supabase` and stand-ins for `psql` and `docker` that record their arguments and PG* variables and answer as a database that equals its one migration. They assert the address the CLI is given and that no PG* variable but the password reaches it: the CLI applies its environment's PG* variables to its shadow database too, which offers no TLS, so a PGSSLMODE that requires TLS fails the diff there.
+ *
+ * No case holds a credential or reaches a database: the password, where a case sets one, is a placeholder.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -16,6 +18,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync
@@ -262,8 +265,8 @@ describe('check-drift.sh --target linked lets the linked project through', () =>
   });
 });
 
-describe('check-drift.sh --target local is unchanged', () => {
-  it('still refuses a PGHOST that is not a loopback address, with its own message', () => {
+describe('check-drift.sh --target local refuses a connection that is not the local database', () => {
+  it('refuses a PGHOST that is not a loopback address, with its own message', () => {
     const { status, stderr } = run(
       ['--target', 'local', '--workdir', workdir(undefined)],
       { ...DIRECT, PGHOST: 'db.example.com', PGPORT: '54322' },
@@ -272,4 +275,157 @@ describe('check-drift.sh --target local is unchanged', () => {
     expect(status).toBe(2);
     expect(stderr).toContain('PGHOST is not a loopback address');
   });
+
+  it('refuses PGHOSTADDR and PGSERVICE, which can send psql past the PGHOST the diff is given', () => {
+    const extras: Array<Record<string, string>> = [{ PGHOSTADDR: '192.0.2.1' }, { PGSERVICE: 'elsewhere' }];
+    for (const extra of extras) {
+      const { status, stderr } = run(
+        ['--target', 'local', '--workdir', workdir(undefined)],
+        { ...DIRECT, PGHOST: '127.0.0.1', PGPORT: '54322', ...extra },
+        BIN_WITH_DOCKER_SHIM
+      );
+      expect(status).toBe(2);
+      expect(stderr).toContain(`${Object.keys(extra)[0]} is set`);
+    }
+  });
+});
+
+const STAND_IN_PASSWORD = 'stand-in-password';
+const ROOT_CERT = '/certs/supabase root.crt';
+
+/**
+ * A throwaway repository root: a copy of the script and the libraries it sources, a stub CLI, stand-ins for `psql` and `docker`, a manifest of one migration and a linked work directory. Every stand-in writes what it was given into the root.
+ */
+function standInRoot(): string {
+  const root = tempDir('check-drift-root-');
+  mkdirSync(join(root, 'infra/scripts'), { recursive: true });
+  copyFileSync(resolve(REPO_ROOT, SCRIPT_PATH), join(root, SCRIPT_PATH));
+  mkdirSync(join(root, 'scripts/lib'), { recursive: true });
+  for (const lib of ['cli.sh', 'redact.sh', 'hosted-target.sh']) {
+    copyFileSync(resolve(REPO_ROOT, 'scripts/lib', lib), join(root, 'scripts/lib', lib));
+  }
+  function stub(path: string, body: string): void {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `#!/usr/bin/env bash\n${body}`);
+    chmodSync(path, 0o755);
+  }
+  stub(
+    join(root, 'node_modules/.bin/supabase'),
+    `printf '%s\\n' "$@" >"${root}/cli.args"\nenv | grep '^PG' | sort >"${root}/cli.env"\necho "No schema changes found" >&2\nexit 0\n`
+  );
+  stub(
+    join(root, 'bin/psql'),
+    `env | grep '^PG' | sort >"${root}/psql.env"\ncase "$*" in *to_regclass*) echo t ;; *) echo 00001 ;; esac\nexit 0\n`
+  );
+  stub(join(root, 'bin/docker'), 'exit 0\n');
+  writeFileSync(join(root, 'manifest.json'), JSON.stringify({ migrations: [{ file: '00001_x.sql' }] }));
+  mkdirSync(join(root, 'work/supabase/migrations'), { recursive: true });
+  copyFileSync(resolve(REPO_ROOT, CONFIG_PATH), join(root, 'work/supabase/config.toml'));
+  mkdirSync(join(root, 'work/supabase/.temp'));
+  writeFileSync(join(root, 'work/supabase/.temp/project-ref'), REF);
+  return root;
+}
+
+interface StandInRun extends RunResult {
+  stdout: string;
+  cliArgs: Array<string>;
+  cliEnv: Array<string>;
+  psqlEnv: Array<string>;
+}
+
+/** How long one run of the copy may take: the subprocess's limit, and the limit of each case that makes one. A run takes about a second alone and several under the parallel infra suite. */
+const STAND_IN_RUN_TIMEOUT_MS = 15_000;
+
+/** Runs the copy in a fresh stand-in root with the case's PG* variables and none of this process's. */
+function runStandIn(target: 'local' | 'linked', pg: Record<string, string>): StandInRun {
+  const root = standInRoot();
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(process.env)) if (!key.startsWith('PG')) env[key] = value;
+  Object.assign(env, pg, { PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}` });
+  const result = spawnSync(
+    'bash',
+    [
+      join(root, SCRIPT_PATH),
+      '--target',
+      target,
+      '--workdir',
+      join(root, 'work'),
+      '--manifest',
+      join(root, 'manifest.json')
+    ],
+    { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: STAND_IN_RUN_TIMEOUT_MS }
+  );
+  function lines(file: string): Array<string> {
+    return existsSync(join(root, file)) ? readFileSync(join(root, file), 'utf8').split('\n').filter(Boolean) : [];
+  }
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    cliArgs: lines('cli.args'),
+    cliEnv: lines('cli.env'),
+    psqlEnv: lines('psql.env')
+  };
+}
+
+const POOLER = {
+  PGHOST: POOLER_HOST,
+  PGPORT: '5432',
+  PGUSER: `postgres.${REF}`,
+  PGDATABASE: 'postgres',
+  PGPASSWORD: STAND_IN_PASSWORD,
+  PGSSLMODE: 'verify-full',
+  PGSSLROOTCERT: ROOT_CERT,
+  PGAPPNAME: 'drift-check'
+};
+
+describe('check-drift.sh gives the CLI the PG* address and keeps every other PG* variable from its shadow database', () => {
+  it(
+    'gives the CLI the linked project as an address that carries the TLS verification and no password, never --linked',
+    () => {
+      const { status, stdout, cliArgs } = runStandIn('linked', POOLER);
+      expect(status).toBe(0);
+      expect(stdout).toContain('CLEAN');
+      expect(cliArgs).toContain(
+        `--remote=postgresql://postgres.${REF}@${POOLER_HOST}:5432/postgres?sslmode=verify-full&sslrootcert=${encodeURIComponent(ROOT_CERT)}&connect_timeout=15`
+      );
+      expect(cliArgs).not.toContain('--linked');
+      expect(cliArgs.join(' ')).not.toContain(STAND_IN_PASSWORD);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
+
+  it(
+    'runs the CLI with no PG* variable but the password, and psql with all of them',
+    () => {
+      const { status, cliEnv, psqlEnv } = runStandIn('linked', POOLER);
+      expect(status).toBe(0);
+      expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
+      expect(psqlEnv).toContain('PGSSLMODE=verify-full');
+      expect(psqlEnv).toContain(`PGSSLROOTCERT=${ROOT_CERT}`);
+      expect(psqlEnv).toContain(`PGHOST=${POOLER_HOST}`);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
+
+  it(
+    'gives the CLI the local database as an address too, an IPv6 loopback host in brackets',
+    () => {
+      const { status, cliArgs, cliEnv } = runStandIn('local', {
+        PGHOST: '::1',
+        PGPORT: '54322',
+        PGUSER: 'postgres',
+        PGDATABASE: 'postgres',
+        PGPASSWORD: STAND_IN_PASSWORD,
+        PGSSLMODE: 'require'
+      });
+      expect(status).toBe(0);
+      expect(cliArgs).toContain(
+        '--remote=postgresql://postgres@[::1]:54322/postgres?sslmode=require&connect_timeout=15'
+      );
+      expect(cliArgs).not.toContain('--local');
+      expect(cliEnv).toEqual([`PGPASSWORD=${STAND_IN_PASSWORD}`]);
+    },
+    STAND_IN_RUN_TIMEOUT_MS
+  );
 });

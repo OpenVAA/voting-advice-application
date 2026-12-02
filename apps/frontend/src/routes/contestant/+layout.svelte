@@ -16,16 +16,16 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { Layout, MaintenancePage } from '#layouts/main/index.ts';
+  import { Alert } from '#lib/components/alert/index.ts';
+  import { Notification } from '#lib/components/notification/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { initContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ContestantNav } from '#lib/dynamic-components/navigation/contestant/index.ts';
+  import { isEntryRoute } from '#lib/routes/index.ts';
   import { page } from '$app/state';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { Layout, MaintenancePage } from '$layouts/main';
-  import { Alert } from '$lib/components/alert';
-  import { Notification } from '$lib/components/notification';
-  import { getAppContext } from '$lib/contexts/app';
-  import { initContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { ContestantNav } from '$lib/dynamic-components/navigation/contestant';
-  import { isEntryRoute } from '$lib/routes';
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();

@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
+import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { LINK_REQUEST_SETTLE_BOUND_MS, RESEND_WAIT_SECONDS } from './entryFlow';
 import { EntryFlowHolder } from './entryFlowHolder.svelte';
 import type { EntryLinkRequest } from './entryFlow';

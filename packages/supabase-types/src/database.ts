@@ -27,6 +27,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -59,6 +60,7 @@ export type Database = {
           start_time: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           author: string;
           created_at?: string;
@@ -127,6 +129,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: Json | null;
           confirmed?: boolean;
@@ -179,6 +182,7 @@ export type Database = {
           settings: NonNullable<Json>;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           customization?: Json | null;
@@ -226,6 +230,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           answers?: Json | null;
           color?: Json | null;
@@ -290,6 +295,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: Json | null;
           created_at?: string;
@@ -346,6 +352,7 @@ export type Database = {
           constituency_group_id: string;
           constituency_id: string;
         };
+        ComputedFields: never;
         Insert: {
           constituency_group_id: string;
           constituency_id: string;
@@ -387,6 +394,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: Json | null;
           created_at?: string;
@@ -432,6 +440,7 @@ export type Database = {
           constituency_group_id: string;
           election_id: string;
         };
+        ComputedFields: never;
         Insert: {
           constituency_group_id: string;
           election_id: string;
@@ -478,6 +487,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: Json | null;
           created_at?: string;
@@ -546,6 +556,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: Json | null;
           confirmed?: boolean;
@@ -608,6 +619,7 @@ export type Database = {
           url: string | null;
           user_agent: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           date?: string;
@@ -648,6 +660,7 @@ export type Database = {
           target_type: Database['public']['Enums']['entity_type'] | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -686,6 +699,7 @@ export type Database = {
           target_id: string | null;
           target_type: Database['public']['Enums']['entity_type'] | null;
         };
+        ComputedFields: never;
         Insert: {
           claimed_at?: string | null;
           claimed_by?: string | null;
@@ -758,6 +772,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           alliance_id?: string | null;
           candidate_id?: string | null;
@@ -889,6 +904,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           answers?: Json | null;
           color?: Json | null;
@@ -943,6 +959,7 @@ export type Database = {
           open_for_voters: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           account_id: string;
           created_at?: string;
@@ -992,6 +1009,7 @@ export type Database = {
           subtype: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           category_type?: Database['public']['Enums']['category_type'] | null;
           color?: Json | null;
@@ -1068,6 +1086,7 @@ export type Database = {
           type: Database['public']['Enums']['question_type'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           allow_open?: boolean | null;
           category_id: string;
@@ -1140,6 +1159,7 @@ export type Database = {
           key: string;
           value: string;
         };
+        ComputedFields: never;
         Insert: {
           key: string;
           value: string;
@@ -1156,6 +1176,7 @@ export type Database = {
           project_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           accepted_at?: string;
           project_id: string;

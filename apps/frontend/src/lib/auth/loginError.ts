@@ -1,4 +1,4 @@
-import type { TranslationKey } from '$types';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * The message of each sign-out the user did not make on the login page, which every app's login page shows the same way.

@@ -1,17 +1,17 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnswersLockedError } from '$lib/api/base/answersLockedError';
-import { TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
-import { UNVERIFIED_ANSWERS } from '$lib/api/base/universalDataWriter';
-import { ROUTE } from '$lib/routes';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
+import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
+import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
+import { ROUTE } from '#lib/routes/index.ts';
 import { SupabaseDataWriter } from './supabaseDataWriter';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $env/dynamic/public before any imports that depend on it
-vi.mock('$env/dynamic/public', () => ({
+// Mock $app/env/public before any imports that depend on it
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
     PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
@@ -19,7 +19,7 @@ vi.mock('$env/dynamic/public', () => ({
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `$env/dynamic/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
+/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `$app/env/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
 // Mock $lib/i18n so tests can assert locale flow into _logout's server POST.

@@ -4,7 +4,7 @@
  * The line is the event's own log record and holds nothing about the request that carried it. It is written straight to the stream it is given rather than through the application logger, for two reasons: the logger drops `info` records at the production default level, and its default sink prints an inspected object rather than one JSON line.
  */
 import { log } from '@openvaa/app-shared';
-import { toLogRecord } from '$lib/analytics/mappers/toLogRecord';
+import { toLogRecord } from '#lib/analytics/mappers/toLogRecord.ts';
 import type { AnalyticsProvider, AnalyticsProviderDeps } from './provider.type';
 
 /**

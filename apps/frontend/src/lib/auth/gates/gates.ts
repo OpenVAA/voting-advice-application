@@ -1,4 +1,4 @@
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * # Gates

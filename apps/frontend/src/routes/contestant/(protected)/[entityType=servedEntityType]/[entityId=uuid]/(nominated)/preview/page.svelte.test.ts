@@ -13,9 +13,9 @@
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { AnyEntityVariant } from '@openvaa/data';
-import type { LocalizedEntityData, UserEntity } from '$lib/api/base/dataWriter.type';
+import type { LocalizedEntityData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 /** Everything the page reads from the contestant context. */
 type Box = {
@@ -57,11 +57,11 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -69,13 +69,13 @@ vi.mock('$lib/contexts/layout', () => ({
     topBarSettings: { use: () => undefined }
   })
 }));
-vi.mock('$lib/dynamic-components/entityDetails', () => ({ EntityDetails: EntityDetailsStandIn }));
+vi.mock('#lib/dynamic-components/entityDetails/index.ts', () => ({ EntityDetails: EntityDetailsStandIn }));
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   goto: async () => undefined
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

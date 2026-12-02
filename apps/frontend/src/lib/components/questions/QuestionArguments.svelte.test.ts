@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ArgumentType, QuestionArguments as QuestionArgumentsData } from '@openvaa/app-shared';
 import type { QuestionArgumentsProps } from './QuestionArguments.type';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     // The `option` parameter is appended so the categorical heading's choice label is observable.
     t: (key: string, params?: { option?: string }) => (params?.option ? `${key}|${params.option}` : key),

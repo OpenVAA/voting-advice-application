@@ -29,9 +29,9 @@ See `MultipleTextPart.type.ts`.
 
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { assertTranslationKey } from '$lib/i18n/utils';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { inputLabelClass } from '../shared';
   import type { MultipleTextPartProps } from './MultipleTextPart.type';
 

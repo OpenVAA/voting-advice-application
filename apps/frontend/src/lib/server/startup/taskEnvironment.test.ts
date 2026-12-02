@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ANALYTICS_ENV } from '$lib/server/analytics/config';
+import { ANALYTICS_ENV } from '#lib/server/analytics/config.ts';
 import { missingRequiredEnv } from './requiredEnv';
 
 /** The sources an entry may name: `value` is set by the root, `parameter` is read from the parameter store. */

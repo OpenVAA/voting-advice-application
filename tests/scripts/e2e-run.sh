@@ -867,7 +867,9 @@ writeFileSync(
     "SITE_URL=" + process.env.IDP_SITE_URL,
     fromTemplate("SMTP_HOST"),
     fromTemplate("SMTP_PORT"),
-    fromTemplate("SMTP_FROM")
+    fromTemplate("SMTP_FROM"),
+    fromTemplate("FUNCTIONS_SECRET_KEY_NAME"),
+    fromTemplate("FUNCTIONS_PUBLISHABLE_KEY_NAME")
   ].join("\n") + "\n",
   { mode: 0o600 }
 );
@@ -1059,7 +1061,8 @@ restore_stack() {
     s=${PIPESTATUS[0]}
     echo "yarn db:start: exit $s after $(($(date +%s) - started_s)) s"
     [ "$s" -eq 0 ] || ok=false
-    if docker ps --format '{{.Names}}' 2> /dev/null | grep -q -x "$EDGE_CONTAINER"; then
+    running_names="$(docker ps --format '{{.Names}}' 2> /dev/null || true)"
+    if printf '%s\n' "$running_names" | grep -x -- "$EDGE_CONTAINER" > /dev/null; then
       echo "edge-runtime container $EDGE_CONTAINER: running"
     else
       echo "edge-runtime container $EDGE_CONTAINER: NOT running"
@@ -1394,7 +1397,8 @@ readiness_deadline=$(( $(date +%s) + READINESS_TIMEOUT_S ))
 ready=false
 while [ "$(date +%s)" -lt "$readiness_deadline" ]; do
   rest_code="$(curl -s -o /dev/null -w '%{http_code}' "$SUPABASE_URL/rest/v1/" || echo 000)"
-  buckets="$(curl -s -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" \
+  # The headers go through --config on a process substitution fed by the printf builtin, so the key never reaches a command line.
+  buckets="$(curl -s --config <(printf 'header = "apikey: %s"\nheader = "Authorization: Bearer %s"\n' "$SECRET_KEY" "$SECRET_KEY") \
     "$SUPABASE_URL/storage/v1/bucket" || true)"
   # 2xx OR 4xx both prove the endpoint is answering (a 401/404 is a live service).
   if [[ "$rest_code" =~ ^[24] ]] && printf '%s' "$buckets" | grep -qF 'public-assets'; then

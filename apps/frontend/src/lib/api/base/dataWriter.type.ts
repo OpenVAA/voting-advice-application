@@ -9,16 +9,16 @@ import type {
 } from '@openvaa/app-shared';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AllianceData, CandidateData, Colors, EntityType, Image, OrganizationData } from '@openvaa/data';
-import type { AdminFeature } from '$lib/admin/features';
-import type { GrantClaim } from '$lib/auth/roles';
-import type { AddressState } from '$lib/contestant/utils/identityProviderAccount';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { GrantClaim } from '#lib/auth/roles.ts';
+import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
 import type {
   ActiveJobQueryParams,
   JobInfo,
   JobMessage,
   PastJobQueryParams
-} from '$lib/server/admin/jobs/jobStore.type';
-import type { IdentityProviderRegistrationResult } from '$lib/server/contestant/identityProviderRegistration';
+} from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type { AdapterType } from './adapterType.type';
 

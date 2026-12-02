@@ -29,8 +29,8 @@ Show a tab title bar that can be used to switch between different tabs.
 -->
 
 <script lang="ts" generics="TTab extends Tab = Tab">
-  import { concatClass } from '$lib/utils/components';
-  import { shouldAnimate, startViewTransition } from '$lib/utils/viewTransition';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { tabKey } from './tabKey';
   import type { Tab, TabsProps } from './Tabs.type';
 

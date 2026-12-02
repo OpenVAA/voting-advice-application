@@ -17,7 +17,7 @@
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { CategoryTagProps } from './CategoryTag.type';
 
   let { category, variant = 'full', suffix, onShadedBg, ...restProps }: CategoryTagProps = $props();

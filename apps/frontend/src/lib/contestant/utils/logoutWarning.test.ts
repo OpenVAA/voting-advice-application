@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { contestantLogoutWarning } from './logoutWarning';
-import type { Task } from '$lib/contestant/tasks/taskState';
+import type { Task } from '#lib/contestant/tasks/taskState.ts';
 import type { ContestantLogoutWarningSource } from './logoutWarning';
 
 const PROFILE_LEFT: Task = {

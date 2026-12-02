@@ -123,7 +123,7 @@ provideEntityData → provideNominationData` each triggers downstream
   the page doesn't remount, focus doesn't auto-reset. Apply inside
   `requestAnimationFrame(() => target.focus({ preventScroll: true }))`.
   `preventScroll: true` is MANDATORY to avoid fighting existing
-  `goto({ noScroll: true })` guards.
+  `goto(..., { reset: false })` navigations.
 - **Route-change announcement uses `aria-live="polite"` route announcer,
   NOT `<svelte:head><title>` updates** (Spike 016) — title-change SPA
   announcement support is inconsistent (NVDA/JAWS often don't fire). A

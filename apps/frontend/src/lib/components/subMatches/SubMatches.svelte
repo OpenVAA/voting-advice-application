@@ -15,8 +15,8 @@
 -->
 
 <script lang="ts">
-  import { ScoreGauge } from '$lib/components/scoreGauge';
-  import { concatClass } from '$lib/utils/components';
+  import { ScoreGauge } from '#lib/components/scoreGauge/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { SubMatchesProps } from './SubMatches.type';
 
   let { matches, variant = 'tight', scoreGaugeProps = {}, ...restProps }: SubMatchesProps = $props();

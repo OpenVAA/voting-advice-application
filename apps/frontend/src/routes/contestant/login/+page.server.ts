@@ -1,1 +1,1 @@
-export { signedOutReasonLoad as load } from '$lib/server/auth/accountLoads';
+export { signedOutReasonLoad as load } from '#lib/server/auth/accountLoads.ts';

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { getPeerNavigation } from '#lib/utils/navigation.ts';
   import { page } from '$app/state';
-  import { getPeerNavigation } from '$lib/utils/navigation';
 
   const peerNav = $derived(getPeerNavigation(page.url));
 </script>

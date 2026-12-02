@@ -1,4 +1,4 @@
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 
 export type AuthContext = {
   /**

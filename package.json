@@ -89,7 +89,7 @@
     "@supabase/supabase-js": "catalog:",
     "@types/node": "catalog:",
     "cheerio": "^1.0.0",
-    "concurrently": "^10.0.5",
+    "concurrently": "^10.0.7",
     "dotenv": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-playwright": "^2.9.0",
@@ -101,7 +101,7 @@
     "prettier": "catalog:",
     "tsup": "catalog:",
     "tsx": "catalog:",
-    "turbo": "^2.8.17",
+    "turbo": "^2.11.13",
     "vite": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
@@ -125,5 +125,8 @@
     "unrs-resolver": {
       "built": true
     }
+  },
+  "resolutions": {
+    "node-gyp/tar": "npm:8.0.5"
   }
 }

@@ -17,10 +17,10 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { buildRoute } from '$lib/routes';
-import type { RouteOptions } from '$lib/routes';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const { goto, leaveByFullLoad } = vi.hoisted(() => ({ goto: vi.fn(), leaveByFullLoad: vi.fn() }));
 
@@ -28,7 +28,7 @@ const { goto, leaveByFullLoad } = vi.hoisted(() => ({ goto: vi.fn(), leaveByFull
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto }));
 
 // The document's `location` cannot be replaced here, so the departure is observed at the module that performs it.
-vi.mock('$lib/components/preventNavigation/navigationGuards', async (importOriginal) => ({
+vi.mock('#lib/components/preventNavigation/navigationGuards.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   leaveByFullLoad
 }));
@@ -61,19 +61,19 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t: (key: string) => key, appCustomization: { current: {} } })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
 const { topBarUse } = vi.hoisted(() => ({ topBarUse: vi.fn() }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -82,7 +82,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `$layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
+// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `#layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -134,7 +134,7 @@ let teardown: Array<() => void> = [];
 
 /** Set the address the stubbed `page` answers with. The application's type narrows the pathname to the route tree, which the stub's plain member does not. */
 function setAddress(address: string): void {
-  (page as { url: URL }).url = new URL(address);
+  (page as unknown as { url: URL }).url = new URL(address);
 }
 
 beforeEach(() => {

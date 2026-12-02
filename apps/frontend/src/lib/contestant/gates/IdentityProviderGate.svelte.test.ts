@@ -16,10 +16,10 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESEND_WAIT_SECONDS } from '$lib/auth/entryFlow';
-import { requiredNameLocale } from '$lib/contestant/utils/nameRule';
-import type { BasicUserData, DataWriter } from '$lib/api/base/dataWriter.type';
-import type { IdentityProviderRegistrationResult } from '$lib/server/contestant/identityProviderRegistration';
+import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
+import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
+import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 
 const { box, context, invalidateAll, logout, register } = vi.hoisted(() => {
   const box = {
@@ -49,14 +49,14 @@ const { box, context, invalidateAll, logout, register } = vi.hoisted(() => {
   return { box, context, invalidateAll, logout, register };
 });
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
 
-vi.mock('$lib/contexts/app', async (importOriginal) => ({
+vi.mock('#lib/contexts/app/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getAppContext: () => ({ track: () => undefined })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: context.t,
     get locale() {
@@ -70,7 +70,7 @@ vi.mock('$lib/contexts/component', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 

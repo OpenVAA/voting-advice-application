@@ -8,9 +8,9 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_FEATURES } from '$lib/admin/features';
-import type { AdminFeature } from '$lib/admin/features';
-import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 
 function job(id: string, status: JobInfo['status'], jobType: AdminFeature = 'ArgumentCondensation'): JobInfo {
   return {
@@ -72,7 +72,7 @@ class FakeJobStates {
 
 let jobs!: FakeJobStates;
 
-vi.mock('$lib/contexts/admin', () => ({
+vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
     t: (key: string) => key,
     getRoute: { current: () => '/admin/argument-condensation' },
@@ -82,16 +82,16 @@ vi.mock('$lib/contexts/admin', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 
 /**
- * jsdom ships no `window.matchMedia`, and `svelte/motion` reads it at module-evaluation time to honour `prefers-reduced-motion`. This page now reaches the layout components through the `$layouts/main` barrel, which loads `Header.svelte` and therefore the candidate logout button's `TimedModal` transitively, so without this the suite fails during import and never reaches a single assertion. The stub answers "no preference", which is the browser default the components are authored against. Same shape as `PasswordSetter.svelte.test.ts`.
+ * jsdom ships no `window.matchMedia`, and `svelte/motion` reads it at module-evaluation time to honour `prefers-reduced-motion`. This page now reaches the layout components through the `#layouts/main` barrel, which loads `Header.svelte` and therefore the candidate logout button's `TimedModal` transitively, so without this the suite fails during import and never reaches a single assertion. The stub answers "no preference", which is the browser default the components are authored against. Same shape as `PasswordSetter.svelte.test.ts`.
  */
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {

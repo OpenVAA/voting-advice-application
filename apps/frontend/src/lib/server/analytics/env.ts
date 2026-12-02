@@ -2,9 +2,9 @@
  * The analytics configuration of this server process, resolved once from the private environment. This is the only analytics module that reads the environment; everything else takes these values from here, and the problems are reported by whoever configures the logger.
  */
 
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/privateEnv.ts';
 import { resolveAnalyticsConfig, toProjection } from './config';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { AnalyticsConfig, AnalyticsConfigProblem } from './config';
 
 const resolved = resolveAnalyticsConfig(env);

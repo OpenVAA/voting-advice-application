@@ -6,7 +6,7 @@
 #
 # How it checks. Two parts, one status. Once the prerequisites below hold, both parts always run, so one report shows both.
 #   History. The versions of the manifest are the five digits that begin each migrations[].file, in the manifest's order. They must equal, as an ordered list, the versions in supabase_migrations.schema_migrations (column `version`, in order), read with psql over the connection the PG* variables give. A version that is on one side only is named. A database without that table has no history, and every version of the manifest is then reported.
-#   Schema. `supabase db diff` builds a shadow database from the work directory's supabase/migrations and compares the target with it. The script selects the CLI's text output, in which a database that equals its migrations gives no standard output at all. It writes that output to a file and tests the file's size: any byte is drift, and the file, the SQL that would turn the migrations' schema into the database's, is printed. An empty file counts as clean only when the CLI also says `No schema changes found`.
+#   Schema. `supabase db diff` builds a shadow database from the work directory's supabase/migrations and compares the target with it. The target is given to the CLI as an address, `--remote=<address>`, built from PGUSER, PGHOST, PGPORT and PGDATABASE, with PGSSLMODE, PGSSLROOTCERT and PGCONNECT_TIMEOUT as its sslmode, sslrootcert and connect_timeout parameters, so the CLI reaches the database psql reads and verifies its server as psql does. The address holds no password; the CLI reads PGPASSWORD, or the file PGPASSFILE names, as psql does. Every other PG* variable is removed from the CLI's environment, because the CLI applies them to its connection to the shadow database too, where a PGSSLMODE that requires TLS fails: the shadow database offers none. PGPASSWORD and PGPASSFILE stay, because the CLI gives that connection a password of its own, which they do not override. The script selects the CLI's text output, in which a database that equals its migrations gives no standard output at all. It writes that output to a file and tests the file's size: any byte is drift, and the file, the SQL that would turn the migrations' schema into the database's, is printed. An empty file counts as clean only when the CLI also says `No schema changes found`.
 #
 # The output format is selected because the CLI detects its caller. Called by an agent it answers in JSON, and standard output is then never empty; `--agent no --output-format text` gives every caller the same output.
 #
@@ -19,7 +19,7 @@
 #   - Role settings: ALTER ROLE ... SET.
 # A table privilege and a policy whose USING expression was changed are reported. The four above are compared between migrations/ and schema/ by apps/supabase/scripts/check-schema-equivalence.sh, in two built databases. On a deployed database only a probe that queries the catalog sees them, and this script is not that probe. The history part compares versions only: a migration whose file was edited after it was applied keeps its version, and the edit is found only as far as it changed something the diff sees.
 #
-# deploy.yml runs this check through infra/scripts/push-migrations.sh, against the linked project, after each migration push; an operator can also run it by hand.
+# deploy.yml runs this check through infra/scripts/push-migrations.sh, against the linked project, after each migration push, with PGSSLMODE=verify-full and the Supabase root as PGSSLROOTCERT; an operator can also run it by hand.
 #
 # Usage:
 #   ```sh
@@ -30,7 +30,7 @@
 #
 #   --manifest <path>      OPTIONAL. The migration manifest. Default: apps/supabase/supabase/migrations.manifest.json.
 #   --workdir <dir>        OPTIONAL. The Supabase work directory: the directory that holds supabase/config.toml and supabase/migrations. Default: apps/supabase, which `--target linked` refuses.
-#   --target local|linked  OPTIONAL. Which database the diff compares, passed to the CLI as --local or --linked. Default: local.
+#   --target local|linked  OPTIONAL. Which refusals of prerequisite 4 apply: the work directory's local database, or the hosted project its link names. The CLI is given the PG* address under either. Default: local.
 #   --out <dir>            OPTIONAL. Where history.manifest.txt, history.database.txt, schema.diff.sql and schema.diff.log are kept. Created when missing. Default: a temporary directory that is removed when the script exits.
 #   -h, --help             Print this header and exit 0.
 #
@@ -44,8 +44,8 @@
 #   1. `yarn install` has run: the CLI is node_modules/.bin/supabase of the repository root, and `node` is on PATH.
 #   2. `psql` and `pgrep` are on PATH.
 #   3. Docker is running. The diff starts a shadow database in it, published on the shadow_port of the work directory's config.toml and labelled with that file's project id, and removes it before it returns. With the default work directory those are the port and the project id of this checkout's local stack. On an interrupt the script stops the CLI and waits until the shadow database is gone. A script killed outright (SIGKILL) leaves it running, and the next diff fails until that container is removed.
-#   4. The PG* variables (PGHOST, PGPORT, PGUSER, PGDATABASE, and PGPASSWORD or a password file) name the database the target names. For `--target local` the script refuses to run unless PGHOST is a loopback address and PGPORT is the [db] port of the work directory's config.toml, so that the two parts cannot judge two different databases. For `--target linked` the script refuses to run unless the work directory is not apps/supabase (the shared local stack's work directory, never linked, because a link there changes the images that stack starts), supabase/.temp/project-ref in it holds a project ref of 20 lower-case letters, PGHOST names that project, either directly as db.<ref>.supabase.co or as a session pooler host <name>.pooler.supabase.com with PGUSER ending in .<ref>, PGPORT is not 6543 (the transaction pooler, which loses the session's settings between transactions), and neither PGHOSTADDR nor PGSERVICE is set (either can send psql to another address than PGHOST). All but the ref's form are the project-identity rule of scripts/lib/hosted-target.sh, which the push applies too. These refusals come before the tool and Docker checks, so a wrong target is refused on any host.
-#   5. For `--target linked`: the work directory is linked to the project and the CLI can sign in to its database.
+#   4. The PG* variables (PGHOST, PGPORT, PGUSER, PGDATABASE, and PGPASSWORD or a password file) name the database the target names. Under either target the script refuses to run without PGHOST or with a PGPORT that is not a number. For `--target local` it refuses to run unless PGHOST is a loopback address, PGPORT is the [db] port of the work directory's config.toml, and neither PGHOSTADDR nor PGSERVICE is set, so that the two parts cannot judge two different databases. For `--target linked` the script refuses to run unless the work directory is not apps/supabase (the shared local stack's work directory, never linked, because a link there changes the images that stack starts), supabase/.temp/project-ref in it holds a project ref of 20 lower-case letters, PGHOST names that project, either directly as db.<ref>.supabase.co or as a session pooler host <name>.pooler.supabase.com with PGUSER ending in .<ref>, PGPORT is not 6543 (the transaction pooler, which loses the session's settings between transactions), and neither PGHOSTADDR nor PGSERVICE is set (either can send psql to another address than PGHOST). All but the ref's form are the project-identity rule of scripts/lib/hosted-target.sh, which the push applies too. These refusals come before the tool and Docker checks, so a wrong target is refused on any host.
+#   5. For `--target linked`: the work directory is linked to the project. The link is the identity prerequisite 4 checks the PG* variables against; the CLI reaches the database over the PG* address, not over the link.
 #
 # Exit codes -- the caller must be able to branch on the status alone:
 #   0:  both parts hold: the history equals the manifest and the diff is empty
@@ -188,9 +188,12 @@ done
 if ! docker info >/dev/null 2>&1; then
   fatal "docker is unavailable (the daemon did not answer), and the diff needs a shadow database" 2
 fi
-# Without a host psql would try a local socket and whichever database answers there.
-if [ -z "${PGHOST:-}" ] && [ -z "${PGSERVICE:-}" ]; then
-  fatal "neither PGHOST nor PGSERVICE is set, so the history query has no database to ask" 2
+# Without a host psql would try a local socket and whichever database answers there, and the CLI's address would name no host.
+if [ -z "${PGHOST:-}" ]; then
+  fatal "PGHOST is not set, so neither the history query nor the diff has a database to ask" 2
+fi
+if [ -n "${PGPORT:-}" ] && ! [[ "$PGPORT" =~ ^[0-9]+$ ]]; then
+  fatal "PGPORT '$PGPORT' is not a port" 2
 fi
 if [ "$TARGET" = "local" ]; then
   LOCAL_PORT="$(toml_value "$CONFIG" "[db]" port)"
@@ -204,8 +207,35 @@ if [ "$TARGET" = "local" ]; then
   if [ "${PGPORT:-}" != "$LOCAL_PORT" ]; then
     fatal "--target local compares the database on port $LOCAL_PORT (the [db] port of $CONFIG), and PGPORT is '${PGPORT:-}'; the two parts would judge two different databases" 2
   fi
+  for variable in PGHOSTADDR PGSERVICE; do
+    if [ -n "${!variable:-}" ]; then
+      fatal "$variable is set, which can send psql to another address than PGHOST, while the diff is given PGHOST; the two parts would judge two different databases" 2
+    fi
+  done
 fi
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-$DEFAULT_CONNECT_TIMEOUT}"
+
+# The CLI's address: no password, and an IPv6 host in brackets. Every value is percent-encoded.
+DB_URL="$(node -e '
+  const [user, host, port, database, sslmode, sslrootcert, timeout] = process.argv.slice(1);
+  const params = [];
+  if (sslmode) params.push("sslmode=" + encodeURIComponent(sslmode));
+  if (sslrootcert) params.push("sslrootcert=" + encodeURIComponent(sslrootcert));
+  if (timeout) params.push("connect_timeout=" + encodeURIComponent(timeout));
+  const hostPart = host.includes(":") ? "[" + host + "]" : encodeURIComponent(host);
+  process.stdout.write(
+    "postgresql://" + (user ? encodeURIComponent(user) + "@" : "") + hostPart + (port ? ":" + port : "") +
+      "/" + encodeURIComponent(database) + (params.length ? "?" + params.join("&") : "")
+  );
+' "${PGUSER:-}" "$PGHOST" "${PGPORT:-}" "${PGDATABASE:-}" "${PGSSLMODE:-}" "${PGSSLROOTCERT:-}" "$PGCONNECT_TIMEOUT")" ||
+  fatal "the address of the PG* variables could not be built" 2
+CLI_UNSET=()
+for variable in $(compgen -e); do
+  case "$variable" in
+    PGPASSWORD | PGPASSFILE) ;;
+    PG*) CLI_UNSET+=(-u "$variable") ;;
+  esac
+done
 
 if [ -n "$OUT_DIR" ]; then
   OUT_DIR="$(resolve_path "$OUT_DIR")"
@@ -311,9 +341,9 @@ fi
 schema_result=0
 cli_status=0
 
-note "schema: running supabase db diff --$TARGET; this starts a shadow database and can take a minute"
-# Started in the background and waited for, so that a signal reaches the trap while the CLI runs.
-"$CLI" db diff "--$TARGET" --workdir "$WORKDIR" --agent no --output-format text </dev/null >"$DIFF_SQL" 2>"$DIFF_LOG" &
+note "schema: running supabase db diff --remote=<the PG* address>; this starts a shadow database and can take a minute"
+# Started in the background and waited for, so that a signal reaches the trap while the CLI runs. `env` replaces itself with the CLI, so CLI_PID is the CLI's.
+env ${CLI_UNSET[@]+"${CLI_UNSET[@]}"} "$CLI" db diff "--remote=$DB_URL" --workdir "$WORKDIR" --agent no --output-format text </dev/null >"$DIFF_SQL" 2>"$DIFF_LOG" &
 CLI_PID=$!
 wait "$CLI_PID" || cli_status=$?
 CLI_PID=""

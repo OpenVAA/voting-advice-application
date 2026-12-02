@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { INACTIVE_PROJECTION } from '$lib/analytics/modes';
-import { ROUTE } from '$lib/routes/route';
-import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
+import { ROUTE } from '#lib/routes/route.ts';
+import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
 import type { ConsentStatus, UserPreferences } from '../userPreferences.type';
 
 /** Minimal rune-shaped `{ current }` handle for a producer input. */
@@ -13,7 +13,7 @@ function handle<TValue>(value: TValue): { current: TValue } {
 let sentBodies: Array<string> = [];
 
 async function importTracking(browser: boolean) {
-  vi.doMock('$app/environment', () => ({ browser }));
+  vi.doMock('$app/env', () => ({ browser }));
   vi.doMock('./relayTransport', () => ({
     sendBatch: (body: string) => {
       sentBodies.push(body);

@@ -276,7 +276,7 @@ st_named_lines_only() {
 # Whether every POST line of the request log is a HogQLQuery with the Bearer key and the window, and there are three.
 st_posts_well_formed() {
   local log="$ST/requests.log"
-  [ "$(grep -c '^POST ' "$log")" -ge 3 ] && ! grep '^POST ' "$log" | grep -qvE '^POST HogQLQuery auth=ok window=yes '
+  [ "$(grep -c '^POST ' "$log")" -ge 3 ] && [ "$(grep '^POST ' "$log" | grep -cvE '^POST HogQLQuery auth=ok window=yes ' || true)" -eq 0 ]
 }
 
 # Runs one read against the stand-in, in a subshell, with the fake key. Arguments: an output stem, then the flags.

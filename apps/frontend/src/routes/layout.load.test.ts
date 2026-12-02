@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultLocale, locales, setDefaultLocale } from '$lib/i18n';
 import type { AnalyticsProjection } from '$lib/analytics/modes';
 
-vi.mock('$lib/api/dataProvider', () => ({
+vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider: () => ({
     getAppCustomization: async () => ({}),
     getAppSettings: async () => ({}),

@@ -18,18 +18,18 @@ Holds `ModalContainer`'s contract rather than the `<dialog>` defaults: Escape is
 
 ### Teardown safety
 
-The hosted payload is wrapped in `<svelte:boundary>` — the only valid attributes are `onerror`, `failed` and `pending`. The host keeps rendering the payload through the out-animation after its opener stops supplying a value, and a throw raised in that flush would abort the close and leave the dialog open with no way out. The openers' last-defined-value convention (see `openEntityDrawer.svelte.ts` in `$lib/dynamic-components/entityDetails`) prevents the throw; the boundary prevents the hang. A `try/catch` cannot do this job — it cannot intercept an error raised inside Svelte's render flush.
+The hosted payload is wrapped in `<svelte:boundary>` — the only valid attributes are `onerror`, `failed` and `pending`. The host keeps rendering the payload through the out-animation after its opener stops supplying a value, and a throw raised in that flush would abort the close and leave the dialog open with no way out. The openers' last-defined-value convention (see `openEntityDrawer.svelte.ts` in `#lib/dynamic-components/entityDetails`) prevents the throw; the boundary prevents the hang. A `try/catch` cannot do this job — it cannot intercept an error raised inside Svelte's render flush.
 -->
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onDestroy, untrack } from 'svelte';
-  import { browser } from '$app/environment';
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { focusFirstDescendant } from '$lib/utils/aria/focus';
-  import { prefersReducedMotion } from '$lib/utils/motion';
-  import { DELAY } from '$lib/utils/timing';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { focusFirstDescendant } from '#lib/utils/aria/focus.ts';
+  import { prefersReducedMotion } from '#lib/utils/motion.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
+  import { browser } from '$app/env';
   import { drawerHost } from './drawerHostState.svelte';
   import { isTopmostDialog, pushOpenDialog, removeOpenDialog } from '../openDialogs';
   import type { HostedDrawerPayload } from './drawerHostState.svelte';
@@ -154,7 +154,6 @@ The hosted payload is wrapped in `<svelte:boundary>` — the only valid attribut
 </script>
 
 <svelte:document onkeydown={handleEscape} />
-
 <!-- bind: keep — `dialog` is a single $state ref read in the effect and the handlers -->
 <dialog
   bind:this={dialog}

@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import qs from 'qs';
-import { getPastJobs } from '$lib/server/admin/jobs/jobStore';
-import { requireVerifiedAdmin } from '$lib/server/admin/requireVerifiedAdmin';
-import type { AdminFeature } from '$lib/admin/features';
-import type { JobInfo, PastJobStatus } from '$lib/server/admin/jobs/jobStore.type';
+import { getPastJobs } from '#lib/server/admin/jobs/jobStore.ts';
+import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { JobInfo, PastJobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
 
 type PastJobsResponse = Array<JobInfo> | { error: string };
 

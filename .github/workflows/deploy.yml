@@ -6,15 +6,23 @@ name: "Deploy"
 #      run when no deployment of this repository deploys from the ref;
 #   2. job checks, with no credential: Terraform formatting, the validation of the deployment's AWS root and the unit
 #      tests of the infrastructure scripts;
-#   3. job deploy, in the deployment's environment, which waits for its reviewer when it has one: checks that its
+#   3. job plan, in the deployment's environment, which waits for its reviewer when it has one: checks that its
 #      settings name the deployment; builds and pushes the commit's image and takes its digest; plans the AWS root
-#      with that digest into a saved plan and prints it; pushes the migrations to the deployment's Supabase project;
-#      checks its deployment settings, failing unless the project trusts cf-connecting-ip; deploys its functions;
-#      applies the saved plan; waits until the service's primary deployment, on the task definition just applied, has
-#      completed its rollout; when the entry sets smoke, runs the deployed smoke entry against the deployment's
-#      domain; and reads /api/health again to confirm the commit is still the one served. A failed step stops every
-#      later one but the cleanup and the alert. When a step fails or the run is cancelled, the last step mails the
-#      operator through the deployment's topic, naming the deployment and the stage.
+#      with that digest and prints the plan to the log and the run's summary; and passes the digest and one hash for
+#      each section of the plan to the deploy job;
+#   4. job deploy, in the same environment, which waits for its reviewer again, so that the apply is approved with
+#      the printed plan on screen: checks its settings; installs the dependencies; plans the AWS root again, from the
+#      same commit and digest, into a saved plan, and ends, before the migrations, unless every section of that plan
+#      hashes to the one printed; pushes the migrations to the deployment's Supabase project; checks its deployment
+#      settings, failing unless the project trusts cf-connecting-ip; deploys its functions; applies the saved plan,
+#      which Terraform refuses when the state moved after the plan was made; waits until the service's primary
+#      deployment, on the task definition just applied, has completed its rollout; when the entry sets smoke, runs
+#      the deployed smoke entry against the deployment's domain; and reads /api/health again to confirm the commit is
+#      still the one served.
+# In the plan and deploy jobs a failed step stops every later one but the cleanup and the alert. When a step fails or
+# the job is cancelled, the job's last step mails the operator through the deployment's topic, naming the deployment
+# and the stage. A deployment without a GitHub Environment has no reviewer: its two jobs run one after the other, each
+# assuming the role with the branch's subject, which that deployment's role trusts.
 #
 # A push to a deployment's `deploy/<key>` branch and a push to a `deploy-evidence/*` branch both deploy and apply, when
 # the deployment lists the branch. The environment's branch policy matches one path segment only, so an evidence
@@ -127,33 +135,115 @@ jobs:
           terraform -chdir="$AWS_ROOT" init -backend=false -input=false -lockfile=readonly
           terraform -chdir="$AWS_ROOT" validate -no-color
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a Node below
-      # engines.node.
+      # Node comes first: the install's preinstall guard rejects a Node below engines.node.
       - name: "Setup Node.js 24.21.0"
+        id: node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
-      - name: "Setup Yarn 4.18"
-        uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0
+      # Corepack provides the Yarn that package.json's packageManager names. The download of that Yarn and the
+      # install below are each tried three times, 15 s and then 30 s apart, so one reset connection does not fail the
+      # run. The cache folder is Yarn's own, read from Yarn, and the cache key names the runner's OS and architecture,
+      # because the cache holds packages built for one platform.
+      - name: "Enable Yarn"
+        id: yarn
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          set -uo pipefail
+          enable_exit=0
+          corepack enable || enable_exit=$?
+          if [ "$enable_exit" -ne 0 ]; then
+            echo "::error::corepack enable exited $enable_exit."
+            exit 1
+          fi
+          version=""
+          version_exit=1
+          for attempt in 1 2 3; do
+            version_exit=0
+            version=$(yarn --version) || version_exit=$?
+            echo "yarn_version_attempt=$attempt yarn_version_exit=$version_exit"
+            if [ "$version_exit" -eq 0 ]; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$version_exit" -ne 0 ]; then
+            echo "::error::yarn --version failed 3 attempts; the last exited $version_exit."
+            exit 1
+          fi
+          echo "yarn_version=$version"
+          folder_exit=0
+          folder=$(yarn config get cacheFolder) || folder_exit=$?
+          if [ "$folder_exit" -ne 0 ] || [ -z "$folder" ]; then
+            echo "::error::yarn config get cacheFolder exited $folder_exit."
+            exit 1
+          fi
+          echo "cache_folder=$folder"
+          echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"
+
+      - name: "Restore the Yarn cache"
+        id: yarn-cache-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: 4.18
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+      - name: "Install the dependencies"
+        id: install
+        run: |
+          set -uo pipefail
+          install_exit=1
+          for attempt in 1 2 3; do
+            install_exit=0
+            yarn install --immutable > "$RUNNER_TEMP/yarn-install-$attempt.log" 2>&1 || install_exit=$?
+            echo "install_attempt=$attempt install_exit=$install_exit"
+            if [ "$install_exit" -eq 0 ]; then
+              break
+            fi
+            cat "$RUNNER_TEMP/yarn-install-$attempt.log"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$install_exit" -ne 0 ]; then
+            echo "::error::yarn install --immutable failed 3 attempts; the last exited $install_exit."
+            exit 1
+          fi
+
+      # Saved only when the restore found no entry under the exact key and the install succeeded, so an entry is never
+      # overwritten and a failed install is never cached.
+      - name: "Save the Yarn cache"
+        id: yarn-cache-save
+        if: steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
 
       - name: "Unit tests of the infrastructure scripts"
         run: yarn test:unit:infra
 
-  # Every hosted write of a deploy happens in this one job. The deployment's environment holds its reviewer, its branch
-  # policy and its secrets, which are released only on approval.
-  deploy:
+  # Builds the commit's image, plans the AWS root with its digest and prints the plan, so the reviewer of the deploy job
+  # approves the apply with the plan on screen. It runs in the deployment's environment, because no job outside it can
+  # assume the deploy role, so it waits for the environment's reviewer too. It holds no Supabase or database secret, and
+  # passes on nothing of the plan but its digest and one hash for each of the plan's sections.
+  plan:
     needs: [resolve, checks]
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
       contents: read
       id-token: write
     environment:
       name: ${{ needs.resolve.outputs.github_environment }}
       url: https://${{ needs.resolve.outputs.domain }}
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      plan_hashes: ${{ steps.plan-hash.outputs.plan_hashes }}
 
     steps:
       - name: "Checkout source code"
@@ -210,13 +300,15 @@ jobs:
           role-session-name: deploy-${{ github.run_id }}
           allowed-account-ids: ${{ needs.resolve.outputs.aws_account_id }}
 
-      # The build script refuses a working tree that is not the pushed commit, untracked files included, so it runs
-      # before `yarn install` writes anything into the checkout. Status 3 means the registry already holds this
-      # commit's image, which is deployed as it is.
+      # The build script refuses a working tree that is not the pushed commit, untracked files included, so the job
+      # that runs it installs nothing into the checkout. Status 3 means the registry already holds this
+      # commit's image, which is deployed as it is. The script reads origin with the job's read token to confirm the
+      # commit is pushed, which a private repository requires, while the checkout keeps no credential.
       - name: "Build and push the image"
         id: build
         env:
           AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+          ORIGIN_READ_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           . scripts/lib/cli.sh
@@ -241,9 +333,8 @@ jobs:
           echo "digest=$digest"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
-      # The role's credentials stay in the job's environment only for the steps that call AWS. No package install, no
-      # Supabase CLI call and no browser install runs with them: they are dropped after the build, after the plan and
-      # after the stable check, and the role is assumed again before the plan, the apply and the alert.
+      # The role's credentials stay in the job's environment only for the steps that call AWS: they are dropped after
+      # the build and after the plan, and the role is assumed again before the plan and the alert.
       - name: "Drop the build credentials"
         id: drop-build-credentials
         run: |
@@ -252,39 +343,6 @@ jobs:
             echo "AWS_SECRET_ACCESS_KEY="
             echo "AWS_SESSION_TOKEN="
           } >> "$GITHUB_ENV"
-
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a Node below
-      # engines.node.
-      - name: "Setup Node.js 24.21.0"
-        id: node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.21.0
-
-      - name: "Setup Yarn 4.18"
-        id: yarn
-        uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0
-        with:
-          version: 4.18
-
-      # The drift check after the push reads the migration history with psql.
-      - name: "Install psql"
-        id: psql
-        run: |
-          set -uo pipefail
-          update_exit=0
-          sudo apt-get update || update_exit=$?
-          if [ "$update_exit" -ne 0 ]; then
-            echo "::error::apt-get update exited $update_exit."
-            exit 1
-          fi
-          install_exit=0
-          sudo apt-get install -y --no-install-recommends postgresql-client || install_exit=$?
-          if [ "$install_exit" -ne 0 ]; then
-            echo "::error::apt-get install postgresql-client exited $install_exit."
-            exit 1
-          fi
-          echo "psql_version=$(psql --version)"
 
       - name: "Setup Terraform 1.17.2"
         id: terraform
@@ -344,6 +402,375 @@ jobs:
             cat "$RUNNER_TEMP/tfplan.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The plan's JSON holds the prior state, the stack's generated secret and the alert address among it, so it is
+      # written under $RUNNER_TEMP only, never printed, and removed by the cleanup step. The job passes one SHA-256 for
+      # each top-level section of it, which the deploy job compares with its own plan before it writes anything.
+      - name: "Hash the plan"
+        id: plan-hash
+        env:
+          AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+        run: |
+          set -uo pipefail
+          . scripts/lib/plan-hash.sh
+          json_exit=0
+          terraform -chdir="$AWS_ROOT" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json" || json_exit=$?
+          if [ "$json_exit" -ne 0 ]; then
+            echo "::error::terraform show -json exited $json_exit."
+            exit 1
+          fi
+          hash_exit=0
+          hashes=$(plan_section_hashes "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tfplan-normalized.json") || hash_exit=$?
+          if [ "$hash_exit" -ne 0 ]; then
+            echo "::error::The plan's JSON could not be hashed."
+            exit 1
+          fi
+          sections=$(jq -r 'keys | join(" ")' <<< "$hashes")
+          echo "plan_sections=$sections"
+          echo "plan_hashes=$hashes" >> "$GITHUB_OUTPUT"
+
+      - name: "Drop the plan credentials"
+        id: drop-plan-credentials
+        run: |
+          {
+            echo "AWS_ACCESS_KEY_ID="
+            echo "AWS_SECRET_ACCESS_KEY="
+            echo "AWS_SESSION_TOKEN="
+          } >> "$GITHUB_ENV"
+
+      - name: "Remove the plan and the step files"
+        id: cleanup
+        if: always()
+        run: >-
+          rm -rf
+          "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.txt" "$RUNNER_TEMP/tfplan.json"
+          "$RUNNER_TEMP/tfplan-normalized.json" "$RUNNER_TEMP/build-push.txt"
+
+      - name: "Assume the deploy role again for the alert"
+        if: failure() || cancelled()
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ needs.resolve.outputs.deploy_role_arn }}
+          aws-region: ${{ needs.resolve.outputs.aws_region }}
+          role-session-name: deploy-alert-${{ github.run_id }}
+          allowed-account-ids: ${{ needs.resolve.outputs.aws_account_id }}
+
+      # The message names the stage, the commit, the trigger and the run, and nothing else: no secret, no address and
+      # no tool output. Every step before this one is named with the stage it belongs to, so a failed step is reported
+      # by what it follows: a step after the migrations push never reads as a stage before it.
+      - name: "Alert the operator"
+        id: alert
+        if: failure() || cancelled()
+        env:
+          TOPIC_ARN: ${{ needs.resolve.outputs.topic_arn }}
+          DEPLOYMENT_KEY: ${{ needs.resolve.outputs.key }}
+          JOB_STATUS: ${{ job.status }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          RESOLVED_SETTINGS_OUTCOME: ${{ steps.resolved-settings.outcome }}
+          CREDENTIALS_OUTCOME: ${{ steps.credentials.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          DROP_BUILD_CREDENTIALS_OUTCOME: ${{ steps.drop-build-credentials.outcome }}
+          TERRAFORM_OUTCOME: ${{ steps.terraform.outcome }}
+          PLAN_CREDENTIALS_OUTCOME: ${{ steps.plan-credentials.outcome }}
+          INIT_OUTCOME: ${{ steps.init.outcome }}
+          PLAN_OUTCOME: ${{ steps.plan.outcome }}
+          SHOW_OUTCOME: ${{ steps.show.outcome }}
+          PLAN_HASH_OUTCOME: ${{ steps.plan-hash.outcome }}
+          DROP_PLAN_CREDENTIALS_OUTCOME: ${{ steps.drop-plan-credentials.outcome }}
+          CLEANUP_OUTCOME: ${{ steps.cleanup.outcome }}
+        run: |
+          set -uo pipefail
+          stage=""
+          for pair in \
+            "setup:$CHECKOUT_OUTCOME" \
+            "setup:$RESOLVED_SETTINGS_OUTCOME" \
+            "setup:$CREDENTIALS_OUTCOME" \
+            "build:$BUILD_OUTCOME" \
+            "plan:$DROP_BUILD_CREDENTIALS_OUTCOME" \
+            "plan:$TERRAFORM_OUTCOME" \
+            "plan:$PLAN_CREDENTIALS_OUTCOME" \
+            "plan:$INIT_OUTCOME" \
+            "plan:$PLAN_OUTCOME" \
+            "plan:$SHOW_OUTCOME" \
+            "plan:$PLAN_HASH_OUTCOME" \
+            "plan:$DROP_PLAN_CREDENTIALS_OUTCOME" \
+            "cleanup:$CLEANUP_OUTCOME"; do
+            if [ "${pair#*:}" = failure ]; then
+              stage="${pair%%:*}"
+              break
+            fi
+          done
+          if [ -z "$stage" ]; then
+            if [ "$JOB_STATUS" = failure ]; then stage=unknown; else stage=cancelled; fi
+          fi
+          echo "alert_stage=$stage"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          message=$(printf 'The %s deploy failed at %s.\n\nCommit: %s\nTrigger: %s of %s\nRun: %s\n' \
+            "$DEPLOYMENT_KEY" "$stage" "$GITHUB_SHA" "$GITHUB_EVENT_NAME" "$GITHUB_REF_NAME" "$run_url")
+          publish_exit=0
+          aws sns publish \
+            --topic-arn "$TOPIC_ARN" \
+            --subject "openvaa $DEPLOYMENT_KEY deploy failed at $stage" \
+            --message "$message" \
+            --query MessageId --output text > "$RUNNER_TEMP/alert.txt" 2> "$RUNNER_TEMP/alert.err" || publish_exit=$?
+          message_id=$(cat "$RUNNER_TEMP/alert.txt")
+          error_code=$(sed -n 's/.*An error occurred (\([A-Za-z.]*\)).*/\1/p' "$RUNNER_TEMP/alert.err")
+          rm -f "$RUNNER_TEMP/alert.txt" "$RUNNER_TEMP/alert.err"
+          echo "alert_message_id=$message_id"
+          if [ "$publish_exit" -ne 0 ]; then
+            echo "alert_error=$error_code"
+            echo "::error::aws sns publish exited $publish_exit."
+            exit 1
+          fi
+
+  # Every write to the Supabase project and to the AWS root's state happens in this one job. The deployment's
+  # environment holds its reviewer, its branch policy and its secrets, which are released only on approval. The role's
+  # credentials stay in the job's environment only for the steps that call AWS: no package install, no Supabase CLI call
+  # and no browser install runs with them. They are dropped after the plan check and after the stable check, and the
+  # role is assumed again before the apply and the alert.
+  deploy:
+    needs: [resolve, plan]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: ${{ needs.resolve.outputs.github_environment }}
+      url: https://${{ needs.resolve.outputs.domain }}
+
+    steps:
+      - name: "Checkout source code"
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The environment's settings must name the deployment the resolve job picked, so a misconfigured environment
+      # fails here, before the first call to AWS. The role itself is the resolved one; a configured role ARN that
+      # differs from it is refused rather than ignored. The Supabase root's public_origin must be the deployment's
+      # domain, so the smoke run's target and the address read again after it are one origin.
+      - name: "Check the settings name the resolved deployment"
+        id: resolved-settings
+        env:
+          KEY: ${{ needs.resolve.outputs.key }}
+          RESOLVED_ROLE_ARN: ${{ needs.resolve.outputs.deploy_role_arn }}
+          DEPLOY_ENVIRONMENT: ${{ vars.DEPLOY_ENVIRONMENT }}
+          CONFIGURED_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          SUPABASE_ROOT: ${{ needs.resolve.outputs.supabase_root }}
+          DOMAIN: ${{ needs.resolve.outputs.domain }}
+        run: |
+          set -uo pipefail
+          echo "deployment=$KEY"
+          if [ -z "$DEPLOY_ENVIRONMENT" ]; then
+            echo "::error::The variable DEPLOY_ENVIRONMENT is not set; it must be $KEY."
+            exit 1
+          fi
+          if [ "$DEPLOY_ENVIRONMENT" != "$KEY" ]; then
+            echo "::error::The variable DEPLOY_ENVIRONMENT is $DEPLOY_ENVIRONMENT, not the resolved deployment $KEY."
+            exit 1
+          fi
+          if [ -n "$CONFIGURED_ROLE_ARN" ] && [ "$CONFIGURED_ROLE_ARN" != "$RESOLVED_ROLE_ARN" ]; then
+            echo "::error::The variable AWS_DEPLOY_ROLE_ARN is $CONFIGURED_ROLE_ARN, not the resolved deploy role $RESOLVED_ROLE_ARN."
+            exit 1
+          fi
+          . scripts/lib/cli.sh
+          origin=$(tfvar_value "$SUPABASE_ROOT/terraform.tfvars" public_origin) || {
+            echo "::error::public_origin is not assigned exactly once as a quoted string in $SUPABASE_ROOT/terraform.tfvars."
+            exit 1
+          }
+          echo "public_origin=$origin"
+          if [ "$origin" != "https://$DOMAIN" ]; then
+            echo "::error::public_origin of $SUPABASE_ROOT/terraform.tfvars is '$origin', not https://$DOMAIN."
+            exit 1
+          fi
+
+      # Node comes first: the install's preinstall guard rejects a Node below engines.node.
+      - name: "Setup Node.js 24.21.0"
+        id: node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.21.0
+
+      # Corepack provides the Yarn that package.json's packageManager names. The download of that Yarn and the
+      # install below are each tried three times, 15 s and then 30 s apart, so one reset connection does not fail the
+      # run. The cache folder is Yarn's own, read from Yarn, and the cache key names the runner's OS and architecture,
+      # because the cache holds packages built for one platform.
+      - name: "Enable Yarn"
+        id: yarn
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          set -uo pipefail
+          enable_exit=0
+          corepack enable || enable_exit=$?
+          if [ "$enable_exit" -ne 0 ]; then
+            echo "::error::corepack enable exited $enable_exit."
+            exit 1
+          fi
+          version=""
+          version_exit=1
+          for attempt in 1 2 3; do
+            version_exit=0
+            version=$(yarn --version) || version_exit=$?
+            echo "yarn_version_attempt=$attempt yarn_version_exit=$version_exit"
+            if [ "$version_exit" -eq 0 ]; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$version_exit" -ne 0 ]; then
+            echo "::error::yarn --version failed 3 attempts; the last exited $version_exit."
+            exit 1
+          fi
+          echo "yarn_version=$version"
+          folder_exit=0
+          folder=$(yarn config get cacheFolder) || folder_exit=$?
+          if [ "$folder_exit" -ne 0 ] || [ -z "$folder" ]; then
+            echo "::error::yarn config get cacheFolder exited $folder_exit."
+            exit 1
+          fi
+          echo "cache_folder=$folder"
+          echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"
+
+      - name: "Restore the Yarn cache"
+        id: yarn-cache-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+      - name: "Install the dependencies"
+        id: install
+        run: |
+          set -uo pipefail
+          install_exit=1
+          for attempt in 1 2 3; do
+            install_exit=0
+            yarn install --immutable > "$RUNNER_TEMP/yarn-install-$attempt.log" 2>&1 || install_exit=$?
+            echo "install_attempt=$attempt install_exit=$install_exit"
+            if [ "$install_exit" -eq 0 ]; then
+              break
+            fi
+            cat "$RUNNER_TEMP/yarn-install-$attempt.log"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$install_exit" -ne 0 ]; then
+            echo "::error::yarn install --immutable failed 3 attempts; the last exited $install_exit."
+            exit 1
+          fi
+
+      # Saved only when the restore found no entry under the exact key and the install succeeded, so an entry is never
+      # overwritten and a failed install is never cached.
+      - name: "Save the Yarn cache"
+        id: yarn-cache-save
+        if: steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+      # The drift check after the push reads the migration history with psql.
+      - name: "Install psql"
+        id: psql
+        run: |
+          set -uo pipefail
+          update_exit=0
+          sudo apt-get update || update_exit=$?
+          if [ "$update_exit" -ne 0 ]; then
+            echo "::error::apt-get update exited $update_exit."
+            exit 1
+          fi
+          install_exit=0
+          sudo apt-get install -y --no-install-recommends postgresql-client || install_exit=$?
+          if [ "$install_exit" -ne 0 ]; then
+            echo "::error::apt-get install postgresql-client exited $install_exit."
+            exit 1
+          fi
+          echo "psql_version=$(psql --version)"
+
+      - name: "Setup Terraform 1.17.2"
+        id: terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: "Assume the deploy role for the plan"
+        id: plan-credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ needs.resolve.outputs.deploy_role_arn }}
+          aws-region: ${{ needs.resolve.outputs.aws_region }}
+          role-session-name: deploy-${{ github.run_id }}
+          allowed-account-ids: ${{ needs.resolve.outputs.aws_account_id }}
+
+      - name: "Initialise the AWS root"
+        id: init
+        env:
+          AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+        run: terraform -chdir="$AWS_ROOT" init -input=false -no-color -lockfile=readonly
+
+      - name: "Plan the AWS root with the built digest"
+        id: plan
+        env:
+          AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+          DIGEST: ${{ needs.plan.outputs.digest }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          set -uo pipefail
+          plan_exit=0
+          terraform -chdir="$AWS_ROOT" plan -input=false -no-color -var "image_digest=$DIGEST" -out="$RUNNER_TEMP/tfplan" || plan_exit=$?
+          echo "plan_exit=$plan_exit"
+          if [ "$plan_exit" -ne 0 ]; then
+            echo "::error::terraform plan exited $plan_exit."
+            exit 1
+          fi
+
+      # The reviewer approved this job with the plan job's plan on screen. The plan this job made, from the same commit
+      # and the same digest, must hash section for section to that one, or the job ends here, before its first write.
+      # Only the names of the sections that differ are printed. Terraform refuses the apply of this saved plan when the
+      # state moves after it was made.
+      - name: "Check the plan is the one shown"
+        id: plan-match
+        env:
+          AWS_ROOT: ${{ needs.resolve.outputs.aws_root }}
+          SHOWN_PLAN_HASHES: ${{ needs.plan.outputs.plan_hashes }}
+        run: |
+          set -uo pipefail
+          . scripts/lib/plan-hash.sh
+          json_exit=0
+          terraform -chdir="$AWS_ROOT" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json" || json_exit=$?
+          if [ "$json_exit" -ne 0 ]; then
+            echo "plan_match=no"
+            echo "::error::terraform show -json exited $json_exit; nothing was migrated, deployed or applied."
+            exit 1
+          fi
+          hash_exit=0
+          hashes=$(plan_section_hashes "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tfplan-normalized.json") || hash_exit=$?
+          if [ "$hash_exit" -ne 0 ]; then
+            echo "plan_match=no"
+            echo "::error::The plan's JSON could not be hashed; nothing was migrated, deployed or applied."
+            exit 1
+          fi
+          compare_exit=0
+          differing=$(plan_sections_differing "$SHOWN_PLAN_HASHES" "$hashes") || compare_exit=$?
+          if [ "$compare_exit" -ne 0 ]; then
+            echo "plan_match=no"
+            echo "::error::The plan job passed no section hashes to compare with; nothing was migrated, deployed or applied."
+            exit 1
+          fi
+          if [ -n "$differing" ]; then
+            echo "plan_match=no"
+            echo "plan_differing_sections=$differing"
+            echo "::error::The plan differs from the one shown before approval, in $differing; nothing was migrated, deployed or applied."
+            exit 1
+          fi
+          echo "plan_match=yes"
 
       - name: "Drop the plan credentials"
         id: drop-plan-credentials
@@ -416,9 +843,11 @@ jobs:
       # The database is reached through the session pooler on port 5432, whose user name carries the ref;
       # the transaction pooler is never used. PGSSLMODE=verify-full verifies the server against the Supabase root
       # committed under infra/certs and pinned by supabase-ca.test.ts, refusing a server that root did not sign or whose
-      # certificate does not name the pooler host. psql in this step and the Supabase CLI both verify it: the script
-      # gives the CLI an address built from these variables, never --linked, so the CLI reads PGSSLMODE and
-      # PGSSLROOTCERT as psql does. The session pooler offers no SCRAM channel binding, so none is required.
+      # certificate does not name the pooler host. psql in this step and the Supabase CLI both verify it: the scripts
+      # give the CLI an address built from these variables, never --linked. The push's CLI reads PGSSLMODE and
+      # PGSSLROOTCERT as psql does; the drift check's CLI is given them as the address's sslmode and sslrootcert, and
+      # runs without them, because it applies them to its local shadow database too, which offers no TLS. The session
+      # pooler offers no SCRAM channel binding, so none is required.
       - name: "Push the migrations"
         id: migrations
         env:
@@ -512,7 +941,7 @@ jobs:
         run: |
           set -uo pipefail
           deploy_exit=0
-          node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --agent no --output-format text \
+          node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --yes --agent no --output-format text \
             > "$RUNNER_TEMP/functions-deploy.log" 2>&1 || deploy_exit=$?
           echo "functions_deploy_exit=$deploy_exit"
           if [ "$deploy_exit" -ne 0 ]; then
@@ -688,8 +1117,8 @@ jobs:
         if: always()
         run: >-
           rm -rf
-          "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.txt" "$RUNNER_TEMP/smoke-output"
-          "$RUNNER_TEMP/build-push.txt" "$RUNNER_TEMP/service.json" "$RUNNER_TEMP/health.json" "$RUNNER_TEMP/settings.txt"
+          "$RUNNER_TEMP/tfplan" "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tfplan-normalized.json" "$RUNNER_TEMP/smoke-output"
+          "$RUNNER_TEMP/service.json" "$RUNNER_TEMP/health.json" "$RUNNER_TEMP/settings.txt"
           "$RUNNER_TEMP/supabase-linked" "$RUNNER_TEMP/supabase-link.log" "$RUNNER_TEMP/push-migrations"
           "$RUNNER_TEMP/functions-deploy.log"
 
@@ -714,17 +1143,17 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
           RESOLVED_SETTINGS_OUTCOME: ${{ steps.resolved-settings.outcome }}
-          CREDENTIALS_OUTCOME: ${{ steps.credentials.outcome }}
-          BUILD_OUTCOME: ${{ steps.build.outcome }}
-          DROP_BUILD_CREDENTIALS_OUTCOME: ${{ steps.drop-build-credentials.outcome }}
           NODE_OUTCOME: ${{ steps.node.outcome }}
           YARN_OUTCOME: ${{ steps.yarn.outcome }}
+          YARN_CACHE_RESTORE_OUTCOME: ${{ steps.yarn-cache-restore.outcome }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          YARN_CACHE_SAVE_OUTCOME: ${{ steps.yarn-cache-save.outcome }}
           PSQL_OUTCOME: ${{ steps.psql.outcome }}
           TERRAFORM_OUTCOME: ${{ steps.terraform.outcome }}
           PLAN_CREDENTIALS_OUTCOME: ${{ steps.plan-credentials.outcome }}
           INIT_OUTCOME: ${{ steps.init.outcome }}
           PLAN_OUTCOME: ${{ steps.plan.outcome }}
-          SHOW_OUTCOME: ${{ steps.show.outcome }}
+          PLAN_MATCH_OUTCOME: ${{ steps.plan-match.outcome }}
           DROP_PLAN_CREDENTIALS_OUTCOME: ${{ steps.drop-plan-credentials.outcome }}
           LINK_OUTCOME: ${{ steps.link.outcome }}
           MIGRATIONS_OUTCOME: ${{ steps.migrations.outcome }}
@@ -744,17 +1173,17 @@ jobs:
           for pair in \
             "setup:$CHECKOUT_OUTCOME" \
             "setup:$RESOLVED_SETTINGS_OUTCOME" \
-            "setup:$CREDENTIALS_OUTCOME" \
-            "build:$BUILD_OUTCOME" \
-            "plan:$DROP_BUILD_CREDENTIALS_OUTCOME" \
-            "plan:$NODE_OUTCOME" \
-            "plan:$YARN_OUTCOME" \
-            "plan:$PSQL_OUTCOME" \
+            "setup:$NODE_OUTCOME" \
+            "setup:$YARN_OUTCOME" \
+            "setup:$YARN_CACHE_RESTORE_OUTCOME" \
+            "setup:$INSTALL_OUTCOME" \
+            "setup:$YARN_CACHE_SAVE_OUTCOME" \
+            "setup:$PSQL_OUTCOME" \
             "plan:$TERRAFORM_OUTCOME" \
             "plan:$PLAN_CREDENTIALS_OUTCOME" \
             "plan:$INIT_OUTCOME" \
             "plan:$PLAN_OUTCOME" \
-            "plan:$SHOW_OUTCOME" \
+            "plan-match:$PLAN_MATCH_OUTCOME" \
             "migrations:$DROP_PLAN_CREDENTIALS_OUTCOME" \
             "migrations:$LINK_OUTCOME" \
             "migrations:$MIGRATIONS_OUTCOME" \

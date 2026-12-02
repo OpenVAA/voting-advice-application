@@ -6,7 +6,7 @@ import type {
   EntityUserData,
   LocalizedEntityData,
   LocalizedEntityNames
-} from '$lib/api/base/dataWriter.type';
+} from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * What `save()` resolves to, discriminated by `type`.

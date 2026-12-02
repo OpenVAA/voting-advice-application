@@ -1,6 +1,6 @@
 import { log } from '@openvaa/app-shared';
 import { IntlMessageFormat } from 'intl-messageformat';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 type MessageElement = ReturnType<IntlMessageFormat['getAst']>[number];
 

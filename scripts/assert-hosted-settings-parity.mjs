@@ -27,6 +27,10 @@
  * A live key in no class fails, and so does a classified key that is no longer live in the file, so the table cannot go
  * stale in either direction. A hosted key that no row reads fails for the same reason.
  *
+ * A hosted setting that the local auth service does not have, and so has no local key to compare with, is listed in
+ * `HOSTED_ONLY` instead, with the one value it must hold. Each such value is the stricter one, so the hosted side may
+ * not drop the setting or switch it off; a listed key absent from the hosted settings, or holding another value, fails.
+ *
  * Two rules keep the comparison from passing on nothing. The origin rule fails when no Supabase root yields a
  * `public_origin`: a check that examined nothing does not report success. So does each root on its own: a Supabase
  * root with no `terraform.tfvars`, or whose `terraform.tfvars` assigns no `public_origin` it passes on, fails, so that
@@ -233,7 +237,7 @@ const ROWS = [
   ),
   agree(
     'auth.email',
-    'enable_signup',
+    'enabled',
     'auth',
     'external_email_enabled',
     'same',
@@ -271,7 +275,7 @@ const ROWS = [
     'same',
     'every mailed link also mints a one-time code for its address, accepted in its place, so a shorter hosted code can be guessed'
   ),
-  agree('auth.sms', 'enable_signup', 'auth', 'external_phone_enabled', 'same', 'the phone provider must stay off'),
+  agree('auth.sms', 'enabled', 'auth', 'external_phone_enabled', 'same', 'the phone provider must stay off'),
   agree(
     'auth.hook.custom_access_token',
     'enabled',
@@ -443,6 +447,19 @@ const ROWS = [
   ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
 
+/**
+ * Hosted settings with no local key, each held to the one value it must have and the reason. The local auth service
+ * offers none of these checks, so the test suite runs without them; the hosted value may only be the stricter one.
+ */
+const HOSTED_ONLY = [
+  {
+    group: 'auth',
+    key: 'password_hibp_enabled',
+    value: true,
+    why: 'the auth service refuses a password found in a known data breach; the local auth service has no such check, and Supabase offers it from the Pro plan up'
+  }
+];
+
 /** Local redirect entries that have no hosted counterpart, each with the reason. */
 const LOCAL_ONLY_REDIRECTS = [
   { entry: 'https://127.0.0.1:3000', why: "the CLI template's default; no app here serves it" }
@@ -486,6 +503,7 @@ const KNOWN_HOSTED_KEYS = {
     'security_refresh_token_reuse_interval',
     'password_min_length',
     'password_required_characters',
+    'password_hibp_enabled',
     'mailer_secure_email_change_enabled',
     'security_update_password_require_reauthentication',
     'mailer_otp_length',
@@ -803,7 +821,10 @@ export function check(inputs) {
       );
 
   // The hosted keys: every key read by a row, every key a row reads present.
-  const read = new Set(ROWS.filter((r) => r.hosted).map((r) => r.hosted.join('.')));
+  const read = new Set([
+    ...ROWS.filter((r) => r.hosted).map((r) => r.hosted.join('.')),
+    ...HOSTED_ONLY.map((h) => `${h.group}.${h.key}`)
+  ]);
   for (const [group, value] of Object.entries(settings)) {
     if (group === 'redirect_callback_paths') continue;
     if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -913,6 +934,16 @@ export function check(inputs) {
       else if (local === hosted) file = inputs.staticSettings.file;
     }
     report(file, id, `${problem} — ${row.why}`);
+  }
+
+  // The hosted settings with no local key, each held to its one value.
+  for (const { group, key, value, why } of HOSTED_ONLY) {
+    const groupValue = settings[group];
+    const id = `hosted/${group}.${key}`;
+    if (groupValue === null || typeof groupValue !== 'object' || !(key in groupValue))
+      report(SETTINGS, id, `the hosted settings hold no ${group}.${key}; it must be ${show(value)} — ${why}`);
+    else if (groupValue[key] !== value)
+      report(SETTINGS, id, `hosted ${show(groupValue[key])}, which must be ${show(value)} — ${why}`);
   }
 
   // The structure: the module encodes the JSON, each key has one owner, the project keeps its protections, no second
@@ -1162,7 +1193,8 @@ function originProblems(origin) {
     problems.push(
       `${show(origin)} is not a bare origin (a path, a trailing slash, a query, a fragment, credentials or a non-canonical spelling)`
     );
-  const host = url.hostname;
+  // The fully qualified spelling `localhost.` names the same host.
+  const host = url.hostname.replace(/\.$/, '');
   if (
     host === 'localhost' ||
     host.endsWith('.localhost') ||
@@ -1240,6 +1272,7 @@ function compareRow(row, local, hosted, pageSize) {
           ? split.length === local.length && split.every((s, i) => s === local[i])
           : split.length === local.length &&
             new Set(split).size === split.length &&
+            new Set(local).size === local.length &&
             local.every((l) => split.includes(l));
       return same
         ? null
