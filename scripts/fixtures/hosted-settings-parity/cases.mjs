@@ -487,6 +487,11 @@ export const CASES = [
     expected: ['api/schemas']
   },
   {
+    name: 'local schemas holding one schema twice, against a hosted set of the same length',
+    edit: editConfig('schemas = ["public", "graphql_public"]', 'schemas = ["public", "public"]'),
+    expected: ['api/schemas']
+  },
+  {
     name: 'hosted hook enabled as the string "true"',
     edit: editSettings((s) => (s.auth_hook.hook_custom_access_token_enabled = 'true')),
     expected: ['auth.hook.custom_access_token/enabled']
@@ -559,6 +564,11 @@ export const CASES = [
   {
     name: 'an origin on a loopback host',
     edit: editRoot(1, '"https://vaa.example.org"', '"https://127.0.0.1"'),
+    expected: ['auth/site_url']
+  },
+  {
+    name: 'an origin on the fully qualified loopback host localhost.',
+    edit: editRoot(1, '"https://vaa.example.org"', '"https://localhost."'),
     expected: ['auth/site_url']
   },
   {

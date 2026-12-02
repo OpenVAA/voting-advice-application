@@ -1193,7 +1193,8 @@ function originProblems(origin) {
     problems.push(
       `${show(origin)} is not a bare origin (a path, a trailing slash, a query, a fragment, credentials or a non-canonical spelling)`
     );
-  const host = url.hostname;
+  // The fully qualified spelling `localhost.` names the same host.
+  const host = url.hostname.replace(/\.$/, '');
   if (
     host === 'localhost' ||
     host.endsWith('.localhost') ||
@@ -1271,6 +1272,7 @@ function compareRow(row, local, hosted, pageSize) {
           ? split.length === local.length && split.every((s, i) => s === local[i])
           : split.length === local.length &&
             new Set(split).size === split.length &&
+            new Set(local).size === local.length &&
             local.every((l) => split.includes(l));
       return same
         ? null
