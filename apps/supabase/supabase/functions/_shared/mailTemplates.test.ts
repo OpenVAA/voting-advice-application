@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
@@ -14,6 +15,7 @@ import {
   MAIL_OVERRIDE_PARTS,
   parseMailSettings,
   RECOVERY_MAIL_TEMPLATES,
+  renderAddressChangeNotice,
   renderAddressConfirmationMail,
   renderRecoveryMail,
   renderSignInMail,
@@ -450,5 +452,53 @@ describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
     for (const hostile of ['__proto__', 'constructor', 'de']) {
       expect(render(hostile as SignInMailLocale, LINK).subject).toBe(render(DEFAULT_MAIL_LOCALE, LINK).subject);
     }
+  });
+});
+
+describe('the address-change notice', () => {
+  it('exists in every locale of the set, with a subject, a body and a line for an unexpected change', () => {
+    expect(Object.keys(ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...SIGN_IN_MAIL_LOCALES].sort());
+    for (const locale of SIGN_IN_MAIL_LOCALES) {
+      const notice = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[locale];
+      for (const part of [notice.subject, notice.body, notice.unexpected]) expect(part.trim()).not.toBe('');
+      expect(notice.subject.startsWith('{appName}: ')).toBe(true);
+    }
+  });
+
+  it.each(SIGN_IN_MAIL_LOCALES)('in %s carries no link, no address and its app name', (locale) => {
+    const notice = renderAddressChangeNotice({ locale, settings: EMPTY_MAIL_SETTINGS });
+    expect(notice.locale).toBe(locale);
+    for (const part of [notice.subject, notice.text, notice.html]) {
+      expect(part).not.toMatch(/http|www\.|@/i);
+      expect(part).not.toContain('{appName}');
+    }
+    expect(notice.html).not.toContain('<a');
+    expect(notice.subject.startsWith(`${DEFAULT_APP_NAMES[locale]}: `)).toBe(true);
+    expect(notice.html.startsWith(`<div lang="${locale}">`)).toBe(true);
+  });
+
+  it("has a subject of its own that is none of the other mails' and none of the auth service's", () => {
+    for (const locale of SIGN_IN_MAIL_LOCALES) {
+      const subject = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[locale].subject;
+      for (const other of [SIGN_IN_MAIL_TEMPLATES, RECOVERY_MAIL_TEMPLATES, ADDRESS_CONFIRMATION_MAIL_TEMPLATES]) {
+        expect(subject).not.toBe(other[locale].subject);
+      }
+      expect(AUTH_SERVICE_SUBJECTS).not.toContain(subject.replace('{appName}: ', ''));
+    }
+  });
+
+  it('names the project by its app-name override, escaped in the html part and as written in the text part', () => {
+    const hostile = 'Vaalit <b>&</b> "2027"';
+    const settings: MailSettings = { ...EMPTY_MAIL_SETTINGS, appNames: { fi: hostile } };
+    const notice = renderAddressChangeNotice({ locale: 'fi', settings });
+    expect(notice.subject.startsWith(`${hostile}: `)).toBe(true);
+    expect(notice.html).not.toContain('<b>');
+    expect(notice.html).toContain('Vaalit &lt;b&gt;&amp;&lt;/b&gt; &quot;2027&quot;');
+    expect(renderAddressChangeNotice({ locale: 'sv', settings }).subject).toContain(DEFAULT_APP_NAMES.sv);
+  });
+
+  it('renders the default locale for a value outside the set', () => {
+    const notice = renderAddressChangeNotice({ locale: 'de' as SignInMailLocale, settings: EMPTY_MAIL_SETTINGS });
+    expect(notice.locale).toBe(DEFAULT_MAIL_LOCALE);
   });
 });
