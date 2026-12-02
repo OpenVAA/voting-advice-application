@@ -753,8 +753,8 @@ jobs:
   # The specs still assert the font resolved before capturing, which is what settleFonts does.
   e2e-visual:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 6 min 9 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
-    timeout-minutes: 10
+    # Slowest observed CI run 9 min 6 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 15
 
     steps:
       # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
