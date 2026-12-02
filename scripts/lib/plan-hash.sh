@@ -8,15 +8,20 @@
 
 # $1 = the JSON of a saved plan, as `terraform show -json` writes it; $2 = the file the normalized plan is written to,
 # which the caller removes. Prints one compact JSON object mapping each top-level key of the plan but `timestamp` to the
-# SHA-256 of that key's value, with the keys sorted at every depth. The value of a root variable the configuration marks
-# sensitive is replaced by a fixed marker first, so that no hash is a function of public values and that one secret
-# alone; the value still reaches the hashes of the sections that use it, beside the stack's generated secret. Returns 1
-# when the plan cannot be read or holds no section.
+# SHA-256 of that key's value, with the keys sorted at every depth. Of the arrays, only `relevant_attributes` is put in
+# a canonical order, by resource and attribute path; every other array keeps the order Terraform wrote. The value of a
+# root variable the configuration marks sensitive is replaced by a fixed marker first, so that no hash is a function
+# of public values and that one secret alone; the value still reaches the hashes of the sections that use it, beside
+# the stack's generated secret. Returns 1 when the plan cannot be read or holds no section.
 plan_section_hashes() {
   local plan=$1 normalized=$2 keys key digest hashes='{}'
   jq -S '
     [.configuration.root_module.variables // {} | to_entries[] | select(.value.sensitive == true) | .key] as $hidden
     | del(.timestamp)
+    # Terraform collects relevant_attributes in a map and writes them in no stable order between two plans of one tree.
+    | if has("relevant_attributes") then
+        .relevant_attributes |= sort_by(.resource, (.attribute | tojson))
+      else . end
     | if .variables then
         .variables |= with_entries(if (.key | IN($hidden[])) then .value.value = "sensitive" else . end)
       else . end
