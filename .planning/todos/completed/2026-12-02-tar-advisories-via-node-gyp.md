@@ -9,6 +9,8 @@ files:
   - yarn.lock
   - security/audit-baseline.json
 tags: [security, dependencies, dependency-audit]
+completed: 2026-12-02
+status: completed
 ---
 
 ## Problem
@@ -26,3 +28,16 @@ Upgrade the dependent, not by `resolutions`. The fixed line is `tar` 8.0.x (8.0.
 is inside the 7-day `npmMinimalAgeGate`; node-gyp 13.1.0 still asks for `tar ^7.5.7`. Re-probe once the fixed release
 is past the gate (around 2026-12-09): check whether a 7.5.x patch or a node-gyp release takes a fixed tar, and take it.
 Accept in the baseline only with a written, dated re-check if no fixed path exists by then.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Closed by plan 190.1.1-01 through a `resolutions` entry, not by upgrading the dependent: the operator overrode the
+recommended wait (decision D-A1). The root `package.json` holds `"node-gyp/tar": "npm:8.0.5"`, taken under a release-age
+waiver for tar 8.0.x only (published 2026-12-02T00:05:33Z, age-eligible 2026-12-09T00:05:33Z); `.yarnrc.yml` is
+unchanged. `node scripts/assert-dependency-audit.mjs` went from exit 1 (17 new) to exit 0 (0 new, 0 accepted), with no
+new lockfile name. No tar 7.x release fixes all 17 advisories.
+
+node-gyp 13.0.2 loads tar 8 and installs from a local tarball (`--tarball`), but its headers-download path is broken by
+tar 8's API (`TypeError: extract needs input or file`); that path never runs in this tree. The re-check, including a
+node-gyp release that adopts tar 8 and a tar 7.x fix, is `2026-12-02-tar-resolution-re-check.md` (pending, due
+2026-12-09). Evidence: `evidence/190.1.1-01-tar-and-claims.md` in phase 190.1.1's directory.
