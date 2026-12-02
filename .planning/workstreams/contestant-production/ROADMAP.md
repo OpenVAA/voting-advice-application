@@ -321,7 +321,7 @@ Plans:
 **Plans**: 11 plans in 9 waves (wave 1: 01, 02, 03; then 04, 05, 06, 07, 08, 09, 10, 11 in sequence, so that no plan's commits land during another's covering run), revised after the plan check
 - [x] 208-01-PLAN.md — audit log, identifier mask, admin write RPCs with the OV007 version guard (migration A, pgTAP) (wave 1)
 - [ ] 208-02-PLAN.md — E2E foundation: reserved base rows, `admin-contestants` project, personas (wave 1)
-- [ ] 208-03-PLAN.md — Edge foundation: shared modules moved, `IDENTITY_MATCH_MASK` + Terraform attribute, `contestant-admin` contract; trufflehog exclusion moved with `signInLink.test.ts` (wave 1)
+- [x] 208-03-PLAN.md — Edge foundation: shared modules moved, `IDENTITY_MATCH_MASK` + Terraform attribute, `contestant-admin` contract; trufflehog exclusion moved with `signInLink.test.ts` (wave 1)
 - [ ] 208-04-PLAN.md — service-role SQL: list page, account summary, reveal, link request (privileged refusal on the account and invitation paths), address check (migration B, pgTAP) (wave 2)
 - [ ] 208-05-PLAN.md — contestant-side version guard: `upsert_answers` / `update_entity_properties`, writer and state chaining; lock (OV002) asked before the version (OV007) (migration C) (wave 3)
 - [ ] 208-06-PLAN.md — `contestant-admin` Edge Function operations and gate; covering run (wave 4)
