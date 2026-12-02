@@ -117,7 +117,7 @@ findings:
     title: "`required_version = \">= 1.10\"` everywhere, while the code relies on Terraform 1.16.5 behaviour"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The runbook offers to track the alert address in `terraform.tfvars`; the variable and the overview forbid it"
   - id: IN-03
     severity: info
@@ -149,11 +149,11 @@ findings:
     title: "The OIDC provider sits inside the per-environment module, so a second deploy environment in the same account cannot reuse it"
   - id: IN-10
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The example pipeline root's state key and bucket disagree with the bootstrap example inputs"
   - id: IN-11
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The example Supabase root's backend comment has drifted from its siblings"
   - id: IN-12
     severity: info
@@ -203,7 +203,7 @@ findings:
     severity: info
     disposition: skipped
     title: "The validation glob reaches only `infra/envs/<env>/<root>/`, but the comment promises any later root"
-open: 3
+open: 0
 total: 50
 recorded: 2026-10-25T13:47:08.229Z
 ---
@@ -240,7 +240,7 @@ recorded: 2026-10-25T13:47:08.229Z
 | WR-25 | warning | fixed | 520ab4c62 |
 | WR-26 | warning | fixed | 45d9b8d88 |
 | IN-01 | info | fixed | fec76386e (the PR 899–903 review fixes, 2026-11-21: ~> 1.16), tightened to ~> 1.17 by ba0531046; triaged in phase 190.1.1 plan 06 |
-| IN-02 | info | open | - |
+| IN-02 | info | fixed | 735688039 (phase 190.1.1 plan 06): the runbook's tracked option, its Step 1 answer and the 'if you track' clauses removed; the alert address is typed per sitting |
 | IN-03 | info | fixed | 5081bc330 (phase 190.1.1 plan 03) |
 | IN-04 | info | fixed | fec76386e (the PR 899–903 review fixes, 2026-11-21); the comment now lives in infra/modules/pipeline-roles/main.tf; triaged in phase 190.1.1 plan 06 |
 | IN-05 | info | fixed | 78428c9d9 (phase 189: the Not yet observed table removed once its rows were settled, 189-15 evidence); triaged in phase 190.1.1 plan 06 |
@@ -248,8 +248,8 @@ recorded: 2026-10-25T13:47:08.229Z
 | IN-07 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06): the descriptions say false stops the module managing the hook and does not switch it off, in the module and the three Supabase roots; no rename |
 | IN-08 | info | fixed | 5081bc330 (phase 190.1.1 plan 03) |
 | IN-09 | info | fixed | 662adea1a (phase 190 plan 04: the provider in its own module infra/modules/github-oidc-provider); pipeline-roles names roles and policies per deployment; triaged in phase 190.1.1 plan 06 |
-| IN-10 | info | open | - |
-| IN-11 | info | open | - |
+| IN-10 | info | fixed | 735688039 (phase 190.1.1 plan 06): the header and backend comment say the bucket is the bootstrap root's state_bucket_name and the key the deployment's key in its deployment map |
+| IN-11 | info | fixed | 735688039 (phase 190.1.1 plan 06) |
 | IN-12 | info | skipped | phase 190.1.1 plan 06: the removal half is settled (the root is now a reusable rehearsal root whose project and state are deleted when a rehearsal ends); the staging origin is real, and its file infra/envs/scratch/supabase/terraform.tfvars is changed by plans 16 and 22 in this phase (the restore drill); kept in .planning/todos/pending/2026-12-02-183-in-12-scratch-root-origin-and-removal.md |
 | IN-13 | info | fixed | 5578c9a83 (phase 190.1.1 plan 06): account-inventory.sh is gone, but its successor check-inline-policies.sh carried the same join_list skip; a None is now kept as a name |
 | IN-14 | info | fixed | fec76386e (the PR 899–903 review fixes, 2026-11-21): the successor check-inline-policies.sh uses mktemp -d under umask 077 with a trap, has no --self-test, and is run by check-inline-policies.test.ts in yarn test:unit:infra; triaged in phase 190.1.1 plan 06 |
