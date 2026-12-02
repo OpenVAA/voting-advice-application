@@ -610,8 +610,10 @@ test.describe('perm-organization-editing: what was saved, where it is shown', ()
       await contestantProfilePage.fillName('en', EDITED_NAME);
       await contestantProfilePage.setColor(ENTERED_COLOR.typed);
 
-      // The administrator confirms the organization while its editor's changes are unsaved.
+      // The administrator confirms the organization while its editor's changes are unsaved. The confirmation writes the row, so the first save, made over the version read before it, stores nothing, keeps the edits and reads the organization again; the second is refused by name.
       await setOrganizationState(UNCONFIRMED_ORGANIZATION_EXTERNAL_ID, { confirmed: true });
+      await contestantProfilePage.save({ expect: 'message' });
+      await contestantProfilePage.expectSaveMessage('failed');
       await contestantProfilePage.saveThroughReread();
       await contestantProfilePage.expectSaveMessage('name-refused');
       await contestantProfilePage.expectSaveFocused();
@@ -714,7 +716,7 @@ const ANSWERS_LOCKED_SCAN: ContestantAxeRoute = {
 };
 
 /**
- * The unconfirmed organization's profile after a save whose changed name was refused, because the organization was confirmed while the change was unsaved. The describe that declares it makes the organization unconfirmed again after each scan.
+ * The unconfirmed organization's profile after a save whose changed name was refused, because the organization was confirmed while the change was unsaved: the save after the one the confirmation refused as changed. The describe that declares it makes the organization unconfirmed again after each scan.
  */
 const NAME_REFUSED_SCAN: ContestantAxeRoute = {
   // The message in the region above the buttons, and the names locked.
@@ -735,7 +737,10 @@ const NAME_REFUSED_SCAN: ContestantAxeRoute = {
     await contestantProfilePage.expectIdentity({ entityType: 'organization', nameState: 'editable' });
     await contestantProfilePage.fillName('en', EDITED_NAME);
     await setOrganizationState(UNCONFIRMED_ORGANIZATION_EXTERNAL_ID, { confirmed: true });
+    // The first save is made over the version read before the confirmation and stores nothing; the second is refused by name.
     await contestantProfilePage.save({ expect: 'message' });
+    await contestantProfilePage.expectSaveMessage('failed');
+    await contestantProfilePage.saveThroughReread();
     await contestantProfilePage.expectSaveMessage('name-refused');
     await contestantProfilePage.expectIdentity({ entityType: 'organization', nameState: 'locked-confirmed' });
     await contestantProfilePage.expectNamesLocked();
