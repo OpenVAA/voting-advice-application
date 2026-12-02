@@ -14,8 +14,10 @@ import {
   renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
+import { describeFailure } from '../_shared/failureDetail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
+import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { MailSettings, SignInMailLocale } from '../_shared/mailTemplates.ts';
 
 /** Whether a mail was handed to the transport. */
@@ -28,12 +30,6 @@ export type MailKind = 'recovery' | 'sign-in';
 export interface RecoveryEligibility {
   address: string;
   mail: MailKind;
-}
-
-/** What a log line may carry about a failure: the error's name and its code, and nothing else. */
-export interface LogDetail {
-  name?: string;
-  code?: string;
 }
 
 /** A mail ready for the transport. */
@@ -83,8 +79,6 @@ type IssueRequest = Pick<RequestLinkRequest, 'projectId' | 'locale' | 'witness'>
 interface Recipient extends RecoveryEligibility {
   code: string | null;
 }
-
-const SAFE_LOG_TOKEN = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 /**
  * Issue a sign-in link for a parsed link request, if the deployment and the database both allow it.
@@ -214,23 +208,6 @@ function say(deps: LinkIssueDeps, message: string, detail?: LogDetail): void {
   } catch {
     // Nothing can be done about a logger that fails, and the outcome does not depend on it.
   }
-}
-
-/**
- * What a log line may say about a thrown value.
- *
- * A failure's message can quote the address or the code it failed on, so it is never logged. The name and the code are kept only when each is a short run of letters, digits and `_ . : -`, which an address cannot be.
- *
- * @param error - Whatever was thrown or returned as an error
- * @returns The error's name and code, each present only when it is such a token
- */
-export function describeFailure(error: unknown): LogDetail {
-  const detail: LogDetail = {};
-  if (typeof error !== 'object' || error === null) return detail;
-  const { name, code } = error as { name?: unknown; code?: unknown };
-  if (typeof name === 'string' && SAFE_LOG_TOKEN.test(name)) detail.name = name;
-  if (typeof code === 'string' && SAFE_LOG_TOKEN.test(code)) detail.code = code;
-  return detail;
 }
 
 /** The codes a database call answers when the function it names does not exist: PostgREST's, when its schema cache holds no such function, and Postgres's own. */

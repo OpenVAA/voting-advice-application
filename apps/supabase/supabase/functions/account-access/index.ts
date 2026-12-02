@@ -64,13 +64,8 @@ import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
-import {
-  describeFailure,
-  isMissingFunction,
-  issueRecoveryLink,
-  issueSignInLink,
-  readRecoveryEligibility
-} from './linkIssue.ts';
+import { describeFailure } from '../_shared/failureDetail.ts';
+import { isMissingFunction, issueRecoveryLink, issueSignInLink, readRecoveryEligibility } from './linkIssue.ts';
 import { parseMailSettings } from '../_shared/mailTemplates.ts';
 import { isRedirectAdmitted } from '../_shared/signInLink.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
@@ -84,7 +79,8 @@ import type {
   RequestRecoveryRequest
 } from './contract.ts';
 import type { SmtpEnv } from '../_shared/mailTransport.ts';
-import type { LinkIssueDeps, LogDetail, OutgoingMail } from './linkIssue.ts';
+import type { LogDetail } from '../_shared/failureDetail.ts';
+import type { LinkIssueDeps, OutgoingMail } from './linkIssue.ts';
 
 /** The background-task hook of the edge runtime: the promise is kept alive after the response has been returned. */
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };

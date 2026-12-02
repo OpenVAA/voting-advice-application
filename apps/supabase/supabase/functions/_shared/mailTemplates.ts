@@ -1,5 +1,5 @@
 /**
- * The three mails of the function in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, and the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider.
+ * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, and the notice, with no link, that the election administrators changed an account's sign-in address.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
@@ -272,6 +272,50 @@ export const ADDRESS_CONFIRMATION_MAIL_TEMPLATES: Readonly<Record<SignInMailLoca
   )
 });
 
+/** One locale's sentences of the address-change notice: the subject line, the sentences saying what changed, and the sentence for a recipient who did not expect it. */
+export type NoticeSentences = Readonly<{ subject: string; body: string; unexpected: string }>;
+
+/**
+ * The sentences of the notice mailed when the election administrators change the sign-in address of an account, per locale. It goes to the old address and to the new one alike, so it names neither: it says that the address was changed by the administrators and that the new one signs in from now on, and tells a recipient who did not expect the change to contact them. It carries no link. A project overrides only its app name.
+ */
+export const ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, NoticeSentences>> = Object.freeze({
+  da: Object.freeze({
+    subject: '{appName}: Din loginadresse er ændret',
+    body: 'Valgets administratorer har ændret den e-mailadresse, du logger ind i {appName} med. Log fremover ind med den nye adresse.',
+    unexpected: 'Hvis du ikke ventede denne ændring, skal du kontakte valgets administratorer.'
+  }),
+  en: Object.freeze({
+    subject: '{appName}: Your sign-in address was changed',
+    body: 'The election administrators changed the email address you sign in to {appName} with. From now on, sign in with the new address.',
+    unexpected: 'If you did not expect this change, contact the election administrators.'
+  }),
+  et: Object.freeze({
+    subject: '{appName}: Sinu sisselogimisaadress on muudetud',
+    body: 'Valimiste korraldajad muutsid e-posti aadressi, millega sa rakendusse {appName} sisse logid. Logi edaspidi sisse uue aadressiga.',
+    unexpected: 'Kui sa seda muudatust ei oodanud, võta ühendust valimiste korraldajatega.'
+  }),
+  fi: Object.freeze({
+    subject: '{appName}: Kirjautumisosoitteesi on vaihdettu',
+    body: 'Vaalien järjestäjät ovat vaihtaneet sähköpostiosoitteen, jolla kirjaudut palveluun {appName}. Kirjaudu tästä lähtien sisään uudella osoitteella.',
+    unexpected: 'Jos et odottanut tätä muutosta, ota yhteyttä vaalien järjestäjiin.'
+  }),
+  fr: Object.freeze({
+    subject: '{appName}: Votre adresse de connexion a été modifiée',
+    body: "Les administrateurs de l'élection ont modifié l'adresse e-mail avec laquelle vous vous connectez à {appName}. Connectez-vous désormais avec la nouvelle adresse.",
+    unexpected: "Si vous ne vous attendiez pas à ce changement, contactez les administrateurs de l'élection."
+  }),
+  lb: Object.freeze({
+    subject: '{appName}: Är Umelladress gouf geännert',
+    body: "D'Administrateure vun de Wahlen hunn d'E-Mail-Adress geännert, mat där Dir Iech bei {appName} umellt. Mellt Iech vun elo un mat der neier Adress un.",
+    unexpected: "Wann Dir dës Ännerung net erwaart hutt, kontaktéiert d'Administrateure vun de Wahlen."
+  }),
+  sv: Object.freeze({
+    subject: '{appName}: Din inloggningsadress har ändrats',
+    body: 'Valets administratörer har ändrat e-postadressen som du loggar in i {appName} med. Logga hädanefter in med den nya adressen.',
+    unexpected: 'Om du inte väntade dig den här ändringen, kontakta valets administratörer.'
+  })
+});
+
 /**
  * Resolve the locale of a mail against the closed set: the request's locale, else the fallback, else the default.
  *
@@ -356,6 +400,36 @@ export function renderAddressConfirmationMail(
   settings: MailSettings = EMPTY_MAIL_SETTINGS
 ): SignInMail {
   return render('addressConfirmation', ADDRESS_CONFIRMATION_MAIL_TEMPLATES, locale, link, settings);
+}
+
+/**
+ * Render the address-change notice for a locale.
+ *
+ * The sentences enter the text part as written and the html part HTML-escaped, with `{appName}` replaced by the project's app name for the locale, else the shipped one.
+ *
+ * @param locale - The locale to render; a value outside the set renders the default locale
+ * @param settings - The project's mail settings, of which only the app name is read
+ * @returns The locale, the subject, the text part and the html part
+ */
+export function renderAddressChangeNotice({
+  locale,
+  settings = EMPTY_MAIL_SETTINGS
+}: {
+  locale: SignInMailLocale;
+  settings?: MailSettings;
+}): SignInMail {
+  const resolved = resolveMailLocale(locale);
+  const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
+  const shipped = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[resolved];
+  const [subject, body, unexpected] = [shipped.subject, shipped.body, shipped.unexpected].map((sentence) =>
+    sentence.replace(/\{appName\}/g, () => appName)
+  );
+  return {
+    locale: resolved,
+    subject,
+    text: `${body}\n\n${unexpected}\n`,
+    html: `<div lang="${resolved}"><p>${escapeHtml(body)}</p><p>${escapeHtml(unexpected)}</p></div>`
+  };
 }
 
 /**
