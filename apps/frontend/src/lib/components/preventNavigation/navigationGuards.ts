@@ -3,7 +3,7 @@ import { SvelteSet } from 'svelte/reactivity';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { leaveByFullLoad } from './fullLoad';
-import type { BeforeNavigate } from '@sveltejs/kit';
+import type { BeforeNavigate } from '$app/navigation';
 
 // Kept in a module of its own, so that a test can stand in for the full load that `leaveTo` makes.
 export { leaveByFullLoad };
@@ -158,12 +158,12 @@ export function isNavigationHeld(): boolean {
  * A `beforeNavigate` callback: while navigations are held, cancel a navigation and remember where it leads and, for a Back or Forward (type `popstate`), the number of history entries it moves, which the framework restores when it cancels one. A navigation made through {@link leaveUnasked} and one of type `leave`, which leaves the document, go on.
  * @param navigation - The navigation about to happen.
  */
-export function holdNavigation(navigation: Pick<BeforeNavigate, 'type' | 'to' | 'cancel' | 'delta'>): void {
+export function holdNavigation(navigation: BeforeNavigate): void {
   if (!isNavigationHeld() || leavingUnasked || navigation.type === 'leave') return;
   navigation.cancel();
   if (!navigation.to) return;
   heldNavigation = {
     href: navigation.to.url.href,
-    delta: navigation.type === 'popstate' && 'delta' in navigation ? navigation.delta : undefined
+    delta: navigation.type === 'popstate' ? navigation.delta : undefined
   };
 }

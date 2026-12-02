@@ -15,7 +15,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key),
     darkMode: false
@@ -24,7 +24,7 @@ vi.mock('$lib/contexts/component', () => ({
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => ({ track }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ track }) }));
 
 const { EmailSentResend } = await import('.');
 

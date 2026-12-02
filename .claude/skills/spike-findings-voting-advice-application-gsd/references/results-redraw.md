@@ -133,7 +133,8 @@ reads everything tracked.
   a layout whose param is missing-and-unimplied rendering the picker instead of
   its children. No redirect anywhere.
 - **Scroll asymmetry is deliberate and must stay commented.** Entity open,
-  entity close and entity-tab switch pass `{ noScroll: true }`; an **election**
+  entity close and entity-tab switch keep the scroll position (`{ reset: false }`
+  on `goto`, `data-sveltekit-reset="false"` on the entity card's link); an **election**
   change deliberately does not, because switching election replaces the whole
   list with content the voter has not seen. It reads as inconsistent beside the
   tab behaviour, which is exactly why the absence carries a comment saying it is

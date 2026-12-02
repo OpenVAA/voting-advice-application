@@ -10,15 +10,15 @@
 
 import { log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
-import { browser } from '$app/environment';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { getUserData } from '$lib/auth';
-import { announceLogout } from '$lib/auth/logoutAnnouncement';
-import { discardContestantDrafts } from '$lib/contexts/contestant/contestantDrafts';
-import { t } from '$lib/i18n';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
-import type { LoginError } from '$lib/admin/utils/loginError';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { getUserData } from '#lib/auth/index.ts';
+import { announceLogout } from '#lib/auth/logoutAnnouncement.ts';
+import { discardContestantDrafts } from '#lib/contexts/contestant/contestantDrafts.ts';
+import { t } from '#lib/i18n/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import { browser } from '$app/env';
+import type { LoginError } from '#lib/admin/utils/loginError.ts';
 
 export async function load({ data, fetch, parent }) {
   const lang = getLocale();
@@ -55,7 +55,7 @@ export async function load({ data, fetch, parent }) {
         })
       );
     // Not a redirect: a session is left, or the client could not tell, and the gate sends a live session straight back from the login page, so this load would run again.
-    return error(503, { message: t('error.default') });
+    return error(503, t('error.default'));
   }
 
   return { userData, gate: data.gate };
@@ -77,7 +77,7 @@ export async function load({ data, fetch, parent }) {
     if (browser) announceLogout('end');
     // Asked in the browser alone. There the writer's sign-out calls the logout endpoint first, whose server client clears the cookies when the auth service's answer is what failed, and the tab's client reads them gone. The universal client on the server writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one, and a redirect would come straight back.
     const sessionEnded = signedOut || (browser && (await dataWriter.isSessionGone()));
-    if (!sessionEnded) error(503, { message: t('error.default') });
+    if (!sessionEnded) error(503, t('error.default'));
     // Removed here rather than by a subscriber: this load can run before the Admin App's layout has mounted, on a link from a page with no subscriber, and the client reports no sign-out that failed. The server cannot reach the browser's storage.
     if (browser) discardContestantDrafts();
     redirect(

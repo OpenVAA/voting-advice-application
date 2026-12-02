@@ -1,7 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 import { resolvePublishableKey } from './publishableKey';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 let browserClient: ReturnType<typeof createBrowserClient<SupabaseDatabase>> | null = null;
 

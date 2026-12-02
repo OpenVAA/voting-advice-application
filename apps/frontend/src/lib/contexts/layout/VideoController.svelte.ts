@@ -1,5 +1,5 @@
 import type { VideoContent } from '@openvaa/app-shared';
-import type { OptionalVideoProps, Video, VideoMode } from '$lib/components/video';
+import type { OptionalVideoProps, Video, VideoMode } from '#lib/components/video/index.ts';
 import type { VideoController as VideoControllerApi } from './layoutContext.type';
 
 /**

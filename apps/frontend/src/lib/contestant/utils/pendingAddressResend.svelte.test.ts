@@ -3,9 +3,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESEND_WAIT_SECONDS } from '$lib/auth/entryFlow';
+import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import { PendingAddressResend } from './pendingAddressResend.svelte';
-import type { DataWriter } from '$lib/api/base/dataWriter.type';
+import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
 
 const register = vi.fn<DataWriter['registerIdentityProviderAccount']>();
 

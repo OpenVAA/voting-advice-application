@@ -8,7 +8,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

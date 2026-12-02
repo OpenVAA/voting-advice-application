@@ -11,14 +11,14 @@ Displays information about the application.
 -->
 
 <script lang="ts">
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { resolveOrganizationMatching } from '$lib/utils/organizationMatching';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { resolveOrganizationMatching } from '#lib/utils/organizationMatching.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
 
   const ctx = getAppContext();
   const { getRoute, t } = ctx;

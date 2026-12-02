@@ -96,8 +96,8 @@ export async function generateComponentDocs({
 
       // Calculate import path
       const relativeDir = path.dirname(relativePath);
-      const importPath =
-        relativeDir === '.' ? `${componentDir.importPrefix}` : `${componentDir.importPrefix}/${relativeDir}`;
+      const importDir = relativeDir === '.' ? componentDir.importPrefix : `${componentDir.importPrefix}/${relativeDir}`;
+      const importPath = `${importDir}/index.ts`;
 
       const doc: ComponentDoc = {
         name,

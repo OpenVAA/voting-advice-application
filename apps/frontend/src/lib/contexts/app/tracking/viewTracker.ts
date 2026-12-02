@@ -5,7 +5,7 @@
  *
  * The tracker holds the view only. The event buffer of the service is separate state, so clearing events can never lose a view.
  */
-import { allowedPageviewParams, isPageviewRoute } from '$lib/analytics/pageviewRoutes';
+import { allowedPageviewParams, isPageviewRoute } from '#lib/analytics/pageviewRoutes.ts';
 
 /** A view the tracker counts: a listed route, its locale and its allowed route parameters. */
 export type View = { routeId: string; locale: string; params: Record<string, string> };

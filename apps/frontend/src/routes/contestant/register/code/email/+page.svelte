@@ -19,15 +19,15 @@ Takes the email address that a holder of a registration code nobody has claimed 
 
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailEntry } from '#lib/components/emailEntry/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { goto } from '$app/navigation';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { EmailEntry } from '$lib/components/emailEntry';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getUUID } from '$lib/utils/components';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

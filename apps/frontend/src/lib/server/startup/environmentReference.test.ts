@@ -1,14 +1,14 @@
 /**
- * Specification for the environment-variable reference of the docs site, `developers-guide/configuration/environmental-variables/+page.md`: it lists, each as a whole token in backticks, every name of the frontend task's environment list `infra/modules/frontend-service/task-environment.json`, every name of `REQUIRED_ENV`, every name of `ANALYTICS_ENV`, every key of the `constants` objects of `$lib/utils/constants` and `$lib/server/constants`, and every name `infra/scripts/bootstrap.sql` reads with `\getenv`. A name written without backticks, or inside a longer backticked text, does not count. In the other direction, every variable-shaped backticked token in a table row or a list item of the page is a name one of those sources, an Edge Function's `Deno.env.get` read, the root `.env.example` or the Edge Functions' `.env.example` declares, so a row for a variable nothing reads any more is a problem; while a source is absent that direction is not checked. An absent page, list or template, a malformed list, a bootstrap script without a `\getenv` line, or a line that begins with `\getenv` and is not exactly `\getenv <psql variable> <name>`, is a problem naming that file. Every problem found names the variable or the file it concerns.
+ * Specification for the environment-variable reference of the docs site, `developers-guide/configuration/environmental-variables/+page.md`: it lists, each as a whole token in backticks, every name of the frontend task's environment list `infra/modules/frontend-service/task-environment.json`, every name of `REQUIRED_ENV`, every name of `ANALYTICS_ENV`, every key of the `constants` objects of `#lib/utils/constants` and `#lib/server/constants`, and every name `infra/scripts/bootstrap.sql` reads with `\getenv`. A name written without backticks, or inside a longer backticked text, does not count. In the other direction, every variable-shaped backticked token in a table row or a list item of the page is a name one of those sources, an Edge Function's `Deno.env.get` read, the root `.env.example` or the Edge Functions' `.env.example` declares, so a row for a variable nothing reads any more is a problem; while a source is absent that direction is not checked. An absent page, list or template, a malformed list, a bootstrap script without a `\getenv` line, or a line that begins with `\getenv` and is not exactly `\getenv <psql variable> <name>`, is a problem naming that file. Every problem found names the variable or the file it concerns.
  *
  * @vitest-environment node
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ANALYTICS_ENV } from '$lib/server/analytics/config';
-import { constants as privateConstants } from '$lib/server/constants';
-import { constants as publicConstants } from '$lib/utils/constants';
+import { ANALYTICS_ENV } from '#lib/server/analytics/config.ts';
+import { constants as privateConstants } from '#lib/server/constants.ts';
+import { constants as publicConstants } from '#lib/utils/constants.ts';
 import { REQUIRED_ENV } from './requiredEnv';
 import { backtickedTokens } from '../../../../../../scripts/lib/docTokens.mjs';
 

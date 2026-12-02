@@ -1,4 +1,4 @@
-import { isCanonicalUuid } from '$lib/utils/uuid';
+import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 
 /**
  * SvelteKit param matcher for a URL segment that names a row by its uuid.
@@ -7,7 +7,7 @@ import { isCanonicalUuid } from '$lib/utils/uuid';
  *
  * Invalid values → SvelteKit built-in 404, so a malformed id never reaches a query whose parameter is typed `uuid`.
  *
- * The matcher filename MUST equal the name used in the route brackets (e.g. `[entityId=uuid]`).
+ * The matcher's key in `src/params.ts` MUST equal the name used in the route brackets (e.g. `[entityId=uuid]`).
  */
 export function match(param: string): boolean {
   return isCanonicalUuid(param);

@@ -1,7 +1,7 @@
 /**
  * The server's error hook.
  *
- * `handleError` answers the error the error page renders: its `message` is the response's status, which the page replaces with that status's translated message, `error.default` when there is none. A server error is logged through the shared logger and never reaches the page; a missing page is not logged.
+ * `handleError` answers the error the error page renders: its `message` is the response's status, which the page replaces with that status's translated message, `error.default` when there is none. A server error is logged through the shared logger and never reaches the page; a missing page is not logged; an error the app throws with `error(...)` is left as it was thrown.
  *
  * @vitest-environment node
  */
@@ -29,18 +29,18 @@ describe('handleError', () => {
   });
 
   it('answers a page that does not exist with the message 404', async () => {
-    const error = new Error('Not found: /no-such-page');
-    expect(await handleError({ error, event, status: 404, message: 'Not Found' })).toEqual({ message: '404' });
+    const error = { status: 404, message: 'Not Found: /no-such-page' };
+    expect(await handleError({ kind: 'framework', error, event })).toEqual({ message: '404' });
   });
 
   it('answers a server error with the message 500', async () => {
     const error = new Error('the database is unreachable');
-    expect(await handleError({ error, event, status: 500, message: 'Internal Error' })).toEqual({ message: '500' });
+    expect(await handleError({ kind: 'unknown', error, event })).toEqual({ message: '500' });
   });
 
   it('logs a server error through the shared logger, with the error, and returns nothing of it', async () => {
     const error = new Error('the database is unreachable');
-    const answer = await handleError({ error, event, status: 500, message: 'Internal Error' });
+    const answer = await handleError({ kind: 'unknown', error, event });
     expect(logError).toHaveBeenCalledTimes(1);
     expect(logError).toHaveBeenCalledWith('Server error', { err: error, status: 500 });
     expect(consoleError).not.toHaveBeenCalled();
@@ -48,9 +48,15 @@ describe('handleError', () => {
   });
 
   it('logs nothing for a page that does not exist', async () => {
-    const error = new Error('Not found: /no-such-page');
-    await handleError({ error, event, status: 404, message: 'Not Found' });
+    const error = { status: 404, message: 'Not Found: /no-such-page' };
+    await handleError({ kind: 'framework', error, event });
     expect(logError).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('keeps the status and message of an error the app throws with error(...), and logs nothing', async () => {
+    const error = { status: 403, message: 'not yours' };
+    expect(await handleError({ kind: 'app', error, event })).toBeUndefined();
+    expect(logError).not.toHaveBeenCalled();
   });
 });

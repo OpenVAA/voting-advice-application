@@ -353,8 +353,9 @@ STUB
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --step-seconds 60 --max-rate 5 --out "$ST/runs/ok"
   args="$(cat "$ST/docker-args" 2> /dev/null || true)"
   if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then st_result "valid-run-calls-docker" pass; else st_result "valid-run-calls-docker" fail; fi
-  if printf '%s\n' "$args" | grep -qx "$K6_IMAGE"; then st_result "valid-run-uses-pinned-image" pass; else st_result "valid-run-uses-pinned-image" fail; fi
-  if printf '%s\n' "$args" | grep -qx 'SUPABASE_PUBLISHABLE_KEY'; then st_result "valid-run-names-key-without-value" pass; else st_result "valid-run-names-key-without-value" fail; fi
+  # Read from the file: piped from printf into `grep -q` under pipefail, a match fails whenever grep exits before printf has written the lines after it.
+  if grep -qxF -- "$K6_IMAGE" "$ST/docker-args" 2> /dev/null; then st_result "valid-run-uses-pinned-image" pass; else st_result "valid-run-uses-pinned-image" fail; fi
+  if grep -qxF 'SUPABASE_PUBLISHABLE_KEY' "$ST/docker-args" 2> /dev/null; then st_result "valid-run-names-key-without-value" pass; else st_result "valid-run-names-key-without-value" fail; fi
   case "$args$(cat "$ST/run.out")" in
     *st-fake-key-value*) st_result "valid-run-keeps-key-off-command-line-and-output" fail ;;
     *) st_result "valid-run-keeps-key-off-command-line-and-output" pass ;;

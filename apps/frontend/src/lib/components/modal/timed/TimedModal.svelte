@@ -54,7 +54,7 @@ See the `<Modal>` component documentation for more information.
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import { tweened } from 'svelte/motion';
-  import { WallClock } from '$lib/utils/wallClock.svelte';
+  import { WallClock } from '#lib/utils/wallClock.svelte.ts';
   import Modal from '../Modal.svelte';
   import type { TimedModalProps } from './TimedModal.type';
 

@@ -19,7 +19,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { NOMINATION_SHAPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROUTE } from '$lib/routes';
+import { ROUTE } from '#lib/routes/index.ts';
 import { load } from './+page';
 import type { ElectionData } from '@openvaa/data';
 import type {
@@ -28,8 +28,8 @@ import type {
   NominationContest,
   SetEntityNominationsResult,
   UserEntity
-} from '$lib/api/base/dataWriter.type';
-import type { RouteOptions } from '$lib/routes';
+} from '#lib/api/base/dataWriter.type.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -110,8 +110,8 @@ vi.mock('$app/state', () => ({
 }));
 
 // A fake app context over the real data context: `dataRoot` is forwarded as a live accessor and `setDataRoot` is the real writer.
-vi.mock('$lib/contexts/app', async () => {
-  const { getDataContext } = await import('$lib/contexts/data');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getDataContext } = await import('#lib/contexts/data/index.ts');
   return {
     getAppContext: () => {
       const dataContext = getDataContext();
@@ -133,7 +133,7 @@ vi.mock('$lib/contexts/app', async () => {
   };
 });
 
-vi.mock('$lib/contexts/i18n', () => ({
+vi.mock('#lib/contexts/i18n/index.ts', () => ({
   getI18nContext: () => ({
     locale: 'en',
     locales: ['en'],
@@ -142,7 +142,7 @@ vi.mock('$lib/contexts/i18n', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/auth', () => ({
+vi.mock('#lib/contexts/auth/index.ts', () => ({
   getAuthContext: () => ({
     isAuthenticated: true,
     logout: async () => undefined,
@@ -150,13 +150,13 @@ vi.mock('$lib/contexts/auth', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/utils/prepareDataWriter', () => ({ prepareDataWriter: () => writer }));
+vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({ prepareDataWriter: () => writer }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/voter', () => ({ getVoterContext: () => undefined }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => undefined }));
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -164,7 +164,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

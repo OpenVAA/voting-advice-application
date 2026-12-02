@@ -30,14 +30,14 @@ variable "public_origin" {
 }
 
 variable "enable_access_token_hook" {
-  description = "Whether the custom access token hook is switched on and pointed at its database function. When false, the hook keys are left out of the settings that are sent, and the hosted value stays as it is."
+  description = "Whether this module manages the custom access token hook: when true, the hook is switched on and pointed at its database function. False does not switch the hook off: the hook keys are left out of the settings that are sent, and the hosted value stays as it is."
   type        = bool
   default     = true
   nullable    = false
 }
 
 variable "enable_send_email_hook" {
-  description = "Whether the send-email hook is switched on and pointed at its database function, which takes every mail the auth service would send and sends none; the application's own function sends the mails. While it is on, the auth service sends no mail of its own, so the auth service's SMTP settings, the SMTP user name and password, and the mail rate limit are not sent to it (their hosted values stay as they are), while smtp, smtp_user and smtp_password still configure the Edge Functions' mail. When false, the hook keys are left out of the settings that are sent (the hosted value stays as it is), and the auth service's SMTP settings are sent whenever smtp is set. Independent of enable_access_token_hook."
+  description = "Whether this module manages the send-email hook: when true, the hook is switched on and pointed at its database function, which takes every mail the auth service would send and sends none; the application's own function sends the mails. While it is on, the auth service sends no mail of its own, so the auth service's SMTP settings, the SMTP user name and password, and the mail rate limit are not sent to it (their hosted values stay as they are), while smtp, smtp_user and smtp_password still configure the Edge Functions' mail. False does not switch the hook off: the hook keys are left out of the settings that are sent (the hosted value stays as it is), and the auth service's SMTP settings are sent whenever smtp is set. Independent of enable_access_token_hook."
   type        = bool
   default     = true
   nullable    = false

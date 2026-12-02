@@ -1,4 +1,4 @@
-import type { EntryLinkRefusal, EntryLinkRequest } from '$lib/auth/entryFlow';
+import type { EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 
 export type ForgotPasswordScreenProps = {
   /**

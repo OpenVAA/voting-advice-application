@@ -28,7 +28,7 @@
 -->
 
 <script lang="ts" generics="TValue extends string">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { RadioProps } from './Radio.type';
 
   let {

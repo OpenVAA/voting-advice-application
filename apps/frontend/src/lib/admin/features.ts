@@ -1,4 +1,4 @@
-import type { Route } from '$lib/routes';
+import type { Route } from '#lib/routes/index.ts';
 
 /**
  * A type that lists all features that are available in the Admin App
@@ -9,7 +9,7 @@ export type AdminFeature = 'ArgumentCondensation' | 'QuestionInfoGeneration';
  *
  * @example
  * ```ts
- * import { ADMIN_FEATURE } from '$lib/admin/features';
+ * import { ADMIN_FEATURE } from '#lib/admin/features.ts';
  *
  * const argCond = ADMIN_FEATURE.ArgumentCondensation;
  * const argCondRoute = argCond.route;     // used to navigate to the feature in the Admin App

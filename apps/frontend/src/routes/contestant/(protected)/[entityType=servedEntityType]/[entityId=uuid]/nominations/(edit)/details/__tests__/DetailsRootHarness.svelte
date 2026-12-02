@@ -6,9 +6,9 @@ Stands in for the root layout and renders `DetailsContestantHarness` below it, f
 -->
 
 <script lang="ts">
-  import { initDataContext } from '$lib/contexts/data';
+  import { initDataContext } from '#lib/contexts/data/index.ts';
   import DetailsContestantHarness from './DetailsContestantHarness.svelte';
-  import type { DPDataType } from '$lib/api/base/dataTypes';
+  import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 
   let {
     electionData,

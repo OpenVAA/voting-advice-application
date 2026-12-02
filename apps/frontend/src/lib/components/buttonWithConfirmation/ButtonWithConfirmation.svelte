@@ -48,10 +48,10 @@ Reactivity is not supported for the properties: `variant`, `iconPos`.
 
 <script lang="ts">
   import { tick } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { ConfirmationModal } from '$lib/components/modal/confirmation';
-  import { Warning } from '$lib/components/warning';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ConfirmationModal } from '#lib/components/modal/confirmation/index.ts';
+  import { Warning } from '#lib/components/warning/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import type { ButtonWithConfirmationProps } from './ButtonWithConfirmation.type';
 
   let {

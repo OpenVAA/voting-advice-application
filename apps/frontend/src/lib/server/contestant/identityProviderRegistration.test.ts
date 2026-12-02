@@ -16,8 +16,8 @@ import {
   handleIdentityProviderRegistration,
   IDENTITY_PROVIDER_REGISTRATION_RESULT
 } from './identityProviderRegistration';
-import type { BasicUserData, UserEntity } from '$lib/api/base/dataWriter.type';
-import type { AddressStateName } from '$lib/contestant/utils/identityProviderAccount';
+import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
 import type { IdentityProviderRegistrationDeps } from './identityProviderRegistration';
 
 const ORIGIN = 'http://localhost:5173';

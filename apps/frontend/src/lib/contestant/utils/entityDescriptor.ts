@@ -1,5 +1,5 @@
 import type { ParentEntityDetailsContent, ServedEntityType } from '@openvaa/app-shared';
-import type { TranslationKey } from '$types';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * When an identity field must be filled while it is editable: `always`, `requiredLocale` for a locale-keyed field that needs an entry in the required locale alone, or `never`.

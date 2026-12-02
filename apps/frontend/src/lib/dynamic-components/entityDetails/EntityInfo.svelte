@@ -26,13 +26,13 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
   import { ENTITY_TYPE } from '@openvaa/data';
-  import { ElectionSymbol } from '$lib/components/electionSymbol';
-  import { EntityTag } from '$lib/components/entityTag';
-  import { InfoAnswer } from '$lib/components/infoAnswer';
-  import { getAppContext } from '$lib/contexts/app';
-  import { SurveyBanner } from '$lib/dynamic-components/survey/banner';
-  import { unwrapEntity } from '$lib/utils/entities';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { ElectionSymbol } from '#lib/components/electionSymbol/index.ts';
+  import { EntityTag } from '#lib/components/entityTag/index.ts';
+  import { InfoAnswer } from '#lib/components/infoAnswer/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import InfoItem from './InfoItem.svelte';
   import type { AnyEntityVariant, AnyNominationVariant, EntityType } from '@openvaa/data';
   import type { EntityInfoProps } from './EntityInfo.type';

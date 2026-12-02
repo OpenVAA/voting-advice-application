@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { collectStrings, flattenMessageNodes, getHtmlTags, getPlaceholders, readLocaleCatalog } from './messageCatalog';
+import {
+  collectStrings,
+  flattenMessageNodes,
+  getHtmlTags,
+  getPlaceholders,
+  readLocaleCatalog
+} from './messageCatalog.ts';
 
 /**
  * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, and makes the deployment's default locale Paraglide's base locale. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
@@ -117,7 +123,7 @@ export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: I
 }
 
 /**
- * The default locale of a deployment: the supported locale marked `isDefault`, otherwise the first one. This is the rule the app's `defaultLocale` in `$lib/i18n` follows, so the locale served without a prefix is the app's default.
+ * The default locale of a deployment: the supported locale marked `isDefault`, otherwise the first one. This is the rule the app's `defaultLocale` in `#lib/i18n` follows, so the locale served without a prefix is the app's default.
  * @param supportedLocales - `staticSettings.supportedLocales`.
  * @returns The default locale's code.
  * @throws When no locale is supported.

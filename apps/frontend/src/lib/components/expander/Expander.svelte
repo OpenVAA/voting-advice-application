@@ -42,9 +42,9 @@ You should not try to use a variant and customize at the same time.
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { cn, concatClass } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { ExpanderProps } from './Expander.type';
 
   let {

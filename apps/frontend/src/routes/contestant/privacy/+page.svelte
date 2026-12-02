@@ -12,13 +12,13 @@ Read from `contestantCtx.analyticsPolicy.current`:
 -->
 
 <script lang="ts">
-  import { TermsOfUse } from '$contestant/components/termsOfUse';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { shouldShowContestantOptOut } from '$lib/contexts/app/tracking/sendPolicy';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { DataConsent } from '$lib/dynamic-components/dataConsent';
+  import { TermsOfUse } from '#contestant/components/termsOfUse/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { shouldShowContestantOptOut } from '#lib/contexts/app/tracking/sendPolicy.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { DataConsent } from '#lib/dynamic-components/dataConsent/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

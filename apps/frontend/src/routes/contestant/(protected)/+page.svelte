@@ -17,20 +17,20 @@ Nothing records which entity was chosen, and the view shows no notice of any kin
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { NothingToEdit } from '$contestant/components/nothingToEdit';
-  import { ReadFailure } from '$contestant/components/readFailure';
-  import { userEntityData, userEntityDisplayName } from '$contestant/utils/userEntityDisplayName';
-  import { MainContent } from '$layouts/main';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Loading } from '$lib/components/loading';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { EntityList } from '$lib/dynamic-components/entityList';
-  import { getUUID } from '$lib/utils/components';
-  import { ucFirst } from '$lib/utils/text/ucFirst';
+  import { NothingToEdit } from '#contestant/components/nothingToEdit/index.ts';
+  import { ReadFailure } from '#contestant/components/readFailure/index.ts';
+  import { userEntityData, userEntityDisplayName } from '#contestant/utils/userEntityDisplayName.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { EntityList } from '#lib/dynamic-components/entityList/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
+  import { ucFirst } from '#lib/utils/text/ucFirst.ts';
   import { groupEntitiesForSelection } from './entitySelection.helpers';
-  import type { UserEntity } from '$lib/api/base/dataWriter.type';
-  import type { EntityCardProps } from '$lib/dynamic-components/entityCard';
+  import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
+  import type { EntityCardProps } from '#lib/dynamic-components/entityCard/index.ts';
   import type { PageData } from './$types';
   import type { SelectionEntityType } from './entitySelection.helpers';
 

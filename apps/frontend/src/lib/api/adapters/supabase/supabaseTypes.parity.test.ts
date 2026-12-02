@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { GRANT_ROLES, GRANT_SCOPES } from '$lib/auth/roles';
+import { GRANT_ROLES, GRANT_SCOPES } from '#lib/auth/roles.ts';
 import type { EntityType } from '@openvaa/data';
 import type { Enums } from '@openvaa/supabase-types';
-import type { GrantRole, GrantScope, GrantShape } from '$lib/auth/roles';
+import type { GrantRole, GrantScope, GrantShape } from '#lib/auth/roles.ts';
 
 /**
  * The frontend defines its grant and entity vocabulary itself, so it does not depend on the generated database types. These tests fail when that vocabulary and the database's enums disagree, in either direction.
@@ -56,7 +56,7 @@ describe('import boundary of @openvaa/supabase-types', () => {
     const files = sourceFiles(workspaceRoot);
     expect(files.length).toBeGreaterThan(0);
     expect(files.map((file) => relative(workspaceRoot, file))).toEqual(
-      expect.arrayContaining(['vite.config.ts', 'svelte.config.js'])
+      expect.arrayContaining(['vite.config.ts', 'kit.config.js'])
     );
     const offenders = files
       .filter((file) => importPattern.test(readFileSync(file, 'utf8')))

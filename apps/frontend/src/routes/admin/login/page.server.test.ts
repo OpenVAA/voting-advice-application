@@ -1,13 +1,13 @@
 /**
  * The Admin App login page's server module: the apps' shared login load, and the shared password sign-in action configured for the Admin App.
  *
- * The sign-in helper and the logout-count withdrawal are replaced, so nothing is signed in. What the shared load and action do is asserted in `$lib/server/auth/accountLoads.test.ts` and `$lib/server/auth/passwordLoginAction.test.ts`; this file asserts the Admin App's configuration of them.
+ * The sign-in helper and the logout-count withdrawal are replaced, so nothing is signed in. What the shared load and action do is asserted in `#lib/server/auth/accountLoads.test.ts` and `#lib/server/auth/passwordLoginAction.test.ts`; this file asserts the Admin App's configuration of them.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_GRANTS } from '$lib/auth';
-import { buildRoute } from '$lib/routes';
-import { signedOutReasonLoad } from '$lib/server/auth/accountLoads';
+import { ADMIN_GRANTS } from '#lib/auth/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import { signedOutReasonLoad } from '#lib/server/auth/accountLoads.ts';
 import * as server from './+page.server';
 
 const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
@@ -16,10 +16,10 @@ const { passwordLogin, withdrawLogoutDeadline } = vi.hoisted(() => ({
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/auth', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 // The action builds a data writer only inside the calls it hands the helper, which the replaced helper never makes.
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter: vi.fn() }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: vi.fn() }));
 
 afterEach(() => {
   vi.resetAllMocks();

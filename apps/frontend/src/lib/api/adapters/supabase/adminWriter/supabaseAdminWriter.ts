@@ -1,11 +1,11 @@
 import { SendEmailResultSchema } from '@openvaa/app-shared';
-import { UniversalAdapter } from '$lib/api/base/universalAdapter';
+import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import type { SendEmailResult } from '@openvaa/app-shared';
 import type { Enums } from '@openvaa/supabase-types';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
-import type { InsertJobResultOptions, SetQuestionOptions } from '$lib/api/base/dataWriter.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { InsertJobResultOptions, SetQuestionOptions } from '#lib/api/base/dataWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { ParseSource } from '../utils/parseOutcome.type';
 

@@ -1,5 +1,5 @@
 import { IntlMessageFormat } from 'intl-messageformat';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 /** Map of locale -> flat key -> override string (ICU format) */
 let overrideMap: Record<string, Record<string, string>> = {};

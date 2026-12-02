@@ -22,25 +22,25 @@
   import { isBooleanQuestion, isSingleChoiceQuestion } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
-  import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { Hero } from '$lib/components/hero';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { Loading } from '$lib/components/loading';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Hero } from '#lib/components/hero/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
   import {
     OpinionQuestionInput,
     QuestionActions,
     QuestionBasicInfo,
     QuestionExtendedInfoButton
-  } from '$lib/components/questions';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { QuestionHeading } from '$lib/dynamic-components/questionHeading';
-  import { FIRST_QUESTION_ID, parseParams } from '$lib/routes';
-  import { hasExtendedInfo } from '$lib/utils/questions';
-  import { DELAY } from '$lib/utils/timing';
+  } from '#lib/components/questions/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
+  import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
+  import { hasExtendedInfo } from '#lib/utils/questions/index.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
 
@@ -211,7 +211,7 @@
         noScroll = true;
       }
     }
-    goto(url, { noScroll });
+    goto(url, { reset: !noScroll });
     disabled = false;
   }
 </script>

@@ -12,11 +12,11 @@ Shown after a link was asked for by email, whichever screen asked: the sign-in s
 -->
 
 <script lang="ts">
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { EmailSentScreen } from '#lib/dynamic-components/accountScreens/index.ts';
   import { goto } from '$app/navigation';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { EmailSentScreen } from '$lib/dynamic-components/accountScreens';
 
   // Stable references are destructured. `entryFlow` and `appSettings` are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();

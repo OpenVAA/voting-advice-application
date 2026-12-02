@@ -1015,7 +1015,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`,
      `IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_ISSUER` (the last two through
      `requireVerifyClaimBinding`, § 6) and `IDENTITY_CALLBACK_SERVER_SECRET`, the server's
-     credential, which the frontend server holds too (`$lib/server/constants`) and sends in
+     credential, which the frontend server holds too (`#lib/server/constants.ts`) and sends in
      `x-identity-callback-secret` (the route `apps/frontend/src/routes/api/oidc/callback/+server.ts`
      reads the secret, and `apps/frontend/src/lib/server/auth/identityCallback.ts` makes the call;
      `apps/supabase/supabase/functions/identity-callback/flowConformance.test.ts` reads both files); it is read only for a request that carries the header, so an

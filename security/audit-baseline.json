@@ -1,17 +1,7 @@
 {
-  "recorded": "2026-11-30",
-  "recordedAtHead": "bce2637642137f33348364c50d7efdae4bf39e5b",
+  "recorded": "2026-12-01",
+  "recordedAtHead": "0bbd9a9ffa46eb005ac5d2024cce463f8036dea5",
   "threshold": "high",
-  "note": "As of 2026-11-30 the audit reports one finding at high or critical severity, SvelteKit's 1247438, which no 2.x release fixes, and this file accepts it, by the operator's ruling of 2026-11-30, until SvelteKit 3 is taken in phase 190.1 plan 13 or 2026-12-14, whichever comes first. A row in `accepted` would mean present-but-accepted: the advisory is still in the dependency tree and the gate does not report it, so a non-empty list is never a clean bill of health. A NEW advisory at high or above that is not listed here reddens the build, including a new advisory against a package already listed, because the subtraction in scripts/assert-dependency-audit.mjs is keyed on the advisory ID and never on the package name. A row is added only through a reviewed edit, and its rationale takes exactly one of two forms: `no fixed version published (checked <date>)`, or `held: <reason> (see <decision>), re-check <date or trigger>`. An advisory with a published fix and no recorded hold is fixed in the tree, not accepted here. This gate reads the Yarn lockfile and the exact `npm:<name>@<x.y.z>` imports of the Supabase Edge Functions, not those pins' own dependencies, which Deno resolves afresh at each boot because the functions' `deno.json` keeps `\"lock\": false`.",
-  "accepted": [
-    {
-      "id": 1247438,
-      "package": "@sveltejs/kit",
-      "severity": "high",
-      "ghsa": "GHSA-3r8g-jcqq-3p5j",
-      "issue": "SvelteKit: DoS while parsing form data from a remote functions `form`",
-      "via": "@openvaa/docs (workspace)",
-      "rationale": "held: no 2.x release fixes it; it is fixed in 3.1.1 and SvelteKit 3 is taken in phase 190.1 behind the operator's checkpoint (see the operator's ruling of 2026-11-30), re-check at phase 190.1 plan 13 or 2026-12-14, whichever comes first"
-    }
-  ]
+  "note": "As of 2026-12-01 SvelteKit's 1247438 is gone from the audit, cleared by taking SvelteKit 3.4.0 in phase 190.1 plan 13, and this file accepts no advisory. A row in `accepted` would mean present-but-accepted: the advisory is still in the dependency tree and the gate does not report it, so a non-empty list is never a clean bill of health. A NEW advisory at high or above that is not listed here reddens the build, including a new advisory against a package already listed, because the subtraction in scripts/assert-dependency-audit.mjs is keyed on the advisory ID and never on the package name. A row is added only through a reviewed edit, and its rationale takes exactly one of two forms: `no fixed version published (checked <date>)`, or `held: <reason> (see <decision>), re-check <date or trigger>`. An advisory with a published fix and no recorded hold is fixed in the tree, not accepted here. This gate reads the Yarn lockfile and the exact `npm:<name>@<x.y.z>` imports of the Supabase Edge Functions, not those pins' own dependencies, which Deno resolves afresh at each boot because the functions' `deno.json` keeps `\"lock\": false`.",
+  "accepted": []
 }

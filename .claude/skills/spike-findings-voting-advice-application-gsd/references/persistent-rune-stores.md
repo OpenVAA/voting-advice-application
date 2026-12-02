@@ -31,9 +31,8 @@ both production callsites migrate, `localStorageWritable` and the entire
 `apps/frontend/src/lib/contexts/utils/runePersistedState.svelte.ts`:
 
 ```ts
-import { staticSettings } from '@openvaa/app-shared';
-import { browser } from '$app/environment';
-import { logDebugError } from '$lib/utils/logger';
+import { log, staticSettings } from '@openvaa/app-shared';
+import { browser } from '$app/env';
 
 export interface RunePersistedState<TValue> {
   readonly current: TValue;
@@ -78,7 +77,7 @@ function readVersioned<TValue>(key: string): TValue | null {
     }
     localStorage.removeItem(key);
   } catch (e) {
-    logDebugError(`Failed to parse ${key} from localStorage`, e);
+    log.error(`Failed to parse ${key} from localStorage`, { err: e });
   }
   return null;
 }

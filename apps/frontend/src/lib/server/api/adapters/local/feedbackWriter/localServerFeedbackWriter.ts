@@ -1,5 +1,5 @@
 import { LocalServerAdapter } from '../localServerAdapter';
-import type { FeedbackData, FeedbackWriter } from '$lib/api/base/feedbackWriter.type';
+import type { FeedbackData, FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
 
 export class LocalServerFeedbackWriter extends LocalServerAdapter implements FeedbackWriter<'server'> {
   postFeedback(data: FeedbackData): Promise<Response> {

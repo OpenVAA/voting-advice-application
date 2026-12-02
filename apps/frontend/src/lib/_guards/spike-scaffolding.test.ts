@@ -51,7 +51,7 @@ const SOURCE_EXTENSIONS = new Set(['.ts', '.svelte', '.js', '.mjs', '.cjs']);
  */
 const NON_VACUITY_FLOOR = 700;
 
-/** The scaffolding module path, in every import form it can be written in: `$lib/spike/...`, `src/lib/spike/...` and a deep relative `../lib/spike/...` all carry this segment pair. */
+/** The scaffolding module path, in every import form it can be written in: `#lib/spike/...`, `src/lib/spike/...` and a deep relative `../lib/spike/...` all carry this segment pair. */
 const SCAFFOLDING_MODULE = /\blib\/spike\b/;
 
 /** The marker comment the spike tagged its call sites with. Upper case and word-bounded: the tree carries ordinary lower-case prose references such as "see spike 034", which are records rather than scaffolding and must not redden this guard. */

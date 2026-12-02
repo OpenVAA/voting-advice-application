@@ -1,5 +1,5 @@
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
-import type { LogoutButtonProps } from '$lib/dynamic-components/logoutButton';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { LogoutButtonProps } from '#lib/dynamic-components/logoutButton/index.ts';
 
 export type SetPasswordGateProps = {
   /**

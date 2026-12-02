@@ -1,5 +1,5 @@
-import { COOKIE } from '$lib/cookies';
-import { refuseUnlessRegistrationOffered } from '$lib/server/contestant/registrationGuard';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { refuseUnlessRegistrationOffered } from '#lib/server/contestant/registrationGuard.ts';
 
 /**
  * The registration page is served only where the project lists at least one registration mode, and leads to the login page otherwise.

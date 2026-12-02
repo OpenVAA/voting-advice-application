@@ -174,10 +174,10 @@ const server = http.createServer((request, response) => {
 server.listen(0, "127.0.0.1", () => fs.writeFileSync(portFile, String(server.address().port)));
 '
 
-# Whether the output holds the line of the case with the given status and result.
+# Whether the output holds the line of the case with the given status and result. Matched in the shell rather than by `printf | grep -q`: under pipefail that pipe fails whenever grep finds the line and exits before printf has written the lines after it.
 st_case_line() {
   local out="$1" name="$2" status="$3" expected="$4" result="$5"
-  printf '%s\n' "$out" | grep -qxF "c01_${name} status=${status} expected=${expected} result=${result}"
+  has $'\n'"$out"$'\n' $'\n'"c01_${name} status=${status} expected=${expected} result=${result}"$'\n'
 }
 
 st_cleanup() {
@@ -211,6 +211,11 @@ self_test() {
   st_expect "rules-exits-0" equals "$status" "0"
   st_expect "rules-summary-has-no-failure" has "$out" "c01_summary cases=9 failed=0"
   st_expect "rules-records-no-body" lacks "$out" "body-that-must-not-be-recorded"
+  if st_case_line "$out" control 000 204 FAIL || st_case_line "$out" control 204 204 PAS; then
+    st_result "case-line-reads-whole-lines" fail
+  else
+    st_result "case-line-reads-whole-lines" pass
+  fi
 
   st_expect "server-always-204-starts" st_start_server always-204
   status=0

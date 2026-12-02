@@ -4,7 +4,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserPreferences } from '$lib/contexts/app/userPreferences.type';
+import type { UserPreferences } from '#lib/contexts/app/userPreferences.type.ts';
 
 const { box, context, route, setDataConsent } = vi.hoisted(() => {
   const box = { prefs: {} as Record<string, unknown> };
@@ -23,8 +23,8 @@ const { box, context, route, setDataConsent } = vi.hoisted(() => {
 });
 
 vi.mock('$app/state', () => ({ page: { route } }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

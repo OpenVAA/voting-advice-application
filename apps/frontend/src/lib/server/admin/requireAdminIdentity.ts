@@ -1,5 +1,5 @@
-import { createAdminWriter } from '$lib/api/adminWriter';
-import { getUserData } from '$lib/auth';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { getUserData } from '#lib/auth/index.ts';
 
 /**
  * What the admin gate decided about one request, in the only three shapes it can decide.
@@ -27,7 +27,7 @@ export type AdminIdentityVerdict = { outcome: 'allowed' } | { outcome: 'unauthen
  *
  * ## Why the authorisation vocabulary is not spelled here
  *
- * The shapes that open the admin door are declared once, as `ADMIN_GRANTS` in `$lib/auth/roles.ts`, and the normalisation from those shapes to the coarse `UserRole` this function tests happens once, in `SupabaseDataWriter._getBasicUserData`, which consumes that declaration through `hasAnyGrant`. Testing the normalised role here therefore consumes the single declaration transitively. Re-spelling the admin shapes in this file — even inside this docstring — would be a third copy of a set whose drift fails silently in the permissive direction. The repository's count of the places that declare those shapes is a substring match, so it would also count such a mention as a declaration.
+ * The shapes that open the admin door are declared once, as `ADMIN_GRANTS` in `#lib/auth/roles.ts`, and the normalisation from those shapes to the coarse `UserRole` this function tests happens once, in `SupabaseDataWriter._getBasicUserData`, which consumes that declaration through `hasAnyGrant`. Testing the normalised role here therefore consumes the single declaration transitively. Re-spelling the admin shapes in this file — even inside this docstring — would be a third copy of a set whose drift fails silently in the permissive direction. The repository's count of the places that declare those shapes is a substring match, so it would also count such a mention as a declaration.
  *
  * The token carries `(scope, target_type, target_id, role)` grants, so a forged cookie is a forged GRANT claim. The decision never reads the claim: it reads only the verified round-trip and the normalised role.
  *

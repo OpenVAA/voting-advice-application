@@ -1,4 +1,4 @@
-import type { TranslationKey } from '$lib/types/generated/translationKey';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
 /**
  * A Context containing all localization-related utilities.

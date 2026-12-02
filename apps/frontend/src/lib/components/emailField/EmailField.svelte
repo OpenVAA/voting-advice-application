@@ -39,9 +39,9 @@ The field holds no rule of its own about what an acceptable address is, and `Inp
 -->
 
 <script lang="ts">
-  import { Input } from '$lib/components/input';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getUUID } from '$lib/utils/components';
+  import { Input } from '#lib/components/input/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import type { EmailFieldProps } from './EmailField.type';
 
   let {

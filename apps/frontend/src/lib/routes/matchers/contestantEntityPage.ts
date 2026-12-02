@@ -1,4 +1,4 @@
-import { entityPageOf } from '$lib/routes';
+import { entityPageOf } from '#lib/routes/contestantEntityPage.ts';
 
 /**
  * SvelteKit param matcher for an entity sub-path of the Contestant App named without an entity, used on a rest segment.
@@ -9,7 +9,7 @@ import { entityPageOf } from '$lib/routes';
  *
  * Invalid values → SvelteKit built-in 404, so an unknown path under the app is not turned into a login redirect. Strict allowlist — no glob, no user-supplied predicate.
  *
- * The matcher filename MUST equal the name used in the route brackets (e.g. `[...page=contestantEntityPage]`).
+ * The matcher's key in `src/params.ts` MUST equal the name used in the route brackets (e.g. `[...page=contestantEntityPage]`).
  */
 export function match(param: string): boolean {
   return entityPageOf(param) !== undefined;

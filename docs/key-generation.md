@@ -157,7 +157,7 @@ The deployment guide's [Identity provider settings](https://openvaa.org/develope
 
 - **Never commit private keys** to version control. Store them as environment variables or secrets.
 - **Supabase deployments**: `identity-callback` reads only `IDENTITY_PROVIDER_DECRYPTION_JWKS` of the two key sets. On the AWS path the Supabase root sends it as a function secret; never give the function `IDURA_SIGNING_JWKS`, which it does not use.
-- **SvelteKit**: Private keys are accessed via `$env/dynamic/private` which ensures they are never exposed to the client.
+- **SvelteKit**: Private keys are accessed via `$app/env/private` which ensures they are never exposed to the client.
 - **Key rotation**: When rotating keys, generate new key pairs with incremented KIDs (e.g., `openvaa-signing-2`), register the new public keys, update env vars, then remove old keys from the provider dashboard.
 - **Minimum key size**: RSA 2048-bit per Traficom 213/2023 Finnish Trust Network specification. Using 4096-bit provides additional security margin at the cost of slightly slower operations. Override the default via `--size 4096` on the `keygen` script.
 - **PEM files**: Step 1a avoids writing PEMs to disk at all. If you go through Step 1b, delete the `.pem` files after converting to JWK format. The repo's `.gitignore` excludes `*.pem` so stray files will not be committed by accident, but they are still sensitive secrets on disk.

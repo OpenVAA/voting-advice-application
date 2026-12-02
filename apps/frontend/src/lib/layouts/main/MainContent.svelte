@@ -27,9 +27,9 @@ The layout varies slightly based on the presence of a video player.
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { MainContentProps } from './MainContent.type';
 
   let {

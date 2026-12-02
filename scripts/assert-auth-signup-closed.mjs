@@ -8,7 +8,7 @@
  *   [auth]        enable_signup = false         No unauthenticated caller may create a user. An invitation is claimed by the account whose address is confirmed, so a confirmed address has to be something only its owner or the service role can produce. While public sign-up is open, anyone can register an address they do not control, and a later mailed link then confirms the account of whoever registered it first. Users are created by the service role only.
  *   [auth]        minimum_password_length = 8   The length the Contestant App's password rule asks for. With a smaller value a direct call to the auth service can set a password the screens would refuse. The composition rules are the client's alone.
  *   [auth.email]  enable_confirmations = true   An address counts as confirmed only after a mailed link is opened, or after the service role vouches for it. With auto-confirmation, an account created through sign-up carries a confirmed address without any mail, so this is the second lock behind the first key.
- *   [auth.email]  enable_signup = true          This key switches the email provider itself, not public sign-up. With it off the auth service refuses password sign-in and password recovery.
+ *   [auth.email]  enabled = true                This key switches the email provider itself, not public sign-up. With it off the auth service refuses password sign-in and password recovery.
  *   [auth.email]  otp_length = 10               The length of the one-time code the auth service stores beside every token it mints, the maximum it allows. Every mailed link also mints such a code for its address, which the auth service accepts in place of the link for as long as the link lives, so an anonymous caller who has a link sent to an invited address could otherwise guess at a six-digit code for that address; at ten digits, within the auth service's per-IP limit on verifications, that is out of reach. The application uses the code nowhere.
  *   [auth.email]  otp_expiry = 3600             The life of a mailed sign-in or recovery link, in seconds. A link is a bearer credential: whoever holds it is signed in, so how long it can be used is bounded and pinned here.
  *   [auth.hook.send_email]  enabled = true   The auth service hands every mail it would send to the hook below instead of sending it. The application's mails are sent by the account-access Edge Function alone, behind its own checks, throttle and texts; without the hook the service's own one-time-code and recovery endpoints mail its default English text to any address a caller names. The hook stops the mail and nothing else: what those endpoints answer is unchanged.
@@ -16,7 +16,7 @@
  *
  * Together the first and the third make `auth.users.email_confirmed_at` mean one of two things and nothing else: a mail sent to the address was opened, or a service-side call vouched for the address.
  *
- * A key counts only inside its own table. `enable_signup` and `enable_confirmations` also exist under `[auth.sms]`, and neither of those satisfies or violates a requirement here; nor does `minimum_password_length`, `otp_length` or `otp_expiry` written in any table but its own. A key that is absent, commented out, written twice or in a form the reader cannot read exactly fails, as does any value other than the one required: a quoted `"false"` is not the boolean `false`.
+ * A key counts only inside its own table. `enabled` also exists under `[auth]`, `[auth.sms]` and the hook tables, and `enable_confirmations` under `[auth.sms]`; none of those satisfies or violates a requirement here. Nor does an `enable_signup` under `[auth.email]`: the CLI still reads that key as the email provider switch but deprecates it for `enabled`, so only `enabled` counts there. Nor does `minimum_password_length`, `otp_length` or `otp_expiry` written in any table but its own. A key that is absent, commented out, written twice or in a form the reader cannot read exactly fails, as does any value other than the one required: a quoted `"false"` is not the boolean `false`.
  *
  * What this guard cannot see: it reads the file, and the auth container reads the file only when the stack starts. The running local service is observed by the E2E project `auth-service-contract`. A hosted project's copies of these settings live in its dashboard and no file in this repository sets them.
  *
@@ -65,7 +65,7 @@ const REQUIRED = [
   },
   {
     table: 'auth.email',
-    key: 'enable_signup',
+    key: 'enabled',
     value: true,
     why: 'this key switches the email provider itself, and password sign-in and password recovery depend on it'
   },
@@ -192,13 +192,13 @@ password_requirements = ""
 email_sent = 2
 
 [auth.email]
-enable_signup = true # the email provider
+enabled = true # the email provider
 enable_confirmations = true
 otp_length = 10
 otp_expiry = 3600
 
 [auth.sms]
-enable_signup = false
+enabled = false
 enable_confirmations = false
 otp_length = 6
 
@@ -214,7 +214,7 @@ uri = "pg-functions://postgres/public/send_email_hook"
 /**
  * The self-test cases: a configuration text and the keys the check must report for it, as `table/key`, in the
  * order of `REQUIRED`. A case named "present only in" moves the key to another table, which must not stand in
- * for the key's own; `[auth.sms] enable_signup = false` stays in place in every case.
+ * for the key's own.
  */
 const CASES = [
   { name: 'the required configuration', text: CORRECT, expected: [] },
@@ -232,13 +232,29 @@ const CASES = [
     expected: ['auth.email/enable_confirmations']
   },
   {
-    name: '[auth.email] enable_signup = false',
-    text: CORRECT.replace('enable_signup = true # the email provider', 'enable_signup = false # the email provider'),
-    expected: ['auth.email/enable_signup']
+    name: '[auth.email] enabled = false',
+    text: CORRECT.replace('enabled = true # the email provider', 'enabled = false # the email provider'),
+    expected: ['auth.email/enabled']
   },
   {
-    name: 'enable_signup absent from [auth], present only in [auth.sms]',
-    text: CORRECT.replace('enable_signup = false\nminimum_password_length', 'minimum_password_length'),
+    name: '[auth.email] enabled absent, present only in [auth.sms]',
+    text: CORRECT.replace('enabled = true # the email provider\n', '').replace(
+      '[auth.sms]\nenabled = false',
+      '[auth.sms]\nenabled = true'
+    ),
+    expected: ['auth.email/enabled']
+  },
+  {
+    name: '[auth.email] holding only the deprecated enable_signup = true',
+    text: CORRECT.replace('enabled = true # the email provider', 'enable_signup = true # the email provider'),
+    expected: ['auth.email/enabled']
+  },
+  {
+    name: 'enable_signup absent from [auth], present only in [auth.email]',
+    text: CORRECT.replace('enable_signup = false\nminimum_password_length', 'minimum_password_length').replace(
+      'enabled = true # the email provider',
+      'enabled = true # the email provider\nenable_signup = false'
+    ),
     expected: ['auth/enable_signup']
   },
   {

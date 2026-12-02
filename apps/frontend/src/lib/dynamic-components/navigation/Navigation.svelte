@@ -32,8 +32,8 @@
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
-  import { onKeyboardFocusOut } from '$lib/utils/onKeyboardFocusOut';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { NavigationProps } from './Navigation.type';
 
   let {

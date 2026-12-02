@@ -1,7 +1,7 @@
 /**
  * The one network call of the tracking path: a batch body posted to the same-origin relay.
  */
-import { RELAY_PATH } from '$lib/analytics/constants';
+import { RELAY_PATH } from '#lib/analytics/constants.ts';
 
 /**
  * Send one batch body to the relay and forget it.

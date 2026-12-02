@@ -1,6 +1,6 @@
+import { buildRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
-import { buildRoute } from '$lib/routes';
-import type { RouteOptions } from '$lib/routes';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 export type RouteBuilder = (options: RouteOptions) => string;
 

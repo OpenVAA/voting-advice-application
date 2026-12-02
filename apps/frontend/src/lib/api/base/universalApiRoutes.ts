@@ -1,6 +1,6 @@
 /**
  * The root of all api routes.
- * `isApiRoute` in `$lib/routes` reads it, so the request hook can skip API endpoints.
+ * `isApiRoute` in `#lib/routes/index.ts` reads it, so the request hook can skip API endpoints.
  */
 export const API_ROOT = '/api';
 

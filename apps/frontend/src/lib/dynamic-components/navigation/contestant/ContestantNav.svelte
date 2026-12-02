@@ -30,13 +30,13 @@
 -->
 
 <script lang="ts">
-  import { InfoBadge } from '$lib/components/infoBadge';
-  import { servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
-  import { listedRegistrationModes } from '$lib/contestant/utils/registrationOffer';
-  import { userEntityDisplayName } from '$lib/contestant/utils/userEntityDisplayName';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { NavGroup, Navigation, NavItem } from '$lib/dynamic-components/navigation';
+  import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { listedRegistrationModes } from '#lib/contestant/utils/registrationOffer.ts';
+  import { userEntityDisplayName } from '#lib/contestant/utils/userEntityDisplayName.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
   import { LanguageSelection } from '../languages';
   import type { ContestantNavProps } from './ContestantNav.type';
 

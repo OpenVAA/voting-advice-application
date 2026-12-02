@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest';
-import { ensureColors } from '$lib/utils/color/ensureColors';
+import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { UniversalDataProvider } from './universalDataProvider';
 import type { AnyEntityVariantData, ElectionData } from '@openvaa/data';
 import type { DPDataType } from './dataTypes';

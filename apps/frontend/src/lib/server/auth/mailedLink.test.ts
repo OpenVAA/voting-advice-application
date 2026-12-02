@@ -15,8 +15,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configureLogger, log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute, ROUTE } from '$lib/routes';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute, ROUTE } from '#lib/routes/index.ts';
 import {
   isMailedLinkType,
   MAILED_LINK_LANDINGS,
@@ -24,17 +24,17 @@ import {
   mailedLinkLanding,
   verifyMailedLink
 } from './mailedLink';
-import type { InvitationClaimResult } from '$lib/api/base/dataWriter.type';
-import type { GrantClaim } from '$lib/auth/roles';
+import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
+import type { GrantClaim } from '#lib/auth/roles.ts';
 
 const writerMocks = vi.hoisted(() => ({ createDataWriter: vi.fn() }));
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter: writerMocks.createDataWriter }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: writerMocks.createDataWriter }));
 
 const { withdrawLogoutDeadline } = vi.hoisted(() => ({ withdrawLogoutDeadline: vi.fn() }));
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 
 // The shared runtime stub returns every path unlocalized. Here the locale is made visible as a prefix, so a redirect that dropped the request's locale is seen.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   localizeHref: (href: string, options?: { locale?: string }) => (options?.locale ? `/${options.locale}${href}` : href)
 }));

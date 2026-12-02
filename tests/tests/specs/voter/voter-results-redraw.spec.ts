@@ -181,7 +181,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
       const afterSwitch = await readScroll(page);
       expect(
         afterSwitch.y,
-        `the page scrolled when the entity tab changed — \`noScroll\` did not hold (document height ${before.height} -> ${afterSwitch.height})`
+        `the page scrolled when the entity tab changed — \`reset: false\` did not hold (document height ${before.height} -> ${afterSwitch.height})`
       ).toBe(before.y);
       expect(
         await page.evaluate((el) => document.contains(el), containerNode),

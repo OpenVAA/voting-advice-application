@@ -9,7 +9,7 @@ import {
   shouldShowContestantOptOut,
   shouldShowVoterPrompt
 } from './sendPolicy';
-import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
+import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
 import type { ConsentStatus } from '../userPreferences.type';
 import type { SendPolicyInput } from './sendPolicy';
 

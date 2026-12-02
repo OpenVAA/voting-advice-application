@@ -11,7 +11,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { focusNavigationTarget } from '$lib/utils/focusNavigationTarget';
+import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
 
 const DEFAULT_LINK_TEMPLATE = 'https://survey.example/?visit={sessionId}';
 
@@ -39,13 +39,13 @@ const context = {
   }
 };
 
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -54,7 +54,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `$layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
+// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `#layouts/main` barrel, so without this the file fails at import. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

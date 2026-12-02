@@ -5,15 +5,15 @@ Page for controlling the argument condensation feature.
 -->
 
 <script lang="ts">
+  import { MainContent } from '#layouts/main/index.ts';
+  import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import { MainContent } from '$layouts/main';
-  import { FeatureJobs } from '$lib/admin/components/jobs';
-  import { Button } from '$lib/components/button';
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getUUID } from '$lib/utils/components';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { ActionResult, SubmitFunction } from '@sveltejs/kit';
-  import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { ActionResult, SubmitFunction } from '$app/forms';
 
   ////////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -214,6 +214,7 @@ Page for controlling the argument condensation feature.
             !!argumentCondensationJob ||
             !selectedElectionId ||
             (selectedOption === 'selectedQuestions' && selectedIds.length === 0)} />
+
         {#if !!argumentCondensationJob}
           <p class="text-neutral mt-1 text-xs">{t('adminApp.jobs.alreadyRunning')}</p>
         {/if}

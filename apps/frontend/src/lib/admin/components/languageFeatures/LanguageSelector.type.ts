@@ -1,4 +1,4 @@
-import type { SelectProps } from '$lib/components/select/Select.type';
+import type { SelectProps } from '#lib/components/select/Select.type.ts';
 
 export type LanguageSelectorProps = Omit<SelectProps, 'options'> & {
   /**

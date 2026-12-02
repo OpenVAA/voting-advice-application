@@ -17,10 +17,10 @@ See `MultilingualTextPart.type.ts`.
 
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { assertTranslationKey } from '$lib/i18n/utils';
-  import { concatClass } from '$lib/utils/components';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import {
     inputAndIconContainerClass,
     inputClass,

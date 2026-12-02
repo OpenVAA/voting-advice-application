@@ -50,6 +50,7 @@ describe('relay-refusals.sh', () => {
       'rules-exits-0',
       'rules-summary-has-no-failure',
       'rules-records-no-body',
+      'case-line-reads-whole-lines',
       'always-204-cross_site-fails',
       'always-204-exits-1',
       'no-answer-records-000',

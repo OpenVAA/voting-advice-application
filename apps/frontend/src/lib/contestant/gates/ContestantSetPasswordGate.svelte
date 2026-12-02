@@ -17,8 +17,8 @@ None.
 -->
 
 <script lang="ts">
-  import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
-  import { SetPasswordGate } from '$lib/dynamic-components/gates';
+  import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
+  import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';
 
   // user is a reactive accessor: read via contestantCtx.user in the markup, never destructured.
   const contestantCtx = getContestantContext();

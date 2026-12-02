@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
-import type { MainContentProps } from '$layouts/main';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { MainContentProps } from '#layouts/main/index.ts';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 
 /**
  * Where a save stands: none running, one running, or the last one failed.

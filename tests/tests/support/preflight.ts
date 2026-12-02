@@ -23,7 +23,7 @@ import path from 'path';
  *
  *       (b2) replaced an earlier form that required the `/@fs` PROBE BODY to echo the probed absolute path back in Vite's `__vite__createHotContext(…)` preamble. Vite 6.4.1 still emits the preamble, but with a ROOT-RELATIVE id (`"/src/routes/+layout.svelte"`) for any module inside the Vite root — and the probe target necessarily is inside it, because SvelteKit's `server.fs.allow` excludes everything above `apps/frontend`. That made the old assertion unsatisfiable against a CORRECT checkout. The absolute-path property it was buying is preserved by reading it from the served HTML, which this Vite version still emits in absolute `/@fs` form. Relaxing (b) to accept the relative id would NOT have preserved it: a different checkout of this same repo emits a byte-identical relative id.
  *
- *   (c) TITLE SANITY — the served `<title>` is one of the `appName` values in this checkout's message catalogue. Explicitly subordinate to (b): a six-line adversary can serve a byte-identical title, and one was measured doing exactly that. Skipped when the document carries no title, because maintenance mode legitimately replaces it.
+ *   (c) TITLE SANITY — the served `<title>` has one of the application's own shapes, built from this checkout's message catalogue: a bare `appName` (the root layout's title), `<page title> – <appName>` with a non-empty page title (`MainContent` and `SingleCardContent`), or `<appName> – <maintenance title>` (the root layout under maintenance), where `appName` is any locale's `dynamic.appName` and the maintenance title any locale's `maintenance.title`. Explicitly subordinate to (b): a six-line adversary can serve a byte-identical title, and one was measured doing exactly that. Skipped when the document carries no title, because backend translationOverrides can legitimately replace it.
  *
  * Nothing here is hardcoded to a machine: the repo root is derived by the caller and every compared value is read from this checkout at runtime. CI's checkout path differs from any developer's, so a baked-in absolute path would fail in CI outright.
  */
@@ -62,7 +62,7 @@ export type PreflightOptions = {
 };
 
 /**
- * Repo-relative location of the message catalogue clause (c) derives its accepted title set from. Enumerated at runtime — the locale set grows, and hardcoding either the locales or the names is exactly what forbids.
+ * Repo-relative location of the message catalogue clause (c) reads the app names and maintenance titles of its accepted title shapes from. Enumerated at runtime — the locale set grows, and hardcoding either the locales or the names is exactly what forbids.
  */
 export const MESSAGES_RELATIVE_PATH = 'apps/frontend/messages';
 
@@ -131,31 +131,59 @@ async function pollForLiveness(baseURL: string, deadlineMs: number, pollInterval
   }
 }
 
+/** The separator the application's title shapes join their parts with: U+2013 with a space on each side. */
+const TITLE_SEPARATOR = ' – ';
+
 /**
- * Clause (c)'s accepted title set, read from this checkout's message catalogue.
+ * Reads one non-empty string at `<locale>/<file>` → `.<group>.<key>` for every locale of this checkout's message catalogue.
  *
- * The key is NESTED: the value lives at `.dynamic.appName`, and a top-level `.appName` read returns undefined for every locale. Locales are enumerated from the directory rather than listed, and a locale whose file is missing or whose value is not a non-empty string is skipped rather than thrown on — a broken catalogue entry must not take down a run.
+ * The keys are NESTED: `dynamic.json` holds `.dynamic.appName`, and a top-level `.appName` read returns undefined for every locale. Locales are enumerated from the directory rather than listed, and a locale whose file is missing or whose value is not a non-empty string is skipped rather than thrown on — a broken catalogue entry must not take down a run.
  */
-function readAppNames(repoRoot: string): Set<string> {
-  const names = new Set<string>();
+function readCatalogueValues(repoRoot: string, file: string, group: string, key: string): Set<string> {
+  const values = new Set<string>();
   const messagesDir = path.join(repoRoot, MESSAGES_RELATIVE_PATH);
   let locales: Array<string>;
   try {
     locales = fs.readdirSync(messagesDir);
   } catch {
-    return names;
+    return values;
   }
   for (const locale of locales) {
     try {
-      const raw = fs.readFileSync(path.join(messagesDir, locale, 'dynamic.json'), 'utf8');
-      const parsed = JSON.parse(raw) as { dynamic?: { appName?: unknown } };
-      const appName = parsed.dynamic === undefined ? undefined : parsed.dynamic.appName;
-      if (typeof appName === 'string' && appName.trim().length > 0) names.add(appName.trim());
+      const raw = fs.readFileSync(path.join(messagesDir, locale, file), 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, Record<string, unknown> | undefined>;
+      const value = parsed[group] === undefined ? undefined : parsed[group][key];
+      if (typeof value === 'string' && value.trim().length > 0) values.add(value.trim());
     } catch {
       // Missing or unparsable locale file — skip it.
     }
   }
-  return names;
+  return values;
+}
+
+/** Every locale's `dynamic.appName`. */
+function readAppNames(repoRoot: string): Set<string> {
+  return readCatalogueValues(repoRoot, 'dynamic.json', 'dynamic', 'appName');
+}
+
+/** Every locale's `maintenance.title`. */
+function readMaintenanceTitles(repoRoot: string): Set<string> {
+  return readCatalogueValues(repoRoot, 'maintenance.json', 'maintenance', 'title');
+}
+
+/**
+ * Whether `title` has one of the application's own shapes (see clause (c) in the module header): a bare app name, `<page title> – <appName>` with a non-empty page title, or `<appName> – <maintenance title>`.
+ */
+function isOwnTitle(title: string, appNames: Set<string>, maintenanceTitles: Set<string>): boolean {
+  if (appNames.has(title)) return true;
+  for (const appName of appNames) {
+    const suffix = `${TITLE_SEPARATOR}${appName}`;
+    if (title.endsWith(suffix) && title.slice(0, -suffix.length).trim().length > 0) return true;
+    for (const maintenanceTitle of maintenanceTitles) {
+      if (title === `${appName}${TITLE_SEPARATOR}${maintenanceTitle}`) return true;
+    }
+  }
+  return false;
 }
 
 /** Extracts `<title>` from served HTML. `null` means the document has none — clause (c) then skips. */
@@ -339,10 +367,10 @@ export async function assertServedApp(options: PreflightOptions): Promise<void> 
 
   // --- Clause (c): title sanity, subordinate to (b) ---------------------------
   //
-  // A sanity check, never the proof: the staged adversary in this phase's negative control PASSES this clause with a byte-identical title and is caught by clause (b) alone. Absence of a title is NOT a failure — maintenance mode and backend translationOverrides legitimately replace it.
+  // A sanity check, never the proof: the staged adversary of the negative control PASSES this clause with a byte-identical title and is caught by clause (b) alone. Absence of a title is NOT a failure — backend translationOverrides can legitimately replace it.
   if (observed.title !== null) {
     const appNames = readAppNames(repoRoot);
-    if (appNames.size > 0 && !appNames.has(observed.title)) {
+    if (appNames.size > 0 && !isOwnTitle(observed.title, appNames, readMaintenanceTitles(repoRoot))) {
       fail(
         `the served <title> "${observed.title}" is not one of the app names in this checkout's ` +
           `message catalogue (${MESSAGES_RELATIVE_PATH})`

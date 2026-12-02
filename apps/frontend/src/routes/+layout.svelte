@@ -18,25 +18,25 @@
   import '../app.css';
   import { log, staticSettings } from '@openvaa/app-shared';
   import { onDestroy, onMount } from 'svelte';
+  import { MaintenancePage } from '#layouts/main/index.ts';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
+  import { settleLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { initAppContext } from '#lib/contexts/app/index.ts';
+  import { initAuthContext } from '#lib/contexts/auth/index.ts';
+  import { initComponentContext } from '#lib/contexts/component/index.ts';
+  import { discardContestantDrafts } from '#lib/contexts/contestant/contestantDrafts.ts';
+  import { initDataContext } from '#lib/contexts/data/index.ts';
+  import { initI18nContext } from '#lib/contexts/i18n/index.ts';
+  import { initLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
+  import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
+  import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
   import { page, updated } from '$app/state';
-  import { MaintenancePage } from '$layouts/main';
-  import { isValidResult } from '$lib/api/utils/isValidResult';
-  import { settleLogoutDeadline } from '$lib/auth/logoutDeadline';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Loading } from '$lib/components/loading';
-  import { initAppContext } from '$lib/contexts/app';
-  import { initAuthContext } from '$lib/contexts/auth';
-  import { initComponentContext } from '$lib/contexts/component';
-  import { discardContestantDrafts } from '$lib/contexts/contestant/contestantDrafts';
-  import { initDataContext } from '$lib/contexts/data';
-  import { initI18nContext } from '$lib/contexts/i18n';
-  import { initLayoutContext } from '$lib/contexts/layout';
-  import { FeedbackModal } from '$lib/dynamic-components/feedback/modal';
-  import { focusNavigationTarget } from '$lib/utils/focusNavigationTarget';
-  import { isOverlayNavigation, shouldAnimate, startViewTransition } from '$lib/utils/viewTransition';
   import type { Snippet } from 'svelte';
-  import type { DPDataType } from '$lib/api/base/dataTypes';
+  import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
@@ -144,16 +144,19 @@
   // Whether a provider is configured. Read through `appCtx.analyticsPolicy.current`, never a destructured copy, so a change of the send-policy input reaches the lifecycle effect below.
   const analyticsActive = $derived(appCtx.analyticsPolicy.current.projection.active);
 
-  // Check if the app has been updated and if so, reload the app. The version is checked based on `pollInterval` in apps/frontend/svelte.config.js
-  beforeNavigate(({ willUnload, to }) => {
+  // Check if the app has been updated and if so, reload the app. The version is checked based on `version.pollInterval` in apps/frontend/kit.config.js
+  beforeNavigate(({ willUnload, to, shallow, type }) => {
+    if (shallow && type === 'goto') return;
     if (updated.current && !willUnload && to?.url) location.href = to.url.href;
   });
   // One hook flushes analytics and then starts the view transition, which fixes their order and avoids the two-promise ambiguity of two separate hooks.
   onNavigate((navigation) => {
+    if (navigation.shallow && navigation.type === 'goto') return;
+
     submitAllEvents(); // flush pending analytics events
     // Read `navigation.to?.url`, not `page.url`, which is the source URL during onNavigate. `shouldAnimate` also gates reduced motion and ?notr=1.
     if (!shouldAnimate(navigation.to?.url)) return;
-    // Opening / closing a modal overlay (the results entity drawer) gets no document VT: named groups would be painted above the top-layer dialog. The overlay's own motion is the transition. See `$lib/utils/viewTransition`.
+    // Opening / closing a modal overlay (the results entity drawer) gets no document VT: named groups would be painted above the top-layer dialog. The overlay's own motion is the transition. See `#lib/utils/viewTransition.ts`.
     if (isOverlayNavigation(navigation.from, navigation.to)) return;
     return new Promise<void>((resolve) => {
       startViewTransition(async () => {
@@ -167,7 +170,10 @@
   // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`. On the enter navigation, which a document's hydration makes, SvelteKit (2.70.3) reports `to.route.id` as `null` and no `to.params`, so a view started from `to` would leave the first page of every document uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
-  afterNavigate(() => {
+
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
     startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;
@@ -275,7 +281,7 @@
 {/if}
 
 <style>
-  /* A view transition that runs while a modal dialog is open runs without named groups, which would otherwise be painted above the top-layer dialog. `startViewTransition` in `$lib/utils/viewTransition` toggles the class (`VT_NO_NAMES_CLASS`).
+  /* A view transition that runs while a modal dialog is open runs without named groups, which would otherwise be painted above the top-layer dialog. `startViewTransition` in `#lib/utils/viewTransition.ts` toggles the class (`VT_NO_NAMES_CLASS`).
      The `!important` is required: the named elements in the results tree set `view-transition-name` in an inline style attribute, which beats any stylesheet rule without it. */
   :global(html.vt-no-names *) {
     view-transition-name: none !important;

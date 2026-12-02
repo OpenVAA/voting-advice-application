@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { filterData } from '$lib/api/utils/filterData';
+import { filterData } from '#lib/api/utils/filterData.ts';
 import type { Id } from '@openvaa/core';
 import type { DataObjectData } from '@openvaa/data';
 

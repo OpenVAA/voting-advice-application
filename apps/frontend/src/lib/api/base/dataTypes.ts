@@ -8,7 +8,7 @@ import type {
   ElectionData,
   QuestionCategoryData
 } from '@openvaa/data';
-import type { AppCustomization } from '$lib/contexts/app';
+import type { AppCustomization } from '#lib/contexts/app/index.ts';
 import type { DataProvider } from './dataProvider.type';
 
 /**

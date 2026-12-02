@@ -198,8 +198,8 @@ at the proxy-object level).
 ```ts
 // apps/frontend/src/lib/contexts/app/getRoute.svelte.ts (migration shape)
 import { page } from '$app/state';
-import { buildRoute } from '$lib/utils/route';
-import type { RouteOptions } from '$lib/utils/route';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 export type RouteBuilder = (options: RouteOptions) => string;
 

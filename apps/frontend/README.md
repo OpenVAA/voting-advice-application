@@ -32,7 +32,7 @@ If you see stale module errors after a fresh clone or after a long-running dev s
 
 ### Path aliases
 
-- `$lib` → `apps/frontend/src/lib`
+- `#lib` → `apps/frontend/src/lib`
 - `$types` → `apps/frontend/src/lib/types`
 - `$contestant` → `apps/frontend/src/lib/contestant`
 - `$layouts` → `apps/frontend/src/lib/layouts`

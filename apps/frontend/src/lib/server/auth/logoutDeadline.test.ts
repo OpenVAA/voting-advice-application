@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { LOGOUT_DEADLINE_SETTLED } from '$lib/auth/logoutDeadline';
-import { COOKIE } from '$lib/cookies';
+import { LOGOUT_DEADLINE_SETTLED } from '#lib/auth/logoutDeadline.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
 import { withdrawLogoutDeadline } from './logoutDeadline';
 import type { RequestEvent } from '@sveltejs/kit';
 

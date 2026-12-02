@@ -14,9 +14,9 @@ Lets a signed-in user set a new password, through the shared `PasswordResetScree
 -->
 
 <script lang="ts">
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { PasswordResetScreen } from '$lib/dynamic-components/accountScreens';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { PasswordResetScreen } from '#lib/dynamic-components/accountScreens/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

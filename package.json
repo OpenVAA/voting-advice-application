@@ -125,5 +125,8 @@
     "unrs-resolver": {
       "built": true
     }
+  },
+  "resolutions": {
+    "node-gyp/tar": "npm:8.0.5"
   }
 }

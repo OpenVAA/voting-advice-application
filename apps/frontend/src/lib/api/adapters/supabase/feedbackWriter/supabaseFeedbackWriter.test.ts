@@ -10,13 +10,13 @@ const { mockConstants } = vi.hoisted(() => ({
   mockConstants: { PUBLIC_PROJECT_ID: '' } as Record<string, unknown>
 }));
 
-vi.mock('$lib/utils/constants', () => ({
+vi.mock('#lib/utils/constants.ts', () => ({
   get constants() {
     return mockConstants;
   }
 }));
 
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 
 const DEFAULT_PROJECT_UUID = '00000000-0000-0000-0000-000000000001';
 

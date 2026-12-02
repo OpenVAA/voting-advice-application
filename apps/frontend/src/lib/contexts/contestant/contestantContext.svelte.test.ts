@@ -6,13 +6,13 @@ import { log as appLog } from '@openvaa/app-shared';
 import { ENTITY_TYPE, QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESEND_WAIT_SECONDS } from '$lib/auth/entryFlow';
-import { isLeavingUnasked, registerNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
-import { requiredNameLocale } from '$lib/contestant/utils/nameRule';
+import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
+import { isLeavingUnasked, registerNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Mock } from 'vitest';
-import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from '$lib/api/base/dataWriter.type';
+import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { QuestionRollupTargets } from '../utils/questionRollup';
 import type { ContestantContextProvider } from './contestantContext.svelte';
 
@@ -195,11 +195,11 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 // The full load is the case's: a real one never settles, so a case holds its promise and resolves it at its end, which brings the guards back up.
 const { fullLoadBox } = vi.hoisted(() => ({ fullLoadBox: { leave: vi.fn() } }));
-vi.mock('$lib/components/preventNavigation/fullLoad', () => ({
+vi.mock('#lib/components/preventNavigation/fullLoad.ts', () => ({
   leaveByFullLoad: (address: string) => fullLoadBox.leave(address)
 }));
 
-vi.mock('$lib/api/dataWriter', () => ({ dataWriter: Promise.resolve({}) }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ dataWriter: Promise.resolve({}) }));
 
 // The context subscribes to sign-outs in `onMount`, which runs only inside a component; these cases build it in an effect root, and a case that reads the subscription runs what was registered itself.
 const { mountBox } = vi.hoisted(() => ({ mountBox: { callbacks: new Array<() => unknown>() } }));
@@ -220,7 +220,7 @@ vi.mock('../utils/prepareDataWriter', () => ({ prepareDataWriter: () => writerBo
 const { announcementBox } = vi.hoisted(() => ({
   announcementBox: { heard: false, listen: vi.fn(() => () => undefined), announce: vi.fn() }
 }));
-vi.mock('$lib/auth/logoutAnnouncement', () => ({
+vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({
   announceLogout: () => announcementBox.announce(),
   heardLogoutAnnouncement: () => announcementBox.heard,
   listenForLogoutAnnouncements: () => announcementBox.listen()

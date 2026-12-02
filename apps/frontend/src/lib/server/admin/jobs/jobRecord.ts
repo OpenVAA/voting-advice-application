@@ -1,8 +1,8 @@
 import { AbortError } from '@openvaa/core';
 import { getAllMessagesFromJob, getJob, markAborted } from './jobStore';
 import type { Id, Serializable } from '@openvaa/core';
-import type { createAdminWriter } from '$lib/api/adminWriter';
-import type { AdminJobRecord } from '$lib/api/base/dataWriter.type';
+import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { AdminJobRecord } from '#lib/api/base/dataWriter.type.ts';
 import type { PipelineController } from './pipelineController';
 
 /**
@@ -28,7 +28,7 @@ type JobRecorderOptions = {
   /**
    * The job's OWN writer, constructed once by the feature and held for the whole run.
    *
-   * Typed off the SELECTOR rather than off the adapter class: the adapter-boundary guard bans `$lib/api/adapters/**` imports outside the allowlist, and this module is not on it — nor should it be, because it has no business naming which adapter implements the writer.
+   * Typed off the SELECTOR rather than off the adapter class: the adapter-boundary guard bans `#lib/api/adapters/**` imports outside the allowlist, and this module is not on it — nor should it be, because it has no business naming which adapter implements the writer.
    */
   adminWriter: ReturnType<typeof createAdminWriter>;
   /** The feature's controller, used only by the failure branch to mark the pipeline failed. */

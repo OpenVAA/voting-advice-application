@@ -12,7 +12,7 @@ import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';
  *
  * 1. **The pattern.** `PROTECTED_GROUP` and the two group-prefix constants built from it, exported by the sibling `route.ts`, plus every `ROUTE` value that carries the group segment.
  * 2. **The route tree.** The directories under `src/routes/` whose basename is exactly the group segment, and every addressable page directory beneath them, discovered by a filesystem walk rather than by a hand-maintained list.
- * 3. **The request hook.** `hooks.server.ts`, whose application session-gate handler must decide membership from the SvelteKit route id through the exported gate table and the `$lib/routes` predicates, never from a test on `url.pathname`.
+ * 3. **The request hook.** `hooks.server.ts`, whose application session-gate handler must decide membership from the SvelteKit route id through the exported gate table and the `#lib/routes` predicates, never from a test on `url.pathname`.
  * 4. **The gate table.** `APP_GATES` in the sibling `appGates.ts`, which is what the handler loops over. A gated application subtree that the tree carries and the table has no row for is an application the request hook does not gate at all.
  *
  * The pattern being defined once was the construction half of that requirement. This file is the proof half: it imports the module AND walks the filesystem AND reads the hook as text, which is why it is a vitest spec and not one of the `scripts/assert-*.mjs` guards. `route.ts` imports only a constant from a dependency-free module, so it loads under the jsdom harness with no framework stub.
@@ -457,7 +457,7 @@ describe('C4 — the application session-gate handler decides from the route id,
     }
     expect(
       offenders,
-      `${APP_GATE_HANDLER} in ${HOOKS_FILE} reads a pathname. A pathname carries the deployment's base path and the locale prefix and the resolved values of every route parameter, so a test on it fires when the app is served under a path that contains the word and fails to fire when it is served under one that does not. Decide membership from the SvelteKit route id instead, through the $lib/routes predicates (resolveAppGate, isProtectedRoute, isApiRoute), and derive the login redirect target with loginRedirectTargetOf. Offending constructs: ${offenders.join(' | ')}`
+      `${APP_GATE_HANDLER} in ${HOOKS_FILE} reads a pathname. A pathname carries the deployment's base path and the locale prefix and the resolved values of every route parameter, so a test on it fires when the app is served under a path that contains the word and fails to fire when it is served under one that does not. Decide membership from the SvelteKit route id instead, through the #lib/routes predicates (resolveAppGate, isProtectedRoute, isApiRoute), and derive the login redirect target with loginRedirectTargetOf. Offending constructs: ${offenders.join(' | ')}`
     ).toEqual([]);
   });
 });

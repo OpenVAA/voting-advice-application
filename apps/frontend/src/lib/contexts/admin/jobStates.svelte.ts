@@ -1,9 +1,9 @@
 import { log } from '@openvaa/app-shared';
-import { ADMIN_FEATURES } from '$lib/admin/features';
-import { UNIVERSAL_API_ROUTES } from '$lib/api/base/universalApiRoutes';
-import { compareDates } from '$lib/utils/sorting';
-import type { AdminFeature } from '$lib/admin/features';
-import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
+import { compareDates } from '#lib/utils/sorting.ts';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { JobStates } from './jobStates.type';
 
 /**

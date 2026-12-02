@@ -15,8 +15,8 @@
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { concatClass } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { WarningProps } from './Warning.type';
 
   let { children, ...restProps }: WarningProps = $props();

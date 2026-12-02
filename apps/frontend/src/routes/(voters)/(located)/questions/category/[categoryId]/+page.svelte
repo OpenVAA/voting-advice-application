@@ -17,17 +17,17 @@ Display the intro to a question category and possibly a button with which to ski
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
   import { onMount } from 'svelte';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { CategoryTag } from '#lib/components/categoryTag/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { Hero } from '#lib/components/hero/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { parseParams } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { CategoryTag } from '$lib/components/categoryTag';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { Hero } from '$lib/components/hero';
-  import { Loading } from '$lib/components/loading';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { parseParams } from '$lib/routes';
   import type { Id } from '@openvaa/core';
 
   ////////////////////////////////////////////////////////////////////

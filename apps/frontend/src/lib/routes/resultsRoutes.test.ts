@@ -6,7 +6,7 @@ const locale = vi.hoisted(() => ({ current: 'en', base: 'en' }));
 
 // The shared `$app/paths` stub only substitutes required `[name]` params. The results route is all optional, matcher-gated params under route groups, so this mirrors SvelteKit's own resolution: groups drop out, and an optional param without a value drops its segment.
 vi.mock('$app/paths', () => ({
-  resolveRoute: (id: string, params: Record<string, string | undefined>) =>
+  resolve: (id: string, params: Record<string, string | undefined>) =>
     '/' +
     id
       .slice(1)
@@ -20,7 +20,7 @@ vi.mock('$app/paths', () => ({
 }));
 
 // Paraglide's `url` strategy prefixes every non-base locale and leaves the base locale bare.
-vi.mock('$lib/paraglide/runtime', () => ({
+vi.mock('#lib/paraglide/runtime.js', () => ({
   localizeHref: (href: string, options?: { locale?: string }) => {
     const target = options?.locale ?? locale.current;
     return target === locale.base ? href : `/${target}${href}`;

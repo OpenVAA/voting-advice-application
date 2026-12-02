@@ -25,8 +25,8 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
 -->
 
 <script lang="ts">
-  import { Select } from '$lib/components/select';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { Select } from '#lib/components/select/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import type { Constituency } from '@openvaa/data';
   import type { SingleGroupConstituencySelectorProps } from './SingleGroupConstituencySelector.type';
 

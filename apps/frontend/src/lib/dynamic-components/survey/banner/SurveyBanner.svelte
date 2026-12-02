@@ -19,8 +19,8 @@ Accesses `AppContext` to get `appSettings` and `userPreferences`.
 -->
 
 <script lang="ts">
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import { SurveyButton } from '..';
   import type { SurveyBannerProps } from './SurveyBanner.type';
 

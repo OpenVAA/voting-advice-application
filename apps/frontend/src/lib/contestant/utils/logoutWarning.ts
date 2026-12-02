@@ -1,6 +1,6 @@
 import { isHiddenIfMissingAnswers } from './hideIfMissingAnswers';
-import type { ContestantContext } from '$lib/contexts/contestant/contestantContext.type';
-import type { LogoutWarning } from '$lib/dynamic-components/logoutButton';
+import type { ContestantContext } from '#lib/contexts/contestant/contestantContext.type.ts';
+import type { LogoutWarning } from '#lib/dynamic-components/logoutButton/index.ts';
 
 /**
  * The members of the contestant context the warning is read from.

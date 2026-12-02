@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseBatch } from '$lib/analytics/batch.schema';
-import { MAX_BATCH_BYTES, MAX_BATCH_EVENTS } from '$lib/analytics/constants';
-import { SAMPLE_ID, SAMPLE_VISIT_ID, VALID_EVENTS } from '$lib/analytics/events.fixtures';
-import { ROUTE } from '$lib/routes/route';
+import { parseBatch } from '#lib/analytics/batch.schema.ts';
+import { MAX_BATCH_BYTES, MAX_BATCH_EVENTS } from '#lib/analytics/constants.ts';
+import { SAMPLE_ID, SAMPLE_VISIT_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 import { buildBatch } from './batchBuilder';
-import type { EventName } from '$lib/analytics/events.schema';
-import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
+import type { EventName } from '#lib/analytics/events.schema.ts';
+import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
 import type { BufferedEvent } from './batchBuilder';
 import type { PageviewDraft, View } from './viewTracker';
 

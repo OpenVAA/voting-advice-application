@@ -15,7 +15,7 @@ import { SMOKE_STATEMENTS } from './smokeContent';
 import { createConsentPrompt, DECLINED_BUTTON } from '../fixtures/voter/consentPrompt.fixture';
 import { createResultsPage } from '../fixtures/voter/resultsPage.fixture';
 import { answerAndAdvanceToResults } from '../fixtures/voter/voter-journey.fixture';
-import { testIds } from '../utils/testIds';
+import { createVoterQuestionsPage } from '../fixtures/voter/voterQuestionsPage.fixture';
 import { navigateToFirstQuestion } from '../utils/voterNavigation';
 
 test('a voter answers the hosted questions and reaches the results', async ({ page }) => {
@@ -24,7 +24,7 @@ test('a voter answers the hosted questions and reaches the results', async ({ pa
     await decline.click();
   });
   await navigateToFirstQuestion(page);
-  await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText(SMOKE_STATEMENTS[0]);
+  await createVoterQuestionsPage(page).expectQuestionHeading(SMOKE_STATEMENTS[0]);
   await answerAndAdvanceToResults(page, 'max');
   await expect(page).toHaveURL(/\/results/);
   const results = createResultsPage(page);

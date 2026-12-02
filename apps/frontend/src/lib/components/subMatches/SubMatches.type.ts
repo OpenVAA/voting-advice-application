@@ -1,7 +1,7 @@
 import type { QuestionCategory } from '@openvaa/data';
 import type { SubMatch } from '@openvaa/matching';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { ScoreGaugeProps } from '$lib/components/scoreGauge';
+import type { ScoreGaugeProps } from '#lib/components/scoreGauge/index.ts';
 
 export type SubMatchesProps = SvelteHTMLElements['div'] & {
   /**

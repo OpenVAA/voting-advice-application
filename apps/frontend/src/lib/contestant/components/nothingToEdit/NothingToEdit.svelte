@@ -27,13 +27,13 @@ Accesses `ContestantContext`. The signed-in email is read from the context's `us
 -->
 
 <script lang="ts">
-  import { contestantLogoutWarning } from '$contestant/utils/logoutWarning';
-  import { MainContent } from '$layouts/main';
-  import { AccountAddress } from '$lib/components/accountAddress';
-  import { Button } from '$lib/components/button';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
+  import { contestantLogoutWarning } from '#contestant/utils/logoutWarning.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { AccountAddress } from '#lib/components/accountAddress/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
   import type { NothingToEditProps } from './NothingToEdit.type';
 
   let { title, children }: NothingToEditProps = $props();

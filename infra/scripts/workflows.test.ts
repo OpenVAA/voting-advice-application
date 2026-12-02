@@ -7,7 +7,7 @@
  * - **no-main-push** — no push branch pattern of `deploy.yml` or `destroy.yml` can match `main`. A merge to the default branch must deploy and destroy nothing.
  * - **shared-concurrency** — `deploy.yml` and `destroy.yml` share the one constant group `aws-pipeline` and never cancel a running job, so no deploy and destroy of the repository write AWS state at the same time and no apply is cut short holding its lock.
  * - **deploy-role-arn** — no workflow file holds a literal IAM role ARN. Every role `deploy.yml` and `destroy.yml` assume is the resolve job's `deploy_role_arn` output, and every role `infra-plan.yml` assumes is the `plan_role_arn` of its matrix entry, so each role comes from the deployment map through the resolver, whose derivation `resolve-deployment.test.ts` pins against the real map. A role read from a repository variable could name a role of another deployment, or one that does not exist.
- * - **environments** — the deploy job of `deploy.yml` names the resolve job's `github_environment` output, in the object form with a `url`, and the jobs of `destroy.yml` name its `github_destroy_environment` output; `infra-plan.yml` names none and no job of the three names a literal environment, since an environment's name is the subject the deploy role trusts.
+ * - **environments** — the plan and deploy jobs of `deploy.yml` name the resolve job's `github_environment` output, in the object form with a `url`, and the jobs of `destroy.yml` name its `github_destroy_environment` output; `infra-plan.yml` names none and no job of the three names a literal environment, since an environment's name is the subject the deploy role trusts.
  * - **needs-resolve** — `deploy.yml` and `destroy.yml` each have a job `resolve`, and every other job of theirs lists it in `needs`, so a run whose ref matches no deployment of the map ends at that job, before any job names an environment or assumes a role.
  * - **arm-lock** — every root a job on an ARM runner initialises has a lock whose every provider carries one `h1:` hash per platform of `LOCK_PLATFORMS`. `init -lockfile=readonly` on that runner installs packages whose `h1:` hashes it cannot record, and the plan then refuses them. A hash does not name its platform, so the rule counts them. A root written `"$AWS_ROOT"` in a step that binds `AWS_ROOT` to the resolve job's `aws_root` output, or to `matrix.deployment.aws_root` in a job whose matrix is the resolve job's `deployments` list, stands for the AWS root of every deployment of the map that has one. A job that initialises Terraform on a runner, or in a root, that the rule cannot read is a violation.
  * - **lock-platforms** — every root lock under `infra/` carries one `h1:` hash per platform of `LOCK_PLATFORMS` for each provider, and locks that select the same provider version carry the same hashes, so a lock written for other platforms differs from its siblings. The module directories are left out: the one tracked module lock, `infra/modules/supabase`'s, is read only by that module's test init.
@@ -65,6 +65,7 @@ const EXPECTED_ENVIRONMENTS: Record<string, Array<string>> = {
 };
 /** The jobs that name a resolved environment, each in the object form with a url: for a deployment with no GitHub Environment the name is empty, and only that form was observed to run with no environment. */
 const OBJECT_FORM_JOBS: Array<[string, string]> = [
+  ['deploy.yml', 'plan'],
   ['deploy.yml', 'deploy'],
   ['destroy.yml', 'plan-destroy'],
   ['destroy.yml', 'apply-destroy']
@@ -769,21 +770,28 @@ describe('environments: the resolved environment in deploy.yml, the resolved des
       replacement: 'environment: $1'
     },
     {
-      fault: 'the deploy job names a literal staging',
+      fault: 'the plan job names a literal staging',
       name: 'deploy.yml',
       pattern: 'name: ${{ needs.resolve.outputs.github_environment }}\n',
       replacement: 'name: staging\n'
     },
     {
-      fault: 'the deploy job names the destroy environment output',
+      fault: 'the plan job names the destroy environment output',
       name: 'deploy.yml',
       pattern: 'name: ${{ needs.resolve.outputs.github_environment }}\n',
       replacement: 'name: ${{ needs.resolve.outputs.github_destroy_environment }}\n'
     },
     {
-      fault: 'the deploy job names its environment without a url',
+      fault: 'the plan job names its environment without a url',
       name: 'deploy.yml',
       pattern: /\n {6}url: https:\/\/\$\{\{ needs\.resolve\.outputs\.domain \}\}/,
+      replacement: ''
+    },
+    {
+      fault: 'the deploy job names its environment without a url',
+      name: 'deploy.yml',
+      pattern:
+        /\n {6}url: https:\/\/\$\{\{ needs\.resolve\.outputs\.domain \}\}(?![\s\S]*url: https:\/\/\$\{\{ needs\.resolve\.outputs\.domain)/,
       replacement: ''
     }
   ])('reports a red copy in which $fault', ({ name, pattern, replacement }) => {
@@ -824,10 +832,12 @@ describe('needs-resolve: every job of deploy.yml and destroy.yml but resolve nee
 describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash for each lock platform', () => {
   const OWNED_AWS_LOCK = readRepoLock(OWNED_AWS_ROOT) ?? '';
 
-  it('finds the deploy job of deploy.yml initialising the AWS root of this repository on ubuntu-24.04-arm, so the rule is not vacuous', () => {
-    expect(terraformInits(FILES, MAP_TEXT)).toContainEqual(
-      expect.objectContaining({ name: 'deploy.yml', jobId: 'deploy', runsOn: 'ubuntu-24.04-arm', root: OWNED_AWS_ROOT })
-    );
+  it('finds the plan and deploy jobs of deploy.yml initialising the AWS root of this repository on ubuntu-24.04-arm, so the rule is not vacuous', () => {
+    for (const jobId of ['plan', 'deploy']) {
+      expect(terraformInits(FILES, MAP_TEXT)).toContainEqual(
+        expect.objectContaining({ name: 'deploy.yml', jobId, runsOn: 'ubuntu-24.04-arm', root: OWNED_AWS_ROOT })
+      );
+    }
   });
 
   it('reads "$AWS_ROOT" bound to the resolved root as every AWS root of the map that exists', () => {
@@ -873,7 +883,7 @@ describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash
   it('reports a red copy of deploy.yml whose init binds AWS_ROOT to something other than the resolved root', () => {
     const files = withMutation(FILES, 'deploy.yml', awsRootBinding('init'), '$1AWS_ROOT: ${{ vars.AWS_ROOT }}');
     expect(armLockViolations(files, readRepoLock, MAP_TEXT)).toEqual([
-      'arm-lock: deploy.yml job deploy initialises a root the rule cannot read: terraform -chdir="$AWS_ROOT" init -input=false -no-color -lockfile=readonly'
+      'arm-lock: deploy.yml job plan initialises a root the rule cannot read: terraform -chdir="$AWS_ROOT" init -input=false -no-color -lockfile=readonly'
     ]);
   });
 
@@ -894,10 +904,10 @@ describe('arm-lock: every root a job on an ARM runner initialises has an h1 hash
     );
   });
 
-  it('reports a red copy of deploy.yml whose deploy job runs on a runner it cannot read', () => {
+  it('reports a red copy of deploy.yml whose plan job runs on a runner it cannot read', () => {
     const files = withMutation(FILES, 'deploy.yml', 'runs-on: ubuntu-24.04-arm', 'runs-on: ${{ vars.DEPLOY_RUNNER }}');
     expect(armLockViolations(files, readRepoLock, MAP_TEXT)).toEqual([
-      'arm-lock: deploy.yml job deploy runs on a runner the rule cannot read: "${{ vars.DEPLOY_RUNNER }}"'
+      'arm-lock: deploy.yml job plan runs on a runner the rule cannot read: "${{ vars.DEPLOY_RUNNER }}"'
     ]);
   });
 

@@ -16,7 +16,7 @@ cp .env.example .env
 
 This one file is read by:
 
-- **The frontend.** `apps/frontend/svelte.config.js` points SvelteKit's env loader (`kit.env.dir`) at the repository root, so both `$env/dynamic/public` and `$env/dynamic/private` read this file. SvelteKit exposes only `PUBLIC_`-prefixed variables to the browser, so a private key in the same file does not reach the client.
+- **The frontend.** `apps/frontend/kit.config.js` points SvelteKit's env loader (`env.dir`) at the repository root, so both `$app/env/public` and `$app/env/private` read this file. SvelteKit exposes only `PUBLIC_`-prefixed variables to the browser, so a private key in the same file does not reach the client.
 - **The Vite config**, which reads `FRONTEND_PORT` from it. A value set in the shell overrides the file.
 - **The seed tool** (`yarn db:seed`) and **the Playwright config**, which both load it.
 
@@ -72,19 +72,19 @@ The functions' `.env` takes the same renames, and `yarn check:env-local` refuses
 
 ## Reading variables in the frontend
 
-Only two modules read the environment, and every other module imports a `constants` object from one of them:
+SvelteKit sees only the variables that [`src/env.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/env.ts) declares, each read at run time. Two modules hand them to the rest of the app, and every other module imports a `constants` object from one of them:
 
-- [`$lib/utils/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$env/dynamic/public`: the `PUBLIC_` variables, usable anywhere.
-- [`$lib/server/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$env/dynamic/private`: the private variables, usable only on the server.
+- [`#lib/utils/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$app/env/public`, through `#lib/utils/publicEnv.ts`: the `PUBLIC_` variables, usable anywhere.
+- [`#lib/server/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$app/env/private`, through `#lib/server/privateEnv.ts`: the private variables, usable only on the server.
 
 ```ts
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
 const projectId = constants.PUBLIC_PROJECT_ID;
 ```
 
-Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, add it to the right `constants` module and to `.env.example`.
+Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
 
-Because both modules use `$env/dynamic/*`, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
+Because `src/env.ts` declares every variable as dynamic, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
 
 The [`.env.example`](https://github.com/OpenVAA/voting-advice-application/blob/main/.env.example) file explains each variable in more detail.
 

@@ -16,12 +16,12 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot, NOMINATION_SHAPE } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { admissibleElectionsOf } from '$lib/contestant/nominations';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
+import { admissibleElectionsOf } from '#lib/contestant/nominations/index.ts';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { load } from './+page';
 import type { ElectionData } from '@openvaa/data';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
-import type { RouteOptions } from '$lib/routes';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 import type { NominationSelection } from '../stepSelection';
 
 /** Everything the page reads from the contestant context. */
@@ -100,11 +100,11 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, () => ({
 }));
 
 vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }));
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -112,7 +112,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

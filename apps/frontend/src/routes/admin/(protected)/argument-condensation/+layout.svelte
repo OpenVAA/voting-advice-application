@@ -9,13 +9,13 @@
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import WithPolling from '$lib/admin/components/jobs/WithPolling.svelte';
-  import { isValidResult } from '$lib/api/utils/isValidResult';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Loading } from '$lib/components/loading';
-  import { getAdminContext } from '$lib/contexts/admin';
+  import WithPolling from '#lib/admin/components/jobs/WithPolling.svelte';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { Snippet } from 'svelte';
-  import type { DPDataType } from '$lib/api/base/dataTypes';
+  import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();

@@ -29,8 +29,8 @@
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import Modal from '../Modal.svelte';
   import type { ConfirmationModalProps } from './ConfirmationModal.type';
 

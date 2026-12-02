@@ -7,7 +7,7 @@ With `username` the form's first control is a read-only field holding the accoun
 
 ### Dynamic component
 
-Contains the dynamic `PasswordValidator` component, and judges a password with `validatePasswordDetails` of `$lib/utils/password-validation/passwordValidation`.
+Contains the dynamic `PasswordValidator` component, and judges a password with `validatePasswordDetails` of `#lib/utils/password-validation/passwordValidation.ts`.
 
 ### Properties
 
@@ -47,11 +47,11 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
 -->
 
 <script lang="ts">
-  import { Input } from '$lib/components/input';
-  import { PasswordValidator } from '$lib/components/passwordValidator';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass, getUUID } from '$lib/utils/components';
-  import { minPasswordLength, validatePasswordDetails } from '$lib/utils/password-validation/passwordValidation';
+  import { Input } from '#lib/components/input/index.ts';
+  import { PasswordValidator } from '#lib/components/passwordValidator/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { minPasswordLength, validatePasswordDetails } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { PasswordSetterProps } from './PasswordSetter.type';
 
   /**

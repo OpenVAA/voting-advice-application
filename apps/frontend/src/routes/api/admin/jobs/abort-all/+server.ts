@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { getActiveJobs, requestAbort } from '$lib/server/admin/jobs/jobStore';
-import { requireVerifiedAdmin } from '$lib/server/admin/requireVerifiedAdmin';
+import { getActiveJobs, requestAbort } from '#lib/server/admin/jobs/jobStore.ts';
+import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
 
 type AbortAllResponse =
   | {

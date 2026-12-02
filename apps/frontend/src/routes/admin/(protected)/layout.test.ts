@@ -12,13 +12,13 @@
  * 7. **The Contestant App's drafts.** In the browser, a sign-out of a user who is no administrator that has ended the session removes them before the redirect: one that worked, and one that failed with no session left. One that failed with a session left removes none, and on the server nothing is removed. A load that finds no session removes none.
  * 8. **The announcements to the other tabs.** In the browser, the sign-out of a user who is no administrator is made between a `start` and an `end` announcement.
  *
- * `$lib/auth`, `$lib/api/dataWriter`, the drafts' module and the announcements' module are replaced, so no Supabase client is built and no storage is read, and `$app/environment` answers the `browser` each case sets, the server's by default. `$lib/routes` is real, and the Paraglide stub answers a message's key.
+ * `#lib/auth`, `#lib/api/dataWriter`, the drafts' module and the announcements' module are replaced, so no Supabase client is built and no storage is read, and `$app/env` answers the `browser` each case sets, the server's by default. `#lib/routes` is real, and the Paraglide stub answers a message's key.
  */
 
 import { log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { load } from './+layout';
 
 const { announceLogout, createDataWriter, discardContestantDrafts, environment, getUserData, isSessionGone, logout } =
@@ -33,11 +33,11 @@ const { announceLogout, createDataWriter, discardContestantDrafts, environment, 
   }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/auth', () => ({ getUserData }));
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
-vi.mock('$lib/contexts/contestant/contestantDrafts', () => ({ discardContestantDrafts }));
-vi.mock('$lib/auth/logoutAnnouncement', () => ({ announceLogout }));
-vi.mock('$app/environment', () => ({
+vi.mock('#lib/auth/index.ts', () => ({ getUserData }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/contexts/contestant/contestantDrafts.ts', () => ({ discardContestantDrafts }));
+vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({ announceLogout }));
+vi.mock('$app/env', () => ({
   get browser() {
     return environment.browser;
   }
@@ -166,7 +166,7 @@ describe("the Admin App's protected load", () => {
 
     const failed = await httpErrorFrom(makeEvent(SESSION));
 
-    expect(failed).toEqual({ status: 503, body: { message: 'error.default' } });
+    expect(failed).toEqual({ status: 503, body: { status: 503, message: 'error.default' } });
     expect(isSessionGone).toHaveBeenCalledTimes(1);
     expect(logout).not.toHaveBeenCalled();
   });
@@ -213,7 +213,7 @@ describe("the Admin App's protected load", () => {
 
     const failed = await httpErrorFrom(makeEvent(SESSION, NOT_ADMITTED));
 
-    expect(failed).toEqual({ status: 503, body: { message: 'error.default' } });
+    expect(failed).toEqual({ status: 503, body: { status: 503, message: 'error.default' } });
     expect(isSessionGone).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toContain('The logout endpoint answered 502.');
@@ -248,7 +248,7 @@ describe("the Admin App's protected load", () => {
 
     const failed = await httpErrorFrom(makeEvent(SESSION, NOT_ADMITTED));
 
-    expect(failed).toEqual({ status: 503, body: { message: 'error.default' } });
+    expect(failed).toEqual({ status: 503, body: { status: 503, message: 'error.default' } });
     expect(isSessionGone).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
     expect(getUserData).not.toHaveBeenCalled();

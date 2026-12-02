@@ -1,7 +1,7 @@
 import { generateQuestionInfo as generateQuestionInfoAPI } from '@openvaa/question-info';
-import { loadElectionData } from '$lib/admin/utils/loadElectionData';
-import { createAdminWriter } from '$lib/api/adminWriter';
-import { createSupabaseJobClient } from '$lib/api/dataProvider';
+import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { createSupabaseJobClient } from '#lib/api/dataProvider.ts';
 import { getLLMProvider } from '../../llm/llmProvider';
 import { assertValidJobId } from '../jobs/assertValidJobId';
 import { createJobRecorder } from '../jobs/jobRecord';
@@ -9,9 +9,9 @@ import { PipelineController } from '../jobs/pipelineController';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { QuestionInfoOperation, QuestionInfoResult } from '@openvaa/question-info';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
-import type { TemporarySetQuestionData } from '$lib/api/base/dataWriter.type';
-import type { AdapterSource } from '$lib/api/dataProvider';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
+import type { AdapterSource } from '#lib/api/dataProvider.ts';
 
 /**
  * Generate question info (terms and/or info sections) for selected or all opinion questions.

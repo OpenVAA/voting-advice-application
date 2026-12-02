@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ADMIN_FEATURES } from '$lib/admin/features';
+import { ADMIN_FEATURES } from '#lib/admin/features.ts';
 import { JobStatesProvider } from './jobStates.svelte';
 
 describe('JobStatesProvider', () => {

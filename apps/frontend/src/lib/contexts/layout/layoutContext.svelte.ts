@@ -3,8 +3,8 @@ import { error } from '@sveltejs/kit';
 import { getContext, hasContext, setContext, untrack } from 'svelte';
 import { cubicOut } from 'svelte/easing';
 import { Tween } from 'svelte/motion';
+import { DELAY } from '#lib/utils/timing.ts';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
-import { DELAY } from '$lib/utils/timing';
 import { VideoController } from './VideoController.svelte';
 import { settingsOverlay } from '../utils/settingsOverlay.svelte';
 import type { DeepPartial } from '@openvaa/app-shared';
@@ -34,15 +34,8 @@ export const DEFAULT_TOP_BAR_SETTINGS: TopBarSettings = {
   }
 };
 
-export const DEFAULT_PAGE_STYLES: PageStyles = {
-  drawer: {
-    background: 'bg-base-100'
-  }
-} as const;
-
-export const DEFAULT_NAVIGATION_SETTINGS: NavigationSettings = {
-  hide: false
-} as const;
+export const DEFAULT_PAGE_STYLES: PageStyles = { drawer: { background: 'bg-base-100' } } as const;
+export const DEFAULT_NAVIGATION_SETTINGS: NavigationSettings = { hide: false } as const;
 
 /**
  * Initialize and return the context. This must be called before `getLayoutContext()` and cannot be called twice.
@@ -97,11 +90,17 @@ export function initLayoutContext(): LayoutContext {
 
   // Setup video player auto-hiding. The navigation-driven auto-hide stays here in the host's beforeNavigate/afterNavigate hooks, NOT an `$effect` on the class; they toggle the instance's `shouldClearContent` flag and drive it.
   let timeout: NodeJS.Timeout | undefined;
-  beforeNavigate(() => {
+
+  beforeNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
     video.shouldClearContent = true;
     video.player?.togglePlay('pause');
   });
-  afterNavigate(() => {
+
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
     // Give a little timeout for the new page to load possible video content, but if no content is forthcoming, hide the video player. The wait prevents unnecessary minimizing and maximizing of the player between two consequtive pages with video content
     clearTimeout(timeout);
     timeout = setTimeout(() => {

@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/privateEnv.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /** The request headers the response reports. An allow-list, so a header that carries a credential is never echoed. */

@@ -1,5 +1,5 @@
 import { staticSettings } from '@openvaa/app-shared';
-import type { DataProvider } from '$lib/api/base/dataProvider.type';
+import type { DataProvider } from '#lib/api/base/dataProvider.type.ts';
 
 let module: Promise<{ dataProvider?: DataProvider<'server'> }>;
 

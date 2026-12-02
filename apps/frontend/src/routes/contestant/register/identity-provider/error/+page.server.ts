@@ -1,5 +1,5 @@
-import { oidcErrorClass } from '$lib/contestant/utils/oidcError';
-import { isRegistrationOffered } from '$lib/server/contestant/registrationGuard';
+import { oidcErrorClass } from '#lib/contestant/utils/oidcError.ts';
+import { isRegistrationOffered } from '#lib/server/contestant/registrationGuard.ts';
 
 /**
  * Decide on the server what the identity provider's error screen says: the class of its `error` parameter, and whether Try again is offered.

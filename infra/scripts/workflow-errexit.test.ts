@@ -21,7 +21,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { jobSteps, loadWorkflow, workflowJobs } from './workflowGuards';
 import type { WorkflowStep } from './workflowGuards';
 
@@ -47,7 +47,8 @@ const LOCAL_UTILITIES = [
   'env',
   'tr',
   'head',
-  'cut'
+  'cut',
+  'sha256sum'
 ] as const;
 
 /** The absolute path of `bash`, from the test process's own `PATH`. */
@@ -67,6 +68,13 @@ const UTILITY_PATHS: Record<string, string> = Object.fromEntries(
 
 /** How many `utils` directories a run puts on `PATH`: one for each place in the longest chain. */
 const UTILITY_TIERS = Math.max(...Object.values(UTILITY_CHAINS).map((chain) => chain.length));
+
+/**
+ * The wall-clock bound of each case, and of each run of a step's script within it. A case spawns `bash` and every stub and utility its step runs, so its time grows with the host's load rather than with anything the step does. Measured on 2026-12-02 on a shared host: the slowest case took 2.8 s with no load of the test's own, up to 4.7 s beside one busy process per core, and past vitest's default 5 s beside that load and the rest of the infra suite. The bound is over ten times the slowest case that completed, so only a hung script reaches it.
+ */
+const CASE_TIMEOUT_MS = 60_000;
+
+vi.setConfig({ testTimeout: CASE_TIMEOUT_MS });
 
 /** The first executable `name` on the test process's `PATH`; throws naming it when there is none. */
 function findOnPath(name: string): string {
@@ -267,8 +275,15 @@ const SWEEP_STUBS = [
   'git',
   'node',
   'npx',
-  'supabase'
+  'supabase',
+  'corepack'
 ] as const;
+
+/** The stubs of a sweep case: a failing one for each of `SWEEP_STUBS`, and a `sleep` that returns at once, so a step that waits between attempts reaches its last one. */
+const SWEEP_STUB_BODIES: Record<string, string> = {
+  ...Object.fromEntries(SWEEP_STUBS.map((stub) => [stub, failingStub(stub)])),
+  sleep: 'exit 0'
+};
 
 /**
  * The working directory of a sweep case: a failing stub at every `infra/scripts/<name>.sh` and `node_modules/.bin/<name>` the script names, and a copy of every other file of this repository under `infra/` or `apps/` it names, a path written with a variable of `env` read with that variable's value.
@@ -370,7 +385,7 @@ function runUnderRunnerShell(script: string, options: RunnerShellOptions = {}): 
     const result = spawnSync(BASH, ['-e', scriptFile], {
       cwd: ws,
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: CASE_TIMEOUT_MS,
       env: {
         PATH: [stubs, ...utils].join(':'),
         HOME: root,
@@ -477,7 +492,7 @@ describe('every status-reading step of the pipeline workflows under bash -e', ()
     it(`${file} ${jobId} ${name}`, () => {
       const env = standInEnv(step, script);
       const run = runUnderRunnerShell(script, {
-        stubs: Object.fromEntries(SWEEP_STUBS.map((stub) => [stub, failingStub(stub)])),
+        stubs: SWEEP_STUB_BODIES,
         files: sweepFiles(script, env),
         env
       });
@@ -488,7 +503,7 @@ describe('every status-reading step of the pipeline workflows under bash -e', ()
 });
 
 describe('the build step of deploy.yml under bash -e', () => {
-  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Build and push the image');
+  const { step, script } = pipelineStep('deploy.yml', 'plan', 'Build and push the image');
   const digest = `sha256:${'0123456789abcdef'.repeat(4)}`;
 
   function runWithBuildScript(body: string): RunnerShellResult {
@@ -524,6 +539,64 @@ describe('the build step of deploy.yml under bash -e', () => {
     expect(lines(run.stdout)).toContain(`digest=${digest}`);
     expect(lines(run.githubOutput)).toContain(`digest=${digest}`);
     expect(run.status).toBe(0);
+  });
+});
+
+describe('the install step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Install the dependencies');
+
+  /** A run in which the n-th `yarn` call exits with the n-th of `statuses`, and every later one with the last. */
+  function runWithStatuses(statuses: Array<number>): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: {
+        yarn: [
+          'n=1',
+          'if [ -f "$HOME/yarn-calls" ]; then read -r n < "$HOME/yarn-calls"; n=$((n + 1)); fi',
+          'echo "$n" > "$HOME/yarn-calls"',
+          `set -- ${statuses.join(' ')}`,
+          'status=$1',
+          'i=1',
+          'for s in "$@"; do if [ "$i" -le "$n" ]; then status=$s; fi; i=$((i + 1)); done',
+          'echo "stub yarn call $n status $status"',
+          'exit "$status"'
+        ].join('\n'),
+        sleep: 'echo "stub sleep $*" >&2'
+      },
+      env: standInEnv(step, script)
+    });
+  }
+
+  /** The lines the `sleep` stub wrote. */
+  function sleeps(run: RunnerShellResult): Array<string> {
+    return lines(run.stderr).filter((line) => line.startsWith('stub sleep'));
+  }
+
+  it('passes at the first attempt without waiting', () => {
+    const run = runWithStatuses([0]);
+    expect(lines(run.stdout)).toContain('install_attempt=1 install_exit=0');
+    expect(sleeps(run)).toEqual([]);
+    expect(run.status).toBe(0);
+  });
+
+  it("prints the failed attempt's log, waits 15 s and then 30 s, and passes at the third attempt", () => {
+    const run = runWithStatuses([1, 1, 0]);
+    expect(lines(run.stdout).filter((line) => line.startsWith('install_attempt='))).toEqual([
+      'install_attempt=1 install_exit=1',
+      'install_attempt=2 install_exit=1',
+      'install_attempt=3 install_exit=0'
+    ]);
+    expect(lines(run.stdout)).toContain('stub yarn call 1 status 1');
+    expect(lines(run.stdout)).not.toContain('stub yarn call 3 status 0');
+    expect(sleeps(run)).toEqual(['stub sleep 15', 'stub sleep 30']);
+    expect(run.status).toBe(0);
+  });
+
+  it('ends with its own error line after the third failed attempt, without a fourth', () => {
+    const run = runWithStatuses([1, 1, 7]);
+    expect(lines(run.stdout).filter((line) => line.startsWith('install_attempt='))).toHaveLength(3);
+    expect(lines(run.stdout)).toContain('::error::yarn install --immutable failed 3 attempts; the last exited 7.');
+    expect(sleeps(run)).toHaveLength(2);
+    expect(run.status).toBe(1);
   });
 });
 
@@ -630,7 +703,7 @@ describe('the functions step of deploy.yml under bash -e', () => {
 
 describe('a command whose status a step does not read still ends the step under bash -e', () => {
   describe('the plan print of deploy.yml, when the printed plan cannot be read', () => {
-    const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Show the plan');
+    const { step, script } = pipelineStep('deploy.yml', 'plan', 'Show the plan');
     const heading = `### Plan of ${HARNESS_AWS_ROOT}`;
     const options = {
       stubs: {
@@ -654,8 +727,8 @@ describe('a command whose status a step does not read still ends the step under 
   });
 });
 
-describe('the alert step of deploy.yml under bash -e', () => {
-  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Alert the operator');
+describe('the alert step of the plan job of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'plan', 'Alert the operator');
   const topic = RESOLVED_STAND_INS.topic_arn;
 
   /** A run with the build failed, `TOPIC_ARN` and `DEPLOYMENT_KEY` set, and the arguments `aws` saw, one per line. */
@@ -705,6 +778,193 @@ describe('the alert step of deploy.yml under bash -e', () => {
   });
 });
 
+describe('the alert step of the deploy job of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Alert the operator');
+
+  it('names the plan check as the stage when the plan differs from the one shown', () => {
+    const run = runUnderRunnerShell(script, {
+      stubs: { aws: 'echo harness-message-id', rm: 'exit 0' },
+      env: {
+        ...standInEnv(step, script),
+        TOPIC_ARN: RESOLVED_STAND_INS.topic_arn,
+        DEPLOYMENT_KEY: 'staging',
+        PLAN_OUTCOME: 'success',
+        PLAN_MATCH_OUTCOME: 'failure',
+        JOB_STATUS: 'failure'
+      }
+    });
+    expect(lines(run.stdout)).toContain('alert_stage=plan-match');
+    expect(run.status).toBe(0);
+  });
+});
+
+/** A stand-in for the JSON `terraform show -json` writes of a saved plan; `secret` stands for a value of the prior state. */
+function planJson(overrides: { timestamp?: string; alertEmail?: string; desiredCount?: number } = {}): string {
+  const secret = 'harness-origin-secret';
+  return JSON.stringify({
+    format_version: '1.2',
+    terraform_version: '1.17.2',
+    timestamp: overrides.timestamp ?? '2026-12-02T10:00:00Z',
+    variables: {
+      alert_email: { value: overrides.alertEmail ?? 'harness@example.invalid' },
+      image_digest: { value: `sha256:${'0'.repeat(64)}` }
+    },
+    planned_values: {
+      root_module: {
+        resources: [
+          { address: 'module.frontend.aws_ecs_service.this', values: { desired_count: overrides.desiredCount ?? 1 } },
+          { address: 'module.frontend.random_password.origin_verify', values: { result: secret } }
+        ]
+      }
+    },
+    resource_changes: [{ address: 'module.frontend.aws_ecs_service.this', change: { actions: ['update'] } }],
+    prior_state: { values: { root_module: { resources: [{ values: { result: secret } }] } } },
+    configuration: { root_module: { variables: { alert_email: { sensitive: true }, image_digest: {} } } },
+    applyable: true,
+    complete: true,
+    errored: false
+  });
+}
+
+/** The value that stands for the prior state's secret in `planJson`, which no step may print. */
+const PLAN_SECRET = 'harness-origin-secret';
+
+/** A `terraform` stub that answers `show -json` with the file `plan.json` of the working directory. */
+const SHOW_JSON_STUB = 'cat plan.json';
+
+describe('the plan hash step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'plan', 'Hash the plan');
+
+  /** A run of the step on the plan `json`. */
+  function runOn(json: string): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { terraform: SHOW_JSON_STUB },
+      files: { 'plan.json': { content: json } },
+      env: { ...standInEnv(step, script), AWS_ROOT: HARNESS_AWS_ROOT }
+    });
+  }
+
+  /** The hashes the step wrote to its output. */
+  function hashesOf(run: RunnerShellResult): Record<string, string> {
+    const line = lines(run.githubOutput).find((candidate) => candidate.startsWith('plan_hashes='));
+    return JSON.parse(line?.slice('plan_hashes='.length) ?? 'null') as Record<string, string>;
+  }
+
+  it('writes one SHA-256 for each section but the timestamp, and prints the section names and nothing of the plan', () => {
+    const run = runOn(planJson());
+    expect(run.status).toBe(0);
+    const hashes = hashesOf(run);
+    expect(Object.keys(hashes)).toEqual(
+      Object.keys(JSON.parse(planJson()) as object)
+        .filter((key) => key !== 'timestamp')
+        .sort()
+    );
+    for (const digest of Object.values(hashes)) expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(lines(run.stdout)).toContain(`plan_sections=${Object.keys(hashes).join(' ')}`);
+    expect(`${run.stdout}${run.stderr}${run.stepSummary}`).not.toContain(PLAN_SECRET);
+    expect(`${run.stdout}${run.stderr}${run.stepSummary}`).not.toContain('harness@example.invalid');
+  });
+
+  it('hashes two plans that differ in the timestamp alone the same, and a sensitive variable outside its section', () => {
+    const first = hashesOf(runOn(planJson()));
+    expect(hashesOf(runOn(planJson({ timestamp: '2026-12-02T11:00:00Z' })))).toEqual(first);
+    expect(hashesOf(runOn(planJson({ alertEmail: 'other@example.invalid' }))).variables).toBe(first.variables);
+  });
+
+  it('exits 1 with its own error line when the plan cannot be read as JSON', () => {
+    const run = runOn('{');
+    expect(lines(run.stdout)).toContain("::error::The plan's JSON could not be hashed.");
+    expect(run.githubOutput).not.toContain('plan_hashes=');
+    expect(run.status).toBe(1);
+  });
+});
+
+describe('the plan check of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Check the plan is the one shown');
+  const hashStep = pipelineStep('deploy.yml', 'plan', 'Hash the plan');
+
+  /** The hashes the plan job's hash step writes for the plan `json`. */
+  function shownHashes(json: string): string {
+    const run = runUnderRunnerShell(hashStep.script, {
+      stubs: { terraform: SHOW_JSON_STUB },
+      files: { 'plan.json': { content: json } },
+      env: { ...standInEnv(hashStep.step, hashStep.script), AWS_ROOT: HARNESS_AWS_ROOT }
+    });
+    const line = lines(run.githubOutput).find((candidate) => candidate.startsWith('plan_hashes='));
+    if (!line) throw new Error(`the hash step wrote no hashes: ${run.stdout}${run.stderr}`);
+    return line.slice('plan_hashes='.length);
+  }
+
+  /** A run of the check on the plan `json`, given the hashes `shown` and the `terraform` stub `terraform`. */
+  function check(json: string, shown: string, terraform: string = SHOW_JSON_STUB): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { terraform },
+      files: { 'plan.json': { content: json } },
+      env: { ...standInEnv(step, script), AWS_ROOT: HARNESS_AWS_ROOT, SHOWN_PLAN_HASHES: shown }
+    });
+  }
+
+  /** The error lines of a run. */
+  function errors(run: RunnerShellResult): Array<string> {
+    return lines(run.stdout).filter((line) => line.startsWith('::error::'));
+  }
+
+  it('passes when the plan made hashes, section for section, to the one shown, a later timestamp aside', () => {
+    const run = check(planJson({ timestamp: '2026-12-02T11:30:00Z' }), shownHashes(planJson()));
+    expect(lines(run.stdout)).toContain('plan_match=yes');
+    expect(errors(run)).toEqual([]);
+    expect(run.status).toBe(0);
+  });
+
+  it('prints only the names of the sections that differ, and exits 1 saying nothing was migrated, deployed or applied', () => {
+    const run = check(planJson({ desiredCount: 2 }), shownHashes(planJson()));
+    expect(lines(run.stdout)).toContain('plan_match=no');
+    expect(lines(run.stdout)).toContain('plan_differing_sections=planned_values');
+    expect(errors(run)).toEqual([
+      '::error::The plan differs from the one shown before approval, in planned_values; nothing was migrated, deployed or applied.'
+    ]);
+    expect(`${run.stdout}${run.stderr}`).not.toContain(PLAN_SECRET);
+    expect(`${run.stdout}${run.stderr}`).not.toContain('desired_count');
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 when terraform cannot show the saved plan', () => {
+    const run = check(planJson(), shownHashes(planJson()), 'echo "stub terraform failed" >&2\nexit 1');
+    expect(lines(run.stdout)).toContain('plan_match=no');
+    expect(errors(run)).toEqual(['::error::terraform show -json exited 1; nothing was migrated, deployed or applied.']);
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 when the saved plan cannot be read as JSON', () => {
+    const run = check('{', shownHashes(planJson()));
+    expect(errors(run)).toEqual([
+      "::error::The plan's JSON could not be hashed; nothing was migrated, deployed or applied."
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['an empty object', '{}'],
+    ['not JSON', 'planned_values']
+  ])('exits 1 when the plan job passed hashes that are %s', (_label, shown) => {
+    const run = check(planJson(), shown);
+    expect(lines(run.stdout)).toContain('plan_match=no');
+    expect(errors(run)).toEqual([
+      '::error::The plan job passed no section hashes to compare with; nothing was migrated, deployed or applied.'
+    ]);
+    expect(run.status).toBe(1);
+  });
+
+  it('exits 1 naming the section the plan job did not hash', () => {
+    const shown = JSON.parse(shownHashes(planJson())) as Record<string, string>;
+    delete shown.resource_changes;
+    const run = check(planJson(), JSON.stringify(shown));
+    expect(lines(run.stdout)).toContain('plan_differing_sections=resource_changes');
+    expect(run.status).toBe(1);
+  });
+});
+
 describe('the stable step of deploy.yml under bash -e', () => {
   const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Check the rollout is stable');
   const applied = 'arn:aws:ecs:eu-north-1:000000000000:task-definition/harness-frontend:2';
@@ -742,9 +1002,9 @@ describe('the stable step of deploy.yml under bash -e', () => {
     return Number(match[1]);
   }
 
-  /** A run in which the n-th `describe-services` call gets the n-th answer, and every later call the last one. */
-  function runWithAnswers(answers: Array<string>): RunnerShellResult {
-    return runUnderRunnerShell(script, {
+  /** A run of `source`, the step's script unless given, in which the n-th `describe-services` call gets the n-th answer, and every later call the last one. */
+  function runWithAnswers(answers: Array<string>, source: string = script): RunnerShellResult {
+    return runUnderRunnerShell(source, {
       stubs,
       files: {
         [`${HARNESS_AWS_ROOT}/terraform.tfvars`]: { content: readFileSync(join(REPO_ROOT, STAND_IN_TFVARS), 'utf8') },
@@ -800,8 +1060,13 @@ describe('the stable step of deploy.yml under bash -e', () => {
   });
 
   it('fails with its own error line at the last read when the rollout stays IN_PROGRESS', () => {
-    const limit = literalNumber('polls');
-    const run = runWithAnswers([answer(applied, 'IN_PROGRESS', 1)]);
+    // The case runs a copy that reads at most three times, since each read spawns half a dozen processes; the step's own count is pinned by the rollout-poll rule of deploy-workflow.test.ts.
+    const limit = 3;
+    expect(literalNumber('polls')).toBeGreaterThan(limit);
+    const run = runWithAnswers(
+      [answer(applied, 'IN_PROGRESS', 1)],
+      mutateAll(script, /^([ \t]*)polls=[0-9]+$/m, `$1polls=${limit}`)
+    );
     expect(polls(run)).toHaveLength(limit);
     expect(polls(run).at(-1)).toBe(`stable_poll=${limit}`);
     expect(lines(run.stderr).filter((line) => line.startsWith('stub aws'))).toHaveLength(limit);
@@ -812,7 +1077,7 @@ describe('the stable step of deploy.yml under bash -e', () => {
       )
     ).toBe(true);
     expect(run.status).toBe(1);
-  }, 30_000);
+  });
 
   it('fails at the first read, without waiting, when the primary deployment runs another task definition', () => {
     const run = runWithAnswers([answer(other, 'IN_PROGRESS', 1)]);

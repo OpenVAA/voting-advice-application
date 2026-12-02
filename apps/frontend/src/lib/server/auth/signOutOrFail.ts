@@ -1,7 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
-import { isSessionGone } from '$lib/api/adapters/supabase/sessionGone';
-import { t } from '$lib/i18n';
+import { isSessionGone } from '#lib/api/adapters/supabase/sessionGone.ts';
+import { t } from '#lib/i18n/index.ts';
 
 /**
  * Sign the request's session out of this browser, or end the request on the error page when a session may be left.
@@ -21,5 +21,5 @@ export async function signOutOrFail(locals: App.Locals, logLabel: string): Promi
   );
   if (!failure) return;
   log.error(`${logLabel}: signing out failed: ${failure.message ?? '-'}`);
-  if (!(await isSessionGone(locals.supabase))) error(503, { message: t('error.default') });
+  if (!(await isSessionGone(locals.supabase))) error(503, t('error.default'));
 }

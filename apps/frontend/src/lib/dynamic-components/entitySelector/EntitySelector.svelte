@@ -54,12 +54,12 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 -->
 
 <script lang="ts">
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Icon } from '$lib/components/icon';
-  import { Radio } from '$lib/components/input';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { EntityCard } from '$lib/dynamic-components/entityCard';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { Radio } from '#lib/components/input/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { EntitySelectorProps } from './EntitySelector.type';
 
   let {

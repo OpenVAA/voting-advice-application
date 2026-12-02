@@ -12,11 +12,11 @@
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
-  import { ReadFailure } from '$contestant/components/readFailure';
-  import { isValidResult } from '$lib/api/utils/isValidResult';
-  import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
+  import { ReadFailure } from '#contestant/components/readFailure/index.ts';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import type { Snippet } from 'svelte';
-  import type { DPDataType } from '$lib/api/base/dataTypes';
+  import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();

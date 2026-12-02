@@ -36,9 +36,9 @@ A code may be typed or pasted with or without separators and in either case. The
 -->
 
 <script lang="ts">
-  import { Input } from '$lib/components/input';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getUUID } from '$lib/utils/components';
+  import { Input } from '#lib/components/input/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import type { RegistrationCodeFieldProps } from './RegistrationCodeField.type';
 
   let {

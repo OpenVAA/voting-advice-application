@@ -218,7 +218,7 @@ function main() {
           `first argument of a cookies.${operation} call. Every cookie name this application chooses is ` +
           `declared once in apps/frontend/src/lib/cookies/index.ts, and read from there at every ` +
           `operation site, so that two files cannot disagree about a spelling and two cookies cannot ` +
-          `silently share a name. Import COOKIE from $lib/cookies and pass the member for this cookie, ` +
+          `silently share a name. Import COOKIE from #lib/cookies/index.ts and pass the member for this cookie, ` +
           `adding a member if the cookie is new. If the name is not one this application chooses — if it ` +
           `arrives as a value from a library, the way the Supabase SSR bridge's does — then pass the ` +
           `value rather than a literal, and this guard will not see it (REVIEW-RT-02).`
@@ -233,7 +233,7 @@ function main() {
           `of a declared name. This is the client-side write form, and in this application it is the sole ` +
           `producer of one of the cookies its two server-side readers consume, so a name written here by ` +
           `hand breaks the exchange in one direction only and reports nothing. Import COOKIE from ` +
-          `$lib/cookies and open the template with the member for this cookie, leaving the attributes ` +
+          `#lib/cookies/index.ts and open the template with the member for this cookie, leaving the attributes ` +
           `after it untouched (REVIEW-RT-02).`
       );
     }

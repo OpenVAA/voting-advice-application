@@ -8,8 +8,8 @@
  * Tested in `page.server.test.ts`.
  */
 
-import { CONTESTANT_GRANTS } from '$lib/auth';
-import { passwordLoginAction } from '$lib/server/auth/passwordLoginAction';
+import { CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { passwordLoginAction } from '#lib/server/auth/passwordLoginAction.ts';
 
 /**
  * Returns no data. It exists so that a client-side navigation to this page sends a request the request hook sees, which sends a caller with a session to the app's home; see `appGates.ts`.

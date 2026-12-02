@@ -4,7 +4,7 @@
  * One body is one batch: the route id and locale of the view the events belong to, and the events. The envelope is strict; the events inside it are left unjudged by the envelope and parsed one at a time, so one bad event does not take the batch down.
  */
 import { z } from 'zod';
-import { locales } from '$lib/paraglide/runtime';
+import { locales } from '#lib/paraglide/runtime.js';
 import { MAX_BATCH_EVENTS } from './constants';
 import { EventSchema } from './events.schema';
 import { isPageviewRoute } from './pageviewRoutes';

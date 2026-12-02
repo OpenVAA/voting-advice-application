@@ -34,19 +34,19 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { beforeNavigate, onNavigate } from '$app/navigation';
-  import { clearLogoutDeadline, writeLogoutDeadline } from '$lib/auth/logoutDeadline';
-  import { Button } from '$lib/components/button';
-  import { TimedModal } from '$lib/components/modal/timed';
+  import { clearLogoutDeadline, writeLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { TimedModal } from '#lib/components/modal/timed/index.ts';
   import {
     hasActiveNavigationGuard,
     holdNavigation,
     holdNavigationWhile,
     keepGuardedEdits
-  } from '$lib/components/preventNavigation/navigationGuards';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getUUID } from '$lib/utils/components';
+  } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
+  import { beforeNavigate, onNavigate } from '$app/navigation';
   import type { LogoutButtonProps } from './LogoutButton.type';
 
   let { logout, warning, logoutModalTimer = 30, ...restProps }: LogoutButtonProps = $props();
@@ -86,10 +86,15 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
   const dialogName = $derived(unsavedOnPage ? t('common.logoutUnsavedChanges') : title);
 
   // A navigation asked for while a sign-out runs waits for it. Each instance registers a function of its own: the framework keeps these callbacks in a set, so a function two instances shared would be removed for both when one is destroyed, such as the home's own Log out on a navigation away from the home.
-  beforeNavigate((navigation) => holdNavigation(navigation));
+  beforeNavigate((navigation) => {
+    if (navigation.shallow && navigation.type === 'goto') return;
+
+    return holdNavigation(navigation);
+  });
 
   // Closing a modal that was never open would remove its `hidden` class for good, because the transition that puts the class back never runs. This runs before the new page is written, so the guard is not read across the route change.
-  onNavigate(() => {
+  onNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
     if (!modalOpen) return;
     closingForNavigation = true;
     timedModalRef?.closeModal();

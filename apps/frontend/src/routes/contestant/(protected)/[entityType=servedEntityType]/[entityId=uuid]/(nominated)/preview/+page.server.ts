@@ -15,10 +15,10 @@
  */
 
 import { redirect } from '@sveltejs/kit';
-import { createDataProvider } from '$lib/api/dataProvider';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
-import { isPreviewOpen } from '$lib/server/contestant/previewOpen';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import { isPreviewOpen } from '#lib/server/contestant/previewOpen.ts';
 
 export async function load({ fetch, locals, params, parent }) {
   const parentData = await parent();

@@ -24,6 +24,8 @@ const JOB_HEADER = `  ${JOB_KEY}:`;
 /** The script that runs the job's validation and module tests. */
 const CHECKS_SCRIPT = 'infra/scripts/terraform-checks.sh';
 const CHECKS_TEXT = readFileSync(resolve(REPO_ROOT, CHECKS_SCRIPT), 'utf8');
+/** The Terraform version the workstation and every workflow use. */
+const TERRAFORM_VERSION_FILE = 'infra/.terraform-version';
 
 /** The roots the script must have validated for the validation step to pass, read from its `REQUIRED_ROOTS` array. */
 const REQUIRED_ROOTS = terraformChecksArray('REQUIRED_ROOTS');
@@ -205,8 +207,10 @@ describe('the infra-validate job is read whole', () => {
 });
 
 describe('the infra-validate job checks what it claims to check', () => {
-  it('sets up the pinned Terraform version without the wrapper that hides exit statuses', () => {
-    expect(JOB_BLOCK).toMatch(/terraform_version: \d+\.\d+\.\d+/);
+  it('sets up the Terraform version infra/.terraform-version pins, without the wrapper that hides exit statuses', () => {
+    const pinned = readFileSync(resolve(REPO_ROOT, TERRAFORM_VERSION_FILE), 'utf8').trim();
+    expect(pinned).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(JOB_BLOCK.split('\n').map((line) => line.trim())).toContain(`terraform_version: ${pinned}`);
     expect(JOB_BLOCK).toContain('terraform_wrapper: false');
   });
 

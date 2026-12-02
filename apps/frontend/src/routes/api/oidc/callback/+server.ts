@@ -17,21 +17,21 @@
 
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { OIDC_ERROR, oidcErrorFromProvider } from '$contestant/utils/oidcError';
-import { identityProviderEntityType } from '$contestant/utils/registrationOffer';
-import { createDataProvider, createSupabaseAnonClient } from '$lib/api/dataProvider';
-import { formatOidcFailure } from '$lib/api/utils/auth/oidcFailure';
-import { getActiveProvider } from '$lib/api/utils/auth/providers';
-import { COOKIE, OIDC_FLOW_COOKIE_OPTIONS } from '$lib/cookies';
-import { isLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
-import { errorName, invokeIdentityCallback } from '$lib/server/auth/identityCallback';
-import { withdrawLogoutDeadline } from '$lib/server/auth/logoutDeadline';
-import { constants } from '$lib/server/constants';
+import { OIDC_ERROR, oidcErrorFromProvider } from '#contestant/utils/oidcError.ts';
+import { identityProviderEntityType } from '#contestant/utils/registrationOffer.ts';
+import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
+import { formatOidcFailure } from '#lib/api/utils/auth/oidcFailure.ts';
+import { getActiveProvider } from '#lib/api/utils/auth/providers/index.ts';
+import { COOKIE, OIDC_FLOW_COOKIE_OPTIONS } from '#lib/cookies/index.ts';
+import { isLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
+import { errorName, invokeIdentityCallback } from '#lib/server/auth/identityCallback.ts';
+import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
+import { constants } from '#lib/server/constants.ts';
 import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
-import type { OidcError } from '$contestant/utils/oidcError';
-import type { IdentityCallbackIntent } from '$lib/server/auth/identityCallback';
+import type { OidcError } from '#contestant/utils/oidcError.ts';
+import type { IdentityCallbackIntent } from '#lib/server/auth/identityCallback.ts';
 
 /** The value of the intent cookie that marks a flow started to sign in. */
 const SIGN_IN_INTENT = 'sign_in';

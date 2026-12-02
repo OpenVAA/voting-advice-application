@@ -244,13 +244,14 @@ auth service requires and sends, and how the Edge Functions are run:
 | `[auth]`                 | `enable_signup`           | `false`                                                  | no unauthenticated caller can create a user; users are created by the service role only  |
 | `[auth]`                 | `minimum_password_length` | `8`                                                      | a password shorter than the Contestant App's rule asks for cannot be set                 |
 | `[auth.email]`           | `enable_confirmations`    | `true`                                                   | an address is confirmed only by a mailed link, or by the service role vouching for it    |
+| `[auth.email]`           | `otp_length`              | `10`                                                     | the one-time code every mailed link also mints has ten digits, out of reach of guessing  |
 | `[auth.email]`           | `otp_expiry`              | `3600`                                                   | a mailed sign-in or recovery link can be used for an hour                                |
 | `[auth.hook.send_email]` | `enabled`, `uri`          | `true`, `pg-functions://postgres/public/send_email_hook` | the auth service sends no mail of its own; `account-access` sends the application's      |
 | `[edge_runtime]`         | `policy`                  | `"per_worker"`                                           | a worker serves more than one request, and a function may answer before its work is done |
 
-`[auth.email] enable_signup` stays `true`: it switches on the email provider itself, which password
-sign-in needs. `yarn assert:auth-signup-closed` (a link of `yarn lint:check`) fails when any of the
-seven auth keys above holds another value.
+`[auth.email] enabled` stays `true`: it switches on the email provider itself, which password
+sign-in and password recovery need. `yarn assert:auth-signup-closed` (a link of `yarn lint:check`) fails when any of the
+eight auth keys above holds another value.
 
 **The auth container and the Edge runtime read `config.toml` and the functions' environment file
 only when the stack starts.** A stack started before a pull that changes any of them keeps running

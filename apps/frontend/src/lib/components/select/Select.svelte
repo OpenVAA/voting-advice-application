@@ -41,8 +41,8 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { Id } from '@openvaa/core';
   import type { SelectProps } from './Select.type';
 

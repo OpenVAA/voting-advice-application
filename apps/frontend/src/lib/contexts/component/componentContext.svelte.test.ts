@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentContextProvider } from './componentContext.svelte';
 import type { ComponentContext } from './componentContext.type';
 
-// `DarkMode` (composed by `ComponentContextProvider`) reads `browser` from `$app/environment` in its constructor. A mutable holder lets each test pick the SSR path (browser=false → `$state(false)` default, no matchMedia) or the browser path (browser=true → reads the mocked `matchMedia` below).
+// `DarkMode` (composed by `ComponentContextProvider`) reads `browser` from `$app/env` in its constructor. A mutable holder lets each test pick the SSR path (browser=false → `$state(false)` default, no matchMedia) or the browser path (browser=true → reads the mocked `matchMedia` below).
 const { env } = vi.hoisted(() => ({ env: { browser: false } }));
 
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
   get browser() {
     return env.browser;
   },

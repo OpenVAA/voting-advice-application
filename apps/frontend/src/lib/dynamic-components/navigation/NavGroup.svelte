@@ -23,7 +23,7 @@
 
 <script lang="ts">
   import { setContext } from 'svelte';
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import { NAV_GROUP_CONTEXT_KEY } from './navGroupContext';
   import type { NavGroupProps } from './NavGroup.type';
 

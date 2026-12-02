@@ -40,6 +40,15 @@ export function createVoterQuestionsPage(page: Page) {
     expectPageVisible,
 
     /**
+     * Assert that the heading of the question shown contains `text`.
+     *
+     * @param text - The text, or a pattern for it, the heading holds: a question's statement.
+     */
+    async expectQuestionHeading(text: string | RegExp): Promise<void> {
+      await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText(text);
+    },
+
+    /**
      * Click the questions-intro start button (advances to the first question).
      *
      * BYPASS-TOLERANT: when `questions.questionsIntro.show === false` (the minimal perm seeds) the intro page auto-redirects past itself on mount, so the `voter-questions-start` button never paints and the page is ALREADY past the intro. The page that is showing is resolved first, however late it renders: on the questions intro the start button is clicked, and on a category intro or a question there is nothing to click.

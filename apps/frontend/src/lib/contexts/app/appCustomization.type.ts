@@ -1,5 +1,5 @@
 import type { Image } from '@openvaa/data';
-import type { TranslationKey } from '$types';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * The application customization provided by `DataProvider`.

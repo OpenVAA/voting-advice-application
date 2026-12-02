@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_ID, SAMPLE_OTHER_ID } from '$lib/analytics/events.fixtures';
-import { ROUTE } from '$lib/routes/route';
+import { SAMPLE_ID, SAMPLE_OTHER_ID } from '#lib/analytics/events.fixtures.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 import { createViewTracker } from './viewTracker';
 
 /** A clock the test moves by hand. */

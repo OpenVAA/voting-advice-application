@@ -26,13 +26,8 @@
 
 import { STORAGE_STATE } from '../../../playwright.config';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
-import {
-  createContestantEntityPages,
-  entityGroupTitle,
-  expect,
-  SELECTION_TEXT,
-  test
-} from '../../fixtures/contestant/contestant-entity-selection';
+import { entityGroupTitle, expect, SELECTION_TEXT, test } from '../../fixtures/contestant/contestant-entity-selection';
+import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantEntitySelectionPage } from '../../fixtures/contestant/contestantEntitySelectionPage.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';

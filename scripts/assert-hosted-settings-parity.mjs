@@ -237,7 +237,7 @@ const ROWS = [
   ),
   agree(
     'auth.email',
-    'enable_signup',
+    'enabled',
     'auth',
     'external_email_enabled',
     'same',
@@ -275,7 +275,7 @@ const ROWS = [
     'same',
     'every mailed link also mints a one-time code for its address, accepted in its place, so a shorter hosted code can be guessed'
   ),
-  agree('auth.sms', 'enable_signup', 'auth', 'external_phone_enabled', 'same', 'the phone provider must stay off'),
+  agree('auth.sms', 'enabled', 'auth', 'external_phone_enabled', 'same', 'the phone provider must stay off'),
   agree(
     'auth.hook.custom_access_token',
     'enabled',
@@ -1193,7 +1193,8 @@ function originProblems(origin) {
     problems.push(
       `${show(origin)} is not a bare origin (a path, a trailing slash, a query, a fragment, credentials or a non-canonical spelling)`
     );
-  const host = url.hostname;
+  // The fully qualified spelling `localhost.` names the same host.
+  const host = url.hostname.replace(/\.$/, '');
   if (
     host === 'localhost' ||
     host.endsWith('.localhost') ||
@@ -1271,6 +1272,7 @@ function compareRow(row, local, hosted, pageSize) {
           ? split.length === local.length && split.every((s, i) => s === local[i])
           : split.length === local.length &&
             new Set(split).size === split.length &&
+            new Set(local).size === local.length &&
             local.every((l) => split.includes(l));
       return same
         ? null
