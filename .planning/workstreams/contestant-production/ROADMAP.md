@@ -50,7 +50,8 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - [x] **Phase 205: Candidate Editing Experience** - Info questions by category, textarea autosave, one-view opinion answering and reorderable ordered choices (UX-01, UX-02, UX-03, UX-04)
 - [ ] **Phase 206: Candidate Flow Sign-off — Language, Fit and Accessibility** - The entry flow fits 320 px in fi, sv and en; fi and sv strings are native-reviewed; the flow is walked by keyboard and screen reader and browser-suggested passwords are checked; every finding is fixed (I18N-10, I18N-11, A11Y-08, A11Y-13)
 - [ ] **Phase 207: Portrait Caching and Election-Scale Load** - Portraits are cached, and candidate sign-in, profile save and answer save are measured at election scale on staging with the launch-day peak shown served (PERF-04, LOAD-05, LOAD-06)
-- [ ] **Phase 208: Admin Candidate Management** - An administrator lists, searches and opens candidates in the Admin App and fixes their account and entity data (ADMIN-04)
+- [ ] **Phase 208: Admin Candidate Management** - An administrator lists, searches and opens contestants (candidates and parties) in the Admin App and fixes their account and entity data (ADMIN-04)
+- [ ] **Phase 208.1: Admin Act-As in the Contestant App** (INSERTED) - An administrator uses the Contestant App's editing screens for a chosen contestant under their own admin grant (ADMIN-07)
 - [ ] **Phase 209: Admin Nomination Review and Party Confirmation** - An administrator confirms or rejects requested parent parties and views and corrects a candidate's nominations (ADMIN-05, ADMIN-06)
 - [ ] **Phase 210: Launch Runbook** - An operator runbook covers opening, locking, re-opening, incidents and the pre-launch checks on the production project (OPS-04)
 
@@ -62,8 +63,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
 |------|--------|---------------------------|-----------------|
 | A | 196, 197, 198, 199, 200 | No phase depends on another: 196 is records only, 197 the E2E harness and dev server, 198 the database lookups and the server auth hook, 199 contestant and voter bug fixes, 200 the shared Tabs/Expander components, theme contrast and the scan family. | 198 (server side of the protected-route `getUser()`) and 199's FIX-05 (the client's entity refresh on navigation) both reach the protected Contestant layout; their plans name the files each owns. 199 FIX-10 and 202 both touch `lib/i18n`, so 202 waits for 199. |
 | B | 201, 202, 203, 204, 205 | 201 the nomination editor and its RPCs; 202 Paraglide's base locale, `lib/i18n/init.ts` and the adapters' default; 203 the user's metadata, `send-email`, `account-access` and the mail helpers; 204 `hooks.client.ts` and a logging endpoint; 205 the profile and question views and the ordered-select input. | 201 and 205 are both in the Contestant App but on different routes (nominations against profile/questions). 203 waits for 198 (both edit `account-access`); 204 waits for 198 (both edit `hooks.server.ts`); 205 waits for 199 (the ordered-choice `Input`) and 200 (Expander, Tabs). |
-| C | 206, 207, 208 | The operator wave: 206 the candidate flow's text, layout and accessibility fixes; 207 infrastructure, storage caching and the load test on staging; 208 new Admin App routes. No two touch the same area. | 208 is the first of the late admin phases; it reads 199's FIX-05 refresh, not its files. |
-| D | 209 | Needs 208's candidate screens and 201's concurrency guarantee. | — |
+| C | 206, 207, 208, 208.1 | The operator wave: 206 the candidate flow's text, layout and accessibility fixes; 207 infrastructure, storage caching and the load test on staging; 208 new Admin App routes; 208.1 act-as in the Contestant App, after 208. | 208 is the first of the late admin phases; it reads 199's FIX-05 refresh, not its files. 208.1 follows 208 and touches the contestant context and layouts, which 206's fixes may also touch. |
+| D | 209 | Needs 208's candidate screens, 208.1's act-as and 201's concurrency guarantee. | — |
 | E | 210 | Needs the load limits of 207, the admin tools of 209 and the error log of 204. | — |
 
 Operator touchpoints are concentrated in wave C (all review, walk, browser and staging sessions) and wave E (production checks and launch approval), so they can be scheduled as two blocks; see § Operator touchpoints.
@@ -320,10 +321,25 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
+### Phase 208.1: Admin Act-As in the Contestant App (INSERTED)
+**Goal**: An administrator edits what a contestant can edit themselves (profile, info questions, opinion answers, nominations) by opening the Contestant App for that contestant, without ever acting as the contestant's account.
+**Wave**: C
+**Depends on**: Phase 208 (the admin contestant page the act-as entry sits on, the version-guarded saves and the audit log)
+**Requirements**: ADMIN-07
+**Context**: decisions D-30..D-36 of `phases/208-admin-candidate-management/208-CONTEXT.md` (split from Phase 208 on 2026-12-02).
+**Success Criteria** (what must be TRUE):
+  1. From the admin contestant page, "Open in Contestant App" opens the profile, info-question, opinion-answer and nomination editors for that entity in the same tab, under a persistent banner naming the contestant; "Exit to Admin App" returns to that contestant page. It works for a contestant with no account (keyed on the entity).
+  2. Writes run under the admin's own grant; no session is minted for the contestant. The contestant's personal gates (set password, terms of use, address prompt) are skipped and never answered for them; password and logout stay theirs.
+  3. The admin can write while the Contestant App is closed or answers are locked, the banner says so, and the contestant stays locked.
+  4. Act-as saves follow the version guard (D-15) and are audit-logged (D-17); a candidate and another project's admin are refused act-as, shown by E2E.
+**Operator**: none.
+**Plans**: TBD
+**UI hint**: yes
+
 ### Phase 209: Admin Nomination Review and Party Confirmation
 **Goal**: An administrator keeps candidates' self-defined nominations correct, including the parent parties they asked for.
 **Wave**: D
-**Depends on**: Phase 201 (NOM-09's concurrency guarantee and the bounded write path), Phase 208 (the candidate screens these extend)
+**Depends on**: Phase 201 (NOM-09's concurrency guarantee and the bounded write path), Phase 208 (the candidate screens these extend), Phase 208.1 (act-as, through which contestant-editable data is corrected)
 **Requirements**: ADMIN-05, ADMIN-06
 **Success Criteria** (what must be TRUE):
   1. An administrator sees a queue of the parent parties candidates requested and can confirm or reject each; the candidate's nomination shows the outcome (ADMIN-05).
@@ -367,7 +383,7 @@ The wave C rows fall into two blocks the operator can schedule on the same days:
 
 ## Coverage
 
-Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 39 of 39.
+Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 40 of 40.
 
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
@@ -384,9 +400,10 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 39 of 39.
 | 206 | C | I18N-10, I18N-11, A11Y-08, A11Y-13 | 4 |
 | 207 | C | PERF-04, LOAD-05, LOAD-06 | 3 |
 | 208 | C | ADMIN-04 | 1 |
+| 208.1 | C | ADMIN-07 | 1 |
 | 209 | D | ADMIN-05, ADMIN-06 | 2 |
 | 210 | E | OPS-04 | 1 |
-| Total | | | 39 |
+| Total | | | 40 |
 
 Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail. PERF-04 sits with the load test rather than with PERF-02/03 because its proof is a Terraform apply and a staging measurement, which batch into the same operator session as the load runs; it still precedes LOAD-05 inside the phase, as the operator's ordering asks. A11Y-10 (scan coverage, automated) moved to Phase 200 and A11Y-13 (real browsers, manual) to Phase 206, so the accessibility work splits into an automated wave-A phase and the operator's sitting.
 
@@ -407,5 +424,6 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 0/0 | Not started | - |
+| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |

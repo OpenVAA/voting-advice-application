@@ -5,14 +5,14 @@ milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 20
 current_plan: Not started
 status: planning
 stopped_at: "Phase 208 context gathered (split: 208.1 act-as to insert)"
-last_updated: "2026-12-02T18:05:35.311Z"
+last_updated: "2026-12-02T18:07:20.822Z"
 last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
-  total_phases: 15
+  total_phases: 16
   completed_phases: 10
   total_plans: 50
   completed_plans: 50
-  percent: 67
+  percent: 63
 ---
 
 # Project State
@@ -40,6 +40,10 @@ Progress: [███████░░░] 67%
 **Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
+
+### Roadmap Evolution
+
+- Phase 208.1 inserted after Phase 208: Admin Act-As in the Contestant App (split from 208, D-30..D-36; ADMIN-07)
 
 ### Decisions
 

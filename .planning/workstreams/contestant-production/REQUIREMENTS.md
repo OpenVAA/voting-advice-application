@@ -75,9 +75,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Admin tools (ADMIN), late phases
 
-- [ ] **ADMIN-04**: An administrator can list, search and open the project's candidates in the Admin App, and fix a candidate's account and entity data (the candidate part of `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features.md`)
+- [ ] **ADMIN-04**: An administrator can list, search and open the project's contestants (candidates and parties) in the Admin App, and fix a contestant's account and entity data (the contestant part of `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features.md`)
 - [ ] **ADMIN-05**: An administrator can review and confirm or reject the parent parties candidates requested for their nominations (section 4.9 merged into the same todo)
 - [ ] **ADMIN-06**: An administrator can view and correct a candidate's nominations in the Admin App
+- [ ] **ADMIN-07**: An administrator can open the Contestant App's editing screens for a chosen contestant (act-as) under their own admin grant, without a session for the contestant's account, with writes version-guarded and audit-logged (GitHub #211; split from ADMIN-04 on 2026-12-02)
 
 ## Future Requirements
 
@@ -136,5 +137,6 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | ADMIN-04 | Phase 208 | Pending |
 | ADMIN-05 | Phase 209 | Pending |
 | ADMIN-06 | Phase 209 | Pending |
+| ADMIN-07 | Phase 208.1 | Pending |
 
-**Coverage:** 39 v1 requirements, 39 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210). Complete 2026-11-29: 13 of 39 (PERF-02, PERF-03, PERF-05, FIX-05..FIX-10, A11Y-09..A11Y-12).
+**Coverage:** 40 v1 requirements, 40 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210; ADMIN-07 and Phase 208.1 added 2026-12-02). Complete 2026-11-29: 13 of 39 (PERF-02, PERF-03, PERF-05, FIX-05..FIX-10, A11Y-09..A11Y-12).
