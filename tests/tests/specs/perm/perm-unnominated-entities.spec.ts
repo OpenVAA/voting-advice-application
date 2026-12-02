@@ -710,7 +710,9 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'allButLast' });
       await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.clickContinuePrompt();
-      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[1]);
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[1]
+      });
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.expectSaveLabel('continue');
@@ -727,7 +729,9 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'allButLast' });
       await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.clickContinuePrompt();
-      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[1]);
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[1]
+      });
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.expectSaveLabel('continue');
@@ -757,11 +761,15 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: false, opinions: 'none' });
       await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.clickStart();
-      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[0]);
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[0]
+      });
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[1]);
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[1]
+      });
     });
 
     test('holds: saving an edit of an answered question returns to the questions list', async ({
@@ -773,7 +781,9 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'all' });
       await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.goToQuestion(OPINION_QUESTION_LABELS[0]);
-      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, OPINION_QUESTION_EXTERNAL_IDS[0]);
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[0]
+      });
       // The stored answer is the middle step of the scale; the edit is made once the page shows it.
       await contestantQuestionPage.expectSelectedChoice(2);
       await contestantQuestionPage.selectChoice(0);

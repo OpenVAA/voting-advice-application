@@ -8,12 +8,11 @@
  *   - `expect` — re-exported from @playwright/test.
  *   - `SELECTION_TEXT` — the English strings the selection screen and the menu are asserted against, read from the message source.
  *   - `entityGroupTitle(entity)` — the menu's group title for an entity, formatted as the application formats it.
- *   - `createContestantEntityPages(page)` — the `contestantEntityPages` steps bound to another tab of the context.
  *
  * Fixtures:
  *   - `contestantEntitySelectionPage`, `contestantNothingToEditPage`, `contestantHomePage`, `contestantQuestionsOverviewPage`, `contestantQuestionPage`, `contestantLoginPage`, `contestantSettingsPage`, `contestantProfilePage`, `contestantNominationEditor`, `navMenu` — page fixtures.
  *   - `headerLogout` — the Log out button in the app header.
- *   - `contestantEntityPages` — navigation to, and URL assertions on, the pages of one entity, and the entity's draft in browser storage.
+ *   - `contestantEntityPages` — the pages of one entity, from `contestantEntityPages.fixture.ts`.
  *   - `nativeDialogs` — records every native dialog the page raises and answers it.
  *   - `adminClient` — the E2E admin client.
  *   - `selectionEntities` — the rows the spec's users edit, looked up by `external_id`, and readers for their saved answers.
@@ -22,6 +21,7 @@
  */
 
 import { expect, test as base } from '@playwright/test';
+import { createContestantEntityPages } from './contestantEntityPages.fixture';
 import { createContestantEntitySelectionPage } from './contestantEntitySelectionPage.fixture';
 import { createContestantHomePage } from './contestantHomePage.fixture';
 import { createContestantLoginPage } from './contestantLoginPage.fixture';
@@ -31,10 +31,6 @@ import { createContestantProfilePage } from './contestantProfilePage.fixture';
 import { createContestantQuestionPage } from './contestantQuestionPage.fixture';
 import { createContestantQuestionsOverviewPage } from './contestantQuestionsOverviewPage.fixture';
 import { createContestantSettingsPage } from './contestantSettingsPage.fixture';
-import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
-import { buildRoute } from '../../utils/buildRoute';
-import { DRAFT_KEY_STEM } from '../../utils/contestantDrafts';
 import { messagesOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import {
@@ -43,13 +39,12 @@ import {
   TEST_SELECTION_CANDIDATE_B_EXTERNAL_ID,
   TEST_SELECTION_ORGANIZATION_EXTERNAL_ID
 } from '../../utils/testCredentials';
-import { testIds } from '../../utils/testIds';
 import { createHeaderLogout } from '../shared/headerLogout.fixture';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { ServedEntityType } from '@openvaa/app-shared';
-import type { Page } from '@playwright/test';
 import type { HeaderLogoutFixture } from '../shared/headerLogout.fixture';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
+import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixture';
 import type { ContestantEntitySelectionPageFixture } from './contestantEntitySelectionPage.fixture';
 import type { ContestantHomePageFixture } from './contestantHomePage.fixture';
 import type { ContestantLoginPageFixture } from './contestantLoginPage.fixture';
@@ -246,161 +241,6 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
 });
 
 /**
- * Navigation to, and URL assertions on, the pages of one entity, and the entity's draft in browser storage.
- *
- * Every path is built by the tests' route builder from the entity's type and id. Exported for a test that opens another tab of the context, whose pages it binds to that tab.
- */
-export function createContestantEntityPages(page: Page) {
-  const entityParams = (entity: Pick<SelectionEntity, 'entityType' | 'id'>) => ({
-    entityType: entity.entityType,
-    entityId: entity.id
-  });
-  const homePath = (entity: Pick<SelectionEntity, 'entityType' | 'id'>) =>
-    buildRoute({ route: 'ContestantAppEntityHome', locale: 'en', params: entityParams(entity) });
-  const questionPath = (entity: SelectionEntity, questionId: string) =>
-    buildRoute({ route: 'ContestantAppQuestion', locale: 'en', params: { ...entityParams(entity), questionId } });
-
-  /**
-   * Assert that the page's path is exactly `pathname`. The address changes only once the server has answered every request of the action that led there, so the wait has the budget of that action's chain: by default one server round trip, the request for the next page's data after a navigation inside the application.
-   *
-   * @param timeout - The budget of the chain the action that led to the page makes.
-   */
-  async function expectPath(pathname: string, timeout: number = TIMEOUTS.slowPage): Promise<void> {
-    await expect(page).toHaveURL(exactPathRe(pathname), { timeout });
-  }
-
-  return {
-    /** The path of an entity's home. */
-    homePath,
-
-    /**
-     * Navigate to the home URL of the entity with that type and id, and assert nothing: where the application lands the user is the caller's question.
-     */
-    async requestHome(entity: Pick<SelectionEntity, 'entityType' | 'id'>): Promise<void> {
-      await page.goto(homePath(entity));
-    },
-
-    /**
-     * Navigate to an entity's home and wait for it.
-     */
-    async openHome(entity: SelectionEntity): Promise<void> {
-      await page.goto(homePath(entity));
-      await this.expectOnHome(entity);
-    },
-
-    /**
-     * Assert the page is that entity's home, and that the home has rendered. The home may be reached by a sign-in, so the address has the sign-in's budget.
-     */
-    async expectOnHome(entity: SelectionEntity): Promise<void> {
-      await expectPath(homePath(entity), SIGN_IN_REDIRECT_TIMEOUT);
-      await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
-      });
-    },
-
-    /**
-     * Assert that the home is shown: its status message is visible. The address is not read.
-     *
-     * For a Back the app's gate redirects: the framework writes no history for a popped navigation, so the address bar keeps the address of the entry screen while the page is the home, until the next navigation.
-     */
-    async expectHomeShownAtAnyAddress(): Promise<void> {
-      await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
-      });
-    },
-
-    /**
-     * Assert the home's heading names the entity.
-     */
-    async expectHomeHeadingNames(entity: SelectionEntity): Promise<void> {
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(entity.name);
-    },
-
-    /**
-     * Click the home's profile entry. The click is a navigation inside the application and loads no new document. The entry is a link the server renders, so the click waits until the page has hydrated, before which the browser follows it itself.
-     */
-    async clickHomeProfileEntry(): Promise<void> {
-      await waitForNavigationFocusReset(page);
-      await page.getByTestId(testIds.contestant.home.profile).click({ timeout: TIMEOUTS.slowPage });
-    },
-
-    /**
-     * Assert the page is that entity's profile, and that its identity section has rendered.
-     */
-    async expectOnProfile(entity: SelectionEntity): Promise<void> {
-      await expectPath(buildRoute({ route: 'ContestantAppProfile', locale: 'en', params: entityParams(entity) }));
-      await expect(page.getByTestId(testIds.contestant.profile.identity)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    },
-
-    /**
-     * Navigate to the editor of one question under an entity's URL and wait for its answer input.
-     */
-    async openQuestion(entity: SelectionEntity, questionId: string): Promise<void> {
-      await page.goto(questionPath(entity, questionId));
-      await this.expectOnQuestion(entity, questionId);
-    },
-
-    /**
-     * Assert the page is that entity's editor of that question, and that the answer input has rendered.
-     */
-    async expectOnQuestion(entity: SelectionEntity, questionId: string): Promise<void> {
-      await expectPath(questionPath(entity, questionId));
-      await expect(page.getByTestId(testIds.contestant.questions.answerInput)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
-      });
-    },
-
-    /**
-     * Assert the page is that entity's questions overview, and that its list of questions has rendered.
-     */
-    async expectOnQuestionsOverview(entity: SelectionEntity): Promise<void> {
-      await expectPath(buildRoute({ route: 'ContestantAppQuestions', locale: 'en', params: entityParams(entity) }));
-      await expect(page.getByTestId(testIds.contestant.questions.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    },
-
-    /**
-     * Reload the page.
-     */
-    async reload(): Promise<void> {
-      await page.reload();
-    },
-
-    /**
-     * Follow a link to the address from the page's own script, so that the application's router takes it as a client-side navigation. The anchor is added for this, so the step does not depend on which links the page shows. The caller asserts where the browser ends.
-     *
-     * @param address - The address the link leads to.
-     */
-    async followLinkInsideTheApp(address: string): Promise<void> {
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        document.body.append(link);
-        link.click();
-        link.remove();
-      }, address);
-    },
-
-    /**
-     * The ids of the questions the entity's draft in `localStorage` holds an unsaved answer to. Empty when the entity has no draft.
-     */
-    async draftQuestionIds(entity: SelectionEntity): Promise<Array<string>> {
-      const stored = await page.evaluate(
-        ({ stem, end }) => {
-          const keys = Object.keys(window.localStorage).filter((key) => key.startsWith(stem) && key.endsWith(end));
-          if (keys.length > 1) throw new Error(`more than one draft key ends with ${end}`);
-          return keys.length === 1 ? window.localStorage.getItem(keys[0]) : null;
-        },
-        { stem: DRAFT_KEY_STEM, end: draftKeyEnd(entity) }
-      );
-      const draft = stored ? (JSON.parse(stored) as { data?: Record<string, unknown> | null }) : null;
-      return Object.keys(draft?.data ?? {});
-    }
-  };
-}
-
-export type ContestantEntityPagesFixture = ReturnType<typeof createContestantEntityPages>;
-
-/**
  * The id of the row with that `external_id` in the suite's project.
  * @throws Error if the lookup fails or finds no row.
  */
@@ -420,18 +260,6 @@ export function entityGroupTitle(entity: SelectionEntity): string {
   return ENTITY_SELECTION_MESSAGES.current
     .replace('{entityType}', SELECTION_TEXT.typeLabel[entity.entityType])
     .replace('{name}', entity.name);
-}
-
-/**
- * The end of the key an entity's unsaved answers are stored under in `localStorage`. The key names the signed-in user between the stem and this end, and the application removes every other user's drafts when an entity is loaded, so the browser holds at most one key that ends so.
- */
-function draftKeyEnd(entity: SelectionEntity): string {
-  return `-${entity.entityType}-${entity.id}`;
-}
-
-/** A pattern for a URL whose path is exactly `pathname`, with an optional trailing slash, query or fragment. */
-function exactPathRe(pathname: string): RegExp {
-  return new RegExp(`${escapeRegExp(pathname)}/?(?=[?#]|$)`);
 }
 
 function upperCaseFirst(text: string): string {
