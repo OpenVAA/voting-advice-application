@@ -594,13 +594,13 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
       expect(legend, 'the group has a legend').not.toBe('');
       await expect(group).toHaveAccessibleName(legend);
       if (required) await expect(group).toHaveAccessibleName(/Required/);
-      const hints = group.getByTestId(selector.optionHint);
-      const hintCount = await hints.count();
-      expect(hintCount, 'the group holds an option with a hint').toBeGreaterThan(0);
-      for (let index = 0; index < hintCount; index++) {
-        const hint = hints.nth(index);
-        const radio = group.getByTestId(selector.option).filter({ has: hint }).getByRole('radio');
-        await expect(radio).toHaveAccessibleDescription(normalized(await hint.textContent()));
+      const hinted = group.getByTestId(selector.option).filter({ has: page.getByTestId(selector.optionHint) });
+      const hintedCount = await hinted.count();
+      expect(hintedCount, 'the group holds an option with a hint').toBeGreaterThan(0);
+      for (let index = 0; index < hintedCount; index++) {
+        const option = hinted.nth(index);
+        const hint = normalized(await option.getByTestId(selector.optionHint).textContent());
+        await expect(option.getByRole('radio')).toHaveAccessibleDescription(hint);
       }
     },
 
