@@ -48,7 +48,7 @@ Two keys of `config.toml` hold this for the local stack:
 | `[auth]`       | `enable_signup`        | `false` | no unauthenticated caller can create a user                             |
 | `[auth.email]` | `enable_confirmations` | `true`  | an address a user supplies is unconfirmed until a mailed link is opened |
 
-`[auth.email] enable_signup` stays `true`. Despite its name it switches on the email provider itself, and password sign-in and password recovery depend on it.
+`[auth.email] enabled` stays `true`. It switches on the email provider itself, and password sign-in and password recovery depend on it.
 
 The same file pins four more settings of the auth service:
 

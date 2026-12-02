@@ -35,3 +35,24 @@ left.
 1. A small plan for the rename, with `assert-auth-signup-closed.mjs` red on the old key first.
 2. In `-infra`: merge or rebase onto the commits of phase 190.1 plans 01 and 10, run `yarn install`, then
    `yarn db:stop && yarn db:start` and check the edge runtime is Up, before any E2E or `db:*` run there.
+
+## Part 1 resolved (2026-12-02, phase 190.1.1)
+
+Plan 190.1.1-02 renamed `[auth.email] enable_signup` and `[auth.sms] enable_signup` to `enabled` in
+`apps/supabase/supabase/config.toml` (values unchanged; the top-level `[auth] enable_signup = false`, which CLI 3 does
+not deprecate, stays). `supabase status` now prints no deprecation warning (2 before, 0 after).
+
+- `scripts/assert-auth-signup-closed.mjs` requires `[auth.email] enabled = true`. It was seen red twice before green:
+  on the real file still holding the old key, and on the renamed file with `[auth] enable_signup = true` planted
+  (reverted before the commit). Its self-test grew from 22 to 24 cases.
+- The hosted-settings parity guard compares the renamed local keys with the unchanged hosted `external_email_enabled`
+  and `external_phone_enabled`; `infra/modules/supabase/hosted-settings.json` is unchanged. A deprecated key written
+  back beside `enabled` fails as an unclassified live key.
+- `apps/supabase/README.md` and the authentication docs page name `[auth.email] enabled`. The email page, the
+  `database` skill, the staging root README row and the hosted-settings page name only the top-level key and were
+  left as they are.
+- The running local auth container reads the renamed keys at the next stack start.
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-02-cli3-rename.md`.
+
+Part 2 (the `-infra` worktree's move to CLI 3) stays open, so this todo stays in `pending/`.

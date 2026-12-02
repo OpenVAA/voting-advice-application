@@ -248,8 +248,8 @@ auth service requires and sends, and how the Edge Functions are run:
 | `[auth.hook.send_email]` | `enabled`, `uri`          | `true`, `pg-functions://postgres/public/send_email_hook` | the auth service sends no mail of its own; `account-access` sends the application's      |
 | `[edge_runtime]`         | `policy`                  | `"per_worker"`                                           | a worker serves more than one request, and a function may answer before its work is done |
 
-`[auth.email] enable_signup` stays `true`: it switches on the email provider itself, which password
-sign-in needs. `yarn assert:auth-signup-closed` (a link of `yarn lint:check`) fails when any of the
+`[auth.email] enabled` stays `true`: it switches on the email provider itself, which password
+sign-in and password recovery need. `yarn assert:auth-signup-closed` (a link of `yarn lint:check`) fails when any of the
 seven auth keys above holds another value.
 
 **The auth container and the Edge runtime read `config.toml` and the functions' environment file
