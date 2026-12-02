@@ -49,8 +49,7 @@ export const EXPECTED_PATHS = {
  * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
  * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
  * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
- *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, storagePolicies, postgresMajor,
- *   hookFunctions }`.
+ *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, storagePolicies, postgresMajor, hookFunctions }`.
  * @throws ProbeInputError naming the file and the value when an input cannot be read.
  */
 export function readExpected({ repoRoot = REPO_ROOT, root }) {
