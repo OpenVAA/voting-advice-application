@@ -237,7 +237,7 @@ const ROWS = [
   ),
   agree(
     'auth.email',
-    'enable_signup',
+    'enabled',
     'auth',
     'external_email_enabled',
     'same',
@@ -275,7 +275,7 @@ const ROWS = [
     'same',
     'every mailed link also mints a one-time code for its address, accepted in its place, so a shorter hosted code can be guessed'
   ),
-  agree('auth.sms', 'enable_signup', 'auth', 'external_phone_enabled', 'same', 'the phone provider must stay off'),
+  agree('auth.sms', 'enabled', 'auth', 'external_phone_enabled', 'same', 'the phone provider must stay off'),
   agree(
     'auth.hook.custom_access_token',
     'enabled',

@@ -49,7 +49,7 @@ token_verifications = 30
 web3 = 30
 
 [auth.email]
-enable_signup = true # the email provider
+enabled = true # the email provider
 double_confirm_changes = true
 enable_confirmations = true
 secure_password_change = false
@@ -58,7 +58,7 @@ otp_length = 6
 otp_expiry = 3600
 
 [auth.sms]
-enable_signup = false
+enabled = false
 enable_confirmations = false
 template = "Your code is {{ .Code }}"
 max_frequency = "5s"
@@ -786,6 +786,16 @@ export const CASES = [
     name: 'a table header the line read cannot read, after a table outside the family',
     edit: (i) => (i.config.text += '\n[auth.external."git hub"]\nenabled = true\n'),
     expected: ['config/table-header', 'unreadable-table-header/enabled']
+  },
+  {
+    name: 'the deprecated enable_signup written back into [auth.email] beside enabled',
+    edit: editConfig('enabled = true # the email provider\n', 'enabled = true # the email provider\nenable_signup = true\n'),
+    expected: ['auth.email/enable_signup']
+  },
+  {
+    name: 'the deprecated enable_signup written back into [auth.sms] beside enabled',
+    edit: editConfig('[auth.sms]\nenabled = false\n', '[auth.sms]\nenabled = false\nenable_signup = true\n'),
+    expected: ['auth.sms/enable_signup']
   },
   {
     name: 'a classified key removed',
