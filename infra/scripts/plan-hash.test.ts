@@ -1,11 +1,8 @@
 /**
- * The plan-hash library, `scripts/lib/plan-hash.sh`, sourced in bash and run on small stand-ins for the JSON that
- * `terraform show -json` writes of a saved plan.
+ * The plan-hash library, `scripts/lib/plan-hash.sh`, sourced in bash and run on small stand-ins for the JSON that `terraform show -json` writes of a saved plan.
  *
- * Each case hashes two plans with `plan_section_hashes` and prints what `plan_sections_differing` names of them, the
- * comparison the deploy job makes between the plan shown before approval and its own. Two plans of one tree list their
- * `relevant_attributes` in no stable order, so a reordering alone names no section, while a change of their content, a
- * change of a resource change, and a reordering of a list whose order means something each name their section.
+ * Each case hashes two plans with `plan_section_hashes` and prints what `plan_sections_differing` names of them, the comparison the deploy job makes between the plan shown before approval and its own.
+ * Two plans of one tree list their `relevant_attributes` in no stable order, so a reordering alone names no section, while a change of their content, a change of a resource change, and a reordering of a list whose order means something each name their section.
  */
 
 import { spawnSync } from 'node:child_process';
