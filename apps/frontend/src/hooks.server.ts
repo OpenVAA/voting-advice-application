@@ -15,6 +15,7 @@ import {
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
+import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
 import { createInFlightCounter, registerShutdownLog } from '#lib/server/shutdown/shutdownLog.ts';
 import { missingRequiredEnv } from '#lib/server/startup/requiredEnv.ts';
 import { createSafeGetSession } from '#lib/supabase/safeGetSession.ts';
@@ -171,6 +172,7 @@ export const handleError: HandleServerError = ({ kind, error }) => {
  * Runs once, before the server answers its first request and after both dynamic environments are populated. It does nothing in development and during the build.
  * Refuses to start when a required variable is unset or invalid: it throws one error that names every such variable and prints no value.
  * A server that passes the check attaches the listeners that write one line as it exits; one that refuses attaches nothing.
+ * Such a server also arms the bounded exit, so work that outlives the drain, such as a render still waiting on the database, cannot keep the process alive until its container is killed.
  */
 export const init: ServerInit = () => {
   if (dev || building) return;
@@ -179,4 +181,5 @@ export const init: ServerInit = () => {
   if (missing.length > 0) throw new Error(`Required environment variables are unset or invalid: ${missing.join(', ')}`);
 
   registerShutdownLog(inFlight);
+  registerShutdownExit();
 };

@@ -13,7 +13,7 @@ import type { AnalyticsProvider, AnalyticsProviderDeps } from './provider.type';
 const BATCH_PATH = '/batch/';
 
 /** How long one forward may take before it is abandoned. */
-const FORWARD_TIMEOUT_MS = 10_000;
+export const FORWARD_TIMEOUT_MS = 10_000;
 
 /** The event whose record must never be linked to a visit. */
 const PAGEVIEW = 'pageview';
