@@ -1081,13 +1081,14 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
     },
 
     /**
-     * Assert that the election or constituency step says, in its status region, that the nominations have changed; or, for `false`, that the region holds no message. Read in English.
+     * Assert that the election or constituency step says, in its status region, that the nominations have changed; or, for `false`, that the region holds no message. Read in English, as the region speaks it: without the message's decorative emoji, which is hidden from assistive technology.
      */
     async expectForwardedMessage(step: Exclude<NominationEditorStep, 'details'>, shown: boolean): Promise<void> {
       const region = stepPage[step].getByTestId(ids.forwardedMessage);
       await expect(region).toHaveAttribute('role', 'status', { timeout: TIMEOUTS.slowPage });
-      if (shown) await expect(region).toHaveText(CHANGED_TEXT, { timeout: TIMEOUTS.page });
-      else await expect(region).toHaveText('', { timeout: TIMEOUTS.page });
+      await expect
+        .poll(async () => normalized(await spokenTextOf(region)), { timeout: TIMEOUTS.page })
+        .toBe(shown ? CHANGED_TEXT : '');
     },
 
     /**
