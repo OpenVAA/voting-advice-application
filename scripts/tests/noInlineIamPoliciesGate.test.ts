@@ -89,7 +89,13 @@ describe('the no-inline-IAM-policies guard still has teeth', () => {
   it('fails on the violating fixture root and names every banned form', () => {
     const result = runGuard(['--root', FIXTURE_VIOLATIONS]);
     expect(result.status).toBe(1);
-    for (const name of FINDING_NAMES) expect(result.stdout).toContain(name);
+    // Matched on the whole line ending: `inline_policy` is also a substring of the permission-set finding's line.
+    const lines = result.stdout.split('\n');
+    for (const name of FINDING_NAMES)
+      expect(
+        lines.filter((line) => line.endsWith(`: ${name}`)),
+        name
+      ).not.toEqual([]);
   });
 
   it('passes on the clean fixture root', () => {
@@ -124,6 +130,23 @@ describe('the no-inline-IAM-policies guard still has teeth', () => {
     ).toEqual([...expected].sort());
     expect(bad.stderr).toMatch(/ [1-9]\d* \.tf file\(s\) read under /);
     expect(runGuard(['--root', FIXTURE_OK]).stderr).toMatch(/ [1-9]\d* \.tf file\(s\) read under /);
+  });
+
+  it('fails on a root that holds no .tf file, since it examined nothing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'no-inline-iam-policies-'));
+    TEMP_DIRS.push(dir);
+    const result = runGuard(['--root', dir]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('so nothing was examined');
+  });
+
+  it('fails on a root that cannot be read', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'no-inline-iam-policies-'));
+    TEMP_DIRS.push(dir);
+    const result = runGuard(['--root', join(dir, 'missing')]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/cannot read '[^']*missing'; nothing was examined/);
   });
 
   it('refuses an unknown argument with a usage error', () => {

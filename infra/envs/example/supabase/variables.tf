@@ -31,13 +31,13 @@ variable "public_origin" {
 }
 
 variable "enable_access_token_hook" {
-  description = "Whether the custom access token hook is switched on. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
+  description = "Whether the module manages the custom access token hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool
   nullable    = false
 }
 
 variable "enable_send_email_hook" {
-  description = "Whether the send-email hook is switched on. While it is on, the auth service sends no mail of its own, and the module sends it no SMTP setting, no SMTP credential and no mail rate limit. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
+  description = "Whether the module manages the send-email hook, which it then switches on. False does not switch the hook off: its keys are left out of the settings that are sent, and the hosted value stays as it is. While it is on, the auth service sends no mail of its own, and the module sends it no SMTP setting, no SMTP credential and no mail rate limit. Set in terraform.tfvars: there is no default here, so a root that leaves it out fails at plan instead of taking a value no file shows."
   type        = bool
   nullable    = false
 }
