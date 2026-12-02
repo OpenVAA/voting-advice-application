@@ -113,11 +113,6 @@ function stepWithId(steps: Array<WorkflowStep>, id: string): WorkflowStep {
   return step;
 }
 
-/** The index of the first step that uses an action, or -1. */
-function indexOfUses(steps: Array<WorkflowStep>, action: string): number {
-  return steps.findIndex((step) => typeof step.uses === 'string' && step.uses.startsWith(`${action}@`));
-}
-
 /** The `run:` script of a step, or an empty string. */
 function runOf(step: WorkflowStep): string {
   return typeof step.run === 'string' ? step.run : '';
@@ -507,10 +502,11 @@ describe('the stages of the deploy job', () => {
     expect(steps[steps.length - 1].id).toBe('alert');
   });
 
-  it('builds before setup-yarn installs anything into the checkout, and accepts status 0 and 3', () => {
+  it('builds before Yarn installs anything into the checkout, and accepts status 0 and 3', () => {
     const build = steps.indexOf(stepWithId(steps, 'build'));
     expect(build).toBeGreaterThanOrEqual(0);
-    expect(build).toBeLessThan(indexOfUses(steps, 'threeal/setup-yarn-action'));
+    expect(build).toBeLessThan(steps.indexOf(stepWithId(steps, 'yarn')));
+    expect(build).toBeLessThan(steps.indexOf(stepWithId(steps, 'install')));
     const script = runOf(stepWithId(steps, 'build'));
     expect(script).toContain('infra/scripts/build-push-image.sh --repository-url "$url"');
     expect(script).toContain('build_exit=$?');
@@ -820,6 +816,9 @@ describe('the credentials of the deploy job', () => {
   const WITHOUT = [
     'node',
     'yarn',
+    'yarn-cache-restore',
+    'install',
+    'yarn-cache-save',
     'psql',
     'terraform',
     'link',
@@ -843,6 +842,180 @@ describe('the credentials of the deploy job', () => {
     expect(idsHoldingCredentials(steps).has('yarn')).toBe(true);
   });
 });
+
+/** The ids of the Yarn steps of a job, in the order they run, one after another, right after the Node setup. */
+const YARN_STEPS = ['node', 'yarn', 'yarn-cache-restore', 'install', 'yarn-cache-save'];
+
+/** The jobs of deploy.yml that install the dependencies. */
+const INSTALLING_JOBS = ['checks', 'deploy'];
+
+/** The cache action's restore and save, as `uses:` prefixes. */
+const CACHE_RESTORE = 'actions/cache/restore@';
+const CACHE_SAVE = 'actions/cache/save@';
+
+/**
+ * The violations of the rule `yarn-install` by the job `jobId` of a workflow text.
+ *
+ * The job sets up Node, enables Yarn through Corepack, retrying the version fetch, and writes Yarn's cache folder as a step output; restores the cache with the cache action, at the path of that output and under a key naming the runner's OS and architecture and the hash of `yarn.lock` and `.yarnrc.yml`; installs with `yarn install --immutable`, up to three attempts with growing sleeps between them, reading each status in an `||` list and ending the step with an error line after the last; and saves the cache with the same action, at the same commit, path and key, only when the restore had no exact hit and the install succeeded. The five steps run one after another, and no other action installs packages.
+ *
+ * @param source - A workflow text.
+ * @param jobId - The job's id.
+ * @returns One message per violation, each beginning `yarn-install: `; empty when the job holds the rule.
+ */
+function yarnInstallViolations(source: string, jobId: string): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const violations: Array<string> = [];
+  function report(message: string): void {
+    violations.push(`yarn-install: ${jobId} ${message}`);
+  }
+  const ids = YARN_STEPS.map((id) => steps.findIndex((step) => step.id === id));
+  if (ids.some((index) => index < 0)) {
+    report(`lacks a step of ${YARN_STEPS.join(', ')}`);
+    return violations;
+  }
+  if (ids.some((index, position) => position > 0 && index !== ids[position - 1] + 1))
+    report(`does not run ${YARN_STEPS.join(', ')} one after another`);
+  const [, yarn, restore, install, save] = ids.map((index) => steps[index]);
+  if (steps.some((step) => typeof step.uses === 'string' && /setup-yarn/.test(step.uses)))
+    report('uses a Yarn setup action');
+
+  const enable = runOf(yarn);
+  if (!enable.includes('corepack enable || enable_exit=$?')) report('does not enable Corepack reading its status');
+  if (!/for attempt in 1 2 3; do\n[\s\S]*?version=\$\(yarn --version\) \|\| version_exit=\$\?/.test(enable))
+    report('does not retry the Yarn version fetch three times');
+  if (!enable.includes('echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"')) report('writes no cache folder output');
+
+  const restoreUses = String(restore.uses ?? '');
+  const saveUses = String(save.uses ?? '');
+  if (!restoreUses.startsWith(CACHE_RESTORE)) report(`restores with ${restoreUses}`);
+  if (!saveUses.startsWith(CACHE_SAVE)) report(`saves with ${saveUses}`);
+  if (restoreUses.slice(CACHE_RESTORE.length) !== saveUses.slice(CACHE_SAVE.length))
+    report('restores and saves at different commits');
+  const restoreWith = (restore.with ?? {}) as Record<string, unknown>;
+  const saveWith = (save.with ?? {}) as Record<string, unknown>;
+  if (restoreWith.path !== '${{ steps.yarn.outputs.cache_folder }}')
+    report('restores another path than the cache folder');
+  if (saveWith.path !== restoreWith.path || saveWith.key !== restoreWith.key)
+    report('saves another path or key than it restores');
+  const key = String(restoreWith.key ?? '');
+  for (const part of ['${{ runner.os }}', '${{ runner.arch }}', "hashFiles('yarn.lock', '.yarnrc.yml')"]) {
+    if (!key.includes(part)) report(`keys the cache without ${part}`);
+  }
+  if (save.if !== "steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'")
+    report(`saves under the condition ${JSON.stringify(save.if)}`);
+
+  const installScript = runOf(install);
+  const attempts = loopBodies(installScript).find((body) => body.includes('yarn install --immutable'));
+  if (!/^\s*for attempt in 1 2 3; do$/m.test(attempts ?? ''))
+    report('does not install inside a loop of three attempts');
+  if (
+    !(attempts ?? '').includes(
+      'yarn install --immutable > "$RUNNER_TEMP/yarn-install-$attempt.log" 2>&1 || install_exit=$?'
+    )
+  )
+    report("does not read each attempt's status in an || list into its own log");
+  if (!(attempts ?? '').includes('sleep $((attempt * 15))')) report('does not wait between attempts');
+  if (!/if \[ "\$install_exit" -ne 0 \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi/.test(installScript))
+    report('does not end with an error line after the last failed attempt');
+  return violations;
+}
+
+describe('the Yarn install of deploy.yml', () => {
+  it.each(INSTALLING_JOBS)('installs in the %s job from a restored cache, retrying a failed install', (jobId) => {
+    expect(yarnInstallViolations(text, jobId)).toEqual([]);
+  });
+
+  it('pins the cache action by the full commit SHA of a release tag, with the tag in a comment', () => {
+    const lines = text.split('\n').filter((line) => /uses: actions\/cache\/(restore|save)@/.test(line));
+    expect(lines).toHaveLength(2 * INSTALLING_JOBS.length);
+    for (const line of lines) expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    expect(new Set(lines.map((line) => line.replace(/.*@/, '')))).toHaveProperty('size', 1);
+  });
+
+  it('runs every Yarn step of the deploy job after the build credentials are dropped and before the next assume', () => {
+    const steps = stepsOf(doc, 'deploy');
+    const drop = steps.indexOf(stepWithId(steps, 'drop-build-credentials'));
+    const nextAssume = steps.findIndex((step, index) => index > drop && assumesRole(step));
+    for (const id of YARN_STEPS) {
+      const index = steps.indexOf(stepWithId(steps, id));
+      expect(index, id).toBeGreaterThan(drop);
+      expect(index, id).toBeLessThan(nextAssume);
+    }
+  });
+
+  it.each(
+    INSTALLING_JOBS.flatMap(
+      (jobId) =>
+        [
+          [
+            jobId,
+            'without the retry',
+            (source: string) =>
+              mutateInJob(
+                source,
+                jobId,
+                /for attempt in 1 2 3; do\n(\s+)install_exit=0\n/,
+                'for attempt in 1; do\n$1install_exit=0\n'
+              )
+          ],
+          [
+            jobId,
+            'with a cache key lacking the architecture',
+            (source: string) => mutateInJob(source, jobId, /-\$\{\{ runner\.arch \}\}/g, '')
+          ],
+          [
+            jobId,
+            'with the save at another path',
+            (source: string) =>
+              mutateInJob(
+                source,
+                jobId,
+                /(id: yarn-cache-save\n[\s\S]*?path: )\$\{\{ steps\.yarn\.outputs\.cache_folder \}\}/,
+                '$1~/.yarn/berry/cache'
+              )
+          ],
+          [
+            jobId,
+            'with the install status read on the next line',
+            (source: string) =>
+              mutateInJob(source, jobId, '2>&1 || install_exit=$?\n', '2>&1\n            install_exit=$?\n')
+          ],
+          [
+            jobId,
+            'with the Yarn setup action back',
+            (source: string) =>
+              mutateInJob(
+                source,
+                jobId,
+                /( {6}- name: "Restore the Yarn cache"\n)/,
+                '      - name: "Setup Yarn"\n        uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0\n\n$1'
+              )
+          ]
+        ] as Array<[string, string, (source: string) => string]>
+    )
+  )('is red for the %s job %s', (jobId, _label, mutation) => {
+    expect(yarnInstallViolations(text, jobId)).toEqual([]);
+    expect(yarnInstallViolations(mutation(text), jobId).length).toBeGreaterThan(0);
+  });
+
+  it('is red when a Yarn step of the deploy job runs with the credentials', () => {
+    const steps = stepsOf(doc, 'deploy').filter((step) => step.id !== 'drop-build-credentials');
+    for (const id of ['yarn', 'yarn-cache-restore', 'install', 'yarn-cache-save']) {
+      expect(idsHoldingCredentials(steps).has(id), id).toBe(true);
+    }
+  });
+});
+
+/**
+ * `source` with `pattern` replaced inside the block of the job `jobId` only, every match when `pattern` is global; fails when nothing in that block matched.
+ */
+function mutateInJob(source: string, jobId: string, pattern: string | RegExp, replacement: string): string {
+  const start = source.indexOf(`\n  ${jobId}:\n`);
+  if (start < 0) throw new Error(`deploy.yml has no job ${jobId}`);
+  const next = source.slice(start + 1).search(/\n {2}[a-z][\w-]*:\n/);
+  const end = next < 0 ? source.length : start + 1 + next;
+  return source.slice(0, start) + mutate(source.slice(start, end), pattern, replacement) + source.slice(end);
+}
 
 /**
  * The violations of the rule `alert-target` in a workflow text: the alert publishes once, to the resolved topic, with a subject and a message that name the resolved key and no literal deployment.

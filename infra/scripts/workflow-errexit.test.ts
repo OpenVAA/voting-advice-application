@@ -267,8 +267,15 @@ const SWEEP_STUBS = [
   'git',
   'node',
   'npx',
-  'supabase'
+  'supabase',
+  'corepack'
 ] as const;
+
+/** The stubs of a sweep case: a failing one for each of `SWEEP_STUBS`, and a `sleep` that returns at once, so a step that waits between attempts reaches its last one. */
+const SWEEP_STUB_BODIES: Record<string, string> = {
+  ...Object.fromEntries(SWEEP_STUBS.map((stub) => [stub, failingStub(stub)])),
+  sleep: 'exit 0'
+};
 
 /**
  * The working directory of a sweep case: a failing stub at every `infra/scripts/<name>.sh` and `node_modules/.bin/<name>` the script names, and a copy of every other file of this repository under `infra/` or `apps/` it names, a path written with a variable of `env` read with that variable's value.
@@ -477,7 +484,7 @@ describe('every status-reading step of the pipeline workflows under bash -e', ()
     it(`${file} ${jobId} ${name}`, () => {
       const env = standInEnv(step, script);
       const run = runUnderRunnerShell(script, {
-        stubs: Object.fromEntries(SWEEP_STUBS.map((stub) => [stub, failingStub(stub)])),
+        stubs: SWEEP_STUB_BODIES,
         files: sweepFiles(script, env),
         env
       });
@@ -524,6 +531,64 @@ describe('the build step of deploy.yml under bash -e', () => {
     expect(lines(run.stdout)).toContain(`digest=${digest}`);
     expect(lines(run.githubOutput)).toContain(`digest=${digest}`);
     expect(run.status).toBe(0);
+  });
+});
+
+describe('the install step of deploy.yml under bash -e', () => {
+  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Install the dependencies');
+
+  /** A run in which the n-th `yarn` call exits with the n-th of `statuses`, and every later one with the last. */
+  function runWithStatuses(statuses: Array<number>): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: {
+        yarn: [
+          'n=1',
+          'if [ -f "$HOME/yarn-calls" ]; then read -r n < "$HOME/yarn-calls"; n=$((n + 1)); fi',
+          'echo "$n" > "$HOME/yarn-calls"',
+          `set -- ${statuses.join(' ')}`,
+          'status=$1',
+          'i=1',
+          'for s in "$@"; do if [ "$i" -le "$n" ]; then status=$s; fi; i=$((i + 1)); done',
+          'echo "stub yarn call $n status $status"',
+          'exit "$status"'
+        ].join('\n'),
+        sleep: 'echo "stub sleep $*" >&2'
+      },
+      env: standInEnv(step, script)
+    });
+  }
+
+  /** The lines the `sleep` stub wrote. */
+  function sleeps(run: RunnerShellResult): Array<string> {
+    return lines(run.stderr).filter((line) => line.startsWith('stub sleep'));
+  }
+
+  it('passes at the first attempt without waiting', () => {
+    const run = runWithStatuses([0]);
+    expect(lines(run.stdout)).toContain('install_attempt=1 install_exit=0');
+    expect(sleeps(run)).toEqual([]);
+    expect(run.status).toBe(0);
+  });
+
+  it("prints the failed attempt's log, waits 15 s and then 30 s, and passes at the third attempt", () => {
+    const run = runWithStatuses([1, 1, 0]);
+    expect(lines(run.stdout).filter((line) => line.startsWith('install_attempt='))).toEqual([
+      'install_attempt=1 install_exit=1',
+      'install_attempt=2 install_exit=1',
+      'install_attempt=3 install_exit=0'
+    ]);
+    expect(lines(run.stdout)).toContain('stub yarn call 1 status 1');
+    expect(lines(run.stdout)).not.toContain('stub yarn call 3 status 0');
+    expect(sleeps(run)).toEqual(['stub sleep 15', 'stub sleep 30']);
+    expect(run.status).toBe(0);
+  });
+
+  it('ends with its own error line after the third failed attempt, without a fourth', () => {
+    const run = runWithStatuses([1, 1, 7]);
+    expect(lines(run.stdout).filter((line) => line.startsWith('install_attempt='))).toHaveLength(3);
+    expect(lines(run.stdout)).toContain('::error::yarn install --immutable failed 3 attempts; the last exited 7.');
+    expect(sleeps(run)).toHaveLength(2);
+    expect(run.status).toBe(1);
   });
 });
 

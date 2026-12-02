@@ -127,17 +127,94 @@ jobs:
           terraform -chdir="$AWS_ROOT" init -backend=false -input=false -lockfile=readonly
           terraform -chdir="$AWS_ROOT" validate -no-color
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a Node below
-      # engines.node.
+      # Node comes first: the install's preinstall guard rejects a Node below engines.node.
       - name: "Setup Node.js 24.21.0"
+        id: node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
-      - name: "Setup Yarn 4.18"
-        uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0
+      # Corepack provides the Yarn that package.json's packageManager names. The download of that Yarn and the
+      # install below are each tried three times, 15 s and then 30 s apart, so one reset connection does not fail the
+      # run. The cache folder is Yarn's own, read from Yarn, and the cache key names the runner's OS and architecture,
+      # because the cache holds packages built for one platform.
+      - name: "Enable Yarn"
+        id: yarn
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          set -uo pipefail
+          enable_exit=0
+          corepack enable || enable_exit=$?
+          if [ "$enable_exit" -ne 0 ]; then
+            echo "::error::corepack enable exited $enable_exit."
+            exit 1
+          fi
+          version=""
+          version_exit=1
+          for attempt in 1 2 3; do
+            version_exit=0
+            version=$(yarn --version) || version_exit=$?
+            echo "yarn_version_attempt=$attempt yarn_version_exit=$version_exit"
+            if [ "$version_exit" -eq 0 ]; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$version_exit" -ne 0 ]; then
+            echo "::error::yarn --version failed 3 attempts; the last exited $version_exit."
+            exit 1
+          fi
+          echo "yarn_version=$version"
+          folder_exit=0
+          folder=$(yarn config get cacheFolder) || folder_exit=$?
+          if [ "$folder_exit" -ne 0 ] || [ -z "$folder" ]; then
+            echo "::error::yarn config get cacheFolder exited $folder_exit."
+            exit 1
+          fi
+          echo "cache_folder=$folder"
+          echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"
+
+      - name: "Restore the Yarn cache"
+        id: yarn-cache-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: 4.18
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+      - name: "Install the dependencies"
+        id: install
+        run: |
+          set -uo pipefail
+          install_exit=1
+          for attempt in 1 2 3; do
+            install_exit=0
+            yarn install --immutable > "$RUNNER_TEMP/yarn-install-$attempt.log" 2>&1 || install_exit=$?
+            echo "install_attempt=$attempt install_exit=$install_exit"
+            if [ "$install_exit" -eq 0 ]; then
+              break
+            fi
+            cat "$RUNNER_TEMP/yarn-install-$attempt.log"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$install_exit" -ne 0 ]; then
+            echo "::error::yarn install --immutable failed 3 attempts; the last exited $install_exit."
+            exit 1
+          fi
+
+      # Saved only when the restore found no entry under the exact key and the install succeeded, so an entry is never
+      # overwritten and a failed install is never cached.
+      - name: "Save the Yarn cache"
+        id: yarn-cache-save
+        if: steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
 
       - name: "Unit tests of the infrastructure scripts"
         run: yarn test:unit:infra
@@ -255,19 +332,94 @@ jobs:
             echo "AWS_SESSION_TOKEN="
           } >> "$GITHUB_ENV"
 
-      # Node comes first: setup-yarn-action runs `yarn install`, whose preinstall guard rejects a Node below
-      # engines.node.
+      # Node comes first: the install's preinstall guard rejects a Node below engines.node.
       - name: "Setup Node.js 24.21.0"
         id: node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.21.0
 
-      - name: "Setup Yarn 4.18"
+      # Corepack provides the Yarn that package.json's packageManager names. The download of that Yarn and the
+      # install below are each tried three times, 15 s and then 30 s apart, so one reset connection does not fail the
+      # run. The cache folder is Yarn's own, read from Yarn, and the cache key names the runner's OS and architecture,
+      # because the cache holds packages built for one platform.
+      - name: "Enable Yarn"
         id: yarn
-        uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          set -uo pipefail
+          enable_exit=0
+          corepack enable || enable_exit=$?
+          if [ "$enable_exit" -ne 0 ]; then
+            echo "::error::corepack enable exited $enable_exit."
+            exit 1
+          fi
+          version=""
+          version_exit=1
+          for attempt in 1 2 3; do
+            version_exit=0
+            version=$(yarn --version) || version_exit=$?
+            echo "yarn_version_attempt=$attempt yarn_version_exit=$version_exit"
+            if [ "$version_exit" -eq 0 ]; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$version_exit" -ne 0 ]; then
+            echo "::error::yarn --version failed 3 attempts; the last exited $version_exit."
+            exit 1
+          fi
+          echo "yarn_version=$version"
+          folder_exit=0
+          folder=$(yarn config get cacheFolder) || folder_exit=$?
+          if [ "$folder_exit" -ne 0 ] || [ -z "$folder" ]; then
+            echo "::error::yarn config get cacheFolder exited $folder_exit."
+            exit 1
+          fi
+          echo "cache_folder=$folder"
+          echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"
+
+      - name: "Restore the Yarn cache"
+        id: yarn-cache-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          version: 4.18
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
+
+      - name: "Install the dependencies"
+        id: install
+        run: |
+          set -uo pipefail
+          install_exit=1
+          for attempt in 1 2 3; do
+            install_exit=0
+            yarn install --immutable > "$RUNNER_TEMP/yarn-install-$attempt.log" 2>&1 || install_exit=$?
+            echo "install_attempt=$attempt install_exit=$install_exit"
+            if [ "$install_exit" -eq 0 ]; then
+              break
+            fi
+            cat "$RUNNER_TEMP/yarn-install-$attempt.log"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          if [ "$install_exit" -ne 0 ]; then
+            echo "::error::yarn install --immutable failed 3 attempts; the last exited $install_exit."
+            exit 1
+          fi
+
+      # Saved only when the restore found no entry under the exact key and the install succeeded, so an entry is never
+      # overwritten and a failed install is never cached.
+      - name: "Save the Yarn cache"
+        id: yarn-cache-save
+        if: steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.yarn.outputs.cache_folder }}
+          key: yarn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', '.yarnrc.yml') }}
 
       # The drift check after the push reads the migration history with psql.
       - name: "Install psql"
@@ -723,6 +875,9 @@ jobs:
           DROP_BUILD_CREDENTIALS_OUTCOME: ${{ steps.drop-build-credentials.outcome }}
           NODE_OUTCOME: ${{ steps.node.outcome }}
           YARN_OUTCOME: ${{ steps.yarn.outcome }}
+          YARN_CACHE_RESTORE_OUTCOME: ${{ steps.yarn-cache-restore.outcome }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          YARN_CACHE_SAVE_OUTCOME: ${{ steps.yarn-cache-save.outcome }}
           PSQL_OUTCOME: ${{ steps.psql.outcome }}
           TERRAFORM_OUTCOME: ${{ steps.terraform.outcome }}
           PLAN_CREDENTIALS_OUTCOME: ${{ steps.plan-credentials.outcome }}
@@ -753,6 +908,9 @@ jobs:
             "plan:$DROP_BUILD_CREDENTIALS_OUTCOME" \
             "plan:$NODE_OUTCOME" \
             "plan:$YARN_OUTCOME" \
+            "plan:$YARN_CACHE_RESTORE_OUTCOME" \
+            "plan:$INSTALL_OUTCOME" \
+            "plan:$YARN_CACHE_SAVE_OUTCOME" \
             "plan:$PSQL_OUTCOME" \
             "plan:$TERRAFORM_OUTCOME" \
             "plan:$PLAN_CREDENTIALS_OUTCOME" \
