@@ -19,7 +19,8 @@ import {
   EDIT_CANDIDATE_EDITOR,
   LIST_ELECTION_EXTERNAL_ID,
   LIST_ELECTION_NAME,
-  NORTH_CONSTITUENCY_EXTERNAL_ID
+  NORTH_CONSTITUENCY_EXTERNAL_ID,
+  NORTH_CONSTITUENCY_NAME
 } from '../../../utils/permContestantNominationsData';
 import { NARROW_PHONE, phoneUse } from '../../../utils/phoneViewports';
 
@@ -32,9 +33,9 @@ const EDIT_CANDIDATE_SELECTION = Object.freeze({
   constituencies: [NORTH_CONSTITUENCY_EXTERNAL_ID]
 });
 
-/** The name the closed-list election is shown with in a locale: its Finnish name in Finnish, and its English name, the one it falls back to, in every other locale. */
-function listElectionNameIn(locale: (typeof LOCALES)[number]): string {
-  return locale === 'fi' ? LIST_ELECTION_NAME.fi : LIST_ELECTION_NAME.en;
+/** The name a seeded election or constituency is shown with in a locale: its Finnish name in Finnish, and its English name, the one it falls back to, in every other locale. */
+function nameIn(names: { en: string; fi: string }, locale: (typeof LOCALES)[number]): string {
+  return locale === 'fi' ? names.fi : names.en;
 }
 
 test.afterAll(async () => {
@@ -50,7 +51,12 @@ test.describe('contestant-nominations: the editor and the view in every other lo
       `locales: the editor and the nominations view fit 320 px in ${locale}`,
       { tag: '@nomination-definition' },
       async ({ contestantNominationEditor, contestantNominationsPage, pageGeometry }) => {
-        const listCard = { election: listElectionNameIn(locale) };
+        const listCard = { election: nameIn(LIST_ELECTION_NAME, locale) };
+        const shownListCard = {
+          ...EDIT_CANDIDATE_LIST_CARD,
+          ...listCard,
+          constituency: nameIn(NORTH_CONSTITUENCY_NAME, locale)
+        };
         await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
         await setAnswers(EDIT_CANDIDATE_EDITOR.grant, NOTHING_ANSWERED);
 
@@ -76,7 +82,7 @@ test.describe('contestant-nominations: the editor and the view in every other lo
           EDIT_CANDIDATE_SELECTION
         );
         await contestantNominationEditor.expectStep('details');
-        await contestantNominationEditor.expectCards([EDIT_CANDIDATE_LIST_CARD]);
+        await contestantNominationEditor.expectCards([shownListCard]);
         await pageGeometry.expectNoHorizontalOverflow();
         await contestantNominationEditor.expectNothingClipped();
 
