@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 208-04 (208-01, 208-02, 208-03 complete)
+current_plan: 208-05 (208-01, 208-02, 208-03, 208-04 complete)
 status: executing
-stopped_at: "Completed 208-02-PLAN.md"
-last_updated: "2026-12-02T19:45:00.000Z"
+stopped_at: "Completed 208-04-PLAN.md"
+last_updated: "2026-12-02T21:10:00.000Z"
 last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 16
   completed_phases: 10
   total_plans: 61
-  completed_plans: 53
-  percent: 63
+  completed_plans: 54
+  percent: 64
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Executing Phase 208, plans 01, 02 and 03 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 02's base-dataset change and 03 are covered by 06's covering run); 208-04 next
+Status: Executing Phase 208, plans 01-04 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11); 208-05 next
 Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 
 Progress: [█████████░] 85%
@@ -36,7 +36,7 @@ Progress: [█████████░] 85%
 ## Progress
 
 **Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
-**Current Plan:** 208-04 (208-01, 208-02, 208-03 complete)
+**Current Plan:** 208-05 (208-01, 208-02, 208-03, 208-04 complete)
 **Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
@@ -124,6 +124,10 @@ Progress: [█████████░] 85%
 - [Phase 208]: 208-02: reserved base rows ca-admin-contestants-{a,b,c,fix,idp} and or-admin-contestants, nominations stated confirmed: false (the dev-seed writer defaults an unstated confirmed to true), symbols 801-806
 - [Phase 208]: 208-02: the identity-provider persona is made as identity-callback makes one (placeholder 010190-123X@bank-auth.placeholder, no password, app_metadata signicat-ftn / sub / 010190-123X); the prefix e2e-admin-contestants- joins INVITATION_ADDRESS_PREFIXES
 - [Phase 208]: 208-03: contestant-admin wire is snake_case, every operation carries project_id and entity_type, a malformed optional field refuses the body; PAGE_SIZE 50 is never read from a request
+- [Phase 208]: 208-04: account state = identity-provider / signed-in by the first editor account (grant created_at, user id), invited on any unclaimed invitation (expired included), else none; organizations show every account and account_count
+- [Phase 208]: 208-04: free-text search covers the text columns (names, real addresses, masked identifiers, external_id, election symbols); account state and confirmed are narrowed by filters; never party, alliance or constituency names, placeholder addresses or unmasked identifiers
+- [Phase 208]: 208-04: privileged = any grant other than entity editor on a candidate/organization of the project, only in private.admin_account_privileged; an invitation link is refused privileged when its address belongs to a privileged account, before a throttle slot is taken; invitation creation/re-issue are not refused for such an address
+- [Phase 208]: 208-04: history shows the acting admin's address to fellow project admins (null when gone); the page total is a separate count so a page past the end keeps it
 
 ### Carried to later phases
 
@@ -152,6 +156,7 @@ Progress: [█████████░] 85%
 | 199-05 | ~50 min | 2 | 2 |
 | 199-06 | ~60 min | 2 | 7 |
 | 208-03 | ~35 min | 3 | 33 |
+| 208-04 | ~45 min | 2 | 6 |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):

@@ -322,7 +322,7 @@ Plans:
 - [x] 208-01-PLAN.md — audit log, identifier mask, admin write RPCs with the OV007 version guard (migration A, pgTAP) (wave 1)
 - [x] 208-02-PLAN.md — E2E foundation: reserved base rows, `admin-contestants` project, personas (wave 1)
 - [x] 208-03-PLAN.md — Edge foundation: shared modules moved, `IDENTITY_MATCH_MASK` + Terraform attribute, `contestant-admin` contract; trufflehog exclusion moved with `signInLink.test.ts` (wave 1)
-- [ ] 208-04-PLAN.md — service-role SQL: list page, account summary, reveal, link request (privileged refusal on the account and invitation paths), address check (migration B, pgTAP) (wave 2)
+- [x] 208-04-PLAN.md — service-role SQL: list page, account summary, reveal, link request (privileged refusal on the account and invitation paths), address check (migration B, pgTAP) (wave 2)
 - [ ] 208-05-PLAN.md — contestant-side version guard: `upsert_answers` / `update_entity_properties`, writer and state chaining; lock (OV002) asked before the version (OV007) (migration C) (wave 3)
 - [ ] 208-06-PLAN.md — `contestant-admin` Edge Function operations and gate; covering run (wave 4)
 - [ ] 208-07-PLAN.md — contestant "changed elsewhere" UX; version-guard spec; covering run (wave 5)
@@ -434,7 +434,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
-| 208. Admin Candidate Management | C | 0/11 | Planned | - |
+| 208. Admin Candidate Management | C | 4/11 | In Progress | - |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
