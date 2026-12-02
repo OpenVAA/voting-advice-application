@@ -256,53 +256,80 @@ BEGIN
     WHERE n.project_id = p_project_id
       AND n.entity_type = p_entity_type
       AND (v_election IS NULL OR n.election_id = v_election)
+  ), acct_agg AS (
+    SELECT
+      acct.entity_id,
+      count(*) AS account_count,
+      bool_or(acct.ord = 1 AND acct.via_idp) AS first_via_idp,
+      string_agg(concat_ws(E'\n', acct.email, acct.masked_identifier), E'\n') AS haystack,
+      jsonb_agg(
+        jsonb_build_object('user_id', acct.user_id, 'email', acct.email, 'masked_identifier', acct.masked_identifier)
+        ORDER BY acct.ord
+      ) AS accounts
+    FROM acct
+    GROUP BY acct.entity_id
+  ), noms_agg AS (
+    SELECT
+      noms.entity_id,
+      array_agg(noms.constituency_id) AS constituency_ids,
+      string_agg(noms.election_symbol, E'\n') AS haystack,
+      jsonb_agg(
+        jsonb_build_object(
+          'election_id', noms.election_id,
+          'election_symbol', noms.election_symbol,
+          'parent_name', noms.parent_name,
+          'constituency_name', noms.constituency_name,
+          'confirmed', noms.confirmed
+        )
+        ORDER BY noms.election_sort NULLS LAST, noms.election_id, noms.nomination_id
+      ) AS nominations
+    FROM noms
+    GROUP BY noms.entity_id
+  ), invited AS (
+    SELECT DISTINCT i.target_id AS entity_id
+    FROM public.invitations i
+    WHERE i.project_id = p_project_id
+      AND i.scope = 'entity'
+      AND i.target_type = p_entity_type
+      AND i.role = 'editor'
+      AND i.claimed_at IS NULL
   ), rowstate AS (
     SELECT
       ent.*,
       CASE
-        WHEN a1.user_id IS NOT NULL AND a1.via_idp THEN 'identity-provider'
-        WHEN a1.user_id IS NOT NULL THEN 'signed-in'
-        WHEN EXISTS (
-          SELECT 1
-          FROM public.invitations i
-          WHERE i.project_id = p_project_id
-            AND i.scope = 'entity'
-            AND i.target_type = p_entity_type
-            AND i.target_id = ent.id
-            AND i.role = 'editor'
-            AND i.claimed_at IS NULL
-        ) THEN 'invited'
+        WHEN aa.first_via_idp THEN 'identity-provider'
+        WHEN aa.entity_id IS NOT NULL THEN 'signed-in'
+        WHEN iv.entity_id IS NOT NULL THEN 'invited'
         ELSE 'none'
-      END AS account_state
+      END AS account_state,
+      COALESCE(aa.account_count, 0) AS account_count,
+      COALESCE(aa.accounts, '[]'::jsonb) AS accounts,
+      COALESCE(na.nominations, '[]'::jsonb) AS nominations,
+      na.entity_id IS NOT NULL AS nominated,
+      na.constituency_ids,
+      concat_ws(
+        E'\n',
+        ent.first_name || ' ' || ent.last_name,
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(ent.name) = 'object' THEN ent.name END) t),
+        (SELECT string_agg(t.value, E'\n')
+          FROM jsonb_each_text(CASE WHEN jsonb_typeof(ent.short_name) = 'object' THEN ent.short_name END) t),
+        aa.haystack,
+        ent.external_id,
+        na.haystack
+      ) AS haystack
     FROM ent
-    LEFT JOIN acct a1 ON a1.entity_id = ent.id AND a1.ord = 1
+    LEFT JOIN acct_agg aa ON aa.entity_id = ent.id
+    LEFT JOIN noms_agg na ON na.entity_id = ent.id
+    LEFT JOIN invited iv ON iv.entity_id = ent.id
   ), matched AS (
     SELECT rs.*
     FROM rowstate rs
     WHERE (v_state IS NULL OR rs.account_state = v_state)
       AND (v_confirmed IS NULL OR rs.confirmed = v_confirmed)
-      AND (v_election IS NULL OR EXISTS (SELECT 1 FROM noms WHERE noms.entity_id = rs.id))
-      AND (v_constituency IS NULL OR EXISTS (
-        SELECT 1 FROM noms WHERE noms.entity_id = rs.id AND noms.constituency_id = v_constituency
-      ))
-      AND (
-        v_query IS NULL
-        OR strpos(
-          lower(concat_ws(
-            E'\n',
-            rs.first_name || ' ' || rs.last_name,
-            (SELECT string_agg(t.value, E'\n')
-              FROM jsonb_each_text(CASE WHEN jsonb_typeof(rs.name) = 'object' THEN rs.name END) t),
-            (SELECT string_agg(t.value, E'\n')
-              FROM jsonb_each_text(CASE WHEN jsonb_typeof(rs.short_name) = 'object' THEN rs.short_name END) t),
-            (SELECT string_agg(concat_ws(E'\n', a.email, a.masked_identifier), E'\n')
-              FROM acct a WHERE a.entity_id = rs.id),
-            rs.external_id,
-            (SELECT string_agg(noms.election_symbol, E'\n') FROM noms WHERE noms.entity_id = rs.id)
-          )),
-          v_query
-        ) > 0
-      )
+      AND (v_election IS NULL OR rs.nominated)
+      AND (v_constituency IS NULL OR v_constituency = ANY (rs.constituency_ids))
+      AND (v_query IS NULL OR strpos(lower(rs.haystack), v_query) > 0)
   ), page AS (
     SELECT matched.*
     FROM matched
@@ -323,27 +350,9 @@ BEGIN
           'external_id', page.external_id,
           'updated_at', page.updated_at,
           'account_state', page.account_state,
-          'account_count', (SELECT count(*) FROM acct a WHERE a.entity_id = page.id),
-          'accounts', COALESCE((
-            SELECT jsonb_agg(
-              jsonb_build_object('user_id', a.user_id, 'email', a.email, 'masked_identifier', a.masked_identifier)
-              ORDER BY a.ord
-            )
-            FROM acct a WHERE a.entity_id = page.id
-          ), '[]'::jsonb),
-          'nominations', COALESCE((
-            SELECT jsonb_agg(
-              jsonb_build_object(
-                'election_id', noms.election_id,
-                'election_symbol', noms.election_symbol,
-                'parent_name', noms.parent_name,
-                'constituency_name', noms.constituency_name,
-                'confirmed', noms.confirmed
-              )
-              ORDER BY noms.election_sort NULLS LAST, noms.election_id, noms.nomination_id
-            )
-            FROM noms WHERE noms.entity_id = page.id
-          ), '[]'::jsonb)
+          'account_count', page.account_count,
+          'accounts', page.accounts,
+          'nominations', page.nominations
         )
         ORDER BY page.sort_a, page.sort_b, page.id
       )
@@ -717,21 +726,69 @@ $$;
 
 -- service_role only. Each of the six is SECURITY DEFINER and trusts its arguments, which the `contestant-admin` Edge Function checked: published to an API role, the page and the account summary would hand out any project's contestants' addresses and identifiers, the reveal an identifier in full, the link request would take any address's link slots and audit as any actor, the address check would answer whether any address has an account, and the audit wrapper would write history in any project under any name. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
 REVOKE
-EXECUTE ON FUNCTION public.admin_contestant_page (uuid, public.entity_type, text, jsonb, integer, integer, jsonb, text),
+EXECUTE ON FUNCTION public.admin_contestant_page (
+  uuid,
+  public.entity_type,
+  text,
+  jsonb,
+  integer,
+  integer,
+  jsonb,
+  text
+),
 public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer),
 public.admin_identifier_reveal (uuid, public.entity_type, uuid, uuid, uuid),
-public.admin_link_request (uuid, public.entity_type, uuid, uuid, uuid, uuid, text),
+public.admin_link_request (
+  uuid,
+  public.entity_type,
+  uuid,
+  uuid,
+  uuid,
+  uuid,
+  text
+),
 public.admin_address_change_check (uuid, public.entity_type, uuid, uuid, text),
-public.admin_audit_record (uuid, uuid, public.entity_type, uuid, text, text[])
+public.admin_audit_record (
+  uuid,
+  uuid,
+  public.entity_type,
+  uuid,
+  text,
+  text[]
+)
 FROM
   PUBLIC,
   anon,
   authenticated;
 
 GRANT
-EXECUTE ON FUNCTION public.admin_contestant_page (uuid, public.entity_type, text, jsonb, integer, integer, jsonb, text),
+EXECUTE ON FUNCTION public.admin_contestant_page (
+  uuid,
+  public.entity_type,
+  text,
+  jsonb,
+  integer,
+  integer,
+  jsonb,
+  text
+),
 public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer),
 public.admin_identifier_reveal (uuid, public.entity_type, uuid, uuid, uuid),
-public.admin_link_request (uuid, public.entity_type, uuid, uuid, uuid, uuid, text),
+public.admin_link_request (
+  uuid,
+  public.entity_type,
+  uuid,
+  uuid,
+  uuid,
+  uuid,
+  text
+),
 public.admin_address_change_check (uuid, public.entity_type, uuid, uuid, text),
-public.admin_audit_record (uuid, uuid, public.entity_type, uuid, text, text[]) TO service_role;
+public.admin_audit_record (
+  uuid,
+  uuid,
+  public.entity_type,
+  uuid,
+  text,
+  text[]
+) TO service_role;

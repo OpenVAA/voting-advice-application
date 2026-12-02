@@ -1247,6 +1247,50 @@ export type Database = {
       _bulk_upsert_record: { Args: { p_item: Json; p_project_id: string; p_table_name: string }; Returns: boolean };
       access_caller_take: { Args: { p_address: string; p_project_id: string }; Returns: number };
       account_access_mail_settings: { Args: { p_project_id: string }; Returns: Json };
+      admin_address_change_check: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_new_email: string;
+          p_project_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
+      admin_audit_record: {
+        Args: {
+          p_action: string;
+          p_actor: string;
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_fields: string[];
+          p_project_id: string;
+        };
+        Returns: undefined;
+      };
+      admin_contestant_account: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_history_limit: number;
+          p_mask: Json;
+          p_project_id: string;
+        };
+        Returns: Json;
+      };
+      admin_contestant_page: {
+        Args: {
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_filters: Json;
+          p_limit: number;
+          p_locale: string;
+          p_mask: Json;
+          p_offset: number;
+          p_project_id: string;
+          p_query: string;
+        };
+        Returns: Json;
+      };
       admin_create_invitation: {
         Args: {
           p_email: string;
@@ -1259,6 +1303,28 @@ export type Database = {
       admin_detach_entity_editor: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
         Returns: undefined;
+      };
+      admin_identifier_reveal: {
+        Args: {
+          p_actor: string;
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_project_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
+      admin_link_request: {
+        Args: {
+          p_actor: string;
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_invitation_id: string;
+          p_kind: string;
+          p_project_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
       };
       admin_replace_invitation: {
         Args: { p_email?: string; p_expires_at?: string; p_invitation_id: string };
