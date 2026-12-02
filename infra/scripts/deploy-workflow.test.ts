@@ -417,6 +417,105 @@ describe('the gates of the plan and deploy jobs', () => {
   });
 });
 
+/** Every `secrets.<name>` and `vars.<name>` a job's text names, sorted, each once. */
+function settingsNamedBy(job: WorkflowJob): Array<string> {
+  return [...new Set(JSON.stringify(job).match(/\b(?:secrets|vars)\.[A-Za-z_][A-Za-z0-9_]*/g) ?? [])].sort();
+}
+
+/**
+ * The violations of the rule `no-environment` in a workflow text: a deployment whose entry names no GitHub Environment runs the same two jobs. Both gated jobs take the environment's name from the resolve job's output and name no literal one; no job but those two names an environment; no expression reads `environment.` or anything of the environment beyond its settings; the plan job reads no secret or variable the deploy job does not, so a repository that holds them as repository settings serves both; and the deploy job takes the plan job's digest and hashes through `needs.plan.outputs`, which no environment carries.
+ *
+ * @param source - A workflow text.
+ * @returns One message per violation, each beginning `no-environment: `; empty when the workflow holds the rule.
+ */
+function noEnvironmentViolations(source: string): Array<string> {
+  const parsed = parseWorkflow(source);
+  const violations: Array<string> = [];
+  const resolvedName = '${{ needs.resolve.outputs.github_environment }}';
+  for (const [jobId, job] of workflowJobs(parsed)) {
+    if (!('environment' in job)) continue;
+    if (!GATED_JOBS.includes(jobId)) violations.push(`no-environment: the job ${jobId} names an environment`);
+    const environment = job.environment as Record<string, unknown> | string;
+    const name = typeof environment === 'string' ? environment : environment?.name;
+    if (name !== resolvedName)
+      violations.push(`no-environment: the job ${jobId} names the environment ${JSON.stringify(name)}`);
+  }
+  for (const jobId of GATED_JOBS) {
+    if (!('environment' in jobOf(parsed, jobId)))
+      violations.push(`no-environment: the job ${jobId} names no environment`);
+  }
+  if (/\$\{\{[^}]*\benvironment\./.test(source)) violations.push('no-environment: an expression reads environment.');
+  const deploySettings = new Set(settingsNamedBy(jobOf(parsed, 'deploy')));
+  for (const setting of settingsNamedBy(jobOf(parsed, 'plan'))) {
+    if (!deploySettings.has(setting)) violations.push(`no-environment: the plan job alone reads ${setting}`);
+  }
+  const deploySteps = stepsOf(parsed, 'deploy');
+  const handoff = [
+    envOf(stepWithId(deploySteps, 'plan')).DIGEST,
+    envOf(stepWithId(deploySteps, 'plan-match')).SHOWN_PLAN_HASHES
+  ];
+  if (
+    JSON.stringify(handoff) !==
+    JSON.stringify(['${{ needs.plan.outputs.digest }}', '${{ needs.plan.outputs.plan_hashes }}'])
+  )
+    violations.push(`no-environment: the deploy job takes the plan job's results from ${JSON.stringify(handoff)}`);
+  return violations;
+}
+
+describe('the gated jobs for a deployment with no GitHub Environment', () => {
+  it('take the environment from the resolve job, name no literal one, and hand the plan over through job outputs only', () => {
+    expect(noEnvironmentViolations(text)).toEqual([]);
+  });
+
+  it('read in the plan job only settings the deploy job reads too', () => {
+    expect(settingsNamedBy(jobOf(doc, 'plan'))).toEqual([
+      'secrets.ALERT_EMAIL',
+      'vars.AWS_DEPLOY_ROLE_ARN',
+      'vars.DEPLOY_ENVIRONMENT'
+    ]);
+  });
+
+  it.each([
+    [
+      'the plan job names a literal environment',
+      (source: string) =>
+        mutateInJob(source, 'plan', 'name: ${{ needs.resolve.outputs.github_environment }}', 'name: staging')
+    ],
+    [
+      'the deploy job names a literal environment',
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'name: ${{ needs.resolve.outputs.github_environment }}', 'name: staging')
+    ],
+    [
+      'the plan job names the environment in the short form, literally',
+      (source: string) =>
+        mutateInJob(source, 'plan', /environment:\n {6}name: [^\n]*\n {6}url: [^\n]*/, 'environment: staging')
+    ],
+    [
+      'the plan job reads a secret the deploy job does not',
+      (source: string) =>
+        mutateInJob(
+          source,
+          'plan',
+          'TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}',
+          'TF_VAR_alert_email: ${{ secrets.PLAN_ALERT_EMAIL }}'
+        )
+    ],
+    [
+      'the deploy job reads its digest from the environment',
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'DIGEST: ${{ needs.plan.outputs.digest }}', 'DIGEST: ${{ vars.IMAGE_DIGEST }}')
+    ],
+    [
+      "a step reads the environment's url",
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'DOMAIN: ${{ needs.resolve.outputs.domain }}', 'DOMAIN: ${{ environment.url }}')
+    ]
+  ])('is red when %s', (_label, mutation) => {
+    expect(noEnvironmentViolations(mutation(text)).length).toBeGreaterThan(0);
+  });
+});
+
 /** The settings check's step id. */
 const RESOLVED_SETTINGS = 'resolved-settings';
 
