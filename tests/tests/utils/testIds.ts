@@ -8,8 +8,14 @@
  */
 export const testIds = {
   contestant: {
-    // The status line under a field whose text is saved as it is typed. Carries data-status="idle" | "saving" | "saved" | "failed".
+    // The status line under a field whose text is saved as it is typed. Carries data-status="idle" | "saving" | "saved" | "failed" | "changed".
     autosaveStatus: 'contestant-autosave-status',
+    // The button after the status line while it says "changed": the write was refused because the entity was changed elsewhere, and the button saves the text again.
+    autosaveSaveAgain: 'contestant-autosave-save-again',
+    save: {
+      // The message of a save refused because the entity was changed elsewhere since it was read, on the profile and both questions pages.
+      changed: 'contestant-save-changed'
+    },
     login: {
       // The login screen's root. Carries data-register-offered and data-answers-locked, each "true" | "false".
       page: 'contestant-login',

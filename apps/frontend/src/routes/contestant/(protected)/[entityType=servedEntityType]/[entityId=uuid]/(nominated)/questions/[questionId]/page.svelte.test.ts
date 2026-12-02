@@ -443,6 +443,30 @@ describe('question page — a save that is not stored', () => {
     expect(saveOf(target).textContent).toContain(SAVE_AND_CONTINUE);
   });
 
+  it('stays, keeps the draft and says that the data changed elsewhere when the save is refused as changed, and the next save stores it', async () => {
+    save.mockResolvedValueOnce({ type: 'changed' });
+    const target = render(SECOND, { hasUnsaved: true, unansweredOpinionQuestions: [SECOND] });
+    const region = target.querySelector<HTMLElement>(SAVE_MESSAGE)!;
+
+    await pressSave(target);
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')?.textContent).toContain(
+      'contestantApp.common.changedElsewhere'
+    );
+    expect(region.textContent).not.toContain(SAVE_FAILED);
+    expect(saveOf(target).disabled).toBe(false);
+
+    save.mockResolvedValueOnce({ type: 'success' });
+    await pressSave(target);
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')).toBeNull();
+    expect(goto).toHaveBeenCalledTimes(1);
+  });
+
   it('puts the failure into an alert region that is rendered before the press, so that it is announced', async () => {
     save.mockResolvedValue({ type: 'failure' });
     const target = render(SECOND, { hasUnsaved: true, unansweredOpinionQuestions: [SECOND] });

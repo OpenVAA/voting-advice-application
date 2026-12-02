@@ -216,6 +216,29 @@ describe('the page of every opinion question', () => {
     expect(goto).toHaveBeenCalledWith('/route/ContestantAppQuestions');
   });
 
+  it('stays, keeps the drafts and says that the data changed elsewhere when the save is refused as changed, and the next save stores them', async () => {
+    save.mockResolvedValueOnce({ type: 'changed' });
+    const target = render({ hasUnsaved: true });
+    const region = target.querySelector<HTMLElement>('[data-testid="contestant-questions-all-save-message"]')!;
+    target.querySelector<HTMLButtonElement>(SAVE)!.click();
+    await settle();
+    expect(goto).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(region.getAttribute('role')).toBe('alert');
+    const message = region.querySelector('[data-testid="contestant-save-changed"]');
+    expect(message?.textContent).toContain('contestantApp.common.changedElsewhere');
+    expect(region.textContent).not.toContain('contestantApp.error.saveFailed');
+    expect(target.querySelector<HTMLButtonElement>(SAVE)!.disabled).toBe(false);
+
+    save.mockResolvedValueOnce({ type: 'success' });
+    target.querySelector<HTMLButtonElement>(SAVE)!.click();
+    await settle();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')).toBeNull();
+    expect(goto).toHaveBeenCalledWith('/route/ContestantAppQuestions');
+  });
+
   it('hands each input a defined validity to bind, since the input has a fallback for it', () => {
     render();
     expect([...inputs.values()].map((props) => props.valid)).toEqual([true, true, true, true]);

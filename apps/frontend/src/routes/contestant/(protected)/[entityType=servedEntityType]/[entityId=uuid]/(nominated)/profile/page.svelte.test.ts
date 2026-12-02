@@ -990,6 +990,33 @@ describe('profile page — the outcomes of a save', () => {
     expect(document.activeElement).toBe(submitOf(target));
   });
 
+  it('stays, keeps the edits, runs no load again and says that the data changed elsewhere when the save is refused as changed, and the next save stores them', async () => {
+    save.mockResolvedValueOnce({ type: 'changed' });
+    const target = render({ selectedEntity: PARTY, current: partyData({ name: { en: 'Edited', fi: 'Muokattu' } }) });
+
+    await pressSave(target);
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    const region = saveMessageOf(target);
+    expect(region.dataset.outcome).toBe('changed');
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')?.textContent).toContain(
+      'contestantApp.common.changedElsewhere'
+    );
+    expect(identityOf(target).dataset.nameState).toBe('editable');
+    expect(submitOf(target).disabled).toBe(false);
+    expect(document.activeElement).toBe(submitOf(target));
+
+    save.mockResolvedValueOnce({ type: 'success', listedPropertySaved: false });
+    await pressSave(target);
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(region.hasAttribute('data-outcome')).toBe(false);
+    expect(goto).toHaveBeenCalledTimes(1);
+  });
+
   it('says a candidate’s refused name in the candidate’s sentence', async () => {
     save.mockResolvedValue({ type: 'nameRefused', listedPropertySaved: false });
     const target = render({ selectedEntity: CANDIDATE, current: candidateData() });

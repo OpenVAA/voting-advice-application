@@ -6,7 +6,7 @@ Shows every opinion question the entity the user edits is asked on one page, und
 
 A chosen answer is a draft until the one Save stores every drafted answer and returns to the questions list. Save is disabled while a multiple-choice selection is outside its allowed count. Cancel discards the drafts and returns; leaving the page any other way with drafts asks first. Every drafted answer counts as unsaved here, whichever page drafted it, so this page's Save stores it and its Cancel discards it.
 
-A save that fails stays on the page, with the drafts, and says so. When the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited. While answers are locked the page shows the answers without inputs and a Return button.
+A save that fails stays on the page, with the drafts, and says so. A save refused because the entity was changed elsewhere since it was read stays too and says that instead: the store has read the entity again and kept the drafts, and the next press of Save stores them. When the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited. While answers are locked the page shows the answers without inputs and a Return button.
 
 ### Settings
 
@@ -15,7 +15,7 @@ A save that fails stays on the page, with the drafts, and says so. When the data
 ### Accessibility
 
 - Each category is a section named by its heading.
-- The message of a failed save is an alert, and its region is always rendered.
+- The message of a save that was not stored, a failure or a refusal because the entity was changed elsewhere, is an alert, and its region is always rendered.
 -->
 
 <script lang="ts">
@@ -51,6 +51,8 @@ A save that fails stays on the page, with the drafts, and says so. When the data
   let bypassPreventNavigation = $state(false);
   let status = $state<ActionStatus>('idle');
   let errorMessage = $state<string | undefined>();
+  /** Whether the last save was refused because the entity was changed elsewhere since it was read. */
+  let changedElsewhere = $state(false);
   /** Whether the database refused a save of this page because answers are locked. */
   let refusedByLock = $state(false);
   /** The validity each answer input reports, by question id. Only a multiple-choice selection out of its allowed count is invalid. An input not yet reported is valid: the input's `valid` has a fallback, so it may not be bound to `undefined`. */
@@ -88,12 +90,18 @@ A save that fails stays on the page, with the drafts, and says so. When the data
     if (!canSubmit) return;
     status = 'loading';
     errorMessage = undefined;
+    changedElsewhere = false;
     let lockRefused = false;
     const result = await userData.save().catch((e) => {
       lockRefused = e instanceof AnswersLockedError;
       log.error(`Error saving userData: ${e?.message}`);
       return undefined;
     });
+    if (result?.type === 'changed') {
+      changedElsewhere = true;
+      status = 'idle';
+      return;
+    }
     if (result?.type !== 'success') {
       const locked = await lockedAfterRefusedSave({
         refusedByLock: lockRefused,
@@ -176,10 +184,16 @@ A save that fails stays on the page, with the drafts, and says so. When the data
 
   {#snippet primaryActions()}
     <div class="gap-lg grid w-full justify-items-center">
-      <!-- The message of a failed save. The region is always rendered, so that a message put into it is announced. -->
+      <!-- The message of a save that was not stored. The region is always rendered, so that a message put into it is announced. -->
       <div role="alert" data-testid="contestant-questions-all-save-message">
         {#if status === 'error'}
           <ErrorMessage inline message={errorMessage} class="mb-lg mt-md" />
+        {:else if changedElsewhere}
+          <ErrorMessage
+            inline
+            message={t('contestantApp.common.changedElsewhere')}
+            class="mb-lg mt-md"
+            data-testid="contestant-save-changed" />
         {/if}
       </div>
 

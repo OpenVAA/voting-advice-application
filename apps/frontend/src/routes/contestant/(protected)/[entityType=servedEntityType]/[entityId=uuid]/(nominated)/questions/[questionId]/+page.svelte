@@ -8,7 +8,7 @@ The open answer of a question that allows one can be written before an answer is
 
 The open answer of a question whose answer is stored, while its choice is not changed, is stored as it is typed, once typing pauses and when the field is left, with a status line under the field. A choice changed after that is an ordinary unsaved change: leaving asks first and Cancel drops it, while an open answer already stored stays stored. Text still pending when the page moves to another question is saved for the question it was typed for. Any other open answer goes into the draft and is stored by Save.
 
-The Save button stores the answer and leads on: to the first opinion question that is still unanswered while one remains; once the save has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which before the save. A save that fails stays on the page, with the draft, and says so. When the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited in place of the failure. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
+The Save button stores the answer and leads on: to the first opinion question that is still unanswered while one remains; once the save has answered the last unanswered one, to the entity's first incomplete task or, with none, to the entity's home; and back to the questions list after an edit of an answered question when none is unanswered. Its label says which before the save. A save that fails stays on the page, with the draft, and says so. A save refused because the entity was changed elsewhere since it was read stays too and says that instead: the store has read the entity again and kept the draft, and the next press of Save stores it; an autosaved open answer refused the same way says so in its status line, which offers a button that saves it again. When the database refused it because answers were locked after the page was opened, or a read of the lock alone after any other failure finds answers locked, the page reads its data again and shows the note that answers can no longer be edited in place of the failure. No other failure runs a load again, because a load that reruns after a fault can sign the user out or replace the page.
 
 ## Params
 
@@ -22,7 +22,7 @@ The Save button stores the answer and leads on: to the first opinion question th
 
 ## Accessibility
 
-- The message of a failed save is an alert, and its region is always rendered.
+- The message of a save that was not stored, a failure or a refusal because the entity was changed elsewhere, is an alert, and its region is always rendered.
 -->
 
 <script lang="ts">
@@ -99,6 +99,8 @@ The Save button stores the answer and leads on: to the first opinion question th
   let bypassPreventNavigation = $state(false);
   let errorMessage = $state<string | undefined>(undefined);
   let status = $state<ActionStatus>('loading');
+  /** Whether the last save was refused because the entity was changed elsewhere since it was read. */
+  let changedElsewhere = $state(false);
   // Validity surfaced by `OpinionQuestionInput`. The `{#key question.id}` remount around the input resets it per question; only the multi-choice branch ever sets it false (selection outside min/max). ANDed into `canSubmit` so Save is gated while a multi-choice selection is out of range.
   let answerValid = $state(true);
 
@@ -123,6 +125,7 @@ The Save button stores the answer and leads on: to the first opinion question th
   $effect(() => {
     const cd = questionData!.customData;
     status = 'idle';
+    changedElsewhere = false;
     if (!appSettings.contestantApp.questions.hideVideo && cd?.video) {
       video.load(cd.video);
     }
@@ -301,6 +304,7 @@ The Save button stores the answer and leads on: to the first opinion question th
       return;
     }
     status = 'loading';
+    changedElsewhere = false;
     // Read before the save: the save takes this question out of the unanswered ones, so the state read after it cannot tell.
     const wasUnanswered = unanswered;
     let refusedByLock = false;
@@ -309,6 +313,12 @@ The Save button stores the answer and leads on: to the first opinion question th
       log.error(`Error saving userData: ${e?.message}`);
       return undefined;
     });
+    if (result?.type === 'changed') {
+      // The store has read the entity again and kept the draft; the next save is made over the version it read.
+      changedElsewhere = true;
+      status = 'idle';
+      return;
+    }
     if (result?.type !== 'success') {
       // The page's data is read again only for the lock, so that every view shows it.
       const locked = await lockedAfterRefusedSave({
@@ -428,7 +438,10 @@ The Save button stores the answer and leads on: to the first opinion question th
               data-testid="contestant-questions-comment"
               class="w-full" />
             {#if openAnswerAutosaves}
-              <AutosaveStatus status={autosave.status(question.id)} class="self-start" />
+              <AutosaveStatus
+                status={autosave.status(question.id)}
+                onSaveAgain={() => autosave.saveAgain(question.id)}
+                class="self-start" />
             {/if}
           {/if}
 
@@ -437,6 +450,12 @@ The Save button stores the answer and leads on: to the first opinion question th
           <div role="alert" data-testid="contestant-questions-save-message">
             {#if status === 'error'}
               <ErrorMessage inline message={errorMessage} class="mb-lg mt-md" />
+            {:else if changedElsewhere}
+              <ErrorMessage
+                inline
+                message={t('contestantApp.common.changedElsewhere')}
+                class="mb-lg mt-md"
+                data-testid="contestant-save-changed" />
             {/if}
           </div>
 
