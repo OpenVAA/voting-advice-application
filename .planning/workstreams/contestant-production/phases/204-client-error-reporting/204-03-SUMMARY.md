@@ -76,7 +76,9 @@ Red window (E2E): opened by `c0793d7d8` at 2026-12-01T20:19:31Z (spec committed,
 
 ## Deferred E2E
 
-Per the wave B rules no E2E was run. The orchestrator runs on the merged tree:
+**Made on the merged wave B tree (2026-12-02, HEAD `5eeccd496`), see `evidence/204-03-e2e.md`:** red `tests/e2e-runs/waveB-204-03-red` (hooks wiring of `e9ae2c8ed` reverted in the working tree) 5/5 failed on the missing POST; green `tests/e2e-runs/waveB-204-03-green` 5/5 passed, 7 `Client error` lines in its dev server log. Covering run: `tests/e2e-runs/waveB-201fix-perm-closed-2` (872/872).
+
+Per the wave B rules no E2E was run in the phase worktree. What the orchestrator was to run on the merged tree:
 
 1. Red half (on a tree with the spec but without the hooks wiring, e.g. `c0793d7d8` or the merged tree with `hooks.client.ts` reverted to its pre-`e9ae2c8ed` content): `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-03-red --no-db-reset --no-watch --project client-error-reporting`. Expected: setup projects green; all 5 tests fail after their hydration waits on the missing POST (`waitForResponse` timeout inside the `toPass`). If not made, record the red half as not shown.
 2. Green: `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-03-green --no-db-reset --no-watch --project client-error-reporting` → 5 passed, 0 failed, 0 did not run. Record one probe line from its `devserver.log` and `grep -c '"msg":"Client error"'` of it.

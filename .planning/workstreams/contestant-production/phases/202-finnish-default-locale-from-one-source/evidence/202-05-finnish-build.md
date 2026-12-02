@@ -73,3 +73,15 @@ In ONE locked shell with the plan's restore discipline (trap first; no `set -e` 
 5. Trap: copy settings.json, remove overlay, rebuild app-shared, `rm -rf apps/frontend/.instance`, `paraglide:compile`, `grep -c 'baseLocale = "en"'` non-zero, `git status --porcelain` empty outside `.planning/`.
 
 Count delta: 0 (configuration run, not part of the full-suite count).
+
+## Browser half, made on the merged wave B tree (2026-12-02)
+
+Branch `gsd/v2.18-wave-b-merge`, HEAD `5eeccd496`, under the operator's ruling of 2026-12-02 (`.planning/v2.18-OPERATOR-DECISIONS-2026-12-01.md` § 5). One shell under `flock -o "$HOME/.openvaa-e2e-v2.lock"`, `trap restore EXIT` set before the overlay was written; `git status --porcelain` empty before. Applied migrations 00001–00010, equal to the tree's.
+
+- Overlay (the one above) written 2026-12-02T11:03:17Z; `yarn build --filter=@openvaa/app-shared` rc 0; built `supportedLocales` `[{"code":"fi","name":"Suomi","isDefault":true},{"code":"sv","name":"Svenska"},{"code":"en","name":"English"}]`.
+- `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/waveB-202-05-fi --no-db-reset --no-watch --project voter-locale-prefix` in the background; `apps/frontend/.instance/project.inlang/settings.json` captured 13 s in, holding `"baseLocale": "fi"`.
+- Result: wrapper exit 0, no void marker; `voter-locale-prefix` **3 passed**, 0 failed, 0 did not run (the three `locale routing › …` titles).
+- Dev server log: 1 line `projects.default_locale is "en" but this build's base locale is "fi": set the default of supportedLocales in instance/staticSettings.json to "en" and rebuild, or change projects.default_locale` (naming `en`, the suite project's column, and `fi`, the build). `project_default_locale answered no value`: 0.
+- Restore (trap): overlay removed 11:04:46Z; app-shared rebuild rc 0; `apps/frontend/.instance` removed; `paraglide:compile` rc 0; runtime `baseLocale = "en"` count 1; restored `supportedLocales` `[{"code":"en","name":"English","isDefault":true},{"code":"fi","name":"Suomi"},{"code":"sv","name":"Svenska"}]`; `git status --porcelain` empty.
+
+Task 2's served column walk (`evidence/202-05-column-walk.md`) is not part of this record. Count delta 0.

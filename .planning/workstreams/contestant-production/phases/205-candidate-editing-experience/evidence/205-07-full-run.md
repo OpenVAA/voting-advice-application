@@ -37,3 +37,7 @@ Measured with `cd tests && npx playwright test --list --project perm-candidate-e
 ## Result
 
 To be filled by the orchestrator's run: exit status, totals (passed, failed, did not run, flaky, skipped), the per-project table (baseline, expected, actual) and the applied migrations before and after. `PHASE_E2E=green` only for a complete, non-void run with 0 failed and 0 did-not-run tests whose counts reconcile.
+
+## Wave B close (2026-12-02)
+
+**Red-first browser runs not shown.** Per the operator's ruling of 2026-12-02 (`.planning/v2.18-OPERATOR-DECISIONS-2026-12-01.md` § 5), the perm-chain red-first runs of this phase (`perm-candidate-editing`) are not shown in a browser; their unit and component tests were seen red first. Covering green run: `tests/e2e-runs/waveB-201fix-perm-closed-2`, `--project perm-closed-project`, 872/872 (205's +30 included), exit 0, no void marker.

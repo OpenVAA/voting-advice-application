@@ -38,6 +38,8 @@ metrics:
 
 ## Deferred E2E (for the orchestrator)
 
+**Made on the merged wave B tree (2026-12-02, HEAD `5eeccd496`), see `evidence/203-04-e2e.md`:** with the source changes of plans 01-03 reverted in the working tree, each of the three tests failed on its discriminating assertion (`tests/e2e-runs/waveB-203-04-red`, `-red-b`, `-red-c`; one run per test, since the serial block skips after a failure); green `tests/e2e-runs/waveB-203-04-green` 3/3. Covering run: `tests/e2e-runs/waveB-201fix-perm-closed-2` (872/872). The todo moves and the VALIDATION sign-off this section names are not part of this record.
+
 New spec: `tests/tests/specs/contestant/candidate-mail.spec.ts`, project `candidate-mail`, three tests, each needs red-then-green:
 1. `stores the language a candidate uses` (red: the `preferred_locale === 'sv'` poll; fix = plan 02's layout)
 2. `send-email uses each candidate’s language and the project default` (red: C's subject is `<tag> fi`; fix = plan 01's `send-email/index.ts`)

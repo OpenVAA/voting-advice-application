@@ -59,6 +59,8 @@ A GET/HEAD request for `/<base>` or `/<base>/…` now answers 307 to the same pa
 
 ## Deferred E2E
 
+**Made on the merged wave B tree (2026-12-02, HEAD `5eeccd496`), see `evidence/202-02-e2e.md`:** with the redirect's wiring of `0f2bb631f` removed in the working tree, red B `voter-locale-prefix` failed test 3 only, red C `contestant-entry-scan` and red D `contestant-a11y-scan` failed only the `auth-confirm` entry and its dark-mode twin (received `/en/auth/confirm`); red A not made, since `voter-prefs-tracking` pulls in the perm chain (operator ruling § 5). Green on HEAD: 3, 45 and 41 passed. Covering run: `tests/e2e-runs/waveB-201fix-perm-closed-2` (872/872).
+
 See `evidence/202-02-e2e.md`. Reds A (`voter-prefs-tracking`, on `106762b61`), B (`voter-locale-prefix`), C (`contestant-entry-scan`), D (`contestant-a11y-scan`) on the pre-redirect tree; covering green run `--project perm-closed-project` (`tests/e2e-runs/202-02-covering`). Deltas vs `196-full`: `voter-locale-prefix` +3, others +0. Title pins: the three `locale routing › …` titles in the evidence.
 
 ## Deviations from Plan

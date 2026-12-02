@@ -43,3 +43,25 @@ lintsql=0  (Summary: 0 error(s), 3 warning(s): pre-existing unindexed-foreign-ke
 `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/201-full --no-db-reset --no-watch'` on the merged wave tree after a locked `yarn db:reset`, by the orchestrator, preceded by the deferred red runs of 201-03 (A, B), 201-04, 201-05 and 201-06 (commands in each evidence file).
 
 PHASE_E2E=deferred
+
+## Wave B close (2026-12-02)
+
+**Red-first browser runs not shown.** Per the operator's ruling of 2026-12-02 (`.planning/v2.18-OPERATOR-DECISIONS-2026-12-01.md` § 5), the perm-chain red-first runs of this phase (201-03 A and B, 201-04, 201-05, 201-06) are not shown in a browser; their unit and component tests were seen red first. Covering green run: `tests/e2e-runs/waveB-201fix-perm-closed-2`, `--project perm-closed-project`, 872/872, exit 0, no void marker.
+
+**Voter constituency guard** (operator ruling § 5, commit `5eeccd496` "fix(201): disable the voter's Continue for a constituency that implies no election"). On `/constituencies`, with a constituency group chosen first and several elections, Continue now also needs the selection to imply at least one constituency; it reuses the selector's `selectionComplete` and the page's existing deduped id set, with no matching logic of its own. No voter sentence was added: the contestant page's no-election sentence is worded for a candidate or an organization, so it is not a reuse. New `apps/frontend/src/routes/(voters)/constituencies/page.svelte.test.ts`: the no-election case was red before the fix (`button.disabled` false), its control green; after the fix 2/2. Frontend unit suite 10133 passed, 33 skipped; `yarn workspace @openvaa/frontend check` 0 errors, 0 warnings.
+
+Targeted green runs at `5eeccd496`, clean tree, each `tests/scripts/e2e-run.sh --no-db-reset --no-watch --project <p>` under the lock, all exit 0, no void marker, 0 failed, 0 did not run. These are the non-perm voter projects that walk through the constituency page (the base dataset sets no constituency group chosen first, so they exercise the unchanged path; `perm-startfromcg` and the other perm projects that reach the page are covered by the perm chain only):
+
+| Run dir (`tests/e2e-runs/…`) | Project | Passed |
+|---|---|---|
+| `waveB-voterguard-voter-journey` | `voter-journey` | 2 |
+| `waveB-voterguard-voter-journey-mobile` | `voter-journey-mobile` | 1 |
+| `waveB-voterguard-a11y-smoke` | `a11y-smoke` | 20 |
+| `waveB-voterguard-voter-alliance` | `voter-alliance` | 1 |
+| `waveB-voterguard-voter-results-redraw` | `voter-results-redraw` | 5 |
+| `waveB-voterguard-voter-pageview-only` | `voter-pageview-only` | 1 |
+| `waveB-voterguard-cold-entry-dataroot` | `cold-entry-dataroot` | 3 |
+| `waveB-voterguard-eperm07-term-trigger` | `eperm07-term-trigger` | 1 |
+| `waveB-voterguard-performance` | `performance` | 1 |
+
+Test-count delta of the guard: 0 in every E2E project (unit test only).
