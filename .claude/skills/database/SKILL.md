@@ -821,16 +821,15 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
    `account-access`, `identity-callback` and `send-email`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
-     token**, via `apps/supabase/supabase/functions/send-email/callerAuthority.ts`
+     token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
      (`callerMayOnProject(callerClient, projectId, 'project.edit_entities')`, which fails closed on
      anything but a literal `true`), and refuses
      with 403 BEFORE the `service_role` client is created. An entity-scope question goes through the
      same file's `callerMayOnEntity(callerClient, entityType, entityId, permission)`, which makes the
      type mandatory: `user_can`'s `p_target_type` is optional, so an untyped entity-scope call
      compiles and is silently denied. Only after that gate does the function use `createClient()`
-     with `service_role` for privileged operations. `send-email` is the one such function, so the
-     module lives in `send-email/`; a second function that needs the gate moves it to
-     `functions/_shared/` and imports it from there.
+     with `service_role` for privileged operations. The module lives in `functions/_shared/`, so
+     every function that gates on the caller imports the one copy.
    - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
      key and no user token); the fifth, `confirm-address`, takes the caller's OWN access token and
      acts for that account alone. It decides no authority in TypeScript either: it asks the
@@ -846,7 +845,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `recovery_link_request`: for `recovery` it mints a `recovery` token for the existing account
      (`generateLink({ type: 'recovery' })`) and mails the recovery mail, which names the control
      that asks for a new link by the frontend catalogue's `common.account.forgotPassword` label
-     (`RECOVERY_MAIL_TEMPLATES`, `apps/supabase/supabase/functions/account-access/mailTemplates.ts`; its test reads the label from
+     (`RECOVERY_MAIL_TEMPLATES`, `apps/supabase/supabase/functions/_shared/mailTemplates.ts`; its test reads the label from
      `apps/frontend/messages/<locale>/common.json`); for `sign-in` it does what
      `request-link` does; for null it stops. `code-sign-in` asks `invitation_code_claimant_email` and
      the auth service's password grant; it does not ask the registration-mode matrix. All of these

@@ -8,10 +8,15 @@
  * THE ORDER IS THE CONTRACT. Both deployment checks come before the database is asked about the address, so a deployment that must not issue links takes no slot. The project's mail settings are read after the sign-up check and before the redirect check, because they decide the locale of the confirm page when the request names none; a read that fails leaves the shipped texts and never stops the mail. For a sign-in mail the user is created without a password before the token is minted, so nobody is given a password they did not choose. For a recovery mail no user is created at all: the token is minted for the account the database named. A slot that was taken and then mailed nothing is given back, so the address is not locked out for its interval with no mail.
  */
 
-import { EMPTY_MAIL_SETTINGS, renderRecoveryMail, renderSignInMail, resolveMailLocale } from './mailTemplates.ts';
-import { buildSignInLink, confirmPageUrl } from './signInLink.ts';
+import {
+  EMPTY_MAIL_SETTINGS,
+  renderRecoveryMail,
+  renderSignInMail,
+  resolveMailLocale
+} from '../_shared/mailTemplates.ts';
+import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
-import type { MailSettings, SignInMailLocale } from './mailTemplates.ts';
+import type { MailSettings, SignInMailLocale } from '../_shared/mailTemplates.ts';
 
 /** Whether a mail was handed to the transport. */
 export type LinkIssueOutcome = 'sent' | 'not-sent';

@@ -110,7 +110,7 @@ checks the format of a colour, not its contrast.
   data adapter from `staticSettings.ts` itself.
 - **Dynamic settings.** These are the database's `app_settings`, edited in the Admin App, not files.
 - **The texts of the mails the Edge Functions send.** They live in
-  `apps/supabase/supabase/functions/account-access/mailTemplates.ts` and are deployed with the
+  `apps/supabase/supabase/functions/_shared/mailTemplates.ts` and are deployed with the
   functions, not with the frontend.
 
 ## Working with the overlay

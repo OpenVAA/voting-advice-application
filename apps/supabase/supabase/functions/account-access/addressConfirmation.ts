@@ -19,11 +19,11 @@
 import { isPlainObject } from '../_shared/guards.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure } from './linkIssue.ts';
-import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from './mailTemplates.ts';
-import { buildSignInLink, confirmPageUrl } from './signInLink.ts';
+import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
+import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 import type { LogDetail, OutgoingMail } from './linkIssue.ts';
-import type { MailSettings } from './mailTemplates.ts';
+import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 /** What the operation reads of the account the caller's access token names. */
 export interface CallerAccount {

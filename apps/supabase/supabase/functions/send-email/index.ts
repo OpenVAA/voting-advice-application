@@ -5,7 +5,7 @@ import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
-import { callerMayOnProject } from './callerAuthority.ts';
+import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
 import type { SmtpEnv } from '../_shared/mailTransport.ts';
 

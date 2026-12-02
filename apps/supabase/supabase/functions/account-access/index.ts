@@ -71,8 +71,8 @@ import {
   issueSignInLink,
   readRecoveryEligibility
 } from './linkIssue.ts';
-import { parseMailSettings } from './mailTemplates.ts';
-import { isRedirectAdmitted } from './signInLink.ts';
+import { parseMailSettings } from '../_shared/mailTemplates.ts';
+import { isRedirectAdmitted } from '../_shared/signInLink.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type {
   AddressConfirmationOutcome,

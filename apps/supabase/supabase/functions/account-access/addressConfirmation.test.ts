@@ -13,7 +13,7 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
-import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderAddressConfirmationMail } from './mailTemplates.ts';
+import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderAddressConfirmationMail } from '../_shared/mailTemplates.ts';
 import type {
   CallerAccount,
   AddressConfirmationDeps,
@@ -23,7 +23,7 @@ import type {
 } from './addressConfirmation.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 import type { OutgoingMail } from './linkIssue.ts';
-import type { MailSettings } from './mailTemplates.ts';
+import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const SITE_URL = 'http://localhost:5173';
