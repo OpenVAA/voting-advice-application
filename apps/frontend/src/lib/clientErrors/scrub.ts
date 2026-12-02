@@ -43,15 +43,30 @@ const MAX_WIRE_FRAME_LENGTH = 1024;
 /** The most frames the wire admits before they are filtered. */
 const MAX_WIRE_FRAMES = 20;
 
+const JWT_REDACTION: readonly [RegExp, string] = [/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*/g, '[token]'];
+const UUID_REDACTION: readonly [RegExp, string] = [
+  /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g,
+  '[id]'
+];
+
 /** The redaction steps, in the order they run. */
 const REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/[A-Za-z][A-Za-z0-9+.-]*:\/\/\S*/g, '[url]'],
   [/"[^"]*"|'[^']*'|`[^`]*`|“[^”]*”/g, '[value]'],
   [/[^\s@]*@[^\s@]+/g, '[email]'],
-  [/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*/g, '[token]'],
-  [/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g, '[id]'],
+  JWT_REDACTION,
+  UUID_REDACTION,
   [/[A-Za-z0-9+/=_-]{20,}/g, '[token]'],
   [/\d{4,}/g, '[number]']
+];
+
+/**
+ * The redaction steps run over a kept frame. An email is matched within one path segment and needs a character before its `@`, so Vite's `/@fs/` and a scoped package's `/@scope/` are kept. The generic run and digit steps are not used, since they would take build hashes and the directory names of the app's own scripts.
+ */
+const FRAME_REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/[^/\s@]+@[^/\s@]+/g, '[email]'],
+  JWT_REDACTION,
+  UUID_REDACTION
 ];
 
 /**
@@ -91,7 +106,7 @@ export function safeErrorType(type: unknown): string {
 }
 
 /**
- * The stack frames a report may keep: at most {@link MAX_FRAMES}, each at most {@link MAX_FRAME_LENGTH} characters and of the form of {@link FRAME_PATTERN}.
+ * The stack frames a report may keep: at most {@link MAX_FRAMES}, each at most {@link MAX_FRAME_LENGTH} characters and of the form of {@link FRAME_PATTERN}, so only frames of script files. An email, a JWT or a UUID in a kept frame's path is replaced with its placeholder; the result is again of that form, so scrubbing it once more changes nothing.
  *
  * @param frames - The frames, of any type.
  * @returns The kept frames in their order; empty for a value that is not an array.
@@ -103,7 +118,20 @@ export function safeFrames(frames: unknown): Array<string> {
       (frame): frame is string =>
         typeof frame === 'string' && frame.length <= MAX_FRAME_LENGTH && FRAME_PATTERN.test(frame)
     )
-    .slice(0, MAX_FRAMES);
+    .slice(0, MAX_FRAMES)
+    .map(redactFramePath);
+}
+
+/**
+ * Redact a kept frame with {@link FRAME_REDACTIONS}. Only the text after the function name's space is touched.
+ *
+ * @param frame - A frame of the form of {@link FRAME_PATTERN}.
+ */
+function redactFramePath(frame: string): string {
+  const at = frame.indexOf(' /');
+  let path = frame.slice(at);
+  for (const [pattern, placeholder] of FRAME_REDACTIONS) path = path.replace(pattern, placeholder);
+  return frame.slice(0, at) + path;
 }
 
 /**

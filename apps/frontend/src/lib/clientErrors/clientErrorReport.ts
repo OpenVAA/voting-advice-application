@@ -59,10 +59,10 @@ export const BUILD_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
 /**
  * The form a stack frame must have to be kept: an optional function name, a space, a path from the origin's root and `:line:column`.
  *
- * The function name holds no space apart from a leading `new ` or `async `, so two words of free text cannot pass as a name. The path admits neither `?` nor `#`, so no query or fragment can travel.
+ * The function name holds no space apart from a leading `new ` or `async `, so two words of free text cannot pass as a name. The path admits neither `?` nor `#`, so no query or fragment can travel, and it must end in a script extension, so a frame whose script is the page document, whose path is the page's URL with its locale and route parameters, is not kept. `[` and `]` are admitted for SvelteKit's route file names and the scrubber's own placeholders.
  */
 export const FRAME_PATTERN =
-  /^(?:(?:new|async) )?[A-Za-z0-9_$.<>]{0,80} \/[A-Za-z0-9_\-./@~%+]{1,150}:\d{1,7}:\d{1,7}$/;
+  /^(?:(?:new|async) )?[A-Za-z0-9_$.<>]{0,80} \/[A-Za-z0-9_\-./@~%+[\]]{0,140}\.(?:js|mjs|cjs|ts|mts|cts|jsx|tsx|svelte):\d{1,7}:\d{1,7}$/;
 
 /** The message of the log line a client error report becomes. */
 export const CLIENT_ERROR_LOG_MESSAGE = 'Client error';

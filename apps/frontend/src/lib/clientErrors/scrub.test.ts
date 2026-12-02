@@ -110,6 +110,36 @@ describe('safeFrames', () => {
     expect(safeFrames([frame])).toEqual([frame]);
   });
 
+  it.each([
+    ['the page path with an entity id', ' /en/contestant/candidate/0b7c5c1e-3f6a-4d2b-9a8e-1c2d3e4f5a6b:31:12'],
+    ['a page path with an email-like segment', 'start /en/contestant/matti@example.fi:1:1'],
+    ['a path ending in no script extension', 'fn /_app/immutable/x.css:1:1']
+  ])('drops a frame at %s', (_name, frame) => {
+    expect(safeFrames([frame, 'kept /_app/y.js:2:3'])).toEqual(['kept /_app/y.js:2:3']);
+  });
+
+  it('keeps a script frame intact', () => {
+    const frames = [
+      'start /_app/immutable/entry/start.CAbc12de.js:1:2048',
+      'load /node_modules/@sveltejs/kit/src/runtime/client/client.js:10:5',
+      'f /@fs/home/user/vaa/packages/data/dist/index.mjs:3:4',
+      'g /src/routes/candidate/[id]/+page.svelte:7:8',
+      'h /src/lib/x.ts:9:10'
+    ];
+    expect(safeFrames(frames)).toEqual(frames);
+  });
+
+  it('redacts an id, an email and a token in a script path, and scrubs its own output unchanged', () => {
+    const frames = [
+      'f /_app/0b7c5c1e-3f6a-4d2b-9a8e-1c2d3e4f5a6b/x.js:1:1',
+      'g /a/matti@example.fi/x.js:1:1',
+      'h /a/eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl/x.js:1:1'
+    ];
+    const kept = safeFrames(frames);
+    expect(kept).toEqual(['f /_app/[id]/x.js:1:1', 'g /a/[email]/x.js:1:1', 'h /a/[token]/x.js:1:1']);
+    expect(safeFrames(kept)).toEqual(kept);
+  });
+
   it('keeps nothing from a value that is not an array of strings', () => {
     expect(safeFrames('fn /_app/x.js:1:1')).toEqual([]);
     expect(safeFrames([1, null, {}])).toEqual([]);
