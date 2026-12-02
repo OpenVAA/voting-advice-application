@@ -213,7 +213,7 @@ Plans:
 - [x] 202-03-PLAN.md — one runtime default: `$lib/i18n` getter/setter, adapters, `toDataObject`/`localizeRow` and name rule read it, `SupabaseDataProvider.getProjectDefaultLocale` (I18N-09) (wave 2)
 - [x] 202-04-PLAN.md — the column feeds it: server memo and handle (sole server writer), root loads (browser-only apply), build/column check, criterion-3 follow test, docs, covering run for 03 and 04 (I18N-09) (wave 3)
 - [x] 202-05-PLAN.md — Finnish proof: `voter-locale-prefix` against an `fi` overlay build, live column walk en → fi → sv with an adapter-fallback follower (I18N-08, I18N-09) (wave 4)
-- [ ] 202-06-PLAN.md — Phase close: full-suite E2E run vs the last full run on record with summed deltas, log scan, todos closed, production default carried to 207/210 (wave 5)
+- [x] 202-06-PLAN.md — Phase close: full-suite E2E run vs the last full run on record with summed deltas, log scan, todos closed, production default carried to 207/210 (wave 5)
 
 **UI hint**: yes
 
