@@ -16,6 +16,7 @@
  *   publicProjectId:    `public_project_id` of the root's `terraform.tfvars`, a lower-case canonical uuid, or null when the root sets none: the project whose rows the public read asks for
  *   projectUrl:         `https://<ref>.supabase.co`, the project's own API
  *   buckets:            `[{ id, public }]`, sorted by id: one entry per `[storage.buckets.<id>]` table of config.toml
+ *   storagePolicies:    `[{ name, bucket }]`, sorted by name: the `storage.objects` policies the migrations leave, each with the bucket its `bucket_id = '<id>'` names
  *   anonTimeout:        the `statement_timeout` of the last `ALTER ROLE anon SET statement_timeout` among `apps/supabase/supabase/migrations/*.sql`, in filename order
  *   postgresMajor:      `major_version` of the `[db]` table of config.toml
  *   hookFunctions:      the signatures `<schema>.<name>(jsonb)` of the functions the JSON's two hook URIs name, the access-token hook first
@@ -48,7 +49,8 @@ export const EXPECTED_PATHS = {
  * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
  * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
  * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
- *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, postgresMajor, hookFunctions }`.
+ *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, storagePolicies, postgresMajor,
+ *   hookFunctions }`.
  * @throws ProbeInputError naming the file and the value when an input cannot be read.
  */
 export function readExpected({ repoRoot = REPO_ROOT, root }) {
@@ -94,6 +96,7 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
     projectUrl: `https://${ref}.supabase.co`,
     buckets: readBuckets(config.file, config.text),
     anonTimeout: readAnonTimeout(repoRoot),
+    storagePolicies: readStoragePolicies(repoRoot),
     postgresMajor: readPostgresMajor(config.file, config.text),
     hookFunctions: [
       hookSignature(settings.file, 'hook_custom_access_token_uri', groups.authHook.hook_custom_access_token_uri),
@@ -365,14 +368,12 @@ export function readBuckets(file, text) {
   });
 }
 
-const ANON_TIMEOUT = /ALTER ROLE anon SET statement_timeout (?:=|TO) '([^']*)'/gi;
-
 /**
- * The `statement_timeout` the migrations set for `anon`: the value of the last `ALTER ROLE anon SET statement_timeout = '<value>'` among the migrations, read in filename order with whitespace collapsed, so that a statement written over several lines is found.
+ * The text of each migration, in filename order.
  *
- * @throws ProbeInputError when the directory cannot be read or no migration sets it.
+ * @throws ProbeInputError when the directory or a migration cannot be read.
  */
-export function readAnonTimeout(repoRoot) {
+function readMigrations(repoRoot) {
   const dir = path.join(repoRoot, EXPECTED_PATHS.migrations);
   let files;
   try {
@@ -382,14 +383,84 @@ export function readAnonTimeout(repoRoot) {
   } catch (error) {
     throw new ProbeInputError(display(repoRoot, dir), `could not be read (${error.code ?? error.name})`);
   }
+  return {
+    file: display(repoRoot, dir),
+    texts: files.map((name) => readText(repoRoot, path.join(dir, name)).text)
+  };
+}
+
+const ANON_TIMEOUT = /ALTER ROLE anon SET statement_timeout (?:=|TO) '([^']*)'/gi;
+
+/**
+ * The `statement_timeout` the migrations set for `anon`: the value of the last `ALTER ROLE anon SET statement_timeout = '<value>'` among the migrations, read in filename order with whitespace collapsed, so that a statement written over several lines is found.
+ *
+ * @throws ProbeInputError when the directory cannot be read or no migration sets it.
+ */
+export function readAnonTimeout(repoRoot) {
+  const migrations = readMigrations(repoRoot);
   let value = null;
-  for (const name of files) {
-    const text = readText(repoRoot, path.join(dir, name)).text.replace(/\s+/g, ' ');
-    for (const match of text.matchAll(ANON_TIMEOUT)) value = match[1];
-  }
+  for (const text of migrations.texts) for (const match of collapse(text).matchAll(ANON_TIMEOUT)) value = match[1];
   if (value === null)
-    throw new ProbeInputError(display(repoRoot, dir), 'no migration sets ALTER ROLE anon SET statement_timeout');
+    throw new ProbeInputError(migrations.file, 'no migration sets ALTER ROLE anon SET statement_timeout');
   return value;
+}
+
+const POLICY_NAME = String.raw`(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))`;
+const ON_STORAGE_OBJECTS = String.raw`ON "?storage"?\."?objects"?`;
+const POLICY_STATEMENT = new RegExp(
+  [
+    String.raw`\bCREATE POLICY ${POLICY_NAME} ${ON_STORAGE_OBJECTS}\b([^;]*)`,
+    String.raw`\bDROP POLICY (?:IF EXISTS )?${POLICY_NAME} ${ON_STORAGE_OBJECTS}\b`,
+    String.raw`\bALTER POLICY ${POLICY_NAME} ${ON_STORAGE_OBJECTS} RENAME TO ${POLICY_NAME}`
+  ].join('|'),
+  'gi'
+);
+function collapse(text) {
+  return text.replace(/\s+/g, ' ');
+}
+
+function policyName(quoted, plain) {
+  return quoted ?? plain.toLowerCase();
+}
+
+const POLICY_BUCKET = /\bbucket_id\s*=\s*'([^']*)'/;
+
+/**
+ * The policies on `storage.objects` the migrations leave: read in filename order, with `--` comments removed and whitespace collapsed, each `CREATE POLICY "<name>" ON storage.objects` adds one, each `DROP POLICY [IF EXISTS] "<name>" ON storage.objects` removes it, and each `ALTER POLICY "<name>" ON storage.objects RENAME TO "<new>"` renames it. A policy's bucket is the one the first `bucket_id = '<id>'` of its statement names. An unquoted name is folded to lower case, as Postgres folds it.
+ *
+ * @returns `[{ name, bucket }]`, sorted by name.
+ * @throws ProbeInputError when the directory cannot be read, no migration creates a policy on `storage.objects`, or a
+ *   created policy names no bucket.
+ */
+export function readStoragePolicies(repoRoot) {
+  const migrations = readMigrations(repoRoot);
+  const policies = new Map();
+  for (const text of migrations.texts) {
+    for (const match of collapse(text.replace(/--[^\n]*/g, '')).matchAll(POLICY_STATEMENT)) {
+      const [, createQuoted, createPlain, body, dropQuoted, dropPlain, fromQuoted, fromPlain, toQuoted, toPlain] =
+        match;
+      if (body !== undefined) {
+        const name = policyName(createQuoted, createPlain);
+        const bucket = POLICY_BUCKET.exec(body);
+        if (bucket === null)
+          throw new ProbeInputError(migrations.file, `the storage.objects policy ${name} names no bucket_id`);
+        policies.set(name, bucket[1]);
+      } else if (dropQuoted !== undefined || dropPlain !== undefined)
+        policies.delete(policyName(dropQuoted, dropPlain));
+      else {
+        const from = policyName(fromQuoted, fromPlain);
+        if (policies.has(from)) {
+          policies.set(policyName(toQuoted, toPlain), policies.get(from));
+          policies.delete(from);
+        }
+      }
+    }
+  }
+  if (policies.size === 0)
+    throw new ProbeInputError(migrations.file, 'no migration creates a policy on storage.objects');
+  return [...policies]
+    .map(([name, bucket]) => ({ name, bucket }))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
 /**

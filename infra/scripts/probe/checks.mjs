@@ -226,6 +226,14 @@ export const CHECKS = [
       return bucketsCheck(expected, responses.management.buckets);
     }
   },
+  /** The names of the policies on `storage.objects` are exactly the ones the migrations leave. A missing policy is named under the bucket its migration gives it; a served policy no migration creates is named as unexpected. The names are read from the catalog, so a bucket that is served while its policies are gone fails here rather than in `storage.buckets`. */
+  {
+    name: 'storage.policies',
+    source: 'catalog',
+    run(expected, responses) {
+      return storagePoliciesCheck(expected, responses.catalog.storagePolicies);
+    }
+  },
   /** The functions the JSON's two hook URIs name exist, as `<schema>.<name>(jsonb)`. */
   {
     name: 'db.hook-functions',
@@ -575,6 +583,29 @@ function bucketsCheck(expected, served) {
       const entry = served.find((b) => b.id === id);
       return entry === undefined ? null : compare(`public of ${id}`, entry.public, isPublic, 'config.toml');
     })
+  ]);
+}
+
+/** A policy name as a finding may name it: an identifier as it is, other plain text in quotes, anything else by its length. */
+function showPolicy(name) {
+  if (/^[A-Za-z0-9_-]{1,63}$/.test(name)) return name;
+  if (/^[A-Za-z0-9 ._-]{1,63}$/.test(name) && pasteSafe(name)) return `"${name}"`;
+  return `a policy whose name is a string of ${name.length} characters`;
+}
+
+/** The served `storage.objects` policy names against the ones the migrations leave, the missing ones grouped by bucket. */
+function storagePoliciesCheck(expected, served) {
+  const servedNames = new Set(served);
+  const missing = new Map();
+  for (const { name, bucket } of expected.storagePolicies)
+    if (!servedNames.has(name)) missing.set(bucket, [...(missing.get(bucket) ?? []), name]);
+  const wanted = new Set(expected.storagePolicies.map((p) => p.name));
+  const unexpected = [...new Set(served.filter((name) => !wanted.has(name)))].sort().map(showPolicy);
+  return verdict([
+    ...[...missing.keys()]
+      .sort()
+      .map((bucket) => `missing on ${showBucket(bucket)}: ${missing.get(bucket).sort().map(showPolicy).join(', ')}`),
+    unexpected.length === 0 ? null : `unexpected, created by no migration: ${unexpected.join(', ')}`
   ]);
 }
 
