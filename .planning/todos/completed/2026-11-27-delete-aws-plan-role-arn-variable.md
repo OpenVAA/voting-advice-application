@@ -9,6 +9,8 @@ files:
   - .github/workflows/infra-plan.yml
 tags: [infra, ci, improvement]
 keywords: [github-variables, aws-plan-role, deploy-staging, cleanup]
+completed: 2026-12-02
+status: completed
 ---
 
 ## Problem
@@ -22,3 +24,19 @@ The repository variable `AWS_PLAN_ROLE_ARN` of `OpenVAA/voting-advice-applicatio
 - `git grep -c 'vars.AWS_PLAN_ROLE_ARN' origin/deploy/staging -- .github` prints nothing, after a deploy of a tree that holds phase 190's workflows.
 - `gh variable delete AWS_PLAN_ROLE_ARN --repo OpenVAA/voting-advice-application` has run, and `gh variable list --repo OpenVAA/voting-advice-application` no longer lists it.
 - The next Infrastructure plan run on `deploy/staging` after the deletion is green, and its run id is recorded here.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Closed by plans 190.1.1-13 and 190.1.1-20, item by item (decision D-A11):
+
+- **No reader on `deploy/staging`.** `git grep 'vars.AWS_PLAN_ROLE_ARN' -- .github` found nothing on its tip
+  `7606231259a1` before the deletion (`READERS_ON_DEPLOY_STAGING=0`), and nothing on `2f43993ef` on 2026-12-02.
+- **Deleted.** The orchestrator ran `gh variable delete` at top level on 2026-12-02 (`VARIABLE_DELETED=yes`, attempt
+  `20261202T093634Z.fddd6fa41`). `gh variable list`, read again at this closure, does not name it.
+- **The next Infrastructure plan run is green: run 46859929283**, 2026-12-02T10:19:11Z, the first after the deletion
+  (`NEXT_INFRA_PLAN_AFTER_DELETION=46859929283 success`). Run 46868912874 (draft #923) was the second. The criterion says
+  "on `deploy/staging`", and `infra-plan.yml` has no trigger for a push to that branch (pull requests that touch `infra/`
+  and `deploy-evidence/**` only). The run is the pull-request run of #916 at `7d5a382ad`. Its plan job succeeded, and its
+  workflow file holds no reader of the variable.
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-13-plan-variable-and-infra-worktree.md` and `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-20-pr-plan.md`.

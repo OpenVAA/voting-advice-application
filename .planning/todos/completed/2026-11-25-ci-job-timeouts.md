@@ -9,6 +9,8 @@ files:
   - .github/workflows/main.yaml
 tags: [ci, improvement]
 keywords: [github-actions, timeout-minutes, ci, runners]
+completed: 2026-12-02
+status: completed
 ---
 
 ## Problem
@@ -21,3 +23,20 @@ Deferred from phase 189.1.1, not fixed there: the condition is outside the phase
 
 - Each of the thirteen jobs of `main.yaml` carries `timeout-minutes`, set from its observed durations (read from CI runs, not local ones, since the CI runner is slower) with the margin over the slowest observed run stated beside it.
 - One `main.yaml` run through the `ci-evidence/**` channel is green at job level after the change, and its run id and each job's duration are recorded.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Closed by plans 190.1.1-08 and 190.1.1-27 (decision D-B7).
+
+- Each of the thirteen jobs has a `timeout-minutes`, with the slowest observed CI run and the rule (1.5 times that, rounded
+  up to a multiple of 5, with a floor of 10) in a comment beside it. `scripts/tests/ciJobTimeoutsGate.test.ts` fails on a job
+  without one; it was seen red on all thirteen first.
+- CI run 46956838305 (`ci-evidence/190.1.1-final` at `87005c9b1`) is green at job level, 13 of 13, every job under its
+  timeout (`TIMEOUTS_OBSERVED=yes`). Minutes taken / allowed: dependency-audit 1.0/10, dev-seed-integration 3.8/10,
+  docker-image-build 3.7/10, e2e-tests 30.9/70, e2e-visual 9.1/10, frontend-and-shared-module-validation 8.8/15,
+  infra-validate 2.0/10, node-engine-range-negative-control 0.3/10, secret-scan 0.5/10, skill-drift-check 0.3/10, sql-lint
+  3.0/20, supabase-tests 1.9/10, supabase-types-drift 2.2/10.
+- After that run, `6728e22bc` raised `e2e-visual` to 15 by the same rule, since its 9 min 6 s was its new slowest run. That
+  line has not been run in CI: todo `2026-12-02-e2e-visual-timeout-line-not-yet-in-ci-or-staging`.
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-08-ci-gates.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-27-ci-evidence.md`.

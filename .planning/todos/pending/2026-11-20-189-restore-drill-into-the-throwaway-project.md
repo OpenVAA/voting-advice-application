@@ -33,3 +33,19 @@ A drill on the throwaway project (`R=scratch`), never on the persistent one, as 
 3. Restore in place from the dashboard, timing from the confirmation to the project answering again; then read the migration history against `push-migrations.sh`, the `storage_config` rows, a Supabase root plan and the conformance probe.
 4. Restore to a new project, then apply the page's order (Supabase root, functions, `bootstrap.sql`, Storage objects) and point a frontend at it; measure the time to a serving project, record each plan, and list what Storage lost.
 5. Record each result as a dated row in the Supabase runbook's Observations and correct the operations page where the drill disagrees with it. Delete the new project afterwards (it is outside Terraform's state once the drill is done).
+
+## Where this stands (2026-12-02, phase 190.1.1, decision D-D1)
+
+Not closed: the drill itself, plan 190.1.1-22, has not run.
+
+- **Done.** Plan 16 created the throwaway `openvaa-scratch-drill-20261202` (`dcsjurmfmymogmamdreb`, eu-north-1), deployed the
+  repository and loaded the smoke dataset (`SETUP=complete`, `DATA_READY_UTC=2026-12-02T10:28:48Z`). Plan 19 wrote the drill
+  half of the script, with a self-test of 16 scenarios (`READY_FOR_DRILL=yes`).
+- **Waiting for.** The first daily backup after `DATA_READY_UTC`, expected about 2026-12-03T10:12Z, and the operator's two
+  dashboard restores (in place, and to a new project).
+- **Then.** Plan 22 measures both restores and deletes both projects. A docs follow-up writes § Restore of the operations page
+  as drilled, corrects each `PAGE_DISAGREES=` point and adds the Supabase runbook's `190.1.1-22-restore-drill` row
+  (`D1_RESTORE_SECTION=deferred to after plan 22`, plan 25). Until then § Restore's "No restore has been run" stays true.
+- **Cost.** The throwaway project exists and is billed until plan 22's last step deletes it.
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-16-restore-drill-setup.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-19-drill-steps.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-25-docs.md`.

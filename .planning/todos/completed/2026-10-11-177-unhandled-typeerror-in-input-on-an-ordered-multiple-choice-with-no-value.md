@@ -10,6 +10,8 @@ files:
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
 tags: [contestant, frontend, ui, bug]
 keywords: [input, select-multiple, ordered, typeerror, effect]
+completed: 2026-12-02
+status: completed
 ---
 
 ## Finding
@@ -37,3 +39,15 @@ The effect that derives the selected options of a multiple-choice input reads `v
 ## Solution
 
 Read the value as an array or as nothing in that branch (`(value ?? [])`), with a component case of `Input` that mounts an ordered multiple-choice input with no value and asserts that nothing is thrown. Then check the dev-server log of a full run for the line.
+
+## Resolution (2026-12-02, phase 190.1.1, workstream deployment)
+
+Closed by plan 190.1.1-10 (decision D-B3), which ported v2.18's guard to `Input.svelte` (`3976ccf43`, `3545d5497`): the
+effect reads an absent value as nothing in both branches. `Input.selectMultiple.svelte.test.ts` was red first on both
+(`reading 'map'` and `reading 'includes'`) and then green.
+
+The dev-server log of the phase's full run, `tests/e2e-runs/190.1.1-26-full-20261202T185323Z`, holds 0 lines with `reading
+'map'`, 0 with `Unhandled error` and 0 naming `Input.svelte`. The baseline full run `190.1-14-full-20261201T193930Z` holds 2
+lines with `reading 'map'`.
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-10-contestant-journey.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-26-targeted-e2e.md` (`B3_INPUT_TYPEERROR=0`).
