@@ -1,0 +1,10 @@
+{
+  "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
+  "compilerOptions": {
+    "esModuleInterop": true,
+    "sourceMap": true,
+    "strict": true
+  },
+  "include": ["src", "vite.config.ts", "kit.config.js", "mdsvex.config.js"],
+  "references": [{ "path": "../../packages/app-shared/tsconfig.json" }]
+}

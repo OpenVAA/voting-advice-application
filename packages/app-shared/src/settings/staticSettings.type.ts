@@ -31,9 +31,9 @@ export type StaticSettings = {
   /**
    * Settings defining the data adapters to use, which may be a database interface or one using local files. When using the `local` adapter, check also that the `LOCAL_DATA_DIR` environment variable is set correctly.
    */
-  readonly dataAdapter: StrapiDataAdapter | LocalDataAdapter;
+  readonly dataAdapter: LocalDataAdapter | SupabaseDataAdapter;
   /**
-   * The main DaisyUI colors used by the application. These have to be defined separately for both the light (default) and dark themes. Only some of the named colors are used in the application: e.g., 'warning' is also used for 'error'.
+   * The main DaisyUI colors used by the application, written into the frontend's DaisyUI light and dark themes at build time. These have to be defined separately for both the light (default) and dark themes. Only some of the named colors are used in the application: e.g., 'warning' is also used for 'error'. Every color is a six-digit hex value, e.g. `#2546a8`.
    */
   readonly colors: {
     readonly light: {
@@ -46,6 +46,18 @@ export type StaticSettings = {
       readonly 'base-300': string;
       readonly warning: string;
       readonly 'line-color': string;
+      /** The text colour on `primary`, also set as `success-content`. Omitting it keeps the built-in value. */
+      readonly 'primary-content'?: string;
+      /** The text colour on `secondary`. Omitting it keeps the built-in value. */
+      readonly 'secondary-content'?: string;
+      /** The text colour on `accent`, also set as `info-content`. Omitting it keeps the built-in value. */
+      readonly 'accent-content'?: string;
+      /** The text colour on `neutral`. Omitting it keeps the built-in value. */
+      readonly 'neutral-content'?: string;
+      /** The text colour on the `base-*` colours. Omitting it keeps the built-in value. */
+      readonly 'base-content'?: string;
+      /** The text colour on `warning`, also set as `error-content`. Omitting it keeps the built-in value. */
+      readonly 'warning-content'?: string;
     };
     readonly dark: {
       readonly primary: string;
@@ -57,6 +69,18 @@ export type StaticSettings = {
       readonly 'base-300': string;
       readonly warning: string;
       readonly 'line-color': string;
+      /** The text colour on `primary`, also set as `success-content`. Omitting it keeps the built-in value. */
+      readonly 'primary-content'?: string;
+      /** The text colour on `secondary`. Omitting it keeps the built-in value. */
+      readonly 'secondary-content'?: string;
+      /** The text colour on `accent`, also set as `info-content`. Omitting it keeps the built-in value. */
+      readonly 'accent-content'?: string;
+      /** The text colour on `neutral`. Omitting it keeps the built-in value. */
+      readonly 'neutral-content'?: string;
+      /** The text colour on the `base-*` colours. Omitting it keeps the built-in value. */
+      readonly 'base-content'?: string;
+      /** The text colour on `warning`, also set as `error-content`. Omitting it keeps the built-in value. */
+      readonly 'warning-content'?: string;
     };
   };
   /**
@@ -64,11 +88,11 @@ export type StaticSettings = {
    */
   readonly font: {
     /**
-     * The name of the font. Be sure to escape any spaces or enclose the name in quotes. You must also supply the url property.
+     * A plain font family name (letters, digits, spaces, `_`, `-`), unquoted, which the frontend quotes itself. You must also supply the url property.
      */
     readonly name: string;
     /**
-     * The download url of the font. This will be added to the <link> tag in the <head> section of the HTML.
+     * The download url of the font, a same-origin path or an `https:` URL. This will be added to the <link> tag in the <head> section of the HTML.
      */
     readonly url: string;
     /**
@@ -94,50 +118,42 @@ export type StaticSettings = {
     readonly isDefault?: boolean;
   }>;
   /**
-   * Settings related to data collection and other research or analytics use.
+   * The static fallback logo, used when the backend supplies no `publisherLogo`.
    */
-  readonly analytics: {
+  readonly logo?: {
     /**
-     * Which platform, if any, to use for analytics. Remember to also check that the translations under the `privacy` key and the platform used are up to date.
+     * A same-origin path (e.g. a file under `instance/static/`) or an `https:` URL.
      */
-    readonly platform?: {
-      /**
-       * The name of the analytics platform.
-       */
-      readonly name: 'umami';
-      /**
-       * The tracking code or similar id for the platform.
-       */
-      readonly code: string;
-      /**
-       * The url for more information about the tracking platform.
-       */
-      readonly infoUrl: string;
-    };
+    readonly url: string;
     /**
-     * Whether to collect anonymous usage data about all UI actions, including answers to statements. This will only have an effect if the analytics platform is defined.
+     * The version of the logo for a dark background, in the same form as `url`.
      */
-    readonly trackEvents: boolean;
+    readonly urlDark?: string;
   };
+};
+
+/**
+ * Settings shared by every `dataAdapter` variant, readable without narrowing on `type`.
+ */
+export type DataAdapterBase = {
   /**
-   * Settings related to Candidate App pre-registration. If enabled, make sure the set the relevant env variables as well.
+   * Rows requested per page by the Supabase data provider's paged reads.
+   *
+   * It is declared on every variant because the client uses the Supabase data provider whatever `dataAdapter.type` names (`apps/frontend/src/lib/api/dataProvider.ts`), so a `local` configuration must not leave it unreadable.
+   *
+   * Must equal PostgREST `max_rows` — `apps/supabase/supabase/config.toml` sets `max_rows = 50000` locally, and a hosted project sets it in its API settings. A server cap below this value is caught by the provider's short-page guard, which issues one confirming request and logs a warning rather than truncating the read.
    */
-  readonly preRegistration: {
-    /**
-     * Whether pre-registration is enabled for the Candidate App.
-     */
-    readonly enabled?: boolean;
-  };
+  readonly pageSize: number;
 };
 
-export type StrapiDataAdapter = {
-  readonly type: 'strapi';
-  readonly supportsCandidateApp: true;
-  readonly supportsAdminApp: true;
-};
-
-export type LocalDataAdapter = {
+export type LocalDataAdapter = DataAdapterBase & {
   readonly type: 'local';
-  readonly supportsCandidateApp: false;
+  readonly supportsContestantApp: false;
   readonly supportsAdminApp: false;
+};
+
+export type SupabaseDataAdapter = DataAdapterBase & {
+  readonly type: 'supabase';
+  readonly supportsContestantApp: true;
+  readonly supportsAdminApp: true;
 };
