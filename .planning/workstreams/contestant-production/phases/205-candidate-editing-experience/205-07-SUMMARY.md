@@ -31,7 +31,7 @@ decisions:
   - "VALIDATION.md sign-off is left for the green full run, as the plan asks"
 metrics:
   completed: 2026-12-01
-  status: task 1 complete; task 2 (closing full run) deferred
+  status: complete (task 2 closing full run made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 07: Docs, todos and the closing run Summary
@@ -43,7 +43,7 @@ The features page names the four editing features; the generated component pages
 | Task | Commit | Subject |
 |------|--------|---------|
 | 1 | 61404fd22 | docs(205-07): document the candidate editing features and close their todos |
-| 2 | — | deferred (closing full-suite E2E run) |
+| 2 | — | made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` 872/872 |
 
 ## Fast verification
 
@@ -68,3 +68,7 @@ Expected deltas against `196-full` (773/773 at `94df882d2`): `perm-candidate-edi
 2. The ROADMAP's 205-07 line is left unticked: its closing run is the orchestrator's.
 
 ## Self-Check: PASSED
+
+## Wave B close (2026-12-02)
+
+**Status: complete.** `PHASE_E2E=green` on `tests/e2e-runs/waveB-final-full` (872/872, 0 failed, 0 did not run, exit 0, no void marker; reconciled against `196-full` 773 with the summed wave B deltas, +99); `perm-candidate-editing` +28, its setup and teardown +1 each, every other project +0. Wave B fix commit on this phase's code: `0f54f56b8` (the every-question page's validity binding). Frontend unit suite on the same tree: 10133 passed, 33 skipped. The perm-chain red-first browser runs are not shown (operator ruling 2026-12-02 § 5). VALIDATION signed off. Details: `evidence/205-07-full-run.md` § Wave B final full run.

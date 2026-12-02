@@ -30,7 +30,7 @@ decisions:
   - "save() and saveAnswers() take the entity and its draft handle when called and read the draft's contents when their turn comes"
 metrics:
   completed: 2026-12-01
-  status: complete pending deferred E2E (covering run made with 205-05)
+  status: complete (deferred E2E made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 04: Autosave foundations Summary

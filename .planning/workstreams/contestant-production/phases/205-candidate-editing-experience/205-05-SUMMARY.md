@@ -36,7 +36,7 @@ decisions:
   - "A failed write keeps the draft (also in localStorage) and says so; the next change or Save stores it; logs name the question id and failure kind only"
 metrics:
   completed: 2026-12-01
-  status: complete pending deferred E2E
+  status: complete (deferred E2E made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 05: Autosave helper, status line and the profile Summary

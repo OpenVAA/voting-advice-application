@@ -28,7 +28,7 @@ decisions:
   - "Each move button is named `Move {option} up|down, {label}`, as the Deselect button appends the label, so two ordered inputs never share a button name"
 metrics:
   completed: 2026-12-01
-  status: complete pending deferred E2E
+  status: complete (deferred E2E made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 02: Reorder the chosen values of an ordered multiple choice Summary

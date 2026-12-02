@@ -35,7 +35,7 @@ decisions:
   - "One perm dataset for the phase, perm-candidate-editing, one spec per requirement, last PERM_CHAIN entry, workers 1 (D-05)"
 metrics:
   completed: 2026-12-01
-  status: complete pending deferred E2E
+  status: complete (deferred E2E made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 01: Grouped profile and the perm-candidate-editing dataset Summary

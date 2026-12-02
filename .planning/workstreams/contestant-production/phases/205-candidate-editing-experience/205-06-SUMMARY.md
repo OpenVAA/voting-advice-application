@@ -26,7 +26,7 @@ decisions:
   - "B2: onChange={infoChangeFor(question.id)}, the bound handler; the wrapper-component fallback was not needed (the page test passes)"
 metrics:
   completed: 2026-12-01
-  status: complete pending deferred E2E
+  status: complete (deferred E2E made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 06: The question page's open answer saved as typed Summary

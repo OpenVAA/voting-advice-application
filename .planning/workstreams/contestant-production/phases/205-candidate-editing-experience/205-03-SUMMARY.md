@@ -36,7 +36,7 @@ decisions:
   - "The pageview of the new route carries the entity type alone (CONTESTANT_ENTITY_PARAMS)"
 metrics:
   completed: 2026-12-01
-  status: complete pending deferred E2E
+  status: complete (deferred E2E made: tests/e2e-runs/waveB-final-full, 872/872)
 ---
 
 # Phase 205 Plan 03: Answer every opinion question on one page Summary

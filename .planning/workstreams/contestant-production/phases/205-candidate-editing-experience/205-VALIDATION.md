@@ -1,9 +1,9 @@
 ---
 phase: 205
 slug: candidate-editing-experience
-status: planned
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-11-30
 ---
 
@@ -54,23 +54,23 @@ Waves: 01 → 02 → 03 → 04 → 05 → 06 → 07, one plan per wave. 03 follo
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 205-01-01 | 01 | 1 | UX-01 | T-205-02 | Template registered; two info and two opinion categories, nomination under no parent, no answers; built-in censuses pass | unit | `cd packages/dev-seed && yarn vitest run` | ✅ extend | ⬜ pending |
-| 205-01-02 | 01 | 1 | UX-01 | T-205-01 | Grouping helper; profile sections per category only when ≥2 (operator decision) | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/utils/infoQuestionGroups.test.ts "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/profile/"` | ❌ W0 (created red in task) | ⬜ pending |
-| 205-01-03 | 01 | 1 | UX-01 | T-205-02 | Grouping test and scans red without the page's grouping, green after; the gate suite green | E2E | red script `205-01-red.sh`; covering `--project perm-closed-project` (`205-01-perm-closed-project`) | ❌ new spec | ⬜ pending |
-| 205-02-01 | 02 | 2 | UX-04 | T-205-03, T-205-04 | Move buttons only when ordered and ≥2, named with the question label; reorder, focus kept (end case), announcement | component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ⬜ pending |
-| 205-02-02 | 02 | 2 | UX-04 | T-205-03 | Reorder by pointer (click) and keyboard, stored order, shown after reload, rows fit at 320 px | E2E (listed; runs in 03) | `cd tests && npx playwright test --list --project perm-candidate-editing` | ❌ new spec | ⬜ pending |
-| 205-03-01 | 03 | 3 | UX-03 | T-205-05, T-205-06 | `entityPageOf('questions/all')`; pageview entry (entity type only); one-view page: inputs, Save gated by validity, one save; lock → display only | unit + component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ⬜ pending |
-| 205-03-02 | 03 | 3 | UX-03, UX-04 | T-205-06 | One red run for 02 and 03 (both diffs reverse-applied); covering green run for both | E2E | red script `205-03-red.sh`; covering `--project perm-closed-project` (`205-03-perm-closed-project`) | ❌ new spec | ⬜ pending |
-| 205-04-01 | 04 | 4 | UX-02 | T-205-08 | Textarea commit after 1 s pause, at change, at destroy; report to the `onChange` read at the keystroke; text as typed despite a replaced prop; caller `oninput` forwarded; default unchanged | component | `cd apps/frontend && yarn vitest run src/lib/components/input/` | ❌ W0 | ⬜ pending |
-| 205-04-02 | 04 | 4 | UX-02 | T-205-07, T-205-08 | Write queue order; a rejected write does not block; `saveAnswers` and `save` remove only sent-and-unchanged drafts; same-entity `init` keeps written answers; `resetUnsaved({ keep })` | unit | `cd apps/frontend && yarn vitest run src/lib/contexts/contestant/` | ✅ extend | ⬜ pending |
-| 205-04-03 | 04 | 4 | UX-02 | — | Covering run deferred to 205-05 (recorded) | check | `cd apps/frontend && yarn vitest run` | ✅ | ⬜ pending |
-| 205-05-01 | 05 | 5 | UX-02 | T-205-09, T-205-10 | Helper status, coalescing, `handles`/`keptIds` by draft equality; status line; messages in seven locales | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/ src/lib/i18n/tests/` | ❌ W0 | ⬜ pending |
-| 205-05-02 | 05 | 5 | UX-02 | T-205-15 | Profile long text autosaved; guard and Cancel leave a draft alone only while it is what was staged | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ⬜ pending |
-| 205-05-03 | 05 | 5 | UX-02 | T-205-09 | Biography stored after pause; mid-sentence leave stored with no prompt and shown on return; refused write kept and said; gate suite green with 04 and 05 | E2E | red script `205-05-red.sh`; covering `--project perm-closed-project` (`205-05-perm-closed-project`) | ❌ new spec | ⬜ pending |
-| 205-06-01 | 06 | 6 | UX-02 | T-205-12, T-205-16, T-205-17 | Open answer autosaved only beside a stored, unchanged choice; a later choice change asked about and dropped by Cancel (B1); a pending report goes to the question it was typed for (B2) | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ⬜ pending |
-| 205-06-02 | 06 | 6 | UX-02 | T-205-11, T-205-17 | Open answer stored as typed; choice change after it asked and dropped; a11y scan draft moved to a choice (negative control); base candidate unchanged | E2E | red script `205-06-red.sh`; `205-06-a11y-red.sh`; covering `--project perm-closed-project` (`205-06-perm-closed-project`) | ❌ new tests | ⬜ pending |
-| 205-07-01 | 07 | 7 | all | — | Docs bullets; regenerated component pages; tests/README and dev-seed README; todos moved | check | `yarn format:check` | ✅ | ⬜ pending |
-| 205-07-02 | 07 | 7 | all | T-205-13, T-205-14 | Full run green and reconciled (`perm-candidate-editing` +28, its setup and teardown +1 each, others +0); unit suite green | E2E (full) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'bash tests/e2e-runs/205-db-check.sh && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-full --no-db-reset --no-watch'` | ✅ | ⬜ pending |
+| 205-01-01 | 01 | 1 | UX-01 | T-205-02 | Template registered; two info and two opinion categories, nomination under no parent, no answers; built-in censuses pass | unit | `cd packages/dev-seed && yarn vitest run` | ✅ extend | ✅ green · `205-01-SUMMARY.md` |
+| 205-01-02 | 01 | 1 | UX-01 | T-205-01 | Grouping helper; profile sections per category only when ≥2 (operator decision) | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/utils/infoQuestionGroups.test.ts "src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/profile/"` | ❌ W0 (created red in task) | ✅ green · `205-01-SUMMARY.md` |
+| 205-01-03 | 01 | 1 | UX-01 | T-205-02 | Grouping test and scans red without the page's grouping, green after; the gate suite green | E2E | red script `205-01-red.sh`; covering `--project perm-closed-project` (`205-01-perm-closed-project`) | ❌ new spec | ✅ green · `205-01-SUMMARY.md`; `tests/e2e-runs/waveB-final-full` 872/872; browser red not shown (operator ruling 2026-12-02 § 5); unit/component red first |
+| 205-02-01 | 02 | 2 | UX-04 | T-205-03, T-205-04 | Move buttons only when ordered and ≥2, named with the question label; reorder, focus kept (end case), announcement | component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ✅ green · `205-02-SUMMARY.md` |
+| 205-02-02 | 02 | 2 | UX-04 | T-205-03 | Reorder by pointer (click) and keyboard, stored order, shown after reload, rows fit at 320 px | E2E (listed; runs in 03) | `cd tests && npx playwright test --list --project perm-candidate-editing` | ❌ new spec | ✅ green · `205-02-SUMMARY.md`; `tests/e2e-runs/waveB-final-full` 872/872 |
+| 205-03-01 | 03 | 3 | UX-03 | T-205-05, T-205-06 | `entityPageOf('questions/all')`; pageview entry (entity type only); one-view page: inputs, Save gated by validity, one save; lock → display only | unit + component | `cd apps/frontend && yarn vitest run` | ❌ W0 | ✅ green · `205-03-SUMMARY.md` |
+| 205-03-02 | 03 | 3 | UX-03, UX-04 | T-205-06 | One red run for 02 and 03 (both diffs reverse-applied); covering green run for both | E2E | red script `205-03-red.sh`; covering `--project perm-closed-project` (`205-03-perm-closed-project`) | ❌ new spec | ✅ green · `205-03-SUMMARY.md`; `tests/e2e-runs/waveB-final-full` 872/872; browser red not shown (operator ruling 2026-12-02 § 5); unit/component red first |
+| 205-04-01 | 04 | 4 | UX-02 | T-205-08 | Textarea commit after 1 s pause, at change, at destroy; report to the `onChange` read at the keystroke; text as typed despite a replaced prop; caller `oninput` forwarded; default unchanged | component | `cd apps/frontend && yarn vitest run src/lib/components/input/` | ❌ W0 | ✅ green · `205-04-SUMMARY.md` |
+| 205-04-02 | 04 | 4 | UX-02 | T-205-07, T-205-08 | Write queue order; a rejected write does not block; `saveAnswers` and `save` remove only sent-and-unchanged drafts; same-entity `init` keeps written answers; `resetUnsaved({ keep })` | unit | `cd apps/frontend && yarn vitest run src/lib/contexts/contestant/` | ✅ extend | ✅ green · `205-04-SUMMARY.md` |
+| 205-04-03 | 04 | 4 | UX-02 | — | Covering run deferred to 205-05 (recorded) | check | `cd apps/frontend && yarn vitest run` | ✅ | ✅ green · `205-04-SUMMARY.md` |
+| 205-05-01 | 05 | 5 | UX-02 | T-205-09, T-205-10 | Helper status, coalescing, `handles`/`keptIds` by draft equality; status line; messages in seven locales | unit + component | `cd apps/frontend && yarn vitest run src/lib/contestant/ src/lib/i18n/tests/` | ❌ W0 | ✅ green · `205-05-SUMMARY.md` |
+| 205-05-02 | 05 | 5 | UX-02 | T-205-15 | Profile long text autosaved; guard and Cancel leave a draft alone only while it is what was staged | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ✅ green · `205-05-SUMMARY.md` |
+| 205-05-03 | 05 | 5 | UX-02 | T-205-09 | Biography stored after pause; mid-sentence leave stored with no prompt and shown on return; refused write kept and said; gate suite green with 04 and 05 | E2E | red script `205-05-red.sh`; covering `--project perm-closed-project` (`205-05-perm-closed-project`) | ❌ new spec | ✅ green · `205-05-SUMMARY.md`; `tests/e2e-runs/waveB-final-full` 872/872; browser red not shown (operator ruling 2026-12-02 § 5); unit/component red first |
+| 205-06-01 | 06 | 6 | UX-02 | T-205-12, T-205-16, T-205-17 | Open answer autosaved only beside a stored, unchanged choice; a later choice change asked about and dropped by Cancel (B1); a pending report goes to the question it was typed for (B2) | component | `cd apps/frontend && yarn vitest run` | ✅ extend | ✅ green · `205-06-SUMMARY.md` |
+| 205-06-02 | 06 | 6 | UX-02 | T-205-11, T-205-17 | Open answer stored as typed; choice change after it asked and dropped; a11y scan draft moved to a choice (negative control); base candidate unchanged | E2E | red script `205-06-red.sh`; `205-06-a11y-red.sh`; covering `--project perm-closed-project` (`205-06-perm-closed-project`) | ❌ new tests | ✅ green · `205-06-SUMMARY.md`; `tests/e2e-runs/waveB-final-full` 872/872; browser red not shown (operator ruling 2026-12-02 § 5); unit/component red first |
+| 205-07-01 | 07 | 7 | all | — | Docs bullets; regenerated component pages; tests/README and dev-seed README; todos moved | check | `yarn format:check` | ✅ | ✅ green · `205-07-SUMMARY.md`, `evidence/205-07-full-run.md` |
+| 205-07-02 | 07 | 7 | all | T-205-13, T-205-14 | Full run green and reconciled (`perm-candidate-editing` +28, its setup and teardown +1 each, others +0); unit suite green | E2E (full) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'bash tests/e2e-runs/205-db-check.sh && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/205-full --no-db-reset --no-watch'` | ✅ | ✅ green · `205-07-SUMMARY.md`, `evidence/205-07-full-run.md`; `tests/e2e-runs/waveB-final-full` 872/872; reconciled: `perm-candidate-editing` +28, setup +1, teardown +1, others +0; frontend unit 10133 passed |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -80,11 +80,11 @@ Waves: 01 → 02 → 03 → 04 → 05 → 06 → 07, one plan per wave. 03 follo
 
 Each new test file is created red in the first task of its plan; no framework install is needed.
 
-- [ ] `apps/frontend/src/lib/contestant/utils/infoQuestionGroups.test.ts` (UX-01)
-- [ ] `apps/frontend/src/lib/components/input/Input.reorder.svelte.test.ts` (UX-04)
-- [ ] `apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/all/page.svelte.test.ts` (UX-03)
-- [ ] `apps/frontend/src/lib/components/input/Input.textareaCommit.svelte.test.ts` (UX-02, plan 04); `apps/frontend/src/lib/contestant/utils/answerAutosave.svelte.test.ts`, `.../autosaveStatus/AutosaveStatus.svelte.test.ts` (UX-02, plan 05); the question page's B1/B2 tests in its existing `page.svelte.test.ts` (UX-02, plan 06)
-- [ ] `tests/tests/specs/perm/perm-candidate-editing/{profile-categories,ordered-choices,answer-all,autosave}.spec.ts` with the triad (UX-01..04)
+- [x] `apps/frontend/src/lib/contestant/utils/infoQuestionGroups.test.ts` (UX-01)
+- [x] `apps/frontend/src/lib/components/input/Input.reorder.svelte.test.ts` (UX-04)
+- [x] `apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/all/page.svelte.test.ts` (UX-03)
+- [x] `apps/frontend/src/lib/components/input/Input.textareaCommit.svelte.test.ts` (UX-02, plan 04); `apps/frontend/src/lib/contestant/utils/answerAutosave.svelte.test.ts`, `.../autosaveStatus/AutosaveStatus.svelte.test.ts` (UX-02, plan 05); the question page's B1/B2 tests in its existing `page.svelte.test.ts` (UX-02, plan 06)
+- [x] `tests/tests/specs/perm/perm-candidate-editing/{profile-categories,ordered-choices,answer-all,autosave}.spec.ts` with the triad (UX-01..04)
 
 ---
 
@@ -107,4 +107,6 @@ Every success criterion has automated verification; the row above is a carry-ove
 - [x] Feedback latency < 30 s (unit/component)
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** planned 2026-11-30, revised after the plan check the same day (seven plans); sign-off by plan 07 after the closing full run.
+**Approval:** approved 2026-12-02
+
+**Sign-off (2026-12-02):** every row green with its evidence, on the merged wave B tree's full run `tests/e2e-runs/waveB-final-full` 872/872 (exit 0, 0 failed, 0 did not run, no void marker), reconciled against `tests/e2e-runs/196-full` (773) with the summed wave B deltas (see the phase-close evidence file). The perm-chain red-first browser runs are not shown (operator ruling 2026-12-02 § 5).
