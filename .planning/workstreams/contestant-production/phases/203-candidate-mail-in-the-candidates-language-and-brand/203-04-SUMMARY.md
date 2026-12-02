@@ -19,12 +19,12 @@ decisions:
   - "dynamic.appName overridden in sv only (derivation grep empty)"
 metrics:
   completed: 2026-12-01
-  tasks: "1 of 3 done; Tasks 2-3 deferred (E2E)"
+  tasks: "3 of 3 done; Tasks 2-3 made on the merged wave B tree (2026-12-02)"
 ---
 
 # Phase 203 Plan 04: candidate-mail E2E project Summary
 
-**Status: complete pending deferred E2E.** Task 1 (the spec, its project, the anchor entry, the README row) is committed and passes the fast checks. Tasks 2 (red run R, green run G) and 3 (deferral check, phase-close full run, VALIDATION sign-off, todos closed) are E2E-bound and deferred to the orchestrator under the wave B rules; `203-VALIDATION.md` and the two pending todos were left untouched for that reason (the plan closes the todos only once Task 2 is green and signs VALIDATION off only after the full run).
+**Status: complete** (deferred E2E made on the merged wave B tree: `tests/e2e-runs/waveB-final-full` (872/872, exit 0, no void marker)). Task 1 (the spec, its project, the anchor entry, the README row) is committed and passes the fast checks. Tasks 2 (red run R, green run G) and 3 (deferral check, phase-close full run, VALIDATION sign-off, todos closed) are E2E-bound and deferred to the orchestrator under the wave B rules; `203-VALIDATION.md` and the two pending todos were left untouched for that reason (the plan closes the todos only once Task 2 is green and signs VALIDATION off only after the full run).
 
 ## Commits
 
@@ -76,3 +76,7 @@ None.
 ## Self-Check: PASSED
 
 `tests/tests/specs/contestant/candidate-mail.spec.ts` exists; commit `9623e24e2` on the branch.
+
+## Wave B close (2026-12-02)
+
+**Status: complete.** Task 2: red runs `waveB-203-04-red`, `-red-b`, `-red-c` (each on its discriminating assertion), green `waveB-203-04-green` 3/3. Task 3: the deferral check lapsed on the merged tree (sibling merges and wave B fixes after plans 01-03's last code commits), so the covering `perm-closed-project` run (`waveB-201fix-perm-closed-2`, 872/872) was made, then the full run `tests/e2e-runs/waveB-final-full` (872/872, 0 failed, 0 did not run, exit 0, no void marker; reconciled against `196-full` 773 with the summed wave B deltas, +99); `candidate-mail` +3. No wave B fix touched this phase. Both todos moved to `completed/` with resolutions; VALIDATION signed off. Details: `evidence/203-04-e2e.md` § DEFERRAL CHECK and FULL RUN.
