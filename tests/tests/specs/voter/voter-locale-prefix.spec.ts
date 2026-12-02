@@ -31,9 +31,9 @@ const OTHER_LOCALES = staticSettings.supportedLocales
 /** The front page, a voter page and the Contestant App's entry, each by its unprefixed path. */
 const ROUTES: ReadonlyArray<string> = ['/', buildRoute({ route: 'Privacy', locale: BASE_LOCALE }), '/contestant/login'];
 
-/** The path of a route under a locale prefix; the front page keeps its trailing slash. */
+/** The path of a route under a locale prefix; the front page is the bare prefix, without a trailing slash, as SvelteKit serves it. */
 function prefixed(locale: string, route: string): string {
-  return route === '/' ? `/${locale}/` : `/${locale}${route}`;
+  return route === '/' ? `/${locale}` : `/${locale}${route}`;
 }
 
 /** Requests for the default locale's prefix and the address each lands on: the bare prefix, and two routes with a query. */
