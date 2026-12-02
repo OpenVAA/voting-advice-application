@@ -22,6 +22,11 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
 /** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `$app/env/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
+/** The version of the entity row a write is built on, as the backend gives it: a string that is passed on exactly and never parsed. */
+const VERSION = '2026-11-30 10:00:00.123456+00';
+/** The version a stored write answers. */
+const NEW_VERSION = '2026-11-30T10:05:00.654321+00:00';
+
 // Mock #lib/i18n so tests can assert locale flow into _logout's server POST.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
 vi.mock('#lib/i18n/index.ts', () => ({
@@ -141,6 +146,27 @@ function tablesReached(client: MockClient): Array<string> {
 function onlyRpcArguments(client: MockClient) {
   expect(client.rpc).toHaveBeenCalledTimes(1);
   return client.rpc.mock.calls[0][1];
+}
+
+/**
+ * Answer the property write's function call: the columns it stored with the row's new version, or the error it raised.
+ * @param client - The mock client under test.
+ * @param data - The stored columns, or `null` for a call that raised.
+ * @param error - The raised error, or `null`.
+ */
+function mockPropertiesRpc(client: MockClient, data: Record<string, unknown> | null, error: unknown = null): void {
+  client.rpc.mockResolvedValue({ data: data && { ...data, updated_at: NEW_VERSION }, error });
+}
+
+/**
+ * The properties each property write sent, in their stored form.
+ * @param client - The mock client under test.
+ * @returns One entry per `update_entity_properties` call, holding its `p_properties`.
+ */
+function propertiesSent(client: MockClient): Array<Array<unknown>> {
+  return (client.rpc.mock.calls as Array<[string, { p_properties?: unknown }]>)
+    .filter(([name]) => name === 'update_entity_properties')
+    .map(([, args]) => [args.p_properties]);
 }
 
 /**
@@ -556,9 +582,10 @@ describe('SupabaseDataWriter', () => {
     it('calls upsert_answers RPC with overwrite=false', async () => {
       const mockAnswers = { q1: { value: 3 }, q2: { value: 'text' } };
       const returnedAnswers = { q1: { value: 3 }, q2: { value: 'text' }, q3: { value: 1 } };
-      mockSupabase.rpc.mockResolvedValue({ data: returnedAnswers, error: null });
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: returnedAnswers, updated_at: NEW_VERSION }, error: null });
 
       const result = await writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: mockAnswers
       });
@@ -567,18 +594,20 @@ describe('SupabaseDataWriter', () => {
         p_entity_type: 'candidate',
         p_entity_id: 'entity-1',
         p_answers: mockAnswers,
+        p_expected_version: VERSION,
         p_overwrite: false
       });
-      expect(result).toEqual(returnedAnswers);
+      expect(result).toEqual({ type: 'saved', answers: returnedAnswers, version: NEW_VERSION });
     });
   });
 
   describe('overwriteAnswers (overwrite mode)', () => {
     it('calls upsert_answers RPC with overwrite=true', async () => {
       const mockAnswers = { q1: { value: 5 } };
-      mockSupabase.rpc.mockResolvedValue({ data: mockAnswers, error: null });
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: mockAnswers, updated_at: NEW_VERSION }, error: null });
 
       const result = await writer.overwriteAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: mockAnswers
       });
@@ -587,9 +616,10 @@ describe('SupabaseDataWriter', () => {
         p_entity_type: 'candidate',
         p_entity_id: 'entity-1',
         p_answers: mockAnswers,
+        p_expected_version: VERSION,
         p_overwrite: true
       });
-      expect(result).toEqual(mockAnswers);
+      expect(result).toEqual({ type: 'saved', answers: mockAnswers, version: NEW_VERSION });
     });
   });
 
@@ -613,9 +643,10 @@ describe('SupabaseDataWriter', () => {
           info: { en: 'My photo' }
         }
       };
-      mockSupabase.rpc.mockResolvedValue({ data: expectedAnswers, error: null });
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: expectedAnswers, updated_at: NEW_VERSION }, error: null });
 
       await writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: mockAnswers
       });
@@ -633,6 +664,7 @@ describe('SupabaseDataWriter', () => {
         p_entity_type: 'candidate',
         p_entity_id: 'entity-1',
         p_answers: expectedAnswers,
+        p_expected_version: VERSION,
         p_overwrite: false
       });
     });
@@ -650,6 +682,7 @@ describe('SupabaseDataWriter', () => {
       mockSupabase.rpc.mockResolvedValue({ data: {}, error: null });
 
       await writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: { 'q-image': { value: mockFile } }
       });
@@ -668,6 +701,7 @@ describe('SupabaseDataWriter', () => {
       mockSupabase.rpc.mockResolvedValue({ data: {}, error: null });
 
       await writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: { 'q-image': { value: mockFile } }
       });
@@ -682,6 +716,7 @@ describe('SupabaseDataWriter', () => {
 
       await expect(
         writer.updateAnswers({
+          expectedVersion: VERSION,
           target: { type: 'candidate', id: 'entity-1' },
           answers: { q1: { value: 1 } }
         })
@@ -695,6 +730,7 @@ describe('SupabaseDataWriter', () => {
       });
 
       const write = writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: { q1: { value: 1 } }
       });
@@ -710,7 +746,11 @@ describe('SupabaseDataWriter', () => {
       });
 
       await expect(
-        writer.overwriteAnswers({ target: { type: 'candidate', id: 'entity-1' }, answers: { q1: { value: 1 } } })
+        writer.overwriteAnswers({
+          expectedVersion: VERSION,
+          target: { type: 'candidate', id: 'entity-1' },
+          answers: { q1: { value: 1 } }
+        })
       ).rejects.toBeInstanceOf(AnswersLockedError);
     });
 
@@ -726,6 +766,7 @@ describe('SupabaseDataWriter', () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error });
 
       const write = writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: { q1: { value: 1 } }
       });
@@ -743,6 +784,7 @@ describe('SupabaseDataWriter', () => {
 
       await expect(
         writer.updateAnswers({
+          expectedVersion: VERSION,
           target: { type: 'candidate', id: 'entity-1' },
           answers: { 'q-img': { value: mockFile } }
         })
@@ -761,23 +803,29 @@ describe('SupabaseDataWriter', () => {
 
     it('returns the parsed answers and emits no record when the read-back is clean', async () => {
       const readBack = { q1: { value: 3 }, q2: { value: 'text' } };
-      mockSupabase.rpc.mockResolvedValue({ data: readBack, error: null });
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: readBack, updated_at: NEW_VERSION }, error: null });
 
-      const { result, records } = await withCapturedLogs(() => writer.updateAnswers({ target, answers }));
+      const { result, records } = await withCapturedLogs(() =>
+        writer.updateAnswers({ expectedVersion: VERSION, target, answers })
+      );
 
-      expect(result).toEqual(readBack);
+      expect(result).toEqual({ type: 'saved', answers: readBack, version: NEW_VERSION });
       expect(records).toHaveLength(0);
     });
 
     it('returns the unverified signal when the read-back is malformed, and reports it exactly once', async () => {
       // Every entry is malformed, so partial preserve keeps nothing — the case a collapse would report as a truthy `{}`.
-      mockSupabase.rpc.mockResolvedValue({ data: { q1: 'not-an-answer-object' }, error: null });
+      mockSupabase.rpc.mockResolvedValue({
+        data: { answers: { q1: 'not-an-answer-object' }, updated_at: NEW_VERSION },
+        error: null
+      });
 
-      const { result, records } = await withCapturedLogs(() => writer.updateAnswers({ target, answers }));
+      const { result, records } = await withCapturedLogs(() =>
+        writer.updateAnswers({ expectedVersion: VERSION, target, answers })
+      );
 
       // NOT `{}`: an unverified write and an entity with no answers are different facts and must not be the same value.
-      expect(result).toBe(UNVERIFIED_ANSWERS);
-      expect(result).not.toEqual({});
+      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: NEW_VERSION });
       expect(records).toHaveLength(1);
       expect(records[0].severityText).toBe('ERROR');
       expect(records[0].attributes?.column).toBe('upsert_answers.result');
@@ -789,9 +837,11 @@ describe('SupabaseDataWriter', () => {
       // An absent read-back leaves the write exactly as unverified as a malformed one, so it resolves to the same signal. Absence is not a parse failure, so no record is emitted for it.
       mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
 
-      const { result, records } = await withCapturedLogs(() => writer.updateAnswers({ target, answers }));
+      const { result, records } = await withCapturedLogs(() =>
+        writer.updateAnswers({ expectedVersion: VERSION, target, answers })
+      );
 
-      expect(result).toBe(UNVERIFIED_ANSWERS);
+      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: undefined });
       expect(records).toHaveLength(0);
     });
 
@@ -799,13 +849,15 @@ describe('SupabaseDataWriter', () => {
       // A candidate's answer text is author-supplied content that may carry personal data. The refused KEY name is disclosed; what was stored under and beside it is not.
       const secret = 'MY_SECRET_ANSWER_TEXT';
       mockSupabase.rpc.mockResolvedValue({
-        data: { q1: { value: secret, bogusAnswerKey: 1 } },
+        data: { answers: { q1: { value: secret, bogusAnswerKey: 1 } }, updated_at: NEW_VERSION },
         error: null
       });
 
-      const { result, records } = await withCapturedLogs(() => writer.updateAnswers({ target, answers }));
+      const { result, records } = await withCapturedLogs(() =>
+        writer.updateAnswers({ expectedVersion: VERSION, target, answers })
+      );
 
-      expect(result).toBe(UNVERIFIED_ANSWERS);
+      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: NEW_VERSION });
       expect(records).toHaveLength(1);
       // The exhaustive assertion is what proves nothing else rode along.
       expect(records[0].attributes).toEqual({
@@ -818,10 +870,42 @@ describe('SupabaseDataWriter', () => {
       expect(JSON.stringify(records[0])).not.toContain(secret);
     });
 
+    it('reports a stored write whose reply holds no version as unverified, with no version', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: { q1: { value: 3 } } }, error: null });
+
+      const result = await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
+
+      expect(result).toEqual({ type: 'saved', answers: UNVERIFIED_ANSWERS, version: undefined });
+    });
+
+    it('passes the version on exactly as it was given, never reformatted', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: {}, updated_at: NEW_VERSION }, error: null });
+
+      await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
+
+      expect(onlyRpcArguments(mockSupabase)).toMatchObject({ p_expected_version: VERSION });
+    });
+
+    it.each(['updateAnswers', 'overwriteAnswers'] as const)(
+      '%s resolves to the changed result when the row has been written since the version, and does not throw',
+      async (method) => {
+        mockSupabase.rpc.mockResolvedValue({
+          data: null,
+          error: { code: 'OV007', message: 'upsert_answers: the entity has changed since it was read' }
+        });
+
+        const result = await writer[method]({ expectedVersion: VERSION, target, answers });
+
+        expect(result).toEqual({ type: 'changed' });
+      }
+    );
+
     it('still throws on an RPC error — a failed write is not an unverified one', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC failed' } });
 
-      await expect(writer.updateAnswers({ target, answers })).rejects.toThrow('setAnswers: RPC failed');
+      await expect(writer.updateAnswers({ expectedVersion: VERSION, target, answers })).rejects.toThrow(
+        'setAnswers: RPC failed'
+      );
     });
   });
 
@@ -1451,7 +1535,8 @@ describe('SupabaseDataWriter', () => {
         custom_data: null,
         answers: { q1: { value: 3 } },
         first_name: 'Test',
-        last_name: 'Candidate'
+        last_name: 'Candidate',
+        updated_at: VERSION
       };
 
       mockEntityRpcs(mockSupabase, { row: { data: entityRow, error: null } });
@@ -1467,7 +1552,9 @@ describe('SupabaseDataWriter', () => {
         ['get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
       ]);
       // The entity data carries no user, and reading it looks the user up nowhere: no verification round-trip, no session read and no table.
-      expect(Object.keys(result ?? {}).sort()).toEqual(['entity', 'nominations']);
+      expect(Object.keys(result ?? {}).sort()).toEqual(['entity', 'nominations', 'version']);
+      // The version is the row's `updated_at` exactly as it was received.
+      expect(result?.version).toBe(VERSION);
       expect(mockSupabase.auth.getUser).not.toHaveBeenCalled();
       expect(mockSupabase.auth.getSession).not.toHaveBeenCalled();
       expect(tablesReached(mockSupabase)).toEqual([]);
@@ -1496,7 +1583,8 @@ describe('SupabaseDataWriter', () => {
         custom_data: null,
         answers: {},
         first_name: 'Test',
-        last_name: 'Candidate'
+        last_name: 'Candidate',
+        updated_at: VERSION
       };
     }
 
@@ -1699,6 +1787,16 @@ describe('SupabaseDataWriter', () => {
       expect(result?.nominations).toBeUndefined();
     });
 
+    it('rejects a row that holds no version, since no write of the entity could be made from it', async () => {
+      setupContestantSession();
+      const { updated_at: _omitted, ...row } = candidateRow();
+      mockEntityRpcs(mockSupabase, { row: { data: row, error: null } });
+
+      await expect(
+        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: false, locale: 'en' })
+      ).rejects.toThrow(/version/);
+    });
+
     it('rejects when the one-entity read fails', async () => {
       setupContestantSession();
       mockEntityRpcs(mockSupabase, { row: { data: null, error: { message: 'Not found' } } });
@@ -1728,7 +1826,8 @@ describe('SupabaseDataWriter', () => {
         custom_data: null,
         answers: { q1: { value: 'stored' } },
         first_name: null,
-        last_name: null
+        last_name: null,
+        updated_at: VERSION
       };
     }
 
@@ -1986,6 +2085,7 @@ describe('SupabaseDataWriter', () => {
       mockSupabase.rpc.mockResolvedValue({ data: { 'q-text': { value: 'hello' } }, error: null });
 
       await writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'organization', id: 'org-1' },
         answers: { 'q-text': { value: 'hello' }, 'q-image': { value: file } }
       });
@@ -1997,12 +2097,13 @@ describe('SupabaseDataWriter', () => {
       );
     });
 
-    it('updateEntityProperties for an organization writes the organizations table within the configured project', async () => {
+    it('updateEntityProperties for an organization writes through update_entity_properties under its type', async () => {
       const uploadMock = mockUpload();
       const storedPath = `${PROJECT_ID}/organizations/org-1/logo.png`;
-      mockSupabase._mockResponses['organizations'] = { data: { image: { path: storedPath } }, error: null };
+      mockPropertiesRpc(mockSupabase, { image: { path: storedPath } }, null);
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: { type: 'organization', id: 'org-1' },
         // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
         properties: { image: { file: imageFile() } as never }
@@ -2010,21 +2111,17 @@ describe('SupabaseDataWriter', () => {
 
       const [uploadedPath] = uploadMock.mock.calls[0];
       expect(uploadedPath).toMatch(new RegExp(`^${PROJECT_ID}/organizations/org-1/.*\\.png$`));
-      expect(tablesReached(mockSupabase)).toEqual(['organizations']);
-      expect(mockSupabase._chains.flatMap((entry) => entry.chain.update.mock.calls)).toEqual([
-        [{ image: { path: uploadedPath } }]
-      ]);
-      // The write and its read-back are one chain, filtered by the adapter's project as well as by the id.
-      expect(eqCallsFor(mockSupabase, 'organizations')).toEqual(
-        expect.arrayContaining([
-          ['project_id', PROJECT_ID],
-          ['id', 'org-1']
-        ])
+      expect(tablesReached(mockSupabase)).toEqual([]);
+      expect(propertiesSent(mockSupabase)).toEqual([[{ image: { path: uploadedPath } }]]);
+      expect(mockSupabase.rpc).toHaveBeenCalledWith(
+        'update_entity_properties',
+        expect.objectContaining({ p_entity_type: 'organization', p_entity_id: 'org-1' })
       );
       expect(result).toEqual({
         type: 'saved',
         properties: { image: { url: `http://localhost:54321/storage/v1/object/public/public-assets/${storedPath}` } },
-        localizedNames: {}
+        localizedNames: {},
+        version: NEW_VERSION
       });
     });
 
@@ -2093,12 +2190,13 @@ describe('SupabaseDataWriter', () => {
     // reason: a target type outside the public option types is the state under test.
     const FACTION = { type: 'faction' as never, id: 'f-1' };
     it.each([
-      ['updateAnswers', () => writer.updateAnswers({ target: FACTION, answers: {} })],
-      ['overwriteAnswers', () => writer.overwriteAnswers({ target: FACTION, answers: {} })],
+      ['updateAnswers', () => writer.updateAnswers({ expectedVersion: VERSION, target: FACTION, answers: {} })],
+      ['overwriteAnswers', () => writer.overwriteAnswers({ expectedVersion: VERSION, target: FACTION, answers: {} })],
       [
         'updateEntityProperties',
         () =>
           writer.updateEntityProperties({
+            expectedVersion: VERSION,
             target: FACTION,
             // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
             properties: { image: { file: imageFile() } as never }
@@ -2618,44 +2716,49 @@ describe('SupabaseDataWriter', () => {
 
     it('uploads the image file, writes the image column alone and returns the image alone', async () => {
       const uploadMock = mockUpload();
-      mockSupabase._mockResponses['candidates'] = { data: { image: STORED_IMAGE }, error: null };
+      mockPropertiesRpc(mockSupabase, { image: STORED_IMAGE }, null);
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
         properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
       });
 
       const [storagePath] = uploadMock.mock.calls[0];
-      const updateCalls = mockSupabase._chains.flatMap((entry) => entry.chain.update.mock.calls);
+      const updateCalls = propertiesSent(mockSupabase);
       expect(updateCalls).toEqual([[{ image: { path: storagePath } }]]);
-      // The row is read back for its image and for no other column.
-      expect(mockSupabase._chains.flatMap((entry) => entry.chain.select.mock.calls)).toEqual([['image']]);
-      expect(result).toEqual({ type: 'saved', properties: { image: DERIVED_IMAGE }, localizedNames: {} });
+      expect(result).toEqual({
+        type: 'saved',
+        properties: { image: DERIVED_IMAGE },
+        localizedNames: {},
+        version: NEW_VERSION
+      });
     });
 
     it('clears the image column on null, uploads nothing and returns no image', async () => {
       const uploadMock = mockUpload();
-      mockSupabase._mockResponses['candidates'] = { data: { image: null }, error: null };
+      mockPropertiesRpc(mockSupabase, { image: null }, null);
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         properties: { image: null }
       });
 
       expect(uploadMock).not.toHaveBeenCalled();
-      const updateCalls = mockSupabase._chains.flatMap((entry) => entry.chain.update.mock.calls);
+      const updateCalls = propertiesSent(mockSupabase);
       expect(updateCalls).toEqual([[{ image: null }]]);
-      expect(mockSupabase._chains.flatMap((entry) => entry.chain.select.mock.calls)).toEqual([['image']]);
-      expect(result).toEqual({ type: 'saved', properties: { image: null }, localizedNames: {} });
+      expect(result).toEqual({ type: 'saved', properties: { image: null }, localizedNames: {}, version: NEW_VERSION });
     });
 
     it('throws on PostgREST error', async () => {
       mockUpload();
-      mockSupabase._mockResponses['candidates'] = { data: null, error: { message: 'Row not found' } };
+      mockPropertiesRpc(mockSupabase, null, { message: 'Row not found' });
 
       await expect(
         writer.updateEntityProperties({
+          expectedVersion: VERSION,
           target: { type: 'candidate', id: 'bad-id' },
           // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
           properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
@@ -2668,6 +2771,7 @@ describe('SupabaseDataWriter', () => {
 
       await expect(
         writer.updateEntityProperties({
+          expectedVersion: VERSION,
           target: { type: 'candidate', id: 'entity-1' },
           // reason: a non-`File` `file` is the state under test and the public option type cannot name it.
           properties: { image: { file: 'not-a-File-instance' } as never }
@@ -2683,7 +2787,11 @@ describe('SupabaseDataWriter', () => {
       ['properties that are all undefined', { image: undefined, name: undefined }]
     ])('refuses a call that carries %s, naming the method', (_shape, properties) => {
       expect(() =>
-        writer.updateEntityProperties({ target: { type: 'organization', id: 'entity-1' }, properties })
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: { type: 'organization', id: 'entity-1' },
+          properties
+        })
       ).toThrow(/^updateEntityProperties: /);
       expect(tablesReached(mockSupabase)).toEqual([]);
     });
@@ -2693,6 +2801,7 @@ describe('SupabaseDataWriter', () => {
 
       expect(() =>
         writer.updateEntityProperties({
+          expectedVersion: VERSION,
           target: { type: 'organization', id: 'entity-1' },
           properties: { image: { url: 'https://example.test/logo.png' }, name: { en: 'Name' } }
         })
@@ -2720,90 +2829,106 @@ describe('SupabaseDataWriter', () => {
     }
 
     /**
-     * The payload of every update issued, across every table.
-     * @returns One entry per `.update()` call, each holding the call's arguments.
+     * The properties every property write sent.
+     * @returns One entry per call, each holding the properties it sent.
      */
     function updateCalls(): Array<Array<unknown>> {
-      return mockSupabase._chains.flatMap((entry) => entry.chain.update.mock.calls as Array<Array<unknown>>);
-    }
-
-    /**
-     * The columns each read-back asked for, sorted, so a case states which columns were read and not their order.
-     * @returns One sorted column list per `.select()` call.
-     */
-    function selectedColumns(): Array<Array<string>> {
-      return mockSupabase._chains
-        .flatMap((entry) => entry.chain.select.mock.calls as Array<[string]>)
-        .map(([columns]) =>
-          columns
-            .split(',')
-            .map((column) => column.trim())
-            .sort()
-        );
+      return propertiesSent(mockSupabase);
     }
 
     it('writes an organization name given alone as one update of the name column, and returns it in both forms', async () => {
       const name = { en: 'New name', fi: 'Uusi nimi' };
-      mockSupabase._mockResponses['organizations'] = { data: { name }, error: null };
+      mockPropertiesRpc(mockSupabase, { name }, null);
 
-      const result = await writer.updateEntityProperties({ target: ORGANIZATION, properties: { name }, locale: 'fi' });
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { name },
+        locale: 'fi'
+      });
 
-      expect(tablesReached(mockSupabase)).toEqual(['organizations']);
+      expect(tablesReached(mockSupabase)).toEqual([]);
       expect(updateCalls()).toEqual([[{ name }]]);
-      expect(selectedColumns()).toEqual([['name']]);
-      expect(result).toEqual({ type: 'saved', properties: { name: 'Uusi nimi' }, localizedNames: { name } });
+      expect(result).toEqual({
+        type: 'saved',
+        properties: { name: 'Uusi nimi' },
+        localizedNames: { name },
+        version: NEW_VERSION
+      });
     });
 
     it('returns the written name in the default locale when the call names none', async () => {
       const name = { en: 'New name', fi: 'Uusi nimi' };
-      mockSupabase._mockResponses['organizations'] = { data: { name }, error: null };
+      mockPropertiesRpc(mockSupabase, { name }, null);
 
-      const result = await writer.updateEntityProperties({ target: ORGANIZATION, properties: { name } });
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { name }
+      });
 
-      expect(result).toEqual({ type: 'saved', properties: { name: 'New name' }, localizedNames: { name } });
+      expect(result).toEqual({
+        type: 'saved',
+        properties: { name: 'New name' },
+        localizedNames: { name },
+        version: NEW_VERSION
+      });
     });
 
     it('writes a colour as lowercase #rrggbb under normal and nothing else', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { color: { normal: '#2546a8' } }, error: null };
+      mockPropertiesRpc(mockSupabase, { color: { normal: '#2546a8' } }, null);
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: ORGANIZATION,
         properties: { color: { normal: '#2546A8' } }
       });
 
       expect(updateCalls()).toEqual([[{ color: { normal: '#2546a8' } }]]);
-      expect(selectedColumns()).toEqual([['color']]);
-      expect(result).toEqual({ type: 'saved', properties: { color: { normal: '#2546a8' } }, localizedNames: {} });
+      expect(result).toEqual({
+        type: 'saved',
+        properties: { color: { normal: '#2546a8' } },
+        localizedNames: {},
+        version: NEW_VERSION
+      });
     });
 
     it('writes a three-digit colour in its six-digit form', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { color: { normal: '#00aa00' } }, error: null };
+      mockPropertiesRpc(mockSupabase, { color: { normal: '#00aa00' } }, null);
 
-      await writer.updateEntityProperties({ target: ORGANIZATION, properties: { color: { normal: '#0A0' } } });
+      await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { color: { normal: '#0A0' } }
+      });
 
       expect(updateCalls()).toEqual([[{ color: { normal: '#00aa00' } }]]);
     });
 
     it('clears the colour when the colour given is null', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { color: null }, error: null };
+      mockPropertiesRpc(mockSupabase, { color: null }, null);
 
-      const result = await writer.updateEntityProperties({ target: ORGANIZATION, properties: { color: null } });
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { color: null }
+      });
 
       expect(updateCalls()).toEqual([[{ color: null }]]);
-      expect(result).toEqual({ type: 'saved', properties: { color: null }, localizedNames: {} });
+      expect(result).toEqual({ type: 'saved', properties: { color: null }, localizedNames: {}, version: NEW_VERSION });
     });
 
     it('does not name the colour column when no colour is given, so a stored pair is left as it is', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { short_name: { en: 'NN' } }, error: null };
+      mockPropertiesRpc(mockSupabase, { short_name: { en: 'NN' } }, null);
 
       await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: ORGANIZATION,
         properties: { shortName: { en: 'NN' }, color: undefined }
       });
 
       expect(updateCalls()).toEqual([[{ short_name: { en: 'NN' } }]]);
       expect(Object.keys(updateCalls()[0][0] as object)).toEqual(['short_name']);
-      expect(selectedColumns()).toEqual([['short_name']]);
     });
 
     it('writes a name, a short name, a colour and a logo as one update of four columns, after the upload', async () => {
@@ -2811,12 +2936,14 @@ describe('SupabaseDataWriter', () => {
       const name = { en: 'New name' };
       const shortName = { en: 'NN' };
       const storedPath = `${PROJECT_ID}/organizations/org-1/logo.png`;
-      mockSupabase._mockResponses['organizations'] = {
-        data: { name, short_name: shortName, color: { normal: '#2546a8' }, image: { path: storedPath } },
-        error: null
-      };
+      mockPropertiesRpc(
+        mockSupabase,
+        { name, short_name: shortName, color: { normal: '#2546a8' }, image: { path: storedPath } },
+        null
+      );
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: ORGANIZATION,
         properties: {
           name,
@@ -2831,9 +2958,7 @@ describe('SupabaseDataWriter', () => {
       expect(updateCalls()).toEqual([
         [{ name, short_name: shortName, color: { normal: '#2546a8' }, image: { path: uploadedPath } }]
       ]);
-      expect(selectedColumns()).toEqual([['color', 'image', 'name', 'short_name']]);
-      const [updateChain] = mockSupabase._chains.filter((entry) => entry.chain.update.mock.calls.length > 0);
-      expect(uploadMock.mock.invocationCallOrder[0]).toBeLessThan(updateChain.chain.update.mock.invocationCallOrder[0]);
+      expect(uploadMock.mock.invocationCallOrder[0]).toBeLessThan(mockSupabase.rpc.mock.invocationCallOrder[0]);
       expect(result).toEqual({
         type: 'saved',
         properties: {
@@ -2842,14 +2967,16 @@ describe('SupabaseDataWriter', () => {
           color: { normal: '#2546a8' },
           image: { url: `http://localhost:54321/storage/v1/object/public/public-assets/${storedPath}` }
         },
-        localizedNames: { name, shortName }
+        localizedNames: { name, shortName },
+        version: NEW_VERSION
       });
     });
 
     it('trims the entries of a name and drops the blank ones', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { name: { en: 'New name' } }, error: null };
+      mockPropertiesRpc(mockSupabase, { name: { en: 'New name' } }, null);
 
       await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: ORGANIZATION,
         properties: { name: { en: '  New name ', fi: '', sv: '   ' } }
       });
@@ -2858,40 +2985,51 @@ describe('SupabaseDataWriter', () => {
     });
 
     it('stores a short name with no entry left as null', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { short_name: null }, error: null };
+      mockPropertiesRpc(mockSupabase, { short_name: null }, null);
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: ORGANIZATION,
         properties: { shortName: { en: '', fi: '  ' } }
       });
 
       expect(updateCalls()).toEqual([[{ short_name: null }]]);
-      expect(result).toEqual({ type: 'saved', properties: { shortName: null }, localizedNames: { shortName: null } });
+      expect(result).toEqual({
+        type: 'saved',
+        properties: { shortName: null },
+        localizedNames: { shortName: null },
+        version: NEW_VERSION
+      });
     });
 
     it('stores a short name given as null as null', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { short_name: null }, error: null };
+      mockPropertiesRpc(mockSupabase, { short_name: null }, null);
 
-      await writer.updateEntityProperties({ target: ORGANIZATION, properties: { shortName: null } });
+      await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { shortName: null }
+      });
 
       expect(updateCalls()).toEqual([[{ short_name: null }]]);
     });
 
     it('writes a candidate first and last name as one update of the two columns, trimmed', async () => {
-      mockSupabase._mockResponses['candidates'] = { data: { first_name: 'Ada', last_name: 'Lovelace' }, error: null };
+      mockPropertiesRpc(mockSupabase, { first_name: 'Ada', last_name: 'Lovelace' }, null);
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: CANDIDATE,
         properties: { firstName: ' Ada ', lastName: 'Lovelace' }
       });
 
-      expect(tablesReached(mockSupabase)).toEqual(['candidates']);
+      expect(tablesReached(mockSupabase)).toEqual([]);
       expect(updateCalls()).toEqual([[{ first_name: 'Ada', last_name: 'Lovelace' }]]);
-      expect(selectedColumns()).toEqual([['first_name', 'last_name']]);
       expect(result).toEqual({
         type: 'saved',
         properties: { firstName: 'Ada', lastName: 'Lovelace' },
-        localizedNames: {}
+        localizedNames: {},
+        version: NEW_VERSION
       });
     });
 
@@ -2907,7 +3045,7 @@ describe('SupabaseDataWriter', () => {
 
       await expect(
         // reason: a property outside the public option type is the state under test.
-        writer.updateEntityProperties({ target, properties } as never)
+        writer.updateEntityProperties({ expectedVersion: VERSION, target, properties } as never)
       ).rejects.toThrow(message);
       expect(uploadMock).not.toHaveBeenCalled();
       expect(mockSupabase.rpc).not.toHaveBeenCalled();
@@ -2920,6 +3058,7 @@ describe('SupabaseDataWriter', () => {
       await expect(
         // reason: a candidate's colour is outside the public option type, and is the state under test.
         writer.updateEntityProperties({
+          expectedVersion: VERSION,
           target: CANDIDATE,
           properties: {
             color: { normal: '#2546a8' },
@@ -2947,6 +3086,7 @@ describe('SupabaseDataWriter', () => {
 
       await expect(
         writer.updateEntityProperties({
+          expectedVersion: VERSION,
           target: ORGANIZATION,
           properties: {
             // reason: a colour outside the public option type is the state under test.
@@ -2966,7 +3106,11 @@ describe('SupabaseDataWriter', () => {
     ])('refuses %s, naming the property, before any request', async (_shape, properties, message) => {
       await expect(
         // reason: a name outside the public option type is the state under test.
-        writer.updateEntityProperties({ target: ORGANIZATION, properties: properties as never })
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: ORGANIZATION,
+          properties: properties as never
+        })
       ).rejects.toThrow(message);
       expect(tablesReached(mockSupabase)).toEqual([]);
     });
@@ -2974,18 +3118,20 @@ describe('SupabaseDataWriter', () => {
     it('refuses a first name that is not text, naming the property, before any request', async () => {
       await expect(
         // reason: a name outside the public option type is the state under test.
-        writer.updateEntityProperties({ target: CANDIDATE, properties: { firstName: 42 } as never })
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: CANDIDATE,
+          properties: { firstName: 42 } as never
+        })
       ).rejects.toThrow(/firstName/);
       expect(tablesReached(mockSupabase)).toEqual([]);
     });
 
     it('resolves to the name-refused result when the database refuses a changed name, and does not throw', async () => {
-      mockSupabase._mockResponses['organizations'] = {
-        data: null,
-        error: { code: 'OV001', message: NAME_REFUSAL, details: null, hint: null }
-      };
+      mockPropertiesRpc(mockSupabase, null, { code: 'OV001', message: NAME_REFUSAL, details: null, hint: null });
 
       const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: ORGANIZATION,
         properties: { name: { en: 'New' } }
       });
@@ -3002,51 +3148,117 @@ describe('SupabaseDataWriter', () => {
       ],
       ['another code with the same text', { code: 'P0001', message: NAME_REFUSAL }],
       ['the same text with no code', { message: NAME_REFUSAL }],
-      ['another of the refusal codes', { code: 'OV002', message: NAME_REFUSAL }]
+      ['another of the refusal codes', { code: 'OV003', message: NAME_REFUSAL }]
     ])('throws for %s, naming the method', async (_shape, error) => {
-      mockSupabase._mockResponses['organizations'] = { data: null, error };
+      mockPropertiesRpc(mockSupabase, null, error);
 
       await expect(
-        writer.updateEntityProperties({ target: ORGANIZATION, properties: { name: { en: 'New' } } })
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: ORGANIZATION,
+          properties: { name: { en: 'New' } }
+        })
       ).rejects.toThrow(/^updateEntityProperties: /);
     });
 
     it('reports a read-back name that is not a localized string, and returns nothing for it', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { name: 42 }, error: null };
+      mockPropertiesRpc(mockSupabase, { name: 42 });
 
       const { result, records } = await withCapturedLogs(() =>
-        writer.updateEntityProperties({ target: ORGANIZATION, properties: { name: { en: 'New name' } } })
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: ORGANIZATION,
+          properties: { name: { en: 'New name' } }
+        })
       );
 
-      expect(result).toEqual({ type: 'saved', properties: { name: '' }, localizedNames: { name: null } });
+      expect(result).toEqual({
+        type: 'saved',
+        properties: { name: '' },
+        localizedNames: { name: null },
+        version: NEW_VERSION
+      });
       expect(
         records.filter((record) => record.severityText === 'ERROR').map((record) => record.attributes?.column)
       ).toEqual(['organizations.name']);
     });
 
     it('reports a read-back colour that is not a hex colour, and returns nothing for it', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { color: { normal: 'red' } }, error: null };
+      mockPropertiesRpc(mockSupabase, { color: { normal: 'red' } }, null);
 
       const { result, records } = await withCapturedLogs(() =>
-        writer.updateEntityProperties({ target: ORGANIZATION, properties: { color: { normal: '#2546a8' } } })
+        writer.updateEntityProperties({
+          expectedVersion: VERSION,
+          target: ORGANIZATION,
+          properties: { color: { normal: '#2546a8' } }
+        })
       );
 
-      expect(result).toEqual({ type: 'saved', properties: { color: null }, localizedNames: {} });
+      expect(result).toEqual({ type: 'saved', properties: { color: null }, localizedNames: {}, version: NEW_VERSION });
       expect(
         records.filter((record) => record.severityText === 'ERROR').map((record) => record.attributes?.column)
       ).toEqual(['organizations.color']);
     });
 
-    it('filters a name update by project as well as by id', async () => {
-      mockSupabase._mockResponses['organizations'] = { data: { name: { en: 'New name' } }, error: null };
+    it('calls update_entity_properties once with the type, the id, the stored properties and the version as given', async () => {
+      mockPropertiesRpc(mockSupabase, { name: { en: 'New name' } });
 
-      await writer.updateEntityProperties({ target: ORGANIZATION, properties: { name: { en: 'New name' } } });
+      await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { name: { en: ' New name ' } }
+      });
 
-      expect(updateCalls()).toHaveLength(1);
-      const calls = eqCallsFor(mockSupabase, 'organizations');
-      expect(calls).toContainEqual(['project_id', PROJECT_ID]);
-      expect(calls).toContainEqual(['id', 'org-1']);
-      expect(tablesReached(mockSupabase)).toEqual(['organizations']);
+      expect(mockSupabase.rpc.mock.calls).toEqual([
+        [
+          'update_entity_properties',
+          {
+            p_entity_type: 'organization',
+            p_entity_id: 'org-1',
+            p_properties: { name: { en: 'New name' } },
+            p_expected_version: VERSION
+          }
+        ]
+      ]);
+      expect(tablesReached(mockSupabase)).toEqual([]);
+    });
+
+    it('resolves to the changed result when the row has been written since the version, and does not throw', async () => {
+      mockPropertiesRpc(mockSupabase, null, {
+        code: 'OV007',
+        message: 'update_entity_properties: the entity has changed since it was read'
+      });
+
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: CANDIDATE,
+        properties: { firstName: 'Ada' }
+      });
+
+      expect(result).toEqual({ type: 'changed' });
+    });
+
+    it('resolves to the locked result when editing is locked, and never to the changed one', async () => {
+      mockPropertiesRpc(mockSupabase, null, {
+        code: 'OV002',
+        message: 'update_entity_properties: editing is locked in this project'
+      });
+
+      const result = await writer.updateEntityProperties({
+        expectedVersion: VERSION,
+        target: ORGANIZATION,
+        properties: { color: { normal: '#2546a8' } }
+      });
+
+      expect(result).toEqual({ type: 'locked' });
+    });
+
+    it('throws for a stored write whose reply holds no version, naming the method', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: { first_name: 'Ada' }, error: null });
+
+      await expect(
+        writer.updateEntityProperties({ expectedVersion: VERSION, target: CANDIDATE, properties: { firstName: 'Ada' } })
+      ).rejects.toThrow(/^updateEntityProperties: /);
     });
   });
 
@@ -3663,7 +3875,8 @@ describe('SupabaseDataWriter', () => {
         custom_data: null,
         answers: {},
         first_name: 'Test',
-        last_name: 'Candidate'
+        last_name: 'Candidate',
+        updated_at: VERSION
       };
     }
 
@@ -3740,6 +3953,7 @@ describe('SupabaseDataWriter', () => {
       mockSupabase.rpc.mockResolvedValue({ data: {}, error: null });
 
       await writer.updateAnswers({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         answers: { 'q-image': { value: new File(['x'], 'p.png', { type: 'image/png' }) } }
       });
@@ -3749,39 +3963,21 @@ describe('SupabaseDataWriter', () => {
       expect(tablesReached(mockSupabase)).toEqual([]);
     });
 
-    it('updateEntityProperties builds the image path from the configured project and reaches only candidates', async () => {
+    it('updateEntityProperties builds the image path from the configured project and reaches no table', async () => {
       const uploadMock = vi.fn().mockResolvedValue({ data: { path: 'uploaded' }, error: null });
       mockSupabase.storage.from.mockReturnValue({ upload: uploadMock });
-      mockSupabase._mockResponses['candidates'] = { data: { image: null }, error: null };
+      mockPropertiesRpc(mockSupabase, { image: null }, null);
 
       await writer.updateEntityProperties({
+        expectedVersion: VERSION,
         target: { type: 'candidate', id: 'entity-1' },
         // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
         properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
       });
 
       expect(uploadMock.mock.calls[0][0]).toMatch(new RegExp(`^${PROJECT_ID}/candidates/entity-1/`));
-      // One table access, not two: the write itself. The path prefix comes from configuration, not from a `candidates` lookup.
-      expect(tablesReached(mockSupabase)).toEqual(['candidates']);
-    });
-
-    it('filters the candidates update by project as well as by id', async () => {
-      mockSupabase.storage.from.mockReturnValue({
-        upload: vi.fn().mockResolvedValue({ data: { path: 'uploaded' }, error: null })
-      });
-      mockSupabase._mockResponses['candidates'] = { data: { image: null }, error: null };
-
-      await writer.updateEntityProperties({
-        target: { type: 'candidate', id: 'entity-1' },
-        // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
-        properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
-      });
-
-      // The chain under test is the update.
-      expect(mockSupabase._chains.flatMap((entry) => entry.chain.update.mock.calls)).toHaveLength(1);
-      const calls = eqCallsFor(mockSupabase, 'candidates');
-      expect(calls).toContainEqual(['project_id', PROJECT_ID]);
-      expect(calls).toContainEqual(['id', 'entity-1']);
+      // The path prefix comes from configuration, not from a `candidates` lookup.
+      expect(tablesReached(mockSupabase)).toEqual([]);
     });
   });
 });
