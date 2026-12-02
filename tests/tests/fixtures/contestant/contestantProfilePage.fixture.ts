@@ -18,6 +18,7 @@
  *  - expectChosenRowsFit(label)                   — each chosen row, its Move and Deselect buttons included, lies inside the question's input and the page fits the viewport.
  *  - typeIntoQuestion(label, text)                — type `text` into the field of the displayed locale of the question matching `label`, without leaving it.
  *  - expectAutosaveStatus(label, status)          — the status line of that question says `status`.
+ *  - saveAutosaveAgain(label)                     — press the button that the status line of that question offers while it says `changed`.
  *  - expectQuestionText(label, text)              — the field of the displayed locale of that question shows `text`.
  *  - leaveThroughMenuUnasked()                    — leave through the menu's home item and land on the home, with no question asked.
  *  - expectInfoCategoryGroups(groups)             — the editable info questions' category sections, in order: each named by its heading, with the heading's text and the questions inside it.
@@ -56,7 +57,7 @@
  *  - removeImage() / expectNoImage()              — press the image's Remove, and the field with no image and no Remove.
  *  - save({ expect })                             — press Save and wait for the outcome the caller names: the navigation away, or a message.
  *  - saveThroughReread()                          — press Save where the save stays and reads the user's entities again, and assert that the page was not replaced by that read.
- *  - expectSaveMessage(outcome)                   — the outcome the message region carries.
+ *  - expectSaveMessage(outcome)                   — the outcome the message region carries; for `changed`, with the message that says the data changed elsewhere.
  *  - expectSubmitLabel(kind)                      — the Save button reads as one that continues or as one that returns.
  *  - expectSaveFocused()                          — focus is on the Save button.
  *  - leaveThroughMenu({ answer })                 — try to leave through the menu's home item, and answer the question the page asks about unsaved changes.
@@ -104,7 +105,7 @@ const COLOR_PICKER_NAME = /Colou?r picker/i;
 export type ProfileNameState = 'editable' | 'locked-confirmed' | 'locked-answers';
 
 /** The value of the save-message region's `data-outcome` attribute while it holds a message. */
-export type ProfileSaveOutcome = 'failed' | 'name-refused';
+export type ProfileSaveOutcome = 'failed' | 'name-refused' | 'changed';
 
 /** What the Save button's label says the save leads to: onward, or back. */
 export type ProfileSubmitLabel = 'continue' | 'return';
@@ -556,6 +557,7 @@ export function createContestantProfilePage(page: Page) {
     async expectSaveMessage(outcome: ProfileSaveOutcome): Promise<void> {
       await expect(saveMessage).toHaveAttribute('data-outcome', outcome, { timeout: TIMEOUTS.page });
       await expect(saveMessage).not.toBeEmpty();
+      if (outcome === 'changed') await expect(saveMessage.getByTestId(testIds.contestant.save.changed)).toBeVisible();
     },
 
     /**
@@ -753,12 +755,24 @@ export function createContestantProfilePage(page: Page) {
     /**
      * Assert what the status line of the question matching `label` says, by its state.
      */
-    async expectAutosaveStatus(label: string | RegExp, status: 'saving' | 'saved' | 'failed'): Promise<void> {
+    async expectAutosaveStatus(
+      label: string | RegExp,
+      status: 'saving' | 'saved' | 'failed' | 'changed'
+    ): Promise<void> {
       await expect(questionLocator(label).first().getByTestId(testIds.contestant.autosaveStatus)).toHaveAttribute(
         'data-status',
         status,
         { timeout: PROFILE_SAVE_TIMEOUT }
       );
+    },
+
+    /**
+     * Press the button the status line of the question matching `label` offers while it says `changed`, which saves the text again.
+     */
+    async saveAutosaveAgain(label: string | RegExp): Promise<void> {
+      const button = questionLocator(label).first().getByTestId(testIds.contestant.autosaveSaveAgain);
+      await expect(button).toBeEnabled({ timeout: TIMEOUTS.page });
+      await button.click();
     },
 
     /**

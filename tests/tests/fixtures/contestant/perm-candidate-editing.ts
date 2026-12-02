@@ -7,6 +7,7 @@
  *   - `test`   — Playwright test extended with the page fixtures the specs speak in.
  *   - `expect` — re-exported from @playwright/test.
  *   - `setAnswers(answers)`, `readStoredAnswers()`, `setContestantEditing(editing)` — the state steps a test begins with, and the read it ends with.
+ *   - `bumpEntityVersion()` — write the candidate's row without changing a value, as an administrator's write elsewhere would, so that the version a page read before it is stale.
  *   - `failAnswerWrites(page)` — make the page's writes of answers fail as a refused write would, until the function it returns is called.
  *   - `candidateEditingPagesOf(page)` — the profile, entity-pages, question, questions-list and every-question fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
  *
@@ -151,6 +152,20 @@ export async function readStoredAnswers(): Promise<Record<string, StoredAnswer>>
   const questions = await readRows(admin, step, 'questions', { id: { $in: ids } });
   const externalIdOf = new Map(questions.map((row) => [String(row.id), String(row.external_id)]));
   return Object.fromEntries(Object.entries(answers).map(([id, answer]) => [externalIdOf.get(id) ?? id, answer]));
+}
+
+/**
+ * Write the dataset's candidate's row as an administrator would, changing no value: its first name is written as it is. The write gives the row a new version, so a page opened before it holds a stale one and the page's next write is refused as changed.
+ *
+ * @throws If the candidate is not found, or if a read or the write fails.
+ */
+export async function bumpEntityVersion(): Promise<void> {
+  const step = 'bumpEntityVersion';
+  const admin = new SupabaseAdminClient();
+  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
+  const [row] = await readRows(admin, step, 'candidates', { id: { $eq: entityId } });
+  if (!row) throw new Error(`${step}: the candidate ${entityId} is not found`);
+  await admin.update('candidates', entityId, { first_name: row.first_name });
 }
 
 /** The address of the remote procedure that stores an entity's answers. */
