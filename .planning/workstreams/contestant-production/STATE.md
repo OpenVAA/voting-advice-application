@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 208-02 (208-01, 208-03 complete)
+current_plan: 208-04 (208-01, 208-02, 208-03 complete)
 status: executing
-stopped_at: "Completed 208-03-PLAN.md"
-last_updated: "2026-12-02T19:25:42.912Z"
+stopped_at: "Completed 208-02-PLAN.md"
+last_updated: "2026-12-02T19:45:00.000Z"
 last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 16
   completed_phases: 10
   total_plans: 61
-  completed_plans: 52
+  completed_plans: 53
   percent: 63
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Executing Phase 208, plans 01 and 03 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; no E2E by design, 03's browser proof is 06's covering run); 208-02 next
+Status: Executing Phase 208, plans 01, 02 and 03 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 02's base-dataset change and 03 are covered by 06's covering run); 208-04 next
 Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 
 Progress: [█████████░] 85%
@@ -36,7 +36,7 @@ Progress: [█████████░] 85%
 ## Progress
 
 **Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
-**Current Plan:** 208-02 (208-01, 208-03 complete)
+**Current Plan:** 208-04 (208-01, 208-02, 208-03 complete)
 **Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
@@ -120,6 +120,9 @@ Progress: [█████████░] 85%
 - [Phase 208]: 208-01: admin_create_invitation is its own RPC beside admin_replace_invitation; OV007 is admin_update_entity's row-version refusal
 - [Phase 208]: 208-03: callerAuthority, signInLink and mailTemplates live in functions/_shared; LINK_APPS/LinkApp moved with signInLink.ts and account-access/contract.ts re-exports them
 - [Phase 208]: 208-03: mask spec from optional env IDENTITY_MATCH_MASK (plain Deno.env.get) over the default, set by Terraform identity_provider.identity_match_mask; no per-provider default in claimConfig.ts
+- [Phase 208]: 208-02: admin-contestants is a leaf on data-setup-base (empty session, serial, own testMatch) in PERM_CHAIN_ANCHOR; its hooks restore the reserved rows (names, image, confirmed, nominations' confirmed), invitations and editor grants and assert no leftovers; no teardown project
+- [Phase 208]: 208-02: reserved base rows ca-admin-contestants-{a,b,c,fix,idp} and or-admin-contestants, nominations stated confirmed: false (the dev-seed writer defaults an unstated confirmed to true), symbols 801-806
+- [Phase 208]: 208-02: the identity-provider persona is made as identity-callback makes one (placeholder 010190-123X@bank-auth.placeholder, no password, app_metadata signicat-ftn / sub / 010190-123X); the prefix e2e-admin-contestants- joins INVITATION_ADDRESS_PREFIXES
 - [Phase 208]: 208-03: contestant-admin wire is snake_case, every operation carries project_id and entity_type, a malformed optional field refuses the body; PAGE_SIZE 50 is never read from a request
 
 ### Carried to later phases
