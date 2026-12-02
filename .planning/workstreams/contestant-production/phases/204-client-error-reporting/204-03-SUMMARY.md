@@ -42,7 +42,7 @@ metrics:
 
 # Phase 204 Plan 03: Browser reporter and E2E proof Summary
 
-The client `init` hook installs window `error`/`unhandledrejection` listeners and the client `handleError` reports 5xx navigation errors; each report is reduced in the browser with the shared scrubber and posted keepalive without credentials to `/api/client-error`; the relay reads through the shared capped reader; the wrapper hands Playwright the dev server log, and the new `client-error-reporting` project (5 tests) proves the log line end to end — complete pending deferred E2E.
+The client `init` hook installs window `error`/`unhandledrejection` listeners and the client `handleError` reports 5xx navigation errors; each report is reduced in the browser with the shared scrubber and posted keepalive without credentials to `/api/client-error`; the relay reads through the shared capped reader; the wrapper hands Playwright the dev server log, and the new `client-error-reporting` project (5 tests) proves the log line end to end — complete (red 5/5 `waveB-204-03-red`, green `waveB-204-03-green`; covering full run `waveB-final-full` 872/872).
 
 ## Commits
 

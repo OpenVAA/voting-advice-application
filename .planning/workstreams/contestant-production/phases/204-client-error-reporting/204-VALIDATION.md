@@ -1,9 +1,9 @@
 ---
 phase: 204
 slug: client-error-reporting
-status: draft
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-11-30
 ---
 
@@ -43,17 +43,17 @@ created: 2026-11-30
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 204-01-01 | 01 | 1 | OPS-03 (SC2) | T-204-01 | Closed vocabulary: engine-class messages redacted, other messages withheld, path-only frames (no spaced function names), route id allowlist, strict wire parse; red on stubs | vitest | `cd apps/frontend && yarn vitest run src/lib/clientErrors/scrub.test.ts` | ❌ W0 | ⬜ pending |
-| 204-01-02 | 01 | 1 | OPS-03 (SC3) | T-204-03 | 4 KiB streamed cap; token bucket refuses past capacity, counts drops, refills by clock only | vitest | `cd apps/frontend && yarn vitest run src/lib/server/http/readCappedBody.test.ts src/lib/server/clientErrors/rateLimit.test.ts src/lib/server/analytics/relay.test.ts` | ❌ W0 | ⬜ pending |
-| 204-01-03 | 01 | 1 | OPS-03 (SC1 server half, SC2, SC3) | T-204-01..06 | One JSON line with build and route; PII cases (mutant seen failing); 403/415/413/400 write nothing; 61st → 429, drop-count line, through the handler and through the process runtime (runtime red without a limiter); endpoint reads only `request`/`url` (mutant seen failing); guard covers seven roots, docblock current | vitest + typecheck + lint | `cd apps/frontend && yarn vitest run src/lib/clientErrors src/lib/server/clientErrors src/lib/server/http src/routes/api/client-error src/routes/api/usage src/lib/server/analytics && yarn check` then `TURBO_ENV_MODE=loose yarn lint:check` | ❌ W0 | ⬜ pending |
-| 204-02-01 | 02 | 2 | OPS-03 | T-204-15, T-204-17 | `$exception` event with a closed key set from the scrubbed record; fresh random id, no visit id, no person profile, no geo; posthog-only enqueue; red on stubs | vitest | `cd apps/frontend && yarn vitest run src/lib/server/clientErrors/toExceptionEvent.test.ts src/lib/server/analytics` | ❌ W0 | ⬜ pending |
-| 204-02-02 | 02 | 2 | OPS-03 | T-204-16 | Forward only accepted reports, never with `Sec-GPC` (mutant seen failing), never a null-app record or the drop-count line; a throwing forward keeps 204 | vitest + typecheck + lint | `cd apps/frontend && yarn vitest run src/lib/clientErrors src/lib/server/clientErrors src/lib/server/http src/routes/api/client-error src/routes/api/usage src/lib/server/analytics && yarn check` then `TURBO_ENV_MODE=loose yarn lint:check` | ❌ W0 | ⬜ pending |
-| 204-03-01 | 03 | 2 | OPS-03 (SC1, SC2) | T-204-07..09 | Reporter sends only the vocabulary, keepalive + omit, filters, cap and dedupe, never throws; frames read only after the message (multi-line PII case); red on stubs | vitest | `cd apps/frontend && yarn vitest run src/lib/clientErrors` | ❌ W0 | ⬜ pending |
-| 204-03-02 | 03 | 2 | OPS-03 | T-204-03 | Relay uses the shared reader; relay tests unchanged and green | vitest | `cd apps/frontend && yarn vitest run src/lib/server/analytics src/lib/server/http src/routes/api/usage` | ✅ | ⬜ pending |
-| 204-03-03 | 03 | 2 | OPS-03 (SC1, SC2) | T-204-10 | Wrapper passes `E2E_DEVSERVER_LOG`; project lists 5 tests; hydration wait with `testMax` before each throw; build compared with `/api/health`; red run on the unwired tree | E2E (red) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'openvaa-stack-up && <migration check> && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-03-red --no-db-reset --no-watch --project client-error-reporting'` | ❌ W0 | ⬜ pending |
-| 204-03-04 | 03 | 2 | OPS-03 (SC1) | T-204-11 | `init` installs, `handleError` reports ≥ 500 and returns the status string; unit red then green; one-project green | vitest + E2E | `cd apps/frontend && yarn vitest run src/hooks.client.test.ts && yarn test:unit`; `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'openvaa-stack-up && <migration check> && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-03-green --no-db-reset --no-watch --project client-error-reporting'` | ❌ W0 | ⬜ pending |
-| 204-04-01 | 04 | 3 | OPS-03 (SC3 consent) | T-204-14 | Docs: fields, never-recorded list, limits, consent position, residual risk (Firefox `URL` example), PostHog subsection when 204-02 ran, Logs Insights query; README row; CLAUDE.md sentence | grep + prettier | see 204-04 Task 1 `<automated>` | ✅ | ⬜ pending |
-| 204-04-02 | 04 | 3 | OPS-03 | T-204-12, T-204-13 | D14 premise check; phase-close full run green and reconciled; log scan with probe windows; todo closed | E2E full | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'openvaa-stack-up && <migration check> && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-full --no-db-reset --no-watch'` | ✅ | ⬜ pending |
+| 204-01-01 | 01 | 1 | OPS-03 (SC2) | T-204-01 | Closed vocabulary: engine-class messages redacted, other messages withheld, path-only frames (no spaced function names), route id allowlist, strict wire parse; red on stubs | vitest | `cd apps/frontend && yarn vitest run src/lib/clientErrors/scrub.test.ts` | ❌ W0 | ✅ green · `204-01-SUMMARY.md` |
+| 204-01-02 | 01 | 1 | OPS-03 (SC3) | T-204-03 | 4 KiB streamed cap; token bucket refuses past capacity, counts drops, refills by clock only | vitest | `cd apps/frontend && yarn vitest run src/lib/server/http/readCappedBody.test.ts src/lib/server/clientErrors/rateLimit.test.ts src/lib/server/analytics/relay.test.ts` | ❌ W0 | ✅ green · `204-01-SUMMARY.md` |
+| 204-01-03 | 01 | 1 | OPS-03 (SC1 server half, SC2, SC3) | T-204-01..06 | One JSON line with build and route; PII cases (mutant seen failing); 403/415/413/400 write nothing; 61st → 429, drop-count line, through the handler and through the process runtime (runtime red without a limiter); endpoint reads only `request`/`url` (mutant seen failing); guard covers seven roots, docblock current | vitest + typecheck + lint | `cd apps/frontend && yarn vitest run src/lib/clientErrors src/lib/server/clientErrors src/lib/server/http src/routes/api/client-error src/routes/api/usage src/lib/server/analytics && yarn check` then `TURBO_ENV_MODE=loose yarn lint:check` | ❌ W0 | ✅ green · `204-01-SUMMARY.md` |
+| 204-02-01 | 02 | 2 | OPS-03 | T-204-15, T-204-17 | `$exception` event with a closed key set from the scrubbed record; fresh random id, no visit id, no person profile, no geo; posthog-only enqueue; red on stubs | vitest | `cd apps/frontend && yarn vitest run src/lib/server/clientErrors/toExceptionEvent.test.ts src/lib/server/analytics` | ❌ W0 | ✅ green · `204-02-SUMMARY.md` |
+| 204-02-02 | 02 | 2 | OPS-03 | T-204-16 | Forward only accepted reports, never with `Sec-GPC` (mutant seen failing), never a null-app record or the drop-count line; a throwing forward keeps 204 | vitest + typecheck + lint | `cd apps/frontend && yarn vitest run src/lib/clientErrors src/lib/server/clientErrors src/lib/server/http src/routes/api/client-error src/routes/api/usage src/lib/server/analytics && yarn check` then `TURBO_ENV_MODE=loose yarn lint:check` | ❌ W0 | ✅ green · `204-02-SUMMARY.md` |
+| 204-03-01 | 03 | 2 | OPS-03 (SC1, SC2) | T-204-07..09 | Reporter sends only the vocabulary, keepalive + omit, filters, cap and dedupe, never throws; frames read only after the message (multi-line PII case); red on stubs | vitest | `cd apps/frontend && yarn vitest run src/lib/clientErrors` | ❌ W0 | ✅ green · `204-03-SUMMARY.md`, `evidence/204-03-e2e.md` |
+| 204-03-02 | 03 | 2 | OPS-03 | T-204-03 | Relay uses the shared reader; relay tests unchanged and green | vitest | `cd apps/frontend && yarn vitest run src/lib/server/analytics src/lib/server/http src/routes/api/usage` | ✅ | ✅ green · `204-03-SUMMARY.md`, `evidence/204-03-e2e.md` |
+| 204-03-03 | 03 | 2 | OPS-03 (SC1, SC2) | T-204-10 | Wrapper passes `E2E_DEVSERVER_LOG`; project lists 5 tests; hydration wait with `testMax` before each throw; build compared with `/api/health`; red run on the unwired tree | E2E (red) | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'openvaa-stack-up && <migration check> && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-03-red --no-db-reset --no-watch --project client-error-reporting'` | ❌ W0 | ✅ green · `204-03-SUMMARY.md`, `evidence/204-03-e2e.md`; `tests/e2e-runs/waveB-final-full` 872/872; red `waveB-204-03-red` 5/5 failed with the hooks unwired; green `waveB-204-03-green` 5/5 |
+| 204-03-04 | 03 | 2 | OPS-03 (SC1) | T-204-11 | `init` installs, `handleError` reports ≥ 500 and returns the status string; unit red then green; one-project green | vitest + E2E | `cd apps/frontend && yarn vitest run src/hooks.client.test.ts && yarn test:unit`; `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'openvaa-stack-up && <migration check> && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-03-green --no-db-reset --no-watch --project client-error-reporting'` | ❌ W0 | ✅ green · `204-03-SUMMARY.md`, `evidence/204-03-e2e.md`; `tests/e2e-runs/waveB-final-full` 872/872 |
+| 204-04-01 | 04 | 3 | OPS-03 (SC3 consent) | T-204-14 | Docs: fields, never-recorded list, limits, consent position, residual risk (Firefox `URL` example), PostHog subsection when 204-02 ran, Logs Insights query; README row; CLAUDE.md sentence | grep + prettier | see 204-04 Task 1 `<automated>` | ✅ | ✅ green · `evidence/204-04-full-run.md` |
+| 204-04-02 | 04 | 3 | OPS-03 | T-204-12, T-204-13 | D14 premise check; phase-close full run green and reconciled; log scan with probe windows; todo closed | E2E full | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash -c 'openvaa-stack-up && <migration check> && tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/204-full --no-db-reset --no-watch'` | ✅ | ✅ green · `evidence/204-04-full-run.md`; `tests/e2e-runs/waveB-final-full` 872/872; log scan: 7 probe lines, 0 findings, 0 dropped; todo closed |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -61,13 +61,13 @@ created: 2026-11-30
 
 ## Wave 0 Requirements
 
-- [ ] (204-01-01) `apps/frontend/src/lib/clientErrors/scrub.test.ts`, red on stubs
-- [ ] (204-01-02) `apps/frontend/src/lib/server/http/readCappedBody.test.ts`, `apps/frontend/src/lib/server/clientErrors/rateLimit.test.ts`, red on stubs
-- [ ] (204-01-03) `apps/frontend/src/lib/server/clientErrors/handler.test.ts`, `apps/frontend/src/routes/api/client-error/server.test.ts`, `apps/frontend/src/lib/server/clientErrors/runtime.test.ts`, red on stubs, plus two mutant runs
-- [ ] (204-02-01) `apps/frontend/src/lib/server/clientErrors/toExceptionEvent.test.ts`, `apps/frontend/src/lib/server/analytics/runtime.test.ts`, red on stubs
-- [ ] (204-03-01) `apps/frontend/src/lib/clientErrors/reporter.test.ts`, red on stubs
-- [ ] (204-03-03) `tests/tests/specs/ops/client-error-reporting.spec.ts`, red run `204-03-red`
-- [ ] (204-03-04) `apps/frontend/src/hooks.client.test.ts`, red on the export-less hooks file
+- [x] (204-01-01) `apps/frontend/src/lib/clientErrors/scrub.test.ts`, red on stubs
+- [x] (204-01-02) `apps/frontend/src/lib/server/http/readCappedBody.test.ts`, `apps/frontend/src/lib/server/clientErrors/rateLimit.test.ts`, red on stubs
+- [x] (204-01-03) `apps/frontend/src/lib/server/clientErrors/handler.test.ts`, `apps/frontend/src/routes/api/client-error/server.test.ts`, `apps/frontend/src/lib/server/clientErrors/runtime.test.ts`, red on stubs, plus two mutant runs
+- [x] (204-02-01) `apps/frontend/src/lib/server/clientErrors/toExceptionEvent.test.ts`, `apps/frontend/src/lib/server/analytics/runtime.test.ts`, red on stubs
+- [x] (204-03-01) `apps/frontend/src/lib/clientErrors/reporter.test.ts`, red on stubs
+- [x] (204-03-03) `tests/tests/specs/ops/client-error-reporting.spec.ts`, red run `204-03-red`
+- [x] (204-03-04) `apps/frontend/src/hooks.client.test.ts`, red on the export-less hooks file
 
 ---
 
@@ -90,4 +90,6 @@ created: 2026-11-30
 - [x] Feedback latency < 300s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending (execution)
+**Approval:** approved 2026-12-02
+
+**Sign-off (2026-12-02):** every row green with its evidence, on the merged wave B tree's full run `tests/e2e-runs/waveB-final-full` 872/872 (exit 0, 0 failed, 0 did not run, no void marker), reconciled against `tests/e2e-runs/196-full` (773) with the summed wave B deltas (see the phase-close evidence file).

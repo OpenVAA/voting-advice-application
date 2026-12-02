@@ -8,7 +8,7 @@ provides:
   - "operations page § Client errors (fields, never-recorded, limits, Consent, PostHog, Reading them)"
   - "tests/README.md client-error-reporting row and E2E_DEVSERVER_LOG sentence"
   - "CLAUDE.md Testing sentence"
-  - "evidence/204-04-full-run.md (premise check; full run deferred)"
+  - "evidence/204-04-full-run.md (premise check; full run green on waveB-final-full; log scan)"
 affects: [210]
 key-files:
   created:
@@ -66,3 +66,7 @@ Premise check recorded in `evidence/204-04-full-run.md`: `L = e9ae2c8ed`; after 
 None.
 
 ## Self-Check: PASSED
+
+## Wave B close (2026-12-02)
+
+**Status: complete.** `PHASE_E2E=green` on `tests/e2e-runs/waveB-final-full` (872/872, 0 failed, 0 did not run, exit 0, no void marker; reconciled against `196-full` 773 with the summed wave B deltas, +99), the covering run of 204-02 and 204-03 (D14); `client-error-reporting` +5. Log scan: 7 `Client error` lines, all probes matched to their `client-error-probe` annotations, 0 non-probe findings (no todo filed), 0 dropped-count lines. Wave B fix commit on this phase's docs: `5e3a454c3`. The todo `2026-11-28-client-runtime-error-reporting.md` moved to `completed/`; 204-02, 204-03 and 204-04 ticked in ROADMAP; VALIDATION signed off. Details: `evidence/204-04-full-run.md` § Wave B final full run.
