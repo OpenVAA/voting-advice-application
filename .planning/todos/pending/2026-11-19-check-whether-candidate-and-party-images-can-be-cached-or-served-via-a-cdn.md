@@ -19,9 +19,13 @@ In 188-18's load run on staging (2026-11-19, build a7003b490), each recorded vot
 
 ## Solution
 
-TBD. To check before the milestone ships:
+**Decided 2026-12-02 (phase 190.1.1, plan 14, D-D4): `D4_DECISION=renditions`.** Serve each portrait at the size it is shown, through Supabase's storage render endpoint. Keep Supabase's CDN, and do not front the bucket with CloudFront. No serving change was made in phase 190.1.1. Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-14-storage-cache.md`, measured by `evidence/190.1.1-14-storage-cache-measure.sh` against build `7606231259a18ab047cf2f1d41b9c5faec89dd03`.
 
-- What the browser fetches: original uploads or resized renditions, and whether Supabase image transformations (Pro) or a thumbnail size would cut the bytes.
-- The `Cache-Control` the storage objects are served with, and whether browsers and Supabase's own CDN cache them between journeys.
-- Whether to front the public bucket with the existing CloudFront distribution (a second origin with long TTLs) or another CDN, and what that means for cache invalidation when a portrait changes, for the CSP, and for cost.
-- Re-measure with the load check (`infra/scripts/load-check.sh`) after any change.
+The measured figures:
+
+- **Bytes.** One journey's 50 portrait reads weigh 28,547,057 bytes (`JOURNEY_BYTES_P1`), with a median of 557,047 bytes an object. The voter app shows each portrait in a 50 px box (`Avatar`, 44 px for sub-cards).
+- **Caching.** Supabase's Smart CDN already caches the portraits: the second pass, about 90 s after each object's first read, was `HIT` for all 50 objects (`CDN_STATUS_P2=HIT:50`). Browsers may cache for an hour (`Cache-Control: public, max-age=3600`, the upload's own `cacheControl: '3600'`).
+- **Renditions.** The render endpoint answers on the hosted project (`RENDER_STATUS=200:10`), with a median of 3,373 bytes at 100 px. That cuts a journey's portraits from 28.5 MB to about 0.17 MB, 99.4 % less.
+- **Cost per 1,000 journeys over quota, prices read 2026-12-02.** `keep` is 0.86 USD (cached egress at 0.03 USD/GB). `renditions` is 0.005 USD, plus 5 USD a month per started 1,000 distinct portraits over 100. CloudFront in front of the originals is about 2.49 USD (0.085 USD/GB after its 1 TB free allowance). CloudFront adds a second CDN at a higher per-GB price and needs a second origin, a path behaviour and a new URL builder, for no saving that renditions do not already give.
+
+**The change, as a later phase's work.** In `parseStoredImage` (`apps/frontend/src/lib/api/adapters/supabase/utils/storageUrl.ts`), fill `image.formats.thumbnail` with the render URL (`/storage/v1/render/image/public/public-assets/<path>?width=100&height=100&resize=cover`, and its dark variant), so that `Avatar`'s existing `format="thumbnail"` request uses it. Keep `url` as the original for the "show full image" link. Raise the upload's `cacheControl` in `supabaseDataWriter.ts` to a long immutable lifetime: every upload goes to a fresh UUID path, so no object changes under its URL. Then re-record the staging journey and re-measure with the load check (`infra/scripts/load-check.sh`) and the render step of `190.1.1-14-storage-cache-measure.sh`. This todo stays open until that phase lands. Phase 190.1.1's last plan carries it over to that phase.
