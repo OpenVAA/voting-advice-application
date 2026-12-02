@@ -887,7 +887,8 @@ restore_stack() {
     s=${PIPESTATUS[0]}
     echo "yarn db:start: exit $s after $(($(date +%s) - started_s)) s"
     [ "$s" -eq 0 ] || ok=false
-    if docker ps --format '{{.Names}}' 2> /dev/null | grep -q -x "$EDGE_CONTAINER"; then
+    running_names="$(docker ps --format '{{.Names}}' 2> /dev/null || true)"
+    if printf '%s\n' "$running_names" | grep -x -- "$EDGE_CONTAINER" > /dev/null; then
       echo "edge-runtime container $EDGE_CONTAINER: running"
     else
       echo "edge-runtime container $EDGE_CONTAINER: NOT running"
