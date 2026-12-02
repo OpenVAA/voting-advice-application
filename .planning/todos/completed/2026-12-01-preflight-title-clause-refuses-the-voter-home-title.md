@@ -1,5 +1,7 @@
 ---
 created: 2026-12-01T00:00:00.000Z
+completed: 2026-12-02
+status: completed
 title: The E2E preflight's title clause refuses the voter home's own title, so a run after an interrupted one aborts
 area: tests / E2E harness
 severity: major
@@ -43,3 +45,19 @@ Make clause (c) accept the application's own title shapes: a bare `appName`, and
 subordinate to clause (b), and the negative control that clause (b) catches stays as it is. Prove it red first, with a
 preflight unit case serving the voter home's title on the old clause, then green. Alternatively, or as well, have the
 wrapper run the base teardown before the preflight when a previous run left `test-e2e-base-` rows.
+
+## Closed
+
+Closed by phase 190.1.1 plan 07 (`190.1.1-07-PLAN.md`, decision D-B2). Clause (c) of `tests/tests/support/preflight.ts`
+now accepts exactly the application's own title shapes, every name read from this checkout's catalogue: a bare
+`appName`, `<page title> – <appName>` with a non-empty page title (`MainContent`, `SingleCardContent`), and
+`<appName> – <maintenance title>` (the root layout's `documentTitle` under maintenance), where `appName` is any
+locale's `dynamic.appName` and the maintenance title any locale's `maintenance.title`. Clause (b) stays the proof and
+its negative control is unchanged.
+
+Unit cases in `tests/tests/utils/preflight.test.ts`: the voter home's `Election Compass – Election Compass` (seen red on
+the old clause first, then green), `Questions – Election Compass`, `Election Compass – Under Maintenance`, and the
+refusals `Vite + React`, `Home – Election Compas`, ` – Election Compass` and `Valkompass`. Evidence:
+`.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-07-gate-tests.md`. The wrapper
+alternative (running the base teardown before the preflight) is not taken. The browser proof is the phase-end full run,
+whose global setup runs the preflight.
