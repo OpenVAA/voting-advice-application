@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 208-05 (208-01, 208-02, 208-03, 208-04 complete)
+current_plan: 208-06 (208-01 to 208-05 complete)
 status: executing
-stopped_at: "Completed 208-04-PLAN.md"
-last_updated: "2026-12-02T21:10:00.000Z"
+stopped_at: "Completed 208-05-PLAN.md"
+last_updated: "2026-12-02T20:30:00.000Z"
 last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 16
   completed_phases: 10
   total_plans: 61
-  completed_plans: 54
-  percent: 64
+  completed_plans: 55
+  percent: 65
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Executing Phase 208, plans 01-04 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11); 208-05 next
+Status: Executing Phase 208, plans 01-04 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 208-05: contestant row-version guard, migration 00015 (upsert_answers with required p_expected_version and { answers, updated_at }, new update_entity_properties, get_entity_user_data.updated_at), pgTAP 68 (34), writer `changed`/`locked` arms, state chains versions and keeps drafts on `changed`; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11, 05's by 07's covering run); 208-06 next
 Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 
 Progress: [█████████░] 85%
@@ -36,7 +36,7 @@ Progress: [█████████░] 85%
 ## Progress
 
 **Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
-**Current Plan:** 208-05 (208-01, 208-02, 208-03, 208-04 complete)
+**Current Plan:** 208-06 (208-01 to 208-05 complete)
 **Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
@@ -128,6 +128,9 @@ Progress: [█████████░] 85%
 - [Phase 208]: 208-04: free-text search covers the text columns (names, real addresses, masked identifiers, external_id, election symbols); account state and confirmed are narrowed by filters; never party, alliance or constituency names, placeholder addresses or unmasked identifiers
 - [Phase 208]: 208-04: privileged = any grant other than entity editor on a candidate/organization of the project, only in private.admin_account_privileged; an invitation link is refused privileged when its address belongs to a privileged account, before a throttle slot is taken; invitation creation/re-issue are not refused for such an address
 - [Phase 208]: 208-04: history shows the acting admin's address to fellow project admins (null when gone); the page total is a separate count so a page past the end keeps it
+- [Phase 208]: 208-05 OPERATOR FLAG: the row-version guard is accepted as locked — any write to the row (disjoint fields included, e.g. an admin confirming) refuses the contestant's next save once; the draft is kept, the entity reloaded, the save resolves `changed`, one action re-saves; versions chain through #enqueue so a contestant's own writes are never refused
+- [Phase 208]: 208-05: refusal order on upsert_answers / update_entity_properties: NULL version 22023, lock OV002, guarded UPDATE, then private.entity_write_refused: unreadable -> not found (P0001), newer -> OV007, same version -> 42501 (a readable row the caller does not edit is now 42501, not P0001)
+- [Phase 208]: 208-05: update_entity_properties whitelist = candidate first_name/last_name/image, organization name/short_name/image/color; property writes under the lock resolve a new `locked` arm (state: failure); versions travel as the exact PostgREST string
 
 ### Carried to later phases
 
@@ -157,6 +160,7 @@ Progress: [█████████░] 85%
 | 199-06 | ~60 min | 2 | 7 |
 | 208-03 | ~35 min | 3 | 33 |
 | 208-04 | ~45 min | 2 | 6 |
+| 208-05 | ~95 min | 3 | 25 |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
