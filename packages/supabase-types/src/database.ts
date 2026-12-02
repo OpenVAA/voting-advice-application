@@ -1380,6 +1380,7 @@ export type Database = {
           short_name: Json;
           sort_order: number;
           subtype: string;
+          updated_at: string;
         }[];
       };
       get_localized: { Args: { p_default_locale?: string; p_locale: string; p_val: Json }; Returns: string };
@@ -1545,11 +1546,21 @@ export type Database = {
       test_seed_identity_grants: { Args: { p_user_name: string }; Returns: number };
       test_user_grants: { Args: { user_name: string }; Returns: Json };
       test_user_id: { Args: { user_name: string }; Returns: string };
+      update_entity_properties: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_expected_version: string;
+          p_properties: Json;
+        };
+        Returns: Json;
+      };
       upsert_answers: {
         Args: {
           p_answers: Json;
           p_entity_id: string;
           p_entity_type: Database['public']['Enums']['entity_type'];
+          p_expected_version: string;
           p_overwrite?: boolean;
         };
         Returns: Json;

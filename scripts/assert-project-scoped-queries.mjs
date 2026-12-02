@@ -273,6 +273,11 @@ const NON_PROJECT_SCOPED_TABLES = {
  *
  * `admin_replace_invitation` replaces the one invitation named by its id, read and written under the
  * caller's row-level security, in the invitation's own project. It is dispositioned by identity.
+ *
+ * `update_entity_properties` writes the names, image and colour of the one candidate or organization
+ * named by its type and id. It takes no project: it runs with the caller's own rights, and the
+ * entity tables' row-level security admits only an entity the caller edits, so it is dispositioned
+ * by identity, as `upsert_answers` is.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_update_entity: 'scoped-by-identity: entity type + entity id + RLS',
@@ -290,6 +295,7 @@ const PROJECT_SCOPED_RPCS = {
   claim_invitations: 'requires p_project_id',
   get_user_project_grants: 'requires p_project_id',
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',
+  update_entity_properties: 'scoped-by-identity: entity type + entity id + RLS',
   set_entity_nominations: 'scoped-by-identity: entity type + entity id + RLS',
   merge_question_custom_data: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',

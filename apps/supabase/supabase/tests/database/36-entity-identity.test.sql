@@ -22,6 +22,19 @@ SELECT
 SELECT
   create_test_data ();
 
+-- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
+CREATE FUNCTION pg_temp.version_of (
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $fn$
+  SELECT CASE p_entity_type
+    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
+    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
+  END;
+$fn$;
+
 -- =====================================================================
 -- What anon can read
 -- =====================================================================
@@ -949,7 +962,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.upsert_answers('candidate', '36363636-3636-3636-3636-0000000000c3', '{}'::jsonb)$$,
+    $$SELECT public.upsert_answers('candidate', '36363636-3636-3636-3636-0000000000c3', '{}'::jsonb, pg_temp.version_of ('candidate', '36363636-3636-3636-3636-0000000000c3'))$$,
     'P0001',
     'Entity not found or access denied: 36363636-3636-3636-3636-0000000000c3',
     'RVK: and writing the candidate with the same token is refused'
@@ -1004,7 +1017,8 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers('candidate', %L, '{}'::jsonb)$$,
+      $$SELECT public.upsert_answers('candidate', %L, '{}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
     'RVK: and writing it with the token that predates the grant lives'

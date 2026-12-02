@@ -60,6 +60,10 @@
     {
       "file": "00014_admin_contestant_reads.sql",
       "sha256": "2574138cbf49da702829ff25dca8b21ad1e251b65190a2066ea0669ea0c9c17a"
+    },
+    {
+      "file": "00015_entity_version_guard.sql",
+      "sha256": "bcbc2974f4f5d733ca4b0a158fd3fda580fa7f6bdb6f04160fb3359bc97ce679"
     }
   ]
 }

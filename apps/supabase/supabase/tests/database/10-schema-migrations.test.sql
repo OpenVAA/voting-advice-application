@@ -22,11 +22,24 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (89);
+  plan (90);
 
 -- Create test fixture data
 SELECT
   create_test_data ();
+
+-- The version a write of an entity passes, read as the fixture owner so that a caller who cannot read the row still names a version.
+CREATE FUNCTION pg_temp.version_of (
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $fn$
+  SELECT CASE p_entity_type
+    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
+    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
+  END;
+$fn$;
 
 -- =====================================================================
 -- customization column on app_settings
@@ -396,8 +409,28 @@ SELECT
   has_function (
     'public',
     'upsert_answers',
-    ARRAY['entity_type', 'uuid', 'jsonb', 'boolean'],
-    'upsert_answers(entity_type, uuid, jsonb, boolean) function exists'
+    ARRAY[
+      'entity_type',
+      'uuid',
+      'jsonb',
+      'timestamptz',
+      'boolean'
+    ],
+    'upsert_answers(entity_type, uuid, jsonb, timestamptz, boolean) function exists'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        pg_proc
+      WHERE
+        proname = 'upsert_answers'
+    ),
+    1,
+    'upsert_answers has exactly one signature, so no overload is left'
   );
 
 -- SECURITY INVOKER (not DEFINER)
@@ -430,8 +463,9 @@ SELECT
           'candidate',
           test_id ('candidate_a'),
           '{}'::jsonb,
+          pg_temp.version_of ('candidate', test_id ('candidate_a')),
           true
-        )
+        ) -> 'answers'
     ),
     '{}'::jsonb,
     'upsert_answers with overwrite=true and empty answers returns {}'
@@ -446,8 +480,9 @@ SELECT
           'candidate',
           test_id ('candidate_a'),
           '{}'::jsonb,
+          pg_temp.version_of ('candidate', test_id ('candidate_a')),
           false
-        )
+        ) -> 'answers'
     ),
     '{}'::jsonb,
     'upsert_answers with overwrite=false and empty answers returns {}'
@@ -457,7 +492,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', '%s', '{}'::jsonb, false)$$,
+      $$SELECT upsert_answers('candidate', '%s', '{}'::jsonb, pg_temp.version_of ('candidate', '%s'), false)$$,
+      test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
     NULL,
@@ -465,11 +501,12 @@ SELECT
     'candidate_a cannot call upsert_answers for candidate_b (throws error)'
   );
 
--- The same refusal inside the caller's own project, where no project boundary helps: candidate_a2 is another candidate of project A, and org_a an organization of it. Each is a row the caller can see and holds no editor grant on, so the named table's update policy admits no row and the function ends at its not-found RAISE.
+-- The same refusal inside the caller's own project, where no project boundary helps. candidate_a2 is another candidate of project A that has no nomination, so the caller cannot read it and the function ends at its not-found RAISE. org_a is an organization of project A the caller can read, holding the version the call names, on which it holds no editor grant: the update policy admits no row and the function refuses with 42501, never OV007.
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, pg_temp.version_of ('candidate', %L), false)$$,
+      test_id ('candidate_a2'),
       test_id ('candidate_a2')
     ),
     'P0001',
@@ -480,11 +517,12 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('organization', %L, '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('organization', %L, '{"x": 1}'::jsonb, pg_temp.version_of ('organization', %L), false)$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
-    'P0001',
-    'Entity not found or access denied: ' || test_id ('org_a')::text,
+    '42501',
+    'upsert_answers: the entity cannot be edited by the caller',
     'candidate_a cannot call upsert_answers for org_a, an organization of its own project'
   );
 
@@ -571,8 +609,9 @@ SELECT
             'eeeeeeee-eeee-eeee-eeee-000000000301',
             '{"value": "merge answer"}'::jsonb
           ),
+          pg_temp.version_of ('candidate', test_id ('candidate_a')),
           false
-        )
+        ) -> 'answers'
     ) ? test_id ('question_a')::text,
     'merge mode (overwrite=false) preserves existing answers'
   );
@@ -589,8 +628,9 @@ SELECT
             'eeeeeeee-eeee-eeee-eeee-000000000301',
             '{"value": "only answer"}'::jsonb
           ),
+          pg_temp.version_of ('candidate', test_id ('candidate_a')),
           true
-        )
+        ) -> 'answers'
     ) ? test_id ('question_a')::text,
     false,
     'overwrite mode (overwrite=true) replaces existing answers (old key gone)'
@@ -609,8 +649,9 @@ SELECT
               'eeeeeeee-eeee-eeee-eeee-000000000301',
               'null'::jsonb
             ),
+            pg_temp.version_of ('candidate', test_id ('candidate_a')),
             false
-          )
+          ) -> 'answers'
       ) ? 'eeeeeeee-eeee-eeee-eeee-000000000301'
     ),
     'upsert_answers strips null values from merged answers'
@@ -636,6 +677,7 @@ SELECT
       test_id ('question_a')::text,
       '{"value": 1}'::jsonb
     ),
+    pg_temp.version_of ('organization', test_id ('org_a')),
     false
   );
 
@@ -676,8 +718,9 @@ SELECT
           'organization',
           test_id ('org_a'),
           '{}'::jsonb,
+          pg_temp.version_of ('organization', test_id ('org_a')),
           false
-        )
+        ) -> 'answers'
     ),
     jsonb_build_object(
       test_id ('question_a')::text,
@@ -702,6 +745,7 @@ SELECT
       'eeeeeeee-eeee-eeee-eeee-000000000301',
       '{"value": "still a candidate write"}'::jsonb
     ),
+    pg_temp.version_of ('candidate', test_id ('candidate_a')),
     true
   );
 
@@ -735,7 +779,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT upsert_answers('organization', 'eeeeeeee-eeee-eeee-eeee-000000000399'::uuid, '{"x": 1}'::jsonb, false)$$,
+    $$SELECT upsert_answers('organization', 'eeeeeeee-eeee-eeee-eeee-000000000399'::uuid, '{"x": 1}'::jsonb, now(), false)$$,
     'P0001',
     'Entity not found or access denied: eeeeeeee-eeee-eeee-eeee-000000000399',
     'an id matching no organization raises the not-found exception'
@@ -752,7 +796,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('organization', '%s', '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('organization', '%s', '{"x": 1}'::jsonb, pg_temp.version_of ('organization', '%s'), false)$$,
+      test_id ('org_b'),
       test_id ('org_b')
     ),
     'P0001',
@@ -788,11 +833,12 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, pg_temp.version_of ('candidate', %L), false)$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
-    'P0001',
-    'Entity not found or access denied: ' || test_id ('candidate_a')::text,
+    '42501',
+    'upsert_answers: the entity cannot be edited by the caller',
     'organization_a cannot call upsert_answers for candidate_a, a candidate of its own project'
   );
 
