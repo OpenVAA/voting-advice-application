@@ -21,7 +21,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { jobSteps, loadWorkflow, workflowJobs } from './workflowGuards';
 import type { WorkflowStep } from './workflowGuards';
 
@@ -68,6 +68,13 @@ const UTILITY_PATHS: Record<string, string> = Object.fromEntries(
 
 /** How many `utils` directories a run puts on `PATH`: one for each place in the longest chain. */
 const UTILITY_TIERS = Math.max(...Object.values(UTILITY_CHAINS).map((chain) => chain.length));
+
+/**
+ * The wall-clock bound of each case, and of each run of a step's script within it. A case spawns `bash` and every stub and utility its step runs, so its time grows with the host's load rather than with anything the step does. Measured on 2026-12-02 on a shared host: the slowest case took 2.8 s with no load of the test's own, up to 4.7 s beside one busy process per core, and past vitest's default 5 s beside that load and the rest of the infra suite. The bound is over ten times the slowest case that completed, so only a hung script reaches it.
+ */
+const CASE_TIMEOUT_MS = 60_000;
+
+vi.setConfig({ testTimeout: CASE_TIMEOUT_MS });
 
 /** The first executable `name` on the test process's `PATH`; throws naming it when there is none. */
 function findOnPath(name: string): string {
@@ -378,7 +385,7 @@ function runUnderRunnerShell(script: string, options: RunnerShellOptions = {}): 
     const result = spawnSync(BASH, ['-e', scriptFile], {
       cwd: ws,
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: CASE_TIMEOUT_MS,
       env: {
         PATH: [stubs, ...utils].join(':'),
         HOME: root,
@@ -995,9 +1002,9 @@ describe('the stable step of deploy.yml under bash -e', () => {
     return Number(match[1]);
   }
 
-  /** A run in which the n-th `describe-services` call gets the n-th answer, and every later call the last one. */
-  function runWithAnswers(answers: Array<string>): RunnerShellResult {
-    return runUnderRunnerShell(script, {
+  /** A run of `source`, the step's script unless given, in which the n-th `describe-services` call gets the n-th answer, and every later call the last one. */
+  function runWithAnswers(answers: Array<string>, source: string = script): RunnerShellResult {
+    return runUnderRunnerShell(source, {
       stubs,
       files: {
         [`${HARNESS_AWS_ROOT}/terraform.tfvars`]: { content: readFileSync(join(REPO_ROOT, STAND_IN_TFVARS), 'utf8') },
@@ -1053,8 +1060,13 @@ describe('the stable step of deploy.yml under bash -e', () => {
   });
 
   it('fails with its own error line at the last read when the rollout stays IN_PROGRESS', () => {
-    const limit = literalNumber('polls');
-    const run = runWithAnswers([answer(applied, 'IN_PROGRESS', 1)]);
+    // The case runs a copy that reads at most three times, since each read spawns half a dozen processes; the step's own count is pinned by the rollout-poll rule of deploy-workflow.test.ts.
+    const limit = 3;
+    expect(literalNumber('polls')).toBeGreaterThan(limit);
+    const run = runWithAnswers(
+      [answer(applied, 'IN_PROGRESS', 1)],
+      mutateAll(script, /^([ \t]*)polls=[0-9]+$/m, `$1polls=${limit}`)
+    );
     expect(polls(run)).toHaveLength(limit);
     expect(polls(run).at(-1)).toBe(`stable_poll=${limit}`);
     expect(lines(run.stderr).filter((line) => line.startsWith('stub aws'))).toHaveLength(limit);
@@ -1065,7 +1077,7 @@ describe('the stable step of deploy.yml under bash -e', () => {
       )
     ).toBe(true);
     expect(run.status).toBe(1);
-  }, 30_000);
+  });
 
   it('fails at the first read, without waiting, when the primary deployment runs another task definition', () => {
     const run = runWithAnswers([answer(other, 'IN_PROGRESS', 1)]);
