@@ -1,5 +1,5 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the failure path, and which drafts the helper covers.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, and which drafts the helper covers.
  *
  * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are, and its `saveAnswers` returns promises the cases settle by hand.
  */
@@ -12,6 +12,7 @@ import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { AnswerAutosave } from './answerAutosave.svelte';
 
 type Answers = Record<string, LocalizedAnswer>;
+type WriteResult = { type: 'success' } | { type: 'failure' } | { type: 'changed' };
 
 /** A promise a case settles by hand. */
 function deferred<TValue>() {
@@ -44,9 +45,9 @@ afterEach(() => {
 
 function setup() {
   let draft = $state<Answers>({});
-  const writes = new Array<ReturnType<typeof deferred<{ type: 'success' } | { type: 'failure' }>>>();
+  const writes = new Array<ReturnType<typeof deferred<WriteResult>>>();
   const saveAnswers = vi.fn(() => {
-    const write = deferred<{ type: 'success' } | { type: 'failure' }>();
+    const write = deferred<WriteResult>();
     writes.push(write);
     return write.promise;
   });
@@ -157,5 +158,41 @@ describe('createAnswerAutosave', () => {
     await settle();
     expect(autosave.lastStaged('q')).toBeUndefined();
     expect(autosave.keptIds).toEqual([]);
+  });
+
+  it('says changed and keeps the draft when the entity changed elsewhere, and writes nothing more on its own', async () => {
+    const { autosave, userData, saveAnswers, writes } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    writes[0].resolve({ type: 'changed' });
+    await settle();
+    expect(autosave.status('q')).toBe('changed');
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(userData.current.entity.answers).toEqual({ q: { value: 'ab' } });
+    expect(autosave.handles('q')).toBe(true);
+  });
+
+  it('saves a changed question again on saveAgain and then says saved', async () => {
+    const { autosave, saveAnswers, writes, clearDraft } = setup();
+    autosave.stage('q', { value: 'a' });
+    writes[0].resolve({ type: 'changed' });
+    await settle();
+    autosave.saveAgain('q');
+    flushSync();
+    expect(saveAnswers).toHaveBeenCalledTimes(2);
+    expect(saveAnswers).toHaveBeenLastCalledWith(['q']);
+    expect(autosave.status('q')).toBe('saving');
+    clearDraft('q');
+    writes[1].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+  });
+
+  it('writes nothing on saveAgain for a question with no draft it covers', () => {
+    const { autosave, saveAnswers } = setup();
+    autosave.saveAgain('q');
+    flushSync();
+    expect(saveAnswers).not.toHaveBeenCalled();
+    expect(autosave.status('q')).toBe('idle');
   });
 });
