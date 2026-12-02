@@ -26,7 +26,8 @@ Step 5  policy simulator: the plan role's deny, the pipeline allow, every call t
    |
 Step 6  the state lock, seen with two terminals; the spend the budget computed
    |
-Step 7  the budget alert: a test amount that can fire, the wait for the mail, the raise to 100 USD
+Step 7  the budget alert: a test amount that can fire, the wait for the mail, the raise to the
+        standing limit, budget_limit_usd of terraform.tfvars (200 USD)
 
 Step 8  the frontend execution role: one additive apply, once the frontend's parameters exist
 
@@ -323,9 +324,9 @@ by hand. Run it in one terminal, signed in with the identity of Step 1.
     ```
 
 > **Give `-var budget_limit_usd=1` to every plan and apply of this root until Step 7 raises the
-> budget.** The tracked `terraform.tfvars` says 100. Without the argument, the second plan of Step 3
-> shows the limit changing to 100 and exits 2 instead of 0. If Step 7 sets another test amount, that
-> amount takes the place of 1 from then on.
+> budget.** The tracked `terraform.tfvars` sets the standing limit, `budget_limit_usd = 200`.
+> Without the argument, the second plan of Step 3 shows the limit changing to 200 and exits 2
+> instead of 0. If Step 7 sets another test amount, that amount takes the place of 1 from then on.
 
 Return: the `s3_`, `s5_`, `s6_`, `s7_`, `s9_`, `s10_` and `s11_` lines, and `answer_fallback=`.
 
@@ -587,8 +588,9 @@ AWS documents that budget information is updated up to three times a day, that a
 once per budget period when the budget first reaches its threshold, and that a forecast alert is not
 triggered until about five weeks of usage data exist. So this step reads the spend the budget computed,
 sets a test amount whose 80 percent lies below that spend, waits for the actual alert's mail, and then
-replaces the budget at its standing 100 USD. The budget excludes credits and refunds, so usage should
-show as spend even on an account that runs on credits. The step can take a day or more.
+replaces the budget at its standing limit, the `budget_limit_usd` value of `terraform.tfvars`
+(200 USD). The budget excludes credits and refunds, so usage should show as spend even on an
+account that runs on credits. The step can take a day or more.
 
 Begin each sitting with these lines, from the repository root, signed in. Expect to run them more than
 once.
@@ -681,9 +683,9 @@ export TF_VAR_alert_email='<your-address>'
    aws budgets describe-notifications-for-budget --account-id 471112560111 --budget-name openvaa-monthly --query 'Notifications[].[NotificationType,ComparisonOperator,Threshold,ThresholdType]' --output text | tr '\t' ',' | sed 's/^/s5_notification=/'
    ```
 
-   Expected: `s5_budget=100.0,USD,COST,MONTHLY` or the same with another number of zeros, and two
-   notification lines, `ACTUAL` at 80 and `FORECASTED` at 100, both `GREATER_THAN` and `PERCENTAGE`.
-   On 2026-10-25 the last field of both notification lines read `None` instead of `PERCENTAGE`,
+   Expected: `s5_budget=200.0,USD,COST,MONTHLY`, the `budget_limit_usd` of `terraform.tfvars`, or
+   the same with another number of zeros, and two notification lines, `ACTUAL` at 80 and
+   `FORECASTED` at 100, both `GREATER_THAN` and `PERCENTAGE`. On 2026-10-25 the last field of both notification lines read `None` instead of `PERCENTAGE`,
    while the configuration sets `PERCENTAGE` and the plan of item 6 showed no change. Read `None`
    there as the same result, provided item 6 exits 0.
 
@@ -703,7 +705,7 @@ export TF_VAR_alert_email='<your-address>'
 **The outcomes that are not `fired`.** In both, do not run items 4 to 6 and do not raise the budget:
 it stays at the test amount, so that the alert can still fire. Keep giving
 `-var budget_limit_usd=<the test amount>` to every plan and apply of this root; without it a plan
-shows the limit changing to 100, because the tracked `terraform.tfvars` says 100 while the account
+shows the limit changing to 200, because the tracked `terraform.tfvars` says 200 while the account
 holds the test amount. For `no-alert-can-fire` there is nothing else to do until spend appears; then
 run this step again. For `no-mail`, check the address you exported, your spam folder, and whether the
 spend is of a kind the budget counts; then run this step again. The AWS Budgets console shows whether
@@ -1627,3 +1629,4 @@ hand apply of this root that creates resources under the new key only.
 | 2026-11-17 | The same run 44104573552: its `Assume the read-only plan role` step printed `Assuming role with OIDC` and `Authenticated as assumedRoleId …:pr-plan-44104573552`, the session name the workflow gives the plan role on a pull request. So a workflow can assume the plan role.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 2026-11-18 | The deploy role's policies held every call a pipeline plan, apply, destroy and create of the AWS root made, with the policies of Step 9: the deploy workflow's run 44270824581 (plan and apply of the task definition's replacement and the rollout), the destroy workflow's run 44285713407, attempt 2 (a plan and an apply destroying all 40 resources), and attempt 2 of the deploy workflow's run 44276384977 (a plan and an apply creating all 40 again from an empty state, `Apply complete! Resources: 40 added, 0 changed, 0 destroyed.`). Each assumed `openvaa-staging-deploy`, each job concluded `success`, and no log holds a refused call.                          |
 | 2026-11-18 | Attempt 2 of the deploy workflow's run 44276384977, the first pipeline deploy from nothing after the real destroy: the deploy role created the CloudFront distribution and both ACM certificates carrying the root's tags (`Project=openvaa`, `Root=aws`, `Environment=staging`, `ManagedBy=terraform`), with their tags, and the apply succeeded. So a distribution and a certificate created with the root's tags pass the edge tag calls' `aws:ResourceTag` test.                                                                                                                                                                                                              |
+| 2026-12-02 | Step 7's alert mail, observed outside Terraform (recorded in `190.1.1-23-observations.md`): a temporary budget, `openvaa-alert-observation-20261202`, with `openvaa-monthly`'s actual alert (above 80 percent) and its mail subscriber and a 7.45 USD limit, which the month's 5.97 USD of spend passed, was created with the AWS CLI at 10:19:11Z. Its alert read `ALARM`, and the operator received the alert mail at 10:19Z, within 48 seconds of the budget's creation. The budget was then deleted and `openvaa-monthly` read back unchanged; the root's configuration and state were not touched.                                                                           |

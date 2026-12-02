@@ -248,25 +248,41 @@ never runs on a ref that a deployment without GitHub Environments trusts by name
 ← guide: [Operations § Rollback](https://openvaa.org/developers-guide/deployment/operations#rollback)
 
 After `resolve`, a no-credential job, `checks`, runs: Terraform formatting, the validation of the
-deployment's AWS root and `yarn test:unit:infra`. The `deploy` job needs both. It runs in the
-deployment's GitHub Environment, `staging` for staging, and waits for its reviewer; for an entry
-that names no environment it runs with none and starts at once. Its first step, before any call
-to AWS, checks that the job's settings name the resolved deployment: the variable
-`DEPLOY_ENVIRONMENT` must be the resolved key, a set `AWS_DEPLOY_ROLE_ARN` must equal the resolved
+deployment's AWS root and `yarn test:unit:infra`. Two jobs follow, both in the deployment's GitHub
+Environment, `staging` for staging, and each waits for its reviewer, so a run asks for two reviews;
+for an entry that names no environment both run with none and start at once. `plan` needs both: it
+builds the image, plans the AWS root with its digest, prints the plan to the log and the step
+summary, and passes on only the digest and one SHA-256 for each top-level section of the plan's
+`terraform show -json` (`scripts/lib/plan-hash.sh`, with sensitive root variables masked and
+`relevant_attributes`, which Terraform writes in no stable order between two plans of one tree, put
+in order; the JSON is never printed or uploaded). `deploy` needs `plan` and is approved with that
+plan on screen: it plans the AWS root again from the same commit and digest, and its step
+`plan-match` stops the job before the migrations, naming only the differing sections, unless every
+section hashes to the one shown; it then applies its own saved plan, which Terraform refuses when
+the state moved after the plan. Each job's first step, before any call to AWS, checks that the
+job's settings name the resolved deployment: the variable `DEPLOY_ENVIRONMENT` must be the resolved
+key, a set `AWS_DEPLOY_ROLE_ARN` must equal the resolved
 deploy role (the role assumed is always the resolved one), and `public_origin` of the Supabase
 root's tfvars must be `https://<domain>` of the entry, so that the smoke run's target and the
 address read again after it are one origin. Then, in this order:
 
-1. **Build**, by digest. The deploy role is assumed and `infra/scripts/build-push-image.sh` builds
-   the commit natively on `ubuntu-24.04-arm` from a `git archive` of it, pushes the image under the
-   commit id and prints `image_digest=`. Status 3 means the registry already holds the commit's
-   image, which is deployed as it is. The role's credentials are then dropped from the job's
-   environment, and they are dropped again after the plan and after the stable check: the role is
+1. **Build**, by digest, in the `plan` job. The deploy role is assumed and
+   `infra/scripts/build-push-image.sh` builds the commit natively on `ubuntu-24.04-arm` from a
+   `git archive` of it, pushes the image under the commit id and prints `image_digest=`. Status 3
+   means the registry already holds the commit's image, which is deployed as it is. The role's
+   credentials are then dropped from the job's environment, and they are dropped again after each
+   job's plan and after the stable check: the role is
    assumed only for the steps that call AWS, so no tool, package or browser install and no Supabase
    CLI call runs with them.
-2. **Plan**, of the deployment's AWS root with `-var "image_digest=<digest>"`, saved under
-   `$RUNNER_TEMP` and printed with `terraform show -no-color` to the log and the step summary.
-3. **Migrations.** A temporary work directory is linked to the Supabase project, and
+2. **Plan**, in the `plan` job, of the deployment's AWS root with `-var "image_digest=<digest>"`,
+   saved under `$RUNNER_TEMP` and printed with `terraform show -no-color` to the log and the step
+   summary, then hashed section by section. The plan, its JSON and the step files are removed with
+   the job.
+3. **Plan match**, in the `deploy` job, as every stage after it. Once the job has installed its
+   tools, it plans the AWS root again with the digest the `plan` job passed on, and the step "Check
+   the plan is the one shown" prints `plan_match=yes`, or `plan_match=no` with
+   `plan_differing_sections=` and ends the job before any write.
+4. **Migrations.** A temporary work directory is linked to the Supabase project, and
    `infra/scripts/push-migrations.sh --deployment <key> --confirmed-ref` pushes the pending
    migrations through the session pooler over TLS with `PGSSLMODE=verify-full` against the
    Supabase root committed under `infra/certs`, which refuses a server that root did not sign or
@@ -278,7 +294,7 @@ address read again after it are one origin. Then, in this order:
    sets those variables, passes it. The boundary is `SUPABASE_DB_PASSWORD`, an environment secret
    of `staging` alone for staging; for a deployment without GitHub Environments it is a
    repository secret, and the trigger branch is the only gate.
-4. **Settings check.** `infra/scripts/check-deployment-settings.sql` is run with psql as
+5. **Settings check.** `infra/scripts/check-deployment-settings.sql` is run with psql as
    `postgres.<ref>` through the session pooler over the same verified connection
    (`PGSSLMODE=verify-full` against the committed root), with the database password in
    `PGPASSWORD` alone, and fails the run before the functions and the apply unless
@@ -288,24 +304,24 @@ address read again after it are one origin. Then, in this order:
    ([`infra/envs/staging/supabase/README.md` § Step 20](envs/staging/supabase/README.md#step-20-the-bootstrap))
    and never by the pipeline, which only reads it. The check also prints the row's
    `access_caller_max`, which the step hands to the smoke run as `SMOKE_ACCESS_CALLER_MAX`.
-5. **Functions.** Every function is deployed from the linked directory, and then
+6. **Functions.** Every function is deployed from the linked directory, and then
    `infra/scripts/probe-hosted.mjs --check functions.deployed --check functions.verify-jwt` reads
    the Management API's list: the served slugs must be the function directories of the commit,
    each `ACTIVE`, with `verify_jwt` as `config.toml` says.
-6. **Apply** of the saved plan, with the role assumed again so that its credentials outlive it.
-7. **Stable check.** The step reads the service up to 60 times, 15 s apart, until the primary
+7. **Apply** of the saved plan, with the role assumed again so that its credentials outlive it.
+8. **Stable check.** The step reads the service up to 60 times, 15 s apart, until the primary
    deployment on the task definition just applied has `rolloutState` `COMPLETED` with at least
    `task_floor` tasks running. Another task definition, `FAILED` or another state, or fewer tasks
    fail it at once, and a rollout still `IN_PROGRESS` at the last read fails it.
-8. **Smoke run**, for an entry that sets `smoke` only. `yarn test:e2e:deployed` against
+9. **Smoke run**, for an entry that sets `smoke` only. `yarn test:e2e:deployed` against
    `https://<domain>`, with `SMOKE_DEPLOYMENT` set to the key, `SMOKE_EXPECTED_SHA` to the built
    commit, the two contestant secrets, `SMOKE_ACCESS_CALLER_MAX` from the settings check, and no
    AWS credential.
-9. **`/api/health` re-read.** It must still serve the built commit, so that a deploy landing while
-   the specs ran cannot leave a `PASS sha` line speaking for a build the specs never drove.
-10. **Failure alert.** The plan, the smoke output and the step files are removed whatever the
-    outcome. When a step failed or the run was cancelled, the role is assumed once more and one
-    message goes to the deployment's SNS topic, `openvaa-<key>-frontend-deployments`, naming the
+10. **`/api/health` re-read.** It must still serve the built commit, so that a deploy landing
+    while the specs ran cannot leave a `PASS sha` line speaking for a build the specs never drove.
+11. **Failure alert**, in each job of its own. The plan, the smoke output and the step files are
+    removed whatever the outcome. When a step failed or the job was cancelled, the role is assumed
+    once more and one message goes to the deployment's SNS topic, `openvaa-<key>-frontend-deployments`, naming the
     deployment, the stage, the commit, the trigger and the run.
 
 The pipeline applies the deployment's AWS root only. The Supabase root's hosted settings and function
@@ -319,7 +335,7 @@ against settings or secrets the project does not serve yet.
 A failed step stops every later one but the cleanup and the alert. `deploy.yml` and `destroy.yml`
 share one constant concurrency group, `aws-pipeline`, with `cancel-in-progress: false`: a run
 waiting for the group is replaced by a newer one, and a running one is never cancelled. The group is
-workflow-wide and the same for every deployment of a repository, so a run whose gated job waits for
+workflow-wide and the same for every deployment of a repository, so a run whose gated jobs wait for
 approval is already running and holds it, and two deployments of one repository never deploy at
 once. GitHub scopes a group to its repository, so upstream and a downstream repository do not
 share it. A group name only orders the runs that carry it: before a change of the group's name
@@ -331,7 +347,7 @@ reaches `main`, no run may be waiting on the old group, or it runs beside one on
 
 ← guide: [Operations § The GitHub secrets](https://openvaa.org/developers-guide/deployment/operations#the-github-secrets)
 
-A deployment's entry names its GitHub Environments, `github_environment` for the deploy job and
+A deployment's entry names its GitHub Environments, `github_environment` for the plan and deploy jobs and
 `github_destroy_environment` for the destroy jobs, or none. Staging names both, with these settings:
 
 | Setting                              | `staging`                                                                                                             | `staging-destroy`          |
@@ -342,7 +358,7 @@ A deployment's entry names its GitHub Environments, `github_environment` for the
 | Deployment branch policy             | Custom: `deploy/staging` and `deploy-evidence/*` only                                                                 | The same                   |
 | Environment secrets                  | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SMOKE_CONTESTANT_EMAIL`, `SMOKE_CONTESTANT_PASSWORD`, `ALERT_EMAIL` | None                       |
 | Environment variables                | `AWS_DEPLOY_ROLE_ARN`, `SUPABASE_POOLER_HOST`, `DEPLOY_ENVIRONMENT` (the value `staging`)                             | None                       |
-| Named by                             | The `deploy` job of `deploy.yml`                                                                                      | Both jobs of `destroy.yml` |
+| Named by                             | The `plan` and `deploy` jobs of `deploy.yml`                                                                          | Both jobs of `destroy.yml` |
 
 `staging-destroy` holds none of the eight settings of `staging`: no secret and no variable, so no
 Supabase token exists in a destroy job. The repository itself holds the secret `ALERT_EMAIL`, for
@@ -429,22 +445,26 @@ for staging `--cluster openvaa-staging --service openvaa-staging-frontend`, prin
 
 ← guide: [Deployment § The deploy pipeline](https://openvaa.org/developers-guide/deployment#the-deploy-pipeline)
 
-The alert mail's subject names the stage that failed. Every step of the gated job belongs to the
-stage it follows: `setup` is the checkout, the check of the resolved settings and the first role assumption, before anything is built;
-`plan` is every step after the image push up to the printed plan, the Node, Yarn, psql and
-Terraform setup among them; `migrations` begins where the plan's credentials are dropped;
-`settings` is the settings check alone, after the migrations;
-`rollout` includes the role assumption before the apply, after the functions are deployed; `smoke`
-includes the Playwright install; `cleanup` is the removal of the step files, after everything else. `cancelled` means a cancelled
-run, and `unknown` a failed job in which no step reads as failed. A stage at or after `migrations`
-means the persistent Supabase project may already hold that run's migrations. A red `checks` job
-sends no alert, because it holds no credential and the gated job never starts. The stage's step
+The alert mail's subject names the stage that failed, and each of the two gated jobs sends its
+own. Every step belongs to the stage it follows. In the `plan` job, `setup` is the checkout, the
+check of the resolved settings and the first role assumption, before anything is built; `build` is
+the image push; `plan` is every step after it up to the plan's hashes. In the `deploy` job, `setup`
+is the checkout, the check of the resolved settings, the Node, Yarn and psql setup and the install;
+`plan` is the Terraform setup, the role assumption, the init and the plan; `plan-match` is the check
+that the plan is the one shown; `migrations` begins where the plan's credentials are dropped;
+`settings` is the settings check alone, after the migrations; `rollout` includes the role
+assumption before the apply, after the functions are deployed; `smoke` includes the Playwright
+install; `cleanup` is the removal of the step files, after everything else. `cancelled` means a
+cancelled job, and `unknown` a failed job in which no step reads as failed. A stage at or after
+`migrations` means the persistent Supabase project may already hold that run's migrations. A red
+`checks` job sends no alert, because it holds no credential and the gated jobs never start. The stage's step
 log then says why:
 
 | Stage        | What to read in the step's log                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `build`      | The `refused=` or `failed=` line of `build-push-image.sh`, and `build_exit=`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `plan`       | `plan_exit=` and Terraform's own error. `does not match any of the checksums recorded in the dependency lock file`, after an init that printed `Provider lock file not updated`, means the root's lock has no hash for the runner's platform                                                                                                                                                                                                                                                                                                                                                                                              |
+| `plan-match` | `plan_match=no` and `plan_differing_sections=`, the top-level sections of the `deploy` job's plan whose hash differs from the plan the `plan` job showed, or the `::error::` line when the plan's JSON could not be written or hashed or the `plan` job passed on no hashes. Nothing was migrated, deployed or applied; a later push plans and shows again                                                                                                                                                                                                                                                                                |
 | `migrations` | `link_exit=` and `linked_ref=` of the link step; then the `push_*` lines of `push-migrations.sh` (`push_connection=`, `push_pending=`, `push_confirmation=`, `push_status=`) and `drift_status=`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `settings`   | `settings_exit=` and psql's error. Status 3 with an error beginning `check-deployment-settings:` is a finding: the project does not trust `cf-connecting-ip`, fixed by the bootstrap of [Step 20](envs/staging/supabase/README.md#step-20-the-bootstrap) with `BOOTSTRAP_BEHIND_CLOUDFLARE=true`. Status 3 with any other error means the check could not run, status 2 a refused or lost connection, and status 1 a failure of psql itself, such as a script file it could not read. A step cut off at its two-minute limit prints no `settings_exit=` line, and the runner reports the timeout. The run's migrations are already pushed |
 | `functions`  | `functions_deploy_exit=`, `functions_list_http=`, the `function=` lines, one per function with its `status=`, `verify_jwt=` and `expected_verify_jwt=`, then `functions_expected=` and `functions_served=`                                                                                                                                                                                                                                                                                                                                                                                                                                |

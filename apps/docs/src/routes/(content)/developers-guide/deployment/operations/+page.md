@@ -160,7 +160,7 @@ Last, point the frontend at the new project: overwrite the publishable key param
 
 **When:** a secret has leaked or may have, someone who held it leaves, or a scheduled rotation is due.
 
-Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, the origin header secret's was carried out on staging, on 2026-11-20, and the publishable and secret keys', on 2026-12-01, each with its window measured; the others are written from the mechanism in the files they name.
+Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, four were carried out on staging, each with its window or its propagation measured: the origin header secret's on 2026-11-20, the publishable and secret keys' on 2026-12-01, and the database password's and the identity-callback server secret's on 2026-12-02. The others are written from the mechanism in the files they name.
 
 ### The two parameters
 
@@ -226,37 +226,95 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The function secrets
 
-The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
+The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
 
 ### The identity-callback server secret
 
 `IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate.
 
-Make one new value in a file that only you can read, and set it on both sides back to back:
+Keep the old value and make one new value, each in a file that only you can read, and set the new one on both sides back to back. `P` is the AWS root's `parameter_path`:
 
 ```bash
 L=$(umask 077; mktemp -d)
+N=IDENTITY_CALLBACK_SERVER_SECRET
+(umask 077; aws ssm get-parameter --name "$P/$N" --with-decryption \
+  --query Parameter.Value --output text > "$L/old")
 (umask 077; openssl rand -hex 32 > "$L/callback")
 ```
 
-1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` under the AWS root's `parameter_path` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters).
-2. In the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan and apply the root. Expected: the plan updates `supabase_edge_function_secrets.this` in place and nothing else.
-3. Start new tasks, as in [§ The two parameters](#the-two-parameters).
+1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters), here from the file: `aws ssm put-parameter --name "$P/$N" --type SecureString --value file:///dev/stdin --overwrite < "$L/callback"`.
+2. At once, in the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan into a saved plan and apply it. Apply only a plan that updates `supabase_edge_function_secrets.this` in place, keeps its secret names and changes the one value `IDENTITY_CALLBACK_SERVER_SECRET`, and nothing else.
+3. Start new tasks, as in [§ The two parameters](#the-two-parameters), and wait for the service to be stable.
+4. Check the function with both values. A call with an empty JSON body and the new value passes the secret check and is refused for its body, `400` with the result `bad_request`; the old value is refused at the secret check, `401` with the result `refused`:
 
-Remove the file with `rm -rf "$L"` afterwards. From the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`. Expected afterwards: one identification through the provider signs in.
+   ```bash
+   F="https://$REF.supabase.co/functions/v1/identity-callback"
+   call() {
+     printf 'header = "x-identity-callback-secret: %s"\n' "$(cat "$1")" \
+       | curl -sS -K - -o "$L/answer.json" -w '%{http_code} ' -X POST \
+         -H 'Content-Type: application/json' --data-binary '{}' "$F"
+     jq -r '.result' "$L/answer.json"
+   }
+   call "$L/callback"   # expected: 400 bad_request
+   call "$L/old"        # expected: 401 refused
+   rm -rf "$L"
+   ```
+
+In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
+
+On staging, on 2026-12-02, the secret was rotated by this route in the unattended sitting that rotated the database password, `190.1.1-15-staging-secrets-sitting.sh`, kept with the phase's planning record. The parameter was written at 10:26:30Z and read back equal. The plan held the one in-place update of `module.supabase.supabase_edge_function_secrets.this`, its secret names kept and `IDENTITY_CALLBACK_SERVER_SECRET` the one changed value, and its apply returned at 10:26:44Z. A forced new deployment of the frontend service was stable at 10:29:20Z, its one running task started after the parameter was written. A poll once a second from 10:26:40Z, of `/api/health` and of the function with the old and the new value, saw the function accept the new value at 10:26:43Z, inside the apply, so the window in which the running task could send a value the function refuses lay between the apply and the steady rollout, **156 seconds at most**. The poll took 116 samples with no gap over 6 seconds and no 5xx. Afterwards the new value got `400 bad_request` and the old `401 refused`, a plan with the new value read no change, and `/api/health` answered 200. No real identification through the provider was part of the rehearsal, which ran unattended. No value was printed.
 
 ### The database password
 
-The password of the `postgres` role lives in the Supabase project. The Supabase root's `database_password` variable is required by the provider but never sent: the project resource ignores changes to it (`ignore_changes` in `infra/modules/supabase/main.tf`), so a new password needs no Terraform change. It is used by the deploy job, as the `staging` environment's secret `SUPABASE_DB_PASSWORD`, to link the project, push the migrations and check the deployment settings, and by the operator's shells for `psql`, the migrations and the bootstrap.
+The password of the `postgres` role opens a database connection as the role that owns the application's tables and runs the migrations, so whoever holds it can read and change every row and the schema itself. It lives in the Supabase project. The Supabase root's `database_password` variable is required by the provider but never sent: the project resource ignores changes to it (`ignore_changes` in `infra/modules/supabase/main.tf`), so a new password needs no Terraform change. It is used by the deploy job, as the `staging` environment's secret `SUPABASE_DB_PASSWORD`, to link the project, push the migrations and check the deployment settings, and by the operator's shells for `psql`, the migrations and the bootstrap.
 
-1. Reset it in the dashboard's Database Settings. [Supabase documents](https://supabase.com/docs/guides/database/postgres/roles) that the change causes no downtime and that its own services follow it.
-2. Update the GitHub secret, typed at the prompt, and the store you keep it in:
+1. Make the new password in a file only you can read, and set it through the Management API's `PATCH /v1/projects/{ref}/database/password`, with an access token that has the scope `database:write`. The body comes from a file, and the access token from a header on standard input, as in [§ What Supabase keeps](#what-supabase-keeps). The dashboard's Database Settings reset the password too. [Supabase documents](https://supabase.com/docs/guides/database/postgres/roles) that the change causes no downtime and that its own services follow it.
 
    ```bash
-   gh secret set SUPABASE_DB_PASSWORD --env staging
+   L=$(umask 077; mktemp -d)
+   (umask 077; openssl rand -base64 48 | tr -dc 'A-Za-z0-9' \
+     | cut -c 1-40 > "$L/password")
+   jq -n --rawfile p "$L/password" '{password: ($p | rtrimstr("\n"))}' \
+     > "$L/body.json"
+   printf 'header = "Authorization: Bearer %s"\n' "$SUPABASE_ACCESS_TOKEN" \
+     | curl -sS -K - -o /dev/null -w 'patch_http=%{http_code}\n' \
+       -X PATCH -H 'Content-Type: application/json' \
+       --data-binary @"$L/body.json" \
+       "https://api.supabase.com/v1/projects/$REF/database/password"
+   rm -f "$L/body.json"
    ```
 
-A deploy between the two steps fails at the link of the migrations, so make none. Expected afterwards: `psql` connects with the new password read at a prompt, and the next deploy passes its migrations step.
+   Expected: `patch_http=200`.
+
+2. Check over the session pooler, as the deploy job connects, that the new password connects and the old one is refused. The host is the session pooler's, from the dashboard's Connect dialog ([Step 15 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-15-the-connection-psql-uses)), and the connection is verified against the root certificate committed under `infra/certs`:
+
+   ```bash
+   printf 'session pooler host: '; read -r PGHOST; export PGHOST
+   export PGPORT=5432 PGUSER="postgres.$REF" PGDATABASE=postgres
+   export PGCONNECT_TIMEOUT=10 PGSSLMODE=verify-full
+   export PGSSLROOTCERT=infra/certs/supabase-root-2021-ca.crt
+   PGPASSWORD=$(tr -d '\n' < "$L/password") \
+     psql -X -w -At -c 'select 1'; echo "new_exit=$?"
+   printf 'old password: '; read -rs OLD; echo
+   PGPASSWORD=$OLD psql -X -w -At -c 'select 1'; echo "old_exit=$?"
+   unset OLD
+   ```
+
+   Expected: `1` and `new_exit=0`, then a refused authentication and an `old_exit=` other than 0. Repeat the pair a few seconds apart until both hold; if the new password does not connect within a few minutes, set the old one back by the same call and stop.
+
+3. Set the deployment environment's secret from the file, then the store you keep the password in, and only then remove the directory:
+
+   ```bash
+   tr -d '\n' < "$L/password" \
+     | gh secret set SUPABASE_DB_PASSWORD --env staging
+   rm -rf "$L"   # once the store holds the new password
+   ```
+
+4. Plan the Supabase root with the new password as `TF_VAR_database_password`. Expected: no change, since the project resource does not send it.
+
+From step 1 until step 3, everything that connects with the old password is refused: the deploy job at its link and its migrations push, and an operator's shell until it reads the new one. Make no deploy meanwhile. Expected afterwards: the next deploy passes its migrations push and its settings check on the new password.
+
+On staging, on 2026-12-02, the password was changed by this route in one unattended sitting, `190.1.1-15-staging-secrets-sitting.sh`, kept with the phase's planning record. The `PATCH` answered 200 at 10:26:15Z. The new password connected over the session pooler, under `verify-full`, at the first try, and the old one was refused one second later. The environment's secret was set two seconds after the `PATCH`, at 10:26:17Z, and the plan of the Supabase root with the new password read no change. No deploy ran in between. The deploy runs that followed connected with the new password: run 46877899932 pushed migration `00008` with it, and [run 46881146815](https://github.com/OpenVAA/voting-advice-application/actions/runs/46881146815), green end to end, read the database's migration history equal to the manifest and its schema diff empty, then passed its settings check. No password was printed. See the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ### The publishable key and the secret key
 
