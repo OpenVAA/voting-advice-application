@@ -53,7 +53,7 @@ A save that fails stays on the page, with the drafts, and says so. When the data
   let errorMessage = $state<string | undefined>();
   /** Whether the database refused a save of this page because answers are locked. */
   let refusedByLock = $state(false);
-  /** The validity each answer input reports, by question id. Only a multiple-choice selection out of its allowed count is invalid. */
+  /** The validity each answer input reports, by question id. Only a multiple-choice selection out of its allowed count is invalid. An input not yet reported is valid: the input's `valid` has a fallback, so it may not be bound to `undefined`. */
   const validity = $state<Record<string, boolean>>({});
 
   const answersLocked = $derived(contestantCtx.answersLocked || refusedByLock);
@@ -166,7 +166,7 @@ A save that fails stays on the page, with the drafts, and says so. When the data
               {question}
               answer={userData.current?.entity.answers?.[question.id]}
               mode={answersLocked ? 'display' : 'answer'}
-              bind:valid={validity[question.id]}
+              bind:valid={() => validity[question.id] ?? true, (value) => (validity[question.id] = value)}
               onChange={handleChange} />
           </div>
         {/each}

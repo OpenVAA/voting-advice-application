@@ -216,6 +216,11 @@ describe('the page of every opinion question', () => {
     expect(goto).toHaveBeenCalledWith('/route/ContestantAppQuestions');
   });
 
+  it('hands each input a defined validity to bind, since the input has a fallback for it', () => {
+    render();
+    expect([...inputs.values()].map((props) => props.valid)).toEqual([true, true, true, true]);
+  });
+
   it('disables Save while an input reports its selection out of range', () => {
     const target = render({ hasUnsaved: true });
     expect(target.querySelector<HTMLButtonElement>(SAVE)!.disabled).toBe(false);
