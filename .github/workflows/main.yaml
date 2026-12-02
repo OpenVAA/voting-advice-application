@@ -42,6 +42,8 @@ permissions:
 jobs:
   skill-drift-check:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 14 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     steps:
       - name: "Checkout source code"
         uses: actions/checkout@v7
@@ -84,6 +86,8 @@ jobs:
   # Action in this file, so a recorded run is reproducible against a fixed version.
   secret-scan:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 34 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     steps:
       - name: "Checkout source code"
         uses: actions/checkout@v7
@@ -122,6 +126,8 @@ jobs:
 
   frontend-and-shared-module-validation:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 9 min 45 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 15
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -199,6 +205,8 @@ jobs:
     # It builds and never pushes: no registry login, no secrets, no third-party build action.
     # `packages/dev-seed/tests/ciDockerImageBuildGate.test.ts` asserts these properties.
     runs-on: ubuntu-latest
+    # Slowest observed CI run 3 min 41 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     steps:
       - name: "Checkout source code"
         uses: actions/checkout@v7
@@ -208,6 +216,8 @@ jobs:
 
   supabase-tests:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 2 min 41 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     # dorny/paths-filter lists a pull request's changed files through the API.
     permissions:
       contents: read
@@ -306,6 +316,8 @@ jobs:
   # the critical path.
   sql-lint:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 3 min 49 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10, plus 10 for the bootstrap check.
+    timeout-minutes: 20
     steps:
       # The stack's host ports (54320 to 54329), the schema-equivalence instances' (55400 to 55509) and the bootstrap
       # check instance's (55600 to 55609) lie in Linux's default ephemeral range, so an outbound socket opened earlier
@@ -394,6 +406,8 @@ jobs:
   # (vi) Dependabot opens PRs and keeps an alert list but never fails a build. This job does.
   dependency-audit:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 56 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     steps:
       - name: "Checkout source code"
         uses: actions/checkout@v7
@@ -433,6 +447,8 @@ jobs:
   # does not extend the critical path.
   dev-seed-integration:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 4 min 7 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
@@ -569,6 +585,8 @@ jobs:
     # So this job has no paths-filter, and `packages/dev-seed/tests/rpcNullabilityGate.test.ts` asserts
     # that absence. It runs in parallel with `e2e-tests`, which does strictly more work.
     runs-on: ubuntu-latest
+    # Slowest observed CI run 2 min 57 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
 
     steps:
       # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
@@ -625,6 +643,8 @@ jobs:
 
   e2e-tests:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 43 min 57 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 70
 
     steps:
       # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
@@ -733,6 +753,8 @@ jobs:
   # The specs still assert the font resolved before capturing, which is what settleFonts does.
   e2e-visual:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 6 min 9 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
 
     steps:
       # The stack's host ports (54320 to 54329) and the schema-equivalence instances' (55400 to 55509) lie in
@@ -822,6 +844,8 @@ jobs:
   # is ever widened to admit Node 22, the first assertion below goes red on purpose.
   node-engine-range-negative-control:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 19 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
 
     steps:
       - name: "Checkout source code"
@@ -905,6 +929,8 @@ jobs:
   # failure does not hide a validation failure.
   infra-validate:
     runs-on: ubuntu-latest
+    # Slowest observed CI run 1 min 59 s; 1.5 times that, rounded up to a multiple of 5, with a floor of 10.
+    timeout-minutes: 10
     permissions:
       contents: read
 
