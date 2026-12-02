@@ -870,9 +870,9 @@ terraform -chdir="$WT/$DNS_MAIL" init -input=false -no-color -lockfile=readonly 
 S=$?
 rl "s3_dns_mail_init_exit=$S"
 [ "$S" -ne 0 ] && errline s3_dns_mail_init_line "$L/s3-dns-init.log"
-SMTP_USER=$(terraform -chdir="$WT/$DNS_MAIL" output -raw smtp_username 2> "$L/s3-smtp.err")
+SMTP_USER=$(terraform -chdir="$WT/$DNS_MAIL" output -no-color -raw smtp_username 2> "$L/s3-smtp.err")
 S1=$?
-SMTP_PASS=$(terraform -chdir="$WT/$DNS_MAIL" output -raw smtp_password 2>> "$L/s3-smtp.err")
+SMTP_PASS=$(terraform -chdir="$WT/$DNS_MAIL" output -no-color -raw smtp_password 2>> "$L/s3-smtp.err")
 S2=$?
 rl "s3_smtp_output_exit=$((S1 + S2))"
 [ $((S1 + S2)) -ne 0 ] && errline s3_smtp_output_line "$L/s3-smtp.err"

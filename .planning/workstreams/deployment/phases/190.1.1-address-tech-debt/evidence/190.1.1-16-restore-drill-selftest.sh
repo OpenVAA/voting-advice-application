@@ -87,8 +87,8 @@ case $sub in
   output)
     case $dir in */infra/envs/staging/dns-mail) ;; *) bad "output of $dir"; exit 97 ;; esac
     case "$*" in
-      "-raw smtp_username") fx smtpuser ;;
-      "-raw smtp_password") fx smtppass ;;
+      "-no-color -raw smtp_username") fx smtpuser ;;
+      "-no-color -raw smtp_password") fx smtppass ;;
       *) exit 97 ;;
     esac
     exit 0 ;;
