@@ -63,7 +63,7 @@ export SC_SERVED_BUILD=$DEPLOY SC_FS=$FS SC_SET=$SET
 
 # The plan JSON the terraform stub's show prints: the function secrets with
 # the callback value the plan would send and the one in place, and the
-# settings resource changed only under SC_PLAN_EXTRA.
+# settings resource changed only when the plan reads that extra change.
 cat > "$ST_STATE/plan.jq" <<'PLANJQ'
 def sec($c): [{name: "PUBLIC_PROJECT_ID", value: "00000000-0000-0000-0000-000000000001"},
   {name: "SMTP_PASS", value: $m},
@@ -90,6 +90,15 @@ case $1 in -chdir=*) dir=${1#-chdir=}; shift ;; esac
 sub=$1
 shift
 printf "%s\n" "GODEBUG=${GODEBUG:-unset}" >> "$ST_STATE/tf-env"
+# extra: whether the plan reads a change of the settings resource as well,
+# pending until an apply (SC_EXTRA_WITH_CHANGE: only beside a new callback).
+extra() {
+  if [ "$(cat "$ST_STATE/extra" 2> /dev/null)" = yes ]; then echo yes
+  elif [ "${SC_EXTRA_WITH_CHANGE:-no}" = yes ] \
+    && [ "$TF_VAR_identity_callback_server_secret" != "$(cat "$ST_STATE/fn-callback")" ]; then
+    echo yes
+  else echo no; fi
+}
 fx() { cat "$ST_STATE/fx-$1"; }
 bad() { printf "%s\n" "$*" >> "$ST_STATE/tf-bad"; }
 case $sub in version) echo "Terraform v1.17.2"; echo "on darwin_amd64"; exit 0 ;; esac
@@ -107,8 +116,8 @@ case $sub in
   output)
     case $dir in */dns-mail) ;; *) bad "output of $dir"; exit 97 ;; esac
     case "$*" in
-      "-raw smtp_username") fx smtpuser ;;
-      "-raw smtp_password") fx smtppass ;;
+      "-no-color -raw smtp_username") fx smtpuser ;;
+      "-no-color -raw smtp_password") fx smtppass ;;
       *) exit 97 ;;
     esac
     exit 0 ;;
@@ -132,8 +141,9 @@ case $sub in
     done
     rc=0
     [ "$TF_VAR_identity_callback_server_secret" != "$(cat "$ST_STATE/fn-callback")" ] && rc=2
-    [ "${SC_PLAN_EXTRA:-no}" = yes ] && rc=2
-    [ -n "$out" ] && printf "%s" "$TF_VAR_identity_callback_server_secret" > "$out"
+    [ "$(extra)" = yes ] && rc=2
+    [ -n "$out" ] && printf "%s" "$TF_VAR_identity_callback_server_secret" > "$out" \
+      && extra > "$out.extra"
     echo "Plan: the fixture plan"
     exit "$rc" ;;
   show)
@@ -141,7 +151,7 @@ case $sub in
     eval "f=\${$#}"
     jq -n --arg m "$(fx smtppass)" --arg cur "$(cat "$ST_STATE/fn-callback")" \
       --arg tgt "$(cat "$f")" --arg fs "$SC_FS" --arg set "$SC_SET" \
-      --arg extra "${SC_PLAN_EXTRA:-no}" --arg drop no -f "$ST_STATE/plan.jq"
+      --arg extra "$(cat "$f.extra")" --arg drop no -f "$ST_STATE/plan.jq"
     exit 0 ;;
   apply)
     eval "f=\${$#}"
@@ -158,7 +168,7 @@ case $sub in
     fi
     echo applied >> "$ST_STATE/applied"
     [ "${SC_FN_STALE:-no}" = yes ] || cp "$f" "$ST_STATE/fn-callback"
-    [ "${SC_PLAN_EXTRA:-no}" = yes ] && echo extra >> "$ST_STATE/applied"
+    [ "$(cat "$f.extra")" = yes ] && echo no > "$ST_STATE/extra"
     echo "Apply complete! Resources: 0 added, 1 changed, 0 destroyed."
     exit 0 ;;
 esac
@@ -186,8 +196,11 @@ case "$1 $2" in
         esac ;;
       *)
         [ "$name" = "$CB" ] || exit 97
-        printf "{\"Parameter\": {\"Name\": \"%s\", \"Version\": %s, \"LastModifiedDate\": \"%s\"}}\n" \
-          "$CB" "$(cat "$ST_STATE/param-version")" "$(cat "$ST_STATE/param-modified")" ;;
+        case " $* " in
+          *" --query Parameter.LastModifiedDate --output json "*)
+            printf "\"%s\"\n" "$(cat "$ST_STATE/param-modified")" ;;
+          *) exit 97 ;;
+        esac ;;
     esac ;;
   "ssm put-parameter")
     [ "$name" = "$CB" ] || exit 97
@@ -291,7 +304,11 @@ case $url in
         f=${data#@}
         [ "$(mode "$f")" = 600 ] || { printf "{}" | reply 400; exit 0; }
         pw=$(jq -r .password "$f")
-        echo patch >> "$ST_STATE/patches"
+        if [ "$pw" = "$(cat "$ST_STATE/db-orig")" ]; then
+          echo old >> "$ST_STATE/patches"
+        else
+          echo new >> "$ST_STATE/patches"
+        fi
         if [ -n "${SC_PATCH_RC:-}" ]; then
           printf "{\"message\":\"Failed to update database password\"}" | reply "$SC_PATCH_RC"
           exit 0
@@ -363,8 +380,8 @@ case "$*" in
 esac'
 
 st_stub openssl '
-n=$(( $(cat "$ST_STATE/rand-n" 2> /dev/null || echo 0) + 1 ))
-echo "$n" > "$ST_STATE/rand-n"
+n=$(( $(cat "$ST_STATE/rand-hex-n" 2> /dev/null || echo 0) + 1 ))
+case "$*" in "rand -hex 32") echo "$n" > "$ST_STATE/rand-hex-n" ;; esac
 case "$*" in
   "rand -hex 32") cat "$ST_STATE/fx-rand$(( (n - 1) % 3 + 1 ))"; echo ;;
   "rand -base64 48") cat "$ST_STATE/fx-b64"; echo ;;
@@ -420,14 +437,15 @@ fresh() {
   echo 2026-11-01T00:00:00.000000+00:00 > "$ST_STATE/param-modified"
   echo 2026-11-01T00:00:00Z > "$ST_STATE/gh-updated"
   echo 0 > "$ST_STATE/task-started"
-  echo 0 > "$ST_STATE/rand-n"
+  echo 0 > "$ST_STATE/rand-hex-n"
   : > "$ST_STATE/put-fail"
   rm -rf "$FIX/tmp"
   rm -f "$ST_STATE/tf-env" "$ST_STATE/tf-bad" "$ST_STATE/applied" \
     "$ST_STATE/patches" "$ST_STATE/probe-env" "$ST_STATE/clipboard" \
     "$ST_STATE/gh-secret"
-  unset SC_PLAN_EXTRA SC_PROBE_FAIL SC_ACTIVE_RUN SC_DB_NEVER_NEW SC_GH_SET_FAIL \
-    SC_FN_STALE SC_APPLY_RC SC_PATCH_RC
+  echo no > "$ST_STATE/extra"
+  unset SC_EXTRA_WITH_CHANGE SC_PROBE_FAIL SC_ACTIVE_RUN SC_DB_NEVER_NEW \
+    SC_GH_SET_FAIL SC_FN_STALE SC_APPLY_RC SC_PATCH_RC
 }
 
 APPLY='^terraform -chdir=.* apply'
@@ -510,7 +528,7 @@ general
 st_scenario 'check-root plan reads a change'
 fresh
 secrets_file
-export SC_PLAN_EXTRA=yes
+echo yes > "$ST_STATE/extra"
 run change --check-root --probe --secrets-file "$SF"
 st_assert_status 1
 for l in s4_plan_exit=2 s4_changed_resources=1 "s4_changed_address=$SET" \
@@ -584,5 +602,207 @@ st_assert_out 'the secrets file is inside the tree and not ignored'
 st_check "no stub was called" test ! -s "$ST_CALLS"
 st_assert_scratch_gone
 rm -f "$IN"
+
+# ---- the rotation -----------------------------------------------------------
+
+NEWDB=$(printf '%s' "$FX_B64" | tr -dc 'A-Za-z0-9' | cut -c 1-40)
+SECRETS="$SECRETS $NEWDB"
+STATE_DIR=$FIX/tmp/190.1.1/staging-secrets-state
+PATCH='^curl .* -X PATCH .*/database/password$'
+GHSET='^gh secret set '
+PUT='^aws ssm put-parameter '
+UPDATE='^aws ecs update-service '
+state_is() { test "$(cat "$ST_STATE/$1" 2> /dev/null)" = "$2"; }
+file_db_is() { test "$(sed -n 's/^SUPABASE_DB_PASSWORD=//p' "$SF")" = "$1"; }
+file_mode_is() { test "$(stat -f %Lp "$SF" 2> /dev/null || stat -c %a "$SF")" = "$1"; }
+
+st_scenario 'rotate happy path'
+fresh
+secrets_file
+run rotate --secrets-file "$SF"
+st_assert_status 0
+for l in s0_mode=rotate s1_state_dir_ignored=yes s1_state_dir=absent \
+  s1_state_dir_mode=700 s3_db_source=file s4_plan_exit=0 \
+  s4_parameter_is=unrecorded 's4_identity_current=400 bad_request' \
+  's4_identity_wrong=401 refused' \
+  d1_confirmed=yes d1_new_shape=ok d1_state_file_mode=600 d1_patch_status=200 \
+  d1_password_change=done d2_new_connects=yes d2_propagation_s=0 \
+  d2_old_refused=yes d3_confirmed=yes d3_env_set_exit=0 \
+  d3_env_updated_after_d1=yes d3_backup_exit=0 d3_backup_mode=600 \
+  d3_backup_ignored=outside-the-tree d3_write_exit=0 d3_file_db_new=yes \
+  d3_mode_kept=yes d4_plan_exit=0 i0_old_kept=written i0_state_file_mode=600 \
+  'i0_identity_current=400 bad_request' 'i0_identity_wrong=401 refused' \
+  i1_value=made i1_value_shape=ok i1_value_differs=yes i1_confirmed=yes \
+  i1_put_exit=0 i1_parameter_version=4 i1_put=done i1_read_back_equal=yes \
+  i2_plan_exit=2 i2_changed_resources=1 "i2_changed_address=$FS" \
+  i2_actions=update i2_names_kept=yes \
+  i2_changed_secret_names=IDENTITY_CALLBACK_SERVER_SECRET i2_confirmed=yes \
+  i2_apply_exit=0 i3_confirmed=yes i3_update_exit=0 i3_stable_exit=0 \
+  i3_running_tasks=1 i3_tasks_after_parameter=yes \
+  'i4_identity_new=400 bad_request' 'i4_identity_old=401 refused' \
+  i4_plan_exit=0 i4_health_status=200 poll_5xx=0 state_dir=removed; do
+  st_assert_line "$l"
+done
+st_assert_no_line 'stopped_at='
+for k in d1_patched_utc i1_parameter_modified_utc i2_applied_utc i3_stable_utc \
+  poll_samples poll_max_gap_s identity_switch_utc; do
+  st_check "reply holds $k=" reply_matches "^answer_$k=[0-9T:Z-]+\$|^answer_$k=[0-9]+\$|^answer_$k=none\$"
+done
+st_check "the window is bounded by the apply and the steady rollout" \
+  reply_matches '^answer_identity_window_bound=[0-9T:Z-]+[.][.][0-9T:Z-]+$'
+st_check "the poller took samples" reply_matches '^answer_poll_samples=[1-9][0-9]*$'
+st_check "one PATCH of the database password" test "$(count "$PATCH")" = 1
+st_check "one gh secret set" test "$(count "$GHSET")" = 1
+st_check "one put of the parameter" test "$(count "$PUT")" = 1
+st_check "one apply" test "$(count "$APPLY")" = 1
+st_check "one rollout" test "$(count "$UPDATE")" = 1
+st_check "the database runs on the new password" state_is db-pass "$NEWDB"
+st_check "the environment secret holds the new password" state_is gh-secret "$NEWDB"
+st_check "the secrets file holds the new password" file_db_is "$NEWDB"
+st_check "the secrets file keeps its mode and its other lines" \
+  eval 'file_mode_is 600 && grep -qx OTHER_SETTING=kept-as-it-is "$SF"'
+st_check "a mode-600 backup of the secrets file holds the old password" \
+  eval 'B=$(ls "$SF".bak-* | head -n 1); test "$(stat -f %Lp "$B")" = 600 && grep -qxF "SUPABASE_DB_PASSWORD=$FX_DBPASS" "$B"'
+rm -f "$SF".bak-*
+st_check "parameter, function and tasks hold the new value" \
+  eval 'state_is param-callback "$FX_RAND3" && state_is fn-callback "$FX_RAND3" && state_is frontend-callback "$FX_RAND3"'
+st_check "the state directory is removed" test ! -e "$STATE_DIR"
+st_assert_out 'The sitting finished.'
+general
+
+st_scenario 'D2 new password never accepted'
+fresh
+secrets_file
+export SC_DB_NEVER_NEW=yes
+run d2 --secrets-file "$SF"
+st_assert_status 1
+for l in d1_patch_status=200 d2_new_connects=no d2_propagation_s=none \
+  d2_restore_status=200 d2_restored_connects=yes stopped_at=D2 state_dir=kept; do
+  st_assert_line "$l"
+done
+st_check "the PATCH was called twice, the new value and then the old" \
+  eval 'test "$(count "$PATCH")" = 2 && test "$(paste -s -d, - < "$ST_STATE/patches")" = new,old'
+st_assert_not_called "$GHSET"
+st_assert_not_called "$PUT"
+st_assert_not_called "$APPLY"
+st_check "the database is back on the old password" state_is db-pass "$FX_DBPASS"
+st_check "the secrets file still holds the old password" file_db_is "$FX_DBPASS"
+st_check "the undone new password is gone from the state directory" \
+  test ! -e "$STATE_DIR/db-new"
+general
+
+st_scenario 'D3 secret write refused'
+fresh
+secrets_file
+export SC_GH_SET_FAIL=yes
+run d3 --secrets-file "$SF"
+st_assert_status 1
+for l in d2_new_connects=yes d2_old_refused=yes d3_env_set_exit=1 \
+  needs=top-level-gh-secret-set stopped_at=D3 state_dir=kept; do
+  st_assert_line "$l"
+done
+st_assert_out 'no deploy may'
+st_check "the secrets file still holds the old password" file_db_is "$FX_DBPASS"
+st_assert_not_called "$PUT"
+st_assert_not_called "$APPLY"
+general
+
+st_scenario 'I2 plan with a second change'
+fresh
+secrets_file
+export SC_EXTRA_WITH_CHANGE=yes
+run i2 --secrets-file "$SF"
+st_assert_status 1
+for l in i1_put=done i2_plan_exit=2 i2_changed_resources=2 stopped_at=I2; do
+  st_assert_line "$l"
+done
+st_assert_not_called "$APPLY"
+st_assert_not_called "$UPDATE"
+st_check "the function keeps the old value" state_is fn-callback "$FX_CALLBACK"
+rm -f "$SF".bak-*
+general
+
+st_scenario 'I4 old value still accepted'
+fresh
+secrets_file
+export SC_FN_STALE=yes
+run i4 --secrets-file "$SF"
+st_assert_status 1
+for l in i2_apply_exit=0 i3_tasks_after_parameter=yes \
+  'i4_identity_new=401 refused' 'i4_identity_old=400 bad_request' \
+  i4r_put_exit=0 i4r_plan_exit=0 i4r_function=unchanged i4r_update_exit=0 \
+  i4r_stable_exit=0 'i4r_identity_old=400 bad_request' stopped_at=I4; do
+  st_assert_line "$l"
+done
+st_check "reply holds the window line" reply_matches '^answer_identity_window_bound='
+st_check "two puts of the parameter, the new value and then the old" \
+  test "$(count "$PUT")" = 2
+st_check "two rollouts" test "$(count "$UPDATE")" = 2
+st_check "parameter and tasks hold the old value again" \
+  eval 'state_is param-callback "$FX_CALLBACK" && state_is frontend-callback "$FX_CALLBACK"'
+st_check "the undone new value is gone from the state directory" \
+  test ! -e "$STATE_DIR/cb-new"
+rm -f "$SF".bak-*
+general
+
+st_scenario 'resume from I1'
+fresh
+secrets_file
+echo fail > "$ST_STATE/put-fail"
+run i1a --secrets-file "$SF"
+st_assert_status 1
+for l in d4_plan_exit=0 i1_value=made i1_put=failed stopped_at=I1 state_dir=kept; do
+  st_assert_line "$l"
+done
+st_check "the reply names the put's error" reply_matches '^answer_i1_put_line=.*Rate exceeded'
+general
+run i1b --from I1 --secrets-file "$SF"
+st_assert_status 0
+for l in s0_resumed_from=I1 s1_state_dir=present s3_db_source=file s3_db_is=new \
+  s4_parameter_is=old i1_value=reused i1_put=done i1_read_back_equal=yes \
+  i2_apply_exit=0 'i4_identity_new=400 bad_request' \
+  'i4_identity_old=401 refused' state_dir=removed; do
+  st_assert_line "$l"
+done
+st_assert_no_line 'stopped_at='
+st_assert_no_line 'd[1-4]_'
+st_check "exactly one PATCH of the database password across both runs" \
+  test "$(count "$PATCH")" = 1
+st_check "exactly one gh secret set across both runs" test "$(count "$GHSET")" = 1
+st_check "the new value is the one the first run made" \
+  eval 'state_is param-callback "$FX_RAND3" && state_is fn-callback "$FX_RAND3"'
+rm -f "$SF".bak-*
+general
+
+# ---- the gated root apply ---------------------------------------------------
+
+st_scenario 'apply-root unexpected address'
+fresh
+secrets_file
+echo yes > "$ST_STATE/extra"
+run applybad --apply-root --expect-addresses "$FS" --secrets-file "$SF"
+st_assert_status 1
+for l in s0_mode=apply "s0_expect_addresses=$FS" s4_plan_exit=2 a1_plan_exit=2 \
+  "a1_changed_address=$SET" stopped_at=A1; do
+  st_assert_line "$l"
+done
+st_assert_not_called "$APPLY"
+st_assert_not_called "$WRITES"
+general
+
+st_scenario 'apply-root happy path'
+fresh
+secrets_file
+echo yes > "$ST_STATE/extra"
+run applyok --apply-root --expect-addresses "$SET" --secrets-file "$SF"
+st_assert_status 0
+for l in a1_plan_exit=2 "a1_changed_address=$SET" a1_actions=update \
+  a1_confirmed=yes a1_apply_exit=0 a2_plan_exit=0; do
+  st_assert_line "$l"
+done
+st_assert_no_line 'stopped_at='
+st_check "one apply" test "$(count "$APPLY")" = 1
+st_assert_not_called "$PATCH|$GHSET|$PUT|$UPDATE"
+general
 
 st_end
