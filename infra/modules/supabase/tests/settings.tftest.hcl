@@ -4,7 +4,7 @@
 #
 # The SMTP runs cover both sides of the send-email hook: with the hook on, `smtp` configures only the Edge Functions' mail, and no SMTP key, credential or mail rate limit reaches the auth settings; with it off, the auth service's SMTP settings are sent too, the user name and the password through their own settings resource.
 #
-# The identity-provider runs cover both sides of `identity_provider`: null sends no identity-provider secret, and set sends the six `identity-callback` reads, each with its variable's value.
+# The identity-provider runs cover both sides of `identity_provider`: null sends no identity-provider secret, and set sends the six `identity-callback` reads, each with its variable's value. `identity_provider.identity_match_mask` is sent as IDENTITY_MATCH_MASK only when set, and a value that is not a JSON object fails the plan on the variable.
 #
 # The key-name runs cover FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME: every run sends both, with `default` unless a run sets another name, a rotated name is sent as given, and a name the platform would refuse fails the plan on its variable.
 #
@@ -356,6 +356,50 @@ run "identity_provider_set" {
     ])
     error_message = "A function secret does not hold its variable's value."
   }
+}
+
+run "identity_match_mask_is_sent_only_when_set" {
+  command = plan
+
+  variables {
+    identity_provider = {
+      type                = "signicat-ftn"
+      client_id           = "example-client"
+      jwks_uri            = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
+      issuer              = "https://example.signicat.com/auth/open"
+      identity_match_mask = "{\"keepStart\":4,\"keepEnd\":2,\"mask\":\"***\"}"
+    }
+    identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
+    identity_callback_server_secret   = "0123456789abcdef0123456789abcdef"
+  }
+
+  assert {
+    condition     = [for s in supabase_edge_function_secrets.this.secrets : nonsensitive(s.value) if s.name == "IDENTITY_MATCH_MASK"] == ["{\"keepStart\":4,\"keepEnd\":2,\"mask\":\"***\"}"]
+    error_message = "IDENTITY_MATCH_MASK is not sent once with identity_provider.identity_match_mask's value."
+  }
+
+  assert {
+    condition     = contains(output.managed_function_secret_names, "IDENTITY_MATCH_MASK")
+    error_message = "managed_function_secret_names does not name IDENTITY_MATCH_MASK although it is sent."
+  }
+}
+
+run "identity_match_mask_refuses_a_value_that_is_not_a_json_object" {
+  command = plan
+
+  variables {
+    identity_provider = {
+      type                = "signicat-ftn"
+      client_id           = "example-client"
+      jwks_uri            = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
+      issuer              = "https://example.signicat.com/auth/open"
+      identity_match_mask = "[7, 1]"
+    }
+    identity_provider_decryption_jwks = "[{\"kty\":\"RSA\"}]"
+    identity_callback_server_secret   = "0123456789abcdef0123456789abcdef"
+  }
+
+  expect_failures = [var.identity_provider]
 }
 
 run "identity_provider_null_sends_no_identity_provider_secret" {
