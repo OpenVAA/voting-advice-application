@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: N/A
-status: ready_to_plan
-stopped_at: Wave B (201-205) executed, verified passed and complete 2026-12-02; next is wave C (206-208)
-last_updated: 2026-12-02T13:00:00.000Z
-last_activity: 2026-12-02 -- Wave B executed in parallel worktrees, merged, full run waveB-final-full 872/872, Phases 201-205 verified and complete
+current_plan: Not started
+status: planning
+stopped_at: "Phase 208 context gathered (split: 208.1 act-as to insert)"
+last_updated: "2026-12-02T18:05:35.311Z"
+last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 15
   completed_phases: 10
@@ -170,6 +170,6 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-**Stopped At:** Wave B planned 2026-11-30; Phase 196 phase-end full run `196-full` in progress (last full run of record still `v218-merged-full-2`, 773/773 at `af1af5c2f`)
-**Resume File:** None
+**Stopped At:** Phase 208 context gathered (split: 208.1 act-as to insert)
+**Resume File:** .planning/workstreams/contestant-production/phases/208-admin-candidate-management/208-CONTEXT.md
 **Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
