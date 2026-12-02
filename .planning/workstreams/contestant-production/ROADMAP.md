@@ -46,7 +46,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - [x] **Phase 201: Nomination Editor Integrity** - A candidate's nomination save never destroys an administrator's concurrent change, the write path is bounded in the database, and the untested editor states are reached (NOM-09, NOM-10, NOM-11, NOM-12)
 - [x] **Phase 202: Finnish Default Locale from One Source** - A Finnish-default instance serves Finnish unprefixed and sv/en under prefixes, with `projects.default_locale` the one source of the default (I18N-08, I18N-09)
 - [x] **Phase 203: Candidate Mail in the Candidate's Language and the Instance's Brand** - A candidate's preferred locale is stored and used by every mail sent to them, and account-access mails carry the project's app name and overrides (FIX-04, I18N-12)
-- [ ] **Phase 204: Client Error Reporting** - Client-side runtime errors of the Contestant and Voter Apps reach the server log with build id and route and no personal data (OPS-03)
+- [x] **Phase 204: Client Error Reporting** - Client-side runtime errors of the Contestant and Voter Apps reach the server log with build id and route and no personal data (OPS-03)
 - [x] **Phase 205: Candidate Editing Experience** - Info questions by category, textarea autosave, one-view opinion answering and reorderable ordered choices (UX-01, UX-02, UX-03, UX-04)
 - [ ] **Phase 206: Candidate Flow Sign-off — Language, Fit and Accessibility** - The entry flow fits 320 px in fi, sv and en; fi and sv strings are native-reviewed; the flow is walked by keyboard and screen reader and browser-suggested passwords are checked; every finding is fixed (I18N-10, I18N-11, A11Y-08, A11Y-13)
 - [ ] **Phase 207: Portrait Caching and Election-Scale Load** - Portraits are cached, and candidate sign-in, profile save and answer save are measured at election scale on staging with the launch-day peak shown served (PERF-04, LOAD-05, LOAD-06)
@@ -402,7 +402,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 201. Nomination Editor Integrity | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 202. Finnish Default Locale from One Source | B | 6/6 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
-| 204. Client Error Reporting | B | 4/4 | Executed; full run green (`waveB-final-full`, 872/872); verification pending | - |
+| 204. Client Error Reporting | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872; frame fix `waveB-204-frames-green`) | 2026-12-02 |
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |

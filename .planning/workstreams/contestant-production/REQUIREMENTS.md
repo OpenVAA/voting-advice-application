@@ -70,7 +70,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Operations and launch (OPS)
 
-- [ ] **OPS-03**: Client-side runtime errors in the Contestant and Voter Apps reach the server's log with the build id and route, with no personal data (`2026-11-28-client-runtime-error-reporting.md`)
+- [x] **OPS-03**: Client-side runtime errors in the Contestant and Voter Apps reach the server's log with the build id and route, with no personal data (`2026-11-28-client-runtime-error-reporting.md`)
 - [ ] **OPS-04**: An operator runbook covers opening the Contestant App, locking answers, re-opening, an incident (rollback, maintenance page) and the pre-launch checks on the production project (`2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md`)
 
 ### Admin tools (ADMIN), late phases
@@ -131,7 +131,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | UX-02 | Phase 205 | Complete |
 | UX-03 | Phase 205 | Complete |
 | UX-04 | Phase 205 | Complete |
-| OPS-03 | Phase 204 | Pending |
+| OPS-03 | Phase 204 | Complete |
 | OPS-04 | Phase 210 | Pending |
 | ADMIN-04 | Phase 208 | Pending |
 | ADMIN-05 | Phase 209 | Pending |

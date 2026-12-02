@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: N/A
-status: ready_to_execute
-stopped_at: Wave B (201-205) planned 2026-11-30; Phase 196 gate passes, its phase-end full run 196-full in progress
-last_updated: 2026-11-30T09:00:00.000Z
-last_activity: 2026-11-30 -- Phases 201-205 planned (25 plans); Phase 196 unblocked
+status: ready_to_plan
+stopped_at: Wave B (201-205) executed, verified passed and complete 2026-12-02; next is wave C (206-208)
+last_updated: 2026-12-02T13:00:00.000Z
+last_activity: 2026-12-02 -- Wave B executed in parallel worktrees, merged, full run waveB-final-full 872/872, Phases 201-205 verified and complete
 progress:
   total_phases: 15
-  completed_phases: 5
+  completed_phases: 10
   total_plans: 50
-  completed_plans: 22
-  percent: 27
+  completed_plans: 50
+  percent: 67
 ---
 
 # Project State
@@ -22,22 +22,22 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Wave B — execute Phases 201–205 (planned 2026-11-30); close Phase 196 on its phase-end full run
+**Current focus:** Wave C — plan Phases 206–208 (wave B closed 2026-12-02)
 
 ## Current Position
 
-Phase: 201–205 planned and plan-checked, ready to execute; wave A closed (196 on 2026-11-30)
-Plan: wave A executed — 197 (7/7, 05 and 06 skipped), 198 (3/3), 199 (7/7), 200 (4/4); 196 (1/1). Wave B planned and revised after an independent plan check (12 blockers, 49 warnings, all fixed or settled): 201 (0/7), 202 (0/6), 203 (0/4), 204 (0/4), 205 (0/7)
-Status: Ready to execute
-Last activity: 2026-11-30 -- Phases 201–205 planned in parallel branches gsd/v2.18-phase-20N-plan and merged; Phase 196 gate GATE=pass (33/33)
+Phase: wave B (201–205) complete 2026-12-02; wave C (206 manual sitting, 207 staging/load, 208 admin) next, not planned
+Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
+Status: Ready to plan wave C
+Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 
-Progress: [███░░░░░░░] 27%
+Progress: [███████░░░] 67%
 
 ## Progress
 
-**Phases Complete:** 4 of 15 (197, 198, 199, 200, all 2026-11-29)
+**Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
 **Current Plan:** Not started
-**Last full run on record:** `tests/e2e-runs/196-full`, 773/773 at `94df882d2` (the 189.1.2 merge plus phases 197–200), 0 flaky, 0 skipped, wrapper exit 0, no void marker, migrations 00001..00007 applied. It supersedes `v218-merged-full-2` (773/773 at `af1af5c2f`) and is the baseline for wave B's test-count deltas.
+**Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
 
@@ -100,6 +100,15 @@ Progress: [███░░░░░░░] 27%
 - New pending todo: `2026-11-28-dark-theme-custom-variables-never-apply.md`.
 
 **Code review 197–200 (2026-11-29)** — `200-*/197-200-REVIEW.md`, `197-200-REVIEW-FIX.md`: WR-02, WR-03, WR-04, WR-05 and WR-07 fixed; WR-01 and WR-06 checked against the code and found wrong (not changed); IN-01..IN-08 filed as todos `.planning/todos/pending/2026-11-29-*.md` (`893c297a3`).
+
+**Wave B (closed 2026-12-02)** — operator decisions `.planning/v2.18-OPERATOR-DECISIONS-2026-12-01.md`
+
+- Executed in parallel, one worktree and branch per phase (`gsd/v2.18-phase-20N-exec`), E2E deferred to the merged tree; merged in wave order on `gsd/v2.18-wave-b-merge`. Migrations renumbered at merge: 00008 (201 nomination write integrity), 00009 (202 project default locale), 00010 (203 candidate mail locale and brand); pgTAP 61/62/63.
+- Fixes found only by the merged browser runs: 202's spec expected `/<locale>/` (SvelteKit serves `/<locale>`); 201's new specs (four test-side fixes); `ConstituencySelector` emptied a chosen-first constituency implying no election (app fix, 201); 205's "answer all" page bound `valid` to `undefined` (app fix). Operator ruling: the voter constituency page disables Continue when the choice implies no election.
+- Red-first browser runs made only for 202, 203, 204 (and 202-05's Finnish overlay run); 201/205 perm-chain reds not shown (operator ruling § 5). 202-05's served column walk carried to Phase 207.
+- Verification: all five passed. 204 warning A (page-path stack frames could carry an entity id) fixed in `3bf152326`; 205's autosave follow-up-save entity warning filed for Phase 207 (`2026-12-02-205-autosave-retry-after-leaving-the-entity.md`).
+- Parent-party ruling: a nomination's parent may be an unconfirmed party ("Other"); no refusal built. PostHog `$exception` leg kept; arrival checked in Phase 210.
+- Downstream (deploy-nuortenvaalikone, workstream nuorten-2027) was sent two hand-offs: `BOOTSTRAP_DEFAULT_LOCALE=fi` / `projects.default_locale='fi'`, and `translationOverrides['dynamic.appName']` for the mails.
 
 ### Carried to later phases
 
