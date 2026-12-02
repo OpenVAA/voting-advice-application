@@ -1,17 +1,17 @@
 /**
  * The project's `default_locale` is the one source of the runtime default: when the column's answer changes, the i18n default, the adapters' fallback and the name rule follow it, after the memo's window, even when a stale write lands between two requests.
  *
- * Only the read of the column is faked; `$lib/i18n`, the adapter factories and the name rule are the real modules.
+ * Only the read of the column is faked; `#lib/i18n/index.ts`, the adapter factories and the name rule are the real modules.
  *
  * @vitest-environment node
  */
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createDataProvider, resolveAdapterConfig } from '$lib/api/dataProvider';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { requiredNameLocale } from '$lib/contestant/utils/nameRule';
-import { getDefaultLocale, locales, setDefaultLocale, translateObject } from '$lib/i18n';
+import { createDataProvider, resolveAdapterConfig } from '#lib/api/dataProvider.ts';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
+import { getDefaultLocale, locales, setDefaultLocale, translateObject } from '#lib/i18n/index.ts';
 import { createProjectDefaultLocaleHandle, createProjectDefaultLocaleSource } from './projectDefaultLocale';
 import type { RequestEvent } from '@sveltejs/kit';
 

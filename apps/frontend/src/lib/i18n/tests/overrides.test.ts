@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { getLocale, locales } from '$lib/paraglide/runtime';
+import { getLocale, locales } from '#lib/paraglide/runtime.js';
 import { clearOverrides, getOverride, setOverrides } from '../overrides';
 
 const locale = getLocale();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getDefaultLocale, locales, setDefaultLocale } from '$lib/i18n';
+import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
 import { resolveAdapterConfig } from './dataProvider';
 import type { AdapterSource } from './dataProvider';
 
@@ -64,7 +64,7 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     });
   });
 
-  it('leaves the locale undefined and fills the default locale from $lib/i18n when the caller names neither', () => {
+  it('leaves the locale undefined and fills the default locale from #lib/i18n when the caller names neither', () => {
     const config = resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('from-parent') });
     expect(config.locale).toBeUndefined();
     expect(config.defaultLocale).toBe(getDefaultLocale());

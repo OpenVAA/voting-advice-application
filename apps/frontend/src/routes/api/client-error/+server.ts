@@ -1,4 +1,4 @@
-import { handleClientErrorRequest } from '$lib/server/clientErrors/runtime';
+import { handleClientErrorRequest } from '#lib/server/clientErrors/runtime.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**

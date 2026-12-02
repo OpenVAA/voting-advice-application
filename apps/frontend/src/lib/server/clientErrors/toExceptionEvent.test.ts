@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_ERROR_DROPPED_LOG_MESSAGE, CLIENT_ERROR_LOG_MESSAGE } from '$lib/clientErrors/clientErrorReport';
+import { CLIENT_ERROR_DROPPED_LOG_MESSAGE, CLIENT_ERROR_LOG_MESSAGE } from '#lib/clientErrors/clientErrorReport.ts';
 import { toExceptionEvent } from './toExceptionEvent';
 import type { LogRecord } from '@openvaa/app-shared';
 

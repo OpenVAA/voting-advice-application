@@ -22,9 +22,9 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
 /** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `$app/env/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
-// Mock $lib/i18n so tests can assert locale flow into _logout's server POST.
+// Mock #lib/i18n so tests can assert locale flow into _logout's server POST.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
-vi.mock('$lib/i18n', () => ({
+vi.mock('#lib/i18n/index.ts', () => ({
   getLocale: i18nMocks.getLocale,
   getDefaultLocale: i18nMocks.getDefaultLocale
 }));

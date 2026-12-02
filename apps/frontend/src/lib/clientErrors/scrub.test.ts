@@ -123,7 +123,7 @@ describe('safeFrames', () => {
       'start /_app/immutable/entry/start.CAbc12de.js:1:2048',
       'load /node_modules/@sveltejs/kit/src/runtime/client/client.js:10:5',
       'f /@fs/home/user/vaa/packages/data/dist/index.mjs:3:4',
-      'g /src/routes/candidate/[id]/+page.svelte:7:8',
+      'g /src/routes/contestant/[id]/+page.svelte:7:8',
       'h /src/lib/x.ts:9:10'
     ];
     expect(safeFrames(frames)).toEqual(frames);

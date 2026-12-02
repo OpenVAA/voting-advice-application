@@ -3,9 +3,9 @@
  *
  * This is the only module of client error reporting that touches the process's own error stream. The bucket is shared by every request the process serves and keyed by nothing, because a per-visitor key would need the client's address.
  */
-import { version } from '$app/environment';
-import { CLIENT_ERROR_BUCKET_CAPACITY, CLIENT_ERROR_REFILL_PER_SECOND } from '$lib/clientErrors/clientErrorReport';
-import { enqueueClientErrorEvents } from '$lib/server/analytics/runtime';
+import { CLIENT_ERROR_BUCKET_CAPACITY, CLIENT_ERROR_REFILL_PER_SECOND } from '#lib/clientErrors/clientErrorReport.ts';
+import { enqueueClientErrorEvents } from '#lib/server/analytics/runtime.ts';
+import { version } from '$app/env';
 import { handleClientError } from './handler';
 import { createTokenBucket } from './rateLimit';
 import { toExceptionEvent } from './toExceptionEvent';

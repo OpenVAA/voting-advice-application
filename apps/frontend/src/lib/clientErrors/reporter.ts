@@ -13,7 +13,7 @@
  *
  * Raise an error of its own: a failed or throwing send is swallowed, and an error raised while a report is being built is not reported.
  */
-import { version } from '$app/environment';
+import { version } from '$app/env';
 import { page } from '$app/state';
 import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES, MAX_REPORTS_PER_PAGE } from './clientErrorReport';
 import { keptMessage, safeBuild, safeErrorType, safeFrames, safeRouteId } from './scrub';

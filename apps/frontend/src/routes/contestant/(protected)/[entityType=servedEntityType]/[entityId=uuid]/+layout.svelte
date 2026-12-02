@@ -14,12 +14,12 @@
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
+  import { ReadFailure } from '#contestant/components/readFailure/index.ts';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
+  import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/contestantContext.svelte.ts';
   import { afterNavigate, invalidate } from '$app/navigation';
   import { page } from '$app/state';
-  import { ReadFailure } from '$contestant/components/readFailure';
-  import { isValidResult } from '$lib/api/utils/isValidResult';
-  import { CONTESTANT_ENTITY_DEPENDENCY } from '$lib/contestant/utils/entityDependency';
-  import { getContestantContext } from '$lib/contexts/contestant/contestantContext.svelte';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';

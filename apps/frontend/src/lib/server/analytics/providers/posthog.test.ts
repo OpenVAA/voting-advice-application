@@ -8,10 +8,10 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toExceptionEvent } from '$lib/server/clientErrors/toExceptionEvent';
+import { toExceptionEvent } from '#lib/server/clientErrors/toExceptionEvent.ts';
 import { createPostHogProvider, toPostHogBatchItem } from './posthog';
 import type { LogRecord } from '@openvaa/app-shared';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsProvider } from './provider.type';
 
 const HOST = 'https://posthog-zz9plural.example';

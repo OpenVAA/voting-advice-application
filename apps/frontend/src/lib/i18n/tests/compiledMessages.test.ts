@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
-import { ORGANIZATION_MATCHING_METHODS } from '$lib/utils/organizationMatching';
+import { ORGANIZATION_MATCHING_METHODS } from '#lib/utils/organizationMatching.ts';
 import { withEmptyDefaults } from '../utils/emptyParams';
 
 /**

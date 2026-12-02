@@ -1,6 +1,5 @@
-import { base } from '$app/paths';
-import { baseLocale } from '$lib/paraglide/runtime';
-import type { Handle } from '@sveltejs/kit';
+import { baseLocale } from '#lib/paraglide/runtime.js';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 /**
  * The unprefixed address a request for the base locale's own prefix should land on.
@@ -33,7 +32,8 @@ export function basePrefixRedirectTarget(
  * Answers 307 rather than a permanent redirect, because the base locale is a build setting: a browser must not keep a cached redirect after the instance is rebuilt with another default.
  */
 export function basePrefixRedirectHandle({ event, resolve }: Parameters<Handle>[0]): ReturnType<Handle> {
-  const target = basePrefixRedirectTarget(event.url, event.request.method, baseLocale, base);
+  // The app is served at the root: `kit.config.js` sets no base path.
+  const target = basePrefixRedirectTarget(event.url, event.request.method, baseLocale);
   if (target === undefined) return resolve(event);
   return new Response(null, { status: 307, headers: { Location: target } });
 }

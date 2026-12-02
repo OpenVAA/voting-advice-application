@@ -1,5 +1,5 @@
-import { getDefaultLocale } from '$lib/i18n';
-import { createSupabaseBrowserClient } from '$lib/supabase/browser';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
+import { createSupabaseBrowserClient } from '#lib/supabase/browser.ts';
 import { SupabaseDataProvider } from './adapters/supabase/dataProvider/supabaseDataProvider';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig, SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
@@ -39,7 +39,7 @@ export type AdapterSource =
 type AdapterLocales = {
   /** The locale JSONB columns are extracted in when a read method names none. */
   locale?: string;
-  /** The locale `getLocalized` falls back to when a column carries no entry for `locale`. Defaults to the project's default locale from `$lib/i18n`. */
+  /** The locale `getLocalized` falls back to when a column carries no entry for `locale`. Defaults to the project's default locale from `#lib/i18n/index.ts`. */
   defaultLocale?: string;
 };
 

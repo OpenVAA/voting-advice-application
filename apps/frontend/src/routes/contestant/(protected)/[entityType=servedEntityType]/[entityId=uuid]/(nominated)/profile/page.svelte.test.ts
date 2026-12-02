@@ -17,10 +17,10 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasActiveNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
-import { hasNomination, taskStateOf } from '$lib/contestant/tasks/taskState';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import type { EntityNomination, EntityUserData, UserEntity } from '$lib/api/base/dataWriter.type';
+import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { hasNomination, taskStateOf } from '#lib/contestant/tasks/taskState.ts';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import type { EntityNomination, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 
 /** A question as the page and `QuestionInput` read one. */
 type FakeQuestion = {

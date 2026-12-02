@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearOverrides } from '../overrides';
-import type { TranslationKey } from '$lib/types/generated/translationKey';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
 /**
  * Calls `t()` over messages shaped like compiled Paraglide messages, which read each input as `i?.name`, and checks that an omitted or nullish parameter renders as an empty string rather than the word `undefined`.
  */
 
-vi.mock('$lib/paraglide/messages', () => ({
+vi.mock('#lib/paraglide/messages.js', () => ({
   'test.greeting': (i?: Record<string, unknown>) => `Hello ${i?.name}!`,
   'test.selector': (i?: Record<string, unknown>) => (i?.kind === 'a' ? 'A' : 'other')
 }));

@@ -20,8 +20,8 @@ The line is always rendered, empty while nothing has been staged, so that what i
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { AutosaveStatusProps } from './AutosaveStatus.type';
 
   let { status, ...restProps }: AutosaveStatusProps = $props();

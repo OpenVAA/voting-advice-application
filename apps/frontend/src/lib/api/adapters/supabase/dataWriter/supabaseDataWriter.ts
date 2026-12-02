@@ -46,7 +46,7 @@ import type { LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { Session, User } from '@supabase/supabase-js';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   AddressConfirmationResult,
   BasicUserData,
@@ -84,9 +84,9 @@ import type {
   UserRole,
   UserSettings,
   WithUserSettings
-} from '$lib/api/base/dataWriter.type';
-import type { GrantClaim } from '$lib/auth/roles';
-import type { AddressState } from '$lib/contestant/utils/identityProviderAccount';
+} from '#lib/api/base/dataWriter.type.ts';
+import type { GrantClaim } from '#lib/auth/roles.ts';
+import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityNominationRow } from '../utils/entityNominations';
 import type { NominationParentOptionRow } from '../utils/nominationParentOptions';

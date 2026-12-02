@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'svelte/elements';
-import type { AutosaveState } from '$lib/contestant/utils/answerAutosave.svelte';
+import type { AutosaveState } from '#lib/contestant/utils/answerAutosave.svelte.ts';
 
 export type AutosaveStatusProps = HTMLAttributes<HTMLParagraphElement> & {
   /**

@@ -20,19 +20,19 @@ A save that fails stays on the page, with the drafts, and says so. When the data
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
+  import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import ElectionTag from '#lib/components/electionTag/ElectionTag.svelte';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
+  import { OpinionQuestionInput } from '#lib/components/questions/index.ts';
+  import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getElectionsToShow } from '#lib/utils/questions/index.ts';
   import { goto } from '$app/navigation';
-  import { NotEditableNote } from '$contestant/components/notEditableNote';
-  import { MainContent } from '$layouts/main';
-  import { AnswersLockedError } from '$lib/api/base/answersLockedError';
-  import { Button } from '$lib/components/button';
-  import ElectionTag from '$lib/components/electionTag/ElectionTag.svelte';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { PreventNavigation } from '$lib/components/preventNavigation';
-  import { OpinionQuestionInput } from '$lib/components/questions';
-  import { lockedAfterRefusedSave } from '$lib/contestant/utils/rereadPageData';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getElectionsToShow } from '$lib/utils/questions';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
 

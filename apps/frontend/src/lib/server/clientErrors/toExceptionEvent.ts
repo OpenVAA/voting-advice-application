@@ -5,11 +5,11 @@
  *
  * A record whose route is not a page of the apps has no app, which every usage event requires; it is not mapped, and stays in the server log only.
  */
-import { ANALYTICS_APPS } from '$lib/analytics/modes';
-import { CLIENT_ERROR_LOG_MESSAGE } from '$lib/clientErrors/clientErrorReport';
+import { ANALYTICS_APPS } from '#lib/analytics/modes.ts';
+import { CLIENT_ERROR_LOG_MESSAGE } from '#lib/clientErrors/clientErrorReport.ts';
 import type { LogRecord } from '@openvaa/app-shared';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
-import type { AnalyticsApp } from '$lib/analytics/modes';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { AnalyticsApp } from '#lib/analytics/modes.ts';
 
 /** The name of the event. */
 const EXCEPTION_EVENT = '$exception';

@@ -11,12 +11,12 @@ import {
   CLIENT_ERROR_DROPPED_LOG_MESSAGE,
   CLIENT_ERROR_LOG_MESSAGE,
   CLIENT_ERROR_PATH
-} from '$lib/clientErrors/clientErrorReport';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+} from '#lib/clientErrors/clientErrorReport.ts';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 
 const enqueueClientErrorEvents = vi.hoisted(() => vi.fn((events: ReadonlyArray<AnalyticsEvent>) => events.length));
 
-vi.mock('$lib/server/analytics/runtime', () => ({ enqueueClientErrorEvents }));
+vi.mock('#lib/server/analytics/runtime.ts', () => ({ enqueueClientErrorEvents }));
 
 /** The server's own origin. */
 const ORIGIN = 'https://vaa.example.org';

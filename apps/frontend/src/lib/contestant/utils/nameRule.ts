@@ -1,6 +1,6 @@
-import { getDefaultLocale } from '$lib/i18n';
-import { isBlankText, missingRequiredLocale } from '$lib/utils/localizedText';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
+import { isBlankText, missingRequiredLocale } from '#lib/utils/localizedText.ts';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { IdentityFieldDescriptor } from './entityDescriptor';
 
 /**
@@ -59,7 +59,7 @@ export function isRequiredNameMissing(
 }
 
 /**
- * The locale a required locale-keyed name must have an entry in: the project's default locale, as `$lib/i18n` holds it.
+ * The locale a required locale-keyed name must have an entry in: the project's default locale, as `#lib/i18n/index.ts` holds it.
  * @returns The locale code.
  */
 export function requiredNameLocale(): string {

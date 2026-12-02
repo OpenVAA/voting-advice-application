@@ -6,7 +6,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getDefaultLocale, locales, setDefaultLocale } from '$lib/i18n';
+import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
 import { createProjectDefaultLocaleSource } from './projectDefaultLocale';
 import type { MockInstance } from 'vitest';
 

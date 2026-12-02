@@ -18,7 +18,7 @@
  * UUIDs are replaced before the generic run, which would otherwise swallow them. The result is cut to {@link MAX_MESSAGE_LENGTH} characters.
  */
 import { z } from 'zod';
-import { isPageviewRoute } from '$lib/analytics/pageviewRoutes';
+import { isPageviewRoute } from '#lib/analytics/pageviewRoutes.ts';
 import {
   BUILD_PATTERN,
   CLIENT_ERROR_KINDS,

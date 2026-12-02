@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIENT_ERROR_PATH } from '$lib/clientErrors/clientErrorReport';
+import { CLIENT_ERROR_PATH } from '#lib/clientErrors/clientErrorReport.ts';
 import { POST } from './+server';
 
 /**
@@ -13,7 +13,7 @@ import { POST } from './+server';
 
 const handleClientErrorRequest = vi.hoisted(() => vi.fn<(request: Request, origin: string) => Promise<number>>());
 
-vi.mock('$lib/server/clientErrors/runtime', () => ({ handleClientErrorRequest }));
+vi.mock('#lib/server/clientErrors/runtime.ts', () => ({ handleClientErrorRequest }));
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 

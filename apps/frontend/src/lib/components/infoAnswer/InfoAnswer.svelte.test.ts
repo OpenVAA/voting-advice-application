@@ -9,9 +9,9 @@
 import { DataRoot, MultipleTextQuestion } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checkUrl, getLinkText } from '$lib/utils/links';
+import { checkUrl, getLinkText } from '#lib/utils/links.ts';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key })
 }));
 

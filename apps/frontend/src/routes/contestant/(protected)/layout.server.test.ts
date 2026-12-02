@@ -54,7 +54,7 @@ const {
 /** The request's locale, when a test sets one; otherwise the runtime's own answer. */
 const requestLocale = vi.hoisted(() => ({ current: undefined as string | undefined }));
 
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => {
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => {
   const runtime = await importOriginal<{ getLocale: () => string }>();
   return { ...runtime, getLocale: () => requestLocale.current ?? runtime.getLocale() };
 });

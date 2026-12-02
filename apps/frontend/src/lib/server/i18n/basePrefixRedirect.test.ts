@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { baseLocale } from '$lib/paraglide/runtime';
+import { baseLocale } from '#lib/paraglide/runtime.js';
 import { basePrefixRedirectHandle, basePrefixRedirectTarget } from './basePrefixRedirect';
 import type { RequestEvent } from '@sveltejs/kit';
 

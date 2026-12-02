@@ -6,7 +6,7 @@
  * @vitest-environment node
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsConfig } from './config';
 
 /** A client error event. */

@@ -10,7 +10,7 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasOpenDialog, pushOpenDialog, removeOpenDialog } from '$lib/components/modal/openDialogs';
+import { hasOpenDialog, pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
 
 /** The layout context's `navigation` object. `Layout` assigns its `closeDrawer` to `close`. */
 const navigation: { close?: () => void } = {};

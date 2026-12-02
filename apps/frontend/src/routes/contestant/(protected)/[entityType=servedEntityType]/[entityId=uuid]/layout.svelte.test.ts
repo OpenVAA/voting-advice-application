@@ -70,8 +70,8 @@ vi.mock('$app/state', async (importOriginal) => {
   };
 });
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
 vi.mock('#lib/contexts/app/index.ts', async () => {

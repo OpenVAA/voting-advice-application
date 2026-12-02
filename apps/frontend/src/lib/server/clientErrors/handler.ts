@@ -20,17 +20,17 @@
  * After the line is written. A report the bucket refuses is answered 429 and only counted; the count is written as its own line before the next accepted report.
  */
 import { log } from '@openvaa/app-shared';
-import { appOfRoute } from '$lib/analytics/appOfRoute';
+import { appOfRoute } from '#lib/analytics/appOfRoute.ts';
 import {
   CLIENT_ERROR_DROPPED_LOG_MESSAGE,
   CLIENT_ERROR_LOG_MESSAGE,
   MAX_CLIENT_ERROR_BODY_BYTES
-} from '$lib/clientErrors/clientErrorReport';
-import { parseWireReport } from '$lib/clientErrors/scrub';
-import { readCappedBody } from '$lib/server/http/readCappedBody';
-import { isJsonRequest, isSameOriginRequest } from '$lib/server/http/sameOriginJson';
+} from '#lib/clientErrors/clientErrorReport.ts';
+import { parseWireReport } from '#lib/clientErrors/scrub.ts';
+import { readCappedBody } from '#lib/server/http/readCappedBody.ts';
+import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
 import type { LogRecord } from '@openvaa/app-shared';
-import type { ScrubbedReport } from '$lib/clientErrors/scrub';
+import type { ScrubbedReport } from '#lib/clientErrors/scrub.ts';
 import type { TokenBucket } from './rateLimit';
 
 /** What the route hands the handler. */

@@ -24,11 +24,11 @@ See `SelectMultiplePart.type.ts`.
 
 <script lang="ts">
   import { tick } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import {
     iconBadgeClass,
     inputAndIconContainerClass,

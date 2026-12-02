@@ -85,7 +85,7 @@ When reading the data again forwards the user to another step of the editor, bec
     selectionSearch
   } from '../stepSelection';
   import type { Id } from '@openvaa/core';
-  import type { NominationCardRow } from '$contestant/components/nominationCard';
+  import type { NominationCardRow } from '#contestant/components/nominationCard/index.ts';
   import type {
     EntityNomination,
     NominationContest,

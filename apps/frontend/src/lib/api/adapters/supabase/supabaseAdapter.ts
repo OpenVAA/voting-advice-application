@@ -1,6 +1,6 @@
-import { getDefaultLocale } from '$lib/i18n';
-import { constants } from '$lib/utils/constants';
-import { normaliseProjectId, projectIdProblem } from '$lib/utils/projectId';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
+import { constants } from '#lib/utils/constants.ts';
+import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';

@@ -29,8 +29,8 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
   import { isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { untrack } from 'svelte';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import { SingleGroupConstituencySelector } from '.';
   import type { Id } from '@openvaa/core';
   import type { Constituency, ConstituencyGroup, Election } from '@openvaa/data';

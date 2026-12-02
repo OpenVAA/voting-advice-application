@@ -3,20 +3,20 @@
  *
  * The request is composed from the real parts: `createSafeGetSession` builds `locals.safeGetSession` with its per-token memo, `sessionProjectionLoad` is the outer layout's load, and the protected layout's `load` runs with the real `createDataWriter` and `createDataProvider`. Only the Supabase client is a fake, and it counts the calls made on it. The load must reach its ungated answer, so a load that stopped early cannot pass the count.
  *
- * The file lives inside the adapter directory because the adapter-boundary lint rule lets only files there import `$lib/supabase/safeGetSession`, and the memo it builds is what is counted.
+ * The file lives inside the adapter directory because the adapter-boundary lint rule lets only files there import `#lib/supabase/safeGetSession.ts`, and the memo it builds is what is counted.
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { getDefaultLocale } from '$lib/i18n/init';
-import { sessionProjectionLoad } from '$lib/server/auth/accountLoads';
-import { createSafeGetSession } from '$lib/supabase/safeGetSession';
+import { getDefaultLocale } from '#lib/i18n/init.ts';
+import { sessionProjectionLoad } from '#lib/server/auth/accountLoads.ts';
+import { createSafeGetSession } from '#lib/supabase/safeGetSession.ts';
 import { load as adminProtectedLoad } from '../../../../routes/admin/(protected)/+layout.server';
 import { load as contestantProtectedLoad } from '../../../../routes/contestant/(protected)/+layout.server';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { GrantShape } from '$lib/auth';
+import type { GrantShape } from '#lib/auth/index.ts';
 import type { SupabaseDatabase } from './supabaseAdapter.type';
 
-vi.mock('$env/dynamic/public', () => ({
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
     PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',

@@ -859,8 +859,12 @@ test.describe('perm-unnominated-entities: where a save leads', () => {
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'confirmed');
       await setAnswers(NOMINATED_CANDIDATE_EDITOR.grant, { requiredInfo: true, opinions: 'none' });
       // A full page load: no navigation inside the application has run yet whose refresh could read the change below before the move to the next question.
-      await contestantEntityPages.openQuestion(NOMINATED_CANDIDATE_EDITOR.grant, { externalId: OPINION_QUESTION_EXTERNAL_IDS[0] });
-      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, { externalId: OPINION_QUESTION_EXTERNAL_IDS[0] });
+      await contestantEntityPages.openQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[0]
+      });
+      await contestantEntityPages.expectOnQuestion(NOMINATED_CANDIDATE_EDITOR.grant, {
+        externalId: OPINION_QUESTION_EXTERNAL_IDS[0]
+      });
       await contestantQuestionPage.expectContinueDisabled();
       await setNominationState(NOMINATED_CANDIDATE_EDITOR.grant, 'none');
       await contestantQuestionPage.selectChoice(0);

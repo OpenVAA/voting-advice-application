@@ -2,7 +2,7 @@ import { log } from '@openvaa/app-shared';
 import * as m from '#lib/paraglide/messages.js';
 import { getOverride } from './overrides';
 import { withEmptyDefaults } from './utils/emptyParams';
-import type { TranslationKey } from '$lib/types/generated/translationKey';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
 type MessageModule = Record<string, (params?: Record<string, unknown>) => string>;
 

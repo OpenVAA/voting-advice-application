@@ -11,7 +11,7 @@ const reporter = vi.hoisted(() => ({
   reportNavigationError: vi.fn()
 }));
 
-vi.mock('$lib/clientErrors/reporter', () => reporter);
+vi.mock('#lib/clientErrors/reporter.ts', () => reporter);
 
 const { handleError, init } = await import('./hooks.client');
 
@@ -38,10 +38,9 @@ describe('handleError', () => {
   it('reports an error of status 500 with its route id and answers the message 500', async () => {
     const error = new TypeError('y');
     const answer = await handleError!({
+      kind: 'unknown',
       error,
-      event: eventOn('/(voters)/elections'),
-      status: 500,
-      message: 'Internal Error'
+      event: eventOn('/(voters)/elections')
     });
     expect(answer).toEqual({ message: '500' });
     expect(reporter.reportNavigationError).toHaveBeenCalledExactlyOnceWith(error, '/(voters)/elections', 500);
@@ -49,12 +48,21 @@ describe('handleError', () => {
 
   it('reports nothing for a missing page and answers the message 404', async () => {
     const answer = await handleError!({
-      error: new Error('x'),
-      event: eventOn(null),
-      status: 404,
-      message: 'Not Found'
+      kind: 'framework',
+      error: { status: 404, message: 'Not Found' },
+      event: eventOn(null)
     });
     expect(answer).toEqual({ message: '404' });
+    expect(reporter.reportNavigationError).not.toHaveBeenCalled();
+  });
+
+  it('keeps an app error as thrown and reports nothing', async () => {
+    const answer = await handleError!({
+      kind: 'app',
+      error: { status: 403, message: '403' },
+      event: eventOn(null)
+    });
+    expect(answer).toBeUndefined();
     expect(reporter.reportNavigationError).not.toHaveBeenCalled();
   });
 
@@ -63,10 +71,9 @@ describe('handleError', () => {
       throw new Error('reporter broken');
     });
     const answer = await handleError!({
+      kind: 'unknown',
       error: new Error('x'),
-      event: eventOn(null),
-      status: 500,
-      message: 'Internal Error'
+      event: eventOn(null)
     });
     expect(answer).toEqual({ message: '500' });
   });

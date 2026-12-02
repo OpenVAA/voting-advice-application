@@ -33,6 +33,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
+  import { infoQuestionGroups } from '#lib/contestant/utils/infoQuestionGroups.ts';
   import {
     isNameEditable,
     isRequiredNameMissing,

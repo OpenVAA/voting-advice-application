@@ -46,6 +46,7 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── auth/
     │   │   ├── callback/
     │   │   └── logout/
+    │   ├── client-error/
     │   ├── contestant/
     │   │   └── identity-provider/
     │   ├── data/
@@ -69,6 +70,7 @@ This is an automatically generated map of the route directories under `apps/fron
         │           │   ├── preview/
         │           │   ├── profile/
         │           │   └── questions/
+        │           │       ├── all/
         │           │       └── [questionId]/
         │           └── nominations/
         │               └── (edit)/

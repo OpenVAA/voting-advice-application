@@ -10,7 +10,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RouteOptions } from '$lib/routes';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 /** Two elections held by region, and the municipalities chosen first: one in each region and one that lies in no region. */
 function dataRootOf(): DataRoot {
@@ -68,11 +68,11 @@ const goto = vi.fn(async (_address: string) => undefined);
 
 vi.mock('$app/navigation', () => ({ goto: (address: string) => goto(address) }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/constituencies') } }));
-vi.mock('$lib/contexts/voter', () => ({ getVoterContext: () => context }));
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => context }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: context.t, darkMode: { current: false } })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -81,7 +81,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `$layouts/main` barrel loads the header. The stub answers "no preference".
+// jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

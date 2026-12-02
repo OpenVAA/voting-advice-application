@@ -20,10 +20,10 @@ Defines the outer layout for the application, including the header and menu.
 -->
 
 <script lang="ts">
-  import { hasOpenDialog } from '$lib/components/modal/openDialogs';
-  import { Video } from '$lib/components/video';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getLayoutContext } from '$lib/contexts/layout';
+  import { hasOpenDialog } from '#lib/components/modal/openDialogs.ts';
+  import { Video } from '#lib/components/video/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import Header from './Header.svelte';
   import type { LayoutProps } from './Layout.type';
 

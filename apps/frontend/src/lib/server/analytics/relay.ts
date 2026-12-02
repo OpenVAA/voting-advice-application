@@ -23,15 +23,15 @@ import {
   MAX_PAGEVIEW_DURATION_MS,
   MAX_VISIT_ID_SKEW_MS,
   PAGEVIEW_DURATION_ROUNDING_MS
-} from '$lib/analytics/constants';
-import { isSensitiveEvent } from '$lib/analytics/events.schema';
-import { allowedPageviewParams } from '$lib/analytics/pageviewRoutes';
-import { isUuidV7, uuidV7TimestampMs } from '$lib/analytics/uuidv7';
-import { readCappedBody } from '$lib/server/http/readCappedBody';
-import { isJsonRequest, isSameOriginRequest } from '$lib/server/http/sameOriginJson';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
-import type { WireEvent } from '$lib/analytics/events.schema';
-import type { AnalyticsApp } from '$lib/analytics/modes';
+} from '#lib/analytics/constants.ts';
+import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
+import { allowedPageviewParams } from '#lib/analytics/pageviewRoutes.ts';
+import { isUuidV7, uuidV7TimestampMs } from '#lib/analytics/uuidv7.ts';
+import { readCappedBody } from '#lib/server/http/readCappedBody.ts';
+import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { WireEvent } from '#lib/analytics/events.schema.ts';
+import type { AnalyticsApp } from '#lib/analytics/modes.ts';
 import type { AnalyticsConfig } from './config';
 
 /** What the route hands the relay. */

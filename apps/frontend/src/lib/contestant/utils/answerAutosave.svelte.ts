@@ -1,7 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
-import type { EntityUserDataState } from '$lib/contexts/contestant/entityUserDataState.type';
+import type { EntityUserDataState } from '#lib/contexts/contestant/entityUserDataState.type.ts';
 
 /**
  * Where the autosave of one question stands: nothing staged yet, a write running, the last write stored, or the last write not stored.

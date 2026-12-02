@@ -3,22 +3,21 @@
  *
  * A deployment serves one project, and the column is a bootstrap value that rarely changes, so the server reads it at most once per window per process rather than on every request: the first request waits a bounded time for the first read, later reads refresh in the background, and a failed read keeps the last good value.
  *
- * The memo is the server's only writer of the default in `$lib/i18n`: every `resolve()`, a cache hit included, applies the memo's own value again, so no other write (a request's load, a test) can leave the server on an older value.
+ * The memo is the server's only writer of the default in `#lib/i18n`: every `resolve()`, a cache hit included, applies the memo's own value again, so no other write (a request's load, a test) can leave the server on an older value.
  *
  * The locale served without a prefix is a build setting and cannot follow the column at run time; when the two disagree, the memo logs an error naming both and the remedy.
  */
-
 import { log } from '@openvaa/app-shared';
-import { createDataProvider, createSupabaseAnonClient } from '$lib/api/dataProvider';
-import { getDefaultLocale, getFallbackDefaultLocale, locales, setDefaultLocale } from '$lib/i18n';
-import { baseLocale } from '$lib/paraglide/runtime';
-import { constants } from '$lib/utils/constants';
-import type { Handle } from '@sveltejs/kit';
+import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
+import { getDefaultLocale, getFallbackDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
+import { baseLocale } from '#lib/paraglide/runtime.js';
+import { constants } from '#lib/utils/constants.ts';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 /** A source of the project's default locale. */
 export interface ProjectDefaultLocaleSource {
   /**
-   * Apply the project's default locale to `$lib/i18n` and answer it. Never rejects.
+   * Apply the project's default locale to `#lib/i18n/index.ts` and answer it. Never rejects.
    * @returns The applied default, or the static fallback while no usable value is known.
    */
   resolve(): Promise<string>;

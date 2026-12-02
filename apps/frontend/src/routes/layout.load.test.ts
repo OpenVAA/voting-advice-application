@@ -5,8 +5,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getDefaultLocale, locales, setDefaultLocale } from '$lib/i18n';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 
 vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider: () => ({
@@ -19,7 +19,7 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
 }));
 
 const environment = vi.hoisted(() => ({ browser: false }));
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
   get browser() {
     return environment.browser;
   },

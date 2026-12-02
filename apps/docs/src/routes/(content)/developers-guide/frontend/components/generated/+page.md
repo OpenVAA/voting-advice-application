@@ -470,7 +470,7 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [AutosaveStatus](/developers-guide/frontend/components/generated/contestant/components/autosaveStatus/AutosaveStatus)
 
-  `import { AutosaveStatus } from '$contestant/components/autosaveStatus';`
+  `import { AutosaveStatus } from '$contestant/components/autosaveStatus/index.ts';`
 
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
 

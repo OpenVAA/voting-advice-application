@@ -14,7 +14,7 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 
 type FakeCategory = { id: string; name: string };
 type FakeQuestion = { id: string; text: string; category: FakeCategory; customData: object };
@@ -74,13 +74,13 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   }
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     locale: 'en',
     locales: ['en'],
@@ -89,7 +89,7 @@ vi.mock('$lib/contexts/component', () => ({
     darkMode: false
   })
 }));
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -101,7 +101,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   goto,
   invalidateAll
 }));
-vi.mock('$lib/contestant/utils/readAnswersLocked', () => ({ readAnswersLocked }));
+vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
 
 /** The props the page handed each answer input, by its question's id. */
 type InputProps = {
@@ -111,7 +111,7 @@ type InputProps = {
   onChange: (change: { value: unknown; question: unknown }) => void;
 };
 const inputs = vi.hoisted(() => new Map<string, InputProps>());
-vi.mock('$lib/components/questions', async (importOriginal) => ({
+vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   OpinionQuestionInput: (_anchor: unknown, props: InputProps) => {
     inputs.set(props.question.id, props);

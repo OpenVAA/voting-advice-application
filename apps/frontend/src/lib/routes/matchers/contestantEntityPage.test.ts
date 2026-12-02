@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { entityPageOf } from '$lib/routes/contestantEntityPage';
-import { FIRST_QUESTION_ID } from '$lib/routes/route';
+import { entityPageOf } from '#lib/routes/contestantEntityPage.ts';
+import { FIRST_QUESTION_ID } from '#lib/routes/route.ts';
 import { match } from './contestantEntityPage';
 
 const UUID = '3f2b8c1e-9a4d-4e6f-8b7a-0c1d2e3f4a5b';

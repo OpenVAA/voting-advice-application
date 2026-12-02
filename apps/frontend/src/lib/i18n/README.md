@@ -24,7 +24,7 @@ The `t()` function in `wrapper.ts` implements a two-tier lookup:
 
 `getDefaultLocale()` answers the project's default locale, `projects.default_locale`: the locale `translateObject` falls back to, the data adapters' fallback for localized columns, and the locale a contestant's name is required in. Read it through the function every time rather than keeping a copy.
 
-- On the server, the memo in `$lib/server/i18n/projectDefaultLocale.ts` reads the column at most once a minute and applies it with `setDefaultLocale()` on every request, from a handle in `hooks.server.ts`. It is the server's only writer of the default.
+- On the server, the memo in `#lib/server/i18n/projectDefaultLocale.ts` reads the column at most once a minute and applies it with `setDefaultLocale()` on every request, from a handle in `hooks.server.ts`. It is the server's only writer of the default.
 - In the browser, the root `+layout.ts` applies the `defaultLocale` the root server load returned.
 - `setDefaultLocale()` applies only an offered locale. Until a value is applied, or while the column holds a locale the deployment does not offer, the default is the static fallback (`getFallbackDefaultLocale()`): the `isDefault` locale of `supportedLocales`, else the first one, which is also the build's base locale.
 

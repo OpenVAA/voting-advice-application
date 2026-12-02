@@ -11,7 +11,7 @@ import {
   CLIENT_ERROR_PATH,
   CLIENT_ERROR_REFILL_PER_SECOND,
   MAX_CLIENT_ERROR_BODY_BYTES
-} from '$lib/clientErrors/clientErrorReport';
+} from '#lib/clientErrors/clientErrorReport.ts';
 import { handleClientError } from './handler';
 import { createTokenBucket } from './rateLimit';
 import type { LogRecord } from '@openvaa/app-shared';
