@@ -81,6 +81,12 @@ describe('assertServedApp', () => {
     await expect(run(baseURL)).resolves.toBeUndefined();
   });
 
+  it("passes on the voter home's title, the app name as its own page title", async () => {
+    // `MainContent` renders `<page title> – <appName>`, and the voter home passes the app name as its page title.
+    const baseURL = await startStub({ title: 'Election Compass – Election Compass', probeStatus: 200 });
+    await expect(run(baseURL)).resolves.toBeUndefined();
+  });
+
   it('fails on a title that is one character off a catalogue value', async () => {
     // `Valkompass` vs this checkout's sv value `Valkompassen` — the exact shape of the sibling checkout measured squatting the port during scouting.
     const baseURL = await startStub({ title: 'Valkompass', probeStatus: 200 });
