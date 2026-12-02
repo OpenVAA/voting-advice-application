@@ -1266,10 +1266,13 @@ if [ "$FRESH" = no ]; then
   else
     set -- "$@" 's2_drill_ref=read'
   fi
-  # The drill's replies, kept once given; then the restored project's ref,
-  # guarded like the throwaway's.
+  # The drill's replies, kept once given, a ref only after its guard; then
+  # the restored project's ref as the drill file holds it, guarded again.
   [ -n "$GIVEN_IP_UTC" ] && drill_set DRILL_IN_PLACE_CONFIRMED_UTC "$GIVEN_IP_UTC"
-  [ -n "$GIVEN_NEW_REF" ] && drill_set DRILL_NEW_REF "$GIVEN_NEW_REF"
+  if [ -n "$GIVEN_NEW_REF" ]; then
+    [ "$GIVEN_NEW_REF" = unavailable ] || guard_new s2_given_new_ref "$GIVEN_NEW_REF"
+    drill_set DRILL_NEW_REF "$GIVEN_NEW_REF"
+  fi
   [ -n "$GIVEN_NEW_UTC" ] && drill_set DRILL_NEW_CONFIRMED_UTC "$GIVEN_NEW_UTC"
   NEW_REF=$(drill_get DRILL_NEW_REF)
   NEW_NAME=$(drill_get DRILL_NEW_NAME)
