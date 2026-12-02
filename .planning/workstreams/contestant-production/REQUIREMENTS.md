@@ -17,7 +17,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Correctness (FIX)
 
-- [ ] **FIX-04**: A candidate's preferred locale is stored with their account, and mail sent to them by the Admin App or `send-email` uses that locale (`2026-11-28-persist-contestant-preferred-locale.md`)
+- [x] **FIX-04**: A candidate's preferred locale is stored with their account, and mail sent to them by the Admin App or `send-email` uses that locale (`2026-11-28-persist-contestant-preferred-locale.md`)
 - [x] **FIX-05**: After an administrator changes a candidate's entity or nomination, the candidate's home, menu and task state show the change on their next navigation, without signing out (`2026-10-09-176-browser-keeps-a-stale-entity-after-an-administrators-change.md`)
 - [x] **FIX-06**: A candidate can open and save an ordered multiple-choice question with no answer without an unhandled error (`2026-10-11-177-unhandled-typeerror-in-input-on-an-ordered-multiple-choice-with-no-value.md`)
 - [x] **FIX-07**: A profile with a multiple-text info question fits a 320 px viewport without horizontal scrolling (`2026-10-09-175-multiple-text-row-overflows-a-320px-profile-by-8px.md`)
@@ -27,10 +27,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Nomination editor (NOM)
 
-- [ ] **NOM-09**: A candidate's save in the nomination editor never deletes or overwrites a nomination an administrator added or changed while the editor was open; the candidate is told and shown the current state (`2026-10-11-177-a-save-built-on-nominations-an-administrator-changed.md`)
-- [ ] **NOM-10**: The nomination write path bounds its arguments and holds the parent and constituency to the project's elections; each refusal is covered by a pgTAP test (`2026-10-11-177-nomination-write-path-checks-the-database-does-not-make.md`)
-- [ ] **NOM-11**: The nomination editor and nominations-view states that only component cases hold are reached by a browser test or an axe scan (`2026-10-11-177-states-held-by-component-cases-and-seen-in-no-browser.md`, `2026-10-11-177-reads-the-ui-contract-leaves-to-a-person.md`)
-- [ ] **NOM-12**: `nominationsEditable` is a required input of the task state, passed explicitly by every caller (`2026-11-28-make-nominationseditable-required-in-taskstateinput.md`)
+- [x] **NOM-09**: A candidate's save in the nomination editor never deletes or overwrites a nomination an administrator added or changed while the editor was open; the candidate is told and shown the current state (`2026-10-11-177-a-save-built-on-nominations-an-administrator-changed.md`)
+- [x] **NOM-10**: The nomination write path bounds its arguments and holds the parent and constituency to the project's elections; each refusal is covered by a pgTAP test (`2026-10-11-177-nomination-write-path-checks-the-database-does-not-make.md`)
+- [x] **NOM-11**: The nomination editor and nominations-view states that only component cases hold are reached by a browser test or an axe scan (`2026-10-11-177-states-held-by-component-cases-and-seen-in-no-browser.md`, `2026-10-11-177-reads-the-ui-contract-leaves-to-a-person.md`)
+- [x] **NOM-12**: `nominationsEditable` is a required input of the task state, passed explicitly by every caller (`2026-11-28-make-nominationseditable-required-in-taskstateinput.md`)
 
 ### Scale and performance (PERF)
 
@@ -46,11 +46,11 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Localization (I18N)
 
-- [ ] **I18N-08**: A Finnish-default instance serves Finnish at unprefixed URLs and Swedish and English under their prefixes (`2026-05-30-paraglide-baselocale-vs-runtime-default-divergence.md`)
-- [ ] **I18N-09**: The project's default locale has one source, `projects.default_locale`, read by every place that needs a default (`2026-10-09-175-three-unconnected-default-locales.md`)
+- [x] **I18N-08**: A Finnish-default instance serves Finnish at unprefixed URLs and Swedish and English under their prefixes (`2026-05-30-paraglide-baselocale-vs-runtime-default-divergence.md`)
+- [x] **I18N-09**: The project's default locale has one source, `projects.default_locale`, read by every place that needs a default (`2026-10-09-175-three-unconnected-default-locales.md`)
 - [ ] **I18N-10**: The Contestant App's fi and sv strings are reviewed by native speakers and corrected (`2026-10-05-native-speaker-review-contestant-app-names.md`, with the sv parts of `2026-11-11-179-1-da-sv-strings-native-reader.md`)
 - [ ] **I18N-11**: The entry flow's strings and long button labels fit 320 px in fi, sv and en (`2026-10-16-178-entry-flow-strings-at-320-px-in-six-locales.md`)
-- [ ] **I18N-12**: Account-access mails carry the project's app name and translation overrides (`2026-11-28-account-access-mails-use-project-customisation.md`)
+- [x] **I18N-12**: Account-access mails carry the project's app name and translation overrides (`2026-11-28-account-access-mails-use-project-customisation.md`)
 
 ### Accessibility sign-off (A11Y)
 
@@ -63,10 +63,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Candidate experience (UX)
 
-- [ ] **UX-01**: A candidate sees info questions grouped by their categories (`2026-11-28-contestant-info-question-categories.md`)
-- [ ] **UX-02**: A candidate's long text answer is saved as they type, without losing input on navigation (`2026-11-28-input-textarea-autosave-and-date-formats.md`)
-- [ ] **UX-03**: A candidate can answer all opinion questions in one view (`contestant-questions-bulk-opinion-editing.md`)
-- [ ] **UX-04**: A candidate can reorder the values of an ordered multiple-choice answer after choosing them (`2026-11-28-reorder-ordered-select-multiple-values.md`)
+- [x] **UX-01**: A candidate sees info questions grouped by their categories (`2026-11-28-contestant-info-question-categories.md`)
+- [x] **UX-02**: A candidate's long text answer is saved as they type, without losing input on navigation (`2026-11-28-input-textarea-autosave-and-date-formats.md`)
+- [x] **UX-03**: A candidate can answer all opinion questions in one view (`contestant-questions-bulk-opinion-editing.md`)
+- [x] **UX-04**: A candidate can reorder the values of an ordered multiple-choice answer after choosing them (`2026-11-28-reorder-ordered-select-multiple-values.md`)
 
 ### Operations and launch (OPS)
 
@@ -99,38 +99,38 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 |-------------|-------|--------|
 | OPS-01 | Phase 196 | Complete |
 | OPS-02 | Phase 196 | Complete |
-| FIX-04 | Phase 203 | Pending |
+| FIX-04 | Phase 203 | Complete |
 | FIX-05 | Phase 199 | Complete |
 | FIX-06 | Phase 199 | Complete |
 | FIX-07 | Phase 199 | Complete |
 | FIX-08 | Phase 199 | Complete |
 | FIX-09 | Phase 199 | Complete |
 | FIX-10 | Phase 199 | Complete |
-| NOM-09 | Phase 201 | Pending |
-| NOM-10 | Phase 201 | Pending |
-| NOM-11 | Phase 201 | Pending |
-| NOM-12 | Phase 201 | Pending |
+| NOM-09 | Phase 201 | Complete |
+| NOM-10 | Phase 201 | Complete |
+| NOM-11 | Phase 201 | Complete |
+| NOM-12 | Phase 201 | Complete |
 | PERF-02 | Phase 198 | Complete |
 | PERF-03 | Phase 198 | Complete |
 | PERF-04 | Phase 207 | Pending |
 | PERF-05 | Phase 197 | Complete (closed on evidence, operator decision 2026-11-29) |
 | LOAD-05 | Phase 207 | Pending |
 | LOAD-06 | Phase 207 | Pending |
-| I18N-08 | Phase 202 | Pending |
-| I18N-09 | Phase 202 | Pending |
+| I18N-08 | Phase 202 | Complete |
+| I18N-09 | Phase 202 | Complete |
 | I18N-10 | Phase 206 | Pending |
 | I18N-11 | Phase 206 | Pending |
-| I18N-12 | Phase 203 | Pending |
+| I18N-12 | Phase 203 | Complete |
 | A11Y-08 | Phase 206 | Pending |
 | A11Y-09 | Phase 200 | Complete |
 | A11Y-10 | Phase 200 | Complete (as amended 2026-11-28) |
 | A11Y-11 | Phase 200 | Complete |
 | A11Y-12 | Phase 200 | Complete |
 | A11Y-13 | Phase 206 | Pending |
-| UX-01 | Phase 205 | Pending |
-| UX-02 | Phase 205 | Pending |
-| UX-03 | Phase 205 | Pending |
-| UX-04 | Phase 205 | Pending |
+| UX-01 | Phase 205 | Complete |
+| UX-02 | Phase 205 | Complete |
+| UX-03 | Phase 205 | Complete |
+| UX-04 | Phase 205 | Complete |
 | OPS-03 | Phase 204 | Pending |
 | OPS-04 | Phase 210 | Pending |
 | ADMIN-04 | Phase 208 | Pending |
