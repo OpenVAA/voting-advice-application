@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: none (Phase 208 complete; 208.1 not planned)
-status: ready_to_plan
-stopped_at: Phase 208 complete (11/11) — ready to discuss Phase 208.1
-last_updated: 2026-12-03T09:34:40.486Z
-last_activity: 2026-12-03 -- 208-11 executed: stale greeting/menu name after an admin rename fixed (selectedEntity takes the entity-level read's names; red 208-11-rename-red, green 208-11-rename-green 37/37), docs and database skill, closing full run 208-full 911/911 reconciled (PHASE_E2E=green); before that 208-10 admin contestant page executed (admin-contestants 37/37, +21; full run expects 911); 208-09 admin contestant list executed (covering run 890/890); before that 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
+current_plan: Not started
+status: executing
+stopped_at: Completed 208-11-PLAN.md (2026-12-03)
+last_updated: "2026-12-03T21:18:59.302Z"
+last_activity: 2026-12-03 -- Phase 208.1 planning complete
 progress:
   total_phases: 16
   completed_phases: 11
-  total_plans: 61
+  total_plans: 70
   completed_plans: 61
   percent: 69
 ---
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 208.1
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Ready to plan
-Last activity: 2026-12-03 -- Phase 208 verified passed and complete: code review (2 critical, 6 warning, 4 info) fixed in `2e6d79d22..af2201d04` (migrations 00016-00019), closing full run `208-full-2` 911/911 at `af2201d04`
+Status: Ready to execute
+Last activity: 2026-12-03 -- Phase 208.1 planning complete
 
 Progress: [██████████] 100%
 
