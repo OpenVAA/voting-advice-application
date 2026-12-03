@@ -344,7 +344,16 @@ Plans:
   3. The admin can write while the Contestant App is closed or answers are locked, the banner says so, and the contestant stays locked.
   4. Act-as saves follow the version guard (D-15) and are audit-logged (D-17); a candidate and another project's admin are refused act-as, shown by E2E.
 **Operator**: none.
-**Plans**: TBD
+**Plans**: 9 plans in 9 waves (in sequence, so that no plan's commits land during another's covering run)
+- [ ] 208.1-01-PLAN.md — database: admin read RPCs, audit in the three contestant writers, `profile.write`, migration 00020, pgTAP `70-act-as` (four roles × three locks, audit rows, D-47); covering run (wave 1)
+- [ ] 208.1-02-PLAN.md — `lib/auth/actAs.ts` (`isActAs`, `contestantLockOf`), the writer's `asAdmin` reads, `profile.write` and `color` history labels, the open-link label (wave 2)
+- [ ] 208.1-03-PLAN.md — server: protected-layout act-as branch (no contestant gates, admin gates kept), entity-less admin pages to the contestant list (D-46, `invitation-landing` red first), entity load's admin read, nomination scope editable in act-as; covering run (wave 3)
+- [ ] 208.1-04-PLAN.md — contestant context: `actAs` accessor, effective locks, act-as entity, admin reads on reload and parent options (wave 4)
+- [ ] 208.1-05-PLAN.md — `ActAsBanner` (name, lock, Exit; Log out hidden) in seven locales, mounted on every entity page; names read-only in act-as (wave 5)
+- [ ] 208.1-06-PLAN.md — closed-app bypass, address task hidden, "Open in Contestant App" on the admin page; covering run for 03-06 (wave 6)
+- [ ] 208.1-07-PLAN.md — E2E `perm-candidate-editing/act-as-locks.spec.ts`: writes under each lock and the closed app, banner names it, contestant stays locked (wave 7)
+- [ ] 208.1-08-PLAN.md — E2E `admin-contestants` act-as: entry/exit, four editors, no gates or session, version guard both ways, audit, refusals, scans (wave 8)
+- [ ] 208.1-09-PLAN.md — docs and skills, unit and pgTAP suites, phase-closing full run against `208-full-2` (wave 9)
 **UI hint**: yes
 
 ### Phase 209: Admin Nomination Review and Party Confirmation
