@@ -635,6 +635,10 @@ case $1 in
     [ "$SUPABASE_PUBLISHABLE_KEY" = "$(pub_of "$pr")" ] || bad "probe without the root project s publishable key"
     [ -z "${SUPABASE_SECRET_KEY:-}" ] || bad "probe with the secret key"
     [ "$SUPABASE_ACCESS_TOKEN" = "$(fx token)" ] || bad "probe without the token"
+    if [ "${PGUSER:-}" != "postgres.$pr" ]; then
+      echo "COULD NOT RUN catalog PGHOST is a pooler host, but PGUSER does not end in .$pr, so the connection may reach another project"
+      exit 2
+    fi
     echo "PASS functions.deployed"
     echo "PASS seed.nominations-total"
     echo "NOTE key-model: issued publishable/default, secret/default; legacy keys enabled"

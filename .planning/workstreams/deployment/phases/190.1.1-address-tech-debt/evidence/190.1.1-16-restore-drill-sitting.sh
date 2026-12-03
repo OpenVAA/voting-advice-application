@@ -167,7 +167,8 @@
 #       publishable key and the project id, / and the voter pages read for
 #       the smoke election's name, the server stopped (n7_frontend_ok=,
 #       n7_time_to_serving_s= from the new project's confirm).
-#   N8  reads: the conformance probe against the new project.
+#   N8  reads: the conformance probe against the new project, connected to
+#       it through the session pooler as postgres.<new ref>.
 #   Z   WRITES, only after y, irreversible: both drill projects deleted
 #       through DELETE /v1/projects/{ref}. Each ref must be one of the drill
 #       file's two, must pass the staging guard, and must read back with a
@@ -2629,7 +2630,10 @@ if new_wanted N8; then
   keys_load_new n8
   rl "n8_root_names_new=$(yn tfvars_hold "$WT/$SCRATCH/terraform.tfvars" "$NEW_REF" \
     "$(drill_get DRILL_NEW_NAME)")"
-  gate N8 "the probe" 'n8_root_names_new=yes'
+  gate N8 "the connection" 'n8_root_names_new=yes'
+  # The probe reads the catalog of the project PGUSER names, which an
+  # earlier step may have left on the throwaway.
+  pg_use n8 "$NEW_REF"
   probe_run n8 "$NEW_PUB"
   gate N8 "Step Z (the deletion)" 'n8_probe_exit=0'
 fi
