@@ -122,3 +122,61 @@ export const IDENTITY_PLACEHOLDER_EMAIL = `${IDENTITY_MATCH_VALUE}@bank-auth.pla
 
 /** The project `seed.sql` creates on every stack, which is not the suite's project. */
 export const OTHER_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
+/** The election names of the `e2e/base` dataset, which head the list's nomination columns and fill its election filter. */
+export const ELECTION_NAMES = Object.freeze({
+  regional: '[el-reg] Regional Election',
+  municipal: '[el-mun] Municipal Election'
+});
+
+/** The party CA-Admin-Contestants-A is nominated under in the regional election. */
+export const PARTY_AA_NAME = '[or-aa] Party AA';
+
+/** The alliance the reserved organization is nominated under in the regional election. */
+export const ALLIANCE_A_NAME = '[al-a] Alliance A';
+
+/** The constituency of the reserved regional nominations of CA-Admin-Contestants-A and the organization. */
+export const REGION_NORTH_NAME = '[co-reg-n] Region North';
+
+/** A search no contestant's name, symbol, address, identifier or external id contains. */
+export const NO_MATCH_SEARCH = 'no-contestant-matches-this-zq';
+
+/** The full name the list shows for a reserved candidate. */
+export function fullNameOf(candidate: ReservedCandidate): string {
+  return `${candidate.firstName} ${candidate.lastName}`;
+}
+
+/** The data-testids of the Admin App's contestant list, which only this spec and its fixture read. */
+export const LIST_TEST_IDS = Object.freeze({
+  tabs: 'admin-contestants-tabs',
+  table: 'admin-contestants-table',
+  scrollRegion: 'admin-contestants-scroll-region',
+  row: 'admin-contestants-row',
+  nominationHeader: 'admin-contestants-nomination-header',
+  nominationCell: 'admin-contestants-nomination-cell',
+  searchInput: 'admin-contestants-search-input',
+  searchSubmit: 'admin-contestants-search-submit',
+  filterState: 'admin-contestants-filter-state',
+  filterConfirmed: 'admin-contestants-filter-confirmed',
+  filterElection: 'admin-contestants-filter-election',
+  filterConstituency: 'admin-contestants-filter-constituency',
+  filtersApply: 'admin-contestants-filters-apply',
+  total: 'admin-contestants-total',
+  empty: 'admin-contestants-empty',
+  noResult: 'admin-contestants-no-result',
+  loadFailed: 'admin-contestants-load-failed',
+  pager: 'admin-contestants-pager',
+  previous: 'admin-contestants-previous',
+  next: 'admin-contestants-next'
+});
+
+/** A field column of the contestant list, whose cells carry `admin-contestants-cell-<column>`. */
+export type ContestantFieldColumn = 'state' | 'confirmed' | 'email' | 'identifier' | 'externalId';
+
+/** The test id of a field column's cells. */
+export function fieldCellTestId(column: ContestantFieldColumn): string {
+  return `admin-contestants-cell-${column}`;
+}
+
+/** The index of each served entity type's tab on the list, which the tab strip's own test ids name. */
+export const LIST_TAB_INDEX = Object.freeze({ candidate: 0, organization: 1 });

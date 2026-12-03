@@ -13,6 +13,10 @@
  *       - `readNominations(externalIds)` — reserved nominations as the database holds them now.
  *       - `identityAccount()` — the identity-provider account's id and `app_metadata`, or `undefined`.
  *       - `personaExists(email)` — whether an auth user holds the address.
+ *   - `adminContestantsList` — the test-scoped page object of the contestant list, {@link createAdminContestantsList}.
+ *   - `signInToAdminApp(page, persona)` — sign a persona in through the Admin App's login and wait for the Admin home.
+ *   - `accessTokenOf(persona)` — a persona's access token from a password sign-in, for a call made outside the browser.
+ *   - `listThroughFunction(accessToken?)` — the status the `contestant-admin` Edge Function answers a valid `list` request with, as the token's holder or with no token.
  *   - `expect` — re-exported from @playwright/test.
  *
  * The steps are worker-scoped, so `beforeAll` and `afterAll` speak in them too.
@@ -21,21 +25,32 @@
  */
 
 import { expect, test as base } from '@playwright/test';
+import { createAdminLoginPage } from './adminLoginPage.fixture';
+import { TIMEOUTS } from '../../helpers';
 import {
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   CANDIDATE_FIX,
   CANDIDATE_IDP,
+  fieldCellTestId,
   IDENTITY_MATCH_PROP,
   IDENTITY_MATCH_VALUE,
   IDENTITY_PLACEHOLDER_EMAIL,
   IDENTITY_PROVIDER,
+  LIST_TAB_INDEX,
+  LIST_TEST_IDS,
   ORGANIZATION,
   OTHER_PROJECT_ID,
   RESERVED_CANDIDATES,
   RESERVED_NOMINATIONS
 } from '../../utils/adminContestantsData';
+import { signInWithPassword } from '../../utils/authApi';
+import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
-import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
+import { supabaseUrl } from '../../utils/supabaseUrl';
+import type { Locator, Page } from '@playwright/test';
+import type { ContestantFieldColumn } from '../../utils/adminContestantsData';
 
 /** A user the spec signs in as. The password is a credential: it is typed and never asserted on. */
 export interface Persona {
@@ -266,13 +281,197 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
 
 export type AdminContestantsFixture = ReturnType<typeof createAdminContestants>;
 
-export const test = base.extend<object, { adminContestants: AdminContestantsFixture }>({
+/** A filter of the contestant list, by the name of its control. */
+export type ContestantListFilter = 'state' | 'confirmed' | 'election' | 'constituency';
+
+/** The test id of each filter's control. */
+const FILTER_TEST_IDS: Record<ContestantListFilter, string> = {
+  state: LIST_TEST_IDS.filterState,
+  confirmed: LIST_TEST_IDS.filterConfirmed,
+  election: LIST_TEST_IDS.filterElection,
+  constituency: LIST_TEST_IDS.filterConstituency
+};
+
+/**
+ * The address of the contestant list with the given search parameters.
+ *
+ * @param params - The search parameters, written as the list writes them.
+ */
+export function contestantListAddress(params: Record<string, string> = {}): string {
+  const search = new URLSearchParams(params).toString();
+  const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+  return search ? `${path}?${search}` : path;
+}
+
+/**
+ * The page object of the Admin App's contestant list. Every step waits for what it caused; none asserts the list's content.
+ *
+ * @param page - The page, signed in as whoever the test needs.
+ */
+export function createAdminContestantsList(page: Page) {
+  const rows = page.getByTestId(LIST_TEST_IDS.row);
+
+  return {
+    /** Open the list at the address with these search parameters. What the address then shows is the caller's to assert. */
+    async open(params: Record<string, string> = {}): Promise<void> {
+      await page.goto(contestantListAddress(params), { waitUntil: 'domcontentloaded' });
+    },
+
+    /** Wait until the list shows its total, which it does whenever it has read a page. */
+    async expectLoaded(): Promise<void> {
+      await expect(page.getByTestId(LIST_TEST_IDS.total)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /** Activate the tab of an entity type and wait until the address names it. */
+    async tab(type: keyof typeof LIST_TAB_INDEX): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.tabs).getByTestId(`tab-${LIST_TAB_INDEX[type]}`).click();
+      await this.expectUrl({ tab: type === 'candidate' ? null : type });
+    },
+
+    /** Search for the text and wait until the address holds it. */
+    async search(text: string): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.searchInput).fill(text);
+      await page.getByTestId(LIST_TEST_IDS.searchSubmit).click();
+      await this.expectUrl({ q: text.trim() });
+    },
+
+    /** Choose an option of a filter, by its value or its label. The filter applies when {@link applyFilters} is pressed. */
+    async filter(name: ContestantListFilter, option: { value: string } | { label: string }): Promise<void> {
+      await page.getByTestId(FILTER_TEST_IDS[name]).selectOption(option);
+    },
+
+    /** Press the filters' apply button. */
+    async applyFilters(): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.filtersApply).click();
+    },
+
+    /** Every row the list shows. */
+    rows(): Locator {
+      return rows;
+    },
+
+    /** The row whose name links to the contestant's page with exactly this name. */
+    row(name: string): Locator {
+      return rows.filter({ has: page.getByRole('link', { name, exact: true }) });
+    },
+
+    /** A row's cell in a field column. */
+    fieldCell(rowName: string, column: ContestantFieldColumn): Locator {
+      return this.row(rowName).getByTestId(fieldCellTestId(column));
+    },
+
+    /** The link of a row's name. */
+    nameLink(name: string): Locator {
+      return this.row(name).getByRole('link', { name, exact: true });
+    },
+
+    /**
+     * The nomination cell of a row in the column of an election, found by the column's header.
+     *
+     * @throws Error if no nomination column is headed by the election's name.
+     */
+    async cell(rowName: string, electionName: string): Promise<Locator> {
+      const headers = page.getByTestId(LIST_TEST_IDS.nominationHeader);
+      await expect(headers.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      const index = (await headers.allTextContents()).map((text) => text.trim()).indexOf(electionName);
+      if (index < 0) throw new Error(`adminContestantsList: no nomination column is headed ${electionName}`);
+      return this.row(rowName).getByTestId(LIST_TEST_IDS.nominationCell).nth(index);
+    },
+
+    /** Every nomination column's header text, in order. */
+    async nominationHeaders(): Promise<Array<string>> {
+      return (await page.getByTestId(LIST_TEST_IDS.nominationHeader).allTextContents()).map((text) => text.trim());
+    },
+
+    /** Press the pager's previous-page link. */
+    async previousPage(): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.previous).click();
+    },
+
+    /** Press the pager's next-page link. */
+    async nextPage(): Promise<void> {
+      await page.getByTestId(LIST_TEST_IDS.next).click();
+    },
+
+    /**
+     * Wait until the address is the list's and its search parameters match: a string or pattern for a parameter that must hold one, `null` for one that must be absent. Parameters not named are not read.
+     */
+    async expectUrl(params: Record<string, string | RegExp | null>): Promise<void> {
+      const path = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === path &&
+          Object.entries(params).every(([key, expected]) => {
+            const actual = url.searchParams.get(key);
+            if (expected === null) return actual === null;
+            return typeof expected === 'string' ? actual === expected : actual !== null && expected.test(actual);
+          }),
+        { timeout: TIMEOUTS.slowPage }
+      );
+    }
+  };
+}
+
+export type AdminContestantsListFixture = ReturnType<typeof createAdminContestantsList>;
+
+/**
+ * Sign a persona in through the Admin App's login and wait for the Admin home.
+ *
+ * @param page - A page with no session.
+ * @param persona - An admin of the suite's project.
+ */
+export async function signInToAdminApp(page: Page, persona: Persona): Promise<void> {
+  const login = createAdminLoginPage(page);
+  await login.goToPage();
+  await login.login(persona.email, persona.password);
+  await login.expectAdminHome();
+}
+
+/**
+ * A persona's access token from a password sign-in. The token is a credential: it goes into no log, title or assertion.
+ *
+ * @param persona - The persona.
+ */
+export async function accessTokenOf(persona: Persona): Promise<string> {
+  return (await signInWithPassword({ email: persona.email, password: persona.password })).accessToken;
+}
+
+/**
+ * Send the `contestant-admin` Edge Function a valid `list` request for the suite's project and answer the status it responds with.
+ *
+ * @param accessToken - The caller's access token; absent, the request carries the publishable key alone.
+ */
+export async function listThroughFunction(accessToken?: string): Promise<number> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: supabasePublishableKey() };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const response = await fetch(`${supabaseUrl()}/functions/v1/contestant-admin`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      operation: 'list',
+      project_id: E2E_PROJECT_ID,
+      entity_type: 'candidate',
+      page: 1,
+      filters: {}
+    })
+  });
+  await response.body?.cancel();
+  return response.status;
+}
+
+export const test = base.extend<
+  { adminContestantsList: AdminContestantsListFixture },
+  { adminContestants: AdminContestantsFixture }
+>({
   adminContestants: [
     async ({}, use) => {
       await use(createAdminContestants());
     },
     { scope: 'worker' }
-  ]
+  ],
+  adminContestantsList: async ({ page }, use) => {
+    await use(createAdminContestantsList(page));
+  }
 });
 
 export { expect };
