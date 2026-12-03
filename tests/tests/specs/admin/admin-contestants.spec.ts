@@ -1,16 +1,28 @@
+import { fileURLToPath } from 'node:url';
 import {
   accessTokenOf,
+  actionPost,
+  contestantPageAddress,
+  createAdminContestantPage,
   createAdminContestantsList,
   expect,
   listThroughFunction,
+  restAs,
+  rpcAs,
+  sessionContextOf,
+  sessionCookieNameOf,
   signInToAdminApp,
   test
 } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createContestantEntityHomePage } from '../../fixtures/contestant/contestantEntityHomePage.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
+import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { TIMEOUTS } from '../../helpers';
 import {
+  ADDRESS_CHANGE_NOTICE_SUBJECT,
+  ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   ALLIANCE_A_NAME,
   CANDIDATE_A,
   CANDIDATE_B,
@@ -26,14 +38,19 @@ import {
   LIST_TEST_IDS,
   NO_MATCH_SEARCH,
   ORGANIZATION,
+  PAGE_TEST_IDS,
   PARTY_AA_NAME,
+  PLACEHOLDER_DOMAIN_ADDRESS,
   REGION_NORTH_NAME,
   RESERVED_CANDIDATES,
   RESERVED_NOMINATIONS
 } from '../../utils/adminContestantsData';
 import { buildRoute } from '../../utils/buildRoute';
+import { freshInvitationAddress } from '../../utils/invitationConstants';
+import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContestants.fixture';
 
@@ -53,10 +70,22 @@ import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContest
  * - `refusal:` a candidate who opens the list is sent to the Contestant App's home, and an admin of another project only is refused at the login and has no session to open it with; the project's admin, as the control, is shown it.
  * - `refusal:` the `contestant-admin` Edge Function answers a list request with no token 401, a candidate's and another project's admin's 403, and the project's admin's 200.
  * - Axe scans, light and dark: the candidates tab, the parties tab, and a search that finds nothing.
+ * - `open:` a list row opens the contestant's page, which shows each account's support summary and the history.
+ * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere, sees the new name on the next navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
+ * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing.
+ * - `confirm:` the confirmation is set and cleared through a dialog that says what voters will see, and the history names the admin.
+ * - `version:` a save over a newer row is refused; the page says so, shows the current values and keeps the draft, which saves on the second press.
+ * - `address:` a changed address is confirmed at once, a notice reaches both addresses, and only the new one signs in; a taken and a placeholder-domain address are refused.
+ * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
+ * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
+ * - `detach:` the dialog names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
+ * - `invitation:` an unclaimed invitation is reissued to a changed address.
+ * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its actions (403) and the admin write functions.
+ * - Axe scans, light and dark: the contestant page, and its confirmation, copy-link and detach dialogs.
  *
  * ## What it writes
  *
- * Each of the two describes that sign users in makes its own users and cleans up after them as below. Users whose address begins with the spec's own prefix, and the identity-provider account at its placeholder address: a project admin, the editor of the reserved candidate whose account the tests fix, an admin of the stack's default project only, and the identity-provider account, which edits the reserved candidate kept for it. The tests write on the reserved rows only, which are unconfirmed, as are their nominations, so nothing it writes is read by a voter. `beforeAll` removes what an interrupted run left and puts the reserved rows back as the dataset seeds them, then makes the users; `afterAll` does the same removal and restore and asserts that no user, grant or invitation of the spec is left. Audit rows the tests cause on the reserved rows stay: they go only with the project.
+ * Each of the describes that sign users in makes its own users and cleans up after them as below; the contestant page's describe does so around each test, since its tests change addresses, grants and invitations. Users whose address begins with the spec's own prefix, and the identity-provider account at its placeholder address: a project admin, the editor of the reserved candidate whose account the tests fix, an admin of the stack's default project only, and the identity-provider account, which edits the reserved candidate kept for it. The tests write on the reserved rows only, which are unconfirmed, as are their nominations, so nothing it writes is read by a voter. `beforeAll` removes what an interrupted run left and puts the reserved rows back as the dataset seeds them, then makes the users; `afterAll` does the same removal and restore and asserts that no user, grant or invitation of the spec is left. Audit rows the tests cause on the reserved rows stay: they go only with the project.
  *
  * Rigidity contract: HARD assertions only (no expect.soft / try-catch / .catch around an expectation). No expectation takes a password as its subject.
  */
@@ -396,6 +425,561 @@ test.describe('the contestant list', () => {
       reach: (page) => createAdminContestantsList(page).expectLoaded(),
       proveReach: async (page) => {
         await expect(page.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
+      }
+    },
+    test
+  );
+});
+
+/** A portrait the uploads use: a small JPEG. */
+const PORTRAIT = fileURLToPath(new URL('../../data/assets/test-poster.jpg', import.meta.url));
+
+/** The actions of the contestant page, each of which refuses a caller who is not the project's admin. */
+const PAGE_ACTIONS = [
+  'saveFields',
+  'setConfirmed',
+  'uploadImage',
+  'detach',
+  'createInvitation',
+  'replaceInvitation',
+  'changeAddress',
+  'sendLink',
+  'copyLink',
+  'reveal'
+] as const;
+
+/** The path of a reserved row's contestant page. */
+async function pagePathOf(type: 'candidate' | 'organization', externalId: string): Promise<string> {
+  return contestantPageAddress(type, await entityIdOf(externalId));
+}
+
+// Not serial: each case makes its own users and puts the reserved rows back, so a failure leaves the next case to run.
+test.describe('the contestant page', () => {
+  let personas: AdminContestantsPersonas;
+  const fixName = fullNameOf(CANDIDATE_FIX);
+
+  test.beforeEach(async ({ adminContestants }) => {
+    await adminContestants.removeEverythingUnderPrefix();
+    await adminContestants.restoreReservedRows();
+    personas = await adminContestants.createPersonas();
+  });
+
+  test.afterEach(async ({ adminContestants }) => {
+    await adminContestants.removeEverythingUnderPrefix();
+    await adminContestants.restoreReservedRows();
+  });
+
+  test.afterAll(async ({ adminContestants }) => {
+    expect(await adminContestants.leftoversUnderPrefix()).toEqual({ users: 0, grants: 0, invitations: 0 });
+  });
+
+  test('open: a row opens the contestant page with its support summary and history', async ({
+    page,
+    adminContestantsList: list,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await list.open();
+    await list.expectLoaded();
+    await list.nameLink(fixName).click();
+    await expect(page).toHaveURL(new RegExp(`${await pagePathOf('candidate', CANDIDATE_FIX.externalId)}$`), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await contestant.expectLoaded();
+    await expect(contestant.title()).toHaveText(fixName);
+
+    const account = contestant.account(personas.candidate.email);
+    await expect(account).toHaveCount(1);
+    await expect(contestant.accountField(account, 'email')).toHaveText(personas.candidate.email);
+    await expect(contestant.accountField(account, 'email-confirmed')).toHaveText(
+      messageOf(MESSAGES, 'account.emailConfirmed')
+    );
+    await expect(contestant.accountField(account, 'password')).toHaveText(messageOf(MESSAGES, 'account.passwordSet'));
+    await expect(contestant.accountField(account, 'method')).toHaveText(messageOf(MESSAGES, 'account.methods.email'));
+    await expect(contestant.accountField(account, 'last-sign-in')).not.toBeEmpty();
+    await expect(contestant.accountField(account, 'locale')).not.toBeEmpty();
+    await expect(contestant.accountField(account, 'identifier')).toHaveCount(0);
+    await expect(page.getByTestId(PAGE_TEST_IDS.history)).toBeVisible();
+    await expect(page.getByTestId(PAGE_TEST_IDS.invitations)).toBeVisible();
+  });
+
+  test('fields: an admin renames the contestant and the contestant sees it on the next in-entity navigation', async ({
+    browser,
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    // The candidate is confirmed, whose names only an admin may change.
+    await adminContestants.setEntityConfirmed(CANDIDATE_FIX.externalId, true);
+    const renamed = 'Renamed';
+
+    const contestantContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const contestantPage = await contestantContext.newPage();
+    const contestantHome = createContestantEntityHomePage(contestantPage, new SupabaseAdminClient());
+    const fixEntity = { entityType: 'candidate' as const, externalId: CANDIDATE_FIX.externalId };
+    const contestantLogin = createContestantLoginPage(contestantPage);
+    await contestantLogin.goToPage();
+    await contestantLogin.login(personas.candidate.email, personas.candidate.password);
+    await contestantHome.expectLanded(fixEntity);
+    await contestantHome.expectHydrated();
+    const heading = contestantPage.getByRole('heading', { level: 1 });
+    await expect(heading).toContainText(CANDIDATE_FIX.firstName);
+    await contestantHome.followMainAction();
+    // A mark on the document, which a reload would drop.
+    await contestantPage.evaluate(() => Object.assign(window, { __notReloaded: true }));
+
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    await contestant.field('first_name').fill(renamed);
+    await contestant.saveFields();
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(renamed);
+
+    // One navigation inside the entity, through the menu's home item.
+    const menu = createNavMenu(contestantPage);
+    await menu.openMobileNav();
+    await menu.menu.getByTestId(testIds.contestant.nav.home).click();
+    await contestantHome.expectLanded(fixEntity);
+    await expect(heading).toContainText(renamed, { timeout: TIMEOUTS.slowPage });
+    expect(await contestantPage.evaluate(() => (window as { __notReloaded?: boolean }).__notReloaded)).toBe(true);
+    await contestantContext.close();
+
+    // A party's short name: one locale saved, every other stored locale kept.
+    await contestant.open('organization', await entityIdOf(ORGANIZATION.externalId));
+    await expect(contestant.field('short_name', 'en')).toHaveValue(ORGANIZATION.shortName);
+    await contestant.field('short_name', 'fi').fill('ACP-fi');
+    await contestant.saveFields();
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    const organization = await adminContestants.readEntity(ORGANIZATION.externalId);
+    expect(organization?.short_name).toEqual({ en: ORGANIZATION.shortName, fi: 'ACP-fi' });
+    expect(organization?.name).toEqual({ en: ORGANIZATION.name });
+  });
+
+  test('fields: an admin replaces the portrait, and a stale upload is refused', async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    await expect(contestant.image()).toHaveCount(0);
+
+    await contestant.uploadImage(PORTRAIT);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.image()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    const uploaded = (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image;
+    expect(uploaded).toEqual(expect.objectContaining({ path: expect.stringContaining('/candidates/') }));
+
+    // A newer write the page has not read.
+    await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
+    await contestant.uploadImage(PORTRAIT);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).toEqual(uploaded);
+  });
+
+  test('confirm: confirmed is set and cleared through a dialog that says what voters will see', async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'));
+
+    const confirmDialog = await contestant.openConfirmDialog();
+    await expect(confirmDialog).toContainText(
+      messageOf(MESSAGES, 'dialogs.confirm.body').replace('{contestant}', fixName)
+    );
+    await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
+    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
+
+    const unconfirmDialog = await contestant.openConfirmDialog();
+    await expect(unconfirmDialog).toContainText(
+      messageOf(MESSAGES, 'dialogs.unconfirm.body').replace('{contestant}', fixName)
+    );
+    await unconfirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.unconfirm'), exact: true }).click();
+    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.no'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
+
+    const [latest, before] = [contestant.historyEntries().nth(0), contestant.historyEntries().nth(1)];
+    await expect(latest).toContainText(messageOf(MESSAGES, 'history.actions.entityUnconfirm'));
+    await expect(latest).toContainText(personas.admin.email);
+    await expect(before).toContainText(messageOf(MESSAGES, 'history.actions.entityConfirm'));
+  });
+
+  test('version: an admin save over a newer row is refused, shows the current values and keeps the draft', async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    const draft = 'Drafted';
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
+
+    await contestant.field('first_name').fill(draft);
+    await contestant.saveFields();
+    await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(contestant.fieldsCurrent()).toContainText(CANDIDATE_FIX.firstName);
+    await expect(contestant.field('first_name')).toHaveValue(draft);
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(CANDIDATE_FIX.firstName);
+
+    // The kept draft saves over the version the refusal showed.
+    await contestant.saveFields();
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsChanged()).toHaveCount(0);
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(draft);
+  });
+
+  test('address: a changed address is confirmed at once, both addresses get a notice, and only the new one signs in', async ({
+    browser,
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    const oldAddress = personas.candidate.email;
+    const newAddress = freshInvitationAddress(`${ADMIN_CONTESTANTS_ADDRESS_PREFIX}changed-`);
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    await contestant.changeAddress(contestant.account(oldAddress), newAddress);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.addressChanged'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    const changed = contestant.account(newAddress);
+    await expect(changed).toHaveCount(1);
+    await expect(contestant.accountField(changed, 'email-confirmed')).toHaveText(
+      messageOf(MESSAGES, 'account.emailConfirmed')
+    );
+
+    for (const address of [oldAddress, newAddress]) {
+      await expect
+        .poll(
+          async () => (await adminContestants.mailsTo(address)).some((s) => ADDRESS_CHANGE_NOTICE_SUBJECT.test(s)),
+          {
+            message: 'the address-change notice reached the address',
+            timeout: TIMEOUTS.slowPage
+          }
+        )
+        .toBe(true);
+    }
+
+    const signInContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const signInPage = await signInContext.newPage();
+    const login = createContestantLoginPage(signInPage);
+    await login.goToPage();
+    await login.login(oldAddress, personas.candidate.password);
+    await login.expectErrorMessage();
+    await login.goToPage();
+    await login.login(newAddress, personas.candidate.password);
+    await createContestantEntityHomePage(signInPage, new SupabaseAdminClient()).expectLanded({
+      entityType: 'candidate',
+      externalId: CANDIDATE_FIX.externalId
+    });
+    await signInContext.close();
+  });
+
+  test('address: a taken and a placeholder-domain address are refused', async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    const account = contestant.account(personas.candidate.email);
+
+    await contestant.changeAddress(account, personas.admin.email);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.taken'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await contestant.changeAddress(account, PLACEHOLDER_DOMAIN_ADDRESS);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.placeholder'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    expect(await adminContestants.personaExists(personas.candidate.email)).toBe(true);
+  });
+
+  test('link: a copied link is shown after the warning, opens the Contestant App once and fails the second time', async ({
+    browser,
+    page,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    const dialog = await contestant.openCopyLinkDialog(contestant.account(personas.candidate.email));
+    await expect(dialog).toContainText(messageOf(MESSAGES, 'dialogs.copyLink.body').replace('{contestant}', fixName));
+    await expect(dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-link`)).toHaveCount(0);
+    const link = await contestant.showCopiedLink(dialog);
+    assertSignInLinkShape(link, { locale: 'en', type: 'recovery' });
+    await contestant.closeCopyLinkDialog(dialog);
+    await expect(contestant.historyEntries().first()).toContainText(messageOf(MESSAGES, 'history.actions.linkCopy'), {
+      timeout: TIMEOUTS.slowPage
+    });
+
+    const runLink = toRunOrigin(link, runOriginFromEnv());
+    const firstContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const firstPage = await firstContext.newPage();
+    await openMailedLink(firstPage, runLink);
+    await createContestantPasswordResetPage(firstPage).expectShown();
+    await firstContext.close();
+
+    const secondContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const secondPage = await secondContext.newPage();
+    await openMailedLink(secondPage, runLink);
+    await createContestantLoginPage(secondPage).expectNotice('authError');
+    await secondContext.close();
+  });
+
+  test('link: a send right after a copy is refused by the shared throttle', async ({
+    page,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    const account = contestant.account(personas.candidate.email);
+    const dialog = await contestant.openCopyLinkDialog(account);
+    await contestant.showCopiedLink(dialog);
+    await contestant.closeCopyLinkDialog(dialog);
+
+    await contestant.sendLink(account);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'refusals.throttled'), {
+      timeout: TIMEOUTS.slowPage
+    });
+  });
+
+  test("reveal: the identity-provider account's identifier is masked until revealed, and the reveal is in the history", async ({
+    page,
+    adminContestantPage: contestant
+  }) => {
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_IDP.externalId));
+    const account = contestant.accounts().first();
+    await expect(contestant.accountField(account, 'method')).toHaveText(
+      messageOf(MESSAGES, 'account.methods.identityProvider')
+    );
+    await expect(contestant.accountField(account, 'identifier')).toHaveText(IDENTITY_MATCH_VALUE_MASKED);
+
+    await contestant.reveal(account);
+    await expect(contestant.accountField(account, 'identifier')).toHaveText(IDENTITY_MATCH_VALUE, {
+      timeout: TIMEOUTS.slowPage
+    });
+    const latest = contestant.historyEntries().first();
+    await expect(latest).toContainText(messageOf(MESSAGES, 'history.actions.identifierReveal'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(latest).toContainText(personas.admin.email);
+  });
+
+  test("detach: detaching names the person and the contestant, the detached user's answer write is refused, and a new address is invited", async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    const id = await entityIdOf(CANDIDATE_FIX.externalId);
+    const answers = (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.answers ?? {};
+    const writeAnswers = () => restAs(personas.candidate, 'PATCH', `candidates?id=eq.${id}`, { answers });
+    // The control: the editor's write lands before access is removed.
+    const before = await writeAnswers();
+    expect(before.status).toBe(200);
+    expect(before.body).toHaveLength(1);
+
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', id);
+    const dialog = await contestant.openDetachDialog(contestant.account(personas.candidate.email));
+    await expect(dialog).toContainText(personas.candidate.email);
+    await expect(dialog).toContainText(fixName);
+    await dialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.detach'), exact: true }).click();
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.detached'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(contestant.accounts()).toHaveCount(0);
+    await expect(contestant.inviteInput()).toBeFocused();
+
+    const after = await writeAnswers();
+    expect(after.body).toEqual([]);
+
+    const invited = freshInvitationAddress(`${ADMIN_CONTESTANTS_ADDRESS_PREFIX}invited-`);
+    await contestant.invite(invited);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.invitationCreated'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(contestant.invitations().filter({ hasText: invited })).toHaveCount(1);
+  });
+
+  test('invitation: an unclaimed invitation is re-issued to a changed address', async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    const first = freshInvitationAddress(`${ADMIN_CONTESTANTS_ADDRESS_PREFIX}first-`);
+    const second = freshInvitationAddress(`${ADMIN_CONTESTANTS_ADDRESS_PREFIX}second-`);
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_C.externalId));
+    await contestant.invite(first);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.invitationCreated'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    const invitation = contestant.invitations().filter({ hasText: first });
+    await expect(invitation).toHaveCount(1);
+    await expect(invitation.getByTestId(PAGE_TEST_IDS.invitationState)).toHaveText(
+      messageOf(MESSAGES, 'invitation.states.open')
+    );
+
+    await contestant.replaceInvitation(invitation, second);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.invitationReplaced'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(contestant.invitations().filter({ hasText: second })).toHaveCount(1);
+    await expect(contestant.invitations().filter({ hasText: first })).toHaveCount(0);
+    expect((await adminContestants.invitationsOf(CANDIDATE_C.externalId)).map((row) => row.email)).toEqual([second]);
+  });
+
+  test("refusal: a candidate and another project's admin are refused the contestant page, its actions (403) and the admin RPCs", async ({
+    browser,
+    page,
+    adminContestantPage: contestant
+  }) => {
+    const id = await entityIdOf(CANDIDATE_FIX.externalId);
+    const path = contestantPageAddress('candidate', id);
+    const unknownUser = crypto.randomUUID();
+
+    // The controls: the project's admin is shown the page, an action of it answers past the gate, and an admin function answers past its own.
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', id);
+    expect(await actionPost(page, path, 'detach', { userId: unknownUser })).toMatchObject({
+      type: 'failure',
+      status: 422
+    });
+    expect(
+      (
+        await rpcAs(personas.admin, 'admin_detach_entity_editor', {
+          p_entity_type: 'candidate',
+          p_entity_id: id,
+          p_user_id: unknownUser
+        })
+      ).code
+    ).toBe('P0002');
+    const cookieName = await sessionCookieNameOf(page);
+
+    for (const persona of [personas.candidate, personas.otherAdmin]) {
+      const context = await sessionContextOf(browser, persona, cookieName);
+      const outsider = await context.newPage();
+      await outsider.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(outsider).not.toHaveURL(new RegExp(`${path}$`), { timeout: TIMEOUTS.slowPage });
+      await expect(outsider.getByTestId(PAGE_TEST_IDS.details)).toHaveCount(0);
+
+      const outsiderSession = await sessionContextOf(browser, persona, cookieName);
+      const poster = await outsiderSession.newPage();
+      for (const action of PAGE_ACTIONS) {
+        expect(await actionPost(poster, path, action, {}), action).toMatchObject({ type: 'failure', status: 403 });
+      }
+      await outsiderSession.close();
+      await context.close();
+
+      const version = String(
+        (await new SupabaseAdminClient().findData('candidates', { id: { $eq: id } })).data?.[0]?.updated_at
+      );
+      const calls: Array<[string, Record<string, unknown>]> = [
+        [
+          'admin_update_entity',
+          { p_entity_type: 'candidate', p_entity_id: id, p_changes: { first_name: 'X' }, p_expected_version: version }
+        ],
+        ['admin_detach_entity_editor', { p_entity_type: 'candidate', p_entity_id: id, p_user_id: unknownUser }],
+        [
+          'admin_create_invitation',
+          {
+            p_entity_type: 'candidate',
+            p_entity_id: id,
+            p_email: freshInvitationAddress(ADMIN_CONTESTANTS_ADDRESS_PREFIX)
+          }
+        ],
+        ['admin_replace_invitation', { p_invitation_id: crypto.randomUUID() }]
+      ];
+      for (const [name, args] of calls) expect((await rpcAs(persona, name, args)).code, name).toBe('42501');
+    }
+  });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestant-page',
+      routeId: 'AdminAppContestant',
+      contentTestId: PAGE_TEST_IDS.details,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
+      },
+      reach: (page) => createAdminContestantPage(page).expectLoaded(),
+      proveReach: async (page) => {
+        await expect(createAdminContestantPage(page).account(personas.candidate.email)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestant-confirm-dialog',
+      routeId: 'AdminAppContestant',
+      contentTestId: PAGE_TEST_IDS.confirmBody,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
+      },
+      reach: async (page) => {
+        const contestant = createAdminContestantPage(page);
+        await contestant.expectLoaded();
+        await contestant.openConfirmDialog();
+      },
+      proveReach: async (page) => {
+        await expect(page.getByTestId(PAGE_TEST_IDS.confirmBody)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestant-copy-link-dialog',
+      routeId: 'AdminAppContestant',
+      contentTestId: `${PAGE_TEST_IDS.copyLink}-dialog`,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
+      },
+      reach: async (page) => {
+        const contestant = createAdminContestantPage(page);
+        await contestant.expectLoaded();
+        await contestant.openCopyLinkDialog(contestant.account(personas.candidate.email));
+      },
+      proveReach: async (page) => {
+        await expect(page.getByTestId(`${PAGE_TEST_IDS.copyLink}-show`)).toBeVisible();
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestant-detach-dialog',
+      routeId: 'AdminAppContestant',
+      contentTestId: PAGE_TEST_IDS.detachBody,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await page.goto(await pagePathOf('candidate', CANDIDATE_FIX.externalId), { waitUntil: 'domcontentloaded' });
+      },
+      reach: async (page) => {
+        const contestant = createAdminContestantPage(page);
+        await contestant.expectLoaded();
+        await contestant.openDetachDialog(contestant.account(personas.candidate.email));
+      },
+      proveReach: async (page) => {
+        await expect(page.getByTestId(PAGE_TEST_IDS.detachBody)).toContainText(personas.candidate.email);
       }
     },
     test

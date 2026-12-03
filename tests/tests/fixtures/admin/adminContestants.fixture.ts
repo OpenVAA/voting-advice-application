@@ -13,10 +13,21 @@
  *       - `readNominations(externalIds)` — reserved nominations as the database holds them now.
  *       - `identityAccount()` — the identity-provider account's id and `app_metadata`, or `undefined`.
  *       - `personaExists(email)` — whether an auth user holds the address.
+ *       - `bumpEntityVersion(externalId)` — write a reserved row with its own values, so its version moves on and nothing else changes.
+ *       - `setEntityConfirmed(externalId, confirmed)` — set a reserved row's confirmation.
+ *       - `invitationsOf(externalId)` — the invitations on a reserved row.
+ *       - `mailsTo(address)` — the subjects of the mail the address has received, newest first.
  *   - `adminContestantsList` — the test-scoped page object of the contestant list, {@link createAdminContestantsList}.
  *   - `signInToAdminApp(page, persona)` — sign a persona in through the Admin App's login and wait for the Admin home.
  *   - `accessTokenOf(persona)` — a persona's access token from a password sign-in, for a call made outside the browser.
  *   - `listThroughFunction(accessToken?)` — the status the `contestant-admin` Edge Function answers a valid `list` request with, as the token's holder or with no token.
+ *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}.
+ *   - `contestantPageAddress(type, id)` — the address of a contestant's page.
+ *   - `actionPost(page, path, action, form)` — post a form to one of a page's actions as the page's browser session, as an enhanced form does, and answer what SvelteKit answered.
+ *   - `rpcAs(persona, name, args)` — call a database function through the REST API as the persona.
+ *   - `restAs(persona, method, path, body)` — call the REST API as the persona.
+ *   - `sessionContextOf(browser, persona, cookieName)` — a browser context holding the persona's session in the application's session cookie, for a user no sign-in screen keeps signed in.
+ *   - `sessionCookieNameOf(page)` — the name of the session cookie a signed-in page holds.
  *   - `expect` — re-exported from @playwright/test.
  *
  * The steps are worker-scoped, so `beforeAll` and `afterAll` speak in them too.
@@ -28,10 +39,12 @@ import { expect, test as base } from '@playwright/test';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
+  accountFieldTestId,
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   CANDIDATE_FIX,
   CANDIDATE_IDP,
   fieldCellTestId,
+  fieldInputTestId,
   IDENTITY_MATCH_PROP,
   IDENTITY_MATCH_VALUE,
   IDENTITY_PLACEHOLDER_EMAIL,
@@ -40,17 +53,20 @@ import {
   LIST_TEST_IDS,
   ORGANIZATION,
   OTHER_PROJECT_ID,
+  PAGE_TEST_IDS,
   RESERVED_CANDIDATES,
   RESERVED_NOMINATIONS
 } from '../../utils/adminContestantsData';
 import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
+import { runOriginFromEnv } from '../../utils/mailedLink';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
-import type { Locator, Page } from '@playwright/test';
-import type { ContestantFieldColumn } from '../../utils/adminContestantsData';
+import { createEmailBucket } from '../shared/emailBucket.fixture';
+import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { AccountField, ContestantFieldColumn } from '../../utils/adminContestantsData';
 
 /** A user the spec signs in as. The password is a credential: it is typed and never asserted on. */
 export interface Persona {
@@ -275,6 +291,37 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
 
     personaExists(email: string): Promise<boolean> {
       return admin.hasAuthUser(email);
+    },
+
+    async bumpEntityVersion(externalId: string): Promise<void> {
+      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
+      const [row] = await rowsByExternalId(table, [externalId]);
+      if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
+      const before = String(row.updated_at);
+      await admin.update(table, String(row.id), { external_id: externalId });
+      const [after] = await rowsByExternalId(table, [externalId]);
+      if (!after || String(after.updated_at) === before)
+        throw new Error(`adminContestants: the version of ${externalId} did not move on`);
+    },
+
+    async setEntityConfirmed(externalId: string, confirmed: boolean): Promise<void> {
+      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
+      const [row] = await rowsByExternalId(table, [externalId]);
+      if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
+      await admin.update(table, String(row.id), { confirmed });
+    },
+
+    async invitationsOf(externalId: string): Promise<Array<Record<string, unknown>>> {
+      const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
+      const [row] = await rowsByExternalId(table, [externalId]);
+      if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
+      const found = await admin.findData('invitations', { target_id: { $eq: String(row.id) } });
+      if (found.type !== 'success') throw new Error(`adminContestants: reading the invitations failed: ${found.cause}`);
+      return found.data ?? [];
+    },
+
+    mailsTo(address: string): Promise<Array<string>> {
+      return createEmailBucket(null, address).listSubjects();
     }
   };
 }
@@ -459,8 +506,316 @@ export async function listThroughFunction(accessToken?: string): Promise<number>
   return response.status;
 }
 
+/**
+ * The address of a contestant's page in the Admin App.
+ *
+ * @param type - The entity type.
+ * @param id - The entity's id.
+ */
+export function contestantPageAddress(type: 'candidate' | 'organization', id: string): string {
+  return `${buildRoute({ route: 'AdminAppContestants', locale: 'en' })}/${type}/${id}`;
+}
+
+/**
+ * The page object of one contestant's page in the Admin App. Every step waits for what it caused; none asserts the page's content beyond what it needs to go on.
+ *
+ * @param page - The page, signed in as whoever the test needs.
+ */
+export function createAdminContestantPage(page: Page) {
+  const status = page.getByTestId(PAGE_TEST_IDS.status);
+
+  return {
+    /** Open a contestant's page by its address and wait until its details are shown. */
+    async open(type: 'candidate' | 'organization', id: string): Promise<void> {
+      await page.goto(contestantPageAddress(type, id), { waitUntil: 'domcontentloaded' });
+      await this.expectLoaded();
+    },
+
+    /** Wait until the page shows a contestant's details. */
+    async expectLoaded(): Promise<void> {
+      await expect(page.getByTestId(PAGE_TEST_IDS.details)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /** The page's title. */
+    title(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.title);
+    },
+
+    /** The status line that announces the latest result. */
+    status(): Locator {
+      return status;
+    },
+
+    /** An input of the fields form: a person name, or one locale of a localized name. */
+    field(column: 'first_name' | 'last_name' | 'name' | 'short_name', locale?: string): Locator {
+      return page.getByTestId(fieldInputTestId(column, locale));
+    },
+
+    /** Press the fields form's save button. */
+    async saveFields(): Promise<void> {
+      await page.getByTestId(PAGE_TEST_IDS.fieldsSave).click();
+    },
+
+    /** The message the fields form shows after a save over a newer row. */
+    fieldsChanged(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsChanged);
+    },
+
+    /** The current values the fields form shows after a save over a newer row. */
+    fieldsCurrent(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsCurrent);
+    },
+
+    /** The portrait the page shows. */
+    image(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.image);
+    },
+
+    /** Choose a file for the portrait and press upload. */
+    async uploadImage(path: string): Promise<void> {
+      await page.getByTestId(PAGE_TEST_IDS.imageInput).setInputFiles(path);
+      await page.getByTestId(PAGE_TEST_IDS.imageUpload).click();
+    },
+
+    /** The text that says whether the contestant is confirmed. */
+    confirmed(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.confirmed);
+    },
+
+    /** Press the button that confirms the contestant or clears the confirmation, which opens its dialog. */
+    async openConfirmDialog(): Promise<Locator> {
+      await page.getByTestId(PAGE_TEST_IDS.confirm).click();
+      const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PAGE_TEST_IDS.confirmBody) });
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      return dialog;
+    },
+
+    /** Every account the page shows. */
+    accounts(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.account);
+    },
+
+    /** The account whose summary names the address. */
+    account(email: string): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.account).filter({ hasText: email });
+    },
+
+    /** The value of one field of an account's summary. */
+    accountField(account: Locator, field: AccountField): Locator {
+      return account.getByTestId(accountFieldTestId(field));
+    },
+
+    /** Change an account's address. */
+    async changeAddress(account: Locator, email: string): Promise<void> {
+      await account.getByTestId(PAGE_TEST_IDS.changeAddressInput).fill(email);
+      await account.getByTestId(PAGE_TEST_IDS.changeAddress).click();
+    },
+
+    /** Open an account's copy-link dialog, which first shows its warning. */
+    async openCopyLinkDialog(account: Locator): Promise<Locator> {
+      await account.getByTestId(PAGE_TEST_IDS.copyLink).click();
+      const dialog = page.getByTestId(`${PAGE_TEST_IDS.copyLink}-dialog`);
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      return dialog;
+    },
+
+    /** In an open copy-link dialog, go on past the warning and answer the link it then shows. */
+    async showCopiedLink(dialog: Locator): Promise<string> {
+      await dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-show`).click();
+      const field = dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-link`);
+      await expect(field).toHaveValue(/\/auth\/confirm\?/, { timeout: TIMEOUTS.slowPage });
+      return field.inputValue();
+    },
+
+    /** Close an open copy-link dialog. */
+    async closeCopyLinkDialog(dialog: Locator): Promise<void> {
+      await dialog.getByTestId(`${PAGE_TEST_IDS.copyLink}-close`).click();
+      await expect(dialog).toBeHidden({ timeout: TIMEOUTS.page });
+    },
+
+    /** Press an account's send-link button. */
+    async sendLink(account: Locator): Promise<void> {
+      await account.getByTestId(PAGE_TEST_IDS.sendLink).click();
+    },
+
+    /** Press an account's reveal button. */
+    async reveal(account: Locator): Promise<void> {
+      await account.getByTestId(PAGE_TEST_IDS.reveal).click();
+    },
+
+    /** Press an account's detach button, which opens its dialog. */
+    async openDetachDialog(account: Locator): Promise<Locator> {
+      await account.getByTestId(PAGE_TEST_IDS.detach).click();
+      const dialog = page.getByRole('dialog').filter({ has: page.getByTestId(PAGE_TEST_IDS.detachBody) });
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      return dialog;
+    },
+
+    /** Every invitation the page shows. */
+    invitations(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.invitation);
+    },
+
+    /** The new-invitation address input. */
+    inviteInput(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.createInvitationInput);
+    },
+
+    /** Invite an address to edit the contestant. */
+    async invite(email: string): Promise<void> {
+      await this.inviteInput().fill(email);
+      await page.getByTestId(PAGE_TEST_IDS.createInvitation).click();
+    },
+
+    /** Reissue an invitation, to a changed address when one is given. */
+    async replaceInvitation(invitation: Locator, email?: string): Promise<void> {
+      if (email !== undefined) await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitationInput).fill(email);
+      await invitation.getByTestId(PAGE_TEST_IDS.replaceInvitation).click();
+    },
+
+    /** Every history entry the page shows, newest first. */
+    historyEntries(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.historyEntry);
+    }
+  };
+}
+
+export type AdminContestantPageFixture = ReturnType<typeof createAdminContestantPage>;
+
+/** What SvelteKit answered a form action posted as an enhanced form posts it. */
+export interface ActionAnswer {
+  /** The HTTP status of the response. */
+  readonly httpStatus: number;
+  /** The result's type: `success`, `failure`, `redirect` or `error`. */
+  readonly type: string | undefined;
+  /** The result's own status, for a failure. */
+  readonly status: number | undefined;
+}
+
+/**
+ * Post a form to one of a page's actions as the page's browser session, with the headers an enhanced form sends: the application's origin and `x-sveltekit-action`.
+ *
+ * @param page - A page whose browser context holds the session to post as, or none.
+ * @param path - The page's path.
+ * @param action - The action's name.
+ * @param form - The form's fields.
+ */
+export async function actionPost(
+  page: Page,
+  path: string,
+  action: string,
+  form: Record<string, string>
+): Promise<ActionAnswer> {
+  const origin = runOriginFromEnv();
+  const response = await page.request.post(`${origin}${path}?/${action}`, {
+    headers: { Origin: origin, 'x-sveltekit-action': 'true', Accept: 'application/json' },
+    form,
+    maxRedirects: 0
+  });
+  const body: unknown = await response.json().catch(() => undefined);
+  const result = (typeof body === 'object' && body !== null ? body : {}) as { type?: unknown; status?: unknown };
+  return {
+    httpStatus: response.status(),
+    type: typeof result.type === 'string' ? result.type : undefined,
+    status: typeof result.status === 'number' ? result.status : undefined
+  };
+}
+
+/** What the REST API answered: its status and the PostgreSQL error code, when it sent one. */
+export interface RestAnswer {
+  readonly status: number;
+  readonly code: string | undefined;
+  readonly body: unknown;
+}
+
+/**
+ * Call the REST API as a persona. The token is a credential: it goes into no log, title or assertion.
+ *
+ * @param persona - The persona.
+ * @param method - The HTTP method.
+ * @param path - The path under `/rest/v1/`.
+ * @param body - The JSON body.
+ */
+export async function restAs(persona: Persona, method: string, path: string, body?: unknown): Promise<RestAnswer> {
+  const response = await fetch(`${supabaseUrl()}/rest/v1/${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: supabasePublishableKey(),
+      Authorization: `Bearer ${await accessTokenOf(persona)}`,
+      Prefer: 'return=representation'
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const answer: unknown = await response.json().catch(() => undefined);
+  const code = (answer as { code?: unknown } | undefined)?.code;
+  return { status: response.status, code: typeof code === 'string' ? code : undefined, body: answer };
+}
+
+/**
+ * Call a database function through the REST API as a persona.
+ *
+ * @param persona - The persona.
+ * @param name - The function.
+ * @param args - Its arguments.
+ */
+export function rpcAs(persona: Persona, name: string, args: Record<string, unknown>): Promise<RestAnswer> {
+  return restAs(persona, 'POST', `rpc/${name}`, args);
+}
+
+/** The largest value one session cookie chunk holds, as the session cookies are written. */
+const SESSION_COOKIE_CHUNK = 3180;
+
+/**
+ * The name of the session cookie a signed-in page holds, without a chunk index.
+ *
+ * @param page - A page signed in to the application.
+ * @throws Error when the page holds no session cookie.
+ */
+export async function sessionCookieNameOf(page: Page): Promise<string> {
+  const names = (await page.context().cookies()).map((cookie) =>
+    /^(sb-[A-Za-z0-9-]+-auth-token)(?:\.\d+)?$/.exec(cookie.name)
+  );
+  const name = names.find((match) => match !== null)?.[1];
+  if (!name) throw new Error('sessionCookieNameOf: the page holds no session cookie');
+  return name;
+}
+
+/**
+ * A browser context holding a persona's session in the application's session cookie, written as the application writes it. For a user whom every sign-in screen of the application signs out, such as an admin of another project only, so that their requests reach the server with a session.
+ *
+ * @param browser - The browser.
+ * @param persona - The persona.
+ * @param cookieName - The session cookie's name, from {@link sessionCookieNameOf}.
+ */
+export async function sessionContextOf(
+  browser: Browser,
+  persona: Persona,
+  cookieName: string
+): Promise<BrowserContext> {
+  const response = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: supabasePublishableKey() },
+    body: JSON.stringify({ email: persona.email, password: persona.password })
+  });
+  if (!response.ok) throw new Error(`sessionContextOf: the sign-in answered ${response.status}`);
+  const session: unknown = await response.json();
+  const value = `base64-${Buffer.from(JSON.stringify(session), 'utf8').toString('base64url')}`;
+  const chunks: Array<string> = [];
+  for (let start = 0; start < value.length; start += SESSION_COOKIE_CHUNK)
+    chunks.push(value.slice(start, start + SESSION_COOKIE_CHUNK));
+  const url = runOriginFromEnv();
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  await context.addCookies(
+    chunks.length === 1
+      ? [{ name: cookieName, value, url }]
+      : chunks.map((chunk, index) => ({ name: `${cookieName}.${index}`, value: chunk, url }))
+  );
+  return context;
+}
+
 export const test = base.extend<
-  { adminContestantsList: AdminContestantsListFixture },
+  { adminContestantsList: AdminContestantsListFixture; adminContestantPage: AdminContestantPageFixture },
   { adminContestants: AdminContestantsFixture }
 >({
   adminContestants: [
@@ -471,6 +826,9 @@ export const test = base.extend<
   ],
   adminContestantsList: async ({ page }, use) => {
     await use(createAdminContestantsList(page));
+  },
+  adminContestantPage: async ({ page }, use) => {
+    await use(createAdminContestantPage(page));
   }
 });
 

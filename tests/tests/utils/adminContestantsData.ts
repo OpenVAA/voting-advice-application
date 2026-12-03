@@ -180,3 +180,62 @@ export function fieldCellTestId(column: ContestantFieldColumn): string {
 
 /** The index of each served entity type's tab on the list, which the tab strip's own test ids name. */
 export const LIST_TAB_INDEX = Object.freeze({ candidate: 0, organization: 1 });
+
+/** The data-testids of the Admin App's contestant page, which only this spec and its fixture read. */
+export const PAGE_TEST_IDS = Object.freeze({
+  title: 'admin-contestant-title',
+  status: 'admin-contestant-status',
+  details: 'admin-contestant-details',
+  fieldsForm: 'admin-contestant-fields-form',
+  fieldsSave: 'admin-contestant-fields-save',
+  fieldsChanged: 'admin-contestant-fields-changed',
+  fieldsCurrent: 'admin-contestant-fields-current',
+  imageForm: 'admin-contestant-image-form',
+  image: 'admin-contestant-image',
+  imageInput: 'admin-contestant-image-input',
+  imageUpload: 'admin-contestant-image-upload',
+  confirmed: 'admin-contestant-confirmed',
+  confirm: 'admin-contestant-confirm',
+  confirmBody: 'admin-contestant-confirm-body',
+  accounts: 'admin-contestant-accounts',
+  account: 'admin-contestant-account',
+  noAccounts: 'admin-contestant-no-accounts',
+  reveal: 'admin-contestant-reveal',
+  changeAddressInput: 'admin-contestant-change-address-input',
+  changeAddress: 'admin-contestant-change-address',
+  sendLink: 'admin-contestant-send-link',
+  copyLink: 'admin-contestant-copy-link',
+  detach: 'admin-contestant-detach',
+  detachBody: 'admin-contestant-detach-body',
+  invitations: 'admin-contestant-invitations',
+  invitation: 'admin-contestant-invitation',
+  invitationEmail: 'admin-contestant-invitation-email',
+  invitationState: 'admin-contestant-invitation-state',
+  replaceInvitationInput: 'admin-contestant-replace-invitation-input',
+  replaceInvitation: 'admin-contestant-replace-invitation',
+  createInvitationInput: 'admin-contestant-create-invitation-input',
+  createInvitation: 'admin-contestant-create-invitation',
+  history: 'admin-contestant-history',
+  historyEntry: 'admin-contestant-history-entry',
+  historyActor: 'admin-contestant-history-actor'
+});
+
+/** The test id of one account field on the contestant page. */
+export type AccountField =
+  'email' | 'email-confirmed' | 'password' | 'method' | 'last-sign-in' | 'locale' | 'identifier';
+
+/** The test id of an account field's value. */
+export function accountFieldTestId(field: AccountField): string {
+  return `admin-contestant-account-${field}`;
+}
+
+/** The test id of an input of the fields form: a person name, or one locale of a localized name. */
+export function fieldInputTestId(column: 'first_name' | 'last_name' | 'name' | 'short_name', locale?: string): string {
+  return locale ? `admin-contestant-field-${column}-${locale}` : `admin-contestant-field-${column}`;
+}
+
+/** An address at the placeholder domain no mail reaches, which no account may be changed to. */
+export const PLACEHOLDER_DOMAIN_ADDRESS = 'someone@bank-auth.placeholder';
+
+/** The subject of the notice an address change mails to the old and the new address. */
+export const ADDRESS_CHANGE_NOTICE_SUBJECT = /Your sign-in address was changed/;
