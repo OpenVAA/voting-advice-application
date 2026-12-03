@@ -99,11 +99,14 @@ Every form is enhanced: its result is announced in the page's status line, and a
         if (body?.type === 'done' && body.notice === 'detached') document.getElementById(inviteInputId)?.focus();
         return;
       }
-      // A refusal over a newer row reloads the page's data, so every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
+      // A refusal over a newer row reloads the page's data and is announced only then, so by the time the refusal is shown every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
       if (body?.type === 'changed') {
-        fieldsChanged = name === 'saveFields';
-        announce('adminApp.contestants.changed', true);
-        await invalidateAll();
+        try {
+          await invalidateAll();
+        } finally {
+          fieldsChanged = name === 'saveFields';
+          announce('adminApp.contestants.changed', true);
+        }
       } else if (body?.type === 'refused') {
         announce(refusalKey(body.reason), true);
       } else if (result.status === 401 || result.status === 403) {

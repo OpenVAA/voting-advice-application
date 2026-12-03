@@ -46,6 +46,7 @@ import {
   RESERVED_NOMINATIONS
 } from '../../utils/adminContestantsData';
 import { buildRoute } from '../../utils/buildRoute';
+import { routeUntilEnded } from '../../utils/endableRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
@@ -664,11 +665,16 @@ test.describe('the contestant page', () => {
       expect.objectContaining({ first_name: draft, last_name: elsewhere })
     );
 
-    // After a refused confirmation the page carries the current version, and the next one lands.
+    // After a refused confirmation the page carries the current version, and the next one lands. The reload is slowed, so a refusal announced before the current row is in place would let the next confirmation carry the stale version.
     await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
+    const endSlowReload = await routeUntilEnded(page, '**/__data.json*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fallback();
+    });
     const staleDialog = await contestant.openConfirmDialog();
     await staleDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    endSlowReload();
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
     const confirmDialog = await contestant.openConfirmDialog();
     await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
