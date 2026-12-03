@@ -15,7 +15,7 @@
       "noEmail": "Aucune adresse e-mail",
       "passwordNotSet": "Aucun mot de passe",
       "passwordSet": "Mot de passe défini",
-      "privileged": "Ce compte administre aussi l’élection et ne peut donc pas être modifié ici.",
+      "privileged": "Ce compte a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut donc pas être modifié ici.",
       "signInMethod": "Se connecte avec"
     },
     "actions": {
@@ -207,7 +207,7 @@
       "noAddress": "Il n’y a aucune adresse à laquelle envoyer le lien.",
       "notFound": "Le candidat, le compte ou l’invitation est introuvable dans cette élection.",
       "placeholder": "L’adresse est une adresse fictive et ne peut pas recevoir d’e-mails.",
-      "privileged": "Ce compte administre aussi l’élection et ne peut pas être modifié ici.",
+      "privileged": "Ce compte ou cette adresse a, ou est invité à avoir, plus d’accès qu’un candidat et ne peut pas être modifié ici.",
       "taken": "L’adresse appartient à un autre compte.",
       "throttled": "Un lien a été envoyé à cette adresse au cours de la dernière minute. Patientez un instant et réessayez."
     },

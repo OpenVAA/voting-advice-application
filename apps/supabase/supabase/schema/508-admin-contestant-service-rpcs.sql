@@ -1,7 +1,8 @@
 -- Admin contestant service-role RPC functions
 --
 -- Functions:
--- - private.admin_account_privileged() - whether an account holds any grant beyond entity-editor grants on the contestants of a project
+-- - private.admin_address_privileged() - whether an open invitation of any project promises an address anything beyond entity-editor grants on the contestants of a project
+-- - private.admin_account_privileged() - whether an account holds any grant beyond entity-editor grants on the contestants of a project, or its address is privileged
 -- - private.admin_entity_in_project() - whether a candidate or an organization belongs to a project
 -- - private.admin_entity_editor_held() - whether a user holds the editor grant on a candidate or an organization of a project
 -- - admin_contestant_page() - one page of a project's candidates or organizations, searched and filtered, with their accounts and nominations
@@ -15,7 +16,7 @@
 --
 -- PLACEHOLDER ADDRESSES. An account an identity provider created has an address on the placeholder domain (private.is_placeholder_email) that carries its identifier. Every answer shows such an address as null, and the page search never sees it.
 --
--- PRIVILEGED ACCOUNTS. A link, an address change or a reveal for an account holding any grant beyond entity-editor grants on the project's candidates and organizations is refused as `privileged`, through private.admin_account_privileged alone: a recovery link or a new address would hand the administrator an account with more authority than the contestant's.
+-- PRIVILEGED ACCOUNTS AND ADDRESSES. A link, an address change or a reveal for an account holding any grant beyond entity-editor grants on the project's candidates and organizations is refused as `privileged`, through private.admin_account_privileged: a recovery link or a new address would hand the administrator an account with more authority than the contestant's. An open invitation is a grant waiting for whoever signs in with its address confirmed (claim_invitations), so an address that an open invitation of any project promises more than that is privileged too, through private.admin_address_privileged: the account holding it is privileged, a link for an invitation to it is refused, and an address change to it is refused.
 --
 -- Depends on:
 -- - 102-entities.sql, 104-nominations.sql, 101-elections.sql (the listed rows)
@@ -25,9 +26,31 @@
 -- - 506-invitation-rpcs.sql (private.identity_match_values, private.email_link_slots_take)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.is_placeholder_email, private.mask_identity_value)
 --------------------------------------------------------------------------------
--- admin_account_privileged: does an account hold more than contestant editing in a project?
+-- admin_address_privileged: is an address promised more than contestant editing in a project?
 --
--- True when the user holds any row of public.grants other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project, account or global grant, an `admin` entity grant, an editor grant on a faction or an alliance, or an editor grant on another project's entity. False for a user with no grant at all and for a null user.
+-- True when an open invitation (private.invitation_is_open) of any project is addressed to p_email, as its `email` or as a code row's pending address, and promises anything other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project-scope invitation, an invitation of another project, or an editor invitation on a faction or an alliance. The address is compared trimmed and lower-cased. False for a null or blank address.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.admin_address_privileged (p_project_id uuid, p_email text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.invitations i
+    WHERE NULLIF(lower(btrim(p_email)), '') IN (i.email, i.pending_email)
+      AND private.invitation_is_open(i)
+      AND NOT (
+        i.project_id = p_project_id
+        AND i.scope = 'entity'
+        AND i.role = 'editor'
+        AND i.target_type IN ('candidate', 'organization')
+      )
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- admin_account_privileged: does an account hold, or wait for, more than contestant editing in a project?
+--
+-- True when the user holds any row of public.grants other than an entity-scope `editor` grant on a candidate or an organization of p_project_id: a project, account or global grant, an `admin` entity grant, an editor grant on a faction or an alliance, or an editor grant on another project's entity. True also when the account's address is privileged (private.admin_address_privileged), because the account would claim those invitations. False for a user with no grant and no such invitation, and for a null user.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.admin_account_privileged (p_project_id uuid, p_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -46,6 +69,12 @@ SET
             AND EXISTS (SELECT 1 FROM public.organizations o WHERE o.id = g.target_id AND o.project_id = p_project_id))
         )
       )
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM auth.users u
+    WHERE u.id = p_user_id
+      AND private.admin_address_privileged(p_project_id, u.email)
   );
 $$;
 
@@ -99,7 +128,8 @@ $$;
 
 -- Called only by the definer functions below, as their owner.
 REVOKE
-EXECUTE ON FUNCTION private.admin_account_privileged (uuid, uuid),
+EXECUTE ON FUNCTION private.admin_address_privileged (uuid, text),
+private.admin_account_privileged (uuid, uuid),
 private.admin_entity_in_project (uuid, public.entity_type, uuid),
 private.admin_entity_editor_held (uuid, public.entity_type, uuid, uuid)
 FROM
@@ -546,7 +576,7 @@ $$;
 --
 -- For an account: `not-found` unless the user holds the editor grant on the entity (private.admin_entity_editor_held); `privileged` for a privileged account; `no-address` when its address is blank, a placeholder or unconfirmed; otherwise a `recovery` mail to its address.
 --
--- For an invitation: `not-found` unless it is an unclaimed, unexpired editor invitation of a candidate or an organization of the project; `no-address` for a code invitation; `privileged` when an account already holds the invitation's address and that account is privileged, because a sign-in link for the address signs into that account; otherwise a `sign-in` mail to the invitation's address. An existing account that is not privileged is admitted: its link gives no more than the recovery link of the account path.
+-- For an invitation: `not-found` unless it is an unclaimed, unexpired editor invitation of a candidate or an organization of the project; `no-address` for a code invitation; `privileged` when the invitation's address is privileged (private.admin_address_privileged), or when an account already holds the address and that account is privileged, because a sign-in link for the address signs into that account and claims what is open for it; otherwise a `sign-in` mail to the invitation's address. An existing account that is not privileged is admitted: its link gives no more than the recovery link of the account path.
 --
 -- A request that passes takes the address's two link slots through private.email_link_slots_take, the slots the contestant's own sign-in and recovery requests take, and is refused `throttled` when either is taken. No slot is taken for a refused request.
 --
@@ -622,12 +652,13 @@ BEGIN
       RETURN jsonb_build_object('refused', 'no-address');
     END IF;
 
-    IF EXISTS (
-      SELECT 1
-      FROM auth.users u
-      WHERE lower(u.email) = v_email
-        AND private.admin_account_privileged(p_project_id, u.id)
-    ) THEN
+    IF private.admin_address_privileged(p_project_id, v_email)
+       OR EXISTS (
+         SELECT 1
+         FROM auth.users u
+         WHERE lower(u.email) = v_email
+           AND private.admin_account_privileged(p_project_id, u.id)
+       ) THEN
       RETURN jsonb_build_object('refused', 'privileged');
     END IF;
 
@@ -649,7 +680,7 @@ $$;
 --
 -- Arguments: the project, the entity type and id, the account and the new address. A blank new address raises 22023.
 --
--- Returns `{ "refused": "not-found" }` unless the user holds the editor grant on the entity (private.admin_entity_editor_held), `{ "refused": "privileged" }` for a privileged account, `{ "refused": "placeholder" }` for an address on the placeholder domain, `{ "refused": "taken" }` when another account holds the address, and otherwise `{ "old_email": <the current address, null for a placeholder>, "preferred_locale": <the account's stored locale> }`, for the notices the Edge Function sends after it changes the address through the auth API.
+-- Returns `{ "refused": "not-found" }` unless the user holds the editor grant on the entity (private.admin_entity_editor_held), `{ "refused": "privileged" }` for a privileged account, `{ "refused": "placeholder" }` for an address on the placeholder domain, `{ "refused": "taken" }` when another account holds the address, `{ "refused": "privileged" }` when the new address is privileged (private.admin_address_privileged), because the address is set confirmed and the account would claim what is open for it, and otherwise `{ "old_email": <the current address, null for a placeholder>, "preferred_locale": <the account's stored locale> }`, for the notices the Edge Function sends after it changes the address through the auth API.
 --
 -- It writes nothing; the Edge Function records the change through admin_audit_record.
 --------------------------------------------------------------------------------
@@ -691,6 +722,10 @@ BEGIN
       AND u.id <> p_user_id
   ) THEN
     RETURN jsonb_build_object('refused', 'taken');
+  END IF;
+
+  IF private.admin_address_privileged(p_project_id, v_new) THEN
+    RETURN jsonb_build_object('refused', 'privileged');
   END IF;
 
   SELECT

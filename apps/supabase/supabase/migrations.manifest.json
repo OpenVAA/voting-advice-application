@@ -64,6 +64,10 @@
     {
       "file": "00015_entity_version_guard.sql",
       "sha256": "bcbc2974f4f5d733ca4b0a158fd3fda580fa7f6bdb6f04160fb3359bc97ce679"
+    },
+    {
+      "file": "00016_admin_privileged_invitations.sql",
+      "sha256": "004e025aaec9786bf51792ec58f2839943ea83c0035009bd77bb81a12f584ba1"
     }
   ]
 }

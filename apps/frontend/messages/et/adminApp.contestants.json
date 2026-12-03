@@ -15,7 +15,7 @@
       "noEmail": "E-posti aadress puudub",
       "passwordNotSet": "Parool puudub",
       "passwordSet": "Parool määratud",
-      "privileged": "See konto haldab ka valimisi, mistõttu seda siin muuta ei saa.",
+      "privileged": "Sellel kontol on kandidaadist laiem ligipääs või kutse selleks, mistõttu seda siin muuta ei saa.",
       "signInMethod": "Sisselogimise viis"
     },
     "actions": {
@@ -207,7 +207,7 @@
       "noAddress": "Pole aadressi, kuhu linki saata.",
       "notFound": "Kandidaati, kontot või kutset nendel valimistel ei leitud.",
       "placeholder": "Aadress on kohatäide ega saa e-kirju vastu võtta.",
-      "privileged": "See konto haldab ka valimisi ja seda ei saa siin muuta.",
+      "privileged": "Sellel kontol või aadressil on kandidaadist laiem ligipääs või kutse selleks ja seda ei saa siin muuta.",
       "taken": "Aadress kuulub teisele kontole.",
       "throttled": "Sellele aadressile saadeti link viimase minuti jooksul. Oota hetk ja proovi uuesti."
     },

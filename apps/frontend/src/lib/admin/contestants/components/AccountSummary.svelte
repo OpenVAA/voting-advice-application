@@ -6,7 +6,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
 - The summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
 - The controls: reveal the identifier, change the address, send or copy a sign-in link, and remove the account's access to the contestant. Removing access asks first, in a dialog that names the person and the contestant; copying a link warns first that the link is as good as a password.
-- An account that also administers the election shows why it cannot be changed here, and no control that would change it.
+- A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and no control that would change it.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
 
 ### Properties

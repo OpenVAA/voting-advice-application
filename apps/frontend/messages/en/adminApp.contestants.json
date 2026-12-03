@@ -15,7 +15,7 @@
       "noEmail": "No email address",
       "passwordNotSet": "No password",
       "passwordSet": "Password set",
-      "privileged": "This account also administers the election, so it cannot be changed here.",
+      "privileged": "This account has, or has been invited to, more access than a contestant, so it cannot be changed here.",
       "signInMethod": "Signs in with"
     },
     "actions": {
@@ -207,7 +207,7 @@
       "noAddress": "There is no address the link could be sent to.",
       "notFound": "The contestant, account or invitation was not found in this election.",
       "placeholder": "The address is a placeholder and cannot receive email.",
-      "privileged": "This account also administers the election and cannot be changed here.",
+      "privileged": "This account or address has, or has been invited to, more access than a contestant, so it cannot be changed here.",
       "taken": "The address belongs to another account.",
       "throttled": "A link was sent to this address within the last minute. Wait a moment and try again."
     },

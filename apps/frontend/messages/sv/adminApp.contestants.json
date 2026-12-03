@@ -15,7 +15,7 @@
       "noEmail": "Ingen e-postadress",
       "passwordNotSet": "Inget lösenord",
       "passwordSet": "Lösenord angivet",
-      "privileged": "Det här kontot administrerar också valet och kan därför inte ändras här.",
+      "privileged": "Det här kontot har, eller är inbjudet till, mer åtkomst än en kandidat och kan därför inte ändras här.",
       "signInMethod": "Loggar in med"
     },
     "actions": {
@@ -207,7 +207,7 @@
       "noAddress": "Det finns ingen adress som länken kunde skickas till.",
       "notFound": "Kandidaten, kontot eller inbjudan hittades inte i det här valet.",
       "placeholder": "Adressen är en platshållare och kan inte ta emot e-post.",
-      "privileged": "Det här kontot administrerar också valet och kan inte ändras här.",
+      "privileged": "Det här kontot eller den här adressen har, eller är inbjuden till, mer åtkomst än en kandidat och kan inte ändras här.",
       "taken": "Adressen hör till ett annat konto.",
       "throttled": "En länk skickades till den här adressen under den senaste minuten. Vänta en stund och försök igen."
     },

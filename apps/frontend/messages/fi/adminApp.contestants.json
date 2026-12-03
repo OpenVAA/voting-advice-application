@@ -15,7 +15,7 @@
       "noEmail": "Ei sähköpostiosoitetta",
       "passwordNotSet": "Ei salasanaa",
       "passwordSet": "Salasana asetettu",
-      "privileged": "Tämä tili myös ylläpitää vaaleja, joten sitä ei voi muuttaa täällä.",
+      "privileged": "Tällä tilillä on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, joten sitä ei voi muuttaa täällä.",
       "signInMethod": "Kirjautumistapa"
     },
     "actions": {
@@ -207,7 +207,7 @@
       "noAddress": "Ei ole osoitetta, johon linkin voisi lähettää.",
       "notFound": "Ehdokasta, tiliä tai kutsua ei löytynyt näistä vaaleista.",
       "placeholder": "Osoite on paikkamerkki, eikä siihen voi lähettää sähköpostia.",
-      "privileged": "Tämä tili myös ylläpitää vaaleja, eikä sitä voi muuttaa täällä.",
+      "privileged": "Tällä tilillä tai osoitteella on laajempi pääsy kuin ehdokkaalla, tai kutsu siihen, eikä sitä voi muuttaa täällä.",
       "taken": "Osoite kuuluu toiselle tilille.",
       "throttled": "Tähän osoitteeseen lähetettiin linkki viimeisen minuutin aikana. Odota hetki ja yritä uudelleen."
     },

@@ -15,7 +15,7 @@
       "noEmail": "Keng E-Mail-Adress",
       "passwordNotSet": "Kee Passwuert",
       "passwordSet": "Passwuert festgeluecht",
-      "privileged": "Dëse Kont administréiert och d'Wal a kann dofir hei net geännert ginn.",
+      "privileged": "Dëse Kont huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann dofir hei net geännert ginn.",
       "signInMethod": "Loggt sech an mat"
     },
     "actions": {
@@ -207,7 +207,7 @@
       "noAddress": "Et gëtt keng Adress, un déi de Link geschéckt kéint ginn.",
       "notFound": "De Kandidat, de Kont oder d'Invitatioun gouf an dëser Wal net fonnt.",
       "placeholder": "D'Adress ass eng Plazhalter-Adress a ka keng E-Maile kréien.",
-      "privileged": "Dëse Kont administréiert och d'Wal a kann hei net geännert ginn.",
+      "privileged": "Dëse Kont oder dës Adress huet, oder ass invitéiert fir, méi Zougang wéi e Kandidat a kann hei net geännert ginn.",
       "taken": "D'Adress gehéiert zu engem anere Kont.",
       "throttled": "An der leschter Minutt gouf e Link un dës Adress geschéckt. Waart e Moment a probéiert nach eng Kéier."
     },
