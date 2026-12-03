@@ -6,7 +6,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 
 - The summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in, the preferred language and the masked identifier, or the full one once revealed.
 - The controls: reveal the identifier, change the address, send or copy a sign-in link, and remove the account's access to the contestant. Removing access asks first, in a dialog that names the person and the contestant; copying a link warns first that the link is as good as a password.
-- A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and no control that would change it.
+- A privileged account, one that holds or has been invited to more access than a contestant, shows why it cannot be changed here, and none of the controls: the database refuses each of them for such an account.
 - Every control is a form posted to one of the page's actions, enhanced with `submit`.
 
 ### Properties
@@ -99,17 +99,17 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
     {/if}
   </dl>
 
-  {#if account.masked_identifier !== null && revealed == null}
-    <form method="POST" action="?/reveal" use:enhance={submit}>
-      <input type="hidden" name="userId" value={account.user_id} />
-      <button type="submit" class="btn btn-outline btn-sm" data-testid="admin-contestant-reveal"
-        >{t('adminApp.contestants.actions.reveal')}</button>
-    </form>
-  {/if}
-
   {#if account.privileged}
     <p data-testid="admin-contestant-account-privileged">{t('adminApp.contestants.account.privileged')}</p>
   {:else}
+    {#if account.masked_identifier !== null && revealed == null}
+      <form method="POST" action="?/reveal" use:enhance={submit}>
+        <input type="hidden" name="userId" value={account.user_id} />
+        <button type="submit" class="btn btn-outline btn-sm" data-testid="admin-contestant-reveal"
+          >{t('adminApp.contestants.actions.reveal')}</button>
+      </form>
+    {/if}
+
     <form method="POST" action="?/changeAddress" use:enhance={submit} class="gap-sm flex flex-wrap items-end">
       <input type="hidden" name="userId" value={account.user_id} />
       <div class="flex grow flex-col">

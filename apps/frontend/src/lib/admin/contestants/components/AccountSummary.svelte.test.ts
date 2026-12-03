@@ -132,9 +132,9 @@ describe('AccountSummary', () => {
   });
 
   it('shows a privileged account without the controls that would change it', () => {
-    const target = render(account({ privileged: true }));
+    const target = render(account({ privileged: true, masked_identifier: '123***89' }));
     expect(target.textContent).toContain('adminApp.contestants.account.privileged');
-    for (const control of ['change-address', 'send-link', 'copy-link', 'detach'])
+    for (const control of ['reveal', 'change-address', 'send-link', 'copy-link', 'detach'])
       expect(target.querySelector(`[data-testid="admin-contestant-${control}"]`), control).toBeNull();
   });
 });
