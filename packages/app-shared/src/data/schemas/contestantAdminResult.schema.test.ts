@@ -162,7 +162,7 @@ describe('the admin RPC replies and entity rows', () => {
 
   it('reads an invitation reply with and without a code', () => {
     expect(AdminInvitationReplySchema.safeParse({ invitation_id: 'i1', code: null }).success).toBe(true);
-    expect(AdminInvitationReplySchema.safeParse({ invitation_id: 'i1', code: 'ABCD-1234' }).success).toBe(true);
+    expect(AdminInvitationReplySchema.safeParse({ invitation_id: 'i1', code: 'K7QP-3M9R' }).success).toBe(true);
     expect(AdminInvitationReplySchema.safeParse({ invitation_id: 'i1' }).success).toBe(false);
   });
 

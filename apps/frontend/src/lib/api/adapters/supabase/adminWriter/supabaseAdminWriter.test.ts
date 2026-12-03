@@ -702,11 +702,11 @@ describe('SupabaseAdminWriter', () => {
     });
 
     it('replaces an invitation and returns its code once', async () => {
-      mockSupabase.rpc.mockResolvedValue({ data: { invitation_id: INVITATION, code: 'ABCD-1234' }, error: null });
+      mockSupabase.rpc.mockResolvedValue({ data: { invitation_id: INVITATION, code: 'K7QP-3M9R' }, error: null });
       await expect(writer.replaceInvitation(INVITATION)).resolves.toEqual({
         type: 'ok',
         invitationId: INVITATION,
-        code: 'ABCD-1234'
+        code: 'K7QP-3M9R'
       });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_replace_invitation', { p_invitation_id: INVITATION });
     });
