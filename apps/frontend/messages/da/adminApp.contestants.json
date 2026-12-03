@@ -1,0 +1,235 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "E-mail",
+      "emailConfirmed": "Adressen er bekræftet",
+      "emailUnconfirmed": "Adressen er ikke bekræftet",
+      "identifier": "Identifikator",
+      "lastSignIn": "Sidst logget ind",
+      "locale": "Sprog",
+      "methods": {
+        "email": "E-mail",
+        "identityProvider": "Stærk identifikation"
+      },
+      "neverSignedIn": "Aldrig logget ind",
+      "noEmail": "Ingen e-mailadresse",
+      "passwordNotSet": "Ingen adgangskode",
+      "passwordSet": "Adgangskode angivet",
+      "privileged": "Denne konto administrerer også valget og kan derfor ikke ændres her.",
+      "signInMethod": "Logger ind med"
+    },
+    "actions": {
+      "cancel": "Annuller",
+      "changeAddress": "Skift adresse",
+      "confirm": "Bekræft",
+      "copy": "Kopiér",
+      "copyLink": "Kopiér login-link",
+      "createInvitation": "Inviter",
+      "detach": "Fjern adgang",
+      "edit": "Rediger",
+      "hide": "Skjul identifikator",
+      "removeImage": "Fjern billede",
+      "replaceInvitation": "Forny invitation",
+      "reveal": "Vis identifikator",
+      "save": "Gem",
+      "saveAgain": "Gem igen",
+      "sendLink": "Send login-link",
+      "unconfirm": "Fjern bekræftelse",
+      "uploadImage": "Upload billede"
+    },
+    "changed": "En anden ændrede denne kandidat, mens du redigerede. Dine ændringer er bevaret: kontrollér dem, og gem igen.",
+    "columns": {
+      "alliance": "Valgforbund",
+      "confirmed": "Bekræftet",
+      "email": "E-mail",
+      "externalId": "Eksternt id",
+      "identifier": "Identifikator",
+      "name": "Navn",
+      "nominationsRegion": "Opstillinger pr. valg",
+      "party": "Parti",
+      "state": "Konto"
+    },
+    "confirmed": {
+      "no": "Ikke bekræftet",
+      "yes": "Bekræftet"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "Der sendes en meddelelse til både den gamle og den nye adresse. Kandidaten logger derefter ind med den nye adresse.",
+        "label": "Ny adresse",
+        "title": "Skift adresse"
+      },
+      "confirm": {
+        "body": "Vælgerne ser {contestant} i appen, når også en af opstillingerne er bekræftet, og kandidaten kan ikke længere ændre sit navn.",
+        "title": "Bekræft kandidat"
+      },
+      "copyLink": {
+        "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
+        "label": "Login-link",
+        "title": "Kopiér login-link"
+      },
+      "createInvitation": {
+        "body": "Invitationen oprettes for adressen. Send login-linket for at levere den.",
+        "label": "E-mailadresse",
+        "title": "Inviter til at redigere"
+      },
+      "detach": {
+        "body": "{person} kan ikke længere redigere {contestant}. Kontoen bevares.",
+        "title": "Fjern adgang"
+      },
+      "replaceInvitation": {
+        "body": "Den gamle invitation holder op med at virke, og en ny erstatter den.",
+        "title": "Forny invitation"
+      },
+      "unconfirm": {
+        "body": "Vælgerne ser ikke længere {contestant} i appen, før kandidaten bekræftes igen.",
+        "title": "Fjern bekræftelse"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "Der er endnu ingen kandidater af denne type.",
+    "fields": {
+      "externalId": "Eksternt id",
+      "firstName": "Fornavn",
+      "image": "Billede",
+      "lastName": "Efternavn",
+      "name": "Navn",
+      "shortName": "Kort navn"
+    },
+    "filters": {
+      "any": "Alle",
+      "apply": "Anvend filtre",
+      "clear": "Ryd filtre",
+      "confirmed": "Bekræftelse",
+      "constituency": "Valgkreds",
+      "election": "Valg",
+      "label": "Filtre",
+      "state": "Konto"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Adresse skiftet",
+        "answersWrite": "Svar redigeret",
+        "editorDetach": "Adgang fjernet",
+        "entityConfirm": "Bekræftet",
+        "entityImage": "Billede ændret",
+        "entityUnconfirm": "Bekræftelse fjernet",
+        "entityUpdate": "Navne redigeret",
+        "identifierReveal": "Identifikator vist",
+        "invitationAddress": "Invitationens adresse skiftet",
+        "invitationCreate": "Invitation oprettet",
+        "invitationReissue": "Invitation fornyet",
+        "linkCopy": "Login-link kopieret",
+        "linkSend": "Login-link sendt",
+        "nominationsWrite": "Opstillinger redigeret"
+      },
+      "actor": "af {actor}",
+      "fields": "Ændret: {fields}",
+      "unknownActor": "af en administrator"
+    },
+    "intro": "Find en kandidat eller et parti, se deres kontos status, og hjælp dem med at logge ind.",
+    "invitation": {
+      "created": "Oprettet",
+      "expires": "Udløber",
+      "kinds": {
+        "code": "Registreringskode",
+        "email": "E-mailinvitation"
+      },
+      "noExpiry": "Udløber ikke",
+      "states": {
+        "claimed": "Brugt",
+        "expired": "Udløbet",
+        "open": "Åben"
+      }
+    },
+    "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
+    "noResults": "Ingen kandidat matcher søgningen og filtrene.",
+    "nomination": {
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen opstillinger",
+            "count=1": "1 opstilling",
+            "count=*": "{count} opstillinger"
+          }
+        }
+      ],
+      "none": "Ikke opstillet",
+      "symbol": "Nr. {symbol}",
+      "unconfirmed": "Opstillingen er ikke bekræftet"
+    },
+    "notices": {
+      "addressChanged": "Adressen blev skiftet, og der blev sendt en meddelelse til begge adresser.",
+      "addressChangedNoticeFailed": "Adressen blev skiftet, men en meddelelse kunne ikke sendes.",
+      "codeShown": "Den nye registreringskode er {code}. Den vises kun nu.",
+      "detached": "Adgangen blev fjernet.",
+      "invitationCreated": "Invitationen blev oprettet.",
+      "invitationReplaced": "Invitationen blev fornyet.",
+      "linkCopied": "Linket blev kopieret.",
+      "linkSent": "Login-linket blev sendt.",
+      "saved": "Gemt."
+    },
+    "page": {
+      "back": "Tilbage til kandidaterne",
+      "loadFailed": "Kandidaten kunne ikke indlæses. Prøv igen.",
+      "notFound": "Der findes ingen sådan kandidat i dette valg."
+    },
+    "pager": {
+      "label": "Sider",
+      "next": "Næste side",
+      "pageOf": "Side {page} af {pages}",
+      "previous": "Forrige side",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ingen kandidater",
+            "total=1": "1 kandidat",
+            "total=*": "{total} kandidater"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "Denne adresse har allerede en åben invitation.",
+      "failure": "Noget gik galt. Prøv igen.",
+      "forbidden": "Du har ikke tilladelse til at gøre dette.",
+      "invalid": "Værdien blev ikke accepteret.",
+      "noAddress": "Der er ingen adresse, linket kunne sendes til.",
+      "notFound": "Kandidaten, kontoen eller invitationen blev ikke fundet i dette valg.",
+      "placeholder": "Adressen er en pladsholder og kan ikke modtage e-mail.",
+      "privileged": "Denne konto administrerer også valget og kan ikke ændres her.",
+      "taken": "Adressen tilhører en anden konto.",
+      "throttled": "Der blev sendt et link til denne adresse inden for det sidste minut. Vent et øjeblik, og prøv igen."
+    },
+    "search": {
+      "label": "Søg",
+      "placeholder": "Navn, adresse, identifikator eller eksternt id",
+      "submit": "Søg"
+    },
+    "states": {
+      "identityProvider": "Stærk identifikation",
+      "invited": "Inviteret",
+      "none": "Ingen konto",
+      "signedIn": "Logger ind med e-mail"
+    },
+    "summary": {
+      "accounts": "Konti",
+      "history": "Historik",
+      "invitations": "Invitationer",
+      "noAccounts": "Ingen har logget ind for at redigere denne kandidat.",
+      "noHistory": "Der er ikke registreret nogen administratorhandlinger.",
+      "noInvitations": "Ingen invitationer.",
+      "title": "Oversigt"
+    },
+    "tabs": {
+      "candidate": "Kandidater",
+      "label": "Kandidattype",
+      "organization": "Partier"
+    },
+    "title": "Kandidater"
+  }
+}

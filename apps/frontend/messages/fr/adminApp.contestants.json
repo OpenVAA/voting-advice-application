@@ -1,0 +1,235 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "E-mail",
+      "emailConfirmed": "Adresse confirmée",
+      "emailUnconfirmed": "Adresse non confirmée",
+      "identifier": "Identifiant",
+      "lastSignIn": "Dernière connexion",
+      "locale": "Langue",
+      "methods": {
+        "email": "E-mail",
+        "identityProvider": "Identification forte"
+      },
+      "neverSignedIn": "Jamais connecté",
+      "noEmail": "Aucune adresse e-mail",
+      "passwordNotSet": "Aucun mot de passe",
+      "passwordSet": "Mot de passe défini",
+      "privileged": "Ce compte administre aussi l’élection et ne peut donc pas être modifié ici.",
+      "signInMethod": "Se connecte avec"
+    },
+    "actions": {
+      "cancel": "Annuler",
+      "changeAddress": "Changer l’adresse",
+      "confirm": "Confirmer",
+      "copy": "Copier",
+      "copyLink": "Copier le lien de connexion",
+      "createInvitation": "Inviter",
+      "detach": "Retirer l’accès",
+      "edit": "Modifier",
+      "hide": "Masquer l’identifiant",
+      "removeImage": "Supprimer l’image",
+      "replaceInvitation": "Renouveler l’invitation",
+      "reveal": "Afficher l’identifiant",
+      "save": "Enregistrer",
+      "saveAgain": "Enregistrer à nouveau",
+      "sendLink": "Envoyer le lien de connexion",
+      "unconfirm": "Retirer la confirmation",
+      "uploadImage": "Téléverser une image"
+    },
+    "changed": "Quelqu’un d’autre a modifié ce candidat pendant que vous le modifiiez. Vos modifications sont conservées : vérifiez-les et enregistrez à nouveau.",
+    "columns": {
+      "alliance": "Alliance électorale",
+      "confirmed": "Confirmé",
+      "email": "E-mail",
+      "externalId": "Identifiant externe",
+      "identifier": "Identifiant",
+      "name": "Nom",
+      "nominationsRegion": "Candidatures par élection",
+      "party": "Parti",
+      "state": "Compte"
+    },
+    "confirmed": {
+      "no": "Non confirmé",
+      "yes": "Confirmé"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "Un avis est envoyé à l’ancienne et à la nouvelle adresse. Le candidat se connecte ensuite avec la nouvelle adresse.",
+        "label": "Nouvelle adresse",
+        "title": "Changer l’adresse"
+      },
+      "confirm": {
+        "body": "Les électeurs verront {contestant} dans l’application dès qu’une de ses candidatures sera aussi confirmée, et le candidat ne pourra plus modifier son nom.",
+        "title": "Confirmer le candidat"
+      },
+      "copyLink": {
+        "body": "Toute personne disposant de ce lien peut se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
+        "label": "Lien de connexion",
+        "title": "Copier le lien de connexion"
+      },
+      "createInvitation": {
+        "body": "L’invitation est créée pour l’adresse. Envoyez le lien de connexion pour la transmettre.",
+        "label": "Adresse e-mail",
+        "title": "Inviter à modifier"
+      },
+      "detach": {
+        "body": "{person} ne pourra plus modifier {contestant}. Son compte est conservé.",
+        "title": "Retirer l’accès"
+      },
+      "replaceInvitation": {
+        "body": "L’ancienne invitation cesse de fonctionner et une nouvelle la remplace.",
+        "title": "Renouveler l’invitation"
+      },
+      "unconfirm": {
+        "body": "Les électeurs ne verront plus {contestant} dans l’application tant qu’il n’aura pas été confirmé à nouveau.",
+        "title": "Retirer la confirmation"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "Il n’y a pas encore de candidats de ce type.",
+    "fields": {
+      "externalId": "Identifiant externe",
+      "firstName": "Prénom",
+      "image": "Photo",
+      "lastName": "Nom de famille",
+      "name": "Nom",
+      "shortName": "Nom court"
+    },
+    "filters": {
+      "any": "Tous",
+      "apply": "Appliquer les filtres",
+      "clear": "Effacer les filtres",
+      "confirmed": "État de confirmation",
+      "constituency": "Circonscription",
+      "election": "Élection",
+      "label": "Filtres",
+      "state": "Compte"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Adresse changée",
+        "answersWrite": "Réponses modifiées",
+        "editorDetach": "Accès retiré",
+        "entityConfirm": "Confirmé",
+        "entityImage": "Image modifiée",
+        "entityUnconfirm": "Confirmation retirée",
+        "entityUpdate": "Noms modifiés",
+        "identifierReveal": "Identifiant affiché",
+        "invitationAddress": "Adresse de l’invitation changée",
+        "invitationCreate": "Invitation créée",
+        "invitationReissue": "Invitation renouvelée",
+        "linkCopy": "Lien de connexion copié",
+        "linkSend": "Lien de connexion envoyé",
+        "nominationsWrite": "Candidatures modifiées"
+      },
+      "actor": "par {actor}",
+      "fields": "Modifié : {fields}",
+      "unknownActor": "par un administrateur"
+    },
+    "intro": "Trouvez un candidat ou un parti, consultez l’état de son compte et aidez-le à se connecter.",
+    "invitation": {
+      "created": "Créée",
+      "expires": "Expire",
+      "kinds": {
+        "code": "Code d’inscription",
+        "email": "Invitation par e-mail"
+      },
+      "noExpiry": "N’expire pas",
+      "states": {
+        "claimed": "Utilisée",
+        "expired": "Expirée",
+        "open": "Ouverte"
+      }
+    },
+    "loadFailed": "Les candidats n’ont pas pu être chargés. Veuillez réessayer.",
+    "noResults": "Aucun candidat ne correspond à la recherche et aux filtres.",
+    "nomination": {
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune candidature",
+            "count=1": "1 candidature",
+            "count=*": "{count} candidatures"
+          }
+        }
+      ],
+      "none": "Non candidat",
+      "symbol": "N° {symbol}",
+      "unconfirmed": "Candidature non confirmée"
+    },
+    "notices": {
+      "addressChanged": "L’adresse a été changée et un avis a été envoyé aux deux adresses.",
+      "addressChangedNoticeFailed": "L’adresse a été changée, mais un avis n’a pas pu être envoyé.",
+      "codeShown": "Le nouveau code d’inscription est {code}. Il n’est affiché que maintenant.",
+      "detached": "L’accès a été retiré.",
+      "invitationCreated": "L’invitation a été créée.",
+      "invitationReplaced": "L’invitation a été renouvelée.",
+      "linkCopied": "Le lien a été copié.",
+      "linkSent": "Le lien de connexion a été envoyé.",
+      "saved": "Enregistré."
+    },
+    "page": {
+      "back": "Retour aux candidats",
+      "loadFailed": "Le candidat n’a pas pu être chargé. Veuillez réessayer.",
+      "notFound": "Ce candidat n’existe pas dans cette élection."
+    },
+    "pager": {
+      "label": "Pagination",
+      "next": "Page suivante",
+      "pageOf": "Page {page} sur {pages}",
+      "previous": "Page précédente",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Aucun candidat",
+            "total=1": "1 candidat",
+            "total=*": "{total} candidats"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "Cette adresse a déjà une invitation ouverte.",
+      "failure": "Une erreur s’est produite. Veuillez réessayer.",
+      "forbidden": "Vous n’êtes pas autorisé à faire cela.",
+      "invalid": "La valeur n’a pas été acceptée.",
+      "noAddress": "Il n’y a aucune adresse à laquelle envoyer le lien.",
+      "notFound": "Le candidat, le compte ou l’invitation est introuvable dans cette élection.",
+      "placeholder": "L’adresse est une adresse fictive et ne peut pas recevoir d’e-mails.",
+      "privileged": "Ce compte administre aussi l’élection et ne peut pas être modifié ici.",
+      "taken": "L’adresse appartient à un autre compte.",
+      "throttled": "Un lien a été envoyé à cette adresse au cours de la dernière minute. Patientez un instant et réessayez."
+    },
+    "search": {
+      "label": "Recherche",
+      "placeholder": "Nom, adresse, identifiant ou identifiant externe",
+      "submit": "Rechercher"
+    },
+    "states": {
+      "identityProvider": "Identification forte",
+      "invited": "Invité",
+      "none": "Aucun compte",
+      "signedIn": "Se connecte par e-mail"
+    },
+    "summary": {
+      "accounts": "Comptes",
+      "history": "Historique",
+      "invitations": "Invitations envoyées",
+      "noAccounts": "Personne ne s’est connecté pour modifier ce candidat.",
+      "noHistory": "Aucune action d’administrateur n’a été enregistrée.",
+      "noInvitations": "Aucune invitation.",
+      "title": "Résumé"
+    },
+    "tabs": {
+      "candidate": "Candidats",
+      "label": "Type de candidat",
+      "organization": "Partis"
+    },
+    "title": "Candidats"
+  }
+}

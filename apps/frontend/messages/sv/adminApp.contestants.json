@@ -1,0 +1,235 @@
+{
+  "adminApp.contestants": {
+    "account": {
+      "email": "E-post",
+      "emailConfirmed": "Adressen bekräftad",
+      "emailUnconfirmed": "Adressen inte bekräftad",
+      "identifier": "Identifierare",
+      "lastSignIn": "Senast inloggad",
+      "locale": "Språk",
+      "methods": {
+        "email": "E-post",
+        "identityProvider": "Stark identifiering"
+      },
+      "neverSignedIn": "Aldrig inloggad",
+      "noEmail": "Ingen e-postadress",
+      "passwordNotSet": "Inget lösenord",
+      "passwordSet": "Lösenord angivet",
+      "privileged": "Det här kontot administrerar också valet och kan därför inte ändras här.",
+      "signInMethod": "Loggar in med"
+    },
+    "actions": {
+      "cancel": "Avbryt",
+      "changeAddress": "Byt adress",
+      "confirm": "Bekräfta",
+      "copy": "Kopiera",
+      "copyLink": "Kopiera inloggningslänk",
+      "createInvitation": "Bjud in",
+      "detach": "Ta bort åtkomst",
+      "edit": "Redigera",
+      "hide": "Dölj identifierare",
+      "removeImage": "Ta bort bild",
+      "replaceInvitation": "Förnya inbjudan",
+      "reveal": "Visa identifierare",
+      "save": "Spara",
+      "saveAgain": "Spara igen",
+      "sendLink": "Skicka inloggningslänk",
+      "unconfirm": "Ta bort bekräftelse",
+      "uploadImage": "Ladda upp bild"
+    },
+    "changed": "Någon annan ändrade den här kandidaten medan du redigerade. Dina ändringar finns kvar: kontrollera dem och spara igen.",
+    "columns": {
+      "alliance": "Valförbund",
+      "confirmed": "Bekräftad",
+      "email": "E-post",
+      "externalId": "Externt id",
+      "identifier": "Identifierare",
+      "name": "Namn",
+      "nominationsRegion": "Nomineringar per val",
+      "party": "Parti",
+      "state": "Konto"
+    },
+    "confirmed": {
+      "no": "Inte bekräftad",
+      "yes": "Bekräftad"
+    },
+    "dialogs": {
+      "changeAddress": {
+        "body": "Ett meddelande skickas till både den gamla och den nya adressen. Kandidaten loggar sedan in med den nya adressen.",
+        "label": "Ny adress",
+        "title": "Byt adress"
+      },
+      "confirm": {
+        "body": "Väljarna ser {contestant} i appen när också en av nomineringarna är bekräftad, och kandidaten kan inte längre ändra sitt namn.",
+        "title": "Bekräfta kandidat"
+      },
+      "copyLink": {
+        "body": "Den som har den här länken kan logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
+        "label": "Inloggningslänk",
+        "title": "Kopiera inloggningslänk"
+      },
+      "createInvitation": {
+        "body": "Inbjudan skapas för adressen. Skicka inloggningslänken för att leverera den.",
+        "label": "E-postadress",
+        "title": "Bjud in att redigera"
+      },
+      "detach": {
+        "body": "{person} kan inte längre redigera {contestant}. Kontot finns kvar.",
+        "title": "Ta bort åtkomst"
+      },
+      "replaceInvitation": {
+        "body": "Den gamla inbjudan slutar fungera och en ny ersätter den.",
+        "title": "Förnya inbjudan"
+      },
+      "unconfirm": {
+        "body": "Väljarna ser inte längre {contestant} i appen förrän kandidaten bekräftas igen.",
+        "title": "Ta bort bekräftelse"
+      }
+    },
+    "emailMore": "+{count}",
+    "empty": "Det finns ännu inga kandidater av den här typen.",
+    "fields": {
+      "externalId": "Externt id",
+      "firstName": "Förnamn",
+      "image": "Bild",
+      "lastName": "Efternamn",
+      "name": "Namn",
+      "shortName": "Kort namn"
+    },
+    "filters": {
+      "any": "Alla",
+      "apply": "Använd filter",
+      "clear": "Rensa filter",
+      "confirmed": "Bekräftelse",
+      "constituency": "Valkrets",
+      "election": "Val",
+      "label": "Filter",
+      "state": "Konto"
+    },
+    "history": {
+      "actions": {
+        "addressChange": "Adress bytt",
+        "answersWrite": "Svar redigerade",
+        "editorDetach": "Åtkomst borttagen",
+        "entityConfirm": "Bekräftad",
+        "entityImage": "Bild ändrad",
+        "entityUnconfirm": "Bekräftelse borttagen",
+        "entityUpdate": "Namn redigerade",
+        "identifierReveal": "Identifierare visad",
+        "invitationAddress": "Inbjudans adress bytt",
+        "invitationCreate": "Inbjudan skapad",
+        "invitationReissue": "Inbjudan förnyad",
+        "linkCopy": "Inloggningslänk kopierad",
+        "linkSend": "Inloggningslänk skickad",
+        "nominationsWrite": "Nomineringar redigerade"
+      },
+      "actor": "av {actor}",
+      "fields": "Ändrat: {fields}",
+      "unknownActor": "av en administratör"
+    },
+    "intro": "Hitta en kandidat eller ett parti, se deras kontos status och hjälp dem att logga in.",
+    "invitation": {
+      "created": "Skapad",
+      "expires": "Går ut",
+      "kinds": {
+        "code": "Registreringskod",
+        "email": "E-postinbjudan"
+      },
+      "noExpiry": "Går inte ut",
+      "states": {
+        "claimed": "Använd",
+        "expired": "Utgången",
+        "open": "Öppen"
+      }
+    },
+    "loadFailed": "Kandidaterna kunde inte laddas. Försök igen.",
+    "noResults": "Ingen kandidat motsvarar sökningen och filtren.",
+    "nomination": {
+      "count": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga nomineringar",
+            "count=1": "1 nominering",
+            "count=*": "{count} nomineringar"
+          }
+        }
+      ],
+      "none": "Inte nominerad",
+      "symbol": "Nr {symbol}",
+      "unconfirmed": "Nomineringen är inte bekräftad"
+    },
+    "notices": {
+      "addressChanged": "Adressen byttes och ett meddelande skickades till båda adresserna.",
+      "addressChangedNoticeFailed": "Adressen byttes, men ett meddelande kunde inte skickas.",
+      "codeShown": "Den nya registreringskoden är {code}. Den visas bara nu.",
+      "detached": "Åtkomsten togs bort.",
+      "invitationCreated": "Inbjudan skapades.",
+      "invitationReplaced": "Inbjudan förnyades.",
+      "linkCopied": "Länken kopierades.",
+      "linkSent": "Inloggningslänken skickades.",
+      "saved": "Sparat."
+    },
+    "page": {
+      "back": "Tillbaka till kandidaterna",
+      "loadFailed": "Kandidaten kunde inte laddas. Försök igen.",
+      "notFound": "Det finns ingen sådan kandidat i det här valet."
+    },
+    "pager": {
+      "label": "Sidor",
+      "next": "Nästa sida",
+      "pageOf": "Sida {page} av {pages}",
+      "previous": "Föregående sida",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Inga kandidater",
+            "total=1": "1 kandidat",
+            "total=*": "{total} kandidater"
+          }
+        }
+      ]
+    },
+    "refusals": {
+      "duplicate": "Den här adressen har redan en öppen inbjudan.",
+      "failure": "Något gick fel. Försök igen.",
+      "forbidden": "Du har inte rätt att göra det här.",
+      "invalid": "Värdet godkändes inte.",
+      "noAddress": "Det finns ingen adress som länken kunde skickas till.",
+      "notFound": "Kandidaten, kontot eller inbjudan hittades inte i det här valet.",
+      "placeholder": "Adressen är en platshållare och kan inte ta emot e-post.",
+      "privileged": "Det här kontot administrerar också valet och kan inte ändras här.",
+      "taken": "Adressen hör till ett annat konto.",
+      "throttled": "En länk skickades till den här adressen under den senaste minuten. Vänta en stund och försök igen."
+    },
+    "search": {
+      "label": "Sök",
+      "placeholder": "Namn, adress, identifierare eller externt id",
+      "submit": "Sök"
+    },
+    "states": {
+      "identityProvider": "Stark identifiering",
+      "invited": "Inbjuden",
+      "none": "Inget konto",
+      "signedIn": "Loggar in med e-post"
+    },
+    "summary": {
+      "accounts": "Konton",
+      "history": "Historik",
+      "invitations": "Inbjudningar",
+      "noAccounts": "Ingen har loggat in för att redigera den här kandidaten.",
+      "noHistory": "Inga administratörsåtgärder har registrerats.",
+      "noInvitations": "Inga inbjudningar.",
+      "title": "Sammanfattning"
+    },
+    "tabs": {
+      "candidate": "Kandidater",
+      "label": "Typ av kandidat",
+      "organization": "Partier"
+    },
+    "title": "Kandidater"
+  }
+}

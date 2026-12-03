@@ -87,7 +87,11 @@ const KNOWN_UNBUILT_PROTECTED_ROUTES: Record<string, string> = {
   AdminAppJob:
     'Admin job detail. No directory exists for it and no in-repo caller asks for the key, so it is a dead entry rather than a broken link.',
   AdminAppFactorAnalysis:
-    'Admin factor analysis. The admin navigation and the admin dashboard both build a link from this key, so both links resolve to a missing page today. Translations for the feature exist; the page does not.'
+    'Admin factor analysis. The admin navigation and the admin dashboard both build a link from this key, so both links resolve to a missing page today. Translations for the feature exist; the page does not.',
+  AdminAppContestants:
+    'Admin contestant list. The key, the list query and the column map exist before the page does, so the page is built against them; no caller links to it yet. Delete this row when the page directory is added.',
+  AdminAppContestant:
+    'Admin contestant page. The key exists before the page does, so the page is built against it; no caller links to it yet. Delete this row when the page directory is added.'
 };
 
 /**

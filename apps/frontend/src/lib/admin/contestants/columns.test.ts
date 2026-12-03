@@ -42,9 +42,7 @@ describe('contestantColumns', () => {
 
   it('shows only the filtered election', () => {
     const columns = contestantColumns('candidate', { elections: [E2, E1], electionFilter: 'e2', anyExternalId: false });
-    expect(columns.filter((column) => column.kind === 'nomination').map((column) => column.electionId)).toEqual([
-      'e2'
-    ]);
+    expect(columns.filter((column) => column.kind === 'nomination').map((column) => column.electionId)).toEqual(['e2']);
   });
 
   it('adds the external id column after the identifier when any row has one', () => {
@@ -61,8 +59,10 @@ describe('contestantColumns', () => {
 
   it("labels a candidate's parent as its party and an organization's as its alliance", () => {
     const options = { elections: [E1], electionFilter: undefined, anyExternalId: false };
-    const parentOf = (type: 'candidate' | 'organization') =>
-      contestantColumns(type, options).find((column) => column.kind === 'nomination')?.parentLabel;
+    function parentOf(type: 'candidate' | 'organization') {
+      const column = contestantColumns(type, options).find((candidate) => candidate.kind === 'nomination');
+      return column?.kind === 'nomination' ? column.parentLabel : undefined;
+    }
     expect(parentOf('candidate')).toBe('adminApp.contestants.columns.party');
     expect(parentOf('organization')).toBe('adminApp.contestants.columns.alliance');
   });
