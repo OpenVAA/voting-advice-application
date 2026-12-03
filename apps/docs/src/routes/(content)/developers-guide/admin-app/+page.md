@@ -1,6 +1,6 @@
 # Admin app
 
-The Admin App, under `/admin`, holds tools for the people who run an election's VAA. At the time of writing it has three working tools, all of them experimental features built on language models: argument condensation, question info generation and a jobs monitor for both.
+The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up and their accounts fixed, and three experimental tools built on language models: argument condensation, question info generation and a jobs monitor for both.
 
 ## Access
 
@@ -13,9 +13,19 @@ The Admin App, under `/admin`, holds tools for the people who run an election's 
 
 The database's row-level security decides what an admin may read or write (see [Authentication and authorisation](/developers-guide/backend/authentication)). The Admin App has no editor for app settings or app customization; those are changed in the database.
 
+## Contestants
+
+`/admin/contestants` lists the project's contestants, and `/admin/contestants/<entityType>/<entityId>` opens one of them. Both are reached from the Admin home and the admin menu. They are for the holders of `project.edit_entities` on the project, a project admin and a project editor alike; a candidate, and an admin of another project, are refused the pages, every action on them and the database functions behind them.
+
+- **The list.** A Candidates tab and a Parties tab, 50 rows a page, searched, filtered and paged on the server. The search matches the names in every stored locale, the election symbols, the external id, the accounts' real addresses and their masked identifiers. The filters narrow by account state (none, invited, signed in, made by the identity provider), by confirmation, by election and by constituency. The address bar holds the tab, the search, the filters and the page, so a list can be linked to. Each row shows the account state, whether the contestant is confirmed, its first address (with `+n` for more), its masked identifier, its external id and one nomination cell per election.
+- **The account fixes.** The contestant page shows each account's support summary: the address and whether it is confirmed, whether a password is set, the sign-in method, the last sign-in and the language. From it an admin changes an address, which is confirmed at once and announced to both addresses by a notice mail (see [Email](/developers-guide/backend/email#the-address-change-notice)); mails a Contestant App sign-in link, or copies one after a warning that it signs in whoever opens it; reveals an identity-provider account's full identifier; removes an account's access to the contestant and invites a new address; and re-issues an unclaimed invitation to a changed address. A link is sent or copied under the same per-address throttle as the links a contestant asks for. The account operations run in the [`contestant-admin`](/developers-guide/backend/edge-functions#contestant-admin) Edge Function, which alone reads the auth users and the identifiers.
+- **The entity fields.** The names (per locale for a party, keeping the locales not edited), the portrait and the confirmation. Clearing or setting the confirmation goes through a dialog that says what voters will see.
+- **The version guard.** Every entity write carries the `updated_at` the page read. A save over a row written since is refused with `OV007`; the page shows the current values and keeps the admin's draft. The contestant's own saves are guarded the same way, so an admin's change and a contestant's draft never overwrite one another silently: the side that saves second is told the row changed and saves again. A contestant sees an admin's change on their next navigation inside the entity, without a reload.
+- **The history.** Each write and each privileged read (an address change, a link, a reveal, a detach, an invitation, a field save, a confirmation) is a row of `admin_audit_log`, which names the acting admin and the column names written, never their values. The page shows the contestant's history with the acting admin's address.
+
 ## Tools
 
-The home page, `/admin`, links to the tools. A fourth link, factor analysis, is shown disabled and has no page.
+The home page, `/admin`, links to the contestants and to the tools. A fourth link, factor analysis, is shown disabled and has no page.
 
 Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call OpenAI through `@openvaa/llm`, with the API key from the `LLM_OPENAI_API_KEY` server variable; without it a job fails.
 

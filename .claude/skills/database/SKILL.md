@@ -562,12 +562,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `22023` while the set is validated, before any write (file 61, EARLY). The guards' refusals pass
        through: `OV004` beginning `A caller may originate at most ` for the cap, `23514` for the two
        nomination-shape rules (and the constituency rule for every other writer).
-     - **The refusal codes.** The six refusals the frontend tells apart carry SQLSTATEs of class `OV`,
+     - **The refusal codes.** The seven refusals the frontend tells apart carry SQLSTATEs of class `OV`,
        which no PostgreSQL error uses: `OV001` the frozen name (`enforce_entity_immutability`), `OV002`
-       contestant editing `'locked'` (`upsert_answers`, `set_entity_nominations`), `OV003` the changed
-       writable nominations, `OV004` the pending-parent cap (`enforce_nomination_confirmation`), `OV005`
-       listed-under and `OV006` contestant editing `'nominationsLocked'` (`set_entity_nominations`). The
-       data writer exports them as `REFUSAL_CODES` and matches on the code alone, never on the message;
+       contestant editing `'locked'` (`upsert_answers`, `update_entity_properties`,
+       `set_entity_nominations`), `OV003` the changed writable nominations, `OV004` the pending-parent
+       cap (`enforce_nomination_confirmation`), `OV005` listed-under, `OV006` contestant editing
+       `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the entity row changed since it was
+       read (`admin_update_entity`, `upsert_answers`, `update_entity_properties`: raised only when the
+       row the caller sees has another `updated_at`; the lock `OV002` is asked first, and any other
+       refused write is `42501`). The
+       data writer exports them as `REFUSAL_CODES` (`OV007` as `REFUSAL_CODES.entityChanged`) and matches on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
@@ -594,7 +598,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        created at the old contest.
      - `43-set-entity-nominations.test.sql` pins it; the frontend's one caller is the data writer's
        `setEntityNominations`, which maps `OV003`, `OV005`, `OV004`, `OV002` and `OV006` to the named
-       refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. The call is listed as scoped by identity in
+       refusals `changed`, `hasCandidates`, `tooManyPending`, `answersLocked` and `nominationsLocked`. Its answer and property writes (`setAnswers` over `upsert_answers`, the property write over `update_entity_properties`), and the admin writer's `updateEntity` over `admin_update_entity`, map `OV007` to `changed`. The call is listed as scoped by identity in
        `scripts/assert-project-scoped-queries.mjs`: the function takes no project.
    - The first two are SECURITY INVOKER, `LANGUAGE sql`, with no parameter default, refused to `anon` by
      privilege. Both resolve the caller's entities through

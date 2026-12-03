@@ -43,6 +43,15 @@ The recovery mail is fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/vo
 
 - **SMTP.** The function reads the same SMTP variables as `send-email`, described below, and `SMTP_FROM` is the sender.
 
+## The address-change notice
+
+When an administrator changes an account's address on the Admin App's contestant page, [`contestant-admin`](/developers-guide/backend/edge-functions#contestant-admin) mails one notice to the old address and one to the new, after the change has been made.
+
+- **Text.** The notice says that the election administrators changed the account's sign-in address and that the new address signs in from now on, and tells a recipient who did not expect it to contact them. It names neither address, since both receive it, and carries no link. It is fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts) in the same seven locales as the other mails; a project overrides only its app name in the subject.
+- **Locale.** The account's preferred locale, the language its mail is sent in; else the project's default locale; else `en`.
+- **Failure.** A notice that cannot be sent does not undo the change: the admin is told that the notice failed, and the new address signs in.
+- **An address that changed only in case** gets one notice.
+
 ## The `send-email` function
 
 [`send-email`](/developers-guide/backend/edge-functions#send-email) renders one message per recipient from templates the caller sends, and sends it over SMTP. The `resolve_email_variables` database function, in [`502-email-helpers.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/502-email-helpers.sql), returns each recipient's email address, preferred locale, the project's default locale and variables. Only the service role may call it, because it reads `auth.users`.

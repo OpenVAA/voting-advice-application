@@ -7,7 +7,7 @@ previous author's reading. Every policy named below exists in `pg_policies`, and
 directions by `162-17-PLAN.md` Task 8, because a document that invents a policy misleads as badly as one
 that omits one.
 
-**108 policies: 93 in `public`, 15 in `storage`** (measured 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
+**109 policies: 94 in `public`, 15 in `storage`** (measured 2026-12-03, after `admin_select_admin_audit_log`; 93 in `public` on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
 `apps/supabase/supabase/schema/302-rls.sql`, `300-auth-tables.sql`, `303-column-grants.sql`,
 `304-terms-of-use-acceptances.sql`, `305-invitations.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
 (`config.toml` sets `[db.migrations] schema_paths = []`), so the applied database is the authority and this
@@ -212,13 +212,14 @@ promise a project editor's and a project admin's grant. See § _Invitations: the
 
 ---
 
-## Policy listing by table — `public` (93)
+## Policy listing by table — `public` (94)
 
 Every row derived from `pg_policies`.
 
 | Table | Policies |
 |---|---|
 | `accounts` | `authenticated_select_accounts` [SELECT TO authenticated] · `admin_insert_accounts` [INSERT TO authenticated] · `admin_update_accounts` [UPDATE TO authenticated] · `admin_delete_accounts` [DELETE TO authenticated] |
+| `admin_audit_log` | `admin_select_admin_audit_log` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_entities')`; no write policy and no write grant: rows are appended only by `private.audit_record` / `private.audit_record_as`, from the admin RPCs and from `admin_audit_record` |
 | `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_delete_admin_jobs` [DELETE TO authenticated] |
 | `alliances` | `anon_select_alliances` [SELECT TO anon] · `authenticated_select_alliances` [SELECT TO authenticated] · `admin_insert_alliances` [INSERT TO authenticated] · `admin_update_alliances` [UPDATE TO authenticated] · `entity_update_own_alliances` [UPDATE TO authenticated] · `admin_delete_alliances` [DELETE TO authenticated] |
 | `app_settings` | `anon_select_app_settings` [SELECT TO anon] · `authenticated_select_app_settings` [SELECT TO authenticated] · `admin_insert_app_settings` [INSERT TO authenticated] · `admin_update_app_settings` [UPDATE TO authenticated] · `admin_delete_app_settings` [DELETE TO authenticated] |
@@ -372,6 +373,15 @@ admins unchanged at 1.30 s, proved row-identical). `29-authenticated-disjunct-or
 derives the population from `pg_policies`, pins it to the five tables, and fails on any other order.
 
 ---
+
+### The admin contestant functions: authority
+
+The Admin App's contestant writes ask the same capability the audit log's policy does, `project.edit_entities` on the entity's project, held by a project admin and a project editor alike.
+
+- `admin_update_entity`, `admin_replace_invitation` and `admin_create_invitation` are SECURITY INVOKER: they check `user_can` in their body (42501 otherwise) and then write as the caller, so the entity tables' and `invitations`' policies, column grants and triggers decide as for a direct write. `admin_update_entity` is not bound by the contestant editing lock and refuses a newer row with `OV007`.
+- `admin_detach_entity_editor` is SECURITY DEFINER, because no API role writes `public.grants`; its in-body `user_can` check is the gate.
+- The functions of `508-admin-contestant-service-rpcs.sql` are executable by `service_role` only. They read `auth.users` and `private.identity_match_values`, and trust their arguments: their one caller, the `contestant-admin` Edge Function, has verified the caller's token and asked `user_can(... 'project.edit_entities')` through the caller's own client before it makes the service-role client. Each refuses an account holding any grant beyond entity editor grants on the project's candidates and organizations as `privileged` (`private.admin_account_privileged`), so no link, address change or reveal reaches an account with more authority than a contestant's.
+- The contestant's own `upsert_answers` and `update_entity_properties` stay SECURITY INVOKER under the `entity_update_own_*` policies; both carry the row's version and refuse a newer row with `OV007`, after the lock `OV002`.
 
 ## Storage policies (15)
 

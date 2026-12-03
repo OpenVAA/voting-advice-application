@@ -69,3 +69,16 @@ GitHub #158 (2023 user story): an Application Manager must be able to enter the 
 [#211 As an Application Manager, I want to be able to edit the candidates' answers if they have problems using the app.](https://github.com/openvaa/voting-advice-application/issues/211)
 
 GitHub #211: for candidate support, an Application Manager (or a support role) should be able to edit a contestant's basic info AND opinion answers, preferably through the same Contestant App UI (i.e. 'use the Contestant app as that user' or acting as an editor of that entity). Consider a support/project-editor role rather than full admin (see 174-admin-grants-admit-no-project-editor and 179.1-project-editor-exempts-one-entity-from-the-answers-lock).
+
+## Progress note — Phase 208 (2026-12-03)
+
+**Delivered by Phase 208 (ADMIN-04, contestants generic):** the Admin App's contestant screens. `/admin/contestants` lists a project's candidates and parties (search, filters, 50-row pages, URL-held state); `/admin/contestants/<type>/<id>` shows each account's support summary, the invitations and the history, and from it an admin renames a contestant (per locale for a party), replaces the portrait, sets or clears the confirmation, changes an address (with a notice mail to both addresses), sends or copies a sign-in link, reveals an identity-provider identifier, detaches an account and invites a new address, and re-issues an unclaimed invitation. Every write is version-guarded (`OV007`) and recorded in `admin_audit_log`; the privileged account work runs in the `contestant-admin` Edge Function. This covers the "alter a name" fix of the list above.
+
+**Still owed:**
+
+- "Let an admin use the Contestant app as that user" (act-as): Phase 208.1, ADMIN-07.
+- "Change nominations" and party confirmation, including the confirmation queue of the Phase 177 loose end above: Phase 209.
+- Questions and categories, app settings and translation overrides: not yet scheduled.
+- `2026-10-06-172-admin-confirm-requires-editor-acceptance.md` (TOU-F01) stays open: Phase 208's confirmation does not ask whether the editors accepted the terms of use.
+
+The todo stays pending: `resolves_phase` still includes 209.
