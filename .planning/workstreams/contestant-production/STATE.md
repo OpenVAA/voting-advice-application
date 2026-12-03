@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 208-07 (208-01 to 208-06 complete)
+current_plan: 208-08 (208-01 to 208-07 complete)
 status: executing
-stopped_at: "Completed 208-06-PLAN.md"
-last_updated: "2026-12-02T22:20:00.000Z"
+stopped_at: "Completed 208-07-PLAN.md"
+last_updated: "2026-12-03T01:30:00.000Z"
 last_activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 16
   completed_phases: 10
   total_plans: 61
-  completed_plans: 56
-  percent: 66
+  completed_plans: 57
+  percent: 67
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Executing Phase 208, plans 01-06 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 208-05: contestant row-version guard, migration 00015 (upsert_answers with required p_expected_version and { answers, updated_at }, new update_entity_properties, get_entity_user_data.updated_at), pgTAP 68 (34), writer `changed`/`locked` arms, state chains versions and keeps drafts on `changed`; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11, 05's by 07's covering run; 208-06: `contestant-admin` Edge Function (six operations behind the project.edit_entities gate, address-change notice in 7 locales, describeFailure in _shared), covering run `208-06-perm-closed-project-2` 874/874 at `fb35e9fb6` (= 872 + admin-contestants 2), which also covers 02, 03 and 05's write path; 05's `perm-organization-editing` name-refused spec rewritten to the two-step version-guard contract (`fb35e9fb6`); the 05 deferred invitation-code integration failures were environmental (local edge runtime lacked functions/.env and PUBLIC_PROJECT_ID), fixed in setup.sh, 33/33); 208-07 next
+Status: Executing Phase 208, plans 01-07 of 11 complete (208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 208-05: contestant row-version guard, migration 00015 (upsert_answers with required p_expected_version and { answers, updated_at }, new update_entity_properties, get_entity_user_data.updated_at), pgTAP 68 (34), writer `changed`/`locked` arms, state chains versions and keeps drafts on `changed`; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11, 05's by 07's covering run; 208-06: `contestant-admin` Edge Function (six operations behind the project.edit_entities gate, address-change notice in 7 locales, describeFailure in _shared), covering run `208-06-perm-closed-project-2` 874/874 at `fb35e9fb6` (= 872 + admin-contestants 2), which also covers 02, 03 and 05's write path; 05's `perm-organization-editing` name-refused spec rewritten to the two-step version-guard contract (`fb35e9fb6`); the 05 deferred invitation-code integration failures were environmental (local edge runtime lacked functions/.env and PUBLIC_PROJECT_ID), fixed in setup.sh, 33/33); 208-07: contestant `changed` UX (autosave `changed` state + Save again outside the status region; profile/questions pages keep the draft and show `changedElsewhere` in the alert, `contestant-save-changed`; 3 keys x 7 locales, fi/sv to 206 native review), `version-guard.spec.ts` in perm-candidate-editing (+4), red `208-07-red-3` (exactly the two changed-state tests), covering run `208-07-perm-closed-project-2` 878/878 at `058189edd` (= 872 + admin-contestants 2 + perm-candidate-editing 4); 208-08 next
 Last activity: 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 
 Progress: [█████████░] 85%
@@ -36,7 +36,7 @@ Progress: [█████████░] 85%
 ## Progress
 
 **Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
-**Current Plan:** 208-07 (208-01 to 208-06 complete)
+**Current Plan:** 208-08 (208-01 to 208-07 complete)
 **Last full run on record:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
 ## Accumulated Context
@@ -47,6 +47,8 @@ Progress: [█████████░] 85%
 
 ### Decisions
 
+- 208-07: a `changed` refusal is never retried automatically (not even for stages made while it ran); the contestant stores the kept draft with Save again / the next stage / the page's Save. Pages announce it with role="alert", the autosave line with its polite status region (button outside the region). `perm-organization-editing` now expects `changed` then `name-refused`.
+- 208-07: red runs of a spec in the serial perm chain must also revert sibling-spec changes that the reverted code turns red, since `--grep` does not filter the chain's dependency projects.
 - 208-06: `contestant-admin` has no config.toml entry (gateway verifies the user JWT); gate order method → body → token → getUser → callerMayOnProject(project.edit_entities) → isDeploymentProject → service-role client; actor = verified user id; copy-link returns the link once and stores/logs it nowhere; an admin address change revokes no session.
 - 208-06: an admin write to an entity row (e.g. confirming it) makes the editor's next save `changed` (shown `failed` until 208-07); the second save then behaves as before (e.g. `name-refused`). `perm-organization-editing` asserts the two steps; 208-07 updates them to the `changed` state.
 

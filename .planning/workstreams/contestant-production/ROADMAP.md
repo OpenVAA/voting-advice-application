@@ -325,7 +325,7 @@ Plans:
 - [x] 208-04-PLAN.md — service-role SQL: list page, account summary, reveal, link request (privileged refusal on the account and invitation paths), address check (migration B, pgTAP) (wave 2)
 - [x] 208-05-PLAN.md — contestant-side version guard: `upsert_answers` / `update_entity_properties`, writer and state chaining; lock (OV002) asked before the version (OV007) (migration C) (wave 3)
 - [x] 208-06-PLAN.md — `contestant-admin` Edge Function operations and gate; covering run (wave 4)
-- [ ] 208-07-PLAN.md — contestant "changed elsewhere" UX; version-guard spec; covering run (wave 5)
+- [x] 208-07-PLAN.md — contestant "changed elsewhere" UX; version-guard spec; covering run (wave 5)
 - [ ] 208-08-PLAN.md — admin writer methods, list query, column map, routes, `adminApp.contestants` catalogues; version-guarded portrait upload (wave 6)
 - [ ] 208-09-PLAN.md — contestant list page (tabs, search, filters, paging) with E2E and scans (wave 7)
 - [ ] 208-10-PLAN.md — contestant page (account fixes, entity fields, history) with E2E (SC1-SC3) and scans; per-locale name inputs merged into the stored object; entity-fix and account/link tests in separate tasks (wave 8)
@@ -434,7 +434,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
-| 208. Admin Candidate Management | C | 5/11 | In Progress | - |
+| 208. Admin Candidate Management | C | 7/11 | In Progress | - |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 0/0 | Not started | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
