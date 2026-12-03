@@ -76,7 +76,7 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   data-testid="admin-contestants-scroll-region">
   <table class="table" data-testid="admin-contestants-table">
     <caption class="text-start font-bold">{caption}</caption>
-    <thead>
+    <thead class="text-base-content">
       <tr>
         {#each columns as column, index (column.kind === 'nomination' ? column.electionId : column.kind)}
           <th
