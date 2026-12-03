@@ -317,18 +317,18 @@ test.describe('the contestant list', () => {
     await createAdminContestantsList(page).open();
     await expect(page.getByTestId(LIST_TEST_IDS.table)).toBeVisible({ timeout: 30_000 });
 
-    const candidateContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-    const candidatePage = await candidateContext.newPage();
-    const contestantLogin = createContestantLoginPage(candidatePage);
-    const contestantHome = createContestantEntityHomePage(candidatePage, new SupabaseAdminClient());
+    const contestantContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const contestantPage = await contestantContext.newPage();
+    const contestantLogin = createContestantLoginPage(contestantPage);
+    const contestantHome = createContestantEntityHomePage(contestantPage, new SupabaseAdminClient());
     const fixEntity = { entityType: 'candidate' as const, externalId: CANDIDATE_FIX.externalId };
     await contestantLogin.goToPage();
     await contestantLogin.login(personas.candidate.email, personas.candidate.password);
     await contestantHome.expectLanded(fixEntity);
-    await createAdminContestantsList(candidatePage).open();
+    await createAdminContestantsList(contestantPage).open();
     await contestantHome.expectLanded(fixEntity);
-    await expect(candidatePage.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
-    await candidateContext.close();
+    await expect(contestantPage.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
+    await contestantContext.close();
 
     const otherContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const otherPage = await otherContext.newPage();
