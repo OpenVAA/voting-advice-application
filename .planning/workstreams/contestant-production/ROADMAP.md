@@ -328,7 +328,7 @@ Plans:
 - [x] 208-07-PLAN.md — contestant "changed elsewhere" UX; version-guard spec; covering run (wave 5)
 - [x] 208-08-PLAN.md — admin writer methods, list query, column map, routes, `adminApp.contestants` catalogues; version-guarded portrait upload (wave 6)
 - [x] 208-09-PLAN.md — contestant list page (tabs, search, filters, paging) with E2E and scans (wave 7)
-- [ ] 208-10-PLAN.md — contestant page (account fixes, entity fields, history) with E2E (SC1-SC3) and scans; per-locale name inputs merged into the stored object; entity-fix and account/link tests in separate tasks (wave 8)
+- [x] 208-10-PLAN.md — contestant page (account fixes, entity fields, history) with E2E (SC1-SC3) and scans; per-locale name inputs merged into the stored object; entity-fix and account/link tests in separate tasks (wave 8)
 - [ ] 208-11-PLAN.md — docs, todo note, OV007 in the database skill, phase-closing full-suite run (wave 9)
 **UI hint**: yes
 
