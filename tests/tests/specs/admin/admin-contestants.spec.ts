@@ -503,7 +503,7 @@ test.describe('the contestant page', () => {
     await expect(page.getByTestId(PAGE_TEST_IDS.invitations)).toBeVisible();
   });
 
-  test('fields: an admin renames the contestant and the contestant sees it on the next in-entity navigation', async ({
+  test('fields: an admin renames the contestant, and the contestant sees it in the profile, the menu heading and the home greeting without a reload', async ({
     browser,
     page,
     adminContestants,
@@ -545,6 +545,16 @@ test.describe('the contestant page', () => {
     await menu.openMobileNav();
     await menu.menu.getByTestId(testIds.contestant.nav.profile).click();
     await expect(firstName).toHaveValue(renamed, { timeout: TIMEOUTS.slowPage });
+    // The menu's heading and the home's greeting name the entity by the same refreshed read.
+    const renamedWord = new RegExp(`\\b${renamed}\\b`);
+    await menu.openMobileNav();
+    await menu.expectEntityGroupTitle(renamedWord);
+    await menu.menu.getByTestId(testIds.contestant.nav.home).click();
+    await contestantHome.expectLanded(fixEntity);
+    await expect(contestantPage.getByRole('heading', { level: 1 })).toHaveText(renamedWord, {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expect(contestantPage.getByRole('heading', { level: 1 })).not.toContainText(CANDIDATE_FIX.firstName);
     expect(await contestantPage.evaluate(() => (window as { __notReloaded?: boolean }).__notReloaded)).toBe(true);
     await contestantContext.close();
 
