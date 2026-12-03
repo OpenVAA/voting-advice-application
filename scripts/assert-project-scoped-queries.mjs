@@ -320,11 +320,14 @@ const PROJECT_SCOPED_RPCS = {
  *
  * `identity-callback` reads no project from its environment and acts in the project its request
  * names. `account-access` serves the project its `PUBLIC_PROJECT_ID` names and refuses a request
- * that names another, so its request carries the project too.
+ * that names another, so its request carries the project too. `contestant-admin` likewise serves the
+ * project its `PUBLIC_PROJECT_ID` names and refuses a request that names another, so every operation
+ * the admin writer invokes carries the project.
  */
 const PROJECT_SCOPED_EDGE_FUNCTIONS = {
   'send-email': 'requires a project term',
   'account-access': 'requires a project term',
+  'contestant-admin': 'requires a project term',
   'identity-callback': 'requires a project term'
 };
 

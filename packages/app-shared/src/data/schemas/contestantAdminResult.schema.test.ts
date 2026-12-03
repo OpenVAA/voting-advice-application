@@ -5,10 +5,30 @@ import {
   AdminInvitationReplySchema,
   AdminOrganizationRowSchema,
   CONTESTANT_ADMIN_REFUSALS,
-  contestantAdminAnswerSchema,
+  CONTESTANT_ADMIN_RESULT_SCHEMAS,
   ContestantAccountSummarySchema,
+  ContestantAdminEnvelopeSchema,
   ContestantListPageSchema
 } from './contestantAdminResult.schema';
+
+/**
+ * An operation's answer validated as the admin writer validates it: the envelope, then the operation's result.
+ * @param operation - The operation the answer is for.
+ * @returns A schema-like `safeParse` over the whole answer.
+ */
+function contestantAdminAnswerSchema(operation: keyof typeof CONTESTANT_ADMIN_RESULT_SCHEMAS) {
+  return {
+    safeParse(raw: unknown): { success: boolean; data?: unknown; error?: { issues: Array<unknown> } } {
+      const envelope = ContestantAdminEnvelopeSchema.safeParse(raw);
+      if (!envelope.success) return { success: false, error: envelope.error };
+      if (!envelope.data.ok) return { success: true, data: envelope.data };
+      const result = CONTESTANT_ADMIN_RESULT_SCHEMAS[operation].safeParse(envelope.data.result);
+      return result.success
+        ? { success: true, data: { ok: true, result: result.data } }
+        : { success: false, error: result.error };
+    }
+  };
+}
 
 const LIST_PAGE = {
   total: 1,
@@ -67,8 +87,8 @@ describe('contestantAdminAnswerSchema', () => {
   it('accepts a list page and keeps every value', () => {
     const answer = { ok: true, result: LIST_PAGE };
     const parsed = contestantAdminAnswerSchema('list').safeParse(answer);
-    expect(parsed.success === false ? parsed.error.issues : parsed.success).toBe(true);
-    expect(parsed.success && parsed.data).toEqual(answer);
+    expect(parsed.success === false ? parsed.error?.issues : parsed.success).toBe(true);
+    expect(parsed.data).toEqual(answer);
   });
 
   it('accepts an account summary, a reveal, an address change and both link answers', () => {

@@ -454,7 +454,10 @@ describe('SupabaseAdminWriter', () => {
     /** The body of the one `contestant-admin` invocation the call made. */
     function invokedBody(): Record<string, unknown> {
       expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
-      const [name, options] = mockSupabase.functions.invoke.mock.calls[0] as [string, { body: Record<string, unknown> }];
+      const [name, options] = mockSupabase.functions.invoke.mock.calls[0] as [
+        string,
+        { body: Record<string, unknown> }
+      ];
       expect(name).toBe('contestant-admin');
       return options.body;
     }
@@ -625,7 +628,10 @@ describe('SupabaseAdminWriter', () => {
         error: null
       };
       const result = await writer.getContestantEntity('candidate', ENTITY);
-      expect(result).toMatchObject({ type: 'ok', entity: { entityType: 'candidate', firstName: 'Anna', version: VERSION } });
+      expect(result).toMatchObject({
+        type: 'ok',
+        entity: { entityType: 'candidate', firstName: 'Anna', version: VERSION }
+      });
       expect(tablesReached(mockSupabase)).toEqual(['candidates']);
       const chain = mockSupabase._chains[0].chain;
       expect(chain.select.mock.calls[0][0]).toContain('updated_at');
