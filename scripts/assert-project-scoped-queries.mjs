@@ -282,8 +282,7 @@ const NON_PROJECT_SCOPED_TABLES = {
 const PROJECT_SCOPED_RPCS = {
   admin_update_entity: 'scoped-by-identity: entity type + entity id + RLS',
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
-  admin_detach_entity_editor:
-    "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
+  admin_detach_entity_editor: "scoped-by-identity: entity type + entity id + in-body user_can on the entity's project",
   admin_replace_invitation: 'scoped-by-identity: invitation id + RLS',
   get_nominations: 'requires p_project_id',
   get_questions: 'requires p_project_id',

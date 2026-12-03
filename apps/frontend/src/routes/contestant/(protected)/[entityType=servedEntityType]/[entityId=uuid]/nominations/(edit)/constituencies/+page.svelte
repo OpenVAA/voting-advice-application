@@ -37,7 +37,11 @@ Everything that differs between entity types is a text whose key the page builds
   import { ConstituencySelector, MultiConstituencySelector } from '#lib/components/constituencySelector/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
-  import { admissibleElectionsOf, forwardedOutcome, NOMINATION_REFUSAL_MESSAGE } from '#lib/contestant/nominations/index.ts';
+  import {
+    admissibleElectionsOf,
+    forwardedOutcome,
+    NOMINATION_REFUSAL_MESSAGE
+  } from '#lib/contestant/nominations/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { electionsHeldIn, usesSingleConstituencyGroup } from '#lib/routes/index.ts';

@@ -37,7 +37,12 @@ CREATE TABLE public.admin_audit_log (
 );
 
 -- An entity's history, newest first. It leads with project_id, so it also serves the project's foreign key.
-CREATE INDEX idx_admin_audit_log_entity ON public.admin_audit_log (project_id, entity_type, entity_id, created_at DESC);
+CREATE INDEX idx_admin_audit_log_entity ON public.admin_audit_log (
+  project_id,
+  entity_type,
+  entity_id,
+  created_at DESC
+);
 
 CREATE INDEX idx_admin_audit_log_actor ON public.admin_audit_log (actor_id);
 

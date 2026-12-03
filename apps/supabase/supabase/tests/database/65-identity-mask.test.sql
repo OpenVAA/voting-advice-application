@@ -30,7 +30,23 @@ SELECT
     'IDENTITY-MASK: a code with the century sign ' || s || ' keeps its first seven and last characters'
   )
 FROM
-  unnest(ARRAY['+', '-', 'A', 'B', 'C', 'D', 'E', 'F', 'U', 'V', 'W', 'X', 'Y']) AS s;
+  unnest(
+    ARRAY[
+      '+',
+      '-',
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'U',
+      'V',
+      'W',
+      'X',
+      'Y'
+    ]
+  ) AS s;
 
 SELECT
   is (
@@ -124,7 +140,10 @@ SELECT
 
 SELECT
   is (
-    private.mask_identity_value ('010190-123X', '{"keepStart": -5, "keepEnd": 1e9}'),
+    private.mask_identity_value (
+      '010190-123X',
+      '{"keepStart": -5, "keepEnd": 1e9}'
+    ),
     '***',
     'IDENTITY-MASK: keepStart and keepEnd are clamped to 0 and 64'
   );
@@ -145,7 +164,10 @@ SELECT
 
 SELECT
   is (
-    private.mask_identity_value ('010190-123X', '{"keepStart": 2.9, "keepEnd": 2, "mask": "•••"}'),
+    private.mask_identity_value (
+      '010190-123X',
+      '{"keepStart": 2.9, "keepEnd": 2, "mask": "•••"}'
+    ),
     '01•••3X',
     'IDENTITY-MASK: a valid spec is used, its numbers floored'
   );
@@ -154,7 +176,10 @@ SELECT
   is (
     private.is_placeholder_email (a),
     expected,
-    'PLACEHOLDER: ' || COALESCE(quote_literal(a), 'NULL') || ' is ' || CASE WHEN expected THEN '' ELSE 'not ' END || 'a placeholder address'
+    'PLACEHOLDER: ' || COALESCE(quote_literal(a), 'NULL') || ' is ' || CASE
+      WHEN expected THEN ''
+      ELSE 'not '
+    END || 'a placeholder address'
   )
 FROM
   (

@@ -38,7 +38,17 @@ VALUES
 
 -- Three invitations to edit candidate_a2: an open one by address, a claimed one and an open code.
 INSERT INTO
-  public.invitations (id, project_id, scope, target_type, target_id, role, email, claimed_at, claimed_by)
+  public.invitations (
+    id,
+    project_id,
+    scope,
+    target_type,
+    target_id,
+    role,
+    email,
+    claimed_at,
+    claimed_by
+  )
 VALUES
   (
     'eeeeeeee-0000-0000-0000-000000000001',
@@ -64,7 +74,14 @@ VALUES
   );
 
 INSERT INTO
-  public.invitations (id, project_id, scope, target_type, target_id, role)
+  public.invitations (
+    id,
+    project_id,
+    scope,
+    target_type,
+    target_id,
+    role
+  )
 VALUES
   (
     'eeeeeeee-0000-0000-0000-000000000003',
@@ -95,7 +112,14 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       '{"first_name": "Renamedfirst"}',
-      (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.candidates
+        WHERE
+          id = test_id ('candidate_a')
+      )
     ) -> 'changed',
     '["first_name"]'::jsonb,
     'ADMIN-WRITES: an admin renames a confirmed candidate and the answer names the changed column'
@@ -103,7 +127,14 @@ SELECT
 
 SELECT
   is (
-    (SELECT first_name FROM public.candidates WHERE id = test_id ('candidate_a')),
+    (
+      SELECT
+        first_name
+      FROM
+        public.candidates
+      WHERE
+        id = test_id ('candidate_a')
+    ),
     'Renamedfirst',
     'ADMIN-WRITES: the new first name is stored'
   );
@@ -132,7 +163,14 @@ SELECT
       'organization',
       test_id ('org_a'),
       '{"name": {"en": "Renamed party"}}',
-      (SELECT updated_at FROM public.organizations WHERE id = test_id ('org_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.organizations
+        WHERE
+          id = test_id ('org_a')
+      )
     ) -> 'changed',
     '["name"]'::jsonb,
     'ADMIN-WRITES: an admin renames a confirmed organization'
@@ -140,7 +178,14 @@ SELECT
 
 SELECT
   is (
-    (SELECT name ->> 'en' FROM public.organizations WHERE id = test_id ('org_a')),
+    (
+      SELECT
+        name ->> 'en'
+      FROM
+        public.organizations
+      WHERE
+        id = test_id ('org_a')
+    ),
     'Renamed party',
     'ADMIN-WRITES: the organization''s new name is stored'
   );
@@ -168,7 +213,14 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       '{"confirmed": false}',
-      (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.candidates
+        WHERE
+          id = test_id ('candidate_a')
+      )
     ) -> 'changed',
     '["confirmed"]'::jsonb,
     'ADMIN-WRITES: an admin unconfirms a candidate'
@@ -196,7 +248,14 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       '{"confirmed": true}',
-      (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.candidates
+        WHERE
+          id = test_id ('candidate_a')
+      )
     ) -> 'changed',
     '["confirmed"]'::jsonb,
     'ADMIN-WRITES: an admin confirms a candidate'
@@ -224,7 +283,14 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       '{"image": {"path": "a/b.png"}}',
-      (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.candidates
+        WHERE
+          id = test_id ('candidate_a')
+      )
     ) -> 'changed',
     '["image"]'::jsonb,
     'ADMIN-WRITES: an admin sets a candidate''s image'
@@ -252,7 +318,14 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       '{"first_name": "Renamedfirst"}',
-      (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.candidates
+        WHERE
+          id = test_id ('candidate_a')
+      )
     ) -> 'changed',
     '[]'::jsonb,
     'ADMIN-WRITES: a save that changes no value answers no changed column'
@@ -268,7 +341,14 @@ SELECT
 
 SELECT
   is (
-    (SELECT first_name FROM public.candidates WHERE id = test_id ('candidate_a')),
+    (
+      SELECT
+        first_name
+      FROM
+        public.candidates
+      WHERE
+        id = test_id ('candidate_a')
+    ),
     'Renamedfirst',
     'ADMIN-WRITES: the refused stale save wrote nothing'
   );
@@ -311,7 +391,11 @@ SELECT
 
 UPDATE public.app_settings
 SET
-  settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{access}', '{"contestantEditing": "locked"}')
+  settings = jsonb_set(
+    COALESCE(settings, '{}'::jsonb),
+    '{access}',
+    '{"contestantEditing": "locked"}'
+  )
 WHERE
   project_id = test_id ('project_a');
 
@@ -324,7 +408,14 @@ SELECT
       'candidate',
       test_id ('candidate_a'),
       '{"last_name": "Lockedlast"}',
-      (SELECT updated_at FROM public.candidates WHERE id = test_id ('candidate_a'))
+      (
+        SELECT
+          updated_at
+        FROM
+          public.candidates
+        WHERE
+          id = test_id ('candidate_a')
+      )
     ) -> 'changed',
     '["last_name"]'::jsonb,
     'ADMIN-WRITES: under contestant editing locked an admin''s save still succeeds'
@@ -489,7 +580,11 @@ SELECT
       WHERE
         scope = 'entity'
         AND role = 'editor'
-        AND user_id IN (test_user_id ('candidate_a'), test_user_id ('candidate_b'), test_user_id ('organization_a'))
+        AND user_id IN (
+          test_user_id ('candidate_a'),
+          test_user_id ('candidate_b'),
+          test_user_id ('organization_a')
+        )
     ),
     3,
     'ADMIN-WRITES: every other editor grant stays'
@@ -497,8 +592,27 @@ SELECT
 
 SELECT
   ok (
-    EXISTS (SELECT 1 FROM auth.users WHERE id = test_user_id ('candidate_a2'))
-    AND (SELECT answers FROM public.candidates WHERE id = test_id ('candidate_a2')) IS NOT DISTINCT FROM (SELECT answers FROM answers_before),
+    EXISTS (
+      SELECT
+        1
+      FROM
+        auth.users
+      WHERE
+        id = test_user_id ('candidate_a2')
+    )
+    AND (
+      SELECT
+        answers
+      FROM
+        public.candidates
+      WHERE
+        id = test_id ('candidate_a2')
+    ) IS NOT DISTINCT FROM (
+      SELECT
+        answers
+      FROM
+        answers_before
+    ),
     'ADMIN-WRITES: the account, the candidate and its answers stay'
   );
 
@@ -676,8 +790,21 @@ SELECT
         public.admin_audit_log,
         unnest(fields) AS f
       WHERE
-        f NOT IN ('first_name', 'last_name', 'name', 'short_name', 'image', 'confirmed')
-        OR f IN ('Renamedfirst', 'Lockedlast', 'Renamed party', 'new@example.org', 'fresh@example.org')
+        f NOT IN (
+          'first_name',
+          'last_name',
+          'name',
+          'short_name',
+          'image',
+          'confirmed'
+        )
+        OR f IN (
+          'Renamedfirst',
+          'Lockedlast',
+          'Renamed party',
+          'new@example.org',
+          'fresh@example.org'
+        )
     ),
     'ADMIN-WRITES: every audit field is a column name and none is a value written'
   );

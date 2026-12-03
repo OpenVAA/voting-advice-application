@@ -80,7 +80,14 @@ $$;
 
 REVOKE
 EXECUTE ON FUNCTION private.audit_record (uuid, public.entity_type, uuid, text, text[]),
-private.audit_record_as (uuid, uuid, public.entity_type, uuid, text, text[])
+private.audit_record_as (
+  uuid,
+  uuid,
+  public.entity_type,
+  uuid,
+  text,
+  text[]
+)
 FROM
   PUBLIC,
   anon,

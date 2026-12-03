@@ -24,7 +24,11 @@ SELECT
   test_seed_fixture_grants ();
 
 SELECT
-  has_table ('public', 'admin_audit_log', 'AUDIT-LOG: the table exists');
+  has_table (
+    'public',
+    'admin_audit_log',
+    'AUDIT-LOG: the table exists'
+  );
 
 SELECT
   ok (
@@ -43,7 +47,12 @@ SELECT
   is (
     (
       SELECT
-        string_agg(cmd, ',' ORDER BY cmd)
+        string_agg(
+          cmd,
+          ','
+          ORDER BY
+            cmd
+        )
       FROM
         pg_policies
       WHERE
