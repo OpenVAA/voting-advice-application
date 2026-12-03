@@ -463,7 +463,7 @@ case $q in
     case $q in *"\\getenv drill_check DRILL_CHECK"*) ;; *) bad "the storage_config check without getenv" ;; esac
     echo "d_url=$(cat "$D/storage_url" 2> /dev/null)"
     o=$(cat "$D/storage_secret_of" 2> /dev/null)
-    if [ -n "$o" ] && [ "${DRILL_CHECK:-}" = "$(sec_of "$o")" ]; then echo "d_same=t"; else echo "d_same=f"; fi
+    if [ -n "$o" ] && [ "${DRILL_CHECK:-}" = "$(sec_of "$o")" ]; then echo "d_same=true"; else echo "d_same=false"; fi
     exit 0 ;;
   *"-- q:object-rows"*)
     printf "%s\n" "$q" | sed -n "s/^select .d_\([a-z]*\)=. || count(\*) from storage.objects where bucket_id = .public-assets. and name = .\(.*\).;\$/\1 \2/p" \

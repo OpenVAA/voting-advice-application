@@ -988,7 +988,8 @@ SQL
     *) w=other ;;
   esac
   rl "${p}_storage_config_points_at=$w"
-  [ "$(dline d_same "$L/$p-config.out")" = t ] && rl "${p}_storage_config_matches=yes" \
+  # text || boolean renders the boolean as true or false, not t or f.
+  [ "$(dline d_same "$L/$p-config.out")" = true ] && rl "${p}_storage_config_matches=yes" \
     || rl "${p}_storage_config_matches=no"
 }
 
