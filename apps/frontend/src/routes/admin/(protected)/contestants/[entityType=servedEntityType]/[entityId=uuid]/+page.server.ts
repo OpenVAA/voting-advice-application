@@ -148,12 +148,12 @@ export const actions = {
     const denied = await requireAdminAction(event);
     if (denied) return denied;
     const form = await event.request.formData();
-    const { writer } = target(event);
+    const { type, id, writer } = target(event);
     const invitationId = uuidOf(form.get('invitationId'));
     const rawEmail = form.get('email');
     const email = rawEmail === null || rawEmail === '' ? undefined : emailOf(rawEmail);
     if (!invitationId || email === null) return badInput();
-    const outcome = await writer.replaceInvitation(invitationId, email === undefined ? {} : { email });
+    const outcome = await writer.replaceInvitation(type, id, invitationId, email === undefined ? {} : { email });
     if (outcome.type === 'ok')
       return { type: 'done' as const, notice: 'invitationReplaced' as const, code: outcome.code };
     return rpcRefusal(outcome.type, 'replaceInvitation');

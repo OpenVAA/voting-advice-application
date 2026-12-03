@@ -68,6 +68,10 @@
     {
       "file": "00016_admin_privileged_invitations.sql",
       "sha256": "004e025aaec9786bf51792ec58f2839943ea83c0035009bd77bb81a12f584ba1"
+    },
+    {
+      "file": "00017_admin_replace_invitation_target.sql",
+      "sha256": "8874e9d2bb8454dbb327ee4dea50645a9f4aaecf7621e88902bea2c9ee3262a0"
     }
   ]
 }

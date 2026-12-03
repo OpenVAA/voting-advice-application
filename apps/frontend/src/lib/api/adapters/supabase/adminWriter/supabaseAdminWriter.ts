@@ -560,17 +560,24 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * Replace an unclaimed invitation: an email invitation by one to the given or the same address, a code invitation by one with a new code.
+   * Replace an unclaimed invitation of the entity, in the project this writer serves: an email invitation by one to the given or the same address, a code invitation by one with a new code.
+   * @param type - The entity type.
+   * @param id - The entity the invitation must be to.
    * @param invitationId - The invitation.
    * @param options.email - The new address of an email invitation.
    * @param options.expiresAt - When the new invitation expires; never when absent.
-   * @returns The new invitation and its code, once, or `forbidden`, `invalid` or a failure.
+   * @returns The new invitation and its code, once, or `forbidden` (an invitation of another entity or project included), `invalid` or a failure.
    */
   async replaceInvitation(
+    type: ServedEntityType,
+    id: string,
     invitationId: string,
     { email, expiresAt }: { email?: string; expiresAt?: string } = {}
   ): Promise<AdminReplaceInvitationOutcome> {
     const { data, error } = await this.supabase.rpc('admin_replace_invitation', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id,
       p_invitation_id: invitationId,
       ...(email === undefined ? {} : { p_email: email }),
       ...(expiresAt === undefined ? {} : { p_expires_at: expiresAt })

@@ -49,7 +49,7 @@ import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
-import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContestants.fixture';
@@ -79,7 +79,7 @@ import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContest
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
  * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
  * - `detach:` the dialog names the person and the contestant; the detached user's write is refused; a new address is invited in the same flow.
- * - `invitation:` an unclaimed invitation is reissued to a changed address.
+ * - `invitation:` an unclaimed invitation is reissued to a changed address; the same request posted from another contestant's page is refused and changes nothing.
  * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its actions (403) and the admin write functions.
  * - Axe scans, light and dark: the contestant page, and its confirmation, copy-link and detach dialogs.
  *
@@ -852,7 +852,7 @@ test.describe('the contestant page', () => {
     await expect(contestant.invitations().filter({ hasText: invited })).toHaveCount(1);
   });
 
-  test('invitation: an unclaimed invitation is re-issued to a changed address', async ({
+  test("invitation: an unclaimed invitation is re-issued to a changed address, and is refused from another contestant's page", async ({
     page,
     adminContestants,
     adminContestantPage: contestant
@@ -878,6 +878,19 @@ test.describe('the contestant page', () => {
     await expect(contestant.invitations().filter({ hasText: second })).toHaveCount(1);
     await expect(contestant.invitations().filter({ hasText: first })).toHaveCount(0);
     expect((await adminContestants.invitationsOf(CANDIDATE_C.externalId)).map((row) => row.email)).toEqual([second]);
+
+    // The same invitation, posted from another contestant's page, is refused and left as it is.
+    const [kept] = await adminContestants.invitationsOf(CANDIDATE_C.externalId);
+    const otherPath = contestantPageAddress('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    expect(
+      await actionPost(page, otherPath, 'replaceInvitation', {
+        invitationId: String(kept.id),
+        email: freshInvitationAddress(`${ADMIN_CONTESTANTS_ADDRESS_PREFIX}third-`)
+      })
+    ).toMatchObject({ type: 'failure', status: 403 });
+    expect(await adminContestants.invitationsOf(CANDIDATE_C.externalId)).toEqual([
+      expect.objectContaining({ id: kept.id, email: second })
+    ]);
   });
 
   test("refusal: a candidate and another project's admin are refused the contestant page, its actions (403) and the admin RPCs", async ({
@@ -939,7 +952,15 @@ test.describe('the contestant page', () => {
             p_email: freshInvitationAddress(ADMIN_CONTESTANTS_ADDRESS_PREFIX)
           }
         ],
-        ['admin_replace_invitation', { p_invitation_id: crypto.randomUUID() }]
+        [
+          'admin_replace_invitation',
+          {
+            p_project_id: E2E_PROJECT_ID,
+            p_entity_type: 'candidate',
+            p_entity_id: id,
+            p_invitation_id: crypto.randomUUID()
+          }
+        ]
       ];
       for (const [name, args] of calls) expect((await rpcAs(persona, name, args)).code, name).toBe('42501');
     }

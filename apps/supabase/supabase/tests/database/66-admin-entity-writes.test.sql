@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (50);
+  plan (53);
 
 SELECT
   create_test_data ();
@@ -445,7 +445,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_replace_invitation ('eeeeeeee-0000-0000-0000-000000000001', 'other@example.org')$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), 'eeeeeeee-0000-0000-0000-000000000001', 'other@example.org')$$,
     '42501',
     NULL,
     'ADMIN-WRITES: a candidate cannot replace an invitation'
@@ -480,7 +480,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_replace_invitation ('eeeeeeee-0000-0000-0000-000000000001', 'other@example.org')$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), 'eeeeeeee-0000-0000-0000-000000000001', 'other@example.org')$$,
     '42501',
     NULL,
     'ADMIN-WRITES: another project''s admin cannot replace an invitation'
@@ -644,7 +644,7 @@ SELECT
 
 SELECT
   lives_ok (
-    $$SELECT admin_replace_invitation ('eeeeeeee-0000-0000-0000-000000000001', '  New@Example.org ')$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), 'eeeeeeee-0000-0000-0000-000000000001', '  New@Example.org ')$$,
     'ADMIN-WRITES: an admin replaces an open invitation with a new address'
   );
 
@@ -681,7 +681,7 @@ SELECT
 
 SELECT
   lives_ok (
-    $$SELECT admin_replace_invitation ((SELECT id FROM public.invitations WHERE email = 'new@example.org'))$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), (SELECT id FROM public.invitations WHERE email = 'new@example.org'))$$,
     'ADMIN-WRITES: an admin reissues an invitation to the same address'
   );
 
@@ -702,7 +702,39 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_replace_invitation ('eeeeeeee-0000-0000-0000-000000000003', 'code@example.org')$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a'), (SELECT id FROM public.invitations WHERE email = 'new@example.org'))$$,
+    '42501',
+    NULL,
+    'ADMIN-WRITES: an invitation of another contestant than the one named is refused with 42501'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT admin_replace_invitation (test_id ('project_b'), 'candidate', test_id ('candidate_a2'), (SELECT id FROM public.invitations WHERE email = 'new@example.org'))$$,
+    '42501',
+    NULL,
+    'ADMIN-WRITES: an invitation of another project than the one named is refused with 42501'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        public.invitations
+      WHERE
+        target_id = test_id ('candidate_a2')
+        AND claimed_at IS NULL
+        AND email = 'new@example.org'
+    ),
+    1,
+    'ADMIN-WRITES: the refused replacements left the invitation in place'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), 'eeeeeeee-0000-0000-0000-000000000003', 'code@example.org')$$,
     '22023',
     NULL,
     'ADMIN-WRITES: an address for a code invitation is refused with 22023'
@@ -710,14 +742,19 @@ SELECT
 
 SELECT
   matches (
-    admin_replace_invitation ('eeeeeeee-0000-0000-0000-000000000003') ->> 'code',
+    admin_replace_invitation (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a2'),
+      'eeeeeeee-0000-0000-0000-000000000003'
+    ) ->> 'code',
     '^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$',
     'ADMIN-WRITES: a replaced code invitation answers its new code once'
   );
 
 SELECT
   throws_ok (
-    $$SELECT admin_replace_invitation ('eeeeeeee-0000-0000-0000-000000000002', 'other@example.org')$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), 'eeeeeeee-0000-0000-0000-000000000002', 'other@example.org')$$,
     '22023',
     NULL,
     'ADMIN-WRITES: a claimed invitation is refused with 22023'
@@ -725,7 +762,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT admin_replace_invitation ((SELECT id FROM public.invitations WHERE email = 'new@example.org'), 'abc@bank-auth.placeholder')$$,
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), (SELECT id FROM public.invitations WHERE email = 'new@example.org'), 'abc@bank-auth.placeholder')$$,
     '22023',
     NULL,
     'ADMIN-WRITES: a placeholder address is refused with 22023'

@@ -736,18 +736,26 @@ describe('SupabaseAdminWriter', () => {
 
     it('replaces an invitation and returns its code once', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: { invitation_id: INVITATION, code: 'K7QP-3M9R' }, error: null });
-      await expect(writer.replaceInvitation(INVITATION)).resolves.toEqual({
+      await expect(writer.replaceInvitation('candidate', ENTITY, INVITATION)).resolves.toEqual({
         type: 'ok',
         invitationId: INVITATION,
         code: 'K7QP-3M9R'
       });
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_replace_invitation', { p_invitation_id: INVITATION });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_replace_invitation', {
+        p_project_id: PROJECT_ID,
+        p_entity_type: 'candidate',
+        p_entity_id: ENTITY,
+        p_invitation_id: INVITATION
+      });
     });
 
     it('replaces an email invitation with a new address', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: { invitation_id: INVITATION, code: null }, error: null });
-      await writer.replaceInvitation(INVITATION, { email: 'new@example.test' });
+      await writer.replaceInvitation('organization', ENTITY, INVITATION, { email: 'new@example.test' });
       expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_replace_invitation', {
+        p_project_id: PROJECT_ID,
+        p_entity_type: 'organization',
+        p_entity_id: ENTITY,
         p_invitation_id: INVITATION,
         p_email: 'new@example.test'
       });

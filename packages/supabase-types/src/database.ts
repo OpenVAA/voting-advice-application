@@ -1327,7 +1327,14 @@ export type Database = {
         Returns: Json;
       };
       admin_replace_invitation: {
-        Args: { p_email?: string; p_expires_at?: string; p_invitation_id: string };
+        Args: {
+          p_email?: string;
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_expires_at?: string;
+          p_invitation_id: string;
+          p_project_id: string;
+        };
         Returns: Json;
       };
       admin_update_entity: {

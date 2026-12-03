@@ -377,17 +377,20 @@ GRANT
 EXECUTE ON FUNCTION public.admin_detach_entity_editor (public.entity_type, uuid, uuid) TO authenticated;
 
 --------------------------------------------------------------------------------
--- admin_replace_invitation: replace an unclaimed entity-editor invitation
+-- admin_replace_invitation: replace an unclaimed entity-editor invitation of a named entity of a named project
 --
--- Deletes the invitation and creates one for the same project, entity and role through create_invitations, bound to p_email when it is given and to the old binding otherwise, expiring at p_expires_at (NULL: never). An email invitation is replaced by one to the given or the same address; a code invitation is replaced by one with a new code, which the answer carries once.
+-- The caller names the project, the entity and the invitation, so a request made from one contestant's page cannot reach another contestant's invitation or another project's. Deletes the invitation and creates one for the same project, entity and role through create_invitations, bound to p_email when it is given and to the old binding otherwise, expiring at p_expires_at (NULL: never). An email invitation is replaced by one to the given or the same address; a code invitation is replaced by one with a new code, which the answer carries once.
 --
 -- Returns `{ "invitation_id", "code" }`, the code null for an email invitation.
 --
--- Refused with SQLSTATE 42501 for an invitation the caller cannot read or one whose project the caller does not hold `project.edit_entities` on; with 22023 for a claimed invitation, one that is not an entity editor's, an address given for a code invitation, and a blank, malformed or placeholder address. Records `invitation.address` when the address changed and `invitation.reissue` otherwise, with no fields.
+-- Refused with SQLSTATE 42501 for an invitation the caller cannot read, one that is not of p_project_id or not to the entity named by p_entity_type and p_entity_id, and one whose project the caller does not hold `project.edit_entities` on; with 22023 for a claimed invitation, one that is not an entity editor's, an address given for a code invitation, and a blank, malformed or placeholder address. Records `invitation.address` when the address changed and `invitation.reissue` otherwise, with no fields.
 --
 -- SECURITY INVOKER: the invitation is read, deleted and created as the caller, so the policies of public.invitations decide as they do for a direct delete and insert.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_replace_invitation (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
   p_invitation_id uuid,
   p_email text DEFAULT NULL,
   p_expires_at timestamptz DEFAULT NULL
@@ -406,7 +409,11 @@ BEGIN
   FROM public.invitations i
   WHERE i.id = p_invitation_id;
 
-  IF v_inv.id IS NULL OR NOT COALESCE(public.user_can('project', v_inv.project_id, 'project.edit_entities'), false) THEN
+  IF v_inv.id IS NULL
+     OR v_inv.project_id IS DISTINCT FROM p_project_id
+     OR v_inv.target_type IS DISTINCT FROM p_entity_type
+     OR v_inv.target_id IS DISTINCT FROM p_entity_id
+     OR NOT COALESCE(public.user_can('project', v_inv.project_id, 'project.edit_entities'), false) THEN
     RAISE EXCEPTION 'admin_replace_invitation: the invitation cannot be replaced by the caller'
       USING ERRCODE = '42501';
   END IF;
@@ -527,7 +534,14 @@ $$;
 -- The three run with their caller's rights, so the tables' policies decide; only a signed-in user may call them.
 REVOKE
 EXECUTE ON FUNCTION public.admin_update_entity (public.entity_type, uuid, jsonb, timestamptz),
-public.admin_replace_invitation (uuid, text, timestamptz),
+public.admin_replace_invitation (
+  uuid,
+  public.entity_type,
+  uuid,
+  uuid,
+  text,
+  timestamptz
+),
 public.admin_create_invitation (public.entity_type, uuid, text, timestamptz)
 FROM
   PUBLIC,
@@ -535,5 +549,12 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.admin_update_entity (public.entity_type, uuid, jsonb, timestamptz),
-public.admin_replace_invitation (uuid, text, timestamptz),
+public.admin_replace_invitation (
+  uuid,
+  public.entity_type,
+  uuid,
+  uuid,
+  text,
+  timestamptz
+),
 public.admin_create_invitation (public.entity_type, uuid, text, timestamptz) TO authenticated;
