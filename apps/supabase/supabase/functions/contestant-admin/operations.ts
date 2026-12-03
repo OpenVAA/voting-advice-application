@@ -3,7 +3,7 @@
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. No log line receives an address, a link, a token hash, an identifier or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. No log line receives an address, a link, a token hash, an identifier or the request: only fixed messages and the name and code of a failure.
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, PAGE_SIZE } from './contract.ts';
@@ -82,6 +82,9 @@ export type ContestantAdminOutcome = ContestantAdminAnswer | ContestantAdminErro
 
 /** The audit entries an account summary carries. */
 const HISTORY_LIMIT = 20;
+
+/** How many times the record of an action already completed outside the database is attempted. */
+const AUDIT_ATTEMPTS = 3;
 
 const INTERNAL: ContestantAdminErrorBody = Object.freeze({ error: 'internal' });
 
@@ -189,14 +192,14 @@ async function changeAddress(
   if ((await deps.updateUserEmail(request.userId, request.email)) === 'email-exists') {
     return { ok: false, refused: 'taken' };
   }
-  await deps.rpc('admin_audit_record', {
+  const auditFailed = !(await recordCompleted(deps, 'address.change', {
     p_project_id: request.projectId,
     p_actor: actorId,
     p_entity_type: request.entityType,
     p_entity_id: request.entityId,
     p_action: 'address.change',
     p_fields: ['email']
-  });
+  }));
 
   const settings = await readMailSettings(request.projectId, deps);
   const notice = renderAddressChangeNotice({
@@ -214,7 +217,7 @@ async function changeAddress(
       say(deps, 'an address-change notice could not be mailed; the change stands', describeFailure(error));
     }
   }
-  return { ok: true, result: { email: request.email, noticeFailed } };
+  return { ok: true, result: { email: request.email, noticeFailed, auditFailed } };
 }
 
 async function link(request: LinkRequest, actorId: string, deps: ContestantAdminDeps): Promise<ContestantAdminOutcome> {
@@ -268,6 +271,29 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     }
     return { ...INTERNAL };
   }
+}
+
+/**
+ * Record an action already completed outside the database, attempting it up to {@link AUDIT_ATTEMPTS} times.
+ * @param action - The audit action, named in the log line of a record that could not be written.
+ * @param args - The arguments of `admin_audit_record`.
+ * @returns Whether the row was written. A record that could not be written is logged as `audit-missing` with the action and the failure's name and code.
+ */
+async function recordCompleted(
+  deps: ContestantAdminDeps,
+  action: string,
+  args: Record<string, unknown>
+): Promise<boolean> {
+  for (let attempt = 1; attempt <= AUDIT_ATTEMPTS; attempt += 1) {
+    try {
+      await deps.rpc('admin_audit_record', args);
+      return true;
+    } catch (error) {
+      if (attempt === AUDIT_ATTEMPTS)
+        say(deps, `audit-missing: the ${action} was completed but could not be recorded`, describeFailure(error));
+    }
+  }
+  return false;
 }
 
 /** The filters under the keys the SQL reads, each present only when the request set it. */

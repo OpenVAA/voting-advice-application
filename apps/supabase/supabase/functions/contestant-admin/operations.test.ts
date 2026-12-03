@@ -34,6 +34,8 @@ interface Fake {
 interface FakeOptions {
   rpc?: Partial<Record<ContestantAdminRpc, unknown>>;
   rpcError?: Partial<Record<ContestantAdminRpc, Error>>;
+  /** How many calls of a SQL function throw before the next one answers. */
+  rpcFailures?: Partial<Record<ContestantAdminRpc, number>>;
   updateUserEmail?: 'updated' | 'email-exists' | Error;
   accountLocale?: string | null;
   mintFails?: boolean;
@@ -52,6 +54,11 @@ function fake(options: FakeOptions = {}): Fake {
       calls.push(['rpc', name, args]);
       const error = options.rpcError?.[name];
       if (error) throw error;
+      const failures = options.rpcFailures?.[name] ?? 0;
+      if (failures > 0) {
+        options.rpcFailures = { ...options.rpcFailures, [name]: failures - 1 };
+        throw Object.assign(new Error('the database is busy'), { code: '40001' });
+      }
       return options.rpc?.[name] ?? null;
     },
     async updateUserEmail(userId, email) {
@@ -294,7 +301,7 @@ describe('change-address', () => {
     const { deps, calls, mails } = fake({ rpc: { admin_address_change_check: allowed } });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false }
+      result: { email: NEW, noticeFailed: false, auditFailed: false }
     });
     expect(names(calls)).toEqual([
       'rpc:admin_address_change_check',
@@ -342,7 +349,7 @@ describe('change-address', () => {
     const { deps, logs, mails } = fake({ rpc: { admin_address_change_check: allowed }, sendFailsTo: [OLD] });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: true }
+      result: { email: NEW, noticeFailed: true, auditFailed: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([NEW]);
     expect(logs.length).toBeGreaterThan(0);
@@ -351,6 +358,33 @@ describe('change-address', () => {
   it('notifies in the shipped texts when the mail settings cannot be read', async () => {
     const { deps, mails } = fake({ rpc: { admin_address_change_check: allowed }, settings: new Error('down') });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toMatchObject({ ok: true });
+    expect(mails).toHaveLength(2);
+  });
+
+  it('records the change on a later attempt when the first record fails', async () => {
+    const { deps, calls, logs } = fake({
+      rpc: { admin_address_change_check: allowed },
+      rpcFailures: { admin_audit_record: 2 }
+    });
+    expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { email: NEW, noticeFailed: false, auditFailed: false }
+    });
+    expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
+    expect(JSON.stringify(logs)).not.toContain('audit-missing');
+  });
+
+  it('answers the change with auditFailed, logs audit-missing and still notifies when no record can be written', async () => {
+    const { deps, calls, logs, mails } = fake({
+      rpc: { admin_address_change_check: allowed },
+      rpcError: { admin_audit_record: Object.assign(new Error('down'), { code: '57P01' }) }
+    });
+    expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { email: NEW, noticeFailed: false, auditFailed: true }
+    });
+    expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
+    expect(JSON.stringify(logs)).toContain('audit-missing: the address.change');
     expect(mails).toHaveLength(2);
   });
 

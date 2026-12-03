@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "The address was changed and a notice was sent to both addresses.",
+      "addressChangedAuditFailed": "The address was changed, but the change could not be recorded in the history.",
       "addressChangedNoticeFailed": "The address was changed, but a notice could not be sent.",
       "codeShown": "The new registration code is {code}. It is shown only now.",
       "detached": "Access was removed.",

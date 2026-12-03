@@ -97,7 +97,7 @@ describe('contestantAdminAnswerSchema', () => {
     expect(
       contestantAdminAnswerSchema('change-address').safeParse({
         ok: true,
-        result: { email: 'new@example.test', noticeFailed: true }
+        result: { email: 'new@example.test', noticeFailed: true, auditFailed: false }
       }).success
     ).toBe(true);
     expect(contestantAdminAnswerSchema('send-link').safeParse({ ok: true, result: { mail: 'recovery' } }).success).toBe(

@@ -147,6 +147,7 @@ export type TranslationKey =
   | 'adminApp.contestants.nomination.symbol'
   | 'adminApp.contestants.nomination.unconfirmed'
   | 'adminApp.contestants.notices.addressChanged'
+  | 'adminApp.contestants.notices.addressChangedAuditFailed'
   | 'adminApp.contestants.notices.addressChangedNoticeFailed'
   | 'adminApp.contestants.notices.codeShown'
   | 'adminApp.contestants.notices.detached'

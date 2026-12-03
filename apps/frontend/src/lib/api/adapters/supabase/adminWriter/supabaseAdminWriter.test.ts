@@ -508,8 +508,8 @@ describe('SupabaseAdminWriter', () => {
         [
           () => writer.changeAddress('candidate', ENTITY, USER, 'new@example.test'),
           { operation: 'change-address', entity_id: ENTITY, user_id: USER, email: 'new@example.test' },
-          { email: 'new@example.test', noticeFailed: false },
-          { type: 'ok', email: 'new@example.test', noticeFailed: false }
+          { email: 'new@example.test', noticeFailed: false, auditFailed: false },
+          { type: 'ok', email: 'new@example.test', noticeFailed: false, auditFailed: false }
         ],
         [
           () => writer.sendSignInLink('organization', ENTITY, { userId: USER }),

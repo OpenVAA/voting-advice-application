@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "D'Adress gouf geännert an eng Notiz gouf un déi zwou Adresse geschéckt.",
+      "addressChangedAuditFailed": "D'Adress gouf geännert, mä d'Ännerung konnt net an der Historique festgehale ginn.",
       "addressChangedNoticeFailed": "D'Adress gouf geännert, mä eng Notiz konnt net geschéckt ginn.",
       "codeShown": "Den neie Registréierungscode ass {code}. E gëtt nëmmen elo gewisen.",
       "detached": "Den Zougang gouf ewechgeholl.",

@@ -135,8 +135,12 @@ export const ContestantAccountSummarySchema = z.strictObject({
 /** The answer of `reveal`: the full identifier, or null when the account has none. */
 export const ContestantIdentifierRevealSchema = z.strictObject({ value: z.string().nullable() });
 
-/** The answer of `change-address`: the address now set, and whether a notice could not be mailed. The change stands either way. */
-export const ContestantAddressChangeSchema = z.strictObject({ email: z.string(), noticeFailed: z.boolean() });
+/** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
+export const ContestantAddressChangeSchema = z.strictObject({
+  email: z.string(),
+  noticeFailed: z.boolean(),
+  auditFailed: z.boolean()
+});
 
 /** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */
 const ContestantLinkMailSchema = z.enum(['recovery', 'sign-in']);

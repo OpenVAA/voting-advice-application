@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "L’adresse a été changée et un avis a été envoyé aux deux adresses.",
+      "addressChangedAuditFailed": "L’adresse a été changée, mais le changement n’a pas pu être enregistré dans l’historique.",
       "addressChangedNoticeFailed": "L’adresse a été changée, mais un avis n’a pas pu être envoyé.",
       "codeShown": "Le nouveau code d’inscription est {code}. Il n’est affiché que maintenant.",
       "detached": "L’accès a été retiré.",

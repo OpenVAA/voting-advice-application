@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "Osoite vaihdettiin ja ilmoitus lähetettiin molempiin osoitteisiin.",
+      "addressChangedAuditFailed": "Osoite vaihdettiin, mutta muutosta ei voitu kirjata historiaan.",
       "addressChangedNoticeFailed": "Osoite vaihdettiin, mutta ilmoitusta ei voitu lähettää.",
       "codeShown": "Uusi rekisteröintikoodi on {code}. Se näytetään vain nyt.",
       "detached": "Oikeus poistettiin.",

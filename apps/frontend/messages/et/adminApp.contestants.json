@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "Aadress muudeti ja teade saadeti mõlemale aadressile.",
+      "addressChangedAuditFailed": "Aadress muudeti, kuid muudatust ei õnnestunud ajalukku kirja panna.",
       "addressChangedNoticeFailed": "Aadress muudeti, kuid teadet ei õnnestunud saata.",
       "codeShown": "Uus registreerimiskood on {code}. Seda näidatakse ainult praegu.",
       "detached": "Juurdepääs eemaldati.",

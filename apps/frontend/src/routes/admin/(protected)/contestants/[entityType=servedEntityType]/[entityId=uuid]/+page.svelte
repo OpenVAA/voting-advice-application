@@ -45,6 +45,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
     invitationReplaced: 'adminApp.contestants.notices.invitationReplaced',
     addressChanged: 'adminApp.contestants.notices.addressChanged',
     addressChangedNoticeFailed: 'adminApp.contestants.notices.addressChangedNoticeFailed',
+    addressChangedAuditFailed: 'adminApp.contestants.notices.addressChangedAuditFailed',
     linkSent: 'adminApp.contestants.notices.linkSent'
   } as const satisfies Record<string, TranslationKey>;
 

@@ -171,7 +171,11 @@ export const actions = {
     if (outcome.type !== 'ok') return functionRefusal(outcome, 'changeAddress');
     return {
       type: 'done' as const,
-      notice: outcome.noticeFailed ? ('addressChangedNoticeFailed' as const) : ('addressChanged' as const)
+      notice: outcome.auditFailed
+        ? ('addressChangedAuditFailed' as const)
+        : outcome.noticeFailed
+          ? ('addressChangedNoticeFailed' as const)
+          : ('addressChanged' as const)
     };
   },
 

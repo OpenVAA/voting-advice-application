@@ -235,10 +235,11 @@ export interface ContestantIdentifierReveal {
   value: string | null;
 }
 
-/** The answer of `change-address`: the address now set, and whether a notice could not be mailed. The change stands either way. */
+/** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
 export interface ContestantAddressChange {
   email: string;
   noticeFailed: boolean;
+  auditFailed: boolean;
 }
 
 /** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */

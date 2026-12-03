@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "Adressen byttes och ett meddelande skickades till båda adresserna.",
+      "addressChangedAuditFailed": "Adressen byttes, men ändringen kunde inte registreras i historiken.",
       "addressChangedNoticeFailed": "Adressen byttes, men ett meddelande kunde inte skickas.",
       "codeShown": "Den nya registreringskoden är {code}. Den visas bara nu.",
       "detached": "Åtkomsten togs bort.",

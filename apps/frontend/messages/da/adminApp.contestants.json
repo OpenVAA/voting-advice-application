@@ -167,6 +167,7 @@
     },
     "notices": {
       "addressChanged": "Adressen blev skiftet, og der blev sendt en meddelelse til begge adresser.",
+      "addressChangedAuditFailed": "Adressen blev skiftet, men ændringen kunne ikke registreres i historikken.",
       "addressChangedNoticeFailed": "Adressen blev skiftet, men en meddelelse kunne ikke sendes.",
       "codeShown": "Den nye registreringskode er {code}. Den vises kun nu.",
       "detached": "Adgangen blev fjernet.",
