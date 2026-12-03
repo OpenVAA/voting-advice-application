@@ -174,3 +174,18 @@ No gaps. The three roadmap criteria and all 64 plan truths hold in the code at `
 
 _Verified: 2026-12-03T05:35:00Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Addendum (2026-12-03): code review fixes and the closing full run
+
+The phase code review (`208-REVIEW.md`, 2 critical, 6 warning, 4 info) found two blockers after this report was written: CR-01 (an admin could take over an address that has an open privileged invitation, in any project, through a copied link or an address change) and CR-02 ("save again" after a `changed` refusal wrote stale field values back). All twelve findings were fixed in `2e6d79d22..af2201d04` (migrations 00016–00019, pgTAP 69; fix log in `208-REVIEW.md`).
+
+Because code changed after `208-full`, the phase's full run was made again:
+
+- `tests/e2e-runs/208-full-2` at `af2201d04`, after `yarn db:reset` and `openvaa-stack-up` with migrations 00001..00019 applied (`208-db-check.sh` exit 0), clean tree.
+- 911 expected, 0 unexpected, 0 flaky, 0 skipped, 0 did not run across 136 projects; wrapper exit 0; no void marker; stack restore ok.
+- Per project against `merge-kit3-full` (872): `admin-contestants` 0 → 35, `perm-candidate-editing` 28 → 32, all other projects unchanged.
+- pgTAP 77 files / 3,409 tests green after the fixes.
+
+Remaining known limit (CR-01): a session an admin opened through a copied link *before* a privileged invitation to that address was created is not revoked.
+
+Status remains **passed**.
