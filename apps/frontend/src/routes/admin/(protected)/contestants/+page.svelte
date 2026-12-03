@@ -8,7 +8,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 - The search and the filters are GET forms, which work without JavaScript; with it they navigate without reloading and keep focus where it is. A new search or filter starts at the first page.
 - A tab change keeps the search and the filters and starts at the first page.
 - The constituency filter offers the constituencies of the chosen election, or every one when no election is chosen.
-- An empty list says that there are no contestants of the type yet, a search or filter that finds nothing says that nothing matches, and a list that could not be read says so.
+- An empty list says that there are no contestants of the type yet; a search or filter that finds nothing, or a page past the last, says that nothing matches; a list that could not be read says so.
 -->
 
 <script lang="ts">
@@ -213,12 +213,12 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         </p>
         {#if listPage.rows.length > 0}
           <ContestantTable type={data.query.tab} rows={listPage.rows} {columns} caption={activeTab.label} />
-        {:else if narrowed}
+        {:else if narrowed || listPage.total > 0}
           <p class="text-center" data-testid="admin-contestants-no-result">{t('adminApp.contestants.noResults')}</p>
         {:else}
           <p class="text-center" data-testid="admin-contestants-empty">{t('adminApp.contestants.empty')}</p>
         {/if}
-        {#if pageCount > 1}
+        {#if pageCount > 1 || data.query.page > 1}
           <nav
             aria-label={t('adminApp.contestants.pager.label')}
             class="gap-sm flex flex-wrap items-center justify-center"

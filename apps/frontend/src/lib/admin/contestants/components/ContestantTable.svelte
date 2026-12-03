@@ -79,7 +79,11 @@ One page of the Admin App's contestant list as a table: a caption, a column head
     <thead>
       <tr>
         {#each columns as column, index (column.kind === 'nomination' ? column.electionId : column.kind)}
-          <th scope="col" class={index === 0 ? stickyClass : undefined}>{headerOf(column)}</th>
+          <th
+            scope="col"
+            class={index === 0 ? stickyClass : undefined}
+            data-testid={column.kind === 'nomination' ? 'admin-contestants-nomination-header' : undefined}
+            >{headerOf(column)}</th>
         {/each}
       </tr>
     </thead>
@@ -96,18 +100,19 @@ One page of the Admin App's contestant list as a table: a caption, a column head
                   >{nameOf(row)}</a>
               </th>
             {:else if column.kind === 'state'}
-              <td>{t(STATE_LABELS[row.account_state])}</td>
+              <td data-testid="admin-contestants-cell-state">{t(STATE_LABELS[row.account_state])}</td>
             {:else if column.kind === 'confirmed'}
-              <td>{t(row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}</td>
+              <td data-testid="admin-contestants-cell-confirmed"
+                >{t(row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}</td>
             {:else if column.kind === 'email'}
-              <td
+              <td data-testid="admin-contestants-cell-email"
                 >{#if address}{address}{#if row.account_count > 1}{' '}<span
                       >{t('adminApp.contestants.emailMore', { count: row.account_count - 1 })}</span
                     >{/if}{/if}</td>
             {:else if column.kind === 'identifier'}
-              <td>{firstIdentifier(row)}</td>
+              <td data-testid="admin-contestants-cell-identifier">{firstIdentifier(row)}</td>
             {:else if column.kind === 'externalId'}
-              <td>{row.external_id ?? ''}</td>
+              <td data-testid="admin-contestants-cell-externalId">{row.external_id ?? ''}</td>
             {:else if column.kind === 'nomination'}
               {@const electionId = column.electionId}
               <NominationCell

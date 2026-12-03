@@ -54,8 +54,7 @@ One cell of the contestant list: a contestant's nominations in one election.
       {#if index > 0}{' · '}{/if}<span title={part.title}>{part.text}</span>
     {/each}
     {#if only.confirmed}
-      <span aria-hidden="true" class="text-success">✓</span><span class="sr-only"
-        >{t('adminApp.contestants.nomination.confirmed')}</span>
+      <span aria-hidden="true">✓</span><span class="sr-only">{t('adminApp.contestants.nomination.confirmed')}</span>
     {:else}
       <span class="sr-only">{t('adminApp.contestants.nomination.unconfirmed')}</span>
     {/if}
