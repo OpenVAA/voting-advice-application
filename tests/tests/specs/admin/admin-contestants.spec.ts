@@ -18,7 +18,6 @@ import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixtur
 import { createContestantEntityHomePage } from '../../fixtures/contestant/contestantEntityHomePage.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
-import { createContestantPreviewPage } from '../../fixtures/contestant/contestantPreviewPage.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
@@ -72,7 +71,7 @@ import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContest
  * - `refusal:` the `contestant-admin` Edge Function answers a list request with no token 401, a candidate's and another project's admin's 403, and the project's admin's 200.
  * - Axe scans, light and dark: the candidates tab, the parties tab, and a search that finds nothing.
  * - `open:` a list row opens the contestant's page, which shows each account's support summary and the history.
- * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere on a question page, sees the new name on their card after one navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
+ * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere on a question page, sees the new name on their profile after one navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
  * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing.
  * - `confirm:` the confirmation is set and cleared through a dialog that says what voters will see, and the history names the admin.
  * - `version:` a save over a newer row is refused; the page says so, shows the current values and keeps the draft, which saves on the second press.
@@ -517,7 +516,7 @@ test.describe('the contestant page', () => {
     const contestantContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const contestantPage = await contestantContext.newPage();
     const contestantHome = createContestantEntityHomePage(contestantPage, new SupabaseAdminClient());
-    const preview = createContestantPreviewPage(contestantPage);
+    const firstName = contestantPage.getByTestId(testIds.contestant.profile.firstName);
     const menu = createNavMenu(contestantPage);
     const fixEntity = { entityType: 'candidate' as const, externalId: CANDIDATE_FIX.externalId };
     const contestantLogin = createContestantLoginPage(contestantPage);
@@ -525,10 +524,10 @@ test.describe('the contestant page', () => {
     await contestantLogin.login(personas.candidate.email, personas.candidate.password);
     await contestantHome.expectLanded(fixEntity);
     await contestantHome.expectHydrated();
-    // The candidate looks at their card, then moves on to the questions, both inside the entity.
+    // The candidate looks at their profile, then moves on to the questions, both inside the entity.
     await menu.openMobileNav();
-    await menu.menu.getByTestId(testIds.contestant.nav.preview).click();
-    await preview.expectCardName(fixName);
+    await menu.menu.getByTestId(testIds.contestant.nav.profile).click();
+    await expect(firstName).toHaveValue(CANDIDATE_FIX.firstName, { timeout: TIMEOUTS.slowPage });
     await menu.openMobileNav();
     await menu.menu.getByTestId(testIds.contestant.nav.questions).click();
     await expect(contestantPage).toHaveURL(/\/questions/, { timeout: TIMEOUTS.slowPage });
@@ -542,10 +541,10 @@ test.describe('the contestant page', () => {
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(renamed);
 
-    // One navigation inside the entity, from the questions back to the card, shows the new name.
+    // One navigation inside the entity, from the questions back to the profile, shows the new name.
     await menu.openMobileNav();
-    await menu.menu.getByTestId(testIds.contestant.nav.preview).click();
-    await preview.expectCardName(`${renamed} ${CANDIDATE_FIX.lastName}`);
+    await menu.menu.getByTestId(testIds.contestant.nav.profile).click();
+    await expect(firstName).toHaveValue(renamed, { timeout: TIMEOUTS.slowPage });
     expect(await contestantPage.evaluate(() => (window as { __notReloaded?: boolean }).__notReloaded)).toBe(true);
     await contestantContext.close();
 
