@@ -631,7 +631,7 @@ export type EntityUserData<TNominations extends boolean | undefined = undefined>
    */
   nominations: TNominations extends true ? Array<EntityNomination> : undefined;
   /**
-   * The entity row's `updated_at`, exactly as the backend gave it: the version the next answer or property write of the entity carries as its `expectedVersion`. It is compared by the backend and never parsed here.
+   * The entity row's `updated_at`, exactly as the backend gave it: the version the next answer or property write of the entity carries as its `expectedVersion`. It is compared by the backend; the contestant state only orders two versions of one row, to tell a read older than its own last write.
    */
   version: string;
 };

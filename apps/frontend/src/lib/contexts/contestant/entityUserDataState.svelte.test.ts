@@ -2,7 +2,12 @@ import { getLocalized } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNVERIFIED_ANSWERS } from '#lib/api/base/universalDataWriter.ts';
-import { EDITED_ANSWERS_KEY_STEM, editedAnswersKey, entityUserDataState } from './entityUserDataState.svelte';
+import {
+  compareVersions,
+  EDITED_ANSWERS_KEY_STEM,
+  editedAnswersKey,
+  entityUserDataState
+} from './entityUserDataState.svelte';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type {
   CandidateEditableProps,
@@ -1855,6 +1860,43 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('v1');
   });
 
+  it('takes the version of a refresh read after its own write, so the next write carries the newer version', async () => {
+    const read = { ...makeUserData(), version: '2026-12-03T10:00:00.000001+00:00' };
+    const { store, updateAnswers } = setup(read);
+    updateAnswers.mockResolvedValueOnce(savedAnswers({ q1: { value: 1 } }, '2026-12-03T10:00:01.5+00:00'));
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    await store.saveAnswers(['q1']);
+    // An admin wrote the row after the contestant; the refresh reads that.
+    store.init(
+      {
+        ...makeUserData({ firstName: 'Renamed', answers: { q1: { value: 1 } } }),
+        version: '2026-12-03T10:00:02.25+00:00'
+      },
+      USER_A
+    );
+    flushSync();
+    expect(store.savedEntityData).toMatchObject({ firstName: 'Renamed' });
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    await store.saveAnswers(['q2']);
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('2026-12-03T10:00:02.25+00:00');
+  });
+
+  it('keeps the version it wrote over a refresh read a microsecond before the write', async () => {
+    const { store, updateAnswers } = setup({ ...makeUserData(), version: '2026-12-03T10:00:00+00:00' });
+    updateAnswers.mockResolvedValueOnce(savedAnswers({ q1: { value: 1 } }, '2026-12-03T10:00:01.000002+00:00'));
+    store.setAnswer('q1', { value: 1 });
+    flushSync();
+    await store.saveAnswers(['q1']);
+    store.init({ ...makeUserData(), version: '2026-12-03T10:00:01.000001+00:00' }, USER_A);
+    store.setAnswer('q2', { value: 2 });
+    flushSync();
+    await store.saveAnswers(['q2']);
+    expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('2026-12-03T10:00:01.000002+00:00');
+    expect(store.savedEntityData?.answers?.q1).toEqual({ value: 1 });
+  });
+
   it('resetUnsaved({ keep }) keeps the named drafts and drops every other draft and staged property', () => {
     const { store } = setup();
     store.setAnswer('q1', { value: 1 });
@@ -1868,5 +1910,19 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     store.resetUnsaved();
     flushSync();
     expect(store.unsavedQuestionIds).toEqual([]);
+  });
+});
+
+describe('compareVersions', () => {
+  it('orders versions to the microsecond, whatever trailing zeros Postgres dropped', () => {
+    expect(compareVersions('2026-12-03T10:00:01.000001+00:00', '2026-12-03T10:00:01.000002+00:00')).toBeLessThan(0);
+    expect(compareVersions('2026-12-03T10:00:01.5+00:00', '2026-12-03T10:00:01.500000+00:00')).toBe(0);
+    expect(compareVersions('2026-12-03T10:00:02+00:00', '2026-12-03T10:00:01.999999+00:00')).toBeGreaterThan(0);
+    expect(compareVersions('2026-12-03T12:00:00+02:00', '2026-12-03T10:00:00.000001+00:00')).toBeLessThan(0);
+  });
+
+  it('answers null for a version that is not a timestamp', () => {
+    expect(compareVersions('v1', '2026-12-03T10:00:00+00:00')).toBeNull();
+    expect(compareVersions('2026-12-03T10:00:00+00:00', '')).toBeNull();
   });
 });

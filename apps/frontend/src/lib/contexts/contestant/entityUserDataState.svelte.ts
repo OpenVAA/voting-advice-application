@@ -97,7 +97,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   // The stored answers this store has written since the loaded entity was entered, by question id. An `init` of the same entity lays them over the data it is given, because a read that began before one of these writes finished holds the older answer.
   #written: LocalizedAnswers = {};
 
-  // The version of the loaded entity's row that this store's last write answered, kept over an `init` of the same entity for the reason `#written` is. A reload replaces it.
+  // The version of the loaded entity's row that this store's last write answered, kept over an `init` of the same entity for the reason `#written` is, as long as the read is older than it. A reload replaces it.
   #writtenVersion: string | undefined;
 
   // A derived value holding the effective user data, including unsaved data
@@ -350,6 +350,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     if (untrack(() => this.#draft)?.key !== key) {
       this.#draft = { key, answers: localStorageState(key, {} as LocalizedAnswers) };
       this.#staged = {};
+      this.#written = {};
+      this.#writtenVersion = undefined;
+    } else if (this.#writtenVersion !== undefined && (compareVersions(data.version, this.#writtenVersion) ?? -1) >= 0) {
+      // A read at or after this store's last write already holds what it wrote, and anything written since.
       this.#written = {};
       this.#writtenVersion = undefined;
     } else {
@@ -648,6 +652,30 @@ export function entityUserDataState({
  * @param properties - The editable properties.
  * @returns The names, in the order the object holds them.
  */
+/**
+ * The order of two versions of one entity row. A version is the row's `updated_at` as Postgres writes it in JSON, with up to six fractional digits, which `Date.parse` reads only to the millisecond, so the remaining digits are compared on their own.
+ * @param version - One version.
+ * @param other - The version it is compared with.
+ * @returns A negative number when `version` is the earlier, zero when they are the same instant, a positive number when it is the later, and `null` when either is not a timestamp.
+ */
+export function compareVersions(version: string, other: string): number | null {
+  const a = versionInstant(version);
+  const b = versionInstant(other);
+  if (!a || !b) return null;
+  return a.ms !== b.ms ? a.ms - b.ms : a.subMs - b.subMs;
+}
+
+/** A version's instant in whole milliseconds and the microseconds beyond them, or `null` for a text that is not a timestamp. */
+function versionInstant(version: string): { ms: number; subMs: number } | null {
+  const match = /^([^.]*T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(.*)$/.exec(version);
+  if (!match) return null;
+  const [, seconds, fraction = '', zone] = match;
+  const digits = fraction.padEnd(6, '0').slice(0, 6);
+  const ms = Date.parse(`${seconds}.${digits.slice(0, 3)}${zone}`);
+  if (Number.isNaN(ms)) return null;
+  return { ms, subMs: Number(digits.slice(3)) };
+}
+
 function givenProperties(properties: StagedProps): Array<EditableEntityProperty> {
   return (Object.keys(properties) as Array<EditableEntityProperty>).filter(
     (property) => properties[property] !== undefined
