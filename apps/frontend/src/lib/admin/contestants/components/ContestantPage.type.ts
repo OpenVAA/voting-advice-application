@@ -64,8 +64,8 @@ export type EntityFieldsFormProps = SvelteHTMLElements['form'] & {
   entity: ContestantEntityView;
   /** The locales a localized name is edited in. */
   locales: ReadonlyArray<EditedLocale>;
-  /** The entity as it now is, after a save was refused because it had changed; the form then keeps its draft and saves over this version. */
-  current?: ContestantEntityView | null;
+  /** Whether the last save was refused because the entity had changed. The page then passes the entity as it now is. */
+  changed?: boolean;
   /** The enhance callback of the form. */
   submit: SubmitFunction;
 };

@@ -37,7 +37,7 @@
       "unconfirm": "Fjern bekræftelse",
       "uploadImage": "Upload billede"
     },
-    "changed": "En anden ændrede denne kandidat, mens du redigerede. Dine ændringer er bevaret: kontrollér dem, og gem igen.",
+    "changed": "En anden ændrede denne kandidat, mens du redigerede. Siden viser nu de nuværende værdier: foretag dine ændringer igen, og gem.",
     "columns": {
       "alliance": "Valgforbund",
       "confirmed": "Bekræftet",
@@ -53,7 +53,6 @@
       "no": "Ikke bekræftet",
       "yes": "Bekræftet"
     },
-    "currentValues": "Nuværende værdier",
     "dialogs": {
       "changeAddress": {
         "body": "Der sendes en meddelelse til både den gamle og den nye adresse. Kandidaten logger derefter ind med den nye adresse.",

@@ -37,7 +37,7 @@
       "unconfirm": "Retirer la confirmation",
       "uploadImage": "Téléverser une image"
     },
-    "changed": "Quelqu’un d’autre a modifié ce candidat pendant que vous le modifiiez. Vos modifications sont conservées : vérifiez-les et enregistrez à nouveau.",
+    "changed": "Quelqu’un d’autre a modifié ce candidat pendant que vous le modifiiez. La page affiche maintenant les valeurs actuelles : refaites vos modifications et enregistrez.",
     "columns": {
       "alliance": "Alliance électorale",
       "confirmed": "Confirmé",
@@ -53,7 +53,6 @@
       "no": "Non confirmé",
       "yes": "Confirmé"
     },
-    "currentValues": "Valeurs actuelles",
     "dialogs": {
       "changeAddress": {
         "body": "Un avis est envoyé à l’ancienne et à la nouvelle adresse. Le candidat se connecte ensuite avec la nouvelle adresse.",

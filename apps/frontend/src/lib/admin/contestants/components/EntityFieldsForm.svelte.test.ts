@@ -1,5 +1,5 @@
 /**
- * `EntityFieldsForm.svelte`: the names of a contestant, one input per locale for a localized name, version-guarded, and the changed state that keeps the draft.
+ * `EntityFieldsForm.svelte`: the names of a contestant, one input per locale for a localized name, version-guarded, and the changed state.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -66,11 +66,11 @@ afterEach(() => {
   target?.remove();
 });
 
-function render(entity: ContestantEntityView, current?: ContestantEntityView | null): HTMLElement {
+function render(entity: ContestantEntityView, changed?: boolean): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, locales: LOCALES, current, submit: () => undefined }
+    props: { entity, locales: LOCALES, changed, submit: () => undefined }
   });
   flushSync();
   return target;
@@ -119,15 +119,18 @@ describe('EntityFieldsForm', () => {
     expect(LOCALES.map(({ code }) => input(target, `short_name.${code}`)!.value)).toEqual(['', '', 'P']);
   });
 
-  it('on a changed result announces it, shows the current values and saves over the current version', () => {
+  it('on a changed result announces it and holds the given entity, so every input and the version are the current row', () => {
     const current: ContestantEntityView = { ...candidate, firstName: 'Anni', version: NEXT_VERSION };
-    const target = render(candidate, current);
+    const target = render(current, true);
     const message = target.querySelector('[data-testid="admin-contestant-fields-changed"]')!;
     expect(message.textContent).toContain('adminApp.contestants.changed');
     expect(message.getAttribute('role')).toBe('alert');
-    expect(target.querySelector('[data-testid="admin-contestant-fields-current"]')!.textContent).toContain('Anni');
     expect(input(target, 'expectedVersion')!.value).toBe(NEXT_VERSION);
-    expect(input(target, 'first_name')!.value).toBe('Anna');
+    expect(input(target, 'first_name')!.value).toBe('Anni');
+    expect(input(target, 'last_name')!.value).toBe('Aalto');
+    expect(target.querySelector('button[type="submit"]')!.textContent).toContain(
+      'adminApp.contestants.actions.saveAgain'
+    );
   });
 
   it('shows no changed message without a changed result', () => {

@@ -37,7 +37,7 @@
       "unconfirm": "Poista vahvistus",
       "uploadImage": "Lataa kuva"
     },
-    "changed": "Joku muu muutti tätä ehdokasta muokkauksesi aikana. Muutoksesi on säilytetty: tarkista ne ja tallenna uudelleen.",
+    "changed": "Joku muu muutti tätä ehdokasta muokkauksesi aikana. Sivulla näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen ja tallenna.",
     "columns": {
       "alliance": "Vaaliliitto",
       "confirmed": "Vahvistettu",
@@ -53,7 +53,6 @@
       "no": "Ei vahvistettu",
       "yes": "Vahvistettu"
     },
-    "currentValues": "Nykyiset tiedot",
     "dialogs": {
       "changeAddress": {
         "body": "Ilmoitus lähetetään sekä vanhaan että uuteen osoitteeseen. Ehdokas kirjautuu sen jälkeen uudella osoitteella.",

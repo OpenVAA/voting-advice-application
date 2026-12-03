@@ -72,9 +72,9 @@ import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContest
  * - Axe scans, light and dark: the candidates tab, the parties tab, and a search that finds nothing.
  * - `open:` a list row opens the contestant's page, which shows each account's support summary and the history.
  * - `fields:` an admin renames a confirmed candidate, and the candidate, signed in elsewhere on a question page, sees the new name on their profile after one navigation inside the entity, without a reload; saving one locale of a party's short name keeps every other stored locale.
- * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing.
+ * - `fields:` an admin replaces the portrait, and an upload from a page read before a newer write is refused and stores nothing; the page then carries the current version, and the next upload lands.
  * - `confirm:` the confirmation is set and cleared through a dialog that says what voters will see, and the history names the admin.
- * - `version:` a save over a newer row is refused; the page says so, shows the current values and keeps the draft, which saves on the second press.
+ * - `version:` a save over a newer row is refused; the page says so and every form then carries the current row and its version, so a second save keeps the other writer's change, and the confirmation and the portrait save without a second refusal.
  * - `address:` a changed address is confirmed at once, a notice reaches both addresses, and only the new one signs in; a taken and a placeholder-domain address are refused.
  * - `link:` a copied link is shown only after the warning, opens the Contestant App once and fails the second time; a send right after a copy is refused by the shared throttle.
  * - `reveal:` the identity-provider account's identifier is masked until revealed, and the reveal is in the history.
@@ -589,6 +589,11 @@ test.describe('the contestant page', () => {
     await contestant.uploadImage(PORTRAIT);
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).toEqual(uploaded);
+
+    // The refusal left the page on the current version, so the next upload lands.
+    await contestant.uploadImage(PORTRAIT);
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toEqual(uploaded);
   });
 
   test('confirm: confirmed is set and cleared through a dialog that says what voters will see', async ({
@@ -626,30 +631,51 @@ test.describe('the contestant page', () => {
     await expect(before).toContainText(messageOf(MESSAGES, 'history.actions.entityConfirm'));
   });
 
-  test('version: an admin save over a newer row is refused, shows the current values and keeps the draft', async ({
+  test("version: an admin save over a newer row is refused, and every form then carries the current row, so saving again keeps the other writer's change", async ({
     page,
     adminContestants,
     adminContestantPage: contestant
   }) => {
     const draft = 'Drafted';
+    const elsewhere = 'Elsewhere';
     await signInToAdminApp(page, personas.admin);
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
-    await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
+    // Another writer changes the last name after the page was read.
+    await adminContestants.writeEntityNames(CANDIDATE_FIX.externalId, { last_name: elsewhere });
 
     await contestant.field('first_name').fill(draft);
     await contestant.saveFields();
     await expect(contestant.fieldsChanged()).toHaveText(messageOf(MESSAGES, 'changed'), {
       timeout: TIMEOUTS.slowPage
     });
-    await expect(contestant.fieldsCurrent()).toContainText(CANDIDATE_FIX.firstName);
-    await expect(contestant.field('first_name')).toHaveValue(draft);
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(CANDIDATE_FIX.firstName);
+    // The form shows the row as it now is, the other writer's change included.
+    await expect(contestant.field('last_name')).toHaveValue(elsewhere, { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.field('first_name')).toHaveValue(CANDIDATE_FIX.firstName);
+    expect(await adminContestants.readEntity(CANDIDATE_FIX.externalId)).toEqual(
+      expect.objectContaining({ first_name: CANDIDATE_FIX.firstName, last_name: elsewhere })
+    );
 
-    // The kept draft saves over the version the refusal showed.
+    // Saving again writes the admin's edit over the current row and keeps the other writer's change.
+    await contestant.field('first_name').fill(draft);
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     await expect(contestant.fieldsChanged()).toHaveCount(0);
-    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(draft);
+    expect(await adminContestants.readEntity(CANDIDATE_FIX.externalId)).toEqual(
+      expect.objectContaining({ first_name: draft, last_name: elsewhere })
+    );
+
+    // After a refused confirmation the page carries the current version, and the next one lands.
+    await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
+    const staleDialog = await contestant.openConfirmDialog();
+    await staleDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
+    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'changed'), { timeout: TIMEOUTS.slowPage });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(false);
+    const confirmDialog = await contestant.openConfirmDialog();
+    await confirmDialog.getByRole('button', { name: messageOf(MESSAGES, 'actions.confirm'), exact: true }).click();
+    await expect(contestant.confirmed()).toHaveText(messageOf(MESSAGES, 'confirmed.yes'), {
+      timeout: TIMEOUTS.slowPage
+    });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.confirmed).toBe(true);
   });
 
   test('address: a changed address is confirmed at once, both addresses get a notice, and only the new one signs in', async ({

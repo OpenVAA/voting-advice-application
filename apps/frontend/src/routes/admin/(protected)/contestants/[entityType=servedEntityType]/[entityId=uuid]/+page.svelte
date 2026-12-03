@@ -4,7 +4,7 @@
 
 One candidate or party, where an admin resolves a support case.
 
-- **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the fields form then keeps the draft and shows the current values.
+- **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
@@ -25,7 +25,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { applyAction, enhance } from '$app/forms';
-  import type { ContestantEntityView } from '#lib/admin/contestants/components/index.ts';
+  import { invalidateAll } from '$app/navigation';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -61,8 +61,8 @@ Every form is enhanced: its result is announced in the page's status line, and a
   let status = $state<{ text: string; error: boolean } | null>(null);
   /** The full identifiers revealed, by account. */
   let revealed = $state<Record<string, string | null>>({});
-  /** The entity as it now is, after a fields save was refused because it had changed. */
-  let fieldsCurrent = $state<ContestantEntityView | null>(null);
+  /** Whether the last fields save was refused because the entity had changed. */
+  let fieldsChanged = $state(false);
 
   let confirmForm = $state<HTMLFormElement | undefined>();
 
@@ -83,7 +83,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
       const body = result.data;
       if (result.type === 'success') {
         if (body?.type === 'saved') {
-          fieldsCurrent = null;
+          fieldsChanged = false;
           announce('adminApp.contestants.notices.saved');
         } else if (body?.type === 'revealed' && typeof body.userId === 'string') {
           revealed[body.userId] = typeof body.value === 'string' ? body.value : null;
@@ -98,10 +98,11 @@ Every form is enhanced: its result is announced in the page's status line, and a
         if (body?.type === 'done' && body.notice === 'detached') document.getElementById(inviteInputId)?.focus();
         return;
       }
-      // A failure: the draft and the page's data are left as they are.
+      // A refusal over a newer row reloads the page's data, so every form shows the current row and carries its version. Any other failure leaves the forms and the data as they are.
       if (body?.type === 'changed') {
-        if (name === 'saveFields' && body.current) fieldsCurrent = body.current as ContestantEntityView;
+        fieldsChanged = name === 'saveFields';
         announce('adminApp.contestants.changed', true);
+        await invalidateAll();
       } else if (body?.type === 'refused') {
         announce(refusalKey(body.reason), true);
       } else if (result.status === 401 || result.status === 403) {
@@ -142,7 +143,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
         <h2 id="{uid}-details">{t('adminApp.contestants.summary.entity')}</h2>
 
         {#key entity.version}
-          <EntityFieldsForm {entity} locales={data.locales ?? []} current={fieldsCurrent} {submit} />
+          <EntityFieldsForm {entity} locales={data.locales ?? []} changed={fieldsChanged} {submit} />
         {/key}
 
         <form

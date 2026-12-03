@@ -76,7 +76,6 @@ export type TranslationKey =
   | 'adminApp.contestants.columns.state'
   | 'adminApp.contestants.confirmed.no'
   | 'adminApp.contestants.confirmed.yes'
-  | 'adminApp.contestants.currentValues'
   | 'adminApp.contestants.dialogs.changeAddress.body'
   | 'adminApp.contestants.dialogs.changeAddress.label'
   | 'adminApp.contestants.dialogs.changeAddress.title'

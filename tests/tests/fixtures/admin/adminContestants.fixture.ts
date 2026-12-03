@@ -15,6 +15,7 @@
  *       - `personaExists(email)` — whether an auth user holds the address.
  *       - `bumpEntityVersion(externalId)` — write a reserved row with its own values, so its version moves on and nothing else changes.
  *       - `setEntityConfirmed(externalId, confirmed)` — set a reserved row's confirmation.
+ *       - `writeEntityNames(externalId, names)` — write a reserved candidate's names as another writer would, so its version moves on.
  *       - `invitationsOf(externalId)` — the invitations on a reserved row.
  *       - `mailsTo(address)` — the subjects of the mail the address has received, newest first.
  *   - `adminContestantsList` — the test-scoped page object of the contestant list, {@link createAdminContestantsList}.
@@ -311,6 +312,12 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
       await admin.update(table, String(row.id), { confirmed });
     },
 
+    async writeEntityNames(externalId: string, names: { first_name?: string; last_name?: string }): Promise<void> {
+      const [row] = await rowsByExternalId('candidates', [externalId]);
+      if (!row) throw new Error(`adminContestants: no candidate with external_id ${externalId}`);
+      await admin.update('candidates', String(row.id), names);
+    },
+
     async invitationsOf(externalId: string): Promise<Array<Record<string, unknown>>> {
       const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
       const [row] = await rowsByExternalId(table, [externalId]);
@@ -559,11 +566,6 @@ export function createAdminContestantPage(page: Page) {
     /** The message the fields form shows after a save over a newer row. */
     fieldsChanged(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.fieldsChanged);
-    },
-
-    /** The current values the fields form shows after a save over a newer row. */
-    fieldsCurrent(): Locator {
-      return page.getByTestId(PAGE_TEST_IDS.fieldsCurrent);
     },
 
     /** The portrait the page shows. */

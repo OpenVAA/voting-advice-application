@@ -37,7 +37,7 @@
       "unconfirm": "Remove confirmation",
       "uploadImage": "Upload image"
     },
-    "changed": "Someone else changed this contestant while you were editing. Your changes are kept: check them and save again.",
+    "changed": "Someone else changed this contestant while you were editing. The page now shows the current values: make your changes again and save.",
     "columns": {
       "alliance": "Alliance",
       "confirmed": "Confirmed",
@@ -53,7 +53,6 @@
       "no": "Not confirmed",
       "yes": "Confirmed"
     },
-    "currentValues": "Current values",
     "dialogs": {
       "changeAddress": {
         "body": "A notice is sent to both the old and the new address. The contestant then signs in with the new address.",

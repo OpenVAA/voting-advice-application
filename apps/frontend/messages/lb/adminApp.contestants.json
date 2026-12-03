@@ -37,7 +37,7 @@
       "unconfirm": "Bestätegung ewechhuelen",
       "uploadImage": "Bild eroplueden"
     },
-    "changed": "Een aneren huet dëse Kandidat geännert, während Dir en geännert hutt. Är Ännerunge sinn erhalen: kontrolléiert se a späichert nach eng Kéier.",
+    "changed": "Een aneren huet dëse Kandidat geännert, während Dir en geännert hutt. D'Säit weist elo déi aktuell Wäerter: maacht Är Ännerungen nach eng Kéier a späichert.",
     "columns": {
       "alliance": "Walallianz",
       "confirmed": "Bestätegt",
@@ -53,7 +53,6 @@
       "no": "Net bestätegt",
       "yes": "Bestätegt"
     },
-    "currentValues": "Aktuell Wäerter",
     "dialogs": {
       "changeAddress": {
         "body": "Eng Notiz gëtt souwuel un déi al wéi och un déi nei Adress geschéckt. De Kandidat loggt sech duerno mat der neier Adress an.",

@@ -189,7 +189,6 @@ export const PAGE_TEST_IDS = Object.freeze({
   fieldsForm: 'admin-contestant-fields-form',
   fieldsSave: 'admin-contestant-fields-save',
   fieldsChanged: 'admin-contestant-fields-changed',
-  fieldsCurrent: 'admin-contestant-fields-current',
   imageForm: 'admin-contestant-image-form',
   image: 'admin-contestant-image',
   imageInput: 'admin-contestant-image-input',

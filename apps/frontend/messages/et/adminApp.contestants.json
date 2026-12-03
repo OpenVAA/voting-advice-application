@@ -37,7 +37,7 @@
       "unconfirm": "Eemalda kinnitus",
       "uploadImage": "Laadi pilt üles"
     },
-    "changed": "Keegi teine muutis seda kandidaati sinu muutmise ajal. Sinu muudatused on alles: kontrolli need üle ja salvesta uuesti.",
+    "changed": "Keegi teine muutis seda kandidaati sinu muutmise ajal. Lehel on nüüd praegused andmed: tee oma muudatused uuesti ja salvesta.",
     "columns": {
       "alliance": "Valimisliit",
       "confirmed": "Kinnitatud",
@@ -53,7 +53,6 @@
       "no": "Kinnitamata",
       "yes": "Kinnitatud"
     },
-    "currentValues": "Praegused andmed",
     "dialogs": {
       "changeAddress": {
         "body": "Teade saadetakse nii vanale kui ka uuele aadressile. Seejärel logib kandidaat sisse uue aadressiga.",

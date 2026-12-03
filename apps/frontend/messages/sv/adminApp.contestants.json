@@ -37,7 +37,7 @@
       "unconfirm": "Ta bort bekräftelse",
       "uploadImage": "Ladda upp bild"
     },
-    "changed": "Någon annan ändrade den här kandidaten medan du redigerade. Dina ändringar finns kvar: kontrollera dem och spara igen.",
+    "changed": "Någon annan ändrade den här kandidaten medan du redigerade. Sidan visar nu de nuvarande uppgifterna: gör dina ändringar igen och spara.",
     "columns": {
       "alliance": "Valförbund",
       "confirmed": "Bekräftad",
@@ -53,7 +53,6 @@
       "no": "Inte bekräftad",
       "yes": "Bekräftad"
     },
-    "currentValues": "Nuvarande uppgifter",
     "dialogs": {
       "changeAddress": {
         "body": "Ett meddelande skickas till både den gamla och den nya adressen. Kandidaten loggar sedan in med den nya adressen.",
