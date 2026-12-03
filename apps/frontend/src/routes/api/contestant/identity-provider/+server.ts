@@ -29,12 +29,11 @@ export async function POST({ request, locals, cookies, fetch, url }: RequestEven
       getContestantEditing(await createDataProvider({ fetch, locals }).getAppSettings()) === CONTESTANT_EDITING.Locked,
     getBasicUserData: () => writer.getBasicUserData(),
     getUserEntities: () => writer.getUserEntities(),
-    // The names are written over the version of the row read just before, so a write is refused only when the row changes between the two calls.
-    updateEntityProperties: async (opts) => {
-      const current = await writer.getEntityUserData({ type: opts.target.type, id: opts.target.id });
-      if (!current) throw new Error('the organization could not be read before its names were written');
-      return writer.updateEntityProperties({ ...opts, expectedVersion: current.version });
+    readOrganizationNames: async (id) => {
+      const current = await writer.getEntityUserData({ type: 'organization', id });
+      return current && { name: current.localizedNames?.name ?? null, version: current.version };
     },
+    updateEntityProperties: (opts) => writer.updateEntityProperties(opts),
     requestAddressConfirmation: (opts) => writer.requestAddressConfirmation(opts),
     deleteArrivalMarker: () => cookies.delete(COOKIE.identityProviderArrival, { path: '/' })
   });
