@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: none (208-01 to 208-11 complete; phase verification next)
-status: executing
-stopped_at: Completed 208-11-PLAN.md (2026-12-03)
-last_updated: "2026-12-03T05:26:15.713Z"
+current_plan: none (Phase 208 complete; 208.1 not planned)
+status: ready_to_plan
+stopped_at: Phase 208 complete (11/11) — ready to discuss Phase 208.1
+last_updated: 2026-12-03T09:34:40.486Z
 last_activity: 2026-12-03 -- 208-11 executed: stale greeting/menu name after an admin rename fixed (selectedEntity takes the entity-level read's names; red 208-11-rename-red, green 208-11-rename-green 37/37), docs and database skill, closing full run 208-full 911/911 reconciled (PHASE_E2E=green); before that 208-10 admin contestant page executed (admin-contestants 37/37, +21; full run expects 911); 208-09 admin contestant list executed (covering run 890/890); before that 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
 progress:
   total_phases: 16
-  completed_phases: 10
+  completed_phases: 11
   total_plans: 61
   completed_plans: 61
-  percent: 63
+  percent: 69
 ---
 
 # Project State
@@ -22,22 +22,22 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Wave C — plan Phases 206–208 (wave B closed 2026-12-02)
+**Current focus:** Phase 208.1 — admin act as in the contestant app
 
 ## Current Position
 
-Phase: 208 (admin candidate management) executing; wave B (201–205) complete 2026-12-02
+Phase: 208.1
 Plan: wave A 196–200 and wave B 201 (7/7), 202 (6/6), 203 (4/4), 204 (4/4), 205 (7/7) executed and verified passed
-Status: Phase 208 plans 01-11 of 11 complete, awaiting phase verification (208-11: the Contestant App's greeting and menu heading follow an admin's rename on the next in-entity navigation (`selectedEntity` overlays the entity-level read's names; fix `0c714557d`, test `43c23d4cd`); docs (Admin App contestants, contestant-admin + IDENTITY_MATCH_MASK, address-change notice, hosted IDENTITY_MATCH_MASK row), tests/README admin-contestants, database skill OV007/audit log/admin RPCs; closing full run `208-full` 911/911 at `e048af022` on a reset DB (00001..00015), reconciled to merge-kit3-full + 39; unit green; VALIDATION signed off; 208-01: audit log, mask, admin write RPCs, migration 00013; 208-02: reserved base rows, `admin-contestants` project (+2 tests, green run `tests/e2e-runs/208-02-admin-contestants`), personas fixture; 208-03: shared Edge modules, IDENTITY_MATCH_MASK + Terraform attribute, contestant-admin contract; 208-04: six service-role definers (page, account summary, reveal, link request, address check, audit record), migration 00014, pgTAP 67 (104 assertions), page search ~75 ms at 5,000 candidates; 208-05: contestant row-version guard, migration 00015 (upsert_answers with required p_expected_version and { answers, updated_at }, new update_entity_properties, get_entity_user_data.updated_at), pgTAP 68 (34), writer `changed`/`locked` arms, state chains versions and keeps drafts on `changed`; 02's base-dataset change and 03 are covered by 06's covering run, 04's browser proof by 09, 10 and 11, 05's by 07's covering run; 208-06: `contestant-admin` Edge Function (six operations behind the project.edit_entities gate, address-change notice in 7 locales, describeFailure in _shared), covering run `208-06-perm-closed-project-2` 874/874 at `fb35e9fb6` (= 872 + admin-contestants 2), which also covers 02, 03 and 05's write path; 05's `perm-organization-editing` name-refused spec rewritten to the two-step version-guard contract (`fb35e9fb6`); the 05 deferred invitation-code integration failures were environmental (local edge runtime lacked functions/.env and PUBLIC_PROJECT_ID), fixed in setup.sh, 33/33); 208-07: contestant `changed` UX (autosave `changed` state + Save again outside the status region; profile/questions pages keep the draft and show `changedElsewhere` in the alert, `contestant-save-changed`; 3 keys x 7 locales, fi/sv to 206 native review), `version-guard.spec.ts` in perm-candidate-editing (+4), red `208-07-red-3` (exactly the two changed-state tests), covering run `208-07-perm-closed-project-2` 878/878 at `058189edd` (= 872 + admin-contestants 2 + perm-candidate-editing 4); 208-08: frontend contracts (app-shared contestant-admin result schemas; admin writer contestant methods over contestant-admin with project_id, the four admin RPCs, entity read via scopedFrom with exact updated_at version, version-guarded image upload removing its file unless saved; listQuery parse/serialize; per-type column map; routes AdminAppContestants/AdminAppContestant carried in routeConsistency KNOWN_UNBUILT until 09/10; adminApp.contestants 153 keys x 7 locales; project-scoped-queries guard entry for contestant-admin), no E2E by decision (+0); 208-09: admin contestant list `/admin/contestants` (URL-driven server load, Candidates/Parties tabs, GET search and filters enhanced with goto reset:false, pager, empty/no-result/failed states; ContestantTable + NominationCell in a labelled focusable scroll region; Admin home button + AdminNav item; page size 50 pinned to the Edge contract by a unit test), admin-contestants +12 (6 tests, 3 scans x light/dark), red `208-09-red-2` (11 failed as designed, dataset and function-refusal passed), green `208-09-admin-contestants-3` 16/16 at `be45b7a20`, covering run `208-09-perm-closed-project` 890/890 at `a46dcfae5` (= 878 + 12); declareLightAndDarkScans takes an optional test type; 208-10: admin contestant page `/admin/contestants/[entityType]/[entityId]` (load + ten gated named actions, version-guarded fields/confirm/portrait, per-locale name merge mergeLocalizedField, account summary with reveal/address change/send and copy link/detach, invitations, history with actor address; space reserved beside the title for 208.1), admin-contestants +21 (13 tests, 4 scans x light/dark), red `208-10-red` (21 failed as designed, 4 passed) and `208-10-red-rename`, green `208-10-admin-contestants-2` 37/37 at `1653e0505`; expected full run 911; the stale-greeting deferral fixed in 208-11
-Last activity: 2026-12-03 -- 208-11 executed: stale greeting/menu name after an admin rename fixed (selectedEntity takes the entity-level read's names; red 208-11-rename-red, green 208-11-rename-green 37/37), docs and database skill, closing full run 208-full 911/911 reconciled (PHASE_E2E=green); before that 208-10 admin contestant page executed (admin-contestants 37/37, +21; full run expects 911); 208-09 admin contestant list executed (covering run 890/890); before that 2026-12-02 -- wave B executed in parallel worktrees with E2E deferred (operator ruling 2026-12-01 § 4), merged on `gsd/v2.18-wave-b-merge`, then into `feat/v2.18-contestant-production`
+Status: Ready to plan
+Last activity: 2026-12-03 -- Phase 208 verified passed and complete: code review (2 critical, 6 warning, 4 info) fixed in `2e6d79d22..af2201d04` (migrations 00016-00019), closing full run `208-full-2` 911/911 at `af2201d04`
 
 Progress: [██████████] 100%
 
 ## Progress
 
-**Phases Complete:** 10 of 15 (196–200 by 2026-11-30; 201–205 on 2026-12-02)
-**Current Plan:** 208-11 (208-01 to 208-10 complete)
-**Last full run on record:** `tests/e2e-runs/208-full`, 911/911 at `e048af022` (Phase 208 closing run), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
+**Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
+**Current Plan:** Not started
+**Last full run on record:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 

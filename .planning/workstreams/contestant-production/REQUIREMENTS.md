@@ -75,7 +75,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 ### Admin tools (ADMIN), late phases
 
-- [ ] **ADMIN-04**: An administrator can list, search and open the project's contestants (candidates and parties) in the Admin App, and fix a contestant's account and entity data (the contestant part of `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features.md`)
+- [x] **ADMIN-04**: An administrator can list, search and open the project's contestants (candidates and parties) in the Admin App, and fix a contestant's account and entity data (the contestant part of `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features.md`)
 - [ ] **ADMIN-05**: An administrator can review and confirm or reject the parent parties candidates requested for their nominations (section 4.9 merged into the same todo)
 - [ ] **ADMIN-06**: An administrator can view and correct a candidate's nominations in the Admin App
 - [ ] **ADMIN-07**: An administrator can open the Contestant App's editing screens for a chosen contestant (act-as) under their own admin grant, without a session for the contestant's account, with writes version-guarded and audit-logged (GitHub #211; split from ADMIN-04 on 2026-12-02)
@@ -134,7 +134,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | UX-04 | Phase 205 | Complete |
 | OPS-03 | Phase 204 | Complete |
 | OPS-04 | Phase 210 | Pending |
-| ADMIN-04 | Phase 208 | Pending |
+| ADMIN-04 | Phase 208 | Complete |
 | ADMIN-05 | Phase 209 | Pending |
 | ADMIN-06 | Phase 209 | Pending |
 | ADMIN-07 | Phase 208.1 | Pending |
