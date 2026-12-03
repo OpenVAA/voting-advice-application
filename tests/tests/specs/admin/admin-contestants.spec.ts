@@ -1,6 +1,5 @@
 import {
   accessTokenOf,
-  createAdminContestants,
   createAdminContestantsList,
   expect,
   listThroughFunction,
@@ -36,7 +35,7 @@ import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
-import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fixtures/admin/adminContestants.fixture';
+import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContestants.fixture';
 
 /**
  * # The Admin App's contestant management
@@ -136,20 +135,17 @@ const MESSAGES = 'adminApp.contestants';
 // Not serial: each case signs in on its own and reads the list as the hooks leave it, so a failure leaves the next case to run.
 test.describe('the contestant list', () => {
   let personas: AdminContestantsPersonas;
-  // The hooks make their own steps rather than take the worker fixture: the scans below are declared through the plain Playwright `test`, which knows no fixture of this spec, and a hook that asked for one would fail them.
-  let steps: AdminContestantsFixture;
 
-  test.beforeAll(async () => {
-    steps = createAdminContestants();
-    await steps.removeEverythingUnderPrefix();
-    await steps.restoreReservedRows();
-    personas = await steps.createPersonas();
+  test.beforeAll(async ({ adminContestants }) => {
+    await adminContestants.removeEverythingUnderPrefix();
+    await adminContestants.restoreReservedRows();
+    personas = await adminContestants.createPersonas();
   });
 
-  test.afterAll(async () => {
-    await steps.removeEverythingUnderPrefix();
-    await steps.restoreReservedRows();
-    expect(await steps.leftoversUnderPrefix()).toEqual({ users: 0, grants: 0, invitations: 0 });
+  test.afterAll(async ({ adminContestants }) => {
+    await adminContestants.removeEverythingUnderPrefix();
+    await adminContestants.restoreReservedRows();
+    expect(await adminContestants.leftoversUnderPrefix()).toEqual({ users: 0, grants: 0, invitations: 0 });
   });
 
   test('list: the candidates tab shows the reserved contestants with their states and nomination cells', async ({
@@ -353,45 +349,54 @@ test.describe('the contestant list', () => {
     expect(await listThroughFunction(await accessTokenOf(personas.admin))).toBe(200);
   });
 
-  declareLightAndDarkScans({
-    name: 'admin-contestants-list-candidates',
-    routeId: 'AdminAppContestants',
-    contentTestId: LIST_TEST_IDS.table,
-    open: async (page) => {
-      await signInToAdminApp(page, personas.admin);
-      await createAdminContestantsList(page).open();
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestants-list-candidates',
+      routeId: 'AdminAppContestants',
+      contentTestId: LIST_TEST_IDS.table,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await createAdminContestantsList(page).open();
+      },
+      reach: (page) => createAdminContestantsList(page).expectLoaded(),
+      proveReach: async (page) => {
+        await expect(createAdminContestantsList(page).row(fullNameOf(CANDIDATE_A))).toBeVisible();
+      }
     },
-    reach: (page) => createAdminContestantsList(page).expectLoaded(),
-    proveReach: async (page) => {
-      await expect(createAdminContestantsList(page).row(fullNameOf(CANDIDATE_A))).toBeVisible();
-    }
-  });
+    test
+  );
 
-  declareLightAndDarkScans({
-    name: 'admin-contestants-list-parties',
-    routeId: 'AdminAppContestants',
-    contentTestId: LIST_TEST_IDS.table,
-    open: async (page) => {
-      await signInToAdminApp(page, personas.admin);
-      await createAdminContestantsList(page).open({ tab: 'organization' });
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestants-list-parties',
+      routeId: 'AdminAppContestants',
+      contentTestId: LIST_TEST_IDS.table,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await createAdminContestantsList(page).open({ tab: 'organization' });
+      },
+      reach: (page) => createAdminContestantsList(page).expectLoaded(),
+      proveReach: async (page) => {
+        await expect(createAdminContestantsList(page).row(ORGANIZATION.name)).toBeVisible();
+      }
     },
-    reach: (page) => createAdminContestantsList(page).expectLoaded(),
-    proveReach: async (page) => {
-      await expect(createAdminContestantsList(page).row(ORGANIZATION.name)).toBeVisible();
-    }
-  });
+    test
+  );
 
-  declareLightAndDarkScans({
-    name: 'admin-contestants-list-no-result',
-    routeId: 'AdminAppContestants',
-    contentTestId: LIST_TEST_IDS.noResult,
-    open: async (page) => {
-      await signInToAdminApp(page, personas.admin);
-      await createAdminContestantsList(page).open({ q: NO_MATCH_SEARCH });
+  declareLightAndDarkScans(
+    {
+      name: 'admin-contestants-list-no-result',
+      routeId: 'AdminAppContestants',
+      contentTestId: LIST_TEST_IDS.noResult,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await createAdminContestantsList(page).open({ q: NO_MATCH_SEARCH });
+      },
+      reach: (page) => createAdminContestantsList(page).expectLoaded(),
+      proveReach: async (page) => {
+        await expect(page.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
+      }
     },
-    reach: (page) => createAdminContestantsList(page).expectLoaded(),
-    proveReach: async (page) => {
-      await expect(page.getByTestId(LIST_TEST_IDS.table)).toHaveCount(0);
-    }
-  });
+    test
+  );
 });
