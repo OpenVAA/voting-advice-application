@@ -157,7 +157,8 @@ test.describe('the contestant list', () => {
     await signInToAdminApp(page, personas.admin);
 
     // From the Admin home.
-    await page.getByRole('link', { name: title, exact: true }).click();
+    // The home's buttons are links with the button role.
+    await page.getByRole('button', { name: title, exact: true }).click();
     await list.expectUrl({ tab: null, page: null });
     await list.expectLoaded();
 
