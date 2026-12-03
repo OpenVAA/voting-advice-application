@@ -150,11 +150,11 @@ export type ContestantAdminError = keyof typeof CONTESTANT_ADMIN_ERROR_STATUS;
 /** Text by locale, as the database stores a localized name. */
 export type LocalizedText = Record<string, string>;
 
-/** One account of a list row. `email` is null for a placeholder address; `masked_identifier` is empty when the account has no identifier. */
+/** One account of a list row. `email` is null for a placeholder address, `masked_identifier` when the account has no identifier. */
 export interface ContestantListAccount {
   user_id: string;
   email: string | null;
-  masked_identifier: string;
+  masked_identifier: string | null;
 }
 
 /** One nomination of a list row. */
@@ -200,7 +200,8 @@ export interface ContestantAccountDetail {
   sign_in_method: 'email' | 'identity-provider';
   last_sign_in_at: string | null;
   preferred_locale: string | null;
-  masked_identifier: string;
+  /** The identifier as the deployment masks it, or null when the account has no identifier. */
+  masked_identifier: string | null;
   /** Whether the account holds a grant beyond editing contestants of this project; links and changes to it are refused. */
   privileged: boolean;
 }
