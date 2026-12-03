@@ -86,7 +86,7 @@ This file is the roadmap of the `deployment` workstream (branch `feat/deployment
 - [x] **Phase 189.1.2: Move the deployment to Supabase publishable and secret keys before the legacy anon and service_role keys retire (FUT-02)** (completed 2026-11-29)
 - [x] **Phase 190: Multi-deployment bootstrap** - `infra/bootstrap` takes a map of deployments, so a second instance deploys from its own repository into the same AWS account (INFRA-21 to INFRA-24, PIPE-13, PIPE-14) (completed 2026-11-27)
 - [x] **Phase 190.1: Address tech debt: Key rotation, Security advisories** (completed 2026-12-01)
-- [ ] **Phase 190.1.1: Address tech debt**
+- [x] **Phase 190.1.1: Address tech debt** (completed 2026-12-03)
 
 ## Phase Details
 
@@ -1142,7 +1142,7 @@ Plans:
 **Goal:** Close the v2.17 tech-debt items the operator put in scope in `190.1.1-TECH-DEBT-CHECKLIST.md`.
 **Requirements**: none assigned; the plans cite the IDs they touch
 **Depends on:** Phase 190.1
-**Plans:** 27/28 plans complete; D1 (plan 22 and a § Restore docs follow-up) is open. Fixes 29, 30 and 31 were added during execution and have evidence files, no plans.
+**Plans:** 28/28 plans complete. Fixes 29, 30 and 31 and the D1 docs follow-up 32 were added during execution and have evidence files and summaries, no plans.
 
 Plans:
 - [x] 190.1.1-01-PLAN.md — tar 8.0.5 under node-gyp, the dead tftest run, the Advisor read, the claim-config drift guard (A1, A6, A9, A12)
@@ -1166,7 +1166,7 @@ Plans:
 - [x] 190.1.1-19-PLAN.md — Restore drill steps and self-test (D1)
 - [x] 190.1.1-20-PLAN.md — The pull-request plan job observed (C3)
 - [x] 190.1.1-21-PLAN.md — Staging deployed on SvelteKit 3 (C6)
-- [ ] 190.1.1-22-PLAN.md — The restore drill; waits for the backup of about 2026-12-03T10:12Z and two dashboard restores (D1)
+- [x] 190.1.1-22-PLAN.md — The restore drill, in place and to a new project; the operations page corrected by follow-up 32 (D1)
 - [x] 190.1.1-23-PLAN.md — Alert mail, sign-in timing, OIDC statement (D2)
 - [x] 190.1.1-24-PLAN.md — Legal reviewer brief refreshed (A16)
 - [x] 190.1.1-25-PLAN.md — Docs and runbooks as observed; § Restore deferred until plan 22

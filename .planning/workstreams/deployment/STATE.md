@@ -3,18 +3,18 @@ gsd_state_version: "1.0"
 milestone: v2.17
 milestone_name: Full Deployment — AWS by Terraform, Hosted Supabase & Analytics Relay
 current_phase: 190.1.1
-current_plan: 22
-status: Executing
-stopped_at: "190.1.1: all but D1. Plan 22 (restore drill) waits for the throwaway backup of about 2026-12-03T10:12Z and two dashboard restores"
-last_updated: "2026-12-02T20:35:50.000Z"
-last_activity: 2026-12-02
-last_activity_desc: Phase 190.1.1 executed except plan 22 (D1)
+current_plan: 28
+status: Phase complete
+stopped_at: "Phase 190.1.1 complete; A2 dated re-check 2026-12-06, tar re-check 2026-12-09"
+last_updated: "2026-12-03T20:45:11.000Z"
+last_activity: 2026-12-03
+last_activity_desc: Phase 190.1.1 complete (D1 restore drill done)
 state_head: 1aa52db79b5179072efddce9685789c6f9afe732
 progress:
   total_phases: 16
-  completed_phases: 12
+  completed_phases: 13
   total_plans: 316
-  completed_plans: 315
+  completed_plans: 316
   percent: 75
 ---
 
@@ -33,16 +33,16 @@ See: .planning/PROJECT.md (shared with the v2.16 stream; updated 2026-11-18 afte
 Phases 181 to 187 and the inserted 181.1 are complete; phase 188 is next and is planned.
 
 Phase: 190.1.1
-Plan: 27 of 28 complete; 22 (D1, the restore drill) open
-Status: Executing
-Last activity: 2026-12-02 — Phase 190.1.1 executed except plan 22
+Plan: 28 of 28 complete
+Status: Phase complete
+Last activity: 2026-12-03 — Phase 190.1.1 complete
 
 Progress: [██████████████████░░] 172/188 plans ([████████░░] 75%); 7 of 9 roadmap phases complete, 181.1 inserted besides
 
 ## Progress
 
 **Phases Complete:** 7 of 9 (181 to 187), and the inserted 181.1
-**Current Plan:** 22
+**Current Plan:** 28
 
 From 184 on, the numeric order is the dependency order.
 
