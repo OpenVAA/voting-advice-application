@@ -86,6 +86,7 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   // Admin App
   [ADMIN_PROT]: NO_PARAMS,
   [ROUTE.AdminAppArgumentCondensation]: NO_PARAMS,
+  [ROUTE.AdminAppContestants]: NO_PARAMS,
   [ROUTE.AdminAppJobs]: NO_PARAMS,
   [ROUTE.AdminAppQuestionInfo]: NO_PARAMS,
   [ROUTE.AdminAppLogin]: NO_PARAMS,

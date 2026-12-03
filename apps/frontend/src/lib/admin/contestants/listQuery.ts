@@ -103,3 +103,15 @@ function uuidOf(value: string | null): string | undefined {
   const lowered = value?.toLowerCase();
   return isCanonicalUuid(lowered) ? lowered : undefined;
 }
+
+/** The rows on one page of the list: the `contestant-admin` Edge Function's page size, which an agreement test pins. */
+export const CONTESTANT_LIST_PAGE_SIZE = 50;
+
+/**
+ * The number of pages a list of `total` rows fills.
+ * @param total - The rows over every page.
+ * @returns The page count, at least 1, so an empty list is one empty page.
+ */
+export function contestantListPageCount(total: number): number {
+  return Math.max(1, Math.ceil(total / CONTESTANT_LIST_PAGE_SIZE));
+}

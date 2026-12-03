@@ -17,6 +17,12 @@ Main landing page for admin section showing available tools
 
   <!-- Could also be dynamic based on the available features -->
   <div class="gap-sm flex flex-col">
+    <Button
+      href={getRoute.current('AdminAppContestants')}
+      text={t('adminApp.contestants.title')}
+      icon="list"
+      iconPos="left" />
+
     <Button href={getRoute.current('AdminAppJobs')} text="Jobs Monitoring" icon="list" iconPos="left" />
 
     <Button

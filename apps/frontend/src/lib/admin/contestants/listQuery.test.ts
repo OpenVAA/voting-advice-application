@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseContestantListQuery, serializeContestantListQuery } from './listQuery';
+import {
+  CONTESTANT_LIST_PAGE_SIZE,
+  contestantListPageCount,
+  parseContestantListQuery,
+  serializeContestantListQuery
+} from './listQuery';
 import type { ContestantListQuery } from './listQuery';
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
@@ -95,5 +102,33 @@ describe('serializeContestantListQuery', () => {
     expect(new URLSearchParams(serialized).get('tab')).toBe('organization');
     expect(new URLSearchParams(serialized).get('page')).toBe('2');
     expect(new URLSearchParams(serialized).get('confirmed')).toBe('no');
+  });
+});
+
+describe('contestantListPageCount', () => {
+  it('fills one page for an empty list and for a full one, and a second for one row more', () => {
+    expect(contestantListPageCount(0)).toBe(1);
+    expect(contestantListPageCount(CONTESTANT_LIST_PAGE_SIZE)).toBe(1);
+    expect(contestantListPageCount(CONTESTANT_LIST_PAGE_SIZE + 1)).toBe(2);
+  });
+
+  it("agrees with the contestant-admin Edge Function's page size", () => {
+    const contract = readFileSync(
+      join(
+        __dirname,
+        '..',
+        '..',
+        '..',
+        '..',
+        '..',
+        'supabase',
+        'supabase',
+        'functions',
+        'contestant-admin',
+        'contract.ts'
+      ),
+      'utf8'
+    );
+    expect(contract).toMatch(new RegExp(`export const PAGE_SIZE = ${CONTESTANT_LIST_PAGE_SIZE};`));
   });
 });
