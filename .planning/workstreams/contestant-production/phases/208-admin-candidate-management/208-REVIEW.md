@@ -329,6 +329,42 @@ The guard holds `#writtenVersion` only to protect against a read that *started b
 
 **Fix:** Render the reveal form only when `!account.privileged`.
 
+## Fix Log
+
+Applied 2026-12-03 on `feat/v2.18-contestant-production`, one commit per finding. All 12 findings are fixed; none was skipped.
+
+| Finding | Commit(s) | Status |
+| --- | --- | --- |
+| CR-01 | `2e6d79d22` | Fixed. `private.admin_address_privileged(project, email)` is the one place the rule lives: an open invitation in any project that names the address (`email` or `pending_email`) and promises anything other than an entity-scope editor grant on a candidate or organization of this project. `admin_account_privileged`, the link request (both paths), the address-change check (the new address is refused `privileged`) and the reveal all use it. Migration 00016; pgTAP 69 (22 assertions); the privileged strings are updated in all seven locales. Residual: a session already opened through a link copied before such an invitation existed is not revoked. |
+| CR-02 | `1d94587c3`, `26ebac45b` | Fixed. A `changed` refusal reloads the page data (`invalidateAll`), and every form (fields, image, confirm) remounts on the current row and version; the draft is dropped and the form says so. The follow-up announces the refusal only after the reload has landed. Before that, an action taken on the announcement still carried the stale version: one targeted run caught it, and the E2E now slows the reload to keep the race reproducible. E2E red `208-fix-cr02-red` and `208-fix-cr02-race-red`, green `208-fix-cr02-green` and `208-fix-cr02-race-green`. |
+| WR-01 | `954b4f728` | Fixed. `init` clears the written version once the data it is given is the same or newer (`compareVersions`, microsecond-precise; an unparseable version keeps the old protection). Unit tests, with a red proof. |
+| WR-02 | `38b28b403` | Fixed. The audit write of a landed address change is retried 3 times. If every attempt fails, the function logs a fixed `audit-missing` line and the answer carries `auditFailed`, which the page shows as its own notice (seven locales). |
+| WR-03 | `13f4d3787` | Fixed. `admin_link_request` writes no audit row and takes no actor (migration 00019). The Edge Function records `link.send` after the mail is sent; a record that cannot be written is logged as `audit-missing` and the send stands. It records `link.copy` before the link is shown; if that record cannot be written, the link is withheld and its slots are given back. pgTAP 67 asserts no row at request time; unit tests cover the order and the failure paths. |
+| WR-04 | `a911e217a` | Fixed. `admin_replace_invitation` takes the project and the URL's entity and refuses (42501) an invitation of another target or project (migration 00017). The action passes the page's type and id, and the writer passes the deployment project. pgTAP 66 adds 3 refusal cases; the E2E adds a 403 cross-page post. No separate E2E red run was made for this finding. |
+| WR-05 | `7b06c405a` | Fixed without SQL. The registration reads the organization's names and version in one read. It refuses when the organization already has a default-locale name, and otherwise writes with that read's version, so an admin rename is never overwritten. |
+| WR-06 | `0a2447c3f` | Fixed. An image uploaded for a write that does not land (refused or failed) is removed, best effort, with a fixed log line on failure. 6 unit tests. |
+| IN-01 | `9a136518d` | Fixed. `masked_identifier: string \| null` in the contestant-admin contract, as the SQL and the app-shared schema already have it. |
+| IN-02 | `43d16b56a` | Fixed. A reissue with no explicit expiry keeps the old invitation's lifetime (`now() + (expires_at - created_at)`). Migration 00018; pgTAP 66 adds 3 assertions. |
+| IN-03 | `60122dda0` | Fixed. The dialog counts its closes, ignores an answer from an earlier opening (and reloads the page data if that answer made a link), and treats 401 like 403. New unit tests, red on the old component. |
+| IN-04 | `a6e9ea865` | Fixed. The reveal form moved into the non-privileged branch; the unit test asserts no reveal for a privileged account. |
+
+**Verification** (after the last code commit unless noted):
+- pgTAP: 77 files, 3409 tests passed after `db:reset`.
+- Database gates: `assert:migrations-frozen` passed (19 migrations); `check:schema-equivalence` EQUAL; `db:lint:sql` 0 errors (the 3 warnings were already there).
+- Unit tests:
+  - frontend: 10644 passed;
+  - `@openvaa/supabase`: 1546 passed;
+  - `@openvaa/app-shared`: 242 passed.
+- Typecheck and lint:
+  - `deno check .` exit 0;
+  - frontend `check` 0 errors;
+  - `lint:check` 0 errors (the warnings were already there);
+  - `format:check` clean.
+- E2E, against `208-full` (911 total, admin-contestants 35):
+  - admin-contestants: 37 passed (35 tests plus setup and teardown; delta 0). Titles changed: `version: …` and `invitation: …, and is refused from another contestant's page`. Run `tests/e2e-runs/208-fix-final2-admin-contestants`.
+  - contestant-identity-provider: 791 passed. Run `tests/e2e-runs/208-fix-final2-contestant-identity-provider`. The earlier run `208-fix-final-contestant-identity-provider` went red on the CR-02 race that `26ebac45b` fixes.
+  - perm-closed-project: 911 passed, the same count as `208-full`, so no test was lost. Run `tests/e2e-runs/208-fix-final2-perm-closed-project`.
+
 ---
 
 _Reviewed: 2026-12-03T12:00:00Z_
