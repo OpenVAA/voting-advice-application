@@ -146,7 +146,7 @@ export type ContestantContext = AppContext &
      */
     entities: ReadonlyArray<UserEntity>;
     /**
-     * The entry of `entities` that the route's `entityType` and `entityId` params name together, or `undefined` when the route names no entity or names one that is not in the list.
+     * The entry of `entities` that the route's `entityType` and `entityId` params name together, or `undefined` when the route names no entity or names one that is not in the list. Its names are those of the entity the entity-level load read, when the page data holds that entity: the load reruns on every navigation inside the entity, so a name changed elsewhere is shown on the next one.
      *
      * A reactive accessor derived from page data and the route params: read it as `contestantCtx.selectedEntity` inside the tracking scope and never destructure it.
      */

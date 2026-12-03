@@ -1343,6 +1343,53 @@ describe('contestantContext — the user-level accessors derived from page data'
     }
   );
 
+  it("names the selected entity as the entity-level read does, and follows that read when it reruns without the list's", async () => {
+    const page = $state<FakePage>({
+      data: {
+        user: USER,
+        entities: [CANDIDATE, ORGANIZATION],
+        contestantUserData: { entity: { type: 'candidate', id: SHARED_ID, firstName: 'A', lastName: 'B' } }
+      },
+      params: { entityType: 'candidate', entityId: SHARED_ID }
+    });
+    const seen = await observe(page);
+    expect(seen.at(-1)?.selectedEntity).toEqual(CANDIDATE);
+
+    page.data = {
+      ...page.data,
+      contestantUserData: { entity: { type: 'candidate', id: SHARED_ID, firstName: 'Renamed', lastName: 'B' } }
+    };
+    flushSync();
+    expect(seen.at(-1)?.selectedEntity).toEqual({ ...CANDIDATE, firstName: 'Renamed' });
+    expect(seen.at(-1)?.entities).toEqual([CANDIDATE, ORGANIZATION]);
+
+    page.params = { entityType: 'organization', entityId: SHARED_ID };
+    page.data = {
+      ...page.data,
+      contestantUserData: { entity: { type: 'organization', id: SHARED_ID, name: 'Renamed Org', shortName: 'RO' } }
+    };
+    flushSync();
+    expect(seen.at(-1)?.selectedEntity).toEqual({ ...ORGANIZATION, name: 'Renamed Org', shortName: 'RO' });
+  });
+
+  it("keeps the list's names while the entity-level read is of another entity, or there is none", async () => {
+    const page = $state<FakePage>({
+      data: {
+        user: USER,
+        entities: [CANDIDATE, ORGANIZATION],
+        // The same id under the other type: not the selected entity.
+        contestantUserData: { entity: { type: 'organization', id: SHARED_ID, name: 'Other' } }
+      },
+      params: { entityType: 'candidate', entityId: SHARED_ID }
+    });
+    const seen = await observe(page);
+    expect(seen.at(-1)?.selectedEntity).toEqual(CANDIDATE);
+
+    page.data = { user: USER, entities: [CANDIDATE, ORGANIZATION], entityReadFailed: true };
+    flushSync();
+    expect(seen.at(-1)?.selectedEntity).toEqual(CANDIDATE);
+  });
+
   it('selects nothing for an id listed under the other type only', async () => {
     const seen = await observe({
       data: { user: USER, entities: [ORGANIZATION, OTHER_CANDIDATE] },

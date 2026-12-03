@@ -29,6 +29,7 @@ import type {
   DataWriter,
   DesiredNomination,
   EntityNomination,
+  LocalizedEntityData,
   NominationContest,
   NominationParentOption,
   SetEntityNominationsResult,
@@ -47,6 +48,29 @@ const CONTEXT_KEY = Symbol();
  * What `entities` answers with when the page data holds no list. One frozen array, so the accessor keeps its identity from one page without a list to the next.
  */
 const NO_ENTITIES: ReadonlyArray<UserEntity> = Object.freeze([]);
+
+/**
+ * The listed entity with the names the entity-level load read for it. The user-level list is read again only when the selected entity changes, and the entity's own data on every navigation inside it, so a name changed elsewhere reaches the user with the entity's data.
+ * @param listed - The entity as the user-level list holds it.
+ * @param read - The entity the entity-level load read, if any.
+ * @returns `listed` itself when `read` is another entity or holds the same names, so the accessor keeps its identity; otherwise a copy of `listed` with the names of `read`.
+ */
+function withReadNames(listed: UserEntity, read: LocalizedEntityData | undefined): UserEntity {
+  if (!read || read.id !== listed.id) return listed;
+  if (listed.type === 'candidate' && read.type === 'candidate') {
+    const { firstName, lastName } = read;
+    const shortName = read.shortName ?? listed.shortName;
+    if (firstName === listed.firstName && lastName === listed.lastName && shortName === listed.shortName) return listed;
+    return { ...listed, firstName, lastName, shortName };
+  }
+  if (listed.type === 'organization' && read.type === 'organization') {
+    const name = read.name ?? listed.name;
+    const shortName = read.shortName ?? listed.shortName;
+    if (name === listed.name && shortName === listed.shortName) return listed;
+    return { ...listed, name, shortName };
+  }
+  return listed;
+}
 
 type QuestionBlocksShape = {
   blocks: Array<Array<AnyQuestionVariant>>;
@@ -132,12 +156,13 @@ export class ContestantContextProvider implements ContestantContext {
   // The nominations the entity-level load read for the entity on the page. `undefined` on a page whose data holds no entity.
   #nominations = $derived<ReadonlyArray<EntityNomination> | undefined>(page.data.contestantUserData?.nominations);
 
-  // Type and id are matched together: the entity tables have independent primary keys, so one id can name an entity of each type.
+  // Type and id are matched together: the entity tables have independent primary keys, so one id can name an entity of each type. The names are the entity-level load's, which reruns on every navigation inside the entity, where the user-level list does not.
   #selectedEntity = $derived.by(() => {
     // Both are `undefined` on a route that carries neither.
     const { entityType, entityId } = page.params;
     if (!entityType || !entityId) return undefined;
-    return this.#entities.find((entity) => entity.type === entityType && entity.id === entityId);
+    const listed = this.#entities.find((entity) => entity.type === entityType && entity.id === entityId);
+    return listed && withReadNames(listed, page.data.contestantUserData?.entity);
   });
 
   // Follows the route params alone, not `selectedEntity`: a URL that names an entity keeps its own home link whether or not the list holds that entity.
