@@ -14,9 +14,11 @@ import {
   SendEmailResultSchema
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
+import { parseStoredImage } from '../utils/storageUrl';
 import type {
   AdminCandidateRow,
   AdminOrganizationRow,
@@ -156,6 +158,8 @@ interface AdminEntityFields {
   id: string;
   shortName: LocalizedText | null;
   image: StoredImage | null;
+  /** The public address of `image`, or null when the entity has none. */
+  imageUrl: string | null;
   confirmed: boolean;
   externalId: string | null;
   version: string;
@@ -732,6 +736,7 @@ function candidateEntity(row: AdminCandidateRow): AdminContestantEntity {
     lastName: row.last_name,
     shortName: row.short_name,
     image: row.image,
+    imageUrl: parseStoredImage(row.image, constants.PUBLIC_SUPABASE_URL)?.url ?? null,
     confirmed: row.confirmed,
     externalId: row.external_id,
     version: row.updated_at
@@ -746,6 +751,7 @@ function organizationEntity(row: AdminOrganizationRow): AdminContestantEntity {
     name: row.name,
     shortName: row.short_name,
     image: row.image,
+    imageUrl: parseStoredImage(row.image, constants.PUBLIC_SUPABASE_URL)?.url ?? null,
     confirmed: row.confirmed,
     externalId: row.external_id,
     version: row.updated_at

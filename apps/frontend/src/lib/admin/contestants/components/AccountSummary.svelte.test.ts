@@ -6,7 +6,9 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContestantAccountDetail } from '@openvaa/app-shared';
 
-const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key);
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
@@ -77,7 +79,13 @@ describe('AccountSummary', () => {
 
   it('says so for no address, no password, no sign-in and an unconfirmed address', () => {
     const target = render(
-      account({ email: null, email_confirmed: false, password_set: false, last_sign_in_at: null, preferred_locale: null })
+      account({
+        email: null,
+        email_confirmed: false,
+        password_set: false,
+        last_sign_in_at: null,
+        preferred_locale: null
+      })
     );
     expect(field(target, 'email')).toBe('adminApp.contestants.account.noEmail');
     expect(field(target, 'email-confirmed')).toBe('adminApp.contestants.account.emailUnconfirmed');
@@ -94,7 +102,10 @@ describe('AccountSummary', () => {
     component = undefined;
     target.remove();
 
-    const revealed = render(account({ sign_in_method: 'identity-provider', masked_identifier: '123***89' }), '12345689');
+    const revealed = render(
+      account({ sign_in_method: 'identity-provider', masked_identifier: '123***89' }),
+      '12345689'
+    );
     expect(field(revealed, 'identifier')).toBe('12345689');
     expect(revealed.querySelector('[data-testid="admin-contestant-reveal"]')).toBeNull();
   });
@@ -112,8 +123,8 @@ describe('AccountSummary', () => {
 
   it('names the person and the contestant in the detach confirmation', () => {
     const target = render(account());
-    const dialog = document.body.querySelector('dialog');
-    expect(dialog).not.toBeNull();
+    const dialog = document.body.querySelector('[data-testid="admin-contestant-detach-body"]')?.closest('dialog');
+    expect(dialog).toBeTruthy();
     expect(dialog!.textContent).toContain('adminApp.contestants.dialogs.detach.body');
     expect(dialog!.textContent).toContain('anna@example.org');
     expect(dialog!.textContent).toContain('Anna Aalto');

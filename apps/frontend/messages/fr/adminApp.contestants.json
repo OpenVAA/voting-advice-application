@@ -53,6 +53,7 @@
       "no": "Non confirmé",
       "yes": "Confirmé"
     },
+    "currentValues": "Valeurs actuelles",
     "dialogs": {
       "changeAddress": {
         "body": "Un avis est envoyé à l’ancienne et à la nouvelle adresse. Le candidat se connecte ensuite avec la nouvelle adresse.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Toute personne disposant de ce lien peut se connecter en tant que {contestant}. Traitez-le comme un mot de passe : ne le donnez qu’à cette personne, par un canal de confiance. Il ne fonctionne qu’une fois, et seulement jusqu’à la création d’un lien plus récent.",
         "label": "Lien de connexion",
+        "show": "Afficher le lien",
         "title": "Copier le lien de connexion"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "L’ancienne invitation cesse de fonctionner et une nouvelle la remplace.",
+        "label": "Nouvelle adresse (facultative)",
         "title": "Renouveler l’invitation"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "Prénom",
       "image": "Photo",
       "lastName": "Nom de famille",
+      "localized": "{field} ({language})",
       "name": "Nom",
+      "noImage": "Aucune image",
       "shortName": "Nom court"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Comptes",
+      "entity": "Informations",
       "history": "Historique",
       "invitations": "Invitations envoyées",
       "noAccounts": "Personne ne s’est connecté pour modifier ce candidat.",

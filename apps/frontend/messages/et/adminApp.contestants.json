@@ -53,6 +53,7 @@
       "no": "Kinnitamata",
       "yes": "Kinnitatud"
     },
+    "currentValues": "Praegused andmed",
     "dialogs": {
       "changeAddress": {
         "body": "Teade saadetakse nii vanale kui ka uuele aadressile. Seejärel logib kandidaat sisse uue aadressiga.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Igaüks, kellel on see link, saab sisse logida kui {contestant}. Käsitle seda nagu parooli: anna see ainult neile, usaldusväärse kanali kaudu. See töötab ühe korra ja ainult seni, kuni luuakse uuem link.",
         "label": "Sisselogimislink",
+        "show": "Näita linki",
         "title": "Kopeeri sisselogimislink"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "Vana kutse lakkab töötamast ja uus asendab selle.",
+        "label": "Uus aadress (valikuline)",
         "title": "Uuenda kutset"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "Eesnimi",
       "image": "Pilt",
       "lastName": "Perekonnanimi",
+      "localized": "{field} ({language})",
       "name": "Nimi",
+      "noImage": "Pilt puudub",
       "shortName": "Lühinimi"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Kontod",
+      "entity": "Andmed",
       "history": "Ajalugu",
       "invitations": "Kutsed",
       "noAccounts": "Keegi pole selle kandidaadi muutmiseks sisse loginud.",

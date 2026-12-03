@@ -53,6 +53,7 @@
       "no": "Ikke bekræftet",
       "yes": "Bekræftet"
     },
+    "currentValues": "Nuværende værdier",
     "dialogs": {
       "changeAddress": {
         "body": "Der sendes en meddelelse til både den gamle og den nye adresse. Kandidaten logger derefter ind med den nye adresse.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Alle, der har dette link, kan logge ind som {contestant}. Behandl det som en adgangskode: giv det kun til dem, via en kanal du stoler på. Det virker én gang og kun indtil et nyere link oprettes.",
         "label": "Login-link",
+        "show": "Vis linket",
         "title": "Kopiér login-link"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "Den gamle invitation holder op med at virke, og en ny erstatter den.",
+        "label": "Ny adresse (valgfri)",
         "title": "Forny invitation"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "Fornavn",
       "image": "Billede",
       "lastName": "Efternavn",
+      "localized": "{field} ({language})",
       "name": "Navn",
+      "noImage": "Intet billede",
       "shortName": "Kort navn"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Konti",
+      "entity": "Oplysninger",
       "history": "Historik",
       "invitations": "Invitationer",
       "noAccounts": "Ingen har logget ind for at redigere denne kandidat.",

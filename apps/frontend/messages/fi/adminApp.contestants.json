@@ -53,6 +53,7 @@
       "no": "Ei vahvistettu",
       "yes": "Vahvistettu"
     },
+    "currentValues": "Nykyiset tiedot",
     "dialogs": {
       "changeAddress": {
         "body": "Ilmoitus lähetetään sekä vanhaan että uuteen osoitteeseen. Ehdokas kirjautuu sen jälkeen uudella osoitteella.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Kuka tahansa, jolla on tämä linkki, voi kirjautua ehdokkaana {contestant}. Käsittele sitä kuin salasanaa: anna se vain hänelle luotettavaa kanavaa pitkin. Linkki toimii kerran ja vain siihen asti, kunnes uudempi linkki luodaan.",
         "label": "Kirjautumislinkki",
+        "show": "Näytä linkki",
         "title": "Kopioi kirjautumislinkki"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "Vanha kutsu lakkaa toimimasta ja uusi korvaa sen.",
+        "label": "Uusi osoite (valinnainen)",
         "title": "Uusi kutsu"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "Etunimi",
       "image": "Kuva",
       "lastName": "Sukunimi",
+      "localized": "{field} ({language})",
       "name": "Nimi",
+      "noImage": "Ei kuvaa",
       "shortName": "Lyhyt nimi"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Tilit",
+      "entity": "Tiedot",
       "history": "Historia",
       "invitations": "Kutsut",
       "noAccounts": "Kukaan ei ole kirjautunut muokkaamaan tätä ehdokasta.",

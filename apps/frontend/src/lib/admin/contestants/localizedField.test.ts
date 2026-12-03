@@ -3,9 +3,9 @@ import { mergeLocalizedField } from './localizedField';
 
 describe('mergeLocalizedField', () => {
   test('a submitted locale replaces only its own text, and every other stored locale survives', () => {
-    expect(
-      mergeLocalizedField({ fi: 'Puolue', sv: 'Parti', en: 'Party' }, { fi: 'Uusi' }, ['fi', 'sv', 'en'])
-    ).toEqual({ fi: 'Uusi', sv: 'Parti', en: 'Party' });
+    expect(mergeLocalizedField({ fi: 'Puolue', sv: 'Parti', en: 'Party' }, { fi: 'Uusi' }, ['fi', 'sv', 'en'])).toEqual(
+      { fi: 'Uusi', sv: 'Parti', en: 'Party' }
+    );
   });
 
   test('a submitted empty text removes only that locale', () => {

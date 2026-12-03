@@ -53,6 +53,7 @@
       "no": "Inte bekräftad",
       "yes": "Bekräftad"
     },
+    "currentValues": "Nuvarande uppgifter",
     "dialogs": {
       "changeAddress": {
         "body": "Ett meddelande skickas till både den gamla och den nya adressen. Kandidaten loggar sedan in med den nya adressen.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Den som har den här länken kan logga in som {contestant}. Behandla den som ett lösenord: ge den bara till dem, via en kanal du litar på. Den fungerar en gång och bara tills en nyare länk skapas.",
         "label": "Inloggningslänk",
+        "show": "Visa länken",
         "title": "Kopiera inloggningslänk"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "Den gamla inbjudan slutar fungera och en ny ersätter den.",
+        "label": "Ny adress (valfri)",
         "title": "Förnya inbjudan"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "Förnamn",
       "image": "Bild",
       "lastName": "Efternamn",
+      "localized": "{field} ({language})",
       "name": "Namn",
+      "noImage": "Ingen bild",
       "shortName": "Kort namn"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Konton",
+      "entity": "Uppgifter",
       "history": "Historik",
       "invitations": "Inbjudningar",
       "noAccounts": "Ingen har loggat in för att redigera den här kandidaten.",

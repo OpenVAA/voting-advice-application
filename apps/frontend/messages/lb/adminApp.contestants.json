@@ -53,6 +53,7 @@
       "no": "Net bestätegt",
       "yes": "Bestätegt"
     },
+    "currentValues": "Aktuell Wäerter",
     "dialogs": {
       "changeAddress": {
         "body": "Eng Notiz gëtt souwuel un déi al wéi och un déi nei Adress geschéckt. De Kandidat loggt sech duerno mat der neier Adress an.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Jiddereen, deen dëse Link huet, kann sech als {contestant} aloggen. Behandelt en wéi e Passwuert: gitt en nëmmen hinnen, iwwer e Kanal, deem Dir vertraut. E funktionéiert eng Kéier an nëmme bis en neie Link gemaach gëtt.",
         "label": "Login-Link",
+        "show": "De Link weisen",
         "title": "Login-Link kopéieren"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "Déi al Invitatioun funktionéiert net méi an eng nei ersetzt se.",
+        "label": "Nei Adress (fakultativ)",
         "title": "Invitatioun erneieren"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "Virnumm",
       "image": "Bild",
       "lastName": "Familljennumm",
+      "localized": "{field} ({language})",
       "name": "Numm",
+      "noImage": "Kee Bild",
       "shortName": "Kuerznumm"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Konten",
+      "entity": "Detailer",
       "history": "Historique",
       "invitations": "Invitatiounen",
       "noAccounts": "Keen huet sech ageloggt, fir dëse Kandidat ze änneren.",

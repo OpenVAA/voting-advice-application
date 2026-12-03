@@ -53,6 +53,7 @@
       "no": "Not confirmed",
       "yes": "Confirmed"
     },
+    "currentValues": "Current values",
     "dialogs": {
       "changeAddress": {
         "body": "A notice is sent to both the old and the new address. The contestant then signs in with the new address.",
@@ -66,6 +67,7 @@
       "copyLink": {
         "body": "Anyone who has this link can sign in as {contestant}. Treat it like a password: give it only to them, through a channel you trust. It works once, and only until a newer link is made.",
         "label": "Sign-in link",
+        "show": "Show the link",
         "title": "Copy sign-in link"
       },
       "createInvitation": {
@@ -79,6 +81,7 @@
       },
       "replaceInvitation": {
         "body": "The old invitation stops working and a new one replaces it.",
+        "label": "New address (optional)",
         "title": "Reissue invitation"
       },
       "unconfirm": {
@@ -93,7 +96,9 @@
       "firstName": "First name",
       "image": "Image",
       "lastName": "Last name",
+      "localized": "{field} ({language})",
       "name": "Name",
+      "noImage": "No image",
       "shortName": "Short name"
     },
     "filters": {
@@ -219,6 +224,7 @@
     },
     "summary": {
       "accounts": "Accounts",
+      "entity": "Details",
       "history": "History",
       "invitations": "Invitations",
       "noAccounts": "No one has signed in to edit this contestant.",

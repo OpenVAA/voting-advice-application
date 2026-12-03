@@ -1,0 +1,80 @@
+import type {
+  ContestantAccountDetail,
+  ContestantHistoryEntry,
+  ContestantInvitationDetail,
+  LocalizedText
+} from '@openvaa/app-shared';
+import type { SvelteHTMLElements } from 'svelte/elements';
+import type { SubmitFunction } from '$app/forms';
+
+/** The fields of an entity the contestant page shows and edits. `version` is the row version every write of it carries. */
+interface ContestantEntityFields {
+  id: string;
+  shortName: LocalizedText | null;
+  /** The public address of the portrait, or null when there is none. */
+  imageUrl: string | null;
+  confirmed: boolean;
+  externalId: string | null;
+  version: string;
+}
+
+/** An entity as the contestant page shows it: a candidate with person names, or an organization with a localized name. */
+export type ContestantEntityView =
+  | ({ entityType: 'candidate'; firstName: string; lastName: string } & ContestantEntityFields)
+  | ({ entityType: 'organization'; name: LocalizedText | null } & ContestantEntityFields);
+
+/** A locale a localized name is edited in, with its name in its own language. */
+export interface EditedLocale {
+  code: string;
+  name: string;
+}
+
+/** The account or the invitation a sign-in link is for. */
+export type LinkTarget = { userId: string } | { invitationId: string };
+
+export type AccountSummaryProps = SvelteHTMLElements['section'] & {
+  /** The account. */
+  account: ContestantAccountDetail;
+  /** The contestant's name, which the confirmations name. */
+  contestantName: string;
+  /** The full identifier, once revealed. */
+  revealed?: string | null;
+  /** The enhance callback of every form of the account. */
+  submit: SubmitFunction;
+};
+
+export type InvitationListProps = SvelteHTMLElements['div'] & {
+  /** The invitations of the contestant. */
+  invitations: ReadonlyArray<ContestantInvitationDetail>;
+  /** The contestant's name, which the copy-link warning names. */
+  contestantName: string;
+  /** The id of the address input of the new-invitation form, so the page can move focus to it. */
+  inviteInputId: string;
+  /** The enhance callback of every form of the list. */
+  submit: SubmitFunction;
+};
+
+export type ContestantHistoryProps = SvelteHTMLElements['div'] & {
+  /** The audit entries, newest first. */
+  history: ReadonlyArray<ContestantHistoryEntry>;
+};
+
+export type EntityFieldsFormProps = SvelteHTMLElements['form'] & {
+  /** The entity as the page loaded it. */
+  entity: ContestantEntityView;
+  /** The locales a localized name is edited in. */
+  locales: ReadonlyArray<EditedLocale>;
+  /** The entity as it now is, after a save was refused because it had changed; the form then keeps its draft and saves over this version. */
+  current?: ContestantEntityView | null;
+  /** The enhance callback of the form. */
+  submit: SubmitFunction;
+};
+
+export type CopyLinkDialogProps = {
+  /** The account or the invitation the link is for. */
+  target: LinkTarget;
+  /** The contestant's name, which the warning names. */
+  contestantName: string;
+  /** The test id of the opening button; the dialog's parts carry it with a suffix. */
+  'data-testid'?: string;
+};

@@ -6,7 +6,9 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContestantEntityView, EditedLocale } from './ContestantPage.type';
 
-const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key);
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({

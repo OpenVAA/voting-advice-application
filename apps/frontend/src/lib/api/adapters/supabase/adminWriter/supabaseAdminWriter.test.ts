@@ -645,6 +645,39 @@ describe('SupabaseAdminWriter', () => {
       await expect(writer.getContestantEntity('organization', ENTITY)).resolves.toEqual({ type: 'failure' });
     });
 
+    it('gives the public address of a stored image, and null for none', async () => {
+      mockSupabase._mockResponses.organizations = {
+        data: {
+          id: ENTITY,
+          name: { en: 'Party' },
+          short_name: null,
+          image: { path: 'p/organizations/e/portrait.png' },
+          confirmed: false,
+          external_id: null,
+          updated_at: VERSION
+        },
+        error: null
+      };
+      const result = await writer.getContestantEntity('organization', ENTITY);
+      expect(result.type === 'ok' && result.entity.imageUrl).toMatch(
+        /\/storage\/v1\/object\/public\/public-assets\/p\/organizations\/e\/portrait\.png$/
+      );
+      mockSupabase._mockResponses.organizations = {
+        data: {
+          id: ENTITY,
+          name: null,
+          short_name: null,
+          image: null,
+          confirmed: false,
+          external_id: null,
+          updated_at: VERSION
+        },
+        error: null
+      };
+      const none = await writer.getContestantEntity('organization', ENTITY);
+      expect(none.type === 'ok' && none.entity.imageUrl).toBeNull();
+    });
+
     it('uploads an image, then writes it with the expected version, and keeps the file when saved', async () => {
       mockSupabase.rpc.mockResolvedValue({ data: { updated_at: NEXT_VERSION, changed: ['image'] }, error: null });
       const file = new File(['x'], 'portrait.png', { type: 'image/png' });
