@@ -17,7 +17,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
-import { uploadEntityImage } from '../utils/entityImageUpload';
+import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
   parseAddressConfirmationAnswer,
@@ -458,6 +458,28 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }
 
   /**
+   * Run a write whose files are already uploaded, or are uploaded inside it, and remove those files again, best effort, when the write does not land: when it answers an error, a refusal included, or throws. A write that lands keeps them, since its row now names them.
+   * @param uploaded - The paths uploaded for the write, read once the write has settled.
+   * @param write - The write, answering a Supabase result.
+   * @returns The write's result, unchanged.
+   * @throws What the write threw, after the removal.
+   */
+  async #removingUploadsUnlessStored<TResult extends { error: unknown }>(
+    uploaded: ReadonlyArray<string>,
+    write: () => PromiseLike<TResult>
+  ): Promise<TResult> {
+    let result: TResult;
+    try {
+      result = await write();
+    } catch (error) {
+      await removeUploadedEntityImages(this.supabase, uploaded);
+      throw error;
+    }
+    if (result.error) await removeUploadedEntityImages(this.supabase, uploaded);
+    return result;
+  }
+
+  /**
    * Verify the stored session without the request's own verification: `getUser()` sends the stored access token to Supabase Auth, and only a session that survives it is read.
    * @returns The verified user and the session read after it.
    */
@@ -630,36 +652,41 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
 
     // Process answers: detect File objects and upload to Storage
     const processedAnswers: Record<string, unknown> = {};
+    // Every file uploaded for this write, removed again when the write does not land.
+    const uploaded: Array<string> = [];
 
-    for (const [questionId, answer] of Object.entries(answers)) {
-      if (answer === null) {
-        processedAnswers[questionId] = null;
-        continue;
+    const { data, error } = await this.#removingUploadsUnlessStored(uploaded, async () => {
+      for (const [questionId, answer] of Object.entries(answers)) {
+        if (answer === null) {
+          processedAnswers[questionId] = null;
+          continue;
+        }
+        // Check if answer value contains a File object (SSR-safe guard)
+        if (answer?.value != null && typeof File !== 'undefined' && answer.value instanceof File) {
+          const storagePath = await uploadEntityImage({
+            client: this.supabase,
+            projectId: this.projectId,
+            table,
+            id,
+            file: answer.value as File
+          });
+          uploaded.push(storagePath);
+          // Replace File with StoredImage-compatible path object
+          processedAnswers[questionId] = { ...answer, value: { path: storagePath } };
+        } else {
+          processedAnswers[questionId] = answer;
+        }
       }
-      // Check if answer value contains a File object (SSR-safe guard)
-      if (answer?.value != null && typeof File !== 'undefined' && answer.value instanceof File) {
-        const storagePath = await uploadEntityImage({
-          client: this.supabase,
-          projectId: this.projectId,
-          table,
-          id,
-          file: answer.value as File
-        });
-        // Replace File with StoredImage-compatible path object
-        processedAnswers[questionId] = { ...answer, value: { path: storagePath } };
-      } else {
-        processedAnswers[questionId] = answer;
-      }
-    }
 
-    // The RPC writes only the table the entity type names.
-    const { data, error } = await this.supabase.rpc('upsert_answers', {
-      p_entity_type: type,
-      p_entity_id: id,
-      // reason: processedAnswers is jsonb-safe at runtime (File values already replaced with { path } in the loop above); LocalizedAnswer.value's static AnswerValue/File union can't be expressed as Json without a runtime transform.
-      p_answers: processedAnswers as Json,
-      p_expected_version: expectedVersion,
-      p_overwrite: overwrite
+      // The RPC writes only the table the entity type names.
+      return this.supabase.rpc('upsert_answers', {
+        p_entity_type: type,
+        p_entity_id: id,
+        // reason: processedAnswers is jsonb-safe at runtime (File values already replaced with { path } in the loop above); LocalizedAnswer.value's static AnswerValue/File union can't be expressed as Json without a runtime transform.
+        p_answers: processedAnswers as Json,
+        p_expected_version: expectedVersion,
+        p_overwrite: overwrite
+      });
     });
     if (error) {
       // The lock's refusal is an error of its own, which a page shows as the lock. Its raised text names the function and is not passed on.
@@ -714,24 +741,28 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // `null` clears the image column, and the database then deletes the stored file the row no longer names. Any other image is a new file: it is uploaded to Storage through the same helper `_setAnswers` uses, and the column stores the path. A stored image is never written back here. An image whose file is not a `File` is refused before anything is uploaded or written.
     const { image } = properties;
     const imageColumn = columns.get('image');
+    // The file uploaded for this write, removed again when the write does not land.
+    const uploaded: Array<string> = [];
     if (image === null && imageColumn) {
       updateFields[imageColumn] = null;
     } else if (image && imageColumn) {
       const file = typeof File !== 'undefined' && image.file instanceof File ? image.file : undefined;
       if (!file) throw new Error('updateEntityProperties: the image carries no file');
-      updateFields[imageColumn] = {
-        path: await uploadEntityImage({ client: this.supabase, projectId: this.projectId, table, id, file })
-      };
+      const path = await uploadEntityImage({ client: this.supabase, projectId: this.projectId, table, id, file });
+      uploaded.push(path);
+      updateFields[imageColumn] = { path };
     }
 
     // One call writes every column given, while the row still holds the version the edit was made on, and answers the same columns as stored: the caller merges the result into the entity it holds, so the result must be what is stored and never a fabricated value.
-    const { data: reply, error } = await this.supabase.rpc('update_entity_properties', {
-      p_entity_type: served,
-      p_entity_id: id,
-      // reason: every value was brought to its stored JSON form above; the record's `unknown` values cannot be expressed as `Json` without a runtime transform.
-      p_properties: updateFields as Json,
-      p_expected_version: expectedVersion
-    });
+    const { data: reply, error } = await this.#removingUploadsUnlessStored(uploaded, () =>
+      this.supabase.rpc('update_entity_properties', {
+        p_entity_type: served,
+        p_entity_id: id,
+        // reason: every value was brought to its stored JSON form above; the record's `unknown` values cannot be expressed as `Json` without a runtime transform.
+        p_properties: updateFields as Json,
+        p_expected_version: expectedVersion
+      })
+    );
     if (error) {
       // Each refusal is a result the caller shows in its own words. The raised text names the row and both values, and is not returned.
       if (isNameRefusal(error)) return { type: 'nameRefused' };

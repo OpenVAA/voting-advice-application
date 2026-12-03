@@ -708,6 +708,42 @@ describe('SupabaseDataWriter', () => {
 
       expect(uploadMock.mock.calls[0][0]).toMatch(/\.webp$/);
     });
+
+    it.each([
+      ['changed', { code: 'OV007', message: 'upsert_answers: the entity has changed since it was read' }],
+      ['locked', { code: 'OV002', message: 'upsert_answers: answers are locked in this project' }],
+      ['any other error', { message: 'RPC failed' }]
+    ])('removes the uploaded file when the write is refused as %s', async (_case, error) => {
+      const uploadMock = vi.fn().mockResolvedValue({ data: { path: 'uploaded' }, error: null });
+      const removeMock = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock, remove: removeMock });
+      mockSupabase.rpc.mockResolvedValue({ data: null, error });
+
+      await writer
+        .updateAnswers({
+          expectedVersion: VERSION,
+          target: { type: 'candidate', id: 'entity-1' },
+          answers: { 'q-image': { value: new File(['image-data'], 'photo.png', { type: 'image/png' }) } }
+        })
+        .catch(() => undefined);
+
+      expect(removeMock).toHaveBeenCalledWith([uploadMock.mock.calls[0][0]]);
+    });
+
+    it('keeps the uploaded file when the write lands', async () => {
+      const uploadMock = vi.fn().mockResolvedValue({ data: { path: 'uploaded' }, error: null });
+      const removeMock = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock, remove: removeMock });
+      mockSupabase.rpc.mockResolvedValue({ data: { answers: {}, updated_at: NEW_VERSION }, error: null });
+
+      await writer.updateAnswers({
+        expectedVersion: VERSION,
+        target: { type: 'candidate', id: 'entity-1' },
+        answers: { 'q-image': { value: new File(['image-data'], 'photo.png', { type: 'image/png' }) } }
+      });
+
+      expect(removeMock).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateAnswers error handling', () => {
@@ -2734,6 +2770,28 @@ describe('SupabaseDataWriter', () => {
         localizedNames: {},
         version: NEW_VERSION
       });
+    });
+
+    it.each([
+      ['changed', { code: 'OV007', message: 'update_entity_properties: the entity has changed since it was read' }],
+      ['locked', { code: 'OV002', message: 'update_entity_properties: answers are locked in this project' }],
+      ['an error', { message: 'RPC failed' }]
+    ])('removes the uploaded image when the write answers %s', async (_case, error) => {
+      const uploadMock = mockUpload();
+      const removeMock = vi.fn().mockResolvedValue({ data: [], error: null });
+      mockSupabase.storage.from.mockReturnValue({ upload: uploadMock, remove: removeMock });
+      mockPropertiesRpc(mockSupabase, null, error);
+
+      await writer
+        .updateEntityProperties({
+          expectedVersion: VERSION,
+          target: { type: 'candidate', id: 'entity-1' },
+          // reason: the public option type names a stored image, and the file-carrying shape under test is the one the profile form produces.
+          properties: { image: { file: new File(['x'], 'p.png', { type: 'image/png' }) } as never }
+        })
+        .catch(() => undefined);
+
+      expect(removeMock).toHaveBeenCalledWith([uploadMock.mock.calls[0][0]]);
     });
 
     it('clears the image column on null, uploads nothing and returns no image', async () => {

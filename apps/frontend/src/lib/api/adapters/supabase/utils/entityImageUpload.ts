@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -50,4 +51,22 @@ export async function uploadEntityImage({
     .upload(storagePath, file, { cacheControl: '3600', upsert: true });
   if (error) throw new Error(`Image upload failed: ${error.message}`);
   return storagePath;
+}
+
+/**
+ * Remove, best effort, the files an entity's write uploaded when the write did not land, so that no object is left in `public-assets` that no row names. A failure is logged with a fixed message and never thrown: the write's own outcome is what the caller answers.
+ * @param client - The Supabase client the files were uploaded with.
+ * @param paths - The object paths {@link uploadEntityImage} returned.
+ */
+export async function removeUploadedEntityImages(
+  client: SupabaseClient<Database>,
+  paths: ReadonlyArray<string>
+): Promise<void> {
+  if (paths.length === 0) return;
+  try {
+    const { error } = await client.storage.from('public-assets').remove([...paths]);
+    if (error) log.warn('Uploaded entity images could not be removed after their write did not land.');
+  } catch {
+    log.warn('Uploaded entity images could not be removed after their write did not land.');
+  }
 }
