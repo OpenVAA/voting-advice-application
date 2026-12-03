@@ -145,6 +145,7 @@
     "loadFailed": "The contestants could not be loaded. Please try again.",
     "noResults": "No contestant matches the search and filters.",
     "nomination": {
+      "confirmed": "Nomination confirmed",
       "count": [
         {
           "declarations": ["input count"],

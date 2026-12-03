@@ -145,6 +145,7 @@
     "loadFailed": "Les candidats n’ont pas pu être chargés. Veuillez réessayer.",
     "noResults": "Aucun candidat ne correspond à la recherche et aux filtres.",
     "nomination": {
+      "confirmed": "Candidature confirmée",
       "count": [
         {
           "declarations": ["input count"],

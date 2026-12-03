@@ -137,6 +137,7 @@ export type TranslationKey =
   | 'adminApp.contestants.invitation.states.open'
   | 'adminApp.contestants.loadFailed'
   | 'adminApp.contestants.noResults'
+  | 'adminApp.contestants.nomination.confirmed'
   | 'adminApp.contestants.nomination.count'
   | 'adminApp.contestants.nomination.none'
   | 'adminApp.contestants.nomination.symbol'

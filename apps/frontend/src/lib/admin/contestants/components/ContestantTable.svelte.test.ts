@@ -205,9 +205,7 @@ describe('NominationCell', () => {
   });
 
   it('counts two nominations in one election', () => {
-    const target = render('candidate', [
-      row({ nominations: [nomination(EL_MUN, '803'), nomination(EL_MUN, '804')] })
-    ]);
+    const target = render('candidate', [row({ nominations: [nomination(EL_MUN, '803'), nomination(EL_MUN, '804')] })]);
     const [reg, mun] = nominationCells(target);
     expect(reg.textContent?.trim()).toBe('');
     expect(mun.textContent?.trim()).toBe('adminApp.contestants.nomination.count{"count":2}');

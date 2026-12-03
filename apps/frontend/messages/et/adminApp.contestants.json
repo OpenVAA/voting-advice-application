@@ -145,6 +145,7 @@
     "loadFailed": "Kandidaate ei õnnestunud laadida. Proovi uuesti.",
     "noResults": "Ükski kandidaat ei vasta otsingule ja filtritele.",
     "nomination": {
+      "confirmed": "Kandideerimine on kinnitatud",
       "count": [
         {
           "declarations": ["input count"],

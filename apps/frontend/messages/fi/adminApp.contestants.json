@@ -145,6 +145,7 @@
     "loadFailed": "Ehdokkaita ei voitu ladata. Yritä uudelleen.",
     "noResults": "Mikään ehdokas ei vastaa hakua ja suodattimia.",
     "nomination": {
+      "confirmed": "Asettaminen on vahvistettu",
       "count": [
         {
           "declarations": ["input count"],

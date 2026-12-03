@@ -145,6 +145,7 @@
     "loadFailed": "Kandidaterne kunne ikke indlæses. Prøv igen.",
     "noResults": "Ingen kandidat matcher søgningen og filtrene.",
     "nomination": {
+      "confirmed": "Opstillingen er bekræftet",
       "count": [
         {
           "declarations": ["input count"],
