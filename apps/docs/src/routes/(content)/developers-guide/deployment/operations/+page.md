@@ -98,7 +98,7 @@ Expected: on staging, on 2026-11-14, `Plan: 0 to add, 0 to change, 40 to destroy
 
 **When:** the hosted project's data is lost or damaged, by a migration, a mistaken delete or an incident, and has to be put back from a backup.
 
-The AWS stack holds no application data of its own, so a restore concerns the Supabase project alone. Supabase makes the backups and runs the restore; this section gives what its documentation says, read on 2026-11-21, and the order in which this repository's parts are applied to the restored project. No restore has been run on staging or on the throwaway project.
+The AWS stack holds no application data of its own, so a restore concerns the Supabase project alone. Supabase makes the backups and runs the restore; this section gives what its documentation says, read on 2026-11-21, the order in which this repository's parts are applied to the restored project, and what a drill of both kinds of restore showed. The drill ran on 2026-12-03 on a throwaway project, `openvaa-scratch-drill-20261202` in `eu-north-1`, deployed from the repository and loaded with the smoke dataset: 1001 nominations and 1001 Storage objects in `public-assets`. Both restores started from its daily physical backup of 2026-12-03 at 00:42:25Z, with PITR off. The drill ran unattended in the sitting script `190.1.1-16-restore-drill-sitting.sh`, kept with the phase's planning record, apart from the two restores, which the operator started in the dashboard. Staging itself has not been restored.
 
 ### What Supabase keeps
 
@@ -124,6 +124,18 @@ unset SUPABASE_ACCESS_TOKEN
 
 Expected: `pitr_enabled` false on a project without the add-on, and its backups each with a `status` and the time it was taken.
 
+### What a restore does not bring back
+
+The drill read each of these on the throwaway and on its copy:
+
+- **Storage files.** A restore brings back rows, never files, in place and in a copy alike. In place, the row of an object deleted after the backup is listed again, but its file stays deleted and a download answers 400. An object uploaded after the backup has no row and cannot be reached through the Storage API. A copy has both buckets and a row for every object, with no file behind any of them, until the objects are copied.
+- **The Edge Functions.** A copy has none. They are deployed again.
+- **The API keys.** A copy has the two legacy keys, `anon` and `service_role`, and no publishable or secret key. Both are created again, under the names the functions read.
+- **`storage_config`.** A copy's `storage_config` rows still point at the source project, its address and its secret key, until `bootstrap.sql` runs on the copy.
+- **The auth and API settings.** A copy starts with the platform's defaults: 13 of the settings the Supabase root declares differed, signup open and the access-token hook off among them.
+
+A restore in place keeps the project's functions, keys and settings as they were.
+
 ### Restoring in place
 
 A restore in place replaces the project's database with the backup. Choose the closest backup taken before the damage, in the dashboard's Database > Backups, and confirm. Supabase documents that **the project is inaccessible while it restores**, for longer the larger the database, so every page of the application that reads data fails meanwhile; plan the restore for a quiet hour. With PITR, the restore is to a point in time, from the dashboard or from the Management API's [PITR restore](https://supabase.com/docs/reference/api/v1-restore-pitr-backup) (scope `database:write`):
@@ -140,21 +152,58 @@ Expected: status 201, and the dashboard's notice once the restore is done. After
 - Migrations pushed after the backup's time are gone, and so are their rows in the migration history, so `infra/scripts/push-migrations.sh` lists them as pending again and pushes them ([§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide); the next deploy pushes them too.
 - The rows `infra/scripts/bootstrap.sql` writes are back at their values of the backup's time. Run the script again if the secret key or the project's address has changed since.
 - Accounts created after the backup's time are gone with it.
-- Objects uploaded after the backup's time stay in the buckets with no row pointing at them, and objects deleted after it stay deleted.
-- The project's auth and API settings, its functions and their secrets are not in the database and stay as they were, and a plan of the Supabase root is the check: it reads `No changes`.
+- An object deleted after the backup's time has its row back and its file still gone, so a download answers 400. An object uploaded after it has no row and cannot be reached through the Storage API.
+- The project's auth and API settings, its keys, its functions and their secrets are not in the database and stay as they were, and a plan of the Supabase root is the check: it reads `No changes`.
+
+On the throwaway, on 2026-12-03, the drill first deleted one candidate together with its portrait and uploaded one PNG to `public-assets`, both after the backup, at 19:09:55Z. The operator then restored the backup in place from the dashboard, noting the confirm at about 19:24Z. An anonymous read of the project's public API every 5 seconds failed once, at 19:23:44Z, and was served again 5 s later: 1 failed read of 261, 5 s of downtime at that resolution. The restore's own length was not measured, since the noted confirm time falls after that failed read; the operator saw it take a few minutes. Afterwards the project read `ACTIVE_HEALTHY`. The migration history equalled the manifest, the nominations were back at 1001, and the deleted candidate's row was back. Its portrait's row was listed again, but the file stayed deleted. The uploaded PNG had no row, and a download of it answered 400. The `storage_config` rows still pointed at the project with a matching secret key, the publishable and secret keys were kept, a plan of the Supabase root read `No changes`, and the conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) exited 0. See the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ### Restoring to a new project
 
-Restoring to a new project keeps the damaged project as it is, which Supabase advises when its present data is still wanted. [Supabase's page on restoring to a new project](https://supabase.com/docs/guides/platform/clone-project), read on 2026-11-21, marks the feature Beta and says that it needs a paid plan with physical backups, and that it starts from the source project's Database > Backups > "Restore to a New Project". The new project is in the source's region and gets the schema, the data, the roles, the auth users and the encryption root key. **It gets no Storage object and no bucket configuration, no Edge Function, no auth setting and no API key**, and none of the Realtime and extension settings. Extensions that call out, `pg_net` among them, run from the moment the restore completes.
+**Warning: take the settings out of the Supabase root's state together with the project.** If only `module.supabase.supabase_project.this` leaves the state, the plan updates `module.supabase.supabase_settings.this` in place, and with the Supabase provider 1.11.0 that update keeps the resource on the ref it was created for. The apply then rewrites the **old** project's auth and API settings, and the new project keeps the platform's defaults, with signup open and the access-token hook off. The drill did exactly that on 2026-12-03, and the plan after its apply still read one change, the settings' `project_ref`. Step 1 below takes both resources out.
 
-The new project is then brought up in the repository's order, the order of [§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide:
+Restoring to a new project keeps the damaged project as it is, which Supabase advises when its present data is still wanted. [Supabase's page on restoring to a new project](https://supabase.com/docs/guides/platform/clone-project), read on 2026-11-21, marks the feature Beta and says that it needs a paid plan with physical backups, and that it starts from the source project's Database > Backups > "Restore to a New Project". The new project is in the source's region and gets the schema, the data, the roles, the auth users and the encryption root key, and none of the Realtime and extension settings. Extensions that call out, `pg_net` among them, run from the moment the restore completes. The drill's copy held what [§ What a restore does not bring back](#what-a-restore-does-not-bring-back) lists: both buckets and a row for every object, with no file behind them, no Edge Function, the two legacy keys and no publishable or secret key, the auth and API settings at the platform's defaults, and `storage_config` rows pointing at the source.
 
-1. **The Supabase root.** Write the new project's ref and name into the root's `terraform.tfvars` and commit it; the deploy workflow reads the ref from that file. Take the old project out of the root's state with `terraform state rm module.supabase.supabase_project.this`, which deletes nothing on Supabase. Then plan and apply as in the guide: the root's `import` block imports the new project, and the apply writes its auth and API settings, its hooks, the function secrets and, only while the send-email hook is off, the auth service's SMTP settings. Read the plan first: it destroys no project.
+The new project is then brought up in the repository's order, the order of [§ The Supabase project](/developers-guide/deployment#the-supabase-project) of the guide, with the keys created between the functions and the bootstrap:
+
+1. **The Supabase root.** Write the new project's ref and name into the root's `terraform.tfvars` and commit it; the deploy workflow reads the ref from that file. Take the old project and its settings out of the root's state; neither command deletes anything on Supabase:
+
+   ```bash
+   terraform state rm module.supabase.supabase_project.this
+   terraform state rm module.supabase.supabase_settings.this
+   ```
+
+   While the send-email hook is off, the root also holds `module.supabase.supabase_settings.smtp_secret[0]`, a settings resource on the same ref; take it out too. The drill's root, with the hook on, had none. Then plan and apply as in the guide: the root's `import` block imports the new project, and the apply creates its auth and API settings and its hooks on the new project, replaces the function secrets and, only while the send-email hook is off, writes the auth service's SMTP settings. Read the plan first. It holds one import of the new project by its ref, `supabase_settings.this` created, never updated in place, the function secrets replaced, and no project destroyed. The copy has the legacy keys enabled, so a root that declares `legacy_api_keys_enabled = false`, as staging's does, also plans that update on the imported project; the drill's root left it unset. After the apply, a second plan reads `No changes`.
+
 2. **The functions.** Deploy them from a work directory linked to the new ref.
-3. **`bootstrap.sql`**, with `BOOTSTRAP_STORAGE_URL` and the secret key of the new project as `SUPABASE_SECRET_KEY`, before the new project takes any write. The copied `storage_config` rows still hold the old project's address and key, and the storage cleanup triggers send their deletes there through `pg_net`.
-4. **The Storage objects.** Check that both buckets, `public-assets` and `private-assets`, exist. The migration that creates them is recorded as applied in the copy and does not run again, so a missing bucket is created by hand with the settings of `apps/supabase/supabase/schema/400-storage.sql`. Then copy the objects of both buckets from the old project to the new one, for example with the Supabase CLI's `storage cp`, downloading from one and uploading to the other.
+
+3. **The publishable key and the secret key.** Create both on the new project under the names the root gives the functions, `functions_publishable_key_name` and `functions_secret_key_name` of its `terraform.tfvars`, `default` when unset. `bootstrap.sql` needs the secret key, the functions read both by those names, and the frontend needs the publishable key. The call is step 1 of [§ The publishable key and the secret key](#the-publishable-key-and-the-secret-key), with an access token that has the `secrets:write` scope:
+
+   ```bash
+   for body in '{"type":"publishable","name":"<publishable name>"}' \
+     '{"type":"secret","name":"<secret name>",
+       "secret_jwt_template":{"role":"service_role"}}'; do
+     printf 'header = "Authorization: Bearer %s"\n' "$SUPABASE_ACCESS_TOKEN" \
+       | curl -sS -K - -o /dev/null -w 'create_http=%{http_code}\n' \
+         -X POST -H 'Content-Type: application/json' -d "$body" \
+         "https://api.supabase.com/v1/projects/$REF/api-keys?reveal=false"
+   done
+   ```
+
+   Expected: `create_http=201` twice, and `GET /v1/projects/{ref}/api-keys?reveal=false` listing both names beside the legacy keys. Read the two values when step 4 and the frontend need them, with `?reveal=true`, into a file only you can read.
+
+4. **`bootstrap.sql`**, with `BOOTSTRAP_STORAGE_URL` and the secret key of the new project as `SUPABASE_SECRET_KEY`, before the new project takes any write. The copied `storage_config` rows still hold the old project's address and key, and the storage cleanup triggers send their deletes there through `pg_net`.
+5. **The Storage objects.** Check that both buckets, `public-assets` and `private-assets`, exist; the copy brings them as rows of `storage.buckets`. The migration that creates them is recorded as applied in the copy and does not run again, so a missing bucket is created by hand with the settings of `apps/supabase/supabase/schema/400-storage.sql`. Every object already has its row in the copy and no file. Copy the files of both buckets from the old project to the new one: list the objects from the old project's `storage.objects`, download each from the old project's Storage API and upload it to the new one with `x-upsert: true`, both with the projects' secret keys. An object deleted from the old project after the backup has a row in the copy and no file anywhere, so its download answers 400 and its row stays behind with no file.
 
 Last, point the frontend at the new project: overwrite the publishable key parameter with the new project's publishable key as in [§ The two parameters](#the-two-parameters), set `PUBLIC_SUPABASE_URL` in the AWS root's `environment_values`, and deploy. The conformance probe of [Step 23](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-23-the-conformance-probe) is the check that the new project serves what the repository declares.
+
+On 2026-12-03, after the restore in place, the operator restored the same backup to a new project, `openvaa-scratch-drill-restored-20261203`, at about 19:27Z. It was `ACTIVE_HEALTHY`, in `eu-north-1`, within 339 s of that confirm: the drill's first read, at 339 s, already found it so. The copy's migration history equalled the manifest and it held the 1001 nominations. It had both buckets, 1001 object rows in `public-assets` with no file behind them, no function, the legacy `anon` and `service_role` keys and no publishable or secret key, 13 settings at the platform's defaults, and `storage_config` pointing at the source. The drill then brought it up in the order above, with this correction:
+
+- **The Supabase root, 17 s in the corrected run.** Its first apply took only the project out of the state, as the warning above describes. That apply wrote the settings to the throwaway, and the copy kept its defaults. With the settings also out of the state, the plan created `supabase_settings.this` on the new project, the plan after it read `No changes`, and the new project's settings read as declared.
+- **The functions and the keys, 16 s.** Three functions were `ACTIVE`, with `verify_jwt` as declared, and both keys were created, `201` each.
+- **`bootstrap.sql`, 1 s.** The `storage_config` rows then pointed at the new project with a matching secret key.
+- **The Storage objects, 884 s.** Both buckets were present, so none was created. Of the 1001 objects listed on the source, 1000 were copied. The one that failed was the portrait deleted after the backup, whose download answered 400. The PNG uploaded after the backup had no row on the source after its own restore, so it was not copied.
+
+A production build of the frontend, served locally with the new project's address, publishable key and project id, answered `/`, `/elections`, `/intro` and `/questions` with 200 and the smoke election's name. From the confirm to that served page took 2854 s. That holds the drill's own stop to correct step 1, 1535 s; without it, 1319 s, about 22 minutes, of which the copy of the objects took 884 s. The conformance probe then passed 23 checks, its key-model note naming the legacy keys and the two new ones, with the legacy keys enabled. Both projects were deleted afterwards and read absent. See the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
 
 ## Secret rotation
 
