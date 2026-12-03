@@ -230,7 +230,6 @@ SELECT
       test_id ('candidate_a2'),
       test_user_id ('candidate_a2'),
       NULL,
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -274,7 +273,6 @@ SELECT
       pg_temp.tid ('cand_x'),
       NULL,
       pg_temp.tid ('inv_x'),
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -289,7 +287,6 @@ SELECT
       pg_temp.tid ('cand_x'),
       NULL,
       pg_temp.tid ('inv_x'),
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -304,7 +301,6 @@ SELECT
       pg_temp.tid ('cand_x'),
       NULL,
       pg_temp.tid ('inv_p'),
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -477,7 +473,6 @@ SELECT
       pg_temp.tid ('cand_x'),
       NULL,
       pg_temp.tid ('inv_x'),
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"email":"outsider@example.org","mail":"sign-in"}'::jsonb,
@@ -492,7 +487,6 @@ SELECT
       pg_temp.tid ('cand_x'),
       NULL,
       pg_temp.tid ('inv_p'),
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"email":"pending@example.org","mail":"sign-in"}'::jsonb,

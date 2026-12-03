@@ -16,7 +16,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (104);
+  plan (103);
 
 SELECT
   create_test_data ();
@@ -1231,7 +1231,6 @@ SELECT
       test_id ('candidate_a'),
       test_user_id ('candidate_a'),
       NULL,
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"email":"candidate_a@test.com","mail":"recovery"}'::jsonb,
@@ -1246,7 +1245,6 @@ SELECT
       test_id ('candidate_a'),
       test_user_id ('candidate_a'),
       NULL,
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"refused":"throttled"}'::jsonb,
@@ -1268,7 +1266,6 @@ SELECT
       pg_temp.tid ('cand_inv'),
       NULL,
       pg_temp.tid ('inv_open'),
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"email":"invitee@example.org","mail":"sign-in"}'::jsonb,
@@ -1283,7 +1280,6 @@ SELECT
       pg_temp.tid ('cand_inv'),
       NULL,
       pg_temp.tid ('inv_existing'),
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"email":"candidate_a2@test.com","mail":"sign-in"}'::jsonb,
@@ -1305,7 +1301,6 @@ SELECT
       pg_temp.tid ('cand_inv2'),
       NULL,
       pg_temp.tid ('inv_privileged'),
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -1320,7 +1315,6 @@ SELECT
       pg_temp.tid ('cand_inv2'),
       NULL,
       pg_temp.tid ('inv_privileged'),
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -1379,7 +1373,6 @@ SELECT
       pg_temp.tid ('cand_inv'),
       NULL,
       pg_temp.tid ('inv_code'),
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"no-address"}'::jsonb,
@@ -1394,7 +1387,6 @@ SELECT
       pg_temp.tid ('cand_inv'),
       NULL,
       pg_temp.tid ('inv_expired'),
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"not-found"}'::jsonb,
@@ -1409,7 +1401,6 @@ SELECT
       pg_temp.tid ('cand_none'),
       NULL,
       pg_temp.tid ('inv_claimed'),
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"not-found"}'::jsonb,
@@ -1424,7 +1415,6 @@ SELECT
       pg_temp.tid ('cand_idp'),
       pg_temp.tid ('user_idp'),
       NULL,
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"no-address"}'::jsonb,
@@ -1439,7 +1429,6 @@ SELECT
       pg_temp.tid ('cand_priv'),
       test_user_id ('admin_a'),
       NULL,
-      test_user_id ('admin_a'),
       'copy'
     ),
     '{"refused":"privileged"}'::jsonb,
@@ -1454,7 +1443,6 @@ SELECT
       pg_temp.tid ('cand_d'),
       test_user_id ('candidate_a'),
       NULL,
-      test_user_id ('admin_a'),
       'send'
     ),
     '{"refused":"not-found"}'::jsonb,
@@ -1464,11 +1452,10 @@ SELECT
 SELECT
   throws_ok (
     format(
-      'SELECT public.admin_link_request (%L, ''candidate'', %L, %L, NULL, %L, ''mail'')',
+      'SELECT public.admin_link_request (%L, ''candidate'', %L, %L, NULL, ''mail'')',
       test_id ('project_a'),
       test_id ('candidate_a'),
-      test_user_id ('candidate_a'),
-      test_user_id ('admin_a')
+      test_user_id ('candidate_a')
     ),
     '22023',
     NULL,
@@ -1478,12 +1465,11 @@ SELECT
 SELECT
   throws_ok (
     format(
-      'SELECT public.admin_link_request (%L, ''candidate'', %L, %L, %L, %L, ''send'')',
+      'SELECT public.admin_link_request (%L, ''candidate'', %L, %L, %L, ''send'')',
       test_id ('project_a'),
       pg_temp.tid ('cand_inv'),
       test_user_id ('candidate_a'),
-      pg_temp.tid ('inv_open'),
-      test_user_id ('admin_a')
+      pg_temp.tid ('inv_open')
     ),
     '22023',
     NULL,
@@ -1497,35 +1483,14 @@ SELECT
   is (
     (
       SELECT
-        string_agg(
-          action || ':' || entity_id::text || ':' || cardinality(fields)::text,
-          ','
-          ORDER BY
-            id
-        )
-      FROM
-        public.admin_audit_log
-      WHERE
-        action LIKE 'link.%'
-    ),
-    'link.send:' || test_id ('candidate_a')::text || ':0,link.send:' || pg_temp.tid ('cand_inv')::text || ':0,link.copy:' || pg_temp.tid ('cand_inv')::text || ':0',
-    'ADMIN-READS: each admitted link writes one link.send or link.copy row with no fields, and a refused one writes none'
-  );
-
-SELECT
-  is (
-    (
-      SELECT
         count(*)::integer
       FROM
         public.admin_audit_log
       WHERE
         action LIKE 'link.%'
-        AND actor_id = test_user_id ('admin_a')
-        AND project_id = test_id ('project_a')
     ),
-    3,
-    'ADMIN-READS: the link rows name the acting admin and the project'
+    0,
+    'ADMIN-READS: a link request writes no audit row: the Edge Function records the link once it exists'
   );
 
 SELECT
@@ -1761,7 +1726,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.admin_link_request ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), gen_random_uuid(), NULL, gen_random_uuid(), 'send')$$,
+    $$SELECT public.admin_link_request ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), gen_random_uuid(), NULL, 'send')$$,
     '42501',
     NULL,
     'ADMIN-READS: authenticated cannot execute admin_link_request'
@@ -1812,7 +1777,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT public.admin_link_request ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), gen_random_uuid(), NULL, gen_random_uuid(), 'send')$$,
+    $$SELECT public.admin_link_request ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'candidate', gen_random_uuid(), gen_random_uuid(), NULL, 'send')$$,
     '42501',
     NULL,
     'ADMIN-READS: anon cannot execute admin_link_request'

@@ -3,7 +3,7 @@
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. No log line receives an address, a link, a token hash, an identifier or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. No log line receives an address, a link, a token hash, an identifier or the request: only fixed messages and the name and code of a failure.
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, PAGE_SIZE } from './contract.ts';
@@ -227,7 +227,6 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
     p_entity_id: request.entityId,
     p_user_id: request.userId,
     p_invitation_id: request.invitationId,
-    p_actor: actorId,
     p_kind: request.operation === 'send-link' ? 'send' : 'copy'
   });
   const refusal = refusalOf(answer);
@@ -237,7 +236,16 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   // An answer of no known shape took no slot this function could name, so there is nothing to give back.
   if (eligible === null) return unexpectedAnswer(deps, request.operation);
   const { address, mail } = eligible;
+  const record = {
+    p_project_id: request.projectId,
+    p_actor: actorId,
+    p_entity_type: request.entityType,
+    p_entity_id: request.entityId,
+    p_action: request.operation === 'send-link' ? 'link.send' : 'link.copy',
+    p_fields: []
+  };
 
+  let url: string;
   try {
     const settings = await readMailSettings(request.projectId, deps);
     const preferred = request.userId === null ? null : await deps.accountLocale(request.userId).catch(() => null);
@@ -250,27 +258,44 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
       tokenHash = await deps.mintMagicLink(address);
     }
     if (typeof tokenHash !== 'string' || tokenHash === '') throw new Error('The auth service issued no token hash.');
-    const url = buildSignInLink({
+    url = buildSignInLink({
       siteUrl: deps.siteUrl,
       locale,
       tokenHash,
       type: mail === 'recovery' ? 'recovery' : 'magiclink',
       app: 'contestant'
     });
-    if (request.operation === 'copy-link') return { ok: true, result: { mail, link: url } };
-    const rendered =
-      mail === 'recovery' ? renderRecoveryMail(locale, url, settings) : renderSignInMail(locale, url, settings);
-    await deps.sendMail({ to: address, ...rendered });
-    return { ok: true, result: { mail } };
+    if (request.operation === 'send-link') {
+      const rendered =
+        mail === 'recovery' ? renderRecoveryMail(locale, url, settings) : renderSignInMail(locale, url, settings);
+      await deps.sendMail({ to: address, ...rendered });
+    }
   } catch (error) {
     say(deps, 'a link could not be issued or mailed; its slot is given back', describeFailure(error));
-    try {
-      await deps.release({ projectId: request.projectId, address });
-    } catch (releaseError) {
-      say(deps, 'the slot could not be given back', describeFailure(releaseError));
-    }
-    return { ...INTERNAL };
+    return await releasingSlots(deps, request.projectId, address);
   }
+
+  if (request.operation === 'send-link') {
+    await recordCompleted(deps, 'link.send', record);
+    return { ok: true, result: { mail } };
+  }
+  if (!(await recordCompleted(deps, 'link.copy', record)))
+    return await releasingSlots(deps, request.projectId, address);
+  return { ok: true, result: { mail, link: url } };
+}
+
+/** Give back the link slots an admitted link request took, and answer the request as failed. */
+async function releasingSlots(
+  deps: ContestantAdminDeps,
+  projectId: string,
+  address: string
+): Promise<ContestantAdminOutcome> {
+  try {
+    await deps.release({ projectId, address });
+  } catch (releaseError) {
+    say(deps, 'the slot could not be given back', describeFailure(releaseError));
+  }
+  return { ...INTERNAL };
 }
 
 /**

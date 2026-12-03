@@ -426,7 +426,6 @@ describe('send-link and copy-link', () => {
       p_entity_id: ENTITY,
       p_user_id: USER,
       p_invitation_id: null,
-      p_actor: ACTOR,
       p_kind: 'send'
     });
     expect(names(calls)).not.toContain('createPasswordlessUser');
@@ -457,6 +456,7 @@ describe('send-link and copy-link', () => {
       'mintMagicLink',
       'sendMail'
     ]);
+    expect(names(calls).at(-1)).toBe('rpc:admin_audit_record');
     expect(names(calls)).not.toContain('accountLocale');
     expect(mails[0].locale).toBe('sv');
     expect(mails[0].text).toContain('type=magiclink');
@@ -469,7 +469,58 @@ describe('send-link and copy-link', () => {
     const { link } = (answer as { result: { link: string } }).result;
     expect(new URL(link).searchParams.get('token_hash')).toBe(TOKEN);
     expect(rpcArgs(calls, 'admin_link_request')?.p_kind).toBe('copy');
+    expect(rpcArgs(calls, 'admin_audit_record')).toStrictEqual({
+      p_project_id: PROJECT,
+      p_actor: ACTOR,
+      p_entity_type: 'candidate',
+      p_entity_id: ENTITY,
+      p_action: 'link.copy',
+      p_fields: []
+    });
     expect(mails).toEqual([]);
+    expect(JSON.stringify(logs)).not.toContain(TOKEN);
+  });
+
+  it('records a sent link as the verified caller once it was mailed', async () => {
+    const { deps, calls } = fake({ rpc: { admin_link_request: { email: OLD, mail: 'recovery' } } });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    const order = names(calls);
+    expect(order.indexOf('rpc:admin_audit_record')).toBeGreaterThan(order.indexOf('sendMail'));
+    expect(rpcArgs(calls, 'admin_audit_record')).toMatchObject({ p_actor: ACTOR, p_action: 'link.send', p_fields: [] });
+  });
+
+  it('records nothing for a link that could not be minted or mailed', async () => {
+    for (const options of [{ mintFails: true }, { sendFailsTo: [OLD] }]) {
+      const { deps, calls } = fake({ rpc: { admin_link_request: { email: OLD, mail: 'recovery' } }, ...options });
+      await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+      expect(names(calls)).not.toContain('rpc:admin_audit_record');
+    }
+  });
+
+  it('keeps a sent link that cannot be recorded, logs audit-missing and keeps the slots', async () => {
+    const { deps, calls, logs } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      rpcError: { admin_audit_record: Object.assign(new Error('down'), { code: '57P01' }) }
+    });
+    expect(await runContestantAdminOperation(linkRequest(), ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mail: 'recovery' }
+    });
+    expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
+    expect(names(calls)).not.toContain('release');
+    expect(JSON.stringify(logs)).toContain('audit-missing: the link.send');
+  });
+
+  it('withholds a copied link that cannot be recorded and gives its slots back', async () => {
+    const { deps, calls, logs } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      rpcError: { admin_audit_record: Object.assign(new Error('down'), { code: '57P01' }) }
+    });
+    expect(await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, deps)).toStrictEqual({
+      error: 'internal'
+    });
+    expect(calls.at(-1)).toEqual(['release', { projectId: PROJECT, address: OLD }]);
+    expect(JSON.stringify(logs)).toContain('audit-missing: the link.copy');
     expect(JSON.stringify(logs)).not.toContain(TOKEN);
   });
 

@@ -572,7 +572,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_link_request: which mail an administrator's link for an account or an invitation earns
 --
--- Arguments: the project, the entity type and id, exactly one of an editor account and an invitation of the entity, the acting administrator and the kind of request, `send` (the link is mailed) or `copy` (the link is shown to the administrator). Anything else raises 22023.
+-- Arguments: the project, the entity type and id, exactly one of an editor account and an invitation of the entity, and the kind of request, `send` (the link is mailed) or `copy` (the link is shown to the administrator). Anything else raises 22023.
 --
 -- For an account: `not-found` unless the user holds the editor grant on the entity (private.admin_entity_editor_held); `privileged` for a privileged account; `no-address` when its address is blank, a placeholder or unconfirmed; otherwise a `recovery` mail to its address.
 --
@@ -580,7 +580,7 @@ $$;
 --
 -- A request that passes takes the address's two link slots through private.email_link_slots_take, the slots the contestant's own sign-in and recovery requests take, and is refused `throttled` when either is taken. No slot is taken for a refused request.
 --
--- Returns `{ "email", "mail" }` with the address trimmed and lower-cased and `mail` `recovery` or `sign-in`, or `{ "refused": <reason> }`. Writes the throttle rows and the audit row `link.send` or `link.copy`, which holds neither the address nor the link.
+-- Returns `{ "email", "mail" }` with the address trimmed and lower-cased and `mail` `recovery` or `sign-in`, or `{ "refused": <reason> }`. Writes the throttle rows and no audit row: the Edge Function records `link.send` or `link.copy` through admin_audit_record once the link was minted and, for a send, mailed, so the history never names a link that never existed.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_link_request (
   p_project_id uuid,
@@ -588,7 +588,6 @@ CREATE OR REPLACE FUNCTION public.admin_link_request (
   p_entity_id uuid,
   p_user_id uuid,
   p_invitation_id uuid,
-  p_actor uuid,
   p_kind text
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -669,8 +668,6 @@ BEGIN
     RETURN jsonb_build_object('refused', 'throttled');
   END IF;
 
-  PERFORM private.audit_record_as(p_actor, p_project_id, p_entity_type, p_entity_id, 'link.' || p_kind, '{}'::text[]);
-
   RETURN jsonb_build_object('email', v_email, 'mail', v_mail);
 END;
 $$;
@@ -742,7 +739,7 @@ $$;
 --------------------------------------------------------------------------------
 -- admin_audit_record: write one audit row for a named administrator
 --
--- For an action the Edge Function completes outside the database, the address change through the auth API: it records the action after it succeeded. A thin wrapper of private.audit_record_as, which raises 22023 for a null actor; the action CHECK of public.admin_audit_log refuses an unknown action with 23514.
+-- For an action the Edge Function completes outside the database, the address change through the auth API and a link minted or mailed: it records the action after it succeeded. A thin wrapper of private.audit_record_as, which raises 22023 for a null actor; the action CHECK of public.admin_audit_log refuses an unknown action with 23514.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.admin_audit_record (
   p_project_id uuid,
@@ -759,7 +756,7 @@ BEGIN
 END;
 $$;
 
--- service_role only. Each of the six is SECURITY DEFINER and trusts its arguments, which the `contestant-admin` Edge Function checked: published to an API role, the page and the account summary would hand out any project's contestants' addresses and identifiers, the reveal an identifier in full, the link request would take any address's link slots and audit as any actor, the address check would answer whether any address has an account, and the audit wrapper would write history in any project under any name. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
+-- service_role only. Each of the six is SECURITY DEFINER and trusts its arguments, which the `contestant-admin` Edge Function checked: published to an API role, the page and the account summary would hand out any project's contestants' addresses and identifiers, the reveal an identifier in full, the link request would take any address's link slots, the address check would answer whether any address has an account, and the audit wrapper would write history in any project under any name. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
 REVOKE
 EXECUTE ON FUNCTION public.admin_contestant_page (
   uuid,
@@ -773,15 +770,7 @@ EXECUTE ON FUNCTION public.admin_contestant_page (
 ),
 public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer),
 public.admin_identifier_reveal (uuid, public.entity_type, uuid, uuid, uuid),
-public.admin_link_request (
-  uuid,
-  public.entity_type,
-  uuid,
-  uuid,
-  uuid,
-  uuid,
-  text
-),
+public.admin_link_request (uuid, public.entity_type, uuid, uuid, uuid, text),
 public.admin_address_change_check (uuid, public.entity_type, uuid, uuid, text),
 public.admin_audit_record (
   uuid,
@@ -809,15 +798,7 @@ EXECUTE ON FUNCTION public.admin_contestant_page (
 ),
 public.admin_contestant_account (uuid, public.entity_type, uuid, jsonb, integer),
 public.admin_identifier_reveal (uuid, public.entity_type, uuid, uuid, uuid),
-public.admin_link_request (
-  uuid,
-  public.entity_type,
-  uuid,
-  uuid,
-  uuid,
-  uuid,
-  text
-),
+public.admin_link_request (uuid, public.entity_type, uuid, uuid, uuid, text),
 public.admin_address_change_check (uuid, public.entity_type, uuid, uuid, text),
 public.admin_audit_record (
   uuid,

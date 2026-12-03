@@ -1316,7 +1316,6 @@ export type Database = {
       };
       admin_link_request: {
         Args: {
-          p_actor: string;
           p_entity_id: string;
           p_entity_type: Database['public']['Enums']['entity_type'];
           p_invitation_id: string;
