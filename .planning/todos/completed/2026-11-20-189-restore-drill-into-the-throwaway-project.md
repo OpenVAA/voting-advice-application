@@ -12,6 +12,8 @@ files:
   - infra/scripts/bootstrap.sql
 tags: [supabase, infra, improvement]
 keywords: [restore, backup, drill, disaster-recovery, supabase]
+completed: 2026-12-03
+status: completed
 ---
 
 ## Problem
@@ -49,3 +51,30 @@ Not closed: the drill itself, plan 190.1.1-22, has not run.
 - **Cost.** The throwaway project exists and is billed until plan 22's last step deletes it.
 
 Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-16-restore-drill-setup.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-19-drill-steps.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-25-docs.md`.
+
+## Resolution (2026-12-03, phase 190.1.1, workstream deployment)
+
+Closed by plan 190.1.1-22, the drill (`DRILL=complete`, `5c590c2c4`), and the follow-up 190.1.1-32, which wrote § Restore of
+the operations page as drilled (`23d001171`).
+
+- **The drill.** The throwaway's daily physical backup of 2026-12-03T00:42:25Z (PITR off) was restored by the operator in
+  place, then to a new project, `vvywyfweebqtsraustdg`. In place: 5 s of downtime at a 5-second poll (1 failed read of
+  261); the restore's length unmeasured; the history equal to the manifest; the deleted candidate's row back and its
+  portrait's file still gone (400); the object uploaded after the backup with no row (400); `storage_config`, the keys
+  and the root unchanged (a plan of No changes); the probe green. To a new project: `ACTIVE_HEALTHY` within 339 s; the
+  copy had both buckets and a row for every object with no file, no function, only the legacy keys and 13 settings at
+  the platform's defaults; brought up and served the smoke election from a production build, 1319 s from the confirm
+  net of the drill's own 1535 s stop (the copy of 1000 objects 884 s); the probe passed 23 checks. Both projects were
+  deleted and read absent.
+- **What the drill settled of the points above.** The Supabase root's plan after `terraform state rm` of the project
+  alone updates `supabase_settings.this` in place, and with provider 1.11.0 the apply writes the settings to the OLD
+  project; the settings resource must leave the state too. Both buckets exist in the copy, as rows. The copied
+  `storage_config` rows point at the source until `bootstrap.sql`. Storage lost the object deleted after the backup
+  (its row back with no file, on both projects) and the object uploaded after it (no row, not copied).
+- **The page and the runbook.** § Restore states both restores with these figures, opens § Restoring to a new project
+  with a warning on the settings, takes `module.supabase.supabase_settings.this` out of the state in step 1, adds a step
+  creating the publishable and secret keys, and lists what a restore does not bring back (`RESTORE_CORRECTIONS=5`,
+  `D1_RESTORE_SECTION=written`). The Supabase runbook's Observations hold the dated `190.1.1-22-restore-drill` row.
+- **Cost.** Nothing is left billed: both drill projects were deleted on 2026-12-03 (`LEFT_THROWAWAY=none`).
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-22-restore-drill.md`, `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-25-docs.md` (§ The § Restore follow-up), `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-28-trace.md` (`TRACE_D1=`).
