@@ -131,16 +131,19 @@ r=$(sed -n "s/^project_ref *= *\"\([a-z]*\)\".*/\1/p" "$dir/terraform.tfvars")
 [ "$r" = "$(ref_now)" ] || bad "$sub with tfvars naming $r"
 st=$ST_STATE/tf-state
 P=module.supabase.supabase_project.this
+SA=module.supabase.supabase_settings.this
+EF=module.supabase.supabase_edge_function_secrets.this
 case $sub in
   state)
     case $1 in
       list) cut -d " " -f 1 "$st" 2> /dev/null; exit 0 ;;
       rm)
-        [ "$2" = "$P" ] || { bad "state rm of $2"; exit 97; }
-        grep -q "^$P " "$st" 2> /dev/null || { echo "No matching objects found."; exit 1; }
-        grep -v "^$P " "$st" > "$st.n"; mv "$st.n" "$st"
-        echo rm >> "$ST_STATE/state-rms"
-        echo "Removed $P"; exit 0 ;;
+        case $2 in "$P" | "$SA") ;; *) bad "state rm of $2"; exit 97 ;; esac
+        grep -q "^$2 " "$st" 2> /dev/null || { echo "No matching objects found."; exit 1; }
+        grep -v "^$2 " "$st" > "$st.n"; mv "$st.n" "$st"
+        if [ "$2" = "$P" ]; then echo rm >> "$ST_STATE/state-rms"
+        else echo rm >> "$ST_STATE/settings-rms"; fi
+        echo "Removed $2"; exit 0 ;;
     esac
     bad "terraform state $1"; exit 97 ;;
   plan)
@@ -151,27 +154,48 @@ case $sub in
         -target* | -auto-approve | -replace* | -var* | -destroy) bad "plan with $a" ;;
       esac
     done
+    so=$(sed -n "s/^$SA //p" "$st" 2> /dev/null)
     if grep -qx "$P $r" "$st" 2> /dev/null; then
-      rc=0; kind=none
-      echo "No changes. Your infrastructure matches the configuration."
+      if [ "$so" = "$r" ]; then
+        rc=0; kind=none
+        echo "No changes. Your infrastructure matches the configuration."
+      elif [ -n "$so" ]; then
+        rc=2; kind=supdate
+        echo "Plan: 0 to add, 1 to change, 0 to destroy."
+      else
+        rc=2; kind=screate
+        echo "Plan: 1 to add, 0 to change, 0 to destroy."
+      fi
     elif [ -s "$st" ]; then
       rc=2; kind=moved
-      echo "Plan: 1 to import, 1 to add, 1 to change, 1 to destroy."
+      if [ -n "$so" ]; then echo "Plan: 1 to import, 1 to add, 1 to change, 1 to destroy."
+      else echo "Plan: 1 to import, 2 to add, 0 to change, 1 to destroy."; fi
     else
       rc=2; kind=fresh
       echo "Plan: 1 to import, 2 to add, 0 to change, 0 to destroy."
     fi
-    [ -n "$out" ] && printf "%s\n%s\n" "$r" "$kind" > "$out"
+    [ -n "$out" ] && printf "%s\n%s\n%s\n" "$r" "$kind" "$so" > "$out"
     exit "$rc" ;;
   show)
     [ "$1" = -json ] || { bad "show without -json"; exit 97; }
     eval "f=\${$#}"
-    { read -r pr; read -r kind; } < "$f"
-    if [ "$kind" = moved ]; then
-      jq -n --arg r "$pr" "{format_version: \"1.2\", resource_changes: [
-        {address: \"$P\", change: {actions: [\"no-op\"], importing: {id: \$r}}},
-        {address: \"module.supabase.supabase_settings.this\", change: {actions: [\"delete\", \"create\"]}},
-        {address: \"module.supabase.supabase_edge_function_secrets.this\", change: {actions: [\"update\"]}}]}"
+    { read -r pr; read -r kind; read -r so; } < "$f"
+    if [ "$kind" = moved ] || [ "$kind" = supdate ] || [ "$kind" = screate ]; then
+      if [ -n "$so" ]; then
+        sc="{address: \"$SA\", change: {actions: [\"update\"],
+          before: {project_ref: \"$so\"}, after: {project_ref: \"$pr\"}}}"
+      else
+        sc="{address: \"$SA\", change: {actions: [\"create\"], after: {project_ref: \"$pr\"}}}"
+      fi
+      if [ "$kind" = moved ]; then
+        jq -n --arg r "$pr" "{format_version: \"1.2\", resource_changes: [
+          {address: \"$P\", change: {actions: [\"no-op\"], importing: {id: \$r}}},
+          $sc,
+          {address: \"$EF\", change: {actions: [\"delete\", \"create\"]}}]}"
+      else
+        jq -n "{format_version: \"1.2\", resource_changes: [
+          {address: \"$P\", change: {actions: [\"no-op\"]}}, $sc]}"
+      fi
     else
       sa=create
       [ "${SC_PLAN_UPDATE:-no}" = yes ] && sa=update
@@ -196,13 +220,22 @@ case $sub in
       "$TMPDIR"/openvaa-sitting.*/*.tfplan) ;;
       *) bad "apply of something other than a saved plan in the temporary directory" ;;
     esac
-    { read -r pr; read -r kind; } < "$f"
-    if [ "$kind" = fresh ]; then
-      printf "%s %s\n" "$P" "$pr" module.supabase.supabase_settings.this "$pr" \
-        module.supabase.supabase_edge_function_secrets.this "$pr" > "$st"
-    else
-      printf "%s %s\n" "$P" "$pr" >> "$st"
-    fi
+    { read -r pr; read -r kind; read -r so; } < "$f"
+    # The provider updates the settings in place and keeps them, and the
+    # project they write to, on the ref they were created for.
+    case $kind in
+      fresh)
+        printf "%s %s\n" "$P" "$pr" "$SA" "$pr" "$EF" "$pr" > "$st"
+        : > "$ST_STATE/settings-$pr" ;;
+      moved)
+        printf "%s %s\n" "$P" "$pr" "$SA" "${so:-$pr}" "$EF" "$pr" > "$st"
+        : > "$ST_STATE/settings-${so:-$pr}" ;;
+      screate)
+        printf "%s %s\n" "$SA" "$pr" >> "$st"
+        : > "$ST_STATE/settings-$pr" ;;
+      supdate)
+        : > "$ST_STATE/settings-$so" ;;
+    esac
     : > "$HOME/.config/openvaa/restore-drill/scratch.tfstate"
     echo "Apply complete!"
     exit 0 ;;
@@ -317,11 +350,50 @@ case "$method $url" in
     st=ACTIVE
     [ "${SC_FUNCTION_DOWN:-no}" = yes ] && st=THROTTLED
     reply 200 "[{\"slug\":\"account-access\",\"status\":\"$st\",\"verify_jwt\":false},{\"slug\":\"identity-callback\",\"status\":\"ACTIVE\",\"verify_jwt\":false},{\"slug\":\"send-email\",\"status\":\"ACTIVE\",\"verify_jwt\":true}]" ;;
+  "GET $M/projects/$r/config/auth")
+    known "$r" || reply 404 "{}"
+    if [ -e "$ST_STATE/settings-$r" ]; then
+      reply 200 "{\"site_url\":\"https://staging.openvaa.org\",\"disable_signup\":true,\"hook_custom_access_token_enabled\":true}"
+    fi
+    reply 200 "{\"site_url\":\"http://localhost:3000\",\"disable_signup\":false,\"hook_custom_access_token_enabled\":false}" ;;
+  "GET $M/projects/$r/postgrest")
+    known "$r" || reply 404 "{}"
+    [ -e "$ST_STATE/settings-$r" ] && reply 200 "{\"max_rows\":50000}"
+    reply 200 "{\"max_rows\":1000}" ;;
+  "POST $M/projects/$r/api-keys?reveal=false")
+    known "$r" || reply 404 "{}"
+    [ "$r" = "$SC_RESTREF" ] || { bad "a key created on $r"; reply 500 "{}"; }
+    t=$(jq -r .type "$data" 2> /dev/null)
+    n=$(jq -r .name "$data" 2> /dev/null)
+    [ "$n" = default ] || bad "a key created under the name $n"
+    case $t in
+      publishable) ;;
+      secret)
+        [ "$(jq -r .secret_jwt_template.role "$data" 2> /dev/null)" = service_role ] \
+          || bad "a secret key created without the service_role template" ;;
+      *) bad "a key of type $t created" ;;
+    esac
+    [ -e "$ST_STATE/key-$r-$t" ] && reply 409 "{\"message\":\"exists\"}"
+    : > "$ST_STATE/key-$r-$t"
+    echo "$t" >> "$ST_STATE/key-creates"
+    reply 201 "{\"type\":\"$t\",\"name\":\"$n\"}" ;;
   "GET $M/projects/$r/api-keys?reveal=true")
     known "$r" || reply 404 "{}"
+    if [ "$r" = "$SC_RESTREF" ]; then
+      k="{\"type\":\"legacy\",\"name\":\"anon\",\"api_key\":null},{\"type\":\"legacy\",\"name\":\"service_role\",\"api_key\":null}"
+      [ -e "$ST_STATE/key-$r-publishable" ] && k="$k,{\"type\":\"publishable\",\"name\":\"default\",\"api_key\":\"$(pub_of "$r")\"}"
+      [ -e "$ST_STATE/key-$r-secret" ] && k="$k,{\"type\":\"secret\",\"name\":\"default\",\"api_key\":\"$(sec_of "$r")\"}"
+      reply 200 "[$k]"
+    fi
     reply 200 "[{\"type\":\"legacy\",\"name\":\"anon\",\"api_key\":null},{\"type\":\"publishable\",\"name\":\"default\",\"api_key\":\"$(pub_of "$r")\"},{\"type\":\"secret\",\"name\":\"default\",\"api_key\":\"$(sec_of "$r")\"}]" ;;
   "GET $M/projects/$r/api-keys")
     known "$r" || reply 404 "{}"
+    if [ "$r" = "$SC_RESTREF" ]; then
+      k="{\"type\":\"legacy\",\"name\":\"anon\"},{\"type\":\"legacy\",\"name\":\"service_role\"}"
+      [ -e "$ST_STATE/key-$r-publishable" ] && k="$k,{\"type\":\"publishable\",\"name\":\"default\"}"
+      [ -e "$ST_STATE/key-$r-secret" ] && k="$k,{\"type\":\"secret\",\"name\":\"default\"}"
+      reply 200 "[$k]"
+    fi
     reply 200 "[{\"type\":\"legacy\",\"name\":\"anon\"},{\"type\":\"publishable\",\"name\":\"default\"},{\"type\":\"secret\",\"name\":\"default\"}]" ;;
   "GET $M/projects/$r/database/backups")
     known "$r" || reply 404 "{}"
@@ -625,6 +697,11 @@ public_project_id = "$PID"
 EOF
 echo 'terraform {}' > "$FIX/infra/envs/staging/dns-mail/main.tf"
 echo 'terraform {}' > "$FIX/infra/envs/scratch/supabase/main.tf"
+mkdir -p "$FIX/infra/modules/supabase"
+cat > "$FIX/infra/modules/supabase/hosted-settings.json" <<'EOF'
+{"api": {"max_rows": 50000}, "auth": {"disable_signup": true},
+ "auth_hook": {"hook_custom_access_token_enabled": true}}
+EOF
 echo 'fixture root certificate' > "$FIX/infra/certs/supabase-root-2021-ca.crt"
 echo '-- fixture bootstrap' > "$FIX/infra/scripts/bootstrap.sql"
 echo '-- fixture seed check' > "$FIX/infra/scripts/check-seed.sql"
@@ -1129,15 +1206,23 @@ for l in "s1_new_project_ref=$RESTREF" s1_new_project_ref_throwaway_guard=ok \
   n1_bound=exact "n1_project_name=openvaa-scratch-drill-restored-$(date -u +%Y%m%d)" \
   n2_history_equal=yes n2_buckets=none "n2_objects=public-assets/2" \
   n2_nominations_total=1001 n2_sample_object_get=400 n2_storage_config_points_at=source \
-  n2_functions=0 "n2_key_names=legacy/anon publishable/default secret/default" \
-  n3_confirmed=yes n3_state_list_exit=0 n3_state_rm=exit-0 n3_worktree_tfvars_hold=yes \
-  n3_main_tfvars_hold=yes n3_plan_exit=2 \
-  "n3_plan_line=Plan: 1 to import, 1 to add, 1 to change, 1 to destroy." \
+  n2_functions=0 "n2_key_names=legacy/anon legacy/service_role" \
+  "n2_new_settings_differ=auth.disable_signup auth.hook_custom_access_token_enabled auth.site_url api.max_rows" \
+  n2_throwaway_settings_differ=none \
+  n3_confirmed=yes n3_state_list_exit=0 n3_state_rm=exit-0 n3_settings_rm=exit-0 \
+  n3_worktree_tfvars_hold=yes n3_main_tfvars_hold=yes n3_plan_exit=2 \
+  "n3_plan_line=Plan: 1 to import, 2 to add, 0 to change, 1 to destroy." n3_plan_shape=move \
   n3_import_count=1 n3_import_by_ref=yes n3_import_changes=0 n3_project_changes=0 \
-  n3_destroy_count=1 "n3_planned=module.supabase.supabase_settings.this delete-create" \
-  n3_apply_exit=0 n3_plan_after_exit=0 \
+  n3_destroy_count=1 "n3_planned=module.supabase.supabase_settings.this create" \
+  "n3_planned=module.supabase.supabase_edge_function_secrets.this delete-create" \
+  n3_apply_exit=0 n3_plan_after_exit=0 n3_new_settings_differ=none \
+  n3_throwaway_settings_differ=none n3_settings_as_throwaway=yes \
   n4_confirmed=yes n4_link=exit-0 n4_deploy_exit=0 n4_functions_active=3 \
-  n4_served_as_declared=yes n5_confirmed=yes n5_boot_exit=0 n5_counts=1,1,1,2,1 \
+  n4_served_as_declared=yes n4_key_ref_is_drill_new=yes \
+  "n4_key_names_before=legacy/anon legacy/service_role" n4_publishable_create=201 \
+  n4_secret_create=201 \
+  "n4_key_names=legacy/anon legacy/service_role publishable/default secret/default" \
+  n4_keys_ok=yes n5_confirmed=yes n5_boot_exit=0 n5_counts=1,1,1,2,1 \
   n5_storage_config_points_at=new n5_storage_config_matches=yes \
   n6_confirmed=yes "n6_buckets_created=public-assets private-assets" \
   "n6_buckets=private-assets public-assets" n6_buckets_ok=yes n6_listed=2 n6_copied=1 \
@@ -1161,6 +1246,9 @@ st_check "the copy took a measured time" grep -qE '^answer_n6_copy_s=[0-9]+$' "$
 st_check "the main tree's scratch tfvars name the restored project" \
   only_value_lines_changed "$RESTREF" "openvaa-scratch-drill-restored-[0-9]{8}"
 st_check "the state was moved once" test "$(count_of "$ST_STATE/state-rms")" = 1
+st_check "the settings left the state once" test "$(count_of "$ST_STATE/settings-rms")" = 1
+st_check "each key was created once" \
+  test "$(sort "$ST_STATE/key-creates" 2> /dev/null | tr '\n' ' ')" = "publishable secret "
 st_check "exactly the two drill projects were deleted" \
   test "$(sort "$ST_STATE/project-deletes" 2> /dev/null | tr '\n' ' ')" \
   = "$(printf '%s\n' "$NEWREF" "$RESTREF" | sort | tr '\n' ' ')"
@@ -1169,6 +1257,43 @@ st_check "the linked work directories are gone" \
   test ! -e "$FIX/tmp/supabase-linked/$NEWREF" -a ! -e "$FIX/tmp/supabase-linked/$RESTREF"
 st_assert_called "^sbcli functions deploy --project-ref $RESTREF "
 st_assert_called "^yarn build --filter=@openvaa/frontend"
+st_assert_not_called "-X DELETE .*$STAGING"
+general
+
+st_scenario "resume from N3 with the settings on the old ref"
+setup_and_part1
+st_assert_status 1
+poller_done
+restore_in_place
+restore_to_new
+IP=$(iso_ago 900)
+NP=$(iso_ago 300)
+fake_downtime "$(jq -rn --arg t "$IP" '$t | fromdateiso8601')"
+: > "$ST_CALLS"
+run n3a --from R4 --in-place-confirmed-utc "$IP" --new-project-ref "$RESTREF" \
+  --new-project-confirmed-utc "$NP" --until N2
+st_assert_status 0
+st_assert_line "ended_after=N2"
+general
+# The state an earlier N3 left: the project moved, the settings on the old ref.
+printf '%s %s\n' module.supabase.supabase_project.this "$RESTREF" \
+  module.supabase.supabase_settings.this "$NEWREF" \
+  module.supabase.supabase_edge_function_secrets.this "$RESTREF" > "$ST_STATE/tf-state"
+printf 'DRILL_ROOT_ON=new\n' >> "$DRILL_DIR/drill.env"
+: > "$ST_CALLS"
+run n3b --from N3
+st_assert_status 0
+for l in n3_state_rm=already-moved n3_settings_rm=exit-0 n3_plan_exit=2 \
+  "n3_plan_line=Plan: 1 to add, 0 to change, 0 to destroy." n3_plan_shape=settings \
+  n3_import_count=0 n3_create_count=1 n3_other_change_count=0 n3_destroy_count=0 \
+  n3_settings_creates_only=yes "n3_planned=module.supabase.supabase_settings.this create" \
+  n3_apply_exit=0 n3_plan_after_exit=0 n3_new_settings_differ=none \
+  n3_settings_as_throwaway=yes n4_publishable_create=201 n4_secret_create=201 \
+  n4_keys_ok=yes n5_storage_config_points_at=new z_projects_deleted=2 ended_after=Z; do
+  st_assert_line "$l"
+done
+st_check "the project was not taken out of the state again" test ! -e "$ST_STATE/state-rms"
+st_check "the settings left the state once" test "$(count_of "$ST_STATE/settings-rms")" = 1
 st_assert_not_called "-X DELETE .*$STAGING"
 general
 
