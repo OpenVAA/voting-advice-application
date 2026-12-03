@@ -7,6 +7,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
 - The dialog first warns that anyone with the link can sign in as the contestant, that it works once and only until a newer link is made. Only when the admin goes on is the link made, by the page's `copyLink` action.
 - The link is then shown in a read-only field with a copy button. It lives in this component's state alone and is dropped when the dialog closes, and the page's data is then read again, so the history shows the copy.
 - A refusal, such as a link made too soon after another, is shown in the dialog.
+- A result that arrives after the dialog was closed is not shown: a link made then is dropped and the page's data read again.
 
 ### Properties
 
@@ -44,6 +45,8 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   let problem = $state<TranslationKey | null>(null);
   let copied = $state(false);
   let shown = false;
+  /** Counts the dialog's closes, so a request answered after a close is recognised as stale. */
+  let opening = 0;
 
   function part(name: string): string | undefined {
     return testId ? `${testId}-${name}` : undefined;
@@ -53,6 +56,7 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
     if (pending) return;
     pending = true;
     problem = null;
+    const requestedIn = opening;
     try {
       const body = new FormData();
       if ('userId' in target) body.set('userId', target.userId);
@@ -63,20 +67,24 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
         headers: { 'x-sveltekit-action': 'true' }
       });
       const result = deserialize(await response.text());
+      if (requestedIn !== opening) {
+        if (result.type === 'success') invalidateAll();
+        return;
+      }
       if (result.type === 'success' && result.data?.type === 'link' && typeof result.data.link === 'string') {
         link = result.data.link;
         shown = true;
       } else if (result.type === 'failure' && result.data?.type === 'refused') {
         problem = refusalKey(result.data.reason);
-      } else if (result.type === 'failure' && result.status === 403) {
+      } else if (result.type === 'failure' && (result.status === 401 || result.status === 403)) {
         problem = 'adminApp.contestants.refusals.forbidden';
       } else {
         problem = 'adminApp.contestants.refusals.failure';
       }
     } catch {
-      problem = 'adminApp.contestants.refusals.failure';
+      if (requestedIn === opening) problem = 'adminApp.contestants.refusals.failure';
     } finally {
-      pending = false;
+      if (requestedIn === opening) pending = false;
     }
   }
 
@@ -91,6 +99,8 @@ A button that opens a dialog in which an admin copies a Contestant App sign-in l
   }
 
   function handleClose(): void {
+    opening += 1;
+    pending = false;
     link = null;
     problem = null;
     copied = false;
