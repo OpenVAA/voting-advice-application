@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (53);
+  plan (56);
 
 SELECT
   create_test_data ();
@@ -90,6 +90,32 @@ VALUES
     'candidate',
     test_id ('candidate_a2'),
     'editor'
+  );
+
+-- An invitation made ten days ago for a week, now expired.
+INSERT INTO
+  public.invitations (
+    id,
+    project_id,
+    scope,
+    target_type,
+    target_id,
+    role,
+    email,
+    created_at,
+    expires_at
+  )
+VALUES
+  (
+    'eeeeeeee-0000-0000-0000-000000000004',
+    test_id ('project_a'),
+    'entity',
+    'candidate',
+    test_id ('candidate_a2'),
+    'editor',
+    'expiring@example.org',
+    now() - interval '10 days',
+    now() - interval '3 days'
   );
 
 CREATE TEMP TABLE answers_before AS
@@ -750,6 +776,40 @@ SELECT
     ) ->> 'code',
     '^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$',
     'ADMIN-WRITES: a replaced code invitation answers its new code once'
+  );
+
+SELECT
+  lives_ok (
+    $$SELECT admin_replace_invitation (test_id ('project_a'), 'candidate', test_id ('candidate_a2'), 'eeeeeeee-0000-0000-0000-000000000004')$$,
+    'ADMIN-WRITES: an admin reissues an expired invitation'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        expires_at - now()
+      FROM
+        public.invitations
+      WHERE
+        email = 'expiring@example.org'
+    ),
+    interval '7 days',
+    'ADMIN-WRITES: the reissued invitation expires as far from now as the old one did from its creation'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        expires_at
+      FROM
+        public.invitations
+      WHERE
+        email = 'new@example.org'
+    ),
+    NULL,
+    'ADMIN-WRITES: a reissued invitation that never expired still never expires'
   );
 
 SELECT

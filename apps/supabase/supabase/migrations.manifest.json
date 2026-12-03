@@ -72,6 +72,10 @@
     {
       "file": "00017_admin_replace_invitation_target.sql",
       "sha256": "8874e9d2bb8454dbb327ee4dea50645a9f4aaecf7621e88902bea2c9ee3262a0"
+    },
+    {
+      "file": "00018_admin_replace_invitation_expiry.sql",
+      "sha256": "ae4e3e106a9bd068e61c59086a88511327ccbc0b24f0a70fe279f21aedd22d53"
     }
   ]
 }

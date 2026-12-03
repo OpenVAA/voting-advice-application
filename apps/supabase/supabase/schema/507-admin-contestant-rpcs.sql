@@ -379,7 +379,7 @@ EXECUTE ON FUNCTION public.admin_detach_entity_editor (public.entity_type, uuid,
 --------------------------------------------------------------------------------
 -- admin_replace_invitation: replace an unclaimed entity-editor invitation of a named entity of a named project
 --
--- The caller names the project, the entity and the invitation, so a request made from one contestant's page cannot reach another contestant's invitation or another project's. Deletes the invitation and creates one for the same project, entity and role through create_invitations, bound to p_email when it is given and to the old binding otherwise, expiring at p_expires_at (NULL: never). An email invitation is replaced by one to the given or the same address; a code invitation is replaced by one with a new code, which the answer carries once.
+-- The caller names the project, the entity and the invitation, so a request made from one contestant's page cannot reach another contestant's invitation or another project's. Deletes the invitation and creates one for the same project, entity and role through create_invitations, bound to p_email when it is given and to the old binding otherwise, expiring at p_expires_at; when that is NULL, an invitation that had an expiry gets one as far from now as the old one was from its creation, and one that never expired never does. An email invitation is replaced by one to the given or the same address; a code invitation is replaced by one with a new code, which the answer carries once.
 --
 -- Returns `{ "invitation_id", "code" }`, the code null for an email invitation.
 --
@@ -400,11 +400,12 @@ SET
 DECLARE
   v_inv record;
   v_email text := NULLIF(lower(btrim(p_email)), '');
+  v_expires_at timestamptz := p_expires_at;
   v_deleted integer;
   v_item jsonb;
   v_result jsonb;
 BEGIN
-  SELECT i.id, i.project_id, i.scope, i.target_type, i.target_id, i.role, i.email, i.claimed_at
+  SELECT i.id, i.project_id, i.scope, i.target_type, i.target_id, i.role, i.email, i.claimed_at, i.created_at, i.expires_at
   INTO v_inv
   FROM public.invitations i
   WHERE i.id = p_invitation_id;
@@ -449,13 +450,17 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF v_expires_at IS NULL AND v_inv.expires_at IS NOT NULL THEN
+    v_expires_at := now() + (v_inv.expires_at - v_inv.created_at);
+  END IF;
+
   v_item := jsonb_strip_nulls(jsonb_build_object(
     'scope', 'entity',
     'role', 'editor',
     'target_type', v_inv.target_type,
     'target_id', v_inv.target_id,
     'email', COALESCE(v_email, v_inv.email),
-    'expires_at', p_expires_at
+    'expires_at', v_expires_at
   ));
 
   v_result := public.create_invitations(v_inv.project_id, jsonb_build_array(v_item), false) -> 0;
