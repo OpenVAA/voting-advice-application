@@ -28,7 +28,7 @@
 # restored project gets the backup's rows and no file and no bucket.
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-SITTING=$HERE/190.1.1-16-restore-drill-sitting.sh
+SITTING=${SELFTEST_SITTING:-$HERE/190.1.1-16-restore-drill-sitting.sh}
 LIB=$HERE/../../189.1.2-move-the-deployment-to-supabase-publishable-and-secret-keys/evidence/189.1.2-sitting-selftest-lib.sh
 . "$LIB"
 
@@ -177,7 +177,11 @@ case $sub in
       [ "${SC_PLAN_UPDATE:-no}" = yes ] && sa=update
       jq -n --arg r "$pr" --arg sa "$sa" "{format_version: \"1.2\", resource_changes: [
         {address: \"$P\", change: {actions: [\"no-op\"], importing: {id: \$r}}},
-        {address: \"module.supabase.supabase_settings.this\", change: {actions: [\$sa]}},
+        {address: \"module.supabase.supabase_settings.this\", change: {actions: [\$sa],
+          before: {project_ref: \$r, auth: ({site_url: \"https://fixture-old-Mark7Value8.example\",
+            jwt_exp: 3600} | tojson)},
+          after: {project_ref: \$r, auth: ({site_url: \"https://fixture-new-Mark8Value9.example\",
+            jwt_exp: 3600} | tojson)}}},
         {address: \"module.supabase.supabase_edge_function_secrets.this\",
           change: {actions: [\"create\"], after: {secrets: [{name: \"SMTP_PASS\",
           value: \"fixture-plan-Mark5Value6\"}]}}}]}"
@@ -926,6 +930,10 @@ export SC_PLAN_UPDATE=yes
 run update
 st_assert_status 1
 st_assert_line "c2_other_change_count=1"
+st_assert_line "c2_changed=module.supabase.supabase_settings.this auth.site_url"
+st_assert_no_line "c2_changed=module.supabase.supabase_settings.this auth.jwt_exp"
+st_assert_not_out "Mark7Value8"
+st_assert_not_out "Mark8Value9"
 st_assert_line "stopped_at=C2"
 st_assert_not_called "^terraform -chdir=[^ ]* apply"
 st_assert_not_called "^push-migrations"

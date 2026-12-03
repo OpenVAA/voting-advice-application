@@ -689,8 +689,11 @@ tf() {
 # The facts of the scratch root's plan, from its JSON, as lines of the
 # prefix $p: the imports, whether the one import is the project by $ref and
 # plans no change, the creations, every other change, the changes and
-# deletes of any project that is not the import, every delete, and each
-# address with its actions. Only addresses and actions are printed.
+# deletes of any project that is not the import, every delete, each
+# address with its actions, and for each in-place update the names of the
+# attributes that differ (inside a JSON-string attribute, such as the
+# settings' auth, the names of its keys that differ). Only addresses,
+# actions and names are printed, never a value.
 PLAN_JQ='
 [.resource_changes[]?] as $all
 | [$all[] | select(.change.importing != null)] as $imp
@@ -712,7 +715,20 @@ PLAN_JQ='
   "\($p)_project_changes=\($projchg | length)",
   ($all[] | select(.change.importing != null or .change.actions != ["no-op"])
     | "\($p)_planned=\(.address) \(.change.actions | join("-"))\(
-      if .change.importing != null then " import" else "" end)")'
+      if .change.importing != null then " import" else "" end)"),
+  ($all[] | select(.change.actions == ["update"])
+    | .address as $a | .change as $c
+    | (if ($c.before | type) == "object" then $c.before else {} end) as $bo
+    | (if ($c.after | type) == "object" then $c.after else {} end) as $ao
+    | (($bo | keys) + ($ao | keys) | unique[]) as $k
+    | select($bo[$k] != $ao[$k])
+    | (try ($bo[$k] | fromjson | if type == "object" then . else null end) catch null) as $bj
+    | (try ($ao[$k] | fromjson | if type == "object" then . else null end) catch null) as $aj
+    | if $bj != null and $aj != null then
+        (($bj | keys) + ($aj | keys) | unique[]) as $j
+        | select($bj[$j] != $aj[$j])
+        | "\($p)_changed=\($a) \($k).\($j)"
+      else "\($p)_changed=\($a) \($k)" end)'
 
 # prepare_workdir PREFIX [REF]: the linked work directory of Step 14 for a
 # drill project (the throwaway unless REF is given), its three links
