@@ -4,14 +4,14 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 1
 status: executing
-stopped_at: Completed 209-01-PLAN.md
-last_updated: "2026-12-04T19:33:48.590Z"
+stopped_at: Completed 209-04-PLAN.md
+last_updated: "2026-12-04T19:50:12.638Z"
 last_activity: 2026-12-04
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 71
+  completed_plans: 72
   percent: 75
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 2 of 16
+Plan: 3 of 16
 Status: Ready to execute
 Last activity: 2026-12-04
 
-Progress: [████████░░] 83%
+Progress: [████████░░] 84%
 
 ## Progress
 
@@ -172,6 +172,9 @@ Progress: [████████░░] 83%
 - [Phase 209]: 209-01: a writer that decides a request writes the nomination or entity first and the notice after, or the cleanup trigger dismisses it
 - [Phase 209]: 209-01: caller_entity_ids is a lint-schema 9001 mechanism helper; a private function defined before 301 gets its blanket grant, so revoke it in a later file and mirror the ACL in the migration
 - [Phase 209]: 209-01: covering run 209-01-perm-closed-project-2 926/926 (all deltas 0); the first covering run lost one admin-account-flows Sign in click (no request sent), root cause open in deferred-items.md
+- [Phase 209]: 209-04: contestant-admin notify answers { mailed, failed }; a claim of any other shape sends nothing and answers internal; nothing is retried
+- [Phase 209]: 209-04: request-outcome notice: reason only on rejected/removed with non-blank text; party name in the recipient locale, then the project default, then any; subject holds only the app name
+- [Phase 209]: 209-04: the notify wire body is { operation, project_id, batch_id } with no entity_type
 
 ### Carried to later phases
 
@@ -224,6 +227,7 @@ Progress: [████████░░] 83%
 | Phase 208.1 P05 | 7min | 3 tasks | 22 files |
 | Phase 208.1 P09 | 85min | 2 tasks | 9 files |
 | Phase 209 P01 | 105min | 3 tasks | 11 files |
+| Phase 209 P04 | 25min | 2 tasks | 6 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
