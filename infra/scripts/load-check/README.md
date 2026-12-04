@@ -10,6 +10,7 @@ arrival rate of voter journeys, in **journeys per minute**, at which the stack s
 | `figure.mjs`             | Reads the summary and prints one line per step and the figure.                                                     |
 | `journey-from-trace.mjs` | Turns a Playwright trace of a voter run into a journey file.                                                       |
 | `local-journey.json`     | A one-page journey and one asset request against a local dev server, for a dry run of the method.                  |
+| `staging-journey.json`   | The recorded voter journey on staging, extracted with `journey-from-trace.mjs`, which a staging run replays.       |
 
 ## The tool
 
