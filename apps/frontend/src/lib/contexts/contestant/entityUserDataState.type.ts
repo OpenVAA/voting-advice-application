@@ -7,6 +7,29 @@ import type {
   LocalizedEntityData,
   LocalizedEntityNames
 } from '#lib/api/base/dataWriter.type.ts';
+import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
+
+/**
+ * What the store is built with. Each member is a getter, read when the store needs the value.
+ */
+export type EntityUserDataStateOptions = {
+  /**
+   * Whether answers are locked. The unsaved data is cleared while it answers `true`.
+   */
+  answersLocked: () => boolean;
+  /**
+   * Whether the signed-in user edits the entity under an administrator's grant. While it answers `true` the entity is read again through the administrator's read. Absent, the entity is read as its own editor reads it.
+   */
+  asAdmin?: () => boolean;
+  /**
+   * A getter returning a `UniversalDataWriter` built for the call that is about to be made.
+   */
+  dataWriter: () => UniversalDataWriter;
+  /**
+   * The current locale, used for translating some data when it is fetched.
+   */
+  locale: () => string;
+};
 
 /**
  * The result of `saveAnswers`, discriminated by `type`.

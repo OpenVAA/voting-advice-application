@@ -24,7 +24,12 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
 import type { PersistedState } from '../utils/persistedState.svelte';
-import type { EntityUserDataState, SaveAnswersResult, SaveUserDataResult } from './entityUserDataState.type';
+import type {
+  EntityUserDataState,
+  EntityUserDataStateOptions,
+  SaveAnswersResult,
+  SaveUserDataResult
+} from './entityUserDataState.type';
 
 export { EDITED_ANSWERS_KEY_STEM } from './contestantDrafts';
 
@@ -72,6 +77,7 @@ const NAME_PROPERTIES = [
  */
 class EntityUserDataStateImpl implements EntityUserDataState {
   #answersLocked: () => boolean;
+  #asAdmin: () => boolean;
   // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
   #dataWriter: () => UniversalDataWriter;
   #locale: () => string;
@@ -133,16 +139,9 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     ) as EntityUserData<true>;
   });
 
-  constructor({
-    answersLocked,
-    dataWriter,
-    locale
-  }: {
-    answersLocked: () => boolean;
-    dataWriter: () => UniversalDataWriter;
-    locale: () => string;
-  }) {
+  constructor({ answersLocked, asAdmin, dataWriter, locale }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
+    this.#asAdmin = asAdmin ?? (() => false);
     this.#dataWriter = dataWriter;
     this.#locale = locale;
 
@@ -444,11 +443,14 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const { type, id } = saved.entity;
     const key = editedAnswersKey(saved.entity, this.#userId ?? '');
     const dataWriter = this.#dataWriter();
+    // Read untracked with the saved data: an administrator's grant changes with the page, not with this reload.
+    const asAdmin = untrack(() => this.#asAdmin());
     const userData = await dataWriter.getEntityUserData({
       type,
       id,
       loadNominations: false,
-      locale: this.#locale()
+      locale: this.#locale(),
+      ...(asAdmin && { asAdmin })
     });
     if (!userData) throw new Error('Failed to load user data');
     // The names by locale and the row's version are read with the entity and stored with it, so the forms of a name do not part and the next write carries the version read.
@@ -631,20 +633,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
  * Create an extended reactive object that holds all data owned by the user. When reading `current`, it returns a composite of the initial data and any unsaved `Answer`s and properties. The edited `Answer`s are stored in `localStorage` for persistence, under a key that names the entity they belong to; the edited properties are held in memory alone.
  * The unsaved data is cleared if answers become locked.
  * Dedicated methods are provided for loading, saving, setting or resetting data.
- * @param answersLocked - A getter that indicates whether answers are locked.
- * @param dataWriter - A getter returning a `UniversalDataWriter` built for the call that is about to be made.
- * @param locale - The current locale string, used for translating some data when it's fetched.
+ * @param options - The getters the store reads; see {@link EntityUserDataStateOptions}.
  */
-export function entityUserDataState({
-  answersLocked,
-  dataWriter,
-  locale
-}: {
-  answersLocked: () => boolean;
-  dataWriter: () => UniversalDataWriter;
-  locale: () => string;
-}): EntityUserDataState {
-  return new EntityUserDataStateImpl({ answersLocked, dataWriter, locale });
+export function entityUserDataState(options: EntityUserDataStateOptions): EntityUserDataState {
+  return new EntityUserDataStateImpl(options);
 }
 
 /**
