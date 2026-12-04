@@ -62,6 +62,14 @@ export const testIds = {
       // The <h2> of a group; present only when both types are listed.
       groupHeading: 'contestant-entity-selection-group-heading'
     },
+    actAs: {
+      // The banner an administrator sees on every page of an entity they act as.
+      banner: 'contestant-act-as-banner',
+      // The banner's line naming the lock that holds for the entity's own users; carries data-lock="locked" | "nominationsLocked" | "closed".
+      lock: 'contestant-act-as-lock',
+      // The banner's link back to the entity's page in the Admin App.
+      exit: 'contestant-act-as-exit'
+    },
     nothingToEdit: {
       // The MainContent of the view shown to a signed-in user with nothing to edit.
       container: 'contestant-nothing-to-edit',

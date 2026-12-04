@@ -1,7 +1,7 @@
 /**
  * @file Composition root for the candidate-editing specs.
  *
- * Consumed by the specs in `specs/perm/perm-candidate-editing/`: the editor of the dataset's one candidate on the profile and the opinion questions.
+ * Consumed by the specs in `specs/perm/perm-candidate-editing/`: the editor of the dataset's one candidate on the profile and the opinion questions, and a project admin acting as that candidate while the candidate is locked out.
  *
  * Surface:
  *   - `test`   — Playwright test extended with the page fixtures the specs speak in.
@@ -10,6 +10,12 @@
  *   - `bumpEntityVersion()` — write the candidate's row without changing a value, as an administrator's write elsewhere would, so that the version a page read before it is stale.
  *   - `failAnswerWrites(page)` — make the page's writes of answers fail as a refused write would, until the function it returns is called.
  *   - `candidateEditingPagesOf(page)` — the profile, entity-pages, question, questions-list and every-question fixtures over a page, for code that is handed a page alone, as a scan entry's `reach` is.
+ *   - `lockedCandidateViewsOf(page)` — over a page of the candidate's own session: the entity pages, the not-editable note, the nominations view and the closed Contestant App's maintenance page.
+ *   - `setContestantAppOpen(open)` — open or close the Contestant App for the project, as an administrator would.
+ *   - `actAsAdminId()` / `actAsAdminGrants()` — the auth user id of the act-as admin, and its grant rows.
+ *   - `auditRowsOf(actorId)` — the audit rows of the candidate whose actor is that user, as the service role reads them.
+ *   - `readNomination()` / `restoreNomination(snapshot)` — the candidate's nomination's symbol and confirmation, and putting them back.
+ *   - `readImage()` / `clearImage()` — the candidate's stored image, and removing it with every object stored under the candidate.
  *
  * The specs' bodies hold no locator: a step they need is a method of a fixture registered here.
  *
@@ -21,36 +27,53 @@
  */
 
 import { expect, test as base } from '@playwright/test';
+import { createContestantActAsBanner } from './contestantActAsBanner.fixture';
 import { createContestantEntityHomePage } from './contestantEntityHomePage.fixture';
 import { createContestantEntityPages } from './contestantEntityPages.fixture';
 import { createContestantHomePage } from './contestantHomePage.fixture';
+import { createContestantNominationEditor } from './contestantNominationEditor.fixture';
+import { createContestantNominationsPage } from './contestantNominationsPage.fixture';
 import { createContestantProfilePage } from './contestantProfilePage.fixture';
 import { createContestantQuestionPage } from './contestantQuestionPage.fixture';
 import { createContestantQuestionsAllPage } from './contestantQuestionsAllPage.fixture';
 import { createContestantQuestionsOverviewPage } from './contestantQuestionsOverviewPage.fixture';
+import { createNotEditableNote } from './notEditableNote.fixture';
+import { TIMEOUTS } from '../../helpers';
 import { routeUntilEnded } from '../../utils/endableRoute';
-import { CANDIDATE_EDITOR } from '../../utils/permCandidateEditingData';
-import { questionId, readRows } from '../../utils/permStateSteps';
+import { ACT_AS_ADMIN, CANDIDATE_EDITOR, NOMINATION_EXTERNAL_ID } from '../../utils/permCandidateEditingData';
+import { attempt, questionId, readRows } from '../../utils/permStateSteps';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Page } from '@playwright/test';
+import type { GrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
 import type { EndRoute } from '../../utils/endableRoute';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
+import type { ContestantActAsBannerFixture } from './contestantActAsBanner.fixture';
 import type { ContestantEntityHomePageFixture } from './contestantEntityHomePage.fixture';
 import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixture';
 import type { ContestantHomePageFixture } from './contestantHomePage.fixture';
+import type { ContestantNominationEditorFixture } from './contestantNominationEditor.fixture';
+import type { ContestantNominationsPageFixture } from './contestantNominationsPage.fixture';
 import type { ContestantProfilePageFixture } from './contestantProfilePage.fixture';
 import type { ContestantQuestionPageFixture } from './contestantQuestionPage.fixture';
 import type { ContestantQuestionsAllPageFixture } from './contestantQuestionsAllPage.fixture';
 import type { ContestantQuestionsOverviewPageFixture } from './contestantQuestionsOverviewPage.fixture';
+import type { NotEditableNoteFixture } from './notEditableNote.fixture';
 
 type CandidateEditingFixtures = {
+  /** The banner an administrator acting as the candidate sees. */
+  contestantActAsBanner: ContestantActAsBannerFixture;
   /** The home of the candidate the stored session's user edits, as the page signing in lands on. */
   contestantEntityHomePage: ContestantEntityHomePageFixture;
   /** The profile, the questions, the preview and the home of the candidate, opened by their URL. */
   contestantEntityPages: ContestantEntityPagesFixture;
   /** The home of the candidate as its task list. */
   contestantHomePage: ContestantHomePageFixture;
+  /** The nomination editor of the candidate. */
+  contestantNominationEditor: ContestantNominationEditorFixture;
+  /** The nominations view of the candidate. */
+  contestantNominationsPage: ContestantNominationsPageFixture;
   /** The profile of the candidate. */
   contestantProfilePage: ContestantProfilePageFixture;
   /** The page of one opinion question of the candidate. */
@@ -65,6 +88,9 @@ type CandidateEditingFixtures = {
 
 /** Playwright's `test`, extended with the page fixtures of the candidate-editing specs. */
 export const test = base.extend<CandidateEditingFixtures>({
+  contestantActAsBanner: async ({ page }, use) => {
+    await use(createContestantActAsBanner(page));
+  },
   contestantEntityHomePage: async ({ page }, use) => {
     await use(createContestantEntityHomePage(page, new SupabaseAdminClient()));
   },
@@ -73,6 +99,12 @@ export const test = base.extend<CandidateEditingFixtures>({
   },
   contestantHomePage: async ({ page }, use) => {
     await use(createContestantHomePage(page));
+  },
+  contestantNominationEditor: async ({ page }, use) => {
+    await use(createContestantNominationEditor(page, new SupabaseAdminClient()));
+  },
+  contestantNominationsPage: async ({ page }, use) => {
+    await use(createContestantNominationsPage(page, new SupabaseAdminClient()));
   },
   contestantProfilePage: async ({ page }, use) => {
     await use(createContestantProfilePage(page));
@@ -180,4 +212,129 @@ export async function failAnswerWrites(page: Page): Promise<EndRoute> {
   return routeUntilEnded(page, ANSWER_WRITES, (route) =>
     route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'refused' }) })
   );
+}
+
+/**
+ * The views the candidate's own session is shown while the candidate is locked out, built over a page of that session.
+ * @param page - A page of a browser context that holds the candidate's editor's session.
+ * @returns The entity pages, the not-editable note, the nominations view, and the step that asserts the closed Contestant App's maintenance page.
+ */
+export function lockedCandidateViewsOf(page: Page): {
+  contestantEntityPages: ContestantEntityPagesFixture;
+  notEditableNote: NotEditableNoteFixture;
+  contestantNominationsPage: ContestantNominationsPageFixture;
+  expectAppClosed: () => Promise<void>;
+} {
+  const admin = new SupabaseAdminClient();
+  return {
+    contestantEntityPages: createContestantEntityPages(page, admin),
+    notEditableNote: createNotEditableNote(page),
+    contestantNominationsPage: createContestantNominationsPage(page, admin),
+    async expectAppClosed(): Promise<void> {
+      await expect(page.getByTestId(testIds.shared.maintenancePage)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    }
+  };
+}
+
+/**
+ * Open or close the Contestant App for the project, as an administrator would: the one setting `access.contestantApp` is written and no other. A test that closes it opens it again in a `finally`, because every later test reads it. The step after a change is a full page load.
+ * @param open - Whether the Contestant App is open.
+ * @throws If the write fails.
+ */
+export async function setContestantAppOpen(open: boolean): Promise<void> {
+  await attempt('setContestantAppOpen', 'writing the setting', () =>
+    new SupabaseAdminClient().updateAppSettings({ access: { contestantApp: open } })
+  );
+}
+
+/**
+ * The auth user id of the admin that acts as the candidate.
+ * @throws If no user holds the admin's address.
+ */
+export async function actAsAdminId(): Promise<string> {
+  const user = await new SupabaseAdminClient().getAuthUserByEmail(ACT_AS_ADMIN.email);
+  if (!user) throw new Error(`actAsAdminId: no user holds ${ACT_AS_ADMIN.email}`);
+  return user.id;
+}
+
+/**
+ * The grant rows of the admin that acts as the candidate, as the service role reads them.
+ * @throws If no user holds the admin's address, or if the read fails.
+ */
+export async function actAsAdminGrants(): Promise<Array<GrantClaim>> {
+  return new SupabaseAdminClient().grantRowsForUser(ACT_AS_ADMIN.email);
+}
+
+/** A row of the audit log, as the service role reads it. */
+export type AuditRow = { action: string; fields: Array<string> };
+
+/**
+ * The audit rows of the dataset's candidate whose actor is `actorId`, as the service role reads them.
+ * @param actorId - The auth user id of the actor.
+ * @throws If a read fails.
+ */
+export async function auditRowsOf(actorId: string): Promise<Array<AuditRow>> {
+  const step = 'auditRowsOf';
+  const admin = new SupabaseAdminClient();
+  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
+  const rows = await readRows(admin, step, 'admin_audit_log', {
+    entity_id: { $eq: entityId },
+    actor_id: { $eq: actorId }
+  });
+  return rows.map((row) => ({ action: String(row.action), fields: (row.fields ?? []) as Array<string> }));
+}
+
+/** The values of the candidate's nomination a nomination-detail save can change. */
+export type NominationSnapshot = { id: string; electionSymbol: unknown; confirmed: unknown };
+
+/**
+ * The candidate's one nomination, as the service role reads it.
+ * @throws If a read fails or the nomination is not found.
+ */
+export async function readNomination(): Promise<NominationSnapshot> {
+  const step = 'readNomination';
+  const rows = await readRows(new SupabaseAdminClient(), step, 'nominations', {
+    external_id: { $eq: NOMINATION_EXTERNAL_ID }
+  });
+  if (rows.length !== 1) throw new Error(`${step}: the nomination ${NOMINATION_EXTERNAL_ID} was not found`);
+  return { id: String(rows[0].id), electionSymbol: rows[0].election_symbol, confirmed: rows[0].confirmed };
+}
+
+/**
+ * Put the candidate's nomination's symbol and confirmation back as `snapshot` holds them, as an administrator would.
+ * @throws If the write fails.
+ */
+export async function restoreNomination(snapshot: NominationSnapshot): Promise<void> {
+  await attempt('restoreNomination', 'writing the nomination', () =>
+    new SupabaseAdminClient().update('nominations', snapshot.id, {
+      election_symbol: snapshot.electionSymbol,
+      confirmed: snapshot.confirmed
+    })
+  );
+}
+
+/**
+ * The candidate's stored `image`, as the service role reads it.
+ * @throws If a read fails or the candidate is not found.
+ */
+export async function readImage(): Promise<unknown> {
+  const step = 'readImage';
+  const admin = new SupabaseAdminClient();
+  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
+  const [row] = await readRows(admin, step, 'candidates', { id: { $eq: entityId } });
+  if (!row) throw new Error(`${step}: the candidate ${entityId} is not found`);
+  return row.image ?? null;
+}
+
+/**
+ * Remove the candidate's image, as the dataset seeds it with none, and every object stored under the candidate.
+ * @throws If the write, the listing or the removal fails.
+ */
+export async function clearImage(): Promise<void> {
+  const step = 'clearImage';
+  const admin = new SupabaseAdminClient();
+  const entityId = await admin.entityId(CANDIDATE_EDITOR.grant);
+  await attempt(step, 'writing the image', () => admin.update('candidates', entityId, { image: null }));
+  const paths = await attempt(step, 'listing the stored objects', () => admin.listCandidatePortraitPaths([entityId]));
+  if (paths.length) await attempt(step, 'removing the stored objects', () => admin.removePortraitStorageObjects(paths));
 }
