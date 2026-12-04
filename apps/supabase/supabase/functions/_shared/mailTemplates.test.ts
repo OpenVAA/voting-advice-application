@@ -1,5 +1,5 @@
 /**
- * The sign-in mail, the recovery mail and the address-confirmation mail: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence.
+ * The sign-in mail, the recovery mail and the address-confirmation mail: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
  *
  * Every completeness case runs over all three mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
  */
@@ -18,13 +18,15 @@ import {
   renderAddressChangeNotice,
   renderAddressConfirmationMail,
   renderRecoveryMail,
+  renderRequestOutcomeNotice,
   renderSignInMail,
+  REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,
   resolveMailLocale,
   SIGN_IN_MAIL_LOCALES,
   SIGN_IN_MAIL_TEMPLATES
 } from './mailTemplates.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
-import type { MailSettings, SignInMailLocale } from './mailTemplates.ts';
+import type { MailSettings, RequestOutcomeNotice, SignInMailLocale } from './mailTemplates.ts';
 
 /** The subjects the auth service uses for its own mails. A mail of this function must be told apart from each. */
 const AUTH_SERVICE_SUBJECTS = [
@@ -500,5 +502,197 @@ describe('the address-change notice', () => {
   it('renders the default locale for a value outside the set', () => {
     const notice = renderAddressChangeNotice({ locale: 'de' as SignInMailLocale, settings: EMPTY_MAIL_SETTINGS });
     expect(notice.locale).toBe(DEFAULT_MAIL_LOCALE);
+  });
+});
+
+describe('the request-outcome notice', () => {
+  /** A value holding every character HTML gives meaning to and every replacement pattern. */
+  const HOSTILE = `<script>&"'$&$'{appName}{party}{requested}{reason}`;
+  const ESCAPED_HOSTILE = `&lt;script&gt;&amp;&quot;&#39;$&amp;$&#39;{appName}{party}{requested}{reason}`;
+
+  /** Every outcome a notice can carry, each with values that appear nowhere in the shipped sentences. */
+  const OUTCOMES: ReadonlyArray<RequestOutcomeNotice> = [
+    { kind: 'parent', outcome: 'linked', requested: 'Asked Party', parent_name: { en: 'Linked Party' }, reason: null },
+    { kind: 'parent', outcome: 'created', requested: 'Asked Party', parent_name: { en: 'New Party' }, reason: null },
+    { kind: 'parent', outcome: 'rejected', requested: 'Asked Party', parent_name: null, reason: 'Not registered' },
+    { kind: 'parent', outcome: 'removed', requested: null, parent_name: { en: 'Gone Party' }, reason: 'Duplicate' },
+    { kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null },
+    { kind: 'name', outcome: 'rejected', requested: null, parent_name: null, reason: 'Misspelt' }
+  ];
+
+  const SENTENCE_KEYS = [
+    'subject',
+    'parentLinked',
+    'parentCreated',
+    'parentRejected',
+    'parentRemoved',
+    'nameApproved',
+    'nameRejected',
+    'reason',
+    'closing'
+  ] as const;
+
+  it('exists in every locale of the set, every sentence written and its placeholders in place', () => {
+    expect(Object.keys(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...SIGN_IN_MAIL_LOCALES].sort());
+    for (const locale of SIGN_IN_MAIL_LOCALES) {
+      const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale];
+      expect(Object.keys(sentences).sort()).toEqual([...SENTENCE_KEYS].sort());
+      for (const key of SENTENCE_KEYS) expect(sentences[key].trim()).not.toBe('');
+      expect(sentences.subject.startsWith('{appName}: ')).toBe(true);
+      expect(sentences.subject.replace('{appName}', '')).not.toMatch(/\{/);
+      expect(sentences.parentLinked).toContain('{requested}');
+      expect(sentences.parentLinked).toContain('{party}');
+      expect(sentences.parentCreated).toContain('{requested}');
+      expect(sentences.parentCreated).toContain('{party}');
+      expect(sentences.parentRejected).toContain('{requested}');
+      expect(sentences.parentRemoved).toContain('{party}');
+      expect(sentences.reason).toContain('{reason}');
+      expect(sentences.closing).toContain('{appName}');
+      expect(Object.isFrozen(sentences)).toBe(true);
+    }
+    expect(Object.isFrozen(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES)).toBe(true);
+  });
+
+  it("has a subject of its own that is none of the other mails' and none of the auth service's", () => {
+    for (const locale of SIGN_IN_MAIL_LOCALES) {
+      const subject = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale].subject;
+      for (const other of [
+        SIGN_IN_MAIL_TEMPLATES,
+        RECOVERY_MAIL_TEMPLATES,
+        ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+        ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES
+      ]) {
+        expect(subject).not.toBe(other[locale].subject);
+      }
+      expect(AUTH_SERVICE_SUBJECTS).not.toContain(subject.replace('{appName}: ', ''));
+    }
+  });
+
+  describe.each(SIGN_IN_MAIL_LOCALES)('in %s', (locale) => {
+    it.each(OUTCOMES.map((notice) => [`${notice.kind} ${notice.outcome}`, notice] as const))(
+      'renders %s with its app name in the subject, no link and no placeholder',
+      (_name, notice) => {
+        const mail = renderRequestOutcomeNotice({ locale, defaultLocale: 'en', notices: [notice] });
+        expect(mail.locale).toBe(locale);
+        expect(mail.subject).toBe(
+          REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale].subject.replace('{appName}', DEFAULT_APP_NAMES[locale])
+        );
+        for (const part of [mail.subject, mail.text, mail.html]) {
+          expect(part).not.toMatch(/http|www\.|@/i);
+          expect(part).not.toMatch(/\{(appName|requested|party|reason)\}/);
+        }
+        expect(mail.html).not.toContain('<a');
+        expect(mail.html.startsWith(`<div lang="${locale}">`)).toBe(true);
+        expect(mail.text).toContain(DEFAULT_APP_NAMES[locale]);
+        for (const value of ['Asked Party', 'Linked Party', 'New Party', 'Gone Party', 'Not registered', 'Duplicate', 'Misspelt']) {
+          expect(mail.subject).not.toContain(value);
+        }
+      }
+    );
+  });
+
+  it('names the requested and the linked party, and gives the reason of a rejection and a removal only', () => {
+    const [linked, created, rejected, removed, approved, nameRejected] = OUTCOMES.map((notice) =>
+      renderRequestOutcomeNotice({ locale: 'en', defaultLocale: 'en', notices: [notice] })
+    );
+    expect(linked.text).toContain('Asked Party');
+    expect(linked.text).toContain('Linked Party');
+    expect(created.text).toContain('New Party');
+    expect(rejected.text).toContain('Asked Party');
+    expect(rejected.text).toContain('Not registered');
+    expect(removed.text).toContain('Gone Party');
+    expect(removed.text).toContain('Duplicate');
+    expect(nameRejected.text).toContain('Misspelt');
+    expect(approved.text).not.toContain(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES.en.reason.replace('{reason}', ''));
+
+    const withReason = renderRequestOutcomeNotice({
+      locale: 'en',
+      defaultLocale: 'en',
+      notices: [
+        { ...OUTCOMES[0], reason: 'Ignored on a link' },
+        { ...OUTCOMES[4], reason: 'Ignored on an approval' }
+      ]
+    });
+    expect(withReason.text).not.toContain('Ignored');
+    expect(withReason.html).not.toContain('Ignored');
+    const blank = renderRequestOutcomeNotice({
+      locale: 'en',
+      defaultLocale: 'en',
+      notices: [{ ...OUTCOMES[2], reason: '   ' }]
+    });
+    expect(blank.text).not.toContain(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES.en.reason.replace('{reason}', ''));
+  });
+
+  it('inserts <script> and every other markup character as written in the text part and escaped in the html part', () => {
+    const notices: Array<RequestOutcomeNotice> = [
+      { kind: 'parent', outcome: 'linked', requested: HOSTILE, parent_name: { en: HOSTILE }, reason: null },
+      { kind: 'parent', outcome: 'rejected', requested: 'Plain', parent_name: null, reason: HOSTILE }
+    ];
+    const mail = renderRequestOutcomeNotice({ locale: 'en', defaultLocale: 'en', notices });
+    expect(count(mail.text, HOSTILE)).toBe(3);
+    expect(mail.html).not.toContain('<script>');
+    expect(count(mail.html, ESCAPED_HOSTILE)).toBe(3);
+    expect(unescaped(mail.html)).toContain(HOSTILE);
+    expect(mail.subject).toBe(`${DEFAULT_APP_NAMES.en}: ${REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES.en.subject.slice(11)}`);
+  });
+
+  it('inserts a value holding $& or a placeholder literally, never as a replacement pattern', () => {
+    const reason = 'Use $& and $1 and {appName} and {party}';
+    const mail = renderRequestOutcomeNotice({
+      locale: 'en',
+      defaultLocale: 'en',
+      notices: [{ kind: 'name', outcome: 'rejected', requested: null, parent_name: null, reason }]
+    });
+    expect(mail.text).toContain(reason);
+    expect(unescaped(mail.html)).toContain(reason);
+    expect(mail.text).not.toContain(`Use ${DEFAULT_APP_NAMES.en}`);
+  });
+
+  it("reads the party's name in the recipient's locale, then the project default, then any locale", () => {
+    const parentName = { sv: 'Svenska partiet', fi: 'Suomen puolue', de: 'Deutsche Partei' };
+    const render = (locale: SignInMailLocale, defaultLocale: string | null, name: Record<string, string>) =>
+      renderRequestOutcomeNotice({
+        locale,
+        defaultLocale,
+        notices: [{ kind: 'parent', outcome: 'linked', requested: 'X', parent_name: name, reason: null }]
+      }).text;
+    expect(render('sv', 'fi', parentName)).toContain('Svenska partiet');
+    expect(render('en', 'fi', parentName)).toContain('Suomen puolue');
+    expect(render('en', 'fr', { de: 'Deutsche Partei' })).toContain('Deutsche Partei');
+    expect(render('en', null, { sv: '  ', de: 'Deutsche Partei' })).toContain('Deutsche Partei');
+  });
+
+  it('renders one sentence per notice, in the order given, before the closing', () => {
+    const notices: Array<RequestOutcomeNotice> = [
+      { kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null },
+      { kind: 'parent', outcome: 'rejected', requested: 'First', parent_name: null, reason: null },
+      { kind: 'parent', outcome: 'linked', requested: 'Second', parent_name: { en: 'Third' }, reason: null }
+    ];
+    const mail = renderRequestOutcomeNotice({ locale: 'en', defaultLocale: 'en', notices });
+    const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES.en;
+    const approved = mail.text.indexOf(sentences.nameApproved);
+    const first = mail.text.indexOf('First');
+    const second = mail.text.indexOf('Second');
+    const closing = mail.text.indexOf(sentences.closing.replace('{appName}', DEFAULT_APP_NAMES.en));
+    expect(approved).toBeGreaterThanOrEqual(0);
+    expect([approved, first, second, closing]).toEqual([approved, first, second, closing].sort((a, b) => a - b));
+    expect(count(mail.html, '<p>')).toBe(4);
+  });
+
+  it('renders the default locale for a value outside the set, and uses an app-name override in its own locale only', () => {
+    const notices: Array<RequestOutcomeNotice> = [OUTCOMES[4]];
+    expect(
+      renderRequestOutcomeNotice({ locale: 'de' as SignInMailLocale, defaultLocale: null, notices }).locale
+    ).toBe(DEFAULT_MAIL_LOCALE);
+    const hostile = 'Vaalit <b>&</b>';
+    const settings: MailSettings = { ...EMPTY_MAIL_SETTINGS, appNames: { fi: hostile } };
+    const fi = renderRequestOutcomeNotice({ locale: 'fi', defaultLocale: 'fi', notices, settings });
+    expect(fi.subject.startsWith(`${hostile}: `)).toBe(true);
+    expect(fi.text).toContain(hostile);
+    expect(fi.html).not.toContain('<b>');
+    expect(fi.html).toContain('Vaalit &lt;b&gt;&amp;&lt;/b&gt;');
+    expect(renderRequestOutcomeNotice({ locale: 'sv', defaultLocale: 'fi', notices, settings }).subject).toContain(
+      DEFAULT_APP_NAMES.sv
+    );
   });
 });
