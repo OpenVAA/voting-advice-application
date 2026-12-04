@@ -468,6 +468,57 @@ describe('entityUserDataState, an entity of either served type', () => {
     expect(getEntityUserData).toHaveBeenCalledTimes(1);
   });
 
+  it('a reload asks through the administrator read while the store is built with asAdmin true', async () => {
+    const fake = makeFakeWriter();
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        asAdmin: () => true,
+        dataWriter: () => fake.writer,
+        locale: () => 'fi'
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    fake.getEntityUserData.mockResolvedValue(makeUserData({ firstName: 'Reloaded' }));
+
+    await store.reloadEntityData();
+
+    expect(fake.getEntityUserData).toHaveBeenCalledWith({
+      type: 'candidate',
+      id: 'cand-1',
+      loadNominations: false,
+      locale: 'fi',
+      asAdmin: true
+    });
+  });
+
+  it('a reload asks through the editor read while asAdmin answers false', async () => {
+    const fake = makeFakeWriter();
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        asAdmin: () => false,
+        dataWriter: () => fake.writer,
+        locale: () => 'fi'
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    fake.getEntityUserData.mockResolvedValue(makeUserData());
+
+    await store.reloadEntityData();
+
+    expect(fake.getEntityUserData).toHaveBeenCalledWith({
+      type: 'candidate',
+      id: 'cand-1',
+      loadNominations: false,
+      locale: 'fi'
+    });
+  });
+
   it('a reload rejects when the backend holds no such entity for the user', async () => {
     const { store, getEntityUserData } = setup(makeUserData());
     getEntityUserData.mockResolvedValue(undefined);
@@ -1792,6 +1843,38 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('v-admin');
     expect(store.unsavedQuestionIds).toEqual([]);
     expect(store.savedEntityData?.answers?.q1).toEqual({ value: 'mine' });
+  });
+
+  it('on a changed answer write with asAdmin true reloads through the administrator read and keeps the draft', async () => {
+    const fake = makeFakeWriter();
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        asAdmin: () => true,
+        dataWriter: () => fake.writer,
+        locale: () => 'en'
+      });
+    });
+    store.init(makeUserData({ answers: { q1: { value: 'old' } } }), USER_A);
+    flushSync();
+    fake.updateAnswers.mockResolvedValueOnce({ type: 'changed' });
+    fake.getEntityUserData.mockResolvedValue({
+      ...makeUserData({ answers: { q1: { value: 'old' } } }),
+      version: 'v-contestant'
+    });
+    store.setAnswer('q1', { value: 'admin' });
+    flushSync();
+
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'changed' });
+    flushSync();
+
+    expect(fake.getEntityUserData).toHaveBeenCalledTimes(1);
+    expect(fake.getEntityUserData.mock.calls[0][0]).toMatchObject({ asAdmin: true });
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    expect(store.current?.entity.answers?.q1).toEqual({ value: 'admin' });
+    expect(await store.saveAnswers(['q1'])).toEqual({ type: 'success' });
+    expect(fake.updateAnswers.mock.calls[1][0].expectedVersion).toBe('v-contestant');
   });
 
   it('on a changed answer write whose reload fails keeps the last good data and still resolves changed', async () => {
