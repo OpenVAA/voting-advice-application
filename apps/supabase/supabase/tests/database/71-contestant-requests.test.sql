@@ -856,7 +856,9 @@ SELECT
 -- =====================================================================
 -- Decided notices and their dismissal
 -- =====================================================================
--- The candidate's and its nomination's versions are moved into the past, so an unchanged version is told from one bumped in this transaction.
+-- The candidate's and its nomination's versions are moved into the past, so an unchanged version is told from one bumped in this transaction. The deferred parent rule is checked first: a table with pending trigger events cannot be altered.
+SET CONSTRAINTS ALL IMMEDIATE;
+
 ALTER TABLE public.candidates DISABLE TRIGGER set_updated_at;
 
 ALTER TABLE public.nominations DISABLE TRIGGER set_updated_at;

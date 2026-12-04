@@ -262,6 +262,14 @@ const NON_PROJECT_SCOPED_TABLES = {
  * anyone else. It takes the project as a required argument beside the entity's type and id, so it is
  * held to check 4.
  *
+ * `request_entity_name_change`, `dismiss_contestant_notice` and `get_entity_notices` record, end and
+ * read the name-change request and the outcome notices of one entity the caller edits in one
+ * project: each takes the project as a required argument and asks the caller's editor grant on an
+ * entity of that project, so each is held to check 4. `admin_get_entity_notices` answers the same
+ * notices, and the admin nomination panel read the nominations of one candidate or organization with
+ * their parent status, to a holder of the project's admin permission when the entity lies in that
+ * project, so both are held to check 4.
+ *
  * `get_caller_account_state` returns, to the signed-in caller alone, two facts about the caller's
  * own account: whether it holds a password, and whether the address it is changing to is another
  * account's. It reads no row of any project and takes no argument, so it is dispositioned by
@@ -310,6 +318,11 @@ const PROJECT_SCOPED_RPCS = {
   admin_get_entity_user_data: 'requires p_project_id',
   admin_get_entity_nominations: 'requires p_project_id',
   admin_get_nomination_parent_options: 'requires p_project_id',
+  admin_get_entity_notices: 'requires p_project_id',
+  admin_get_nomination_panel: 'requires p_project_id',
+  dismiss_contestant_notice: 'requires p_project_id',
+  get_entity_notices: 'requires p_project_id',
+  request_entity_name_change: 'requires p_project_id',
   claim_invitations: 'requires p_project_id',
   get_user_project_grants: 'requires p_project_id',
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',

@@ -477,6 +477,119 @@ export type Database = {
           }
         ];
       };
+      contestant_requests: {
+        Row: {
+          alliance_id: string | null;
+          batch_id: string | null;
+          candidate_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          details: NonNullable<Json>;
+          dismissed_at: string | null;
+          entity_type: Database['public']['Enums']['entity_type'];
+          faction_id: string | null;
+          id: string;
+          kind: string;
+          mailed_at: string | null;
+          nomination_id: string | null;
+          organization_id: string | null;
+          project_id: string;
+          reason: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alliance_id?: string | null;
+          batch_id?: string | null;
+          candidate_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          details: NonNullable<Json>;
+          dismissed_at?: string | null;
+          entity_type?: never;
+          faction_id?: string | null;
+          id?: string;
+          kind: string;
+          mailed_at?: string | null;
+          nomination_id?: string | null;
+          organization_id?: string | null;
+          project_id: string;
+          reason?: string | null;
+          status: string;
+          updated_at?: string;
+        };
+        Update: {
+          alliance_id?: string | null;
+          batch_id?: string | null;
+          candidate_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          details?: NonNullable<Json>;
+          dismissed_at?: string | null;
+          entity_type?: never;
+          faction_id?: string | null;
+          id?: string;
+          kind?: string;
+          mailed_at?: string | null;
+          nomination_id?: string | null;
+          organization_id?: string | null;
+          project_id?: string;
+          reason?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contestant_requests_alliance_id_fkey';
+            columns: ['alliance_id'];
+            isOneToOne: false;
+            referencedRelation: 'alliances';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contestant_requests_candidate_id_fkey';
+            columns: ['candidate_id'];
+            isOneToOne: false;
+            referencedRelation: 'candidates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contestant_requests_faction_id_fkey';
+            columns: ['faction_id'];
+            isOneToOne: false;
+            referencedRelation: 'factions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contestant_requests_nomination_id_fkey';
+            columns: ['nomination_id'];
+            isOneToOne: false;
+            referencedRelation: 'nominations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contestant_requests_organization_id_fkey';
+            columns: ['organization_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contestant_requests_project_id_fkey';
+            columns: ['project_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
       election_constituency_groups: {
         Row: {
           constituency_group_id: string;
@@ -1308,6 +1421,10 @@ export type Database = {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
         Returns: Json;
       };
+      admin_get_entity_notices: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
+        Returns: Json;
+      };
       admin_get_entity_user_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
         Returns: {
@@ -1327,6 +1444,10 @@ export type Database = {
           subtype: string;
           updated_at: string;
         }[];
+      };
+      admin_get_nomination_panel: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
+        Returns: Json;
       };
       admin_get_nomination_parent_options: {
         Args: {
@@ -1388,6 +1509,7 @@ export type Database = {
       create_test_data: { Args: Record<PropertyKey, never>; Returns: undefined };
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
+      dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
       email_confirmation_release: { Args: { p_email: string }; Returns: undefined };
       email_confirmation_request: {
         Args: { p_email: string; p_project_id: string; p_user_id: string };
@@ -1400,6 +1522,10 @@ export type Database = {
         Returns: Json;
       };
       get_entity_nominations: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
+        Returns: Json;
+      };
+      get_entity_notices: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
         Returns: Json;
       };
@@ -1529,6 +1655,15 @@ export type Database = {
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
+      request_entity_name_change: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_names: Json;
+          p_project_id: string;
+        };
+        Returns: Json;
+      };
       reset_role: { Args: Record<PropertyKey, never>; Returns: undefined };
       resolve_email_variables: {
         Args: { p_project_id: string; p_template_body?: string; p_template_subject?: string; p_user_ids: string[] };

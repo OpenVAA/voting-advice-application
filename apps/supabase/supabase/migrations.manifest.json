@@ -84,6 +84,10 @@
     {
       "file": "00020_admin_act_as.sql",
       "sha256": "8f5ed61701561f2adfd8af573e0a70c2c457aa5b68cc89e5c39b66d9b43f029f"
+    },
+    {
+      "file": "00021_contestant_requests.sql",
+      "sha256": "ebd2bec7e3076bf2ac1d1d03856d2860a2bd878eec60b54bb7c2f411bbd47020"
     }
   ]
 }
