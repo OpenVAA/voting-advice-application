@@ -3,7 +3,8 @@
  *
  * The load runs four stages (session, user-level data and the settings, gates, the served entity list) and reads no entity: that is the entity-level load's, one level down. What this file holds:
  *
- * 0. **A session whose grants in this project open the Admin App and not this one** is redirected to the Admin App's home before anything is read, so such a user meets none of this app's gates. A project, account or global admin is, and so is a project editor; an admin who also edits a candidate or an organization and the editor of an entity alone are not. The grants are the writer's read of those that reach this project, asked only of a session whose token holds an admin grant: an admin of another project only stays, an admin here who edits a candidate of another project only is redirected, and a read that fails is logged and redirects nobody.
+ * 0. **A session whose grants in this project open the Admin App and not this one, on a page that names no entity,** is redirected to the Admin App's contestant list before anything is read, so such a user meets none of this app's gates. A project, account or global admin is, and so is a project editor; an admin who also edits a candidate or an organization and the editor of an entity alone are not. The grants are the writer's read of those that reach this project, asked only of a session whose token holds an admin grant: an admin of another project only stays, an admin here who edits a candidate of another project only is redirected, and a read that fails is logged and redirects nobody.
+ * 0a. **An admin on a page that names an entity acts as it**, unless an editor grant of theirs names that very entity: the load returns no gate, the admin, no entities and the act-as state, which names the entity and the lock the settings put on its own users. Neither the contestant's gates nor the entity list are asked, and the preferred locale is not stored, whatever the admin's terms acceptance, address or arrival marker. The admin's own gate, a closed Admin App and an entity type the project does not serve each redirect to the entity's page in the Admin App. An admin who edits the entity, a candidate's editor on another entity's page, an admin of another project only and a failed read of the grants all take the path of any user, and a token with no admin grant is not asked for the grants at all.
  * 1. **A gated user gets the gate, the user and the arrival marker, and nothing else.** The settings are read once, before the gates; the entity list is not read and nobody is signed out, so no outcome of a later stage can pre-empt the gate. The list read is set up to REJECT in that case, so reaching it would fail it. A user whose account has no password gets the set-password gate, before the terms of use. An identity-provider account with no address gets the identity-provider gate.
  * 1a. **The two facts of the request.** The arrival marker is read from its cookie, and only `created` and `existing` count; the answers lock is read from the settings, and a failed settings read leaves answers unlocked. The marker only adds the identity-provider gate.
  * 2. **A user past the gates gets the user and the served entities**: the list is read after the user-level data and filtered by the entity types the project serves. The result holds no entity data, no question data and no part of the session.
@@ -12,7 +13,7 @@
  * 4a. **A failed read of the list** signs nobody out: the load logs it and resolves the user with `entities: null`, whatever the cause. A request for an entity made while the list cannot be read is sent to the app root by the entity-level load, as one for an entity the list does not hold is.
  * 4b. **The logout count a request carries** is withdrawn in the response only after a sign-out that worked, and kept when the sign-out fails with a session left and the load ends on the error page.
  * 5. **No session** redirects to the login page before anything is read.
- * 6. **The entity the URL names decides nothing here.** The load resolves the same data with and without the entity params.
+ * 6. **For a user who holds no admin grant, the entity the URL names decides nothing here.** The load resolves the same data with and without the entity params.
  * 7. **The request's locale is stored as the account's preferred locale** when it is a supported locale and differs from the stored one, once, after the user-level read and before the gates. A failed store is logged and changes nothing else.
  *
  * `#lib/api/dataWriter` and `#lib/api/dataProvider` are replaced, so no Supabase client is built. The sign-out helper and the withdrawal of the logout count are the real ones, running on the fake event.
@@ -65,7 +66,7 @@ vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 
 const LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
 const LOGIN_FAILED_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en', errorMessage: 'loginFailed' });
-const ADMIN_HOME_ROUTE = buildRoute({ route: 'AdminAppHome', locale: 'en' });
+const CONTESTANT_LIST_ROUTE = buildRoute({ route: 'AdminAppContestants', locale: 'en' });
 
 const PROJECT_ADMIN: GrantShape = { scope: 'project', role: 'admin' };
 const ACCOUNT_ADMIN: GrantShape = { scope: 'account', role: 'admin' };
@@ -266,11 +267,11 @@ describe('routes/contestant/(protected)/+layout.server.ts — a session whose gr
     ['a project editor', [PROJECT_EDITOR]],
     ['a project admin who is also a project editor', [PROJECT_ADMIN, PROJECT_EDITOR]]
   ])(
-    "redirects %s to the Admin App's home before the user-level data, the settings or the list is read",
+    "redirects %s to the Admin App's contestant list before the user-level data, the settings or the list is read",
     async (_, grants) => {
       const redirected = await redirectOf(makeEvent({ grants }));
 
-      expect(redirected).toMatchObject({ status: 303, location: ADMIN_HOME_ROUTE });
+      expect(redirected).toMatchObject({ status: 303, location: CONTESTANT_LIST_ROUTE });
       expect(getBasicUserData).not.toHaveBeenCalled();
       expect(getAppSettings).not.toHaveBeenCalled();
       expect(getUserEntities).not.toHaveBeenCalled();
@@ -314,12 +315,12 @@ describe('routes/contestant/(protected)/+layout.server.ts — a session whose gr
     expect(getProjectGrants).toHaveBeenCalledTimes(1);
   });
 
-  it("redirects an admin of this project who edits a candidate of another project only to the Admin App's home", async () => {
+  it("redirects an admin of this project who edits a candidate of another project only to the Admin App's contestant list", async () => {
     const redirected = await redirectOf(
       makeEvent({ grants: [PROJECT_ADMIN, CANDIDATE_EDITOR], projectGrants: [PROJECT_ADMIN] })
     );
 
-    expect(redirected).toMatchObject({ status: 303, location: ADMIN_HOME_ROUTE });
+    expect(redirected).toMatchObject({ status: 303, location: CONTESTANT_LIST_ROUTE });
     expect(getBasicUserData).not.toHaveBeenCalled();
   });
 
@@ -329,6 +330,173 @@ describe('routes/contestant/(protected)/+layout.server.ts — a session whose gr
     getBasicUserData.mockResolvedValue(user);
     getUserEntities.mockResolvedValue([]);
     const event = makeEvent({ grants: [PROJECT_ADMIN] });
+    getProjectGrants.mockRejectedValue(new Error('The read failed.'));
+
+    const data = await runLoad(event);
+
+    expect(data).toEqual({ gate: null, user, entities: [] });
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('routes/contestant/(protected)/+layout.server.ts — an admin acting as the entity the URL names', () => {
+  /** The candidate the URL names, which no grant of this file's editors names. */
+  const ACTED_AS = { entityType: 'candidate', entityId: 'candidate-x' };
+  /** The candidate every editor grant of this file names. */
+  const EDITED = { entityType: 'candidate', entityId: 'target-1' };
+  const ADMIN_CONTESTANT_ROUTE = buildRoute({
+    route: 'AdminAppContestant',
+    locale: 'en',
+    entityType: ACTED_AS.entityType,
+    entityId: ACTED_AS.entityId
+  });
+
+  it.each([
+    ['a project admin', [PROJECT_ADMIN]],
+    ['an account admin', [ACCOUNT_ADMIN]],
+    ['a global admin', [GLOBAL_ADMIN]],
+    ['a project editor', [PROJECT_EDITOR]]
+  ])(
+    'serves %s the entity with no gate, no entities and the act-as state, and asks neither the list nor the locale write',
+    async (_, grants) => {
+      const user = userWith(ACCEPTED_AT);
+      getBasicUserData.mockResolvedValue(user);
+      // A supported locale the account does not store, which any other user's request would store.
+      requestLocale.current = 'fi';
+      let data: unknown;
+      try {
+        data = await runLoad(makeEvent({ grants, params: ACTED_AS }));
+      } finally {
+        requestLocale.current = undefined;
+      }
+
+      expect(data).toEqual({
+        gate: null,
+        user,
+        entities: [],
+        actAs: { entityType: 'candidate', entityId: 'candidate-x', contestantLock: null }
+      });
+      expect(getProjectGrants).toHaveBeenCalledTimes(1);
+      expect(getUserEntities).not.toHaveBeenCalled();
+      expect(updateUserSettings).not.toHaveBeenCalled();
+      expect(getEntityUserData).not.toHaveBeenCalled();
+      expect(signOut).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ['closed', { access: { contestantApp: false, contestantEditing: 'locked' } }],
+    ['locked', { access: { contestantEditing: 'locked' } }],
+    ['nominationsLocked', { access: { contestantEditing: 'nominationsLocked' } }],
+    [null, { access: { contestantEditing: 'open' } }]
+  ] as const)("names the lock %s the settings put on the entity's own users", async (lock, access) => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getAppSettings.mockResolvedValue({ ...settingsServing(['candidate']), ...access });
+
+    const data = (await runLoad(makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS }))) as {
+      actAs: { contestantLock: unknown };
+    };
+
+    expect(data.actAs.contestantLock).toBe(lock);
+  });
+
+  it('asks none of the contestant gates: not the terms of use, not the address an identity provider account lacks, whatever the arrival marker', async () => {
+    const user = userWith(null, 'admin', true, 'none');
+    getBasicUserData.mockResolvedValue(user);
+
+    const data = await runLoad(
+      makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS, cookies: { identity_provider_arrival: 'existing' } })
+    );
+
+    expect(data).toMatchObject({ gate: null, user, entities: [] });
+    expect(getUserEntities).not.toHaveBeenCalled();
+  });
+
+  it("redirects an admin whose own gate is needed, one with no password, to the entity's page in the Admin App", async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT, 'admin', false));
+
+    const redirected = await redirectOf(makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS }));
+
+    expect(redirected).toMatchObject({ status: 303, location: ADMIN_CONTESTANT_ROUTE });
+    expect(getUserEntities).not.toHaveBeenCalled();
+    expect(updateUserSettings).not.toHaveBeenCalled();
+  });
+
+  it("redirects to the entity's page in the Admin App while the Admin App is closed", async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getAppSettings.mockResolvedValue({ ...settingsServing(['candidate']), access: { adminApp: false } });
+
+    const redirected = await redirectOf(makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS }));
+
+    expect(redirected).toMatchObject({ status: 303, location: ADMIN_CONTESTANT_ROUTE });
+  });
+
+  it("redirects to the entity's page in the Admin App for an entity type the project does not serve", async () => {
+    getBasicUserData.mockResolvedValue(userWith(ACCEPTED_AT));
+    getAppSettings.mockResolvedValue(settingsServing(['candidate']));
+    const params = { entityType: 'organization', entityId: 'organization-x' };
+
+    const redirected = await redirectOf(makeEvent({ grants: [PROJECT_ADMIN], params }));
+
+    expect(redirected).toMatchObject({
+      status: 303,
+      location: buildRoute({ route: 'AdminAppContestant', locale: 'en', ...params })
+    });
+  });
+
+  it('signs an admin out with loginFailed when their user-level data cannot be read', async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    getBasicUserData.mockRejectedValue(new Error('No active session'));
+
+    const redirected = await redirectOf(makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS }));
+
+    expect(redirected).toMatchObject({ status: 307, location: LOGIN_FAILED_ROUTE });
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the path of any user for an admin on the page of an entity they edit, and on the root, and acts as any other entity', async () => {
+    const user = userWith(ACCEPTED_AT, 'admin');
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+    const grants = [PROJECT_ADMIN, CANDIDATE_EDITOR];
+
+    expect(await runLoad(makeEvent({ grants, params: EDITED }))).toEqual({ gate: null, user, entities: [CANDIDATE] });
+    expect(await runLoad(makeEvent({ grants }))).toEqual({ gate: null, user, entities: [CANDIDATE] });
+    expect(await runLoad(makeEvent({ grants, params: ACTED_AS }))).toMatchObject({
+      gate: null,
+      user,
+      entities: [],
+      actAs: { entityType: 'candidate', entityId: 'candidate-x' }
+    });
+  });
+
+  it("takes the path of any user for a candidate's editor on another entity's page, and asks nothing of the project's grants", async () => {
+    const user = userWith(ACCEPTED_AT);
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([CANDIDATE]);
+
+    const data = await runLoad(makeEvent({ grants: [CANDIDATE_EDITOR], params: ACTED_AS }));
+
+    expect(data).toEqual({ gate: null, user, entities: [CANDIDATE] });
+    expect(getProjectGrants).not.toHaveBeenCalled();
+  });
+
+  it("takes the path of any user for an admin of another project only on an entity's page", async () => {
+    const user = userWith(ACCEPTED_AT);
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([]);
+
+    const data = await runLoad(makeEvent({ grants: [PROJECT_ADMIN], projectGrants: [], params: ACTED_AS }));
+
+    expect(data).toEqual({ gate: null, user, entities: [] });
+  });
+
+  it("logs a failed read of the project's grants on an entity's page and takes the path of any user", async () => {
+    const error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const user = userWith(ACCEPTED_AT);
+    getBasicUserData.mockResolvedValue(user);
+    getUserEntities.mockResolvedValue([]);
+    const event = makeEvent({ grants: [PROJECT_ADMIN], params: ACTED_AS });
     getProjectGrants.mockRejectedValue(new Error('The read failed.'));
 
     const data = await runLoad(event);
