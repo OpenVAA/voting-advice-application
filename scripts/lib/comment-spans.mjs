@@ -37,6 +37,12 @@
  * outside TypeScript, and it applies here for the same reason.
  */
 
+/**
+ * @typedef {{ c?: boolean, html?: boolean, sql?: boolean, hash?: boolean }} CommentFamily The comment syntaxes a file family uses.
+ * @typedef {{ inBlockC: boolean, inBlockHtml: boolean, inTemplate: boolean, lineIndex: number }} CommentState What `commentSpans` carries from one line of a file to the next.
+ * @typedef {[number, number]} Span A [start, end) character range.
+ */
+
 // ── Comment families, by extension ────────────────────────────────────────
 // c    : `//` line, `/* */` block (and its `*` continuation, which the block state
 //        machine covers without a special case)
@@ -76,12 +82,20 @@ export const FAMILY_BY_EXT = {
   hcl: { c: true, hash: true }
 };
 
+/**
+ * @param {string} relPath A repo-relative path.
+ * @returns {string} Its lower-cased extension.
+ */
 export function extensionOf(relPath) {
   return (relPath.split('.').pop() || '').toLowerCase();
 }
 
+/**
+ * @param {string} relPath A repo-relative path.
+ * @returns {CommentFamily | undefined} The comment syntaxes its extension uses, or `undefined` for an unclassified extension.
+ */
 export function familyFor(relPath) {
-  return FAMILY_BY_EXT[extensionOf(relPath)];
+  return FAMILY_BY_EXT[/** @type {keyof typeof FAMILY_BY_EXT} */ (extensionOf(relPath))];
 }
 
 // ── Comment-span classifier ───────────────────────────────────────────────
@@ -90,8 +104,14 @@ export function familyFor(relPath) {
  * per-file state machine. The three carried states are: inside a slash-star block, inside an
  * `<!-- -->` block, and inside a multi-line template literal (which must suppress comment
  * detection entirely — a `//` inside a template string is not a comment).
+ *
+ * @param {string} line The line to classify.
+ * @param {CommentFamily} fam The comment syntaxes of the file's family.
+ * @param {CommentState} state The per-file state, updated in place.
+ * @returns {Array<Span>} The comment ranges on the line.
  */
 export function commentSpans(line, fam, state) {
+  /** @type {Array<Span>} */
   const spans = [];
   const n = line.length;
 
@@ -211,6 +231,11 @@ export function commentSpans(line, fam, state) {
   return spans;
 }
 
+/**
+ * @param {number} idx A character index.
+ * @param {Array<Span>} spans Ranges from `commentSpans`.
+ * @returns {boolean} Whether the index falls inside one of them.
+ */
 export function inSpans(idx, spans) {
   return spans.some(([s, e]) => idx >= s && idx < e);
 }
@@ -222,6 +247,11 @@ export function inSpans(idx, spans) {
  */
 export const OPENER_RE = /^([ \t]*)(\/\/+|\/\*+\*?|\*+|<!--|-{2,}|#+)([ \t]*)/;
 
+/**
+ * @param {string} line The line.
+ * @param {Array<Span>} spans Its ranges from `commentSpans`.
+ * @returns {number} The index just after the first comment's opener, or 0 when the line has no comment.
+ */
 export function openerEnd(line, spans) {
   if (spans.length === 0) return 0;
   const [spanStart] = spans[0];
