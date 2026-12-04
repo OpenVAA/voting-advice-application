@@ -4180,4 +4180,117 @@ describe('SupabaseDataWriter', () => {
       expect(tablesReached(mockSupabase)).toEqual([]);
     });
   });
+
+  describe('name-change requests and notices', () => {
+    const ENTITY = '11111111-1111-4111-8111-111111111111';
+    const REQUEST = '55555555-5555-4555-8555-555555555555';
+    const NOTICES = {
+      pending: { id: REQUEST, updated_at: NEW_VERSION, requested: { first_name: 'Anna', last_name: 'Berg' } },
+      notices: [
+        {
+          id: 'r0',
+          kind: 'parent',
+          status: 'rejected',
+          nomination_id: 'n1',
+          details: { requested: 'Green', outcome: 'rejected' },
+          reason: null,
+          decided_at: NEW_VERSION
+        }
+      ]
+    };
+
+    describe('requestNameChange', () => {
+      it('records the request with the project and answers its id and exact version', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: { id: REQUEST, updated_at: NEW_VERSION }, error: null });
+        await expect(
+          writer.requestNameChange({
+            type: 'organization',
+            id: ENTITY,
+            names: { name: { en: 'Green Party' }, short_name: { en: 'GP' } }
+          })
+        ).resolves.toEqual({ type: 'ok', id: REQUEST, version: NEW_VERSION });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('request_entity_name_change', {
+          p_project_id: PROJECT_ID,
+          p_entity_type: 'organization',
+          p_entity_id: ENTITY,
+          p_names: { name: { en: 'Green Party' }, short_name: { en: 'GP' } }
+        });
+      });
+
+      it.each([
+        ['OV002', { type: 'locked' }],
+        ['OV009', { type: 'not-confirmed' }],
+        ['42501', { type: 'forbidden' }],
+        ['22023', { type: 'failure' }]
+      ])('maps SQLSTATE %s', async (code, expected) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'refused' } });
+        await expect(
+          writer.requestNameChange({ type: 'candidate', id: ENTITY, names: { first_name: 'A', last_name: 'B' } })
+        ).resolves.toEqual(expected);
+      });
+
+      it('answers failure for a malformed reply, and logs no name', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: { id: REQUEST }, error: null });
+        const { result, records } = await withCapturedLogs(() =>
+          writer.requestNameChange({
+            type: 'candidate',
+            id: ENTITY,
+            names: { first_name: 'Sentinel', last_name: 'Name' }
+          })
+        );
+        expect(result).toEqual({ type: 'failure' });
+        expect(records.length).toBeGreaterThan(0);
+        expect(JSON.stringify(records)).not.toContain('Sentinel');
+      });
+    });
+
+    describe('getNotices', () => {
+      it("reads the editor's notices with the project", async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: NOTICES, error: null });
+        await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).resolves.toEqual(NOTICES);
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('get_entity_notices', {
+          p_project_id: PROJECT_ID,
+          p_entity_type: 'candidate',
+          p_entity_id: ENTITY
+        });
+      });
+
+      it('reads as an administrator with asAdmin', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: NOTICES, error: null });
+        await expect(writer.getNotices({ type: 'candidate', id: ENTITY, asAdmin: true })).resolves.toEqual(NOTICES);
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_get_entity_notices', {
+          p_project_id: PROJECT_ID,
+          p_entity_type: 'candidate',
+          p_entity_id: ENTITY
+        });
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+      });
+
+      it('answers undefined for a refused read, an error and a malformed answer, reporting the last two', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).resolves.toBeUndefined();
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'x' } });
+        const failed = await withCapturedLogs(() => writer.getNotices({ type: 'candidate', id: ENTITY }));
+        expect(failed.result).toBeUndefined();
+        expect(failed.records.length).toBeGreaterThan(0);
+        mockSupabase.rpc.mockResolvedValueOnce({ data: { ...NOTICES, extra: 1 }, error: null });
+        const malformed = await withCapturedLogs(() => writer.getNotices({ type: 'candidate', id: ENTITY }));
+        expect(malformed.result).toBeUndefined();
+        expect(malformed.records.length).toBeGreaterThan(0);
+      });
+    });
+
+    describe('dismissNotice', () => {
+      it('dismisses the notice in the project and answers ok, or failure for an error', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.dismissNotice(REQUEST)).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('dismiss_contestant_notice', {
+          p_project_id: PROJECT_ID,
+          p_request_id: REQUEST
+        });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.dismissNotice(REQUEST)).resolves.toEqual({ type: 'failure' });
+      });
+    });
+  });
 });
