@@ -1,7 +1,7 @@
 # id	branch	subject	pathspecs (space-separated; 01 is derived at cut time: the files whose only change is the subpath-import rewrite)
 01	ship/v2.17-01-imports	refactor: the $lib to #lib subpath-import rewrite, no other change	@import-only
-02	ship/v2.17-02-shared-packages	feat: the shared packages — app-shared, supabase-types, shared-config	packages :(exclude)packages/dev-seed
-03	ship/v2.17-03-supabase	feat[db]: the Supabase backend — migrations, schema, functions and pgTAP	apps/supabase
+02	ship/v2.17-02-shared-packages	feat: the shared packages — app-shared and shared-config	packages :(exclude)packages/dev-seed :(exclude)packages/supabase-types
+03	ship/v2.17-03-supabase	feat[db]: the Supabase backend — migrations, schema, functions, pgTAP and the generated types	apps/supabase packages/supabase-types
 04	ship/v2.17-04-dev-seed	feat[dev-seed]: dev-seed	packages/dev-seed
 05	ship/v2.17-05-e2e-tests	test: the end-to-end suite — specs, fixtures, preflight and the deployed smoke	tests
 06	ship/v2.17-06-frontend-lib	feat: the frontend library layer — contexts, components, adapters and route matchers	apps/frontend/src/lib apps/frontend/src/params apps/frontend/src/params.ts
