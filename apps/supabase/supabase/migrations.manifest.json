@@ -92,6 +92,10 @@
     {
       "file": "00022_admin_nomination_actions.sql",
       "sha256": "38741cd5eb67b4b25300f1e48891def20076199acb44cb2a9f4288b3961bbb70"
+    },
+    {
+      "file": "00023_admin_pending_tasks.sql",
+      "sha256": "fd574d424412013a588d7bdcbb68b890898737a3297df25fb91198c8299e8142"
     }
   ]
 }

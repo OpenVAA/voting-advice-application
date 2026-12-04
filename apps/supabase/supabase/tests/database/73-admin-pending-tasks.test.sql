@@ -1974,18 +1974,20 @@ SELECT
 
 SELECT
   is (
-    pg_temp.claim (
-      test_user_id ('admin_a'),
-      test_id ('project_a'),
-      (
-        SELECT
-          (value ->> 'batch_id')::uuid
-        FROM
-          reads
-        WHERE
-          name = 'reject-2'
-      )
-    ) -> 0 - 'notices',
+    (
+      pg_temp.claim (
+        test_user_id ('admin_a'),
+        test_id ('project_a'),
+        (
+          SELECT
+            (value ->> 'batch_id')::uuid
+          FROM
+            reads
+          WHERE
+            name = 'reject-2'
+        )
+      ) -> 0
+    ) - 'notices',
     jsonb_build_object(
       'entity_type',
       'candidate',

@@ -321,6 +321,7 @@ const PROJECT_SCOPED_RPCS = {
   admin_get_entity_notices: 'requires p_project_id',
   admin_get_nomination_panel: 'requires p_project_id',
   admin_nomination_actions: 'requires p_project_id',
+  admin_pending_tasks: 'requires p_project_id',
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',

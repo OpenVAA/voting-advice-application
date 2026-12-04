@@ -1480,6 +1480,17 @@ export type Database = {
         Returns: Json;
       };
       admin_nomination_actions: { Args: { p_actions: Json; p_project_id: string }; Returns: Json };
+      admin_pending_tasks: {
+        Args: {
+          p_election_id: string;
+          p_kind: string;
+          p_limit: number;
+          p_offset: number;
+          p_project_id: string;
+          p_search: string;
+        };
+        Returns: Json;
+      };
       admin_replace_invitation: {
         Args: {
           p_email?: string;
@@ -1489,6 +1500,10 @@ export type Database = {
           p_invitation_id: string;
           p_project_id: string;
         };
+        Returns: Json;
+      };
+      admin_request_notice_claim: {
+        Args: { p_actor: string; p_batch_id: string; p_project_id: string };
         Returns: Json;
       };
       admin_update_entity: {

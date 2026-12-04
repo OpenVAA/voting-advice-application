@@ -11,6 +11,7 @@
 -- - admin_link_request() - which mail an administrator's sign-in or recovery link for an account or an invitation earns, under the shared link throttle
 -- - admin_address_change_check() - whether an editor account's address may be changed to a new one
 -- - admin_audit_record() - write one audit row for a named administrator
+-- - admin_request_notice_claim() - claim the decided, unmailed request notices of one batch for mailing, with their recipients
 --
 -- WHO CALLS THEM. The `contestant-admin` Edge Function, as the service role, after it has verified the caller's token, checked that the caller holds `project.edit_entities` on the project and that the project is the deployment's. Every argument is therefore trusted: the functions check nothing about their caller, and p_actor is the user id the Edge Function verified. They read auth.users and private.identity_match_values, which no API role may read, so the service role alone may execute them.
 --
@@ -25,6 +26,7 @@
 -- - 305-invitations.sql (public.invitations)
 -- - 506-invitation-rpcs.sql (private.identity_match_values, private.email_link_slots_take)
 -- - 507-admin-contestant-rpcs.sql (private.audit_record_as, private.is_placeholder_email, private.mask_identity_value)
+-- - 111-contestant-requests.sql (public.contestant_requests)
 --------------------------------------------------------------------------------
 -- admin_address_privileged: is an address promised more than contestant editing in a project?
 --
@@ -756,7 +758,122 @@ BEGIN
 END;
 $$;
 
--- service_role only. Each of the six is SECURITY DEFINER and trusts its arguments, which the `contestant-admin` Edge Function checked: published to an API role, the page and the account summary would hand out any project's contestants' addresses and identifiers, the reveal an identifier in full, the link request would take any address's link slots, the address check would answer whether any address has an account, and the audit wrapper would write history in any project under any name. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
+--------------------------------------------------------------------------------
+-- admin_request_notice_claim: claim the decided, unmailed request notices of one batch for mailing
+--
+-- Arguments: the administrator the Edge Function verified, the project and the batch an admin_nomination_actions call answered. Sets `mailed_at` on every row of public.contestant_requests of the project and the batch that p_actor decided and that has not been mailed, and returns those rows, so a notice is claimed for mailing once, and only by the administrator who decided it. The claim is made before the mail is sent and is not undone when a send fails: the resolution stands, the in-app notice remains, and the Edge Function reports the failure.
+--
+-- Returns an array with one entry per contestant, `{ "entity_type", "entity_id", "recipients", "notices" }`:
+-- - `recipients`: the editor accounts of the entity (entity-scope `editor` grants), each `{ "email", "preferred_locale" }`, one per address compared trimmed and lower-cased, ordered by address. An address on the placeholder domain (private.is_placeholder_email) or a blank one is left out, so an entity may have none and its notices are in-app only. `preferred_locale` is the account's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`), as resolve_email_variables reads it, else null.
+-- - `notices`: the claimed rows of the entity, the same notice once, each `{ "kind", "outcome", "requested", "parent_name", "reason" }`. A `parent` notice's outcome is its `details.outcome` (`linked`, `created`, `rejected` or `removed`), `requested` the name asked for and `parent_name` the localized name of the party or alliance it names, or null; a `name` notice's outcome is its status (`approved` or `rejected`), with `requested` and `parent_name` null. `reason` is the administrator's reason or null.
+--
+-- An empty array when nothing is claimed: a batch already claimed, of another project, decided by another administrator, or a null argument.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_request_notice_claim (p_actor uuid, p_project_id uuid, p_batch_id uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_result jsonb;
+BEGIN
+  WITH claimed AS (
+    UPDATE public.contestant_requests r
+    SET mailed_at = now()
+    WHERE r.project_id = p_project_id
+      AND r.batch_id = p_batch_id
+      AND r.decided_by = p_actor
+      AND r.decided_at IS NOT NULL
+      AND r.mailed_at IS NULL
+    RETURNING
+      r.id,
+      r.entity_type,
+      COALESCE(r.candidate_id, r.organization_id, r.faction_id, r.alliance_id) AS entity_id,
+      r.kind,
+      r.status,
+      r.details,
+      r.reason,
+      r.created_at
+  ), notice AS (
+    SELECT DISTINCT ON (c.entity_type, c.entity_id, n.value)
+      c.entity_type,
+      c.entity_id,
+      n.value AS notice,
+      c.created_at,
+      c.id
+    FROM claimed c
+    CROSS JOIN LATERAL (
+      SELECT jsonb_build_object(
+        'kind', c.kind,
+        'outcome', CASE WHEN c.kind = 'parent' THEN c.details ->> 'outcome' ELSE c.status END,
+        'requested', CASE WHEN c.kind = 'parent' THEN c.details ->> 'requested' END,
+        'parent_name', CASE
+          WHEN c.kind = 'parent' AND c.details ->> 'parent_entity_type' = 'organization' THEN (
+            SELECT o.name
+            FROM public.organizations o
+            WHERE o.project_id = p_project_id
+              AND o.id::text = c.details ->> 'parent_entity_id'
+          )
+          WHEN c.kind = 'parent' AND c.details ->> 'parent_entity_type' = 'alliance' THEN (
+            SELECT a.name
+            FROM public.alliances a
+            WHERE a.project_id = p_project_id
+              AND a.id::text = c.details ->> 'parent_entity_id'
+          )
+        END,
+        'reason', c.reason
+      ) AS value
+    ) n
+    ORDER BY c.entity_type, c.entity_id, n.value, c.created_at, c.id
+  ), entity AS (
+    SELECT
+      notice.entity_type,
+      notice.entity_id,
+      min(notice.created_at) AS first_at,
+      jsonb_agg(notice.notice ORDER BY notice.created_at, notice.id) AS notices
+    FROM notice
+    GROUP BY notice.entity_type, notice.entity_id
+  )
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'entity_type', entity.entity_type,
+        'entity_id', entity.entity_id,
+        'recipients', COALESCE((
+          SELECT jsonb_agg(
+            jsonb_build_object('email', x.email, 'preferred_locale', x.preferred_locale)
+            ORDER BY x.address COLLATE "C")
+          FROM (
+            SELECT DISTINCT ON (lower(btrim(u.email)))
+              lower(btrim(u.email)) AS address,
+              btrim(u.email) AS email,
+              CASE
+                WHEN u.raw_user_meta_data ->> 'preferred_locale' ~ '^[a-z]{2,3}(-[A-Z]{2})?$'
+                  THEN u.raw_user_meta_data ->> 'preferred_locale'
+              END AS preferred_locale
+            FROM public.grants g
+            JOIN auth.users u ON u.id = g.user_id
+            WHERE g.scope = 'entity'
+              AND g.target_type = entity.entity_type
+              AND g.target_id = entity.entity_id
+              AND g.role = 'editor'
+              AND NULLIF(btrim(u.email), '') IS NOT NULL
+              AND NOT private.is_placeholder_email(u.email)
+            ORDER BY lower(btrim(u.email)), g.created_at, u.id
+          ) x
+        ), '[]'::jsonb),
+        'notices', entity.notices
+      )
+      ORDER BY entity.first_at, entity.entity_type, entity.entity_id
+    ),
+    '[]'::jsonb
+  )
+  INTO v_result
+  FROM entity;
+
+  RETURN v_result;
+END;
+$$;
+
+-- service_role only. Each of the seven is SECURITY DEFINER and trusts its arguments, which the `contestant-admin` Edge Function checked: published to an API role, the page and the account summary would hand out any project's contestants' addresses and identifiers, the reveal an identifier in full, the link request would take any address's link slots, the address check would answer whether any address has an account, the audit wrapper would write history in any project under any name, and the notice claim would hand out the addresses of any contestant's editors. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
 REVOKE
 EXECUTE ON FUNCTION public.admin_contestant_page (
   uuid,
@@ -779,7 +896,8 @@ public.admin_audit_record (
   uuid,
   text,
   text[]
-)
+),
+public.admin_request_notice_claim (uuid, uuid, uuid)
 FROM
   PUBLIC,
   anon,
@@ -807,4 +925,5 @@ public.admin_audit_record (
   uuid,
   text,
   text[]
-) TO service_role;
+),
+public.admin_request_notice_claim (uuid, uuid, uuid) TO service_role;
