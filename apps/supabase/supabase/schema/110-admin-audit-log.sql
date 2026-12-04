@@ -29,7 +29,15 @@ CREATE TABLE public.admin_audit_log (
       'identifier.reveal',
       'answers.write',
       'nominations.write',
-      'profile.write'
+      'profile.write',
+      'nomination.confirm',
+      'nomination.unconfirm',
+      'nomination.symbol',
+      'nomination.parent',
+      'nomination.merge',
+      'nomination.delete',
+      'entity.create',
+      'name.reject'
     )
   ),
   -- The names of the columns or fields the action changed, never their values.
