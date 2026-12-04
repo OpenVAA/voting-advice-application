@@ -3,8 +3,8 @@
  * Refuse an env file that still assigns a Supabase key variable nothing reads any more, or whose
  * SUPABASE_SECRET_KEY still holds the legacy service-role JWT.
  *
- * WHY. The deployment moved to Supabase's publishable and secret keys, and the variables that held
- * the legacy keys were renamed with it. A checkout whose root `.env` still carries the old names
+ * WHY. The Supabase key variables are named for the publishable and secret keys, and the names
+ * that held the legacy keys are retired. A checkout whose root `.env` still carries a retired name
  * fails obscurely: supabase-js throws "supabaseKey is required." and dev-seed refuses a variable it
  * does not name. This guard runs first in `yarn dev`, the seed commands, `check:env-local` and the
  * E2E wrapper, and names each line to change:

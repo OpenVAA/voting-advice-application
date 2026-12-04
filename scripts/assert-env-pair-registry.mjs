@@ -13,7 +13,7 @@
  * calling it a drift guard would be a gate that examines nothing and reports green — the exact
  * shape this milestone kept finding. See `153-ENV-PAIRS.md` for what NEITHER can see.
  *
- * The incident this file exists for: some variables exist twice, once per runtime. The tree now
+ * The incident this file exists for: some variables exist twice, once per runtime. The tree
  * derives three such PREFIXED pairs:
  *
  *   Deno Edge Function          Frontend
@@ -30,7 +30,7 @@
  * them from `#lib/server/privateEnv.ts`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
  * IDENTITY_PROVIDER_ISSUER and IDENTITY_PROVIDER_JWKS_URI. Locally the frontend reads them from the
  * root `.env` and the functions from `apps/supabase/supabase/functions/.env`, so each is two values
- * that must agree, kept in two files. These are SAME-NAME pairs; the four above are PREFIXED pairs.
+ * that must agree, kept in two files. These are SAME-NAME pairs; the three above are PREFIXED pairs.
  *
  * The frontend and Deno copies of the identity-provider configuration have drifted apart TWICE,
  * both times undetected, caught once by a code review and once by a plan that happened to

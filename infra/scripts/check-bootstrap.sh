@@ -26,7 +26,7 @@
 # Prerequisites. This script ASSERTS them; it never performs them:
 #   1. `yarn install` has run: isolated-instance.sh uses the CLI in node_modules of the repository root.
 #   2. Docker is running. psql is the one inside the database container.
-#   3. No instance named `bootstrap-check` exists, and the ports from PORT_BASE_BOOTSTRAP to ten above it are free.
+#   3. No instance named `bootstrap-check` exists, and the ports the harness takes from PORT_BASE_BOOTSTRAP up, one per port key of config.toml, are free.
 #
 # The instance is stopped on every way out, an interrupt included.
 #
