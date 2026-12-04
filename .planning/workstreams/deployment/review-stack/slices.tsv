@@ -1,0 +1,13 @@
+# id	branch	subject	pathspecs (space-separated; 01 is derived at cut time: the files whose only change is the subpath-import rewrite)
+01	ship/v2.17-01-imports	refactor: the $lib to #lib subpath-import rewrite, no other change	@import-only
+02	ship/v2.17-02-shared-packages	feat: the shared packages — app-shared, supabase-types, shared-config	packages :(exclude)packages/dev-seed
+03	ship/v2.17-03-supabase	feat[db]: the Supabase backend — migrations, schema, functions and pgTAP	apps/supabase
+04	ship/v2.17-04-dev-seed	feat[dev-seed]: dev-seed	packages/dev-seed
+05	ship/v2.17-05-e2e-tests	test: the end-to-end suite — specs, fixtures, preflight and the deployed smoke	tests
+06	ship/v2.17-06-frontend-lib	feat: the frontend library layer — contexts, components, adapters and route matchers	apps/frontend/src/lib apps/frontend/src/params apps/frontend/src/params.ts
+07	ship/v2.17-07-frontend-routes	feat: the frontend routes	apps/frontend/src/routes
+08	ship/v2.17-08-frontend-shell	chore: the frontend shell — SvelteKit 3 config, hooks, build and messages	apps/frontend
+09	ship/v2.17-09-docs	docs: the documentation site	apps/docs
+10	ship/v2.17-10-infra	feat: infrastructure — Terraform, deploy scripts, the probe and runbooks	infra
+11	ship/v2.17-11-root-config	chore: root tooling — CI workflows, scripts, dependencies and the audit baseline	. :(exclude).planning :(exclude).claude :(exclude).agents :(exclude)CLAUDE.md
+12	ship/v2.17-12-planning	docs[planning]: the v2.17 planning record and agent configuration	.planning .claude .agents CLAUDE.md
