@@ -12,6 +12,7 @@
  * 7. **The email task of an address awaiting its link**: the list's first row, a link to the settings page that names the address, with the mail icon and no status of its own; nothing of it above the title; absent for an address that is proved or missing.
  * 8. **The list's width**: at least that of the small container, or the whole width where that is narrower.
  * 9. **Switching profile**: a user who edits several entities has Switch profile at the top of the page, with the sync icon, leading to the app root; a user who edits one has none.
+ * 10. **An administrator acting as the entity**: the task list and the main action, but neither the email task, whose address is the administrator's own, nor Log out.
  *
  * The fake context is the shared `fakeContestantContext`, whose members are reactive behind getters over one raw state box, as the real accessors are, and its store holds no entity: the page needs nothing from it. A message is its key, followed by its parameters where it has any. The task state is built by the application's own `taskStateOf`, so a case mounts the page against a state the context can hold.
  */
@@ -27,6 +28,7 @@ import previewDrawing from '#lib/components/icon/svg/material/switch_account.ts'
 import { taskStateOf } from '#lib/contestant/tasks/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/actAs.ts';
 import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 
 /** Everything the page and the components below it read from the contestant context. */
@@ -36,6 +38,8 @@ type Box = {
   /** The entities the user edits. */
   entities: Array<UserEntity>;
   selectedEntity: UserEntity | undefined;
+  /** What the page knows of an administrator acting as the entity, or `undefined` for the entity's own user. */
+  actAs: ActAsState | undefined;
   answersLocked: boolean;
   nominationsLocked: boolean;
   /** The state of the entity's tasks, as the context derives it. */
@@ -67,6 +71,7 @@ const EMPTY_BOX: Box = {
   user: undefined,
   entities: [],
   selectedEntity: undefined,
+  actAs: undefined,
   answersLocked: false,
   nominationsLocked: false,
   taskState: taskStateOf(NOMINATED_FACTS),
@@ -148,6 +153,7 @@ const TASK_BADGE = '[data-testid="contestant-home-task-badge"]';
 const NOMINATION_BUTTON = '[data-testid="contestant-home-nomination"]';
 const CLOSED_REASON = '[data-testid="contestant-home-closed-reason"]';
 const MAIN_ACTION = '[data-testid="contestant-home-continue"]';
+const LOGOUT_BUTTON = '[data-testid="contestant-home-logout"]';
 
 const SUPPORT_BUTTON = '[data-testid="contestant-contact-support"]';
 
@@ -1027,25 +1033,25 @@ describe('the contestant home page — a task state that changes under the mount
   });
 });
 
+/** User-level data whose address is in the given state. */
+function userWith(overrides: Partial<Omit<BasicUserData, 'settings'>>): BasicUserData {
+  return {
+    id: 'user-1',
+    settings: {},
+    email: '',
+    username: '',
+    termsOfUseAccepted: '2026-01-01T00:00:00Z',
+    passwordSet: false,
+    address: { state: 'none', pendingTaken: false },
+    ownOrganizationId: null,
+    ownOrganizationUnnamed: false,
+    ...overrides
+  };
+}
+
 describe('the contestant home page — the email task of an address awaiting its link', () => {
   const EMAIL_TASK = '[data-testid="contestant-home-email-pending"]';
   const PENDING_ADDRESS = 'waiting@example.org';
-
-  /** User-level data whose address is in the given state. */
-  function userWith(overrides: Partial<Omit<BasicUserData, 'settings'>>): BasicUserData {
-    return {
-      id: 'user-1',
-      settings: {},
-      email: '',
-      username: '',
-      termsOfUseAccepted: '2026-01-01T00:00:00Z',
-      passwordSet: false,
-      address: { state: 'none', pendingTaken: false },
-      ownOrganizationId: null,
-      ownOrganizationUnnamed: false,
-      ...overrides
-    };
-  }
 
   const PENDING_USER = userWith({ address: { state: 'pending', email: PENDING_ADDRESS } });
   const PROVED_USER = userWith({
@@ -1231,5 +1237,54 @@ describe('the contestant home page — switching profile', () => {
     box.set({ entities: [OTHER] });
     flushSync();
     expect(target.querySelector(SWITCH)).toBeNull();
+  });
+});
+
+describe('the contestant home page — an administrator acting as the entity', () => {
+  const EMAIL_TASK = '[data-testid="contestant-home-email-pending"]';
+
+  /** The administrator's own user-level data, with an address that awaits its link. */
+  const ADMIN_PENDING = userWith({ address: { state: 'pending', email: 'admin@example.org' } });
+
+  /** What the page knows while an administrator acts as the candidate. */
+  const ACT_AS: Pick<Box, 'actAs'> = {
+    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null }
+  };
+
+  it("lists the tasks but no email task, whose address is the administrator's own", () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, ...ACT_AS, user: ADMIN_PENDING });
+
+    expect(target.querySelector(EMAIL_TASK)).toBeNull();
+    expect(target.textContent).not.toContain('admin@example.org');
+    expect(statusesOf(target).map(([task]) => task)).toEqual(NOTHING_FILLED.taskState.tasks.map((task) => task.id));
+  });
+
+  it('lists the email task of the same pending address outside act-as', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, user: ADMIN_PENDING });
+
+    expect(target.querySelectorAll(EMAIL_TASK)).toHaveLength(1);
+  });
+
+  it('renders the main action but no Log out', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, ...ACT_AS });
+
+    shown(target, MAIN_ACTION);
+    expect(target.querySelector(LOGOUT_BUTTON)).toBeNull();
+  });
+
+  it('renders Log out beside the main action outside act-as', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED });
+
+    shown(target, MAIN_ACTION);
+    expect(target.querySelectorAll(LOGOUT_BUTTON)).toHaveLength(1);
+  });
+
+  it('hides and shows Log out as act-as changes under the mounted page', () => {
+    const target = render({ ...CANDIDATE, ...NOTHING_FILLED, ...ACT_AS });
+    expect(target.querySelector(LOGOUT_BUTTON)).toBeNull();
+
+    box.set({ actAs: undefined });
+    flushSync();
+    expect(target.querySelectorAll(LOGOUT_BUTTON)).toHaveLength(1);
   });
 });
