@@ -416,7 +416,12 @@ export type LocalizedOrganizationData = OrganizationData & {
 /**
  * The editable data of an entity of either served type, discriminated by `type`.
  */
-export type LocalizedEntityData = LocalizedCandidateData | LocalizedOrganizationData;
+export type LocalizedEntityData = (LocalizedCandidateData | LocalizedOrganizationData) & {
+  /**
+   * Whether the entity has been confirmed by an administrator. Stated only by an administrator's read of the entity, `getEntityUserData` with `asAdmin`; the entity's own editor's read leaves it out.
+   */
+  confirmed?: boolean;
+};
 
 /**
  * The members every listed entity carries, whatever its type.
@@ -761,6 +766,10 @@ export type SetEntityNominationsOptions = WithTargetEntity & {
 export type GetNominationParentOptionsOptions = WithTargetEntity & {
   contests: ReadonlyArray<NominationContest>;
   locale: string;
+  /**
+   * Read as an administrator of the project rather than as the entity's editor. The backend answers only a caller whose grants let it edit the project's nominations, and the answer has the same shape.
+   */
+  asAdmin?: boolean;
 };
 
 export type SetQuestionOptions = WithTargetId & { data: TemporarySetQuestionData };
@@ -811,6 +820,10 @@ export type GetEntityUserDataOptions<TNominations extends boolean | undefined> =
   id: Id;
   loadNominations?: TNominations;
   locale?: string;
+  /**
+   * Read as an administrator of the project rather than as the entity's editor. The backend answers only a caller whose grants let it edit the project's entities, the answer has the same shape, and the entity also states whether it is `confirmed`.
+   */
+  asAdmin?: boolean;
 };
 
 export type WithTargetId = {

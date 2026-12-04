@@ -34,7 +34,10 @@ describe('isActAs', () => {
     ['a global admin grant', [GLOBAL_ADMIN]],
     ['a project editor grant', [PROJECT_EDITOR]],
     ['an admin grant and the editor grant of another entity', [PROJECT_ADMIN, OTHER_CANDIDATE_EDITOR]],
-    ['an admin grant and an editor grant on the same id under another type', [PROJECT_ADMIN, SAME_ID_ORGANIZATION_EDITOR]]
+    [
+      'an admin grant and an editor grant on the same id under another type',
+      [PROJECT_ADMIN, SAME_ID_ORGANIZATION_EDITOR]
+    ]
   ])('is true for %s on a route naming the entity', (_kind, grants) => {
     expect(isActAs(grants, 'candidate', 'cand-1')).toBe(true);
   });

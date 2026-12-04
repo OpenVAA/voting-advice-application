@@ -1898,7 +1898,10 @@ describe('SupabaseDataWriter', () => {
     });
 
     it('reads the nominations through admin_get_entity_nominations', async () => {
-      mockAdminRpcs({ data: adminCandidateRow({ confirmed: true }), error: null }, { data: [nominationRow()], error: null });
+      mockAdminRpcs(
+        { data: adminCandidateRow({ confirmed: true }), error: null },
+        { data: [nominationRow()], error: null }
+      );
 
       const result = await writer.getEntityUserData({
         type: 'candidate',
@@ -1909,7 +1912,10 @@ describe('SupabaseDataWriter', () => {
 
       expect(mockSupabase.rpc.mock.calls).toEqual([
         ['admin_get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }],
-        ['admin_get_entity_nominations', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
+        [
+          'admin_get_entity_nominations',
+          { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }
+        ]
       ]);
       expect(result?.entity.confirmed).toBe(true);
       expect(result?.nominations).toHaveLength(1);

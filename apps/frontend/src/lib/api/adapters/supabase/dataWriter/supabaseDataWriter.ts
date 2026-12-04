@@ -558,14 +558,15 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     type,
     id,
     loadNominations,
-    locale
+    locale,
+    asAdmin
   }: GetEntityUserDataOptions<TNominations>): DWReturnType<EntityUserData<TNominations> | undefined> {
     const served = servedEntityType(type);
     const table = ENTITY_TABLES[served];
 
-    // The read answers with no row, and no error, for an entity that is not the caller's. That is a different fact from a failed read, so it resolves with no value rather than rejecting.
+    // The read answers with no row, and no error, for an entity that is not the caller's. That is a different fact from a failed read, so it resolves with no value rather than rejecting. The administrator's read answers the same way for an entity outside the projects the caller administers, and also states the entity's confirmation.
     const { data: entityRow, error } = await this.supabase
-      .rpc('get_entity_user_data', {
+      .rpc(asAdmin ? 'admin_get_entity_user_data' : 'get_entity_user_data', {
         p_project_id: this.projectId,
         p_entity_type: type,
         p_entity_id: id
@@ -603,7 +604,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
           column: `${table}.image`,
           id: entityRow.id
         })
-      )
+      ),
+      ...('confirmed' in entityRow && typeof entityRow.confirmed === 'boolean' && { confirmed: entityRow.confirmed })
     } as LocalizedEntityData;
 
     // The names by locale, read from the same row for an entity type whose name is a localized column. The mapping above has already reduced each to one locale's text.
@@ -621,11 +623,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     let nominations: Array<EntityNomination> | undefined;
     if (loadNominations) {
       // The one read of an entity's nominations. It takes this adapter's project, and answers for an entity the caller edits in it and for no other.
-      const { data: listed, error: nominationsError } = await this.supabase.rpc('get_entity_nominations', {
-        p_project_id: this.projectId,
-        p_entity_type: served,
-        p_entity_id: entityRow.id
-      });
+      const { data: listed, error: nominationsError } = await this.supabase.rpc(
+        asAdmin ? 'admin_get_entity_nominations' : 'get_entity_nominations',
+        {
+          p_project_id: this.projectId,
+          p_entity_type: served,
+          p_entity_id: entityRow.id
+        }
+      );
       if (nominationsError) throw new Error(`Failed to load nominations: ${nominationsError.message}`);
 
       // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
@@ -845,19 +850,23 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   protected async _getNominationParentOptions({
     target: { type, id },
     contests,
-    locale
+    locale,
+    asAdmin
   }: GetNominationParentOptionsOptions): DWReturnType<Array<NominationParentOption> | undefined> {
     const served = servedEntityType(type);
-    // The one read of the options. It takes this adapter's project, and answers for an entity the caller edits in it and for no other.
-    const { data, error } = await this.supabase.rpc('get_nomination_parent_options', {
-      p_project_id: this.projectId,
-      p_entity_type: served,
-      p_entity_id: id,
-      p_contests: contests.map(({ electionId, constituencyId }) => ({
-        election_id: electionId,
-        constituency_id: constituencyId
-      }))
-    });
+    // The one read of the options. It takes this adapter's project, and answers for an entity the caller edits in it, or with `asAdmin` for an entity of a project the caller administers, and for no other.
+    const { data, error } = await this.supabase.rpc(
+      asAdmin ? 'admin_get_nomination_parent_options' : 'get_nomination_parent_options',
+      {
+        p_project_id: this.projectId,
+        p_entity_type: served,
+        p_entity_id: id,
+        p_contests: contests.map(({ electionId, constituencyId }) => ({
+          election_id: electionId,
+          constituency_id: constituencyId
+        }))
+      }
+    );
     if (error) throw new Error(`getNominationParentOptions: ${error.message}`);
 
     // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
