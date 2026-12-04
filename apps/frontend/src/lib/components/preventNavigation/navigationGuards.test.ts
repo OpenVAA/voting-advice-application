@@ -300,7 +300,7 @@ describe('navigationGuards — leaveTo', () => {
 
     await leaveTo(ADDRESS, BEFORE, onStuck);
 
-    expect(goto).toHaveBeenCalledWith(ADDRESS, { invalidateAll: true });
+    expect(goto).toHaveBeenCalledWith(ADDRESS, { refreshAll: true });
     expect(onStuck).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
   });

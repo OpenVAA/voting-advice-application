@@ -9,12 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { invalidateAll, logout } = vi.hoisted(() => ({
-  invalidateAll: vi.fn(),
+const { refreshAll, logout } = vi.hoisted(() => ({
+  refreshAll: vi.fn(),
   logout: vi.fn()
 }));
 
-vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), invalidateAll }));
+vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), refreshAll }));
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({
   getContestantContext: () => ({
@@ -72,7 +72,7 @@ const LOGOUT = '[data-testid="contestant-read-failure-logout"]';
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   logout.mockResolvedValue(undefined);
   // The error message logs itself when it mounts.
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -176,13 +176,13 @@ describe('ReadFailure — Try again', () => {
     find<HTMLButtonElement>(target, TRY_AGAIN).click();
     await settle();
 
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(logout).not.toHaveBeenCalled();
   });
 
   it('shows that it is busy and does not rerun the loads again while a rerun is in flight', async () => {
     const pending = new Array<() => void>();
-    invalidateAll.mockImplementation(() => new Promise<void>((resolve) => pending.push(resolve)));
+    refreshAll.mockImplementation(() => new Promise<void>((resolve) => pending.push(resolve)));
     const target = render();
     const button = find<HTMLButtonElement>(target, TRY_AGAIN);
 
@@ -192,7 +192,7 @@ describe('ReadFailure — Try again', () => {
     expect(button.textContent).toContain('common.loading');
     button.click();
     await settle();
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
 
     pending[0]();
     await settle();
@@ -200,11 +200,11 @@ describe('ReadFailure — Try again', () => {
     expect(button.textContent).toContain('contestantApp.error.readFailed.tryAgain');
     find<HTMLButtonElement>(target, TRY_AGAIN).click();
     await settle();
-    expect(invalidateAll).toHaveBeenCalledTimes(2);
+    expect(refreshAll).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the view usable when the rerun itself fails', async () => {
-    invalidateAll.mockRejectedValueOnce(new Error('network down'));
+    refreshAll.mockRejectedValueOnce(new Error('network down'));
     const target = render();
 
     find<HTMLButtonElement>(target, TRY_AGAIN).click();
@@ -215,7 +215,7 @@ describe('ReadFailure — Try again', () => {
     expect(target.textContent).not.toContain('network down');
     button.click();
     await settle();
-    expect(invalidateAll).toHaveBeenCalledTimes(2);
+    expect(refreshAll).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -227,6 +227,6 @@ describe('ReadFailure — logout', () => {
     await settle();
 
     expect(logout).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 });

@@ -95,7 +95,7 @@ export async function leaveUnasked(navigate: () => Promise<void>): Promise<void>
 export async function leaveTo(address: string, addressBefore: string, onStuck?: () => void): Promise<void> {
   let moved = false;
   try {
-    await goto(address, { invalidateAll: true });
+    await goto(address, { refreshAll: true });
     moved = page.url.href !== addressBefore;
   } catch (e) {
     // A rejection can come after the address changed, so the address says nothing here.

@@ -6,6 +6,7 @@
 export async function goto() {}
 export async function invalidate() {}
 export async function invalidateAll() {}
+export async function refreshAll() {}
 export function beforeNavigate() {}
 export function afterNavigate() {}
 export function onNavigate() {}
