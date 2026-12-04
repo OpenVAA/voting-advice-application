@@ -24,11 +24,12 @@ One page of the Admin App's contestant list as a table: a caption, a column head
 -->
 
 <script lang="ts">
+  import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
   import NominationCell from './NominationCell.svelte';
   import type { ContestantAccountState, ContestantListRow } from '@openvaa/app-shared';
+  import type { AdminColumn } from '#lib/admin/components/table/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { ContestantColumn } from '../columns';
   import type { ContestantTableProps } from './ContestantTable.type';
@@ -46,8 +47,6 @@ One page of the Admin App's contestant list as a table: a caption, a column head
     'identity-provider': 'adminApp.contestants.states.identityProvider'
   };
 
-  const stickyClass = 'sticky left-0 z-10 bg-base-100';
-
   function nameOf(row: ContestantListRow): string {
     if (type === 'candidate') return [row.first_name, row.last_name].filter(Boolean).join(' ');
     return translate(row.name, ctx.locale);
@@ -64,64 +63,97 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   function firstIdentifier(row: ContestantListRow): string {
     return row.accounts.find((account) => account.masked_identifier)?.masked_identifier ?? '';
   }
+
+  /** The nomination columns by election id, which is the column's `id`. */
+  const nominationColumns = $derived(
+    new Map(columns.flatMap((column) => (column.kind === 'nomination' ? [[column.electionId, column] as const] : [])))
+  );
+
+  const tableColumns: Array<AdminColumn<ContestantListRow>> = $derived(
+    columns.map((column, index) => {
+      const header = headerOf(column);
+      const sticky = index === 0;
+      switch (column.kind) {
+        case 'name':
+          return { id: column.kind, header, sticky, rowHeader: true, cell: nameCell };
+        case 'state':
+          return { id: column.kind, header, sticky, cell: stateCell, cellTestId: 'admin-contestants-cell-state' };
+        case 'confirmed':
+          return {
+            id: column.kind,
+            header,
+            sticky,
+            cell: confirmedCell,
+            cellTestId: 'admin-contestants-cell-confirmed'
+          };
+        case 'email':
+          return { id: column.kind, header, sticky, cell: emailCell, cellTestId: 'admin-contestants-cell-email' };
+        case 'identifier':
+          return {
+            id: column.kind,
+            header,
+            sticky,
+            cell: identifierCell,
+            cellTestId: 'admin-contestants-cell-identifier'
+          };
+        case 'externalId':
+          return {
+            id: column.kind,
+            header,
+            sticky,
+            cell: externalIdCell,
+            cellTestId: 'admin-contestants-cell-externalId'
+          };
+        case 'nomination':
+          return {
+            id: column.electionId,
+            header,
+            sticky,
+            cell: nominationCell,
+            headerTestId: 'admin-contestants-nomination-header',
+            cellTestId: 'admin-contestants-nomination-cell',
+            cellClass: 'whitespace-nowrap'
+          };
+      }
+    })
+  );
 </script>
 
-<!-- svelte-warning: accepted — a region that scrolls sideways must take focus so a keyboard user can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div
-  {...concatClass(restProps, 'overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary')}
-  role="region"
-  tabindex="0"
-  aria-label={t('adminApp.contestants.columns.nominationsRegion')}
-  data-testid="admin-contestants-scroll-region">
-  <table class="table" data-testid="admin-contestants-table">
-    <caption class="text-start font-bold">{caption}</caption>
-    <thead class="text-base-content">
-      <tr>
-        {#each columns as column, index (column.kind === 'nomination' ? column.electionId : column.kind)}
-          <th
-            scope="col"
-            class={index === 0 ? stickyClass : undefined}
-            data-testid={column.kind === 'nomination' ? 'admin-contestants-nomination-header' : undefined}
-            >{headerOf(column)}</th>
-        {/each}
-      </tr>
-    </thead>
-    <tbody>
-      {#each rows as row (row.id)}
-        {@const address = firstAddress(row)}
-        <tr data-testid="admin-contestants-row">
-          {#each columns as column (column.kind === 'nomination' ? column.electionId : column.kind)}
-            {#if column.kind === 'name'}
-              <th scope="row" class={stickyClass}>
-                <a
-                  class="link"
-                  href={getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: row.id })}
-                  >{nameOf(row)}</a>
-              </th>
-            {:else if column.kind === 'state'}
-              <td data-testid="admin-contestants-cell-state">{t(STATE_LABELS[row.account_state])}</td>
-            {:else if column.kind === 'confirmed'}
-              <td data-testid="admin-contestants-cell-confirmed"
-                >{t(row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no')}</td>
-            {:else if column.kind === 'email'}
-              <td data-testid="admin-contestants-cell-email"
-                >{#if address}{address}{#if row.account_count > 1}{' '}<span
-                      >{t('adminApp.contestants.emailMore', { count: row.account_count - 1 })}</span
-                    >{/if}{/if}</td>
-            {:else if column.kind === 'identifier'}
-              <td data-testid="admin-contestants-cell-identifier">{firstIdentifier(row)}</td>
-            {:else if column.kind === 'externalId'}
-              <td data-testid="admin-contestants-cell-externalId">{row.external_id ?? ''}</td>
-            {:else if column.kind === 'nomination'}
-              {@const electionId = column.electionId}
-              <NominationCell
-                nominations={row.nominations.filter((nomination) => nomination.election_id === electionId)}
-                parentLabel={column.parentLabel} />
-            {/if}
-          {/each}
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
+{#snippet nameCell(row: ContestantListRow)}
+  <a class="link" href={getRoute.current({ route: 'AdminAppContestant', entityType: type, entityId: row.id })}
+    >{nameOf(row)}</a>
+{/snippet}
+
+{#snippet stateCell(row: ContestantListRow)}{t(STATE_LABELS[row.account_state])}{/snippet}
+
+{#snippet confirmedCell(row: ContestantListRow)}{t(
+    row.confirmed ? 'adminApp.contestants.confirmed.yes' : 'adminApp.contestants.confirmed.no'
+  )}{/snippet}
+
+{#snippet emailCell(row: ContestantListRow)}
+  {@const address = firstAddress(row)}
+  {#if address}{address}{#if row.account_count > 1}{' '}<span
+        >{t('adminApp.contestants.emailMore', { count: row.account_count - 1 })}</span
+      >{/if}{/if}
+{/snippet}
+
+{#snippet nominationCell(row: ContestantListRow, electionId: string)}
+  <NominationCell
+    nominations={row.nominations.filter((nomination) => nomination.election_id === electionId)}
+    parentLabel={nominationColumns.get(electionId)!.parentLabel} />
+{/snippet}
+
+{#snippet identifierCell(row: ContestantListRow)}{firstIdentifier(row)}{/snippet}
+
+{#snippet externalIdCell(row: ContestantListRow)}{row.external_id ?? ''}{/snippet}
+
+<AdminTable
+  {...restProps}
+  {rows}
+  rowId={(row) => row.id}
+  columns={tableColumns}
+  {caption}
+  regionLabel={t('adminApp.contestants.columns.nominationsRegion')}
+  regionTestId="admin-contestants-scroll-region"
+  tableTestId="admin-contestants-table"
+  rowTestId="admin-contestants-row" />

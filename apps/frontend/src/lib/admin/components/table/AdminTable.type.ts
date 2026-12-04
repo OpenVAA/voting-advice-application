@@ -22,9 +22,9 @@ export type AdminColumn<TRow> = {
    */
   sticky?: boolean;
   /**
-   * The content of the column's cell in a row. The table renders the cell element around it.
+   * The content of the column's cell in a row, called with the row and the column's `id`, so one snippet can serve several columns. The table renders the cell element around it.
    */
-  cell: Snippet<[TRow]>;
+  cell: Snippet<[TRow, string]>;
   /**
    * The `data-testid` of the column's header.
    */

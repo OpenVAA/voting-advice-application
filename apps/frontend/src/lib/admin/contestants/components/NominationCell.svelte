@@ -2,7 +2,7 @@
 
 # Contestant nomination cell
 
-One cell of the contestant list: a contestant's nominations in one election.
+The content of one cell of the contestant list: a contestant's nominations in one election. The table renders the cell element around it.
 
 - One nomination reads as its election symbol, its parent (a candidate's party, a party's alliance) and its constituency, joined by `·`, with a check when it is confirmed. Its confirmation is also stated in visually hidden text.
 - Two or more read as their count.
@@ -12,7 +12,6 @@ One cell of the contestant list: a contestant's nominations in one election.
 
 - `nominations`: the row's nominations in the column's election.
 - `parentLabel`: what the parent is, the title of its name.
-- Any valid attributes of a `<td>` element.
 
 ### Usage
 
@@ -24,10 +23,9 @@ One cell of the contestant list: a contestant's nominations in one election.
 <script lang="ts">
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
   import type { NominationCellProps } from './ContestantTable.type';
 
-  let { nominations, parentLabel, ...restProps }: NominationCellProps = $props();
+  let { nominations, parentLabel }: NominationCellProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -48,17 +46,15 @@ One cell of the contestant list: a contestant's nominations in one election.
   });
 </script>
 
-<td {...concatClass(restProps, 'whitespace-nowrap')} data-testid="admin-contestants-nomination-cell">
-  {#if only}
-    {#each parts as part, index (index)}
-      {#if index > 0}{' · '}{/if}<span title={part.title}>{part.text}</span>
-    {/each}
-    {#if only.confirmed}
-      <span aria-hidden="true">✓</span><span class="sr-only">{t('adminApp.contestants.nomination.confirmed')}</span>
-    {:else}
-      <span class="sr-only">{t('adminApp.contestants.nomination.unconfirmed')}</span>
-    {/if}
-  {:else if nominations.length > 1}
-    {t('adminApp.contestants.nomination.count', { count: nominations.length })}
+{#if only}
+  {#each parts as part, index (index)}
+    {#if index > 0}{' · '}{/if}<span title={part.title}>{part.text}</span>
+  {/each}
+  {#if only.confirmed}
+    <span aria-hidden="true">✓</span><span class="sr-only">{t('adminApp.contestants.nomination.confirmed')}</span>
+  {:else}
+    <span class="sr-only">{t('adminApp.contestants.nomination.unconfirmed')}</span>
   {/if}
-</td>
+{:else if nominations.length > 1}
+  {t('adminApp.contestants.nomination.count', { count: nominations.length })}
+{/if}

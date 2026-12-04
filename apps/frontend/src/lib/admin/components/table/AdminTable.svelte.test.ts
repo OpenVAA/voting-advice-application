@@ -60,7 +60,7 @@ function render(options: { selection?: boolean; selected?: Array<string>; rows?:
         }
       }
     : undefined;
-  component = mount(AdminTable, {
+  component = mount(AdminTable<Row>, {
     target,
     props: {
       rows: options.rows ?? ROWS,

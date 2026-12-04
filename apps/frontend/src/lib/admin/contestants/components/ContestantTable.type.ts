@@ -22,7 +22,7 @@ export type ContestantTableProps = SvelteHTMLElements['div'] & {
   caption: string;
 };
 
-export type NominationCellProps = SvelteHTMLElements['td'] & {
+export type NominationCellProps = {
   /**
    * The row's nominations in the column's election.
    */

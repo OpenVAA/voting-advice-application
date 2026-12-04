@@ -12,7 +12,7 @@ A table of the Admin App: a caption, a column header per column and a row per it
 
 - `rows`: the rows, in the order they are shown.
 - `rowId`: the unique id of a row.
-- `columns`: the columns, each with an `id`, a `header` and a `cell` snippet, and optionally `rowHeader`, `sticky`, `headerTestId`, `cellTestId` and `cellClass`.
+- `columns`: the columns, each with an `id`, a `header` and a `cell` snippet called with the row and the column's `id`, and optionally `rowHeader`, `sticky`, `headerTestId`, `cellTestId` and `cellClass`.
 - `caption`: the table's caption.
 - `regionLabel`: the accessible name of the scroll region.
 - `regionTestId`, `tableTestId`, `rowTestId`: the `data-testid`s of the region, the table and each body row.
@@ -133,9 +133,9 @@ A table of the Admin App: a caption, a column header per column and a row per it
           {#each columns as column (column.id)}
             {#if column.rowHeader}
               <th scope="row" class={cellClassOf(column)} data-testid={column.cellTestId}
-                >{@render column.cell(row)}</th>
+                >{@render column.cell(row, column.id)}</th>
             {:else}
-              <td class={cellClassOf(column)} data-testid={column.cellTestId}>{@render column.cell(row)}</td>
+              <td class={cellClassOf(column)} data-testid={column.cellTestId}>{@render column.cell(row, column.id)}</td>
             {/if}
           {/each}
         </tr>
