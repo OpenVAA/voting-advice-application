@@ -18,6 +18,7 @@ const USER = '22222222-3333-4444-8555-666666666666';
 const INVITATION = '33333333-4444-4555-8666-777777777777';
 const ELECTION = '44444444-5555-4666-8777-888888888888';
 const CONSTITUENCY = '55555555-6666-4777-8888-999999999999';
+const BATCH = '66666666-7777-4888-8999-aaaaaaaaaaaa';
 
 const BAD_REQUEST = { ok: false, error: 'bad-request' };
 
@@ -41,14 +42,15 @@ const SEND_LINK = {
 };
 
 describe('the closed sets', () => {
-  it('names the six operations', () => {
+  it('names the seven operations', () => {
     expect([...CONTESTANT_ADMIN_OPERATIONS]).toEqual([
       'list',
       'account',
       'reveal',
       'change-address',
       'send-link',
-      'copy-link'
+      'copy-link',
+      'notify'
     ]);
   });
 
@@ -331,5 +333,30 @@ describe('parseContestantAdminRequest: send-link and copy-link', () => {
     expect(parseContestantAdminRequest({ ...SEND_LINK, user_id: undefined, invitation_id: 'invitation' })).toEqual(
       BAD_REQUEST
     );
+  });
+});
+
+describe('parseContestantAdminRequest: notify', () => {
+  const NOTIFY = { operation: 'notify', project_id: PROJECT, batch_id: BATCH };
+
+  it('parses a body with no entity type and lower-cases its uuids', () => {
+    expect(
+      parseContestantAdminRequest({ ...NOTIFY, project_id: PROJECT.toUpperCase(), batch_id: BATCH.toUpperCase() })
+    ).toEqual({ ok: true, request: { operation: 'notify', projectId: PROJECT, batchId: BATCH } });
+  });
+
+  it('ignores an entity type it does not read', () => {
+    expect(parseContestantAdminRequest({ ...NOTIFY, entity_type: 'alliance' })).toEqual({
+      ok: true,
+      request: { operation: 'notify', projectId: PROJECT, batchId: BATCH }
+    });
+  });
+
+  it.each([[undefined], [null], [''], ['not-a-uuid'], [42], [`${BATCH}0`]])('refuses the batch id %j', (batch) => {
+    expect(parseContestantAdminRequest({ ...NOTIFY, batch_id: batch })).toEqual(BAD_REQUEST);
+  });
+
+  it('refuses a body without a project id', () => {
+    expect(parseContestantAdminRequest({ ...NOTIFY, project_id: undefined })).toEqual(BAD_REQUEST);
   });
 });

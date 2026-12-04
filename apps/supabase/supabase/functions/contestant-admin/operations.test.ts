@@ -1,5 +1,5 @@
 /**
- * The six operations of contestant-admin over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, and logs that carry no address, link, token or identifier.
+ * The seven operations of contestant-admin over fake dependencies: the arguments each SQL function is called with, the actor, the refusals passed through, the order of the address change and of a link, the slot given back after a failure, the outcome notices mailed once per recipient, and logs that carry no address, link, token, identifier, name or reason.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
 import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
-import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest } from './contract.ts';
+import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
 import type { ContestantAdminDeps, ContestantAdminRpc, OutgoingMail } from './operations.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -20,6 +20,8 @@ const NEW = 'new.address@example.test';
 const TOKEN = 'token-hash-0123456789';
 const IDENTIFIER = '010190-123X';
 const MASK = Object.freeze({ keepStart: 2, keepEnd: 1, mask: '#' });
+const BATCH = '55555555-5555-5555-5555-555555555555';
+const SECOND_ENTITY = '66666666-6666-6666-6666-666666666666';
 
 /** One recorded call of a fake dependency. */
 type Call = [string, ...Array<unknown>];
@@ -603,5 +605,144 @@ describe('a logger that throws', () => {
       ok: true,
       result: { noticeFailed: true }
     });
+  });
+});
+
+describe('notify', () => {
+  const EDITOR = 'editor@example.test';
+  const OTHER_EDITOR = 'other.editor@example.test';
+  const PARTY = 'Requested Party Name';
+  const REASON = 'A reason only the contestant reads';
+
+  const request: NotifyRequest = { operation: 'notify', projectId: PROJECT, batchId: BATCH };
+
+  /** A claim of two contestants: the first with two editors and a rejected party request, the second with one editor and an approved name. */
+  const claim = [
+    {
+      entity_type: 'candidate',
+      entity_id: ENTITY,
+      recipients: [
+        { email: EDITOR, preferred_locale: 'sv' },
+        { email: OTHER_EDITOR, preferred_locale: null }
+      ],
+      notices: [{ kind: 'parent', outcome: 'rejected', requested: PARTY, parent_name: null, reason: REASON }]
+    },
+    {
+      entity_type: 'organization',
+      entity_id: SECOND_ENTITY,
+      recipients: [{ email: OLD, preferred_locale: 'xx' }],
+      notices: [{ kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null }]
+    }
+  ];
+
+  it('claims the batch as the verified caller and mails each recipient once, in their locale, else the project default', async () => {
+    const { deps, calls, mails } = fake({
+      rpc: { admin_request_notice_claim: claim },
+      settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi' }
+    });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 3, failed: 0 }
+    });
+    expect(names(calls)).toEqual([
+      'rpc:admin_request_notice_claim',
+      'mailSettings',
+      'sendMail',
+      'sendMail',
+      'sendMail'
+    ]);
+    expect(rpcArgs(calls, 'admin_request_notice_claim')).toStrictEqual({
+      p_actor: ACTOR,
+      p_project_id: PROJECT,
+      p_batch_id: BATCH
+    });
+    expect(mails.map(({ to, locale }) => [to, locale])).toEqual([
+      [EDITOR, 'sv'],
+      [OTHER_EDITOR, 'fi'],
+      [OLD, 'fi']
+    ]);
+    expect(mails[0].text).toContain(PARTY);
+    expect(mails[0].text).toContain(REASON);
+    expect(mails[0].subject).not.toContain(PARTY);
+    expect(mails[0].subject).not.toContain(REASON);
+    expect(mails[2].text).not.toContain(PARTY);
+  });
+
+  it('mails a recipient listed twice for one contestant once', async () => {
+    const twice = [
+      { ...claim[0], recipients: [claim[0].recipients[0], { email: EDITOR.toUpperCase(), preferred_locale: 'en' }] }
+    ];
+    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: twice } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 1, failed: 0 }
+    });
+    expect(mails.map(({ to }) => to)).toEqual([EDITOR]);
+  });
+
+  it('counts a send that fails, logs it without an address, and still mails the others', async () => {
+    const one = [claim[0]];
+    const { deps, logs, mails } = fake({ rpc: { admin_request_notice_claim: one }, sendFailsTo: [EDITOR] });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 1, failed: 1 }
+    });
+    expect(mails.map(({ to }) => to)).toEqual([OTHER_EDITOR]);
+    expect(logs).toHaveLength(1);
+    const text = JSON.stringify(logs);
+    for (const value of [EDITOR, OTHER_EDITOR, PARTY, REASON, ENTITY, '@']) expect(text).not.toContain(value);
+  });
+
+  it('sends nothing for a contestant with no recipient, and answers an empty claim with nothing mailed', async () => {
+    const silent = [{ ...claim[1], recipients: [] }];
+    for (const answer of [silent, []]) {
+      const { deps, calls } = fake({ rpc: { admin_request_notice_claim: answer } });
+      expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+        ok: true,
+        result: { mailed: 0, failed: 0 }
+      });
+      expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
+    }
+  });
+
+  it('answers the internal error when the claim fails, and sends nothing', async () => {
+    const { deps, calls, logs } = fake({
+      rpcError: { admin_request_notice_claim: Object.assign(new Error(`no batch for ${EDITOR}`), { code: 'P0001' }) }
+    });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+    expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
+    expect(JSON.stringify(logs)).not.toContain(EDITOR);
+  });
+
+  it('passes a refusal of the claim through and sends nothing', async () => {
+    const { deps, calls } = fake({ rpc: { admin_request_notice_claim: { refused: 'not-found' } } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ ok: false, refused: 'not-found' });
+    expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
+  });
+
+  it.each([
+    ['a claim that is not a list', { rows: claim }],
+    ['a claim of null', null],
+    ['an entry with no recipient list', [{ ...claim[0], recipients: undefined }]],
+    ['a recipient with no address', [{ ...claim[0], recipients: [{ email: '', preferred_locale: null }] }]],
+    ['an entry with no notice', [{ ...claim[0], notices: [] }]],
+    ['an unknown outcome', [{ ...claim[0], notices: [{ ...claim[0].notices[0], outcome: 'merged' }] }]],
+    ['an outcome of the other kind', [{ ...claim[1], notices: [{ ...claim[1].notices[0], outcome: 'linked' }] }]],
+    ['a reason that is not text', [{ ...claim[0], notices: [{ ...claim[0].notices[0], reason: 42 }] }]],
+    ['a party name that is not an object', [{ ...claim[0], notices: [{ ...claim[0].notices[0], parent_name: 'X' }] }]],
+    ['a malformed second entry', [claim[0], { ...claim[1], entity_id: 7 }]]
+  ])('answers the internal error for %s and sends nothing', async (_name, answer) => {
+    const { deps, calls } = fake({ rpc: { admin_request_notice_claim: answer } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+    expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
+  });
+
+  it('mails the shipped texts when the mail settings cannot be read', async () => {
+    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: [claim[1]] }, settings: new Error('down') });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 1, failed: 0 }
+    });
+    expect(mails.map(({ locale }) => locale)).toEqual(['en']);
   });
 });
