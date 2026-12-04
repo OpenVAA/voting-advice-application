@@ -105,7 +105,7 @@ A press runs in this order:
 1. **Check.** Every card that is not about to be removed is checked. An unfinished card stops the save, each unfinished control shows its error, and focus moves to the first.
 2. **Nothing to write.** A draft that equals what is stored writes nothing and leads to the nominations view.
 3. **One write.** `contestantCtx.setEntityNominations(desiredSetOf(cards, listed), builtOn)` hands over the whole set of the entity's nominations and the nominations the cards were built on. The data writer calls the database function `set_entity_nominations` once, with each of those nominations' ids and `updatedAt`, and either all of the set is stored or none of it.
-4. **The re-read.** `invalidateAll()` runs the page's loads again whatever the write answered, so the settings, the entity's nominations, its tasks and its question lists are those the database holds. The entity-level load has no dependency key; `invalidateAll()` is what reruns it.
+4. **The re-read.** `refreshAll()` runs the page's loads again whatever the write answered, so the settings, the entity's nominations, its tasks and its question lists are those the database holds. The entity-level load has no dependency key; `refreshAll()` is what reruns it.
 5. **The target.** After a stored save the user is taken to the nominations view, which lists what was stored; its main button then leads on to the entity's next task, or back to its home, as `nominationsViewTarget` decides of the state the save and the re-read left. When the re-read has led out of the editor, to the nominations view because the nominations can no longer be edited, the user stays there.
 
 The main button's label is asked of `nominationsSaveAction(contestantCtx.taskState, draftFactsOf(…))`: "Continue" or "Return" with nothing to write, "Save and Continue" or "Save and Return" otherwise. The page builds no task state of its own.
@@ -143,7 +143,7 @@ The pages are guidance; the policies, the triggers and `set_entity_nominations` 
 
 1. **One write.** The editor calls `setEntityNominations` once per save, with the whole set. A stored nomination the set leaves out is removed, so a set built from a partial list deletes nominations.
 2. **The layout loads read no URL.** The facts load and the guard read `parent` and the entity params. A tracked read of the address reruns them between steps.
-3. **The entity-level load is not given a dependency key.** A changed nomination reaches the view, the task state and the guard when `invalidateAll()` reruns it.
+3. **The entity-level load is not given a dependency key.** A changed nomination reaches the view, the task state and the guard when `refreshAll()` reruns it.
 4. **No rule is written twice.** "Editable", "admissible", "writable" and "entry offered" are the four predicates above; which entity may be nominated and which parent it may name are `isNominableInShape` and `allowedParentTypes`; the order of the steps is the shared ordering module.
 5. **No page branches on the entity's type.** What differs between a candidate and a party is read from the descriptor of the entity's type.
 6. **The target is read after the save**, from the state as it stands then.
