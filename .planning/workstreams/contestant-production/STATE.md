@@ -4,14 +4,14 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 1
 status: executing
-stopped_at: Completed 209-06-PLAN.md
-last_updated: "2026-12-04T21:04:49.803Z"
+stopped_at: Completed 209-02-PLAN.md
+last_updated: "2026-12-04T22:04:10.451Z"
 last_activity: 2026-12-04
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 74
+  completed_plans: 75
   percent: 75
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 5 of 16
+Plan: 6 of 16
 Status: Ready to execute
 Last activity: 2026-12-04
 
-Progress: [█████████░] 86%
+Progress: [█████████░] 87%
 
 ## Progress
 
@@ -179,6 +179,7 @@ Progress: [█████████░] 86%
 - [Phase 209] 209-05: AdminTable selection is caller-held (selected ReadonlySet in, onChange(new Set) out); the header select-all toggles only the page's ids; latest targeted run 209-05-admin-contestants, admin-contestants 46 (delta 0)
 - [Phase 209]: 209-06: EntityProfileFields renders the profile identity, image and colour fields from props (no contestant context); image only when passed, colour only when passed and offered; testIdPrefix is prepended to the descriptor test ids
 - [Phase 209]: 209-06: the profile keeps its sections as identityFrame/editableFrame snippets around the component (DOM unchanged); props omit the div color attribute; latest targeted run 209-06-perm-candidate-editing, 732/732, perm-candidate-editing 36 (delta 0)
+- [Phase 209]: 209-02: admin_nomination_actions is SECURITY INVOKER with one sub-transaction per action; outcomes done/changed/parent-required/forbidden/duplicate/ambiguous/not-found/failed (index 0-based); OV008 parent-required and OV010 ambiguous are new codes; a created party is confirmed; merge/delete only on placeholders via private.nomination_placeholder_checked; batch_id null when no notice landed
 
 ### Carried to later phases
 
@@ -234,6 +235,7 @@ Progress: [█████████░] 86%
 | Phase 209 P04 | 25min | 2 tasks | 6 files |
 | Phase 209 P05 | 18min | 2 tasks | 7 files |
 | Phase 209 P06 | 52min | 2 tasks | 7 files |
+| Phase 209 P02 | 1h05m | 2 tasks | 7 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -257,6 +259,6 @@ Progress: [█████████░] 86%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-06-PLAN.md
+**Stopped At:** Completed 209-02-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
