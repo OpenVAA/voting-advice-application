@@ -1,5 +1,5 @@
 /**
- * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, and the notice, with no link, that the election administrators changed an account's sign-in address.
+ * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, the notice, with no link, that the election administrators changed an account's sign-in address, and the notice, with no link, of how they resolved a contestant's requests.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
@@ -316,6 +316,143 @@ export const ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES: Readonly<Record<SignInMailLoc
   })
 });
 
+/** One locale's sentences of the request-outcome notice: the subject line, one sentence per outcome, the sentence that gives a reason, and the closing. */
+export type RequestOutcomeSentences = Readonly<{
+  /** The subject line. It holds `{appName}` and no other placeholder, so no user-supplied value reaches a header. */
+  subject: string;
+  /** A requested party or alliance, `{requested}`, was matched to an existing one, `{party}`. */
+  parentLinked: string;
+  /** A requested party or alliance, `{requested}`, was added as `{party}`. */
+  parentCreated: string;
+  /** A requested party or alliance, `{requested}`, was not accepted. */
+  parentRejected: string;
+  /** The party or alliance a nomination was linked to, `{party}`, was removed. */
+  parentRemoved: string;
+  nameApproved: string;
+  nameRejected: string;
+  /** The administrators' reason, `{reason}`, given after a rejection or a removal. */
+  reason: string;
+  /** Where to turn with questions, naming `{appName}`. */
+  closing: string;
+}>;
+
+/**
+ * The sentences of the notice mailed when the election administrators resolve a contestant's request, per locale: the party or alliance a nomination asked for was linked, added or not accepted, a party or alliance a nomination was linked to was removed, or a requested name change was approved or not. It goes to every editor of the contestant and names no address. It carries no link. A project overrides only its app name.
+ */
+export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<SignInMailLocale, RequestOutcomeSentences>> =
+  Object.freeze({
+    da: Object.freeze({
+      subject: '{appName}: Din anmodning er behandlet',
+      parentLinked:
+        'Valgets administratorer godkendte det parti eller valgforbund, du anmodede om, „{requested}“: din nominering er nu knyttet til „{party}“.',
+      parentCreated:
+        'Valgets administratorer godkendte det parti eller valgforbund, du anmodede om, „{requested}“, og tilføjede det som „{party}“. Din nominering er knyttet til det.',
+      parentRejected:
+        'Valgets administratorer godkendte ikke det parti eller valgforbund, du anmodede om, „{requested}“.',
+      parentRemoved: 'Valgets administratorer fjernede „{party}“, som din nominering var knyttet til.',
+      nameApproved: 'Valgets administratorer godkendte den navneændring, du anmodede om.',
+      nameRejected: 'Valgets administratorer godkendte ikke den navneændring, du anmodede om.',
+      reason: 'Begrundelse: {reason}',
+      closing: 'Hvis du har spørgsmål, skal du kontakte valgets administratorer for {appName}.'
+    }),
+    en: Object.freeze({
+      subject: '{appName}: Your request was handled',
+      parentLinked:
+        'The election administrators accepted the party or alliance you requested, “{requested}”: your nomination is now linked to “{party}”.',
+      parentCreated:
+        'The election administrators accepted the party or alliance you requested, “{requested}”, and added it as “{party}”. Your nomination is linked to it.',
+      parentRejected: 'The election administrators did not accept the party or alliance you requested, “{requested}”.',
+      parentRemoved: 'The election administrators removed “{party}”, which your nomination was linked to.',
+      nameApproved: 'The election administrators approved the name change you requested.',
+      nameRejected: 'The election administrators did not approve the name change you requested.',
+      reason: 'Their reason: {reason}',
+      closing: 'If you have questions, contact the election administrators of {appName}.'
+    }),
+    et: Object.freeze({
+      subject: '{appName}: Sinu taotlus on läbi vaadatud',
+      parentLinked:
+        'Valimiste korraldajad kiitsid heaks sinu taotletud erakonna või valimisliidu „{requested}“: sinu kandidatuur on nüüd seotud nimega „{party}“.',
+      parentCreated:
+        'Valimiste korraldajad kiitsid heaks sinu taotletud erakonna või valimisliidu „{requested}“ ja lisasid selle nimega „{party}“. Sinu kandidatuur on sellega seotud.',
+      parentRejected: 'Valimiste korraldajad ei kiitnud heaks sinu taotletud erakonda või valimisliitu „{requested}“.',
+      parentRemoved: 'Valimiste korraldajad eemaldasid „{party}“, millega sinu kandidatuur oli seotud.',
+      nameApproved: 'Valimiste korraldajad kiitsid heaks sinu taotletud nimemuudatuse.',
+      nameRejected: 'Valimiste korraldajad ei kiitnud heaks sinu taotletud nimemuudatust.',
+      reason: 'Põhjendus: {reason}',
+      closing: 'Kui sul on küsimusi, võta ühendust rakenduse {appName} valimiste korraldajatega.'
+    }),
+    fi: Object.freeze({
+      subject: '{appName}: Pyyntösi on käsitelty',
+      parentLinked:
+        'Vaalien järjestäjät hyväksyivät pyytämäsi puolueen tai vaaliliiton ”{requested}”: ehdokkuutesi on nyt liitetty kohteeseen ”{party}”.',
+      parentCreated:
+        'Vaalien järjestäjät hyväksyivät pyytämäsi puolueen tai vaaliliiton ”{requested}” ja lisäsivät sen nimellä ”{party}”. Ehdokkuutesi on liitetty siihen.',
+      parentRejected: 'Vaalien järjestäjät eivät hyväksyneet pyytämääsi puoluetta tai vaaliliittoa ”{requested}”.',
+      parentRemoved: 'Vaalien järjestäjät poistivat kohteen ”{party}”, johon ehdokkuutesi oli liitetty.',
+      nameApproved: 'Vaalien järjestäjät hyväksyivät pyytämäsi nimenmuutoksen.',
+      nameRejected: 'Vaalien järjestäjät eivät hyväksyneet pyytämääsi nimenmuutosta.',
+      reason: 'Perustelu: {reason}',
+      closing: 'Jos sinulla on kysyttävää, ota yhteyttä palvelun {appName} vaalien järjestäjiin.'
+    }),
+    fr: Object.freeze({
+      subject: '{appName}: Votre demande a été traitée',
+      parentLinked:
+        "Les administrateurs de l'élection ont accepté le parti ou l'alliance que vous avez demandé, « {requested} » : votre candidature est désormais rattachée à « {party} ».",
+      parentCreated:
+        "Les administrateurs de l'élection ont accepté le parti ou l'alliance que vous avez demandé, « {requested} », et l'ont ajouté sous le nom « {party} ». Votre candidature y est rattachée.",
+      parentRejected:
+        "Les administrateurs de l'élection n'ont pas accepté le parti ou l'alliance que vous avez demandé, « {requested} ».",
+      parentRemoved:
+        "Les administrateurs de l'élection ont supprimé « {party} », auquel votre candidature était rattachée.",
+      nameApproved: "Les administrateurs de l'élection ont approuvé le changement de nom que vous avez demandé.",
+      nameRejected: "Les administrateurs de l'élection n'ont pas approuvé le changement de nom que vous avez demandé.",
+      reason: 'Motif : {reason}',
+      closing: "Si vous avez des questions, contactez les administrateurs de l'élection de {appName}."
+    }),
+    lb: Object.freeze({
+      subject: '{appName}: Är Ufro gouf behandelt',
+      parentLinked:
+        "D'Administrateure vun de Wahlen hunn d'Partei oder d'Allianz „{requested}“ ugeholl, déi Dir ugefrot hutt: Är Nominatioun ass elo mat „{party}“ verbonnen.",
+      parentCreated:
+        "D'Administrateure vun de Wahlen hunn d'Partei oder d'Allianz „{requested}“ ugeholl, déi Dir ugefrot hutt, a se als „{party}“ derbäigesat. Är Nominatioun ass domat verbonnen.",
+      parentRejected:
+        "D'Administrateure vun de Wahlen hunn d'Partei oder d'Allianz „{requested}“, déi Dir ugefrot hutt, net ugeholl.",
+      parentRemoved: "D'Administrateure vun de Wahlen hunn „{party}“ ewechgeholl, mat där Är Nominatioun verbonne war.",
+      nameApproved: "D'Administrateure vun de Wahlen hunn d'Nummännerung, déi Dir ugefrot hutt, ugeholl.",
+      nameRejected: "D'Administrateure vun de Wahlen hunn d'Nummännerung, déi Dir ugefrot hutt, net ugeholl.",
+      reason: 'Begrënnung: {reason}',
+      closing: "Wann Dir Froen hutt, kontaktéiert d'Administrateure vun de Wahlen vun {appName}."
+    }),
+    sv: Object.freeze({
+      subject: '{appName}: Din begäran har behandlats',
+      parentLinked:
+        'Valets administratörer godkände partiet eller valförbundet du begärde, ”{requested}”: din nominering är nu kopplad till ”{party}”.',
+      parentCreated:
+        'Valets administratörer godkände partiet eller valförbundet du begärde, ”{requested}”, och lade till det som ”{party}”. Din nominering är kopplad till det.',
+      parentRejected: 'Valets administratörer godkände inte partiet eller valförbundet du begärde, ”{requested}”.',
+      parentRemoved: 'Valets administratörer tog bort ”{party}”, som din nominering var kopplad till.',
+      nameApproved: 'Valets administratörer godkände namnändringen du begärde.',
+      nameRejected: 'Valets administratörer godkände inte namnändringen du begärde.',
+      reason: 'Motivering: {reason}',
+      closing: 'Om du har frågor, kontakta valets administratörer för {appName}.'
+    })
+  });
+
+/** One resolved request as the notice states it: a parent request linked, added, not accepted or its parent removed, or a name change approved or not. */
+export type RequestOutcomeNotice =
+  | (RequestOutcomeValues & { kind: 'parent'; outcome: 'linked' | 'created' | 'rejected' | 'removed' })
+  | (RequestOutcomeValues & { kind: 'name'; outcome: 'approved' | 'rejected' });
+
+/** The user-supplied values of one resolved request. Each enters the mail as text. */
+export interface RequestOutcomeValues {
+  /** The party or alliance name the contestant asked for, as written, or null. */
+  requested: string | null;
+  /** The name of the party or alliance the nomination was linked to or lost, by locale, or null. */
+  parent_name: Readonly<Record<string, string>> | null;
+  /** The administrators' reason, or null. Stated only for a rejection or a removal. */
+  reason: string | null;
+}
+
 /**
  * Resolve the locale of a mail against the closed set: the request's locale, else the fallback, else the default.
  *
@@ -430,6 +567,100 @@ export function renderAddressChangeNotice({
     text: `${body}\n\n${unexpected}\n`,
     html: `<div lang="${resolved}"><p>${escapeHtml(body)}</p><p>${escapeHtml(unexpected)}</p></div>`
   };
+}
+
+/**
+ * Render the request-outcome notice for a locale: one paragraph per resolved request in the order given, each followed by the administrators' reason when the request was rejected or its parent removed and a reason was given, then the closing.
+ *
+ * Every placeholder is replaced in one pass through a replacer function, so a requested name, a party name or a reason holding `$&` or a placeholder is inserted as written and never read again. The text part holds every value as written; the html part holds it HTML-escaped, its line breaks as `<br>`. The subject holds only the app name.
+ *
+ * @param locale - The locale to render; a value outside the set renders the default locale
+ * @param defaultLocale - The project's default locale, the second choice for a party's name after the rendered locale
+ * @param notices - The resolved requests, in the order they are stated
+ * @param settings - The project's mail settings, of which only the app name is read
+ * @returns The locale, the subject, the text part and the html part
+ */
+export function renderRequestOutcomeNotice({
+  locale,
+  defaultLocale,
+  notices,
+  settings = EMPTY_MAIL_SETTINGS
+}: {
+  locale: SignInMailLocale;
+  defaultLocale: string | null;
+  notices: ReadonlyArray<RequestOutcomeNotice>;
+  settings?: MailSettings;
+}): SignInMail {
+  const resolved = resolveMailLocale(locale);
+  const appName = settings.appNames[resolved] ?? DEFAULT_APP_NAMES[resolved];
+  const shipped = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[resolved];
+  function fill(sentence: string, values: Readonly<Record<string, string>> = {}): string {
+    return sentence.replace(/\{(appName|requested|party|reason)\}/g, (placeholder, name: string) =>
+      name === 'appName' ? appName : (values[name] ?? placeholder)
+    );
+  }
+  const paragraphs: Array<string> = [];
+  for (const notice of notices) {
+    const party = localizedName(notice.parent_name, resolved, defaultLocale);
+    const requested = notice.requested ?? party ?? '';
+    paragraphs.push(fill(shipped[outcomeSentence(notice)], { requested, party: party ?? requested }));
+    const reason = notice.reason ?? '';
+    if ((notice.outcome === 'rejected' || notice.outcome === 'removed') && reason.trim() !== '')
+      paragraphs.push(fill(shipped.reason, { reason }));
+  }
+  paragraphs.push(fill(shipped.closing));
+  return {
+    locale: resolved,
+    subject: fill(shipped.subject),
+    text: `${paragraphs.join('\n\n')}\n`,
+    html: `<div lang="${resolved}">${paragraphs
+      .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\r?\n/g, '<br>')}</p>`)
+      .join('')}</div>`
+  };
+}
+
+/** The sentence that states a resolved request. */
+function outcomeSentence(
+  notice: RequestOutcomeNotice
+): Exclude<keyof RequestOutcomeSentences, 'subject' | 'reason' | 'closing'> {
+  if (notice.kind === 'name') return notice.outcome === 'approved' ? 'nameApproved' : 'nameRejected';
+  switch (notice.outcome) {
+    case 'linked':
+      return 'parentLinked';
+    case 'created':
+      return 'parentCreated';
+    case 'rejected':
+      return 'parentRejected';
+    case 'removed':
+      return 'parentRemoved';
+  }
+}
+
+/**
+ * A localized name in the first locale that holds one: the given locale, then the fallback, then any other.
+ *
+ * @returns The name, or null when no locale holds a non-blank string
+ */
+function localizedName(
+  name: Readonly<Record<string, string>> | null,
+  locale: string,
+  fallback: string | null
+): string | null {
+  if (!isPlainObject(name)) return null;
+  const names: Record<string, unknown> = name;
+  function usable(key: string | null): string | null {
+    if (key === null || !Object.hasOwn(names, key)) return null;
+    const value = names[key];
+    return typeof value === 'string' && value.trim() !== '' ? value : null;
+  }
+  return (
+    usable(locale) ??
+    usable(fallback) ??
+    Object.keys(names)
+      .map(usable)
+      .find((value) => value !== null) ??
+    null
+  );
 }
 
 /**

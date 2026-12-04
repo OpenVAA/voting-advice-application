@@ -507,8 +507,8 @@ describe('the address-change notice', () => {
 
 describe('the request-outcome notice', () => {
   /** A value holding every character HTML gives meaning to and every replacement pattern. */
-  const HOSTILE = `<script>&"'$&$'{appName}{party}{requested}{reason}`;
-  const ESCAPED_HOSTILE = `&lt;script&gt;&amp;&quot;&#39;$&amp;$&#39;{appName}{party}{requested}{reason}`;
+  const HOSTILE = "<script>&\"'$&$'{appName}{party}{requested}{reason}";
+  const ESCAPED_HOSTILE = '&lt;script&gt;&amp;&quot;&#39;$&amp;$&#39;{appName}{party}{requested}{reason}';
 
   /** Every outcome a notice can carry, each with values that appear nowhere in the shipped sentences. */
   const OUTCOMES: ReadonlyArray<RequestOutcomeNotice> = [
@@ -584,7 +584,15 @@ describe('the request-outcome notice', () => {
         expect(mail.html).not.toContain('<a');
         expect(mail.html.startsWith(`<div lang="${locale}">`)).toBe(true);
         expect(mail.text).toContain(DEFAULT_APP_NAMES[locale]);
-        for (const value of ['Asked Party', 'Linked Party', 'New Party', 'Gone Party', 'Not registered', 'Duplicate', 'Misspelt']) {
+        for (const value of [
+          'Asked Party',
+          'Linked Party',
+          'New Party',
+          'Gone Party',
+          'Not registered',
+          'Duplicate',
+          'Misspelt'
+        ]) {
           expect(mail.subject).not.toContain(value);
         }
       }
@@ -650,12 +658,13 @@ describe('the request-outcome notice', () => {
 
   it("reads the party's name in the recipient's locale, then the project default, then any locale", () => {
     const parentName = { sv: 'Svenska partiet', fi: 'Suomen puolue', de: 'Deutsche Partei' };
-    const render = (locale: SignInMailLocale, defaultLocale: string | null, name: Record<string, string>) =>
-      renderRequestOutcomeNotice({
+    function render(locale: SignInMailLocale, defaultLocale: string | null, name: Record<string, string>): string {
+      return renderRequestOutcomeNotice({
         locale,
         defaultLocale,
         notices: [{ kind: 'parent', outcome: 'linked', requested: 'X', parent_name: name, reason: null }]
       }).text;
+    }
     expect(render('sv', 'fi', parentName)).toContain('Svenska partiet');
     expect(render('en', 'fi', parentName)).toContain('Suomen puolue');
     expect(render('en', 'fr', { de: 'Deutsche Partei' })).toContain('Deutsche Partei');
@@ -681,9 +690,9 @@ describe('the request-outcome notice', () => {
 
   it('renders the default locale for a value outside the set, and uses an app-name override in its own locale only', () => {
     const notices: Array<RequestOutcomeNotice> = [OUTCOMES[4]];
-    expect(
-      renderRequestOutcomeNotice({ locale: 'de' as SignInMailLocale, defaultLocale: null, notices }).locale
-    ).toBe(DEFAULT_MAIL_LOCALE);
+    expect(renderRequestOutcomeNotice({ locale: 'de' as SignInMailLocale, defaultLocale: null, notices }).locale).toBe(
+      DEFAULT_MAIL_LOCALE
+    );
     const hostile = 'Vaalit <b>&</b>';
     const settings: MailSettings = { ...EMPTY_MAIL_SETTINGS, appNames: { fi: hostile } };
     const fi = renderRequestOutcomeNotice({ locale: 'fi', defaultLocale: 'fi', notices, settings });
