@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 209-07-PLAN.md
-last_updated: "2026-12-04T22:43:49.682Z"
+stopped_at: Completed 209-08-PLAN.md
+last_updated: "2026-12-04T23:59:11.667Z"
 last_activity: 2026-12-04
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 77
+  completed_plans: 78
   percent: 75
 ---
 
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 8 of 16
+Plan: 9 of 16
 Status: Ready to execute
 Last activity: 2026-12-04
 
-Progress: [█████████░] 90%
+Progress: [█████████░] 91%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 8
+**Current Plan:** 9
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -183,6 +183,8 @@ Progress: [█████████░] 90%
 - [Phase 209]: 209-03: admin_pending_tasks (authenticated DEFINER, project.edit_entities gate, NULL otherwise) pages the five kinds oldest first, limit clamped 1..50, may_resolve = nomination.confirm; groups per (election, requested_name_key), alliance group ids suffixed :alliance; admin_request_notice_claim (service role) claims decided unmailed notices of the batch with decided_by = p_actor, dedups the whole notice per contestant; latest targeted run 209-03-admin-contestants, admin-contestants 46 (delta 0)
 - [Phase 209]: 209-07: getNotices throws on a failed or malformed read and answers undefined only for a refused read (parse-posture guard; data writer read convention)
 - [Phase 209]: 209-07: nominationActions answers failure unless its results are exactly one per action with index 0..n-1
+- [Phase 209]: 209-08: the Pending tasks page reads the queue from the URL (kind, election, q, page) on the server, 50 a page, oldest first; no nav badge
+- [Phase 209]: 209-08: an admin without project.edit_entities sees the load-failure alert; every ADMIN_GRANTS role holds it today
 
 ### Carried to later phases
 
@@ -241,6 +243,7 @@ Progress: [█████████░] 90%
 | Phase 209 P02 | 1h05m | 2 tasks | 7 files |
 | Phase 209 P03 | 25min | 2 tasks | 8 files |
 | Phase 209 P07 | 25min | 3 tasks | 20 files |
+| Phase 209 P08 | 75min | 2 tasks | 23 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -264,6 +267,6 @@ Progress: [█████████░] 90%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-07-PLAN.md
+**Stopped At:** Completed 209-08-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
