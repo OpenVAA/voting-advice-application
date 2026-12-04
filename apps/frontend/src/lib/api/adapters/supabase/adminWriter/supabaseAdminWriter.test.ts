@@ -36,7 +36,10 @@ function createMockSupabaseClient() {
         .mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
       insert: vi
         .fn()
-        .mockImplementation(() => Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null }))
+        .mockImplementation(() => Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null })),
+      // A read awaited without a terminal method settles with the table's configured response.
+      then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+        Promise.resolve(mockResponses[table] ?? { data: null, error: null }).then(resolve, reject)
     };
     return chain;
   }
@@ -777,6 +780,203 @@ describe('SupabaseAdminWriter', () => {
       mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'x' } });
       await expect(writer.createInvitation('organization', ENTITY, 'a@example.test')).resolves.toEqual({
         type: 'duplicate'
+      });
+    });
+  });
+
+  describe('nomination review', () => {
+    const ENTITY = '11111111-1111-4111-8111-111111111111';
+    const BATCH = '44444444-4444-4444-8444-444444444444';
+    const VERSION = '2026-12-01T10:00:00.123456+00:00';
+    const EMPTY_PAGE = { rows: [], total: 0, may_resolve: true, default_locale: 'en', elections: [] };
+    const NOTICES = { pending: null, notices: [] };
+    const PANEL_ELEMENT = {
+      id: 'n1',
+      election_id: 'e1',
+      election_name: { en: 'Election' },
+      constituency_id: 'k1',
+      constituency_name: null,
+      election_round: 1,
+      election_symbol: null,
+      confirmed: false,
+      custom_data: {},
+      updated_at: VERSION,
+      writable: true,
+      parent: null,
+      parent_status: 'none',
+      parent_nomination_id: null,
+      parent_confirmed: null,
+      parent_required: false
+    };
+
+    describe('listPendingTasks', () => {
+      it('asks for one page of 50 with the filters, and null for a filter not set', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: EMPTY_PAGE, error: null });
+        await expect(
+          writer.listPendingTasks({ kind: 'placeholder', electionId: ENTITY, search: 'green', page: 3 })
+        ).resolves.toEqual({ type: 'ok', page: EMPTY_PAGE });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks', {
+          p_project_id: PROJECT_ID,
+          p_kind: 'placeholder',
+          p_election_id: ENTITY,
+          p_search: 'green',
+          p_offset: 100,
+          p_limit: 50
+        });
+        await writer.listPendingTasks({ page: 1 });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_pending_tasks', {
+          p_project_id: PROJECT_ID,
+          p_kind: null,
+          p_election_id: null,
+          p_search: null,
+          p_offset: 0,
+          p_limit: 50
+        });
+      });
+
+      it('answers failure for an error, a refused read and a malformed page', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '22023', message: 'x' } });
+        await expect(writer.listPendingTasks({ page: 1 })).resolves.toEqual({ type: 'failure' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.listPendingTasks({ page: 1 })).resolves.toEqual({ type: 'failure' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: { ...EMPTY_PAGE, extra: 1 }, error: null });
+        const { result, records } = await withCapturedLogs(() => writer.listPendingTasks({ page: 1 }));
+        expect(result).toEqual({ type: 'failure' });
+        expect(records.length).toBeGreaterThan(0);
+      });
+    });
+
+    describe('nominationActions', () => {
+      const ACTIONS = [
+        { action: 'confirm', id: 'n1', version: VERSION },
+        { action: 'accept', members: [{ id: 'n2', version: VERSION }] }
+      ] as const;
+
+      it('sends the actions with the project and answers the per-row outcomes, versions untouched', async () => {
+        const results = [
+          { index: 0, outcome: 'changed' },
+          {
+            index: 1,
+            outcome: 'done',
+            parents_created: 1,
+            created_entity_id: 'o2',
+            created_entity_type: 'organization',
+            created_entity_version: VERSION
+          }
+        ];
+        mockSupabase.rpc.mockResolvedValue({ data: { batch_id: BATCH, results }, error: null });
+        await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({
+          type: 'done',
+          batchId: BATCH,
+          results
+        });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_nomination_actions', {
+          p_project_id: PROJECT_ID,
+          p_actions: ACTIONS
+        });
+      });
+
+      it.each([
+        ['42501', { type: 'forbidden' }],
+        ['22023', { type: 'bad-input' }],
+        ['XX000', { type: 'failure' }]
+      ])('maps the call-level SQLSTATE %s', async (code, expected) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'refused' } });
+        const { result, records } = await withCapturedLogs(() => writer.nominationActions([...ACTIONS]));
+        expect(result).toEqual(expected);
+        expect(records).toHaveLength(1);
+      });
+
+      it('answers failure for a malformed reply and for results that do not match the actions one to one', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({
+          data: { batch_id: null, results: [{ index: 0, outcome: 'skipped' }] },
+          error: null
+        });
+        await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({ type: 'failure' });
+        mockSupabase.rpc.mockResolvedValueOnce({
+          data: { batch_id: null, results: [{ index: 0, outcome: 'done' }] },
+          error: null
+        });
+        await expect(writer.nominationActions([...ACTIONS])).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('notifyOutcome', () => {
+      it("invokes contestant-admin's notify with the batch and no entity type", async () => {
+        mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: { mailed: 2, failed: 1 } }, error: null });
+        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'sent', mailed: 2, failed: 1 });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('contestant-admin', {
+          body: { operation: 'notify', project_id: PROJECT_ID, batch_id: BATCH }
+        });
+      });
+
+      it('answers failure for a refusal, an invocation error and a malformed result', async () => {
+        mockSupabase.functions.invoke.mockResolvedValueOnce({ data: { ok: false, refused: 'not-found' }, error: null });
+        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'failure' });
+        mockSupabase.functions.invoke.mockResolvedValueOnce({ data: null, error: { message: 'x' } });
+        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'failure' });
+        mockSupabase.functions.invoke.mockResolvedValueOnce({ data: { ok: true, result: { mailed: 1 } }, error: null });
+        await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('the panel and notice reads', () => {
+      it('reads the nomination panel with the project and answers ok, not-found or failure', async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: [PANEL_ELEMENT], error: null });
+        await expect(writer.getNominationPanel('candidate', ENTITY)).resolves.toEqual({
+          type: 'ok',
+          nominations: [PANEL_ELEMENT]
+        });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_get_nomination_panel', {
+          p_project_id: PROJECT_ID,
+          p_entity_type: 'candidate',
+          p_entity_id: ENTITY
+        });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.getNominationPanel('candidate', ENTITY)).resolves.toEqual({ type: 'not-found' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: [{ ...PANEL_ELEMENT, parent_status: 'x' }], error: null });
+        await expect(writer.getNominationPanel('candidate', ENTITY)).resolves.toEqual({ type: 'failure' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.getNominationPanel('candidate', ENTITY)).resolves.toEqual({ type: 'failure' });
+      });
+
+      it("reads an entity's notices with the project and answers ok, not-found or failure", async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: NOTICES, error: null });
+        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({
+          type: 'ok',
+          notices: NOTICES
+        });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_get_entity_notices', {
+          p_project_id: PROJECT_ID,
+          p_entity_type: 'organization',
+          p_entity_id: ENTITY
+        });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({ type: 'not-found' });
+        mockSupabase.rpc.mockResolvedValueOnce({ data: { pending: null }, error: null });
+        await expect(writer.getContestantNotices('organization', ENTITY)).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('listParentEntities', () => {
+      it("lists the project's parties through the scoped table", async () => {
+        const parties = [{ id: 'o1', name: { en: 'Green' } }];
+        mockSupabase._mockResponses.organizations = { data: parties, error: null };
+        await expect(writer.listParentEntities('organization')).resolves.toEqual({ type: 'ok', entities: parties });
+        expect(tablesReached(mockSupabase)).toEqual(['organizations']);
+        const [{ chain }] = mockSupabase._chains;
+        expect(chain.select).toHaveBeenCalledWith('id, name');
+        expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+      });
+
+      it("lists the project's alliances, and answers failure for an error or a malformed row", async () => {
+        mockSupabase._mockResponses.alliances = { data: [], error: null };
+        await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'ok', entities: [] });
+        expect(tablesReached(mockSupabase)).toEqual(['alliances']);
+        mockSupabase._mockResponses.alliances = { data: null, error: { code: '42501', message: 'x' } };
+        await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'failure' });
+        mockSupabase._mockResponses.alliances = { data: [{ id: 'a1' }], error: null };
+        await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'failure' });
       });
     });
   });
