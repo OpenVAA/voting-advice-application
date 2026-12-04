@@ -9,6 +9,7 @@ import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
 const { init, leaveEntity, setDataRoot } = vi.hoisted(() => ({
@@ -17,8 +18,9 @@ const { init, leaveEntity, setDataRoot } = vi.hoisted(() => ({
   setDataRoot: vi.fn()
 }));
 
-const { context } = fakeContestantContext(
+const { context, box } = fakeContestantContext(
   {
+    actAs: undefined as ActAsState | undefined,
     appSettings: {
       admin: { email: 'support@example.org' },
       contestantApp: { servedEntityTypes: { candidate: { registrationModes: [] } } }
@@ -103,6 +105,7 @@ if (typeof window.matchMedia !== 'function') {
 const Layout = (await import('./+layout.svelte')).default;
 
 const READ_FAILURE = '[data-testid="contestant-read-failure"]';
+const BANNER = '[data-testid="contestant-act-as-banner"]';
 const PAGE = '[data-testid="the-page"]';
 
 const USER = { id: 'user-1' };
@@ -122,6 +125,7 @@ afterEach(() => {
   teardown = [];
   afterNavigateCallbacks.length = 0;
   routeParams.current = { entityType: 'candidate', entityId: CANDIDATE_ID };
+  box.set({ actAs: undefined });
   vi.restoreAllMocks();
   vi.resetAllMocks();
 });
@@ -388,5 +392,38 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
 
     expect(target.querySelector(READ_FAILURE)).not.toBeNull();
     expect(target.querySelector(PAGE)).toBeNull();
+  });
+});
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â€” an administrator acting as the entity', () => {
+  const ACT_AS: ActAsState = { entityType: 'candidate', entityId: CANDIDATE_ID, contestantLock: 'locked' };
+
+  it('renders the act-as banner above the page', () => {
+    box.set({ actAs: ACT_AS });
+    const target = render(resolvedData());
+
+    const banner = target.querySelector(BANNER);
+    const page = target.querySelector(PAGE);
+    expect(banner).not.toBeNull();
+    expect(page).not.toBeNull();
+    expect(banner!.compareDocumentPosition(page!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders the act-as banner above the read-failure view', () => {
+    box.set({ actAs: ACT_AS });
+    const target = render({ user: USER, entityReadFailed: true });
+
+    const banner = target.querySelector(BANNER);
+    const view = target.querySelector(READ_FAILURE);
+    expect(banner).not.toBeNull();
+    expect(view).not.toBeNull();
+    expect(banner!.compareDocumentPosition(view!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders no banner while no administrator acts as the entity', () => {
+    const target = render(resolvedData());
+
+    expect(target.querySelector(BANNER)).toBeNull();
+    expect(target.querySelector(PAGE)).not.toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navi
 import { hasNomination, taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { EntityNomination, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 
 /** A question as the page and `QuestionInput` read one. */
 type FakeQuestion = {
@@ -45,6 +46,8 @@ function answeredByAnyValue(answer?: { value?: unknown } | null): boolean {
 
 /** Everything the page reads from the contestant context. */
 type Box = {
+  /** The administrator's act-as state, while one acts as the entity. */
+  actAs: ActAsState | undefined;
   selectedEntity: UserEntity | undefined;
   answersLocked: boolean;
   current: EntityUserData<true> | undefined;
@@ -64,6 +67,7 @@ type Box = {
 };
 
 const EMPTY_BOX: Box = {
+  actAs: undefined,
   selectedEntity: undefined,
   answersLocked: false,
   current: undefined,
@@ -666,6 +670,25 @@ describe('profile page — an organization', () => {
     expect(target.querySelector<HTMLButtonElement>(`${IMAGE} ${IMAGE_UPLOAD}`)?.disabled).toBe(true);
     expect(target.querySelector(SUBMIT)).toBeNull();
     expect(target.querySelector(RETURN)).not.toBeNull();
+  });
+});
+
+describe('profile page — an administrator acting as the entity', () => {
+  it.each([
+    ['an unconfirmed candidate', CANDIDATE],
+    ['a confirmed candidate', { ...CANDIDATE, confirmed: true }]
+  ] as const)('locks the names of %s without a name sentence', (_, entity) => {
+    const target = render({
+      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+      selectedEntity: entity,
+      current: candidateData()
+    });
+
+    const identity = identityOf(target);
+    expect(identity.dataset.nameState).toBe('locked-act-as');
+    expect(inputOf(identity, FIRST_NAME).disabled).toBe(true);
+    expect(inputOf(identity, LAST_NAME).disabled).toBe(true);
+    expect(identity.querySelector(NAME_NOTE)).toBeNull();
   });
 });
 

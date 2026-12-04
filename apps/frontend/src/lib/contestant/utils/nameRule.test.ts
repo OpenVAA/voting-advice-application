@@ -114,6 +114,26 @@ describe('nameState', () => {
   });
 });
 
+describe('the name rule while an administrator acts as the entity', () => {
+  it.each([
+    ['a confirmed entity', CONFIRMED_CANDIDATE],
+    ['an unconfirmed entity', UNCONFIRMED_ORGANIZATION],
+    ['an entity that is not known', undefined]
+  ] as const)('locks the names of %s, answers locked or not', (_, entity) => {
+    for (const answersLocked of [false, true]) {
+      expect(nameState(entity, answersLocked, true)).toBe('locked-act-as');
+      expect(isNameEditable(entity, answersLocked, true)).toBe(false);
+    }
+  });
+
+  it('answers as the two-argument call does when no administrator acts as the entity', () => {
+    for (const { entity, answersLocked, state, editable } of RULE_CASES) {
+      expect(nameState(entity, answersLocked, false)).toBe(state);
+      expect(isNameEditable(entity, answersLocked, false)).toBe(editable);
+    }
+  });
+});
+
 describe('requiredNameLocale', () => {
   afterEach(() => {
     setDefaultLocale(null);
