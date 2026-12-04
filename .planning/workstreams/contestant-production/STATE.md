@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 5
+current_plan: 1
 status: executing
-stopped_at: Completed 208.1-04-PLAN.md (2026-12-04)
-last_updated: "2026-12-04T08:43:18.657Z"
-last_activity: 2026-12-04 -- 208.1-04 complete (contestant context in act-as; browser proof pending 208.1-06)
+stopped_at: Completed 208.1-05-PLAN.md
+last_updated: "2026-12-04T08:57:56.486Z"
+last_activity: 2026-12-04 -- 208.1-05 complete
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 65
+  completed_plans: 66
   percent: 69
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
-Plan: 5 of 9
+Plan: 6 of 9
 Status: Ready to execute
-Last activity: 2026-12-04 -- 208.1-04 complete
+Last activity: 2026-12-04 -- 208.1-05 complete
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 94%
 
 ## Progress
 
@@ -153,6 +153,8 @@ Progress: [█████████░] 93%
 - [Phase 208.1]: 208.1-03: ActAsState.entityType narrowed to ServedEntityType
 - [Phase 208.1]: 208.1-04: EntityUserDataStateOptions carries an optional asAdmin getter; writer calls add asAdmin only when true
 - [Phase 208.1]: 208.1-04: The contestant context's answersLocked/nominationsLocked are effective locks, false in act-as; the contestant's lock is actAs.contestantLock
+- [Phase 208.1]: 208.1-05: the act-as banner is a section labelled by a visible h2 in the entity layout, above the page and the read-failure view; it reads actAs.contestantLock and writes no top-bar setting
+- [Phase 208.1]: 208.1-05: nameState/isNameEditable take an optional actAs answering 'locked-act-as'; the context's requiredNameMissing still calls them without it (plan 04's file, left for a later decision)
 
 ### Carried to later phases
 
@@ -200,6 +202,7 @@ Progress: [█████████░] 93%
 | Phase 208.1 P02 | 55min | 2 tasks | 18 files |
 | Phase 208.1 P03 | 66min | 3 tasks | 14 files |
 | Phase 208.1 P04 | 25min | 2 tasks | 7 files |
+| Phase 208.1 P05 | 7min | 3 tasks | 22 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -223,6 +226,6 @@ Progress: [█████████░] 93%
 
 ## Session Continuity
 
-**Stopped At:** Completed 208.1-04-PLAN.md
+**Stopped At:** Completed 208.1-05-PLAN.md
 **Resume File:** None
 **Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
