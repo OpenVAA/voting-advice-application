@@ -286,9 +286,12 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
         await pathOf(entity, 'ContestantAppQuestion', { questionId }),
         `page of the question ${typeof question === 'string' ? question : question.externalId} of the ${nameOf(entity)}`
       );
-      await expect(page.getByTestId(testIds.contestant.questions.answerInput)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
-      });
+      // A number question's input replaces the page's answer test id with its own, so its slider stands for it.
+      const answerInput = page
+        .getByTestId(testIds.contestant.questions.answerInput)
+        .or(page.getByTestId(testIds.voter.questions.numberSlider))
+        .first();
+      await expect(answerInput).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 
     /**
