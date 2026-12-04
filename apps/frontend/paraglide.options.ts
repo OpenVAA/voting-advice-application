@@ -1,11 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { staticSettings } from '@openvaa/app-shared';
-import {
-  assertSupportedLocalesCompiled,
-  defaultLocaleOf,
-  instanceMessagesProject
-} from './src/lib/i18n/utils/instanceMessages.ts';
+import { defaultLocaleCode, staticSettings } from '@openvaa/app-shared';
+import { assertSupportedLocalesCompiled, instanceMessagesProject } from './src/lib/i18n/utils/instanceMessages.ts';
 import type { CompilerOptions } from '@inlang/paraglide-js';
 
 const frontendDir = fileURLToPath(new URL('./', import.meta.url));
@@ -29,7 +25,7 @@ export const PARAGLIDE_OPTIONS: CompilerOptions = {
   project: instanceMessagesProject({
     frontendDir,
     repoRoot,
-    baseLocale: defaultLocaleOf(staticSettings.supportedLocales)
+    baseLocale: defaultLocaleCode(staticSettings.supportedLocales)
   }),
   outdir: './src/lib/paraglide',
   strategy: ['url', 'cookie', 'baseLocale']

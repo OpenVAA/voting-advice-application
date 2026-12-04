@@ -3,12 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import {
-  assertSupportedLocalesCompiled,
-  defaultLocaleOf,
-  instanceMessagesProject,
-  validateInstanceMessages
-} from './instanceMessages';
+import { assertSupportedLocalesCompiled, instanceMessagesProject, validateInstanceMessages } from './instanceMessages';
 
 const BASE_SETTINGS = {
   baseLocale: 'en',
@@ -155,20 +150,6 @@ describe('instanceMessagesProject with a base locale', () => {
       "The default locale 'sv' is not a compiled locale, so it cannot be the base locale (compiled: en, fi)."
     );
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
-  });
-});
-
-describe('defaultLocaleOf', () => {
-  test('returns the locale marked isDefault', () => {
-    expect(defaultLocaleOf([{ code: 'en' }, { code: 'fi', isDefault: true }])).toBe('fi');
-  });
-
-  test('returns the first locale when none is marked isDefault', () => {
-    expect(defaultLocaleOf([{ code: 'sv' }, { code: 'fi' }])).toBe('sv');
-  });
-
-  test('throws on an empty list', () => {
-    expect(() => defaultLocaleOf([])).toThrow('staticSettings.supportedLocales is empty');
   });
 });
 

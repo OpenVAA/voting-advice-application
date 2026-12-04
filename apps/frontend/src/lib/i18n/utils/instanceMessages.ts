@@ -123,18 +123,6 @@ export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: I
 }
 
 /**
- * The default locale of a deployment: the supported locale marked `isDefault`, otherwise the first one. This is the rule the app's `defaultLocale` in `#lib/i18n` follows, so the locale served without a prefix is the app's default.
- * @param supportedLocales - `staticSettings.supportedLocales`.
- * @returns The default locale's code.
- * @throws When no locale is supported.
- */
-export function defaultLocaleOf(supportedLocales: ReadonlyArray<{ code: string; isDefault?: boolean }>): string {
-  const locale = supportedLocales.find(({ isDefault }) => isDefault) ?? supportedLocales[0];
-  if (!locale) throw new Error('staticSettings.supportedLocales is empty, so there is no default locale.');
-  return locale.code;
-}
-
-/**
  * Options for {@link assertSupportedLocalesCompiled}.
  */
 export interface SupportedLocalesOptions {
