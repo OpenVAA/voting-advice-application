@@ -1,0 +1,123 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Selle nimega on mitu erakonda, seega tuleb nõustumiseks valida, millega siduda.",
+      "create": "Nõustumine loob erakonna {party}.",
+      "link": "Nõustumine seob need kandideerimised erakonnaga {party}."
+    },
+    "columns": {
+      "contestant": "Kandidaat",
+      "currentName": "Praegune nimi",
+      "details": "Üksikasjad",
+      "election": "Valimised",
+      "kind": "Liik",
+      "newName": "Taotletud nimi",
+      "nomination": "Kandideerimine",
+      "nominations": "Kandideerimised",
+      "party": "Erakond",
+      "requested": "Ootab alates",
+      "requestedName": "Taotletud nimi",
+      "subject": "Ülesanne"
+    },
+    "description": "Administraatorit ootavad taotlused ja kandideerimised, vanimad eespool.",
+    "empty": "Ootel ülesandeid ei ole.",
+    "filters": {
+      "all": "Kõik",
+      "apply": "Rakenda",
+      "clear": "Tühjenda filtrid",
+      "election": "Valimised",
+      "kind": "Liik",
+      "label": "Filtrid"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Kandidaate pole",
+            "count=1": "{name} · {election} · 1 kandidaat",
+            "count=*": "{name} · {election} · {count} kandidaati"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Erakondi pole",
+            "count=1": "{name} · {election} · 1 erakond",
+            "count=*": "{name} · {election} · {count} erakonda"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Nimemuutus",
+      "placeholder": "Kinnitamata erakond",
+      "requestedAlliance": "Taotletud valimisliit",
+      "requestedParty": "Taotletud erakond",
+      "unconfirmed": "Kinnitamata kandideerimine"
+    },
+    "loadFailed": "Ootel ülesandeid ei õnnestunud laadida. Proovi uuesti.",
+    "noName": "Nimi puudub",
+    "noResults": "Otsingule ja filtritele ei vasta ükski ülesanne.",
+    "outcomes": {
+      "ambiguous": "Selle nimega on mitu erakonda. Vali, millega siduda.",
+      "changed": "Keegi teine muutis seda vahepeal. Järjekord näitab nüüd praegust seisu.",
+      "done": "Tehtud.",
+      "duplicate": "Selle nimega erakond on juba olemas.",
+      "failed": "Midagi läks valesti. Proovi uuesti.",
+      "forbidden": "Sul ei ole selleks õigust.",
+      "notFound": "Ülesannet ei leitud. See võib olla juba lahendatud.",
+      "parentRequired": "Nendel valimistel on erakond kohustuslik, seega ei saa kandideerimist jätta ilma selleta."
+    },
+    "pager": {
+      "label": "Leheküljed",
+      "next": "Järgmine lehekülg",
+      "pageOf": "Lehekülg {page}/{pages}",
+      "previous": "Eelmine lehekülg",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ülesandeid pole",
+            "total=1": "1 ülesanne",
+            "total=*": "{total} ülesannet"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "Nendel valimistel on erakond kohustuslik: tagasi lükatud kandideerimisele tuleb anda teine.",
+      "placeholder": "Nendel valimistel on erakond kohustuslik: selle erakonna saab eemaldada ainult teisega liites."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Selle erakonna all pole kandideerimisi",
+            "count=1": "1 kandideerimine selle erakonna all",
+            "count=*": "{count} kandideerimist selle erakonna all"
+          }
+        }
+      ]
+    },
+    "readOnly": "Sa näed ootel ülesandeid, kuid nende lahendamiseks on vaja õigust, mida sul ei ole.",
+    "regionLabel": "Ootel ülesannete tabel",
+    "search": {
+      "label": "Otsing",
+      "placeholder": "Nimi, erakond või valimisringkond",
+      "submit": "Otsi"
+    },
+    "title": "Ootel ülesanded",
+    "unconfirmed": {
+      "entityUnconfirmed": "Ka kandidaat ei ole kinnitatud.",
+      "symbol": "Nr {symbol}"
+    }
+  }
+}

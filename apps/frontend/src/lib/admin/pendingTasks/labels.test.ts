@@ -15,13 +15,15 @@ const LOCALES = ['en', 'fi', 'sv', 'da', 'et', 'fr', 'lb'];
 function catalogueKeys(locale: string): Set<string> {
   const file = fileURLToPath(new URL(`../../../../messages/${locale}/adminApp.pendingTasks.json`, import.meta.url));
   const keys = new Set<string>();
-  const walk = (value: unknown, prefix: string): void => {
-    if (value && typeof value === 'object' && !Array.isArray(value))
-      for (const [key, child] of Object.entries(value)) walk(child, prefix ? `${prefix}.${key}` : key);
-    else keys.add(prefix);
-  };
-  walk(JSON.parse(readFileSync(file, 'utf8')), '');
+  walk(JSON.parse(readFileSync(file, 'utf8')), '', keys);
   return keys;
+}
+
+/** Add the flattened keys of `value` under `prefix` to `keys`; an array is a leaf, as a plural message is. */
+function walk(value: unknown, prefix: string, keys: Set<string>): void {
+  if (value && typeof value === 'object' && !Array.isArray(value))
+    for (const [key, child] of Object.entries(value)) walk(child, prefix ? `${prefix}.${key}` : key, keys);
+  else keys.add(prefix);
 }
 
 describe('the label maps', () => {

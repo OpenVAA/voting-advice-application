@@ -1,0 +1,123 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Flera partier har detta namn, så godkännandet kräver ett val av vilket de kopplas till.",
+      "create": "Godkännande skapar {party}.",
+      "link": "Godkännande kopplar dessa nomineringar till {party}."
+    },
+    "columns": {
+      "contestant": "Kandidat",
+      "currentName": "Nuvarande namn",
+      "details": "Uppgifter",
+      "election": "Val",
+      "kind": "Typ",
+      "newName": "Begärt namn",
+      "nomination": "Nominering",
+      "nominations": "Nomineringar",
+      "party": "Parti",
+      "requested": "Väntar sedan",
+      "requestedName": "Begärt namn",
+      "subject": "Uppgift"
+    },
+    "description": "Förfrågningar och nomineringar som väntar på en administratör, äldst först.",
+    "empty": "Det finns inga väntande uppgifter.",
+    "filters": {
+      "all": "Alla",
+      "apply": "Tillämpa",
+      "clear": "Rensa filter",
+      "election": "Val",
+      "kind": "Typ",
+      "label": "Filter"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Inga kandidater",
+            "count=1": "{name} · {election} · 1 kandidat",
+            "count=*": "{name} · {election} · {count} kandidater"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Inga partier",
+            "count=1": "{name} · {election} · 1 parti",
+            "count=*": "{name} · {election} · {count} partier"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Namnändring",
+      "placeholder": "Obekräftat parti",
+      "requestedAlliance": "Begärt valförbund",
+      "requestedParty": "Begärt parti",
+      "unconfirmed": "Obekräftad nominering"
+    },
+    "loadFailed": "De väntande uppgifterna kunde inte läsas in. Försök igen.",
+    "noName": "Inget namn",
+    "noResults": "Ingen uppgift motsvarar sökningen och filtren.",
+    "outcomes": {
+      "ambiguous": "Flera partier har detta namn. Välj det som ska kopplas.",
+      "changed": "Någon annan ändrade detta under tiden. Kön visar nu det aktuella läget.",
+      "done": "Klart.",
+      "duplicate": "Ett parti med detta namn finns redan.",
+      "failed": "Något gick fel. Försök igen.",
+      "forbidden": "Du har inte behörighet att göra detta.",
+      "notFound": "Uppgiften hittades inte. Den kan redan vara löst.",
+      "parentRequired": "I detta val krävs ett parti, så nomineringen kan inte lämnas utan ett."
+    },
+    "pager": {
+      "label": "Sidor",
+      "next": "Nästa sida",
+      "pageOf": "Sida {page} av {pages}",
+      "previous": "Föregående sida",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Inga uppgifter",
+            "total=1": "1 uppgift",
+            "total=*": "{total} uppgifter"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "I detta val krävs ett parti: en avvisad nominering måste få ett annat.",
+      "placeholder": "I detta val krävs ett parti: detta parti kan tas bort endast genom att slå samman det med ett annat."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga nomineringar under detta parti",
+            "count=1": "1 nominering under detta parti",
+            "count=*": "{count} nomineringar under detta parti"
+          }
+        }
+      ]
+    },
+    "readOnly": "Du kan se de väntande uppgifterna, men för att lösa dem krävs en behörighet som du inte har.",
+    "regionLabel": "Tabell över väntande uppgifter",
+    "search": {
+      "label": "Sök",
+      "placeholder": "Namn, parti eller valkrets",
+      "submit": "Sök"
+    },
+    "title": "Väntande uppgifter",
+    "unconfirmed": {
+      "entityUnconfirmed": "Inte heller kandidaten är bekräftad.",
+      "symbol": "Nr {symbol}"
+    }
+  }
+}

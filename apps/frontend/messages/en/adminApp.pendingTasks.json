@@ -1,0 +1,123 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Several parties have this name, so accepting needs a choice of which one to link to.",
+      "create": "Accept creates {party}.",
+      "link": "Accept links these nominations to {party}."
+    },
+    "columns": {
+      "contestant": "Contestant",
+      "currentName": "Current name",
+      "details": "Details",
+      "election": "Election",
+      "kind": "Kind",
+      "newName": "Requested name",
+      "nomination": "Nomination",
+      "nominations": "Nominations",
+      "party": "Party",
+      "requested": "Waiting since",
+      "requestedName": "Requested name",
+      "subject": "Task"
+    },
+    "description": "Requests and nominations that wait for an administrator, oldest first.",
+    "empty": "There are no pending tasks.",
+    "filters": {
+      "all": "Any",
+      "apply": "Apply",
+      "clear": "Clear filters",
+      "election": "Election",
+      "kind": "Kind",
+      "label": "Filters"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · No candidates",
+            "count=1": "{name} · {election} · 1 candidate",
+            "count=*": "{name} · {election} · {count} candidates"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · No parties",
+            "count=1": "{name} · {election} · 1 party",
+            "count=*": "{name} · {election} · {count} parties"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Name change",
+      "placeholder": "Unconfirmed party",
+      "requestedAlliance": "Requested alliance",
+      "requestedParty": "Requested party",
+      "unconfirmed": "Unconfirmed nomination"
+    },
+    "loadFailed": "The pending tasks could not be loaded. Please try again.",
+    "noName": "No name",
+    "noResults": "No task matches the search and filters.",
+    "outcomes": {
+      "ambiguous": "Several parties have this name. Choose the one to link to.",
+      "changed": "Someone else changed this in the meantime. The queue now shows the current state.",
+      "done": "Done.",
+      "duplicate": "A party with this name already exists.",
+      "failed": "Something went wrong. Please try again.",
+      "forbidden": "You are not allowed to do this.",
+      "notFound": "The task was not found. It may already have been resolved.",
+      "parentRequired": "This election requires a party, so the nomination cannot be left without one."
+    },
+    "pager": {
+      "label": "Pages",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}",
+      "previous": "Previous page",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "No tasks",
+            "total=1": "1 task",
+            "total=*": "{total} tasks"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "This election requires a party: a rejected nomination must be given another one.",
+      "placeholder": "This election requires a party: this party can be removed only by merging it into another."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No nominations under this party",
+            "count=1": "1 nomination under this party",
+            "count=*": "{count} nominations under this party"
+          }
+        }
+      ]
+    },
+    "readOnly": "You can see the pending tasks, but resolving them needs a permission you do not have.",
+    "regionLabel": "Pending tasks table",
+    "search": {
+      "label": "Search",
+      "placeholder": "Name, party or constituency",
+      "submit": "Search"
+    },
+    "title": "Pending tasks",
+    "unconfirmed": {
+      "entityUnconfirmed": "The contestant is not confirmed either.",
+      "symbol": "No. {symbol}"
+    }
+  }
+}

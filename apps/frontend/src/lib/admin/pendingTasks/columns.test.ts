@@ -4,7 +4,13 @@ import { QUEUE_COLUMNS, queueColumns } from './columns';
 
 describe('queueColumns', () => {
   it('shows kind, subject, election, details and waiting time for every kind at once', () => {
-    expect(queueColumns(undefined).map(({ id }) => id)).toEqual(['kind', 'subject', 'election', 'details', 'requested']);
+    expect(queueColumns(undefined).map(({ id }) => id)).toEqual([
+      'kind',
+      'subject',
+      'election',
+      'details',
+      'requested'
+    ]);
   });
 
   it.each(QUEUE_KINDS)('puts the kind column first for %s', (kind) => {

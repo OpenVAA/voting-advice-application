@@ -1,0 +1,123 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Tällä nimellä on useita puolueita, joten hyväksyminen vaatii valinnan, mihin liitetään.",
+      "create": "Hyväksyminen luo puolueen {party}.",
+      "link": "Hyväksyminen liittää nämä ehdokkuudet puolueeseen {party}."
+    },
+    "columns": {
+      "contestant": "Ehdokas",
+      "currentName": "Nykyinen nimi",
+      "details": "Tiedot",
+      "election": "Vaali",
+      "kind": "Laji",
+      "newName": "Pyydetty nimi",
+      "nomination": "Ehdokkuus",
+      "nominations": "Ehdokkuudet",
+      "party": "Puolue",
+      "requested": "Odottanut alkaen",
+      "requestedName": "Pyydetty nimi",
+      "subject": "Tehtävä"
+    },
+    "description": "Ylläpitäjää odottavat pyynnöt ja ehdokkuudet, vanhimmat ensin.",
+    "empty": "Odottavia tehtäviä ei ole.",
+    "filters": {
+      "all": "Kaikki",
+      "apply": "Käytä",
+      "clear": "Tyhjennä suodattimet",
+      "election": "Vaali",
+      "kind": "Laji",
+      "label": "Suodattimet"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Ei ehdokkaita",
+            "count=1": "{name} · {election} · 1 ehdokas",
+            "count=*": "{name} · {election} · {count} ehdokasta"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Ei puolueita",
+            "count=1": "{name} · {election} · 1 puolue",
+            "count=*": "{name} · {election} · {count} puoluetta"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Nimenmuutos",
+      "placeholder": "Vahvistamaton puolue",
+      "requestedAlliance": "Pyydetty vaaliliitto",
+      "requestedParty": "Pyydetty puolue",
+      "unconfirmed": "Vahvistamaton ehdokkuus"
+    },
+    "loadFailed": "Odottavia tehtäviä ei voitu ladata. Yritä uudelleen.",
+    "noName": "Ei nimeä",
+    "noResults": "Mikään tehtävä ei vastaa hakua ja suodattimia.",
+    "outcomes": {
+      "ambiguous": "Tällä nimellä on useita puolueita. Valitse, mihin liitetään.",
+      "changed": "Joku muu muutti tätä sillä välin. Jono näyttää nyt nykyisen tilan.",
+      "done": "Valmis.",
+      "duplicate": "Tämänniminen puolue on jo olemassa.",
+      "failed": "Jokin meni vikaan. Yritä uudelleen.",
+      "forbidden": "Sinulla ei ole oikeutta tähän.",
+      "notFound": "Tehtävää ei löytynyt. Se on ehkä jo ratkaistu.",
+      "parentRequired": "Tässä vaalissa puolue on pakollinen, joten ehdokkuutta ei voi jättää ilman sitä."
+    },
+    "pager": {
+      "label": "Sivut",
+      "next": "Seuraava sivu",
+      "pageOf": "Sivu {page}/{pages}",
+      "previous": "Edellinen sivu",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ei tehtäviä",
+            "total=1": "1 tehtävä",
+            "total=*": "{total} tehtävää"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "Tässä vaalissa puolue on pakollinen: hylätylle ehdokkuudelle on annettava toinen.",
+      "placeholder": "Tässä vaalissa puolue on pakollinen: tämän puolueen voi poistaa vain yhdistämällä sen toiseen."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei ehdokkuuksia tämän puolueen alla",
+            "count=1": "1 ehdokkuus tämän puolueen alla",
+            "count=*": "{count} ehdokkuutta tämän puolueen alla"
+          }
+        }
+      ]
+    },
+    "readOnly": "Näet odottavat tehtävät, mutta niiden ratkaiseminen vaatii oikeuden, jota sinulla ei ole.",
+    "regionLabel": "Odottavien tehtävien taulukko",
+    "search": {
+      "label": "Haku",
+      "placeholder": "Nimi, puolue tai vaalipiiri",
+      "submit": "Hae"
+    },
+    "title": "Odottavat tehtävät",
+    "unconfirmed": {
+      "entityUnconfirmed": "Myöskään ehdokasta ei ole vahvistettu.",
+      "symbol": "Nro {symbol}"
+    }
+  }
+}

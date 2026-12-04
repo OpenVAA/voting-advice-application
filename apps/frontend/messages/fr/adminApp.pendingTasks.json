@@ -1,0 +1,123 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Plusieurs partis portent ce nom : accepter exige de choisir celui auquel rattacher.",
+      "create": "Accepter crée {party}.",
+      "link": "Accepter rattache ces candidatures à {party}."
+    },
+    "columns": {
+      "contestant": "Candidat",
+      "currentName": "Nom actuel",
+      "details": "Détails",
+      "election": "Élection",
+      "kind": "Type",
+      "newName": "Nom demandé",
+      "nomination": "Candidature",
+      "nominations": "Candidatures",
+      "party": "Parti",
+      "requested": "En attente depuis",
+      "requestedName": "Nom demandé",
+      "subject": "Tâche"
+    },
+    "description": "Demandes et candidatures en attente d’un administrateur, les plus anciennes d’abord.",
+    "empty": "Il n’y a aucune tâche en attente.",
+    "filters": {
+      "all": "Tous",
+      "apply": "Appliquer",
+      "clear": "Effacer les filtres",
+      "election": "Élection",
+      "kind": "Type",
+      "label": "Filtres"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Aucun candidat",
+            "count=1": "{name} · {election} · 1 candidat",
+            "count=*": "{name} · {election} · {count} candidats"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Aucun parti",
+            "count=1": "{name} · {election} · 1 parti",
+            "count=*": "{name} · {election} · {count} partis"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Changement de nom",
+      "placeholder": "Parti non confirmé",
+      "requestedAlliance": "Alliance demandée",
+      "requestedParty": "Parti demandé",
+      "unconfirmed": "Candidature non confirmée"
+    },
+    "loadFailed": "Les tâches en attente n’ont pas pu être chargées. Veuillez réessayer.",
+    "noName": "Sans nom",
+    "noResults": "Aucune tâche ne correspond à la recherche et aux filtres.",
+    "outcomes": {
+      "ambiguous": "Plusieurs partis portent ce nom. Choisissez celui auquel rattacher.",
+      "changed": "Quelqu’un d’autre a modifié ceci entre-temps. La file affiche maintenant l’état actuel.",
+      "done": "Fait.",
+      "duplicate": "Un parti portant ce nom existe déjà.",
+      "failed": "Une erreur s’est produite. Veuillez réessayer.",
+      "forbidden": "Vous n’êtes pas autorisé à faire ceci.",
+      "notFound": "La tâche est introuvable. Elle a peut-être déjà été traitée.",
+      "parentRequired": "Cette élection exige un parti : la candidature ne peut pas rester sans parti."
+    },
+    "pager": {
+      "label": "Pagination",
+      "next": "Page suivante",
+      "pageOf": "Page {page} sur {pages}",
+      "previous": "Page précédente",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Aucune tâche",
+            "total=1": "1 tâche",
+            "total=*": "{total} tâches"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "Cette élection exige un parti : une candidature refusée doit en recevoir un autre.",
+      "placeholder": "Cette élection exige un parti : ce parti ne peut être supprimé qu’en le fusionnant avec un autre."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune candidature sous ce parti",
+            "count=1": "1 candidature sous ce parti",
+            "count=*": "{count} candidatures sous ce parti"
+          }
+        }
+      ]
+    },
+    "readOnly": "Vous voyez les tâches en attente, mais les traiter nécessite une autorisation que vous n’avez pas.",
+    "regionLabel": "Tableau des tâches en attente",
+    "search": {
+      "label": "Rechercher",
+      "placeholder": "Nom, parti ou circonscription",
+      "submit": "Rechercher"
+    },
+    "title": "Tâches en attente",
+    "unconfirmed": {
+      "entityUnconfirmed": "Le candidat n’est pas confirmé non plus.",
+      "symbol": "N° {symbol}"
+    }
+  }
+}

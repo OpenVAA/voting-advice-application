@@ -1,0 +1,123 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": "Méi Parteien hunn dësen Numm, dofir muss beim Akzeptéieren ausgewielt ginn, mat wéi enger verbonne gëtt.",
+      "create": "Akzeptéieren erstellt {party}.",
+      "link": "Akzeptéieren verbënnt dës Nominatiounen mat {party}."
+    },
+    "columns": {
+      "contestant": "Kandidat",
+      "currentName": "Aktuellen Numm",
+      "details": "Detailer",
+      "election": "Wal",
+      "kind": "Typ",
+      "newName": "Gefrote Numm",
+      "nomination": "Nominatioun",
+      "nominations": "Nominatiounen",
+      "party": "Partei",
+      "requested": "Waart zënter",
+      "requestedName": "Gefrote Numm",
+      "subject": "Aufgab"
+    },
+    "description": "Ufroen an Nominatiounen, déi op en Administrateur waarden, déi eelst als éischt.",
+    "empty": "Et gëtt keng oppen Aufgaben.",
+    "filters": {
+      "all": "All",
+      "apply": "Uwenden",
+      "clear": "Filteren eidel maachen",
+      "election": "Wal",
+      "kind": "Typ",
+      "label": "Filteren"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Keng Kandidaten",
+            "count=1": "{name} · {election} · 1 Kandidat",
+            "count=*": "{name} · {election} · {count} Kandidaten"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Keng Parteien",
+            "count=1": "{name} · {election} · 1 Partei",
+            "count=*": "{name} · {election} · {count} Parteien"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Nummännerung",
+      "placeholder": "Net confirméiert Partei",
+      "requestedAlliance": "Gefrote Walallianz",
+      "requestedParty": "Gefrote Partei",
+      "unconfirmed": "Net confirméiert Nominatioun"
+    },
+    "loadFailed": "Déi oppen Aufgaben konnten net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
+    "noName": "Keen Numm",
+    "noResults": "Keng Aufgab entsprécht der Sich an de Filteren.",
+    "outcomes": {
+      "ambiguous": "Méi Parteien hunn dësen Numm. Wielt déi, mat där verbonne soll ginn.",
+      "changed": "Een aneren huet dat an der Tëschenzäit geännert. D’Schlaang weist elo den aktuellen Zoustand.",
+      "done": "Fäerdeg.",
+      "duplicate": "Eng Partei mat dësem Numm gëtt et schonn.",
+      "failed": "Eppes ass schifgaang. Probéiert w.e.g. nach eng Kéier.",
+      "forbidden": "Dir dierft dat net maachen.",
+      "notFound": "D’Aufgab gouf net fonnt. Si ass vläicht scho geléist.",
+      "parentRequired": "Dës Wal verlaangt eng Partei, dofir kann d’Nominatioun net ouni eng bleiwen."
+    },
+    "pager": {
+      "label": "Säiten",
+      "next": "Nächst Säit",
+      "pageOf": "Säit {page} vu {pages}",
+      "previous": "Vireg Säit",
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Keng Aufgaben",
+            "total=1": "1 Aufgab",
+            "total=*": "{total} Aufgaben"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": "Dës Wal verlaangt eng Partei: eng refuséiert Nominatioun muss eng aner kréien.",
+      "placeholder": "Dës Wal verlaangt eng Partei: dës Partei kann nëmme geläscht ginn, andeems se mat enger anerer fusionéiert gëtt."
+    },
+    "placeholder": {
+      "children": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Nominatiounen ënner dëser Partei",
+            "count=1": "1 Nominatioun ënner dëser Partei",
+            "count=*": "{count} Nominatiounen ënner dëser Partei"
+          }
+        }
+      ]
+    },
+    "readOnly": "Dir gesitt déi oppen Aufgaben, mee fir se ze léisen, braucht Dir eng Berechtegung, déi Dir net hutt.",
+    "regionLabel": "Tabell vun den oppenen Aufgaben",
+    "search": {
+      "label": "Sichen",
+      "placeholder": "Numm, Partei oder Wahlbezierk",
+      "submit": "Sichen"
+    },
+    "title": "Oppen Aufgaben",
+    "unconfirmed": {
+      "entityUnconfirmed": "De Kandidat ass och net confirméiert.",
+      "symbol": "Nr. {symbol}"
+    }
+  }
+}

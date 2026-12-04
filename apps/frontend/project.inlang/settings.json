@@ -17,6 +17,7 @@
       "./messages/{locale}/adminApp.languageFeatures.json",
       "./messages/{locale}/adminApp.login.json",
       "./messages/{locale}/adminApp.notSupported.json",
+      "./messages/{locale}/adminApp.pendingTasks.json",
       "./messages/{locale}/adminApp.questionInfo.json",
       "./messages/{locale}/authConfirm.json",
       "./messages/{locale}/contestantApp.actAs.json",
