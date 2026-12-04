@@ -1,6 +1,6 @@
 # @openvaa/frontend
 
-SvelteKit 2 frontend for OpenVAA Voting Advice Applications.
+SvelteKit 3 frontend for OpenVAA Voting Advice Applications.
 
 ## Dev workflow
 
