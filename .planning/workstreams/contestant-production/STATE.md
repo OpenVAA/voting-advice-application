@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 1
+current_plan: 2
 status: executing
-stopped_at: Completed 208-11-PLAN.md (2026-12-03)
-last_updated: "2026-12-04T05:38:33.044Z"
-last_activity: 2026-12-04 -- Phase 208.1 execution started
+stopped_at: Completed 208.1-01-PLAN.md (2026-12-04)
+last_updated: "2026-12-04T06:40:53.442Z"
+last_activity: 2026-12-04 -- 208.1-01 complete (migration 00020, pgTAP 70, covering run 717/717)
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 61
+  completed_plans: 62
   percent: 69
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
-Plan: 1 of 9
-Status: Executing Phase 208.1
-Last activity: 2026-12-04 -- Phase 208.1 execution started
+Plan: 2 of 9
+Status: Ready to execute
+Last activity: 2026-12-04 -- 208.1-01 complete
 
-Progress: [██████████] 100%
+Progress: [█████████░] 89%
 
 ## Progress
 
@@ -141,6 +141,10 @@ Progress: [██████████] 100%
 - [Phase 208]: 208-05 OPERATOR FLAG: the row-version guard is accepted as locked — any write to the row (disjoint fields included, e.g. an admin confirming) refuses the contestant's next save once; the draft is kept, the entity reloaded, the save resolves `changed`, one action re-saves; versions chain through #enqueue so a contestant's own writes are never refused
 - [Phase 208]: 208-05: refusal order on upsert_answers / update_entity_properties: NULL version 22023, lock OV002, guarded UPDATE, then private.entity_write_refused: unreadable -> not found (P0001), newer -> OV007, same version -> 42501 (a readable row the caller does not edit is now 42501, not P0001)
 - [Phase 208]: 208-05: update_entity_properties whitelist = candidate first_name/last_name/image, organization name/short_name/image/color; property writes under the lock resolve a new `locked` arm (state: failure); versions travel as the exact PostgREST string
+- [Phase 208.1]: 208.1-01: audit actions answers.write, nominations.write and a new profile.write for update_entity_properties
+- [Phase 208.1]: 208.1-01: an unchanged contestant-writer save records no audit row; one changing save = one row
+- [Phase 208.1]: 208.1-01: D-47 needs no SQL; enforce_nomination_confirmation keys on nomination.confirm (pinned in pgTAP 70)
+- [Phase 208.1]: 208.1-01: admin reads mirror editor reads; projections live in private definer helpers both gates call; admin_get_entity_user_data adds confirmed
 
 ### Carried to later phases
 
@@ -184,6 +188,7 @@ Progress: [██████████] 100%
 - Downstream hand-off: 202-06 files a todo for `BOOTSTRAP_DEFAULT_LOCALE=fi` in `infra/envs/nuorten-2027`; copy it into the `deploy-nuortenvaalikone` workstream.
 
 | Phase 208 P01 | 15 min | 3 tasks | 13 files |
+| Phase 208.1 P01 | 61min | 3 tasks | 10 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 

@@ -345,7 +345,7 @@ Plans:
   4. Act-as saves follow the version guard (D-15) and are audit-logged (D-17); a candidate and another project's admin are refused act-as, shown by E2E.
 **Operator**: none.
 **Plans**: 9 plans in 9 waves (in sequence, so that no plan's commits land during another's covering run)
-- [ ] 208.1-01-PLAN.md — database: admin read RPCs, audit in the three contestant writers, `profile.write`, migration 00020, pgTAP `70-act-as` (four roles × three locks, audit rows, D-47); covering run (wave 1)
+- [x] 208.1-01-PLAN.md — database: admin read RPCs, audit in the three contestant writers, `profile.write`, migration 00020, pgTAP `70-act-as` (four roles × three locks, audit rows, D-47); covering run (wave 1)
 - [ ] 208.1-02-PLAN.md — `lib/auth/actAs.ts` (`isActAs`, `contestantLockOf`), the writer's `asAdmin` reads, `profile.write` and `color` history labels, the open-link label (wave 2)
 - [ ] 208.1-03-PLAN.md — server: protected-layout act-as branch (no contestant gates, admin gates kept), entity-less admin pages to the contestant list (D-46, `invitation-landing` red first), entity load's admin read, nomination scope editable in act-as; covering run (wave 3)
 - [ ] 208.1-04-PLAN.md — contestant context: `actAs` accessor, effective locks, act-as entity, admin reads on reload and parent options (wave 4)
@@ -444,6 +444,6 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
-| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 0/0 | Not started | - |
+| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 1/9 | In Progress | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
