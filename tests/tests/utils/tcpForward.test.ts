@@ -251,7 +251,7 @@ describe('tcp-forward.mjs — upstream dial contract (answer-surface-wait-timeou
     const lastDialExpired = giveUp[1].startsWith('no connection after');
     const floor = (lastDialExpired ? TEST_CONNECT_ATTEMPTS : TEST_CONNECT_ATTEMPTS - 1) * TEST_CONNECT_TIMEOUT_MS;
     expect(elapsed).toBeGreaterThanOrEqual(floor - 50);
-    // Bounded by the ladder, not by SYN backoff, whose sums run from 3 s to 36 s and beyond. The 2 s over attempts x timeout is slack for scheduling: on a host saturated well past its core count the ladder overran its windows by tens of milliseconds.
+    // Bounded by the ladder, not by SYN backoff, whose sums run from 3 s to 36 s and beyond. The 2 s over attempts x timeout is slack for scheduling: on a host saturated well past its core count the ladder overruns its windows by tens of milliseconds.
     expect(elapsed).toBeLessThan(TEST_CONNECT_ATTEMPTS * TEST_CONNECT_TIMEOUT_MS + 2_000);
   });
 

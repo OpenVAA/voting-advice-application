@@ -372,8 +372,8 @@ export async function assertServedApp(options: PreflightOptions): Promise<void> 
     const appNames = readAppNames(repoRoot);
     if (appNames.size > 0 && !isOwnTitle(observed.title, appNames, readMaintenanceTitles(repoRoot))) {
       fail(
-        `the served <title> "${observed.title}" is not one of the app names in this checkout's ` +
-          `message catalogue (${MESSAGES_RELATIVE_PATH})`
+        `the served <title> "${observed.title}" has none of the application's title shapes built from the ` +
+          `app names and maintenance titles in this checkout's message catalogue (${MESSAGES_RELATIVE_PATH})`
       );
     }
   }
