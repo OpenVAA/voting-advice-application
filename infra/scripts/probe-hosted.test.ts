@@ -348,8 +348,8 @@ const PRIVATE_ASSETS_POLICIES = [
 ];
 
 /**
- * The net number of `storage.objects` policies the repository's migrations leave, counted without following names: the
- * creations less the drops, over every migration with its `--` comments removed. A rename changes neither.
+ * The net number of `storage.objects` policies the repository's migrations leave, counted without following names.
+ * It is the creations less the drops, over every migration with its `--` comments removed. A rename changes neither.
  */
 function netStoragePolicyCount(): number {
   const dir = join(REPO_ROOT, 'apps/supabase/supabase/migrations');
