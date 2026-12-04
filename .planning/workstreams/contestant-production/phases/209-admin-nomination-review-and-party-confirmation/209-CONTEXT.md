@@ -43,6 +43,25 @@ Carried forward and not repeated: D-15/D-16 (version-guarded saves, refuse-and-s
   - Merge repoints its child nominations to an existing parent nomination in the same election and deletes the placeholder.
   - Delete removes it. Its children then stand alone, unconfirmed, under the same parent-required rule as D-49: where a parent is required, delete is offered only as merge.
 
+- **D-64:** **The queue reuses the existing table component** (operator addition, 2026-12-04). The Phase 208 list's `ContestantTable` (`apps/frontend/src/lib/admin/contestants/components/ContestantTable.svelte`, with its column model in `columns.ts`) is generalised into one admin table that both lists render: typed column definitions, caption, and optional row selection. The contestant list keeps its output and passes its tests unchanged. The queue does not get a second table implementation.
+- **D-65:** **Multi-select and bulk actions in the queue** (operator addition, 2026-12-04).
+  - Each row has a checkbox, and the header has a select-all for the page.
+  - A bulk action bar names the selection count and offers at least **Accept** and **Reject**.
+  - What accept and reject mean depends on the kind:
+
+    | Kind | Accept | Reject |
+    |------|--------|--------|
+    | Requested party or alliance (a group) | link to the existing parent whose name matches exactly in that election, otherwise create it from the requested name (D-48) | stand alone, unconfirmed (D-49) |
+    | Placeholder parent | confirm | delete (D-55) |
+    | Unconfirmed nomination | confirm | unconfirm (no-op) |
+    | Name change | approve | reject (D-63) |
+
+  - A bulk reject takes one optional reason for every row in it (D-62).
+  - Actions that need a choice, such as linking to a differently named parent, editing the created name or merging, stay single-row actions.
+  - Each row's action is atomic on its own. A bulk action applies to the rows it can, and the bar says how many it applies to before the admin confirms. Afterwards it reports per row what succeeded and what was refused, with the reason: parent required (D-49), version conflict (D-60), no permission (D-51).
+  - Bulk actions are offered only to holders of `nomination.confirm`. Each affected row gets its own audit row and its own mail, per D-61.
+  - The kind-4 bulk confirm of D-58 is this mechanism, not a separate one.
+
 ### Correcting nominations (ADMIN-06)
 - **D-56:** **A Nominations panel on the admin contestant page and act-as for editing.** The Phase 208 contestant page gains a panel listing the contestant's nominations: election, constituency, parent and its status (requested, placeholder, linked), symbol, and confirmed. "Edit nominations" opens act-as's nomination editor (208.1), so there is no second nomination editor.
 - **D-57:** **The symbol is edited inline in the panel**, version-guarded and audit-logged. Contestants keep editing their own symbol as today. An admin's edit keeps a confirmed nomination confirmed (D-47), and a contestant's edit unconfirms it, so the admin reviews it again.

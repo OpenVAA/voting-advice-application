@@ -212,3 +212,11 @@
 
 - A realtime notice to an open contestant editor (declined).
 - Bulk confirm from the contestant list (declined in favour of the queue's kind 4).
+
+---
+
+## Follow-up (operator, 2026-12-04, after the context was written)
+
+"In the queue list, reuse existing table components and allow selecting multiple and performing actions on them (at least accept/reject)."
+
+Recorded as D-64 (generalise the Phase 208 `ContestantTable` into one admin table with optional selection) and D-65 (row checkboxes, select-all, a bulk bar with Accept and Reject whose meaning per kind is tabulated; choice-needing actions stay single-row; per-row atomic results). The per-kind meanings are Claude's proposal on the operator's instruction.
