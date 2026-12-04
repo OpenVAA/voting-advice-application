@@ -87,6 +87,59 @@ describe('readDenoNpmPins', () => {
     });
   });
 
+  it('reads a specifier on the line after its from or its import(, and a backtick specifier with no interpolation', () => {
+    const root = tree({
+      'fn/index.ts': [
+        "import ok from 'npm:fine@1.0.0';",
+        'import nodemailer from',
+        "  'npm:nodemailer@6.9.10';",
+        'const jose = await import(',
+        '  `npm:jose@6.2.18`',
+        ');',
+        ''
+      ].join('\n')
+    });
+
+    expect(readDenoNpmPins(root)).toEqual({
+      kind: 'pins',
+      pins: [
+        { name: 'fine', version: '1.0.0', file: 'fn/index.ts', line: 1 },
+        { name: 'nodemailer', version: '6.9.10', file: 'fn/index.ts', line: 3 },
+        { name: 'jose', version: '6.2.18', file: 'fn/index.ts', line: 5 }
+      ]
+    });
+  });
+
+  it('reads no specifier out of a comment, on one line or across several', () => {
+    const root = tree({
+      'fn/index.ts': [
+        "import ok from 'npm:fine@1.0.0';",
+        "// import x from 'npm:pkg@^1.0.0';",
+        '/*',
+        "import y from 'jsr:@std/assert';",
+        '*/',
+        ''
+      ].join('\n')
+    });
+
+    expect(readDenoNpmPins(root)).toEqual({
+      kind: 'pins',
+      pins: [{ name: 'fine', version: '1.0.0', file: 'fn/index.ts', line: 1 }]
+    });
+  });
+
+  it.each([
+    ['a template literal with an interpolation', 'const m = await import(`npm:pkg@${version}`);'],
+    ['a dynamic import of a variable', 'const m = await import(specifier);'],
+    ['npm: in code outside a specifier', "const specifier = 'npm:pkg@1.2.3';"]
+  ])('does not run on %s, naming its file and line', (_label, line) => {
+    const root = tree({ 'fn/index.ts': `import ok from 'npm:fine@1.0.0';\n${line}\n` });
+
+    const read = readDenoNpmPins(root);
+    expect(read.kind).toBe('did-not-run');
+    expect(read).toHaveProperty('reason', expect.stringContaining('fn/index.ts:2'));
+  });
+
   it.each([
     ['a caret range', "import x from 'npm:pkg@^1.2.3';"],
     ['a dist-tag', "import x from 'npm:pkg@latest';"],
