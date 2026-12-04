@@ -1024,7 +1024,12 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      mailed. `account-access` -- `PUBLIC_PROJECT_ID` (the one project it serves; a request for
      another is refused), `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`; `send-email` -- `PUBLIC_PROJECT_ID`,
      `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` (always the sender; a request `from` is refused
-     unless it equals it -- 162-REVIEW WR-02).
+     unless it equals it -- 162-REVIEW WR-02). All three functions also require
+     `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
+     `_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
+     `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
+     `SUPABASE_SERVICE_ROLE_KEY` read only when that entry gives no key (`apiKeyResolution.ts` holds
+     the rule). The platform's four names are not read through `requireEnv`: the platform sets them.
    - `envConfig.ts` exists once, in `apps/supabase/supabase/functions/_shared/`, the directory for
      modules more than one function uses. Each function imports it as `../_shared/envConfig.ts`, and
      the bundler includes it in every function whose entry point does. `_shared/` holds no
@@ -1033,8 +1038,9 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `deploymentProject.ts` (`isDeploymentProject`), `placeholderEmail.ts` (`placeholderEmailFor`, `isPlaceholderEmail`; the frontend's
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`),
-     `constantTimeEqual.ts`, `actionLink.ts` (`actionLinkToken`) and `mailTransport.ts`
-     (`smtpTransportConfig`, `configuredSender`).
+     `constantTimeEqual.ts`, `actionLink.ts` (`actionLinkToken`), `mailTransport.ts`
+     (`smtpTransportConfig`, `configuredSender`), `cors.ts`, `apiKeys.ts` (the one reader of the
+     platform's API keys) and `apiKeyResolution.ts` (the key-selection rule it applies).
    - The defect this replaced: a `Deno.env.get('X') || fallback` chain fell back from `SITE_URL` to
      the Supabase API host, so an unset variable addressed candidate invite links at the API origin
      -- a link the recipient cannot use, from a deployment that reported no error at all.

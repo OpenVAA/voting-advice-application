@@ -66,5 +66,5 @@ _Apply when changes touch `apps/frontend/src/lib/api/adapters/supabase/`._
 _Apply when changes touch `apps/supabase/supabase/functions/`._
 
 - [ ] Edge Functions decide authority by asking `user_can` through the caller's own token (the shared `callerMayOnProject` helper in `callerAuthority.ts`), never by reading the grants claim in TypeScript, and refuse before any service-role client exists.
-- [ ] Edge Functions use `createClient()` with `service_role` key for privileged database operations.
+- [ ] Edge Functions create their privileged database client with the project's secret key, read through `_shared/apiKeys.ts`, never from a variable of their own.
 - [ ] Error responses include appropriate HTTP status codes and descriptive error messages.
