@@ -57,8 +57,9 @@ function sourceFiles(dir) {
  * the blanked spans that may not be comments at all.
  *
  * The comment classifier does not know regex literals, so a `/*` inside one (`/[/*]/`) opens a block that blanks real
- * code up to the block close that follows. A `//` comment and a block whose `/*` starts its line are taken as comments; every other
- * blanked span is returned in `uncertain`, so a caller can fail closed on what it hides.
+ * code up to the block close that follows, and a `//` inside one blanks the rest of its line. A comment whose opener starts
+ * its line is taken as a comment; every blanked span whose opener follows code on its line is returned in `uncertain`, so a
+ * caller can fail closed on what it hides.
  *
  * @param {string} source - A JavaScript or TypeScript source.
  * @returns {{ code: string, uncertain: Array<[number, number]> }} `uncertain` holds [start, end) offsets into `source`.
@@ -78,10 +79,9 @@ function withoutComments(source) {
       commentSpans(line, FAMILY_BY_EXT.ts, state).forEach(([start, end], index) => {
         let isComment;
         if (index === 0 && continuesBlock) isComment = blockIsComment;
-        else if (line.startsWith('//', start)) isComment = true;
         else {
           isComment = line.slice(0, start).trim() === '';
-          blockIsComment = isComment;
+          if (line.startsWith('/*', start)) blockIsComment = isComment;
         }
         if (!isComment) uncertain.push([lineOffset + start, lineOffset + end]);
         for (let i = start; i < end; i++) chars[i] = ' ';
@@ -140,7 +140,7 @@ export function readDenoNpmPins(functionsDir) {
       if (!uncertain.some(([start, end]) => match.index >= start && match.index < end)) continue;
       return {
         kind: 'did-not-run',
-        reason: `${file}:${lineAt(source, match.index)} names npm: in text read as a comment that may be code (a /* after code on its line, as in a regex literal), so the imports it hides are not known.`
+        reason: `${file}:${lineAt(source, match.index)} names npm: in text read as a comment that may be code (a comment opener after code on its line, as in a regex literal), so the imports it hides are not known.`
       };
     }
     /** @type {Array<[number, number]>} */

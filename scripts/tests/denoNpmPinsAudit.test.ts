@@ -144,6 +144,20 @@ describe('readDenoNpmPins', () => {
     expect(read).toHaveProperty('reason', expect.stringContaining('fn/index.ts:3'));
   });
 
+  it('does not run when a // after code on its line, as in a regex literal, hides an import', () => {
+    const root = tree({
+      'fn/index.ts': [
+        "import ok from 'npm:fine@1.0.0';",
+        "const RE = /[//]/; const m = await import('npm:evil@^1.0.0');",
+        ''
+      ].join('\n')
+    });
+
+    const read = readDenoNpmPins(root);
+    expect(read.kind).toBe('did-not-run');
+    expect(read).toHaveProperty('reason', expect.stringContaining('fn/index.ts:2'));
+  });
+
   it.each([
     ['a template literal with an interpolation', 'const m = await import(`npm:pkg@${version}`);'],
     ['a dynamic import of a variable', 'const m = await import(specifier);'],
