@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: Completed 208.1-07-PLAN.md
-last_updated: "2026-12-04T13:00:00.000Z"
-last_activity: 2026-12-04 -- 208.1-07 complete (covering run 208.1-07-perm-closed-project-2 green, 915; perm-candidate-editing +4)
+stopped_at: Completed 208.1-08-PLAN.md
+last_updated: "2026-12-04T13:40:00.000Z"
+last_activity: 2026-12-04 -- 208.1-08 complete (targeted run 208.1-08-admin-contestants-2 green, admin-contestants 46, +11; invitation-landing 8, +0)
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 68
+  completed_plans: 69
   percent: 69
 ---
 
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
-Plan: 8 of 9
+Plan: 9 of 9
 Status: Ready to execute
-Last activity: 2026-12-04 -- 208.1-07 complete
+Last activity: 2026-12-04 -- 208.1-08 complete
 
-Progress: [██████████] 96%
+Progress: [██████████] 98%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 8
+**Current Plan:** 9
 **Last full run on record:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
@@ -49,6 +49,9 @@ Progress: [██████████] 96%
 
 ### Decisions
 
+- [Phase 208.1] 208.1-08: `admin-contestants` restores the reserved rows' answers and nominations (symbol, parent, confirmation) from a snapshot read once per worker; audit rows on reserved rows stay, so act-as history assertions filter by the test's own admin
+- [Phase 208.1] 208.1-08: "no contestant session" is asserted as an unchanged `last_sign_in_at` (auth admin API); `auth.sessions` is not reachable from the suite
+- [Phase 208.1] 208.1-08: the act-as preview is open only with every question answered, as for the contestant; latest targeted run `208.1-08-admin-contestants-2`, `admin-contestants` 46 (suite 926 with plan 07's +4)
 - [Phase 208.1] 208.1-07: in act-as the required names are left out of the profile task (`#requiredNameMissing` passes the act-as flag to `isNameEditable`), since names are read-only there and edited in the Admin App
 - [Phase 208.1] 208.1-07: a red step of the act-as frontend keeps the protected load (`(protected)/+layout.server.ts`, `lib/auth/actAs.ts`, `app.d.ts`) at HEAD, because reverting it reverts the admin-only landing on the contestant list that `admin-account-flows` asserts in the anchor closure
 - [Phase 208.1] 208.1-07: the act-as lock tests start from and leave the perm candidate with no image (the seeded portrait's object is deleted by the storage cleanup trigger once replaced); latest covering run `208.1-07-perm-closed-project-2`, 915/915, `perm-candidate-editing` 36
