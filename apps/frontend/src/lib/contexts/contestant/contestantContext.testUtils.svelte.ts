@@ -18,6 +18,7 @@ export type FakeBox = Pick<
   | 'user'
   | 'entities'
   | 'selectedEntity'
+  | 'actAs'
   | 'answersLocked'
   | 'nominationsLocked'
   | 'questionsReady'
@@ -92,6 +93,9 @@ export function fakeContestantContext<TBox extends Partial<FakeBox>, TMembers ex
     },
     get selectedEntity() {
       return box.current.selectedEntity;
+    },
+    get actAs() {
+      return box.current.actAs;
     },
     get answersLocked() {
       return box.current.answersLocked;
