@@ -1,7 +1,7 @@
 <!--
-@component A template part that is used to show the application's logo. The logo colour changes dynamically based on whether the light or dark mode is active.
+@component A template part that is used to show the application's logo.
 
-The logo is the backend's publisher logo when one is set, otherwise `staticSettings.logo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined. If the latter is not supplied an `invert` filter will be applied.
+The logo is the backend's publisher logo when one is set, otherwise `staticSettings.logo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
 
 ### Dynamic component
 
@@ -47,6 +47,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   const isStaticTier = $derived(!appCustomization.current.publisherLogo?.url && !!staticSettings.logo?.url);
   const logo = $derived(isStaticTier ? staticSettings.logo : appCustomization.current.publisherLogo);
   const logoSrc = $derived(logo?.url);
+  // A logo with no dark version shows its light file in both modes
   const inverseSrc = $derived(logo?.urlDark ?? logo?.url);
   const effectiveAlt = $derived(
     alt ?? appCustomization.current.publisherName ?? (isStaticTier ? t('dynamic.appName') : undefined)
@@ -59,7 +60,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
         // If we have both the normal and inverseSrc defined, select one of them
         return (darkMode.current && !inverse) || (!darkMode.current && inverse) ? inverseSrc : logoSrc;
       } else {
-        // If we only have the normalSrc defined, we'll later add a filter
+        // Runs only for an empty `urlDark`, which `??` keeps; the classes below then add the filter
         return logoSrc;
       }
     }
@@ -84,7 +85,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
       default:
         c = 'h-24';
     }
-    // Use invert filter if we have a normal logo file but no inverse one
+    // Invert filter, applied only to a logo whose `urlDark` is empty
     if (logoSrc && !inverseSrc) c += inverse ? ' invert dark:invert-0' : ' dark:invert';
     return c;
   });

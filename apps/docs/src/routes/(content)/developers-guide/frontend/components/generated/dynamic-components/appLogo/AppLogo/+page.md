@@ -1,8 +1,8 @@
 # AppLogo
 
-A template part that is used to show the application's logo. The logo colour changes dynamically based on whether the light or dark mode is active.
+A template part that is used to show the application's logo.
 
-The logo is the backend's publisher logo when one is set, otherwise `staticSettings.logo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined. If the latter is not supplied an `invert` filter will be applied.
+The logo is the backend's publisher logo when one is set, otherwise `staticSettings.logo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
 
 ### Dynamic component
 
