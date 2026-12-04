@@ -370,7 +370,7 @@ Plans:
 **Plans**: 16 plans in 13 waves
 - [x] 209-01-PLAN.md — `contestant_requests` (name requests, outcome notices), dismissal triggers, request/notice/panel reads, name key, audit actions; migration 00021, pgTAP 71, covering run (wave 1)
 - [x] 209-02-PLAN.md — `admin_nomination_actions`: link/create/accept/reject/confirm/unconfirm/symbol/merge/delete/approve-name/reject-name, per-row atomic and audited; migration 00022, pgTAP 72 (wave 2)
-- [ ] 209-03-PLAN.md — `admin_pending_tasks` queue read (five kinds, grouping, accept effect) and the service-role notice claim; migration 00023, pgTAP 73 (wave 3)
+- [x] 209-03-PLAN.md — `admin_pending_tasks` queue read (five kinds, grouping, accept effect) and the service-role notice claim; migration 00023, pgTAP 73 (wave 3)
 - [x] 209-04-PLAN.md — seven-locale request-outcome mail and the `contestant-admin` `notify` operation (wave 1)
 - [x] 209-05-PLAN.md — generic `AdminTable` with selection; `ContestantTable` as an unchanged wrapper (wave 1)
 - [x] 209-06-PLAN.md — `EntityProfileFields` extracted from the contestant profile, DOM unchanged; perm-candidate-editing run (wave 1)

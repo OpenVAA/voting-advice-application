@@ -4,14 +4,14 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 1
 status: executing
-stopped_at: Completed 209-02-PLAN.md
-last_updated: "2026-12-04T22:04:10.451Z"
+stopped_at: Completed 209-03-PLAN.md
+last_updated: "2026-12-04T22:24:28.290Z"
 last_activity: 2026-12-04
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 75
+  completed_plans: 76
   percent: 75
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 6 of 16
+Plan: 7 of 16
 Status: Ready to execute
 Last activity: 2026-12-04
 
-Progress: [█████████░] 87%
+Progress: [█████████░] 88%
 
 ## Progress
 
@@ -180,6 +180,7 @@ Progress: [█████████░] 87%
 - [Phase 209]: 209-06: EntityProfileFields renders the profile identity, image and colour fields from props (no contestant context); image only when passed, colour only when passed and offered; testIdPrefix is prepended to the descriptor test ids
 - [Phase 209]: 209-06: the profile keeps its sections as identityFrame/editableFrame snippets around the component (DOM unchanged); props omit the div color attribute; latest targeted run 209-06-perm-candidate-editing, 732/732, perm-candidate-editing 36 (delta 0)
 - [Phase 209]: 209-02: admin_nomination_actions is SECURITY INVOKER with one sub-transaction per action; outcomes done/changed/parent-required/forbidden/duplicate/ambiguous/not-found/failed (index 0-based); OV008 parent-required and OV010 ambiguous are new codes; a created party is confirmed; merge/delete only on placeholders via private.nomination_placeholder_checked; batch_id null when no notice landed
+- [Phase 209]: 209-03: admin_pending_tasks (authenticated DEFINER, project.edit_entities gate, NULL otherwise) pages the five kinds oldest first, limit clamped 1..50, may_resolve = nomination.confirm; groups per (election, requested_name_key), alliance group ids suffixed :alliance; admin_request_notice_claim (service role) claims decided unmailed notices of the batch with decided_by = p_actor, dedups the whole notice per contestant; latest targeted run 209-03-admin-contestants, admin-contestants 46 (delta 0)
 
 ### Carried to later phases
 
@@ -236,6 +237,7 @@ Progress: [█████████░] 87%
 | Phase 209 P05 | 18min | 2 tasks | 7 files |
 | Phase 209 P06 | 52min | 2 tasks | 7 files |
 | Phase 209 P02 | 1h05m | 2 tasks | 7 files |
+| Phase 209 P03 | 25min | 2 tasks | 8 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -259,6 +261,6 @@ Progress: [█████████░] 87%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-02-PLAN.md
+**Stopped At:** Completed 209-03-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
