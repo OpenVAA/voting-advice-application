@@ -167,7 +167,7 @@
   });
   onDestroy(() => submitAllEvents());
   // One hook starts the analytics view and then resets focus.
-  // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`. On the enter navigation, which a document's hydration makes, SvelteKit (2.70.3) reports `to.route.id` as `null` and no `to.params`, so a view started from `to` would leave the first page of every document uncounted, and the events buffered on it would be dropped at its first flush.
+  // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`, so the first page of a document is counted whatever the enter navigation's `to` carries. A view started from a `to` with no route id would leave that page uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
