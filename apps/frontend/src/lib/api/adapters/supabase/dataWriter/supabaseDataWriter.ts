@@ -565,13 +565,13 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     const table = ENTITY_TABLES[served];
 
     // The read answers with no row, and no error, for an entity that is not the caller's. That is a different fact from a failed read, so it resolves with no value rather than rejecting. The administrator's read answers the same way for an entity outside the projects the caller administers, and also states the entity's confirmation.
-    const { data: entityRow, error } = await this.supabase
-      .rpc(asAdmin ? 'admin_get_entity_user_data' : 'get_entity_user_data', {
-        p_project_id: this.projectId,
-        p_entity_type: type,
-        p_entity_id: id
-      })
-      .maybeSingle();
+    const { data: entityRow, error } = await (asAdmin
+      ? this.supabase
+          .rpc('admin_get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
+          .maybeSingle()
+      : this.supabase
+          .rpc('get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
+          .maybeSingle());
     if (error) throw new Error(`Failed to load entity data: ${error.message}`);
     if (!entityRow) return undefined;
 
@@ -623,14 +623,17 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     let nominations: Array<EntityNomination> | undefined;
     if (loadNominations) {
       // The one read of an entity's nominations. It takes this adapter's project, and answers for an entity the caller edits in it and for no other.
-      const { data: listed, error: nominationsError } = await this.supabase.rpc(
-        asAdmin ? 'admin_get_entity_nominations' : 'get_entity_nominations',
-        {
-          p_project_id: this.projectId,
-          p_entity_type: served,
-          p_entity_id: entityRow.id
-        }
-      );
+      const { data: listed, error: nominationsError } = await (asAdmin
+        ? this.supabase.rpc('admin_get_entity_nominations', {
+            p_project_id: this.projectId,
+            p_entity_type: served,
+            p_entity_id: entityRow.id
+          })
+        : this.supabase.rpc('get_entity_nominations', {
+            p_project_id: this.projectId,
+            p_entity_type: served,
+            p_entity_id: entityRow.id
+          }));
       if (nominationsError) throw new Error(`Failed to load nominations: ${nominationsError.message}`);
 
       // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
@@ -855,18 +858,23 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   }: GetNominationParentOptionsOptions): DWReturnType<Array<NominationParentOption> | undefined> {
     const served = servedEntityType(type);
     // The one read of the options. It takes this adapter's project, and answers for an entity the caller edits in it, or with `asAdmin` for an entity of a project the caller administers, and for no other.
-    const { data, error } = await this.supabase.rpc(
-      asAdmin ? 'admin_get_nomination_parent_options' : 'get_nomination_parent_options',
-      {
-        p_project_id: this.projectId,
-        p_entity_type: served,
-        p_entity_id: id,
-        p_contests: contests.map(({ electionId, constituencyId }) => ({
-          election_id: electionId,
-          constituency_id: constituencyId
-        }))
-      }
-    );
+    const pContests = contests.map(({ electionId, constituencyId }) => ({
+      election_id: electionId,
+      constituency_id: constituencyId
+    }));
+    const { data, error } = await (asAdmin
+      ? this.supabase.rpc('admin_get_nomination_parent_options', {
+          p_project_id: this.projectId,
+          p_entity_type: served,
+          p_entity_id: id,
+          p_contests: pContests
+        })
+      : this.supabase.rpc('get_nomination_parent_options', {
+          p_project_id: this.projectId,
+          p_entity_type: served,
+          p_entity_id: id,
+          p_contests: pContests
+        }));
     if (error) throw new Error(`getNominationParentOptions: ${error.message}`);
 
     // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
