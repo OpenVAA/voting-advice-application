@@ -10,7 +10,7 @@ import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $app/env/public before any imports that depend on it
+// Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
@@ -19,7 +19,7 @@ vi.mock('#lib/utils/publicEnv.ts', () => ({
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `$app/env/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
+/** The project the adapter under test is configured for, and therefore the one every scoped query and every Storage path must name. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
 // Mock #lib/i18n so tests can assert locale flow into _logout's server POST.
