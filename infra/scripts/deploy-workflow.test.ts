@@ -1,14 +1,14 @@
 /**
  * Guards on `.github/workflows/deploy.yml`, the gated deploy of the deployment the resolve job picks: a `plan` job that builds, plans and prints the plan, and a `deploy` job, approved with that plan on screen, that refuses a plan other than the one printed and applies it.
  *
- * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file are shown red below on mutated copies of its text.
+ * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. So is the local action `.github/actions/yarn-install`, through which its `checks` and `deploy` jobs install the dependencies, and which runs inside each of them. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file and to the action are shown red below on mutated copies of their text.
  */
 
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { jobSteps, loadWorkflow, parseWorkflow, sharedViolations, workflowJobs } from './workflowGuards';
+import { actionSteps, jobSteps, loadWorkflow, parseWorkflow, sharedViolations, workflowJobs } from './workflowGuards';
 import type { WorkflowDocument, WorkflowJob, WorkflowStep } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -642,6 +642,7 @@ describe('the stages of the plan and deploy jobs', () => {
     expect(planSteps.filter((step) => /^(node|yarn|install)$/.test(String(step.id)))).toEqual([]);
     expect(planSteps.filter((step) => /\byarn\b|corepack/.test(runOf(step)))).toEqual([]);
     expect(planSteps.filter((step) => String(step.uses ?? '').startsWith('actions/setup-node@'))).toEqual([]);
+    expect(planSteps.filter((step) => String(step.uses ?? '').startsWith('./'))).toEqual([]);
     const script = runOf(stepWithId(planSteps, 'build'));
     expect(script).toContain('infra/scripts/build-push-image.sh --repository-url "$url"');
     expect(script).toContain('build_exit=$?');
@@ -983,10 +984,7 @@ describe('the credentials of the gated jobs', () => {
   /** The deploy job's steps that run code the job did not write: tool, package and browser installs and the Supabase CLI. */
   const WITHOUT = [
     'node',
-    'yarn',
-    'yarn-cache-restore',
     'install',
-    'yarn-cache-save',
     'psql',
     'terraform',
     'link',
@@ -1019,8 +1017,19 @@ describe('the credentials of the gated jobs', () => {
   });
 });
 
-/** The ids of the Yarn steps of a job, in the order they run, one after another, right after the Node setup. */
-const YARN_STEPS = ['node', 'yarn', 'yarn-cache-restore', 'install', 'yarn-cache-save'];
+/** The `uses:` value with which an installing job runs the local action that installs the dependencies. */
+const YARN_INSTALL_ACTION = './.github/actions/yarn-install';
+
+/** The metadata file of that action. */
+const YARN_INSTALL_ACTION_FILE = join(REPO_ROOT, '.github', 'actions', 'yarn-install', 'action.yml');
+
+const { text: actionText } = loadWorkflow(YARN_INSTALL_ACTION_FILE);
+
+/** The ids of the action's steps, in the order they run. */
+const ACTION_STEP_IDS = ['yarn', 'yarn-cache-restore', 'install', 'yarn-cache-save'];
+
+/** The ids of an installing job's Node setup and install, which run one right after the other. */
+const INSTALL_STEP_IDS = ['node', 'install'];
 
 /** The jobs of deploy.yml that install the dependencies. */
 const INSTALLING_JOBS = ['checks', 'deploy'];
@@ -1029,31 +1038,38 @@ const INSTALLING_JOBS = ['checks', 'deploy'];
 const CACHE_RESTORE = 'actions/cache/restore@';
 const CACHE_SAVE = 'actions/cache/save@';
 
+/** A third-party action that sets Yarn up, which neither the action nor an installing job uses. */
+const YARN_SETUP_ACTION = /setup-yarn/;
+
 /**
- * The violations of the rule `yarn-install` by the job `jobId` of a workflow text.
+ * The violations of the rule `yarn-install` by the text of the local action that installs the dependencies.
  *
- * The job sets up Node, enables Yarn through Corepack, retrying the version fetch, and writes Yarn's cache folder as a step output; restores the cache with the cache action, at the path of that output and under a key naming the runner's OS and architecture and the hash of `yarn.lock` and `.yarnrc.yml`; installs with `yarn install --immutable`, up to three attempts with growing sleeps between them, reading each status in an `||` list and ending the step with an error line after the last; and saves the cache with the same action, at the same commit, path and key, only when the restore had no exact hit and the install succeeded. The five steps run one after another, and no other action installs packages.
+ * The action is composite and takes no input. It enables Yarn through Corepack, retrying the version fetch, and writes Yarn's cache folder as a step output; restores the cache with the cache action, at the path of that output and under a key naming the runner's OS and architecture and the hash of `yarn.lock` and `.yarnrc.yml`; installs with `yarn install --immutable`, up to three attempts with growing sleeps between them, reading each status in an `||` list and ending the step with an error line after the last; and saves the cache with the same action, at the same commit, path and key, only when the restore had no exact hit and the install succeeded. Its four steps run in that order, every `run` step names `shell: bash`, no step uses a Yarn setup action, and its text names no secret and no job token.
  *
- * @param source - A workflow text.
- * @param jobId - The job's id.
- * @returns One message per violation, each beginning `yarn-install: `; empty when the job holds the rule.
+ * @param source - The text of the action's metadata file.
+ * @returns One message per violation, each beginning `yarn-install: `; empty when the action holds the rule.
  */
-function yarnInstallViolations(source: string, jobId: string): Array<string> {
-  const steps = stepsOf(parseWorkflow(source), jobId);
+function yarnActionViolations(source: string): Array<string> {
+  const action = parseWorkflow(source);
+  const steps = actionSteps(action);
   const violations: Array<string> = [];
   function report(message: string): void {
-    violations.push(`yarn-install: ${jobId} ${message}`);
+    violations.push(`yarn-install: the action ${message}`);
   }
-  const ids = YARN_STEPS.map((id) => steps.findIndex((step) => step.id === id));
-  if (ids.some((index) => index < 0)) {
-    report(`lacks a step of ${YARN_STEPS.join(', ')}`);
+  const runs = (typeof action.runs === 'object' && action.runs !== null ? action.runs : {}) as Record<string, unknown>;
+  if (runs.using !== 'composite') report(`runs ${JSON.stringify(runs.using)}, not composite`);
+  if ('inputs' in action) report('declares inputs');
+  if (/\bsecrets\./.test(source) || JOB_TOKEN.test(source)) report('names a secret or the job token');
+  const ids = steps.map((step) => step.id);
+  if (JSON.stringify(ids) !== JSON.stringify(ACTION_STEP_IDS)) {
+    report(`runs the steps ${JSON.stringify(ids)}, not ${ACTION_STEP_IDS.join(', ')}`);
     return violations;
   }
-  if (ids.some((index, position) => position > 0 && index !== ids[position - 1] + 1))
-    report(`does not run ${YARN_STEPS.join(', ')} one after another`);
-  const [, yarn, restore, install, save] = ids.map((index) => steps[index]);
-  if (steps.some((step) => typeof step.uses === 'string' && /setup-yarn/.test(step.uses)))
-    report('uses a Yarn setup action');
+  for (const step of steps) {
+    if (typeof step.run === 'string' && step.shell !== 'bash') report(`step ${String(step.id)} names no shell: bash`);
+    if (typeof step.uses === 'string' && YARN_SETUP_ACTION.test(step.uses)) report('uses a Yarn setup action');
+  }
+  const [yarn, restore, install, save] = steps;
 
   const enable = runOf(yarn);
   if (!enable.includes('corepack enable || enable_exit=$?')) report('does not enable Corepack reading its status');
@@ -1096,23 +1112,108 @@ function yarnInstallViolations(source: string, jobId: string): Array<string> {
   return violations;
 }
 
+/**
+ * The violations of the rule `install-step` by the job `jobId` of a workflow text.
+ *
+ * The job runs the action that installs the dependencies as the step `install`, right after its Node setup `node`, and gives that step no `with`, `env` or `if`, so the action takes nothing from the job but its checkout and Node. No other step of the job uses the cache action or a Yarn setup action, or runs Corepack or `yarn install` itself.
+ *
+ * @param source - A workflow text.
+ * @param jobId - The job's id.
+ * @returns One message per violation, each beginning `install-step: `; empty when the job holds the rule.
+ */
+function installStepViolations(source: string, jobId: string): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const violations: Array<string> = [];
+  function report(message: string): void {
+    violations.push(`install-step: ${jobId} ${message}`);
+  }
+  const [node, install] = INSTALL_STEP_IDS.map((id) => steps.findIndex((step) => step.id === id));
+  if (node < 0 || install < 0) {
+    report(`lacks a step of ${INSTALL_STEP_IDS.join(', ')}`);
+    return violations;
+  }
+  if (install !== node + 1) report('does not install right after the Node setup');
+  const installStep = steps[install];
+  if (installStep.uses !== YARN_INSTALL_ACTION) report(`installs with ${JSON.stringify(installStep.uses)}`);
+  for (const key of ['with', 'env', 'if']) {
+    if (key in installStep) report(`gives the install step ${key}`);
+  }
+  for (const [index, step] of steps.entries()) {
+    if (index === install) continue;
+    const uses = String(step.uses ?? '');
+    if (uses.startsWith(CACHE_RESTORE) || uses.startsWith(CACHE_SAVE) || YARN_SETUP_ACTION.test(uses))
+      report(`step ${String(step.id ?? index + 1)} uses ${uses} beside the action`);
+    if (/\bcorepack\b|\byarn install\b/.test(runOf(step)))
+      report(`step ${String(step.id ?? index + 1)} runs Corepack or yarn install itself`);
+  }
+  return violations;
+}
+
 describe('the Yarn install of deploy.yml', () => {
-  it.each(INSTALLING_JOBS)('installs in the %s job from a restored cache, retrying a failed install', (jobId) => {
-    expect(yarnInstallViolations(text, jobId)).toEqual([]);
+  it('installs in the action from a restored cache, retrying a failed install', () => {
+    expect(yarnActionViolations(actionText)).toEqual([]);
   });
 
-  it('pins the cache action by the full commit SHA of a release tag, with the tag in a comment', () => {
-    const lines = text.split('\n').filter((line) => /uses: actions\/cache\/(restore|save)@/.test(line));
-    expect(lines).toHaveLength(2 * INSTALLING_JOBS.length);
+  it.each(INSTALLING_JOBS)(
+    'runs the action in the %s job right after its Node setup, with nothing passed in',
+    (jobId) => {
+      expect(installStepViolations(text, jobId)).toEqual([]);
+    }
+  );
+
+  it('pins the cache action in the action alone, by the full commit SHA of a release tag, with the tag in a comment', () => {
+    const lines = actionText.split('\n').filter((line) => /uses: actions\/cache\/(restore|save)@/.test(line));
+    expect(lines).toHaveLength(2);
     for (const line of lines) expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
     expect(new Set(lines.map((line) => line.replace(/.*@/, '')))).toHaveProperty('size', 1);
+    expect(text.split('\n').filter((line) => line.includes('actions/cache/'))).toEqual([]);
   });
 
-  it('runs every Yarn step of the deploy job before its first assume of the role, so none holds a credential', () => {
+  it('runs the Node setup and the install of the deploy job before its first assume of the role, so neither holds a credential', () => {
     const steps = stepsOf(doc, 'deploy');
     const firstAssume = steps.findIndex(assumesRole);
     expect(firstAssume).toBeGreaterThan(0);
-    for (const id of YARN_STEPS) expect(steps.indexOf(stepWithId(steps, id)), id).toBeLessThan(firstAssume);
+    for (const id of INSTALL_STEP_IDS) expect(steps.indexOf(stepWithId(steps, id)), id).toBeLessThan(firstAssume);
+  });
+
+  it.each([
+    [
+      'without the retry',
+      (source: string) =>
+        mutate(source, /for attempt in 1 2 3; do\n(\s+)install_exit=0\n/, 'for attempt in 1; do\n$1install_exit=0\n')
+    ],
+    ['with a cache key lacking the architecture', (source: string) => mutate(source, /-\$\{\{ runner\.arch \}\}/g, '')],
+    [
+      'with the save at another path',
+      (source: string) =>
+        mutate(
+          source,
+          /(id: yarn-cache-save\n[\s\S]*?path: )\$\{\{ steps\.yarn\.outputs\.cache_folder \}\}/,
+          '$1~/.yarn/berry/cache'
+        )
+    ],
+    [
+      'with the install status read on the next line',
+      (source: string) => mutate(source, '2>&1 || install_exit=$?\n', '2>&1\n          install_exit=$?\n')
+    ],
+    [
+      'with the Yarn setup action back',
+      (source: string) =>
+        mutate(
+          source,
+          /( {4}- name: "Restore the Yarn cache"\n)/,
+          '    - name: "Setup Yarn"\n      uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0\n\n$1'
+        )
+    ],
+    ['with a run step naming no shell', (source: string) => mutate(source, /\n {6}shell: bash\n/, '\n')],
+    [
+      'with an input',
+      (source: string) =>
+        mutate(source, /^runs:\n/m, 'inputs:\n  token:\n    description: "A token"\n    required: false\nruns:\n')
+    ]
+  ] as Array<[string, (source: string) => string]>)('is red for the action %s', (_label, mutation) => {
+    expect(yarnActionViolations(actionText)).toEqual([]);
+    expect(yarnActionViolations(mutation(actionText)).length).toBeGreaterThan(0);
   });
 
   it.each(
@@ -1121,63 +1222,56 @@ describe('the Yarn install of deploy.yml', () => {
         [
           [
             jobId,
-            'without the retry',
+            'with the install from another local action',
+            (source: string) =>
+              mutateInJob(source, jobId, `uses: ${YARN_INSTALL_ACTION}\n`, 'uses: ./.github/actions/setup\n')
+          ],
+          [
+            jobId,
+            'with a secret passed to the install',
             (source: string) =>
               mutateInJob(
                 source,
                 jobId,
-                /for attempt in 1 2 3; do\n(\s+)install_exit=0\n/,
-                'for attempt in 1; do\n$1install_exit=0\n'
+                /( {8}id: install\n)/,
+                '$1        env:\n          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}\n'
               )
           ],
           [
             jobId,
-            'with a cache key lacking the architecture',
-            (source: string) => mutateInJob(source, jobId, /-\$\{\{ runner\.arch \}\}/g, '')
-          ],
-          [
-            jobId,
-            'with the save at another path',
+            'with a step between the Node setup and the install',
             (source: string) =>
               mutateInJob(
                 source,
                 jobId,
-                /(id: yarn-cache-save\n[\s\S]*?path: )\$\{\{ steps\.yarn\.outputs\.cache_folder \}\}/,
-                '$1~/.yarn/berry/cache'
+                /( {6}- name: "Install the dependencies"\n)/,
+                '      - name: "List the checkout"\n        id: list\n        run: ls\n\n$1'
               )
           ],
           [
             jobId,
-            'with the install status read on the next line',
-            (source: string) =>
-              mutateInJob(source, jobId, '2>&1 || install_exit=$?\n', '2>&1\n            install_exit=$?\n')
-          ],
-          [
-            jobId,
-            'with the Yarn setup action back',
+            'with Corepack enabled again by a step of the job',
             (source: string) =>
               mutateInJob(
                 source,
                 jobId,
-                /( {6}- name: "Restore the Yarn cache"\n)/,
-                '      - name: "Setup Yarn"\n        uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0\n\n$1'
+                `uses: ${YARN_INSTALL_ACTION}\n`,
+                `uses: ${YARN_INSTALL_ACTION}\n\n      - name: "Enable Yarn"\n        id: yarn\n        run: corepack enable\n`
               )
           ]
         ] as Array<[string, string, (source: string) => string]>
     )
   )('is red for the %s job %s', (jobId, _label, mutation) => {
-    expect(yarnInstallViolations(text, jobId)).toEqual([]);
-    expect(yarnInstallViolations(mutation(text), jobId).length).toBeGreaterThan(0);
+    expect(installStepViolations(text, jobId)).toEqual([]);
+    expect(installStepViolations(mutation(text), jobId).length).toBeGreaterThan(0);
   });
 
-  it('is red when the deploy job assumes the role before its Yarn steps', () => {
+  it('is red when the deploy job assumes the role before its Node setup and install', () => {
     const steps = stepsOf(doc, 'deploy');
     const assume = stepWithId(steps, 'plan-credentials');
     const moved = steps.filter((step) => step !== assume);
     moved.splice(moved.indexOf(stepWithId(moved, 'node')), 0, assume);
-    for (const id of ['yarn', 'yarn-cache-restore', 'install', 'yarn-cache-save']) {
-      expect(idsHoldingCredentials(moved).has(id), id).toBe(true);
-    }
+    for (const id of INSTALL_STEP_IDS) expect(idsHoldingCredentials(moved).has(id), id).toBe(true);
   });
 });
 
@@ -1213,6 +1307,17 @@ function alertViolations(source: string, jobId: string = 'deploy'): Array<string
   if (/staging|arn:aws:sns:/.test(script))
     violations.push('alert-target: the script names a literal deployment or topic');
   return violations;
+}
+
+/**
+ * The ids of the steps whose outcome the alert of the job `jobId` of a workflow text reads, as `${{ steps.<id>.outcome }}` in its `env`, and that the job has no step for. Such an outcome reads as an empty string, never as a failure, so the alert would never name its stage.
+ */
+function alertStrayOutcomes(source: string, jobId: string): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const ids = new Set(steps.flatMap((step) => (typeof step.id === 'string' ? [step.id] : [])));
+  return Object.values(envOf(stepWithId(steps, 'alert'))).flatMap((value) =>
+    [...String(value).matchAll(/steps\.([A-Za-z0-9_-]+)\.outcome/g)].map(([, id]) => id).filter((id) => !ids.has(id))
+  );
 }
 
 describe('the alerts of the gated jobs', () => {
@@ -1266,6 +1371,20 @@ describe('the alerts of the gated jobs', () => {
       }
     }
   );
+
+  it.each(GATED_JOBS)('reads in the %s job the outcome of no step the job lacks', (jobId) => {
+    expect(alertStrayOutcomes(text, jobId)).toEqual([]);
+  });
+
+  it('is red when the alert of the deploy job reads the outcome of a step the job lacks', () => {
+    const mutated = mutateInJob(
+      text,
+      'deploy',
+      'INSTALL_OUTCOME: ${{ steps.install.outcome }}\n',
+      'INSTALL_OUTCOME: ${{ steps.install.outcome }}\n          YARN_OUTCOME: ${{ steps.yarn.outcome }}\n'
+    );
+    expect(alertStrayOutcomes(mutated, 'deploy')).toEqual(['yarn']);
+  });
 
   it('names the stage of each step of the plan job by what it follows, not by the first stage', () => {
     expect(stageOf('plan', 'checkout')).toBe('setup');

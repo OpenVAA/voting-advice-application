@@ -71,9 +71,9 @@ const STATUS_READ_AFTER_OR = /\|\|[ \t]*[A-Za-z_][A-Za-z0-9_]*=\$\?/g;
 const ERREXIT_OFF = /^[ \t]*set[ \t][^\n#]*\+e/;
 
 /**
- * Read and parse a workflow file.
+ * Read and parse a workflow file, or the metadata file of a local action, which is YAML of the same kind.
  *
- * @param path - Absolute path of the workflow file.
+ * @param path - Absolute path of the workflow or action metadata file.
  * @returns The parsed document and the file's text.
  */
 export function loadWorkflow(path: string): LoadedWorkflow {
@@ -82,9 +82,9 @@ export function loadWorkflow(path: string): LoadedWorkflow {
 }
 
 /**
- * Parse a workflow's text.
+ * Parse a workflow's text, or the text of a local action's metadata file.
  *
- * @param text - The YAML text of a workflow.
+ * @param text - The YAML text of a workflow or of an action's metadata.
  * @returns The parsed document.
  * @throws When the text does not parse to a mapping.
  */
@@ -114,6 +114,17 @@ export function workflowJobs(doc: WorkflowDocument): Array<[string, WorkflowJob]
  */
 export function jobSteps(job: WorkflowJob): Array<WorkflowStep> {
   return Array.isArray(job.steps) ? job.steps.filter(isRecord) : [];
+}
+
+/**
+ * The steps of a composite action.
+ *
+ * @param doc - A parsed action metadata file.
+ * @returns Its `runs.steps`, in order; an empty list when it has none.
+ */
+export function actionSteps(doc: WorkflowDocument): Array<WorkflowStep> {
+  const runs = doc.runs;
+  return isRecord(runs) && Array.isArray(runs.steps) ? runs.steps.filter(isRecord) : [];
 }
 
 /**
