@@ -1225,7 +1225,7 @@ SELECT
     'with a secret key in storage_config.secret_key, the DELETE carries exactly one header, apikey: <secret_key>, and no Authorization'
   );
 
--- Without a `secret_key` row, a row under the former key is not read: the cleanup sends nothing and warns that it skipped.
+-- Without a `secret_key` row, a `service_role_key` row is not read: the cleanup sends nothing and warns that it skipped.
 DELETE FROM public.storage_config
 WHERE
   key = 'secret_key';
