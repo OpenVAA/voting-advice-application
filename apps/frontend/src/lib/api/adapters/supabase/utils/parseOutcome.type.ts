@@ -27,12 +27,12 @@ export type ParseIssue = {
 /**
  * The result of validating one JSONB value at the adapter boundary.
  *
- * Three statuses, never an empty value that means two things (requirement **D8**, decision **B1(a)**):
+ * Three statuses, never an empty value that means two things:
  * - `absent` — the column held `null`/`undefined`. Absence is not a failure and emits no record.
  * - `ok` — the whole value parsed.
  * - `malformed` — it did not. `value` carries the re-parsed survivor when partial-preserve saved one and `undefined` when nothing could be preserved; `issues` always names what was rejected.
  *
- * `absent` and `malformed` are distinguishable WITHOUT any narrowing helper: a consumer that does nothing special still sees two different `status` literals. That is the whole content of D8 — a degrade-to-empty made them the same VALUE at every call site.
+ * `absent` and `malformed` are distinguishable WITHOUT any narrowing helper: a consumer that does nothing special still sees two different `status` literals, where a degrade-to-empty would make them the same VALUE at every call site.
  *
  * The field names are load-bearing rather than stylistic. `status` rather than `type`, because `type` is already the discriminant on `DataApiActionResult` (`#lib/api/base/actionResult.type.ts`) and on every entity variant, and reusing it invites a comparison typo that typechecks against the wrong union. `value` rather than `data`, because `data` is the Supabase destructuring name in every adapter method. `issues` rather than `errors`, because it matches zod's own `error.issues` and is the identifier a lint guard selector keys on — renaming it silently weakens that guard.
  *
