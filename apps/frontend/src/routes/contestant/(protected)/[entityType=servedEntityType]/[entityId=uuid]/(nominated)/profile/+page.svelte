@@ -103,15 +103,16 @@ Which fields a profile has, and every text that differs between the two entity t
   });
 
   /** Why the name fields are or are not editable, and whether they are. One rule for every name field of both entity types. */
-  const currentNameState = $derived(nameState(nameRuleEntity, contestantCtx.answersLocked));
-  const nameEditable = $derived(isNameEditable(nameRuleEntity, contestantCtx.answersLocked));
+  const currentNameState = $derived(nameState(nameRuleEntity, contestantCtx.answersLocked, !!contestantCtx.actAs));
+  const nameEditable = $derived(isNameEditable(nameRuleEntity, contestantCtx.answersLocked, !!contestantCtx.actAs));
 
   /** The id of the sentence above the name fields, which is their description. */
   const NAME_NOTE_ID = 'profile-name-note';
 
-  /** Which of the type's two name sentences a name state shows. A name locked by the answers lock has none: the page's note explains it. */
+  /** Which of the type's two name sentences a name state shows. A name locked by the answers lock has none: the page's note explains it. Nor has a name locked while an administrator acts as the entity: the act-as banner says where names are edited. */
   const NAME_SENTENCE: Record<NameState, 'editable' | 'locked' | undefined> = {
     editable: 'editable',
+    'locked-act-as': undefined,
     'locked-confirmed': 'locked',
     'locked-answers': undefined
   };
