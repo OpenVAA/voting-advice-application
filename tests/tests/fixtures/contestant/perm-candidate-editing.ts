@@ -327,7 +327,7 @@ export async function readImage(): Promise<unknown> {
 }
 
 /**
- * Remove the candidate's image, as the dataset seeds it with none, and every object stored under the candidate.
+ * Remove the candidate's image and every object stored under the candidate. The seed gives the candidate a portrait; no spec of the folder reads it, and a replaced portrait's object is deleted by the storage cleanup trigger, so the state the act-as tests start from and leave is no image.
  * @throws If the write, the listing or the removal fails.
  */
 export async function clearImage(): Promise<void> {

@@ -32,6 +32,7 @@
  *  - submit()                                     — click profile-submit.
  *  - expectSubmitMessage()                        — assert the post-submit success / advance state by waiting for navigation away from /profile.
  *  - open() / reload()                            — open the profile of the session's one entity, or reload it, and wait until the entity's data is on the page.
+ *  - expectLoaded()                               — wait until the entity's data is on the page, for a profile opened by another fixture.
  *  - expectNoNominationsSection()                 — once the entity's data is on the page, the page shows nothing of the entity's nominations.
  *  - expectIdentity({ entityType, nameState })    — the identity section and its two state attributes.
  *  - expectNameNote(present)                      — the sentence that says whether the name can be changed.
@@ -203,6 +204,13 @@ export function createContestantProfilePage(page: Page) {
      */
     async open(): Promise<void> {
       await page.goto(buildEntityLessRoute({ route: 'ContestantAppProfile', locale: 'en' }));
+      await expectEntityLoaded();
+    },
+
+    /**
+     * Wait until the entity's data is on the page, which the page says only once it runs in the browser: for a profile another fixture opened, before a step that needs the page's own handlers.
+     */
+    async expectLoaded(): Promise<void> {
       await expectEntityLoaded();
     },
 

@@ -5,7 +5,7 @@
  *
  * Sessions: the file runs under the stored session of the act-as admin, a project admin of the suite's project with no editor grant, signed in through the Admin App. The candidate's own session, stored for its editor, is opened in a browser context of its own to read what the candidate is shown.
  *
- * Order and state: the tests run in file order in one worker, and no test depends on a test before it. Each test clears the candidate's answers and reads its nomination before it opens a page, sets the lock it is about, and in a `finally` opens the lock again and puts back the answers, the nomination's symbol and confirmation, and the candidate's image with no stored object. The settings row is the project's, so a lock left on would reach every later test.
+ * Order and state: the tests run in file order in one worker, and no test depends on a test before it. Each test clears the candidate's answers and image and reads its nomination before it opens a page, sets the lock it is about, and in a `finally` opens the lock again, clears the answers and the image with every stored object again, and puts back the nomination's symbol and confirmation. The seeded portrait is not put back: a replaced portrait's object is deleted by the storage cleanup trigger, and no other spec of the folder reads the image. The settings row is the project's, so a lock left on would reach every later test.
  *
  * Determinism of the audit counts: each save makes exactly one change, and the count is read once, after the page shows the save as made and the stored value is read back; no count is read while a write may still be pending.
  *
@@ -100,6 +100,7 @@ async function saveInfoAnswer(pages: ActAsPages, adminId: string): Promise<void>
   const before = rowsOf(await auditRowsOf(adminId), 'answers.write').length;
   await pages.contestantEntityPages.open(CANDIDATE, 'profile');
   await pages.contestantEntityPages.expectOnProfile(CANDIDATE);
+  await pages.contestantProfilePage.expectLoaded();
   await pages.contestantProfilePage.typeIntoQuestion(BIOGRAPHY, TYPED_KEY);
   await pages.contestantProfilePage.expectAutosaveStatus(BIOGRAPHY, 'saved');
   expect(JSON.stringify((await readStoredAnswers())[INFO_QUESTION_EXTERNAL_IDS.biography]?.value ?? null)).toContain(
@@ -110,9 +111,11 @@ async function saveInfoAnswer(pages: ActAsPages, adminId: string): Promise<void>
 
 /** Upload a portrait on the profile and save it, read the image back, and assert one new `profile.write` row by the admin that names `image`. */
 async function savePortrait(pages: ActAsPages, adminId: string): Promise<void> {
+  expect(await readImage()).toBeNull();
   const before = rowsOf(await auditRowsOf(adminId), 'profile.write').length;
   await pages.contestantEntityPages.open(CANDIDATE, 'profile');
   await pages.contestantEntityPages.expectOnProfile(CANDIDATE);
+  await pages.contestantProfilePage.expectLoaded();
   await pages.contestantProfilePage.uploadPortrait({ path: PORTRAIT_PATH });
   await pages.contestantProfilePage.expectLogo();
   await pages.contestantProfilePage.save({ expect: 'navigation' });
@@ -153,7 +156,7 @@ async function asCandidate(
   }
 }
 
-/** Put back what the tests change of the candidate: no answers, the nomination as read before, and no image. */
+/** Put the candidate back in the state the tests start from: no answers, no image, and the nomination as read before. */
 async function restoreCandidate(nomination: NominationSnapshot): Promise<void> {
   await setAnswers({});
   await restoreNomination(nomination);
@@ -187,6 +190,7 @@ test.describe('perm-candidate-editing: an administrator acting as the candidate 
     };
     const adminId = await actAsAdminId();
     await setAnswers({});
+    await clearImage();
     const nomination = await readNomination();
     try {
       await setContestantEditing('locked');
@@ -224,6 +228,7 @@ test.describe('perm-candidate-editing: an administrator acting as the candidate 
     };
     const adminId = await actAsAdminId();
     await setAnswers({});
+    await clearImage();
     const nomination = await readNomination();
     try {
       await setContestantEditing('nominationsLocked');
@@ -260,6 +265,7 @@ test.describe('perm-candidate-editing: an administrator acting as the candidate 
     };
     const adminId = await actAsAdminId();
     await setAnswers({});
+    await clearImage();
     const nomination = await readNomination();
     try {
       await setContestantAppOpen(false);
