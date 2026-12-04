@@ -166,7 +166,11 @@ describe('NominationActionSchema', () => {
 
   it.each([
     { action: 'link', members: MEMBERS, parent_entity_id: 'o1' },
-    { action: 'create', members: MEMBERS, entity: { name: { en: 'Green' }, short_name: null, color: { normal: '#0a0' } } },
+    {
+      action: 'create',
+      members: MEMBERS,
+      entity: { name: { en: 'Green' }, short_name: null, color: { normal: '#0a0' } }
+    },
     { action: 'accept', members: MEMBERS },
     { action: 'reject', members: MEMBERS, reason: 'No such party' },
     { action: 'confirm', id: 'n1', version: VERSION },
@@ -267,9 +271,9 @@ describe('EntityNoticesSchema', () => {
   it('refuses an extra key, a missing key and an unknown status', () => {
     expect(EntityNoticesSchema.safeParse({ pending: null, notices: [], x: 1 }).success).toBe(false);
     expect(EntityNoticesSchema.safeParse({ notices: [] }).success).toBe(false);
-    expect(EntityNoticesSchema.safeParse({ pending: null, notices: [{ ...NAME_NOTICE, status: 'removed' }] }).success).toBe(
-      false
-    );
+    expect(
+      EntityNoticesSchema.safeParse({ pending: null, notices: [{ ...NAME_NOTICE, status: 'removed' }] }).success
+    ).toBe(false);
     expect(
       EntityNoticesSchema.safeParse({ pending: null, notices: [{ ...PARENT_NOTICE, details: { outcome: 'linked' } }] })
         .success
@@ -332,9 +336,12 @@ describe('the notify result of contestant-admin', () => {
 
 describe('ParentEntityListSchema', () => {
   it('accepts parties by id and name and refuses an extra or a missing key', () => {
-    expect(ParentEntityListSchema.safeParse([{ id: 'o1', name: { en: 'Green' } }, { id: 'o2', name: null }]).success).toBe(
-      true
-    );
+    expect(
+      ParentEntityListSchema.safeParse([
+        { id: 'o1', name: { en: 'Green' } },
+        { id: 'o2', name: null }
+      ]).success
+    ).toBe(true);
     expect(ParentEntityListSchema.safeParse([{ id: 'o1', name: null, color: null }]).success).toBe(false);
     expect(ParentEntityListSchema.safeParse([{ id: 'o1' }]).success).toBe(false);
   });

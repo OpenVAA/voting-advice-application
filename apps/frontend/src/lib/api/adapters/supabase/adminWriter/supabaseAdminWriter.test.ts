@@ -1,7 +1,7 @@
 import { configureLogger } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
-import type { LogRecord } from '@openvaa/app-shared';
+import type { LogRecord, NominationAction } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AdminFeature } from '#lib/admin/features.ts';
@@ -847,10 +847,10 @@ describe('SupabaseAdminWriter', () => {
     });
 
     describe('nominationActions', () => {
-      const ACTIONS = [
+      const ACTIONS: Array<NominationAction> = [
         { action: 'confirm', id: 'n1', version: VERSION },
         { action: 'accept', members: [{ id: 'n2', version: VERSION }] }
-      ] as const;
+      ];
 
       it('sends the actions with the project and answers the per-row outcomes, versions untouched', async () => {
         const results = [
@@ -903,7 +903,10 @@ describe('SupabaseAdminWriter', () => {
 
     describe('notifyOutcome', () => {
       it("invokes contestant-admin's notify with the batch and no entity type", async () => {
-        mockSupabase.functions.invoke.mockResolvedValue({ data: { ok: true, result: { mailed: 2, failed: 1 } }, error: null });
+        mockSupabase.functions.invoke.mockResolvedValue({
+          data: { ok: true, result: { mailed: 2, failed: 1 } },
+          error: null
+        });
         await expect(writer.notifyOutcome(BATCH)).resolves.toEqual({ type: 'sent', mailed: 2, failed: 1 });
         expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('contestant-admin', {
           body: { operation: 'notify', project_id: PROJECT_ID, batch_id: BATCH }

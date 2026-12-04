@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { NotifyReplySchema } from './nominationReview.schema';
 import { StoredImageSchema } from './storedImage.schema';
 
 /**
- * The answers an administrator's contestant management reads: the six answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
+ * The answers an administrator's contestant management reads: the seven answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
  *
  * Every object is strict at its own level, because strictness does not descend: a key the producer adds without this file following is a refused answer rather than a silently dropped field.
  */
@@ -159,7 +160,8 @@ export const CONTESTANT_ADMIN_RESULT_SCHEMAS = {
   reveal: ContestantIdentifierRevealSchema,
   'change-address': ContestantAddressChangeSchema,
   'send-link': ContestantLinkSentSchema,
-  'copy-link': ContestantLinkCopySchema
+  'copy-link': ContestantLinkCopySchema,
+  notify: NotifyReplySchema
 } as const;
 
 /** A `contestant-admin` operation's name. */

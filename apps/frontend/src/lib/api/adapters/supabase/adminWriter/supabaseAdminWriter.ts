@@ -10,7 +10,13 @@ import {
   ContestantLinkCopySchema,
   ContestantLinkSentSchema,
   ContestantListPageSchema,
+  EntityNoticesSchema,
   log,
+  NominationActionsReplySchema,
+  NominationPanelSchema,
+  NotifyReplySchema,
+  ParentEntityListSchema,
+  PendingTasksPageSchema,
   SendEmailResultSchema
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
@@ -29,12 +35,19 @@ import type {
   ContestantAdminResults,
   ContestantLinkMail,
   ContestantListPage,
+  EntityNotices,
   LocalizedText,
+  NominationAction,
+  NominationActionResult,
+  NominationPanelElement,
+  ParentEntity,
+  PendingTasksPage,
+  QueueKind,
   SendEmailResult,
   ServedEntityType,
   StoredImage
 } from '@openvaa/app-shared';
-import type { Enums } from '@openvaa/supabase-types';
+import type { Enums, Json } from '@openvaa/supabase-types';
 import type { z } from 'zod';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { InsertJobResultOptions, SetQuestionOptions } from '#lib/api/base/dataWriter.type.ts';
@@ -182,6 +195,44 @@ export type AdminReplaceInvitationOutcome = { type: 'ok'; invitationId: string; 
 export type AdminCreateInvitationOutcome =
   { type: 'ok'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
 
+/** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
+export const PENDING_TASKS_PAGE_SIZE = 50;
+
+/** What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue. */
+export interface PendingTasksQuery {
+  kind?: QueueKind;
+  /** An election id. */
+  electionId?: string;
+  /** The search text. */
+  search?: string;
+  /** The page, from 1. */
+  page: number;
+}
+
+/** The outcome of reading one page of the pending-tasks queue. */
+export type PendingTasksOutcome = { type: 'ok'; page: PendingTasksPage } | { type: 'failure' };
+
+/**
+ * The outcome of applying a list of nomination actions: `done` with the batch the call's notices share (null when it recorded none) and one result per action in their order, or a refusal of the whole call.
+ *
+ * `forbidden`: the caller may not resolve nominations in the project. `bad-input`: an argument of another shape, which nothing was read for.
+ */
+export type NominationActionsOutcome =
+  | { type: 'done'; batchId: string | null; results: Array<NominationActionResult> }
+  | { type: 'forbidden' }
+  | { type: 'bad-input' }
+  | { type: 'failure' };
+
+/** The outcome of mailing a batch's request outcomes: how many mails the transport accepted and how many it did not, or a failure. */
+export type NotifyOutcome = { type: 'sent'; mailed: number; failed: number } | { type: 'failure' };
+
+/** The outcome of an admin read of one entity. `not-found`: the entity is not the project's, or the caller may not read it. */
+export type AdminEntityReadOutcome<TOk extends object> =
+  ({ type: 'ok' } & TOk) | { type: 'not-found' } | { type: 'failure' };
+
+/** The outcome of listing a project's parties or alliances. */
+export type ParentEntitiesOutcome = { type: 'ok'; entities: Array<ParentEntity> } | { type: 'failure' };
+
 /**
  * Supabase implementation of admin-specific write operations.
  *
@@ -190,6 +241,7 @@ export type AdminCreateInvitationOutcome =
  * - Admin job result storage (admin_jobs table)
  * - Email sending (send-email Edge Function)
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
+ * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel, the notices and the parent list
  *
  * TODO: Rename to something more descriptive (future requirement).
  */
@@ -619,6 +671,140 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     const reply = AdminInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('admin_create_invitation', reply.error);
     return { type: 'ok', invitationId: reply.data.invitation_id };
+  }
+
+  /**
+   * One page of the project's pending tasks, oldest first.
+   * @param query - The filters and the page.
+   * @returns The page, or a failure for an error, a refused read or a page out of shape.
+   */
+  async listPendingTasks({ kind, electionId, search, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_pending_tasks', {
+      p_project_id: this.projectId,
+      // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by kind, election or text.
+      p_kind: (kind ?? null) as string,
+      // reason: as above.
+      p_election_id: (electionId ?? null) as string,
+      // reason: as above.
+      p_search: (search ?? null) as string,
+      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
+      p_limit: PENDING_TASKS_PAGE_SIZE
+    });
+    if (error || data === null) {
+      reportRpcFailure('admin_pending_tasks', error ? error.code : 'refused');
+      return { type: 'failure' };
+    }
+    const parsed = PendingTasksPageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_pending_tasks', parsed.error);
+    return { type: 'ok', page: parsed.data };
+  }
+
+  /**
+   * Apply a list of nomination actions. Each action is written on its own, so its result is its own; versions are passed exactly as they were read.
+   * @param actions - The actions, 1 to 1000.
+   * @returns `done` with one result per action, or `forbidden`, `bad-input` or a failure for the whole call.
+   */
+  async nominationActions(actions: Array<NominationAction>): Promise<NominationActionsOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_nomination_actions', {
+      p_project_id: this.projectId,
+      p_actions: actions as Array<Json>
+    });
+    if (error) {
+      reportRpcFailure('admin_nomination_actions', error.code);
+      if (error.code === ADMIN_RPC_CODES.forbidden) return { type: 'forbidden' };
+      if (error.code === ADMIN_RPC_CODES.invalid) return { type: 'bad-input' };
+      return { type: 'failure' };
+    }
+    const reply = NominationActionsReplySchema.safeParse(data);
+    if (!reply.success) return reportAnswerFailure('admin_nomination_actions', reply.error);
+    const { results } = reply.data;
+    if (results.length !== actions.length || results.some((result, index) => result.index !== index)) {
+      reportRpcFailure('admin_nomination_actions', 'results');
+      return { type: 'failure' };
+    }
+    return { type: 'done', batchId: reply.data.batch_id, results };
+  }
+
+  /**
+   * Mail the request outcomes a call of {@link nominationActions} recorded under its batch. The resolution stands whether or not a mail goes out.
+   * @param batchId - The batch the call answered.
+   * @returns The counts of mails accepted and failed, or a failure.
+   */
+  async notifyOutcome(batchId: string): Promise<NotifyOutcome> {
+    const outcome = await this.#invokeContestantAdmin('notify', NotifyReplySchema, { batch_id: batchId });
+    if (outcome.type === 'ok') return { type: 'sent', ...outcome.result };
+    if (outcome.type === 'refused') reportRpcFailure('contestant-admin.notify', outcome.reason);
+    return { type: 'failure' };
+  }
+
+  /**
+   * The nominations of one entity, each with its parent's status, for the admin panel.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The nominations, `not-found`, or a failure.
+   */
+  async getNominationPanel(
+    type: ServedEntityType,
+    id: string
+  ): Promise<AdminEntityReadOutcome<{ nominations: Array<NominationPanelElement> }>> {
+    const { data, error } = await this.supabase.rpc('admin_get_nomination_panel', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id
+    });
+    if (error) {
+      reportRpcFailure('admin_get_nomination_panel', error.code);
+      return { type: 'failure' };
+    }
+    if (data === null) return { type: 'not-found' };
+    const parsed = NominationPanelSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_get_nomination_panel', parsed.error);
+    return { type: 'ok', nominations: parsed.data };
+  }
+
+  /**
+   * One entity's pending name request and its undismissed decided notices, as an administrator reads them.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The notices, `not-found`, or a failure.
+   */
+  async getContestantNotices(
+    type: ServedEntityType,
+    id: string
+  ): Promise<AdminEntityReadOutcome<{ notices: EntityNotices }>> {
+    const { data, error } = await this.supabase.rpc('admin_get_entity_notices', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id
+    });
+    if (error) {
+      reportRpcFailure('admin_get_entity_notices', error.code);
+      return { type: 'failure' };
+    }
+    if (data === null) return { type: 'not-found' };
+    const parsed = EntityNoticesSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_get_entity_notices', parsed.error);
+    return { type: 'ok', notices: parsed.data };
+  }
+
+  /**
+   * The project's parties or alliances, by id and name, for a link or merge choice.
+   * @param kind - `organization` for parties, `alliance` for alliances.
+   * @returns The entities, or a failure.
+   */
+  async listParentEntities(kind: 'organization' | 'alliance'): Promise<ParentEntitiesOutcome> {
+    const table = kind === 'organization' ? 'organizations' : 'alliances';
+    const { data, error } =
+      kind === 'organization'
+        ? await this.scopedFrom('organizations').select('id, name')
+        : await this.scopedFrom('alliances').select('id, name');
+    if (error) {
+      reportRpcFailure(`${table}.select`, error.code);
+      return { type: 'failure' };
+    }
+    const parsed = ParentEntityListSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure(`${table}.select`, parsed.error);
+    return { type: 'ok', entities: parsed.data };
   }
 
   /**
