@@ -48,7 +48,7 @@ afterEach(() => {
   teardown = [];
 });
 
-/** Set the act-as state and the selected entity, mount the banner and return its root element. */
+/** Set the act-as state and the selected entity, `null` for none, mount the banner and return its root element. */
 function render(
   contestantLock: ActAsState['contestantLock'],
   props: Record<string, unknown> = {},
@@ -56,7 +56,7 @@ function render(
 ): HTMLElement {
   box.set({
     actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock },
-    selectedEntity: entity as never,
+    selectedEntity: (entity ?? undefined) as never,
     dataRoot: DATA_ROOT as never
   });
   const target = document.createElement('div');
@@ -126,7 +126,7 @@ describe('ActAsBanner', () => {
   });
 
   it('names the entity by its type while the entity could not be read', () => {
-    const root = render(null, {}, undefined);
+    const root = render(null, {}, null);
 
     const heading = document.getElementById(root.getAttribute('aria-labelledby')!);
     expect(heading!.textContent).toContain('common.candidate.singular');
