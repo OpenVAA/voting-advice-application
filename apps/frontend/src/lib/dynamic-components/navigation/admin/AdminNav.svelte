@@ -43,6 +43,7 @@
       <!-- TODO: i18n the Jobs Monitoring text -->
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
       <NavItem href={getRoute.current('AdminAppContestants')} icon="list" text={t('adminApp.contestants.title')} />
+      <NavItem href={getRoute.current('AdminAppPendingTasks')} icon="list" text={t('adminApp.pendingTasks.title')} />
       <NavItem href={getRoute.current('AdminAppJobs')} icon="list" text="Jobs Monitoring" />
       <NavItem
         href={getRoute.current('AdminAppFactorAnalysis')}

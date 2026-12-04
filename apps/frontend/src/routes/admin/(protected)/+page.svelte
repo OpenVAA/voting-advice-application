@@ -23,6 +23,12 @@ Main landing page for admin section showing available tools
       icon="list"
       iconPos="left" />
 
+    <Button
+      href={getRoute.current('AdminAppPendingTasks')}
+      text={t('adminApp.pendingTasks.title')}
+      icon="list"
+      iconPos="left" />
+
     <Button href={getRoute.current('AdminAppJobs')} text="Jobs Monitoring" icon="list" iconPos="left" />
 
     <Button
