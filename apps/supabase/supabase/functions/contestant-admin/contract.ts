@@ -1,21 +1,22 @@
 /**
- * The wire contract of the contestant-admin Edge Function: the six operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
+ * The wire contract of the contestant-admin Edge Function: the seven operations an admin of a project asks it for, how a request body is parsed, and the closed set of answers.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
- * A body is parsed strictly: every operation carries `operation`, `project_id` and `entity_type`, uuids are lower-cased, and an optional field that is present with the wrong type or out of its bounds makes the whole body a bad request. Keys an operation does not read are ignored. The size of a page is never read from a request.
+ * A body is parsed strictly: every operation carries `operation` and `project_id`, every operation but `notify` also `entity_type`, uuids are lower-cased, and an optional field that is present with the wrong type or out of its bounds makes the whole body a bad request. Keys an operation does not read are ignored. The size of a page is never read from a request.
  */
 
 import { isPlainObject, isUuid } from '../_shared/guards.ts';
 
-/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change and the two link deliveries. */
+/** The operations, in the order an admin meets them: the list, the account summary, the identifier reveal, the address change, the two link deliveries and the mailing of resolved requests' outcomes. */
 export const CONTESTANT_ADMIN_OPERATIONS = [
   'list',
   'account',
   'reveal',
   'change-address',
   'send-link',
-  'copy-link'
+  'copy-link',
+  'notify'
 ] as const;
 
 /** An operation's name. */
@@ -112,8 +113,18 @@ export interface LinkRequest extends RequestBase {
   invitationId: string | null;
 }
 
+/** A parsed `notify` request: mail the outcomes the caller's resolution batch recorded and no mail has carried yet. It names no entity type. */
+export interface NotifyRequest {
+  operation: 'notify';
+  /** The project, lower-cased. */
+  projectId: string;
+  /** The resolution batch, lower-cased. */
+  batchId: string;
+}
+
 /** A parsed request, discriminated by `operation`. */
-export type ContestantAdminRequest = ListRequest | AccountRequest | RevealRequest | ChangeAddressRequest | LinkRequest;
+export type ContestantAdminRequest =
+  ListRequest | AccountRequest | RevealRequest | ChangeAddressRequest | LinkRequest | NotifyRequest;
 
 /** The one error a body can be refused with. */
 export const BAD_REQUEST = 'bad-request';
@@ -257,6 +268,12 @@ export interface ContestantLinkCopy {
   link: string;
 }
 
+/** The answer of `notify`: how many mails the transport accepted and how many it did not. A mail that failed is not retried, and the resolution stands either way. */
+export interface ContestantNotifyResult {
+  mailed: number;
+  failed: number;
+}
+
 /** The result of each operation. */
 export interface ContestantAdminResults {
   list: ContestantListPage;
@@ -265,6 +282,7 @@ export interface ContestantAdminResults {
   'change-address': ContestantAddressChange;
   'send-link': ContestantLinkSent;
   'copy-link': ContestantLinkCopy;
+  notify: ContestantNotifyResult;
 }
 
 /** An operation's answer with status 200: its result, or a refusal. */
@@ -282,10 +300,10 @@ const REFUSED: ParsedContestantAdminRequest = Object.freeze({ ok: false, error: 
 const MALFORMED = Symbol('malformed');
 
 /**
- * Parse a request body into one of the six operations.
+ * Parse a request body into one of the seven operations.
  *
  * @param body - The decoded JSON body, of any shape
- * @returns The typed request, or `{ ok: false, error: 'bad-request' }` when the body is not an object, names no known operation, carries no uuid as `project_id`, names an entity type other than candidate or organization, lacks a field its operation requires, or has a field of the wrong type or out of bounds
+ * @returns The typed request, or `{ ok: false, error: 'bad-request' }` when the body is not an object, names no known operation, carries no uuid as `project_id`, names an entity type other than candidate or organization for an operation that reads one, lacks a field its operation requires, or has a field of the wrong type or out of bounds
  */
 export function parseContestantAdminRequest(body: unknown): ParsedContestantAdminRequest {
   const request = parseRequest(body);
@@ -295,7 +313,14 @@ export function parseContestantAdminRequest(body: unknown): ParsedContestantAdmi
 function parseRequest(body: unknown): ContestantAdminRequest | null {
   if (!isPlainObject(body)) return null;
   const { operation } = body;
-  if (!isUuid(body.project_id) || !isEntityType(body.entity_type)) return null;
+  if (!isUuid(body.project_id)) return null;
+
+  if (operation === 'notify') {
+    if (!isUuid(body.batch_id)) return null;
+    return { operation, projectId: body.project_id.toLowerCase(), batchId: body.batch_id.toLowerCase() };
+  }
+
+  if (!isEntityType(body.entity_type)) return null;
   const base: RequestBase = { projectId: body.project_id.toLowerCase(), entityType: body.entity_type };
 
   if (operation === 'list') {

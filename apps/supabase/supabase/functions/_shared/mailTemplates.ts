@@ -447,8 +447,8 @@ export type RequestOutcomeNotice =
 export interface RequestOutcomeValues {
   /** The party or alliance name the contestant asked for, as written, or null. */
   requested: string | null;
-  /** The name of the party or alliance the nomination was linked to or lost, by locale, or null. */
-  parent_name: Readonly<Record<string, string>> | null;
+  /** The name of the party or alliance the nomination was linked to or lost, by locale, or null. A member that is not text is passed over. */
+  parent_name: Readonly<Record<string, unknown>> | null;
   /** The administrators' reason, or null. Stated only for a rejection or a removal. */
   reason: string | null;
 }
@@ -642,12 +642,12 @@ function outcomeSentence(
  * @returns The name, or null when no locale holds a non-blank string
  */
 function localizedName(
-  name: Readonly<Record<string, string>> | null,
+  name: Readonly<Record<string, unknown>> | null,
   locale: string,
   fallback: string | null
 ): string | null {
   if (!isPlainObject(name)) return null;
-  const names: Record<string, unknown> = name;
+  const names: Readonly<Record<string, unknown>> = name;
   function usable(key: string | null): string | null {
     if (key === null || !Object.hasOwn(names, key)) return null;
     const value = names[key];

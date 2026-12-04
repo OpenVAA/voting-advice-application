@@ -1,9 +1,9 @@
 /**
- * The six operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
+ * The seven operations of contestant-admin, each a function of a parsed request, the verified caller and injected effects.
  *
  * Pure: no Deno imports, no URL imports, no reference to the Deno global and no client, so every path is a unit test. The handler has already checked the caller's authority on the project; the actor every audited SQL call records is the caller the handler verified, never a value the body carried.
  *
- * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. No log line receives an address, a link, a token hash, an identifier or the request: only fixed messages and the name and code of a failure.
+ * THE ORDER IS THE CONTRACT. An address change asks the database whether the new address may be set before the auth API is called, records the change after it succeeded, and only then mails the notices; a notice that fails is reported and the change stands. A record of a change already made is attempted up to {@link AUDIT_ATTEMPTS} times; when every attempt fails, a fixed `audit-missing` line is logged and the change is answered with `auditFailed`, since it stands. A link is minted only after the database answered that the account or the invitation earns one, which has taken the address's link slots; a failure after that gives the slots back. A link is recorded only once it exists: a sent link after it was mailed, when a record that cannot be written is logged as `audit-missing` and the send stands, and a copied link before it is shown, which is withheld, its slots given back, when its record cannot be written. The outcome notices of a resolution are mailed only after the database has recorded the resolution and claimed its unmailed notices for the caller, which marks them mailed: each claimed contestant's editors get one mail each, a mail that fails is counted and not retried, and the resolution stands. No log line receives an address, a link, a token hash, an identifier, a name, a reason or the request: only fixed messages and the name and code of a failure.
  */
 
 import { CONTESTANT_ADMIN_REFUSALS, PAGE_SIZE } from './contract.ts';
@@ -12,13 +12,14 @@ import {
   EMPTY_MAIL_SETTINGS,
   renderAddressChangeNotice,
   renderRecoveryMail,
+  renderRequestOutcomeNotice,
   renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { buildSignInLink } from '../_shared/signInLink.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
-import type { MailSettings, SignInMail } from '../_shared/mailTemplates.ts';
+import type { MailSettings, RequestOutcomeNotice, SignInMail } from '../_shared/mailTemplates.ts';
 import type {
   AccountRequest,
   ChangeAddressRequest,
@@ -32,6 +33,7 @@ import type {
   ContestantListPage,
   LinkRequest,
   ListRequest,
+  NotifyRequest,
   RevealRequest
 } from './contract.ts';
 
@@ -42,7 +44,8 @@ export type ContestantAdminRpc =
   | 'admin_identifier_reveal'
   | 'admin_link_request'
   | 'admin_address_change_check'
-  | 'admin_audit_record';
+  | 'admin_audit_record'
+  | 'admin_request_notice_claim';
 
 /** A mail ready for the transport. */
 export interface OutgoingMail extends SignInMail {
@@ -114,6 +117,8 @@ export async function runContestantAdminOperation(
       case 'send-link':
       case 'copy-link':
         return await link(request, actorId, deps);
+      case 'notify':
+        return await notify(request, actorId, deps);
     }
   } catch (error) {
     say(deps, `the ${request.operation} operation failed`, describeFailure(error));
@@ -282,6 +287,106 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   if (!(await recordCompleted(deps, 'link.copy', record)))
     return await releasingSlots(deps, request.projectId, address);
   return { ok: true, result: { mail, link: url } };
+}
+
+/** One contestant of a notice claim: the addresses of its editors with their stored locales, and its resolved requests. */
+interface ClaimedContestant {
+  recipients: Array<{ email: string; preferredLocale: string | null }>;
+  notices: Array<RequestOutcomeNotice>;
+}
+
+async function notify(
+  request: NotifyRequest,
+  actorId: string,
+  deps: ContestantAdminDeps
+): Promise<ContestantAdminOutcome> {
+  const claim = await deps.rpc('admin_request_notice_claim', {
+    p_actor: actorId,
+    p_project_id: request.projectId,
+    p_batch_id: request.batchId
+  });
+  const refusal = refusalOf(claim);
+  if (refusal !== undefined)
+    return refusal === null ? unexpectedAnswer(deps, 'notify') : { ok: false, refused: refusal };
+  const contestants = claimedContestants(claim);
+  if (contestants === null) return unexpectedAnswer(deps, 'notify');
+  if (contestants.every(({ recipients }) => recipients.length === 0))
+    return { ok: true, result: { mailed: 0, failed: 0 } };
+
+  const settings = await readMailSettings(request.projectId, deps);
+  let mailed = 0;
+  let failed = 0;
+  for (const { recipients, notices } of contestants) {
+    const sent = new Set<string>();
+    for (const { email, preferredLocale } of recipients) {
+      const address = email.toLowerCase();
+      if (sent.has(address)) continue;
+      sent.add(address);
+      const notice = renderRequestOutcomeNotice({
+        locale: resolveMailLocale(preferredLocale, settings.defaultLocale),
+        defaultLocale: settings.defaultLocale,
+        notices,
+        settings
+      });
+      try {
+        await deps.sendMail({ to: email, ...notice });
+        mailed += 1;
+      } catch (error) {
+        failed += 1;
+        say(deps, 'a request-outcome notice could not be mailed; the resolution stands', describeFailure(error));
+      }
+    }
+  }
+  return { ok: true, result: { mailed, failed } };
+}
+
+/**
+ * The contestants of a notice claim, or null when the answer, any entry, recipient or notice is of another shape.
+ *
+ * Each entry carries `entity_type`, `entity_id`, `recipients` (each a non-empty `email` and a `preferred_locale` that is text or null) and at least one notice: a `parent` notice `linked`, `created`, `rejected` or `removed`, or a `name` notice `approved` or `rejected`, with `requested` and `reason` text or null and `parent_name` an object or null.
+ */
+function claimedContestants(answer: unknown): Array<ClaimedContestant> | null {
+  if (!Array.isArray(answer)) return null;
+  const contestants: Array<ClaimedContestant> = [];
+  for (const entry of answer) {
+    if (!isObject(entry) || typeof entry.entity_type !== 'string' || typeof entry.entity_id !== 'string') return null;
+    if (!Array.isArray(entry.recipients) || !Array.isArray(entry.notices) || entry.notices.length === 0) return null;
+    const recipients: ClaimedContestant['recipients'] = [];
+    for (const recipient of entry.recipients) {
+      if (!isObject(recipient) || typeof recipient.email !== 'string' || recipient.email === '') return null;
+      const locale = recipient.preferred_locale ?? null;
+      if (locale !== null && typeof locale !== 'string') return null;
+      recipients.push({ email: recipient.email, preferredLocale: locale });
+    }
+    const notices: Array<RequestOutcomeNotice> = [];
+    for (const notice of entry.notices) {
+      const parsed = outcomeNotice(notice);
+      if (parsed === null) return null;
+      notices.push(parsed);
+    }
+    contestants.push({ recipients, notices });
+  }
+  return contestants;
+}
+
+/** One claimed notice as the template reads it, or null for a notice of another shape. */
+function outcomeNotice(value: unknown): RequestOutcomeNotice | null {
+  if (!isObject(value)) return null;
+  const requested = value.requested ?? null;
+  const reason = value.reason ?? null;
+  const parentName = value.parent_name ?? null;
+  if (requested !== null && typeof requested !== 'string') return null;
+  if (reason !== null && typeof reason !== 'string') return null;
+  if (parentName !== null && !isObject(parentName)) return null;
+  const values = { requested, reason, parent_name: parentName };
+  const { kind, outcome } = value;
+  if (
+    kind === 'parent' &&
+    (outcome === 'linked' || outcome === 'created' || outcome === 'rejected' || outcome === 'removed')
+  )
+    return { kind, outcome, ...values };
+  if (kind === 'name' && (outcome === 'approved' || outcome === 'rejected')) return { kind, outcome, ...values };
+  return null;
 }
 
 /** Give back the link slots an admitted link request took, and answer the request as failed. */
