@@ -19,6 +19,7 @@
       "./messages/{locale}/adminApp.notSupported.json",
       "./messages/{locale}/adminApp.questionInfo.json",
       "./messages/{locale}/authConfirm.json",
+      "./messages/{locale}/contestantApp.actAs.json",
       "./messages/{locale}/contestantApp.basicInfo.json",
       "./messages/{locale}/contestantApp.common.json",
       "./messages/{locale}/contestantApp.entitySelection.json",
