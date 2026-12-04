@@ -87,7 +87,10 @@ function commit(field: HTMLInputElement, value: string): void {
 
 describe('EntityProfileFields — name fields by type', () => {
   it('renders a candidate’s first and last name with their values', () => {
-    const target = render({ type: 'candidate', values: { text: { firstName: 'Ada', lastName: 'Alpha' }, byLocale: {} } });
+    const target = render({
+      type: 'candidate',
+      values: { text: { firstName: 'Ada', lastName: 'Alpha' }, byLocale: {} }
+    });
 
     const firstName = inputOf(target, FIRST_NAME);
     const lastName = inputOf(target, LAST_NAME);
@@ -239,7 +242,13 @@ describe('EntityProfileFields — two instances on one page', () => {
 
     const ids = [...target.querySelectorAll<HTMLElement>('[data-testid^="profile-"]')].map((el) => el.dataset.testid);
     expect(ids).toEqual([]);
-    for (const id of ['profile-name', 'profile-short-name', 'profile-image-upload', 'profile-color', 'profile-color-hex']) {
+    for (const id of [
+      'profile-name',
+      'profile-short-name',
+      'profile-image-upload',
+      'profile-color',
+      'profile-color-hex'
+    ]) {
       expect(target.querySelector(`[data-testid="x-${id}"]`)).not.toBeNull();
     }
   });
