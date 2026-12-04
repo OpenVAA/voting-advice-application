@@ -120,7 +120,9 @@ checks the format of a colour, not its contrast.
 - **The image.** The production image copies `instance/`. A deployment pipeline that builds from
   `git archive` of a commit sends only tracked files, so commit every overlay file.
 - **Generated files.** The build writes the merged static directory and the generated message
-  project into `apps/frontend/.instance/`, which is gitignored.
+  project into `apps/frontend/.instance/`, which is gitignored. Each set of static inputs gets its
+  own `static-<fingerprint>` directory; directories for other inputs are removed once they are more
+  than a day old.
 
 ## Running the upstream suites
 
