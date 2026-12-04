@@ -2,7 +2,7 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case.
+One candidate or party, where an admin resolves a support case. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
@@ -124,8 +124,19 @@ Every form is enhanced: its result is announced in the page's status line, and a
   {#snippet heading()}
     <div class="gap-md flex w-full flex-wrap items-center justify-between">
       <h1 data-testid="admin-contestant-title">{contestant ? contestantName : t('adminApp.contestants.title')}</h1>
-      <!-- Reserved for the control that opens the contestant in the Contestant App. -->
-      <div class="min-h-12 min-w-12" data-testid="admin-contestant-title-actions"></div>
+      <div class="min-h-12 min-w-12" data-testid="admin-contestant-title-actions">
+        {#if contestant}
+          <a
+            class="btn btn-primary"
+            href={getRoute.current({
+              route: 'ContestantAppEntityHome',
+              entityType: contestant.entity.entityType,
+              entityId: contestant.entity.id
+            })}
+            data-testid="admin-contestant-open-in-contestant-app"
+            >{t('adminApp.contestants.page.openInContestantApp')}</a>
+        {/if}
+      </div>
     </div>
   {/snippet}
 
