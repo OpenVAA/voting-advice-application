@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 9
-status: verifying
-stopped_at: Completed 208.1-09-PLAN.md
+status: phase-complete
+stopped_at: Phase 208.1 complete (verified passed)
 last_updated: "2026-12-04T14:52:38.042Z"
-last_activity: 2026-12-04 -- 208.1-09 complete (phase-closing full run 208.1-full green, 926/926, reconciled against 208-full-2 + 15)
+last_activity: 2026-12-04 -- Phase 208.1 verified (passed 4/4) and complete; ADMIN-07 complete
 progress:
   total_phases: 16
-  completed_phases: 11
+  completed_phases: 12
   total_plans: 70
   completed_plans: 70
-  percent: 69
+  percent: 75
 ---
 
 # Project State
@@ -26,10 +26,10 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
+Phase: 208.1 (admin-act-as-in-the-contestant-app) — COMPLETE
 Plan: 9 of 9
-Status: Phase complete — ready for verification
-Last activity: 2026-12-04 -- 208.1-09 complete; phase ready for verification
+Status: Phase complete — verified passed (4/4)
+Last activity: 2026-12-04 -- Phase 208.1 verified and complete; ADMIN-07 complete
 
 Progress: [██████████] 100%
 

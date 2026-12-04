@@ -51,7 +51,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - [ ] **Phase 206: Candidate Flow Sign-off — Language, Fit and Accessibility** - The entry flow fits 320 px in fi, sv and en; fi and sv strings are native-reviewed; the flow is walked by keyboard and screen reader and browser-suggested passwords are checked; every finding is fixed (I18N-10, I18N-11, A11Y-08, A11Y-13)
 - [ ] **Phase 207: Portrait Caching and Election-Scale Load** - Portraits are cached, and candidate sign-in, profile save and answer save are measured at election scale on staging with the launch-day peak shown served (PERF-04, LOAD-05, LOAD-06)
 - [x] **Phase 208: Admin Candidate Management** - An administrator lists, searches and opens contestants (candidates and parties) in the Admin App and fixes their account and entity data (ADMIN-04) (completed 2026-12-03)
-- [ ] **Phase 208.1: Admin Act-As in the Contestant App** (INSERTED) - An administrator uses the Contestant App's editing screens for a chosen contestant under their own admin grant (ADMIN-07)
+- [x] **Phase 208.1: Admin Act-As in the Contestant App** (INSERTED) - An administrator uses the Contestant App's editing screens for a chosen contestant under their own admin grant (ADMIN-07)
 - [ ] **Phase 209: Admin Nomination Review and Party Confirmation** - An administrator confirms or rejects requested parent parties and views and corrects a candidate's nominations (ADMIN-05, ADMIN-06)
 - [ ] **Phase 210: Launch Runbook** - An operator runbook covers opening, locking, re-opening, incidents and the pre-launch checks on the production project (OPS-04)
 
@@ -444,6 +444,6 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
-| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | In Progress | - |
+| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
