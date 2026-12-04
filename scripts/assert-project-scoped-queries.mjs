@@ -246,6 +246,22 @@ const NON_PROJECT_SCOPED_TABLES = {
  * other entity. It takes the project as a required argument beside the entity's type and id, and
  * reads entities and nominations of that project alone, so it is held to check 4.
  *
+ * `admin_get_entity_user_data` returns the editable row of one candidate or organization of one
+ * project, with its confirmation, to a caller who holds `project.edit_entities` on that project, and
+ * no row to anyone else. It takes the project as a required argument beside the entity's type and
+ * id, and returns a row only when the entity lies in that project, so it is held to check 4.
+ *
+ * `admin_get_entity_nominations` returns the nominations of one candidate or organization of one
+ * project, as `get_entity_nominations` does, to a caller who holds `project.edit_nominations` on
+ * that project, and NULL for an entity of another project and to anyone else. It takes the project
+ * as a required argument beside the entity's type and id, so it is held to check 4.
+ *
+ * `admin_get_nomination_parent_options` returns the parents one candidate or organization of one
+ * project may stand under, as `get_nomination_parent_options` does, to a caller who holds
+ * `project.edit_nominations` on that project, and NULL for an entity of another project and to
+ * anyone else. It takes the project as a required argument beside the entity's type and id, so it is
+ * held to check 4.
+ *
  * `get_caller_account_state` returns, to the signed-in caller alone, two facts about the caller's
  * own account: whether it holds a password, and whether the address it is changing to is another
  * account's. It reads no row of any project and takes no argument, so it is dispositioned by
@@ -291,6 +307,9 @@ const PROJECT_SCOPED_RPCS = {
   get_entity_user_data: 'requires p_project_id',
   get_entity_nominations: 'requires p_project_id',
   get_nomination_parent_options: 'requires p_project_id',
+  admin_get_entity_user_data: 'requires p_project_id',
+  admin_get_entity_nominations: 'requires p_project_id',
+  admin_get_nomination_parent_options: 'requires p_project_id',
   claim_invitations: 'requires p_project_id',
   get_user_project_grants: 'requires p_project_id',
   upsert_answers: 'scoped-by-identity: entity type + entity id + RLS',

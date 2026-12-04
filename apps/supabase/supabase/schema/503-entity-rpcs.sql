@@ -10,6 +10,8 @@
 -- - private.nomination_writable() - whether set_entity_nominations may write a nomination of an entity: at its election's current round, in an election whose nomination shape admits the entity's type
 -- - get_entity_nominations() - the nominations of one entity the caller holds an editor grant on, each with its parent resolved, or NULL
 -- - get_nomination_parent_options() - the entities one entity the caller holds an editor grant on may name as its parent, or NULL
+-- - private.entity_nominations_projection(), private.nomination_parent_options_projection() - the projections the editor reads and the admin reads return once their own gate admits the caller; executable by no API role
+-- - admin_get_entity_user_data(), admin_get_entity_nominations(), admin_get_nomination_parent_options() - the editor reads' answers, for a caller who holds the project's admin permission rather than an editor grant on the entity
 -- - private.entity_write_refused() - the refusal of an entity editor's write that wrote no row: not found, OV007 for a newer row, or 42501
 -- - upsert_answers() - atomic answer write for a single entity, guarded by the row's version
 -- - update_entity_properties() - an entity editor's write of its names, image and colour, guarded by the row's version
@@ -20,6 +22,8 @@
 -- - private.parent_nomination_resolved() - a named parent's nomination at a contest, found or created bare, as the caller
 -- - private.nomination_parent_target() - the parent nomination and custom data a nomination is to hold for a parent kind
 -- - set_entity_nominations() - write the whole set of nominations of one entity the caller holds nomination.edit on, in one transaction
+--
+-- The three writers, upsert_answers, update_entity_properties and set_entity_nominations, record a write that changed something in public.admin_audit_log through private.audit_record (507-admin-contestant-rpcs.sql) when the caller is not the entity's editor and holds the project's admin permission.
 --------------------------------------------------------------------------------
 -- get_nominations RPC: returns nominations with entity data in a single round trip
 --
@@ -410,21 +414,13 @@ EXECUTE ON FUNCTION private.nomination_writable (
 service_role;
 
 --------------------------------------------------------------------------------
--- get_entity_nominations: the nominations of ONE entity the caller edits, each with the parent it stands under
+-- entity_nominations_projection: the nominations of one candidate or organization, each with the parent it stands under
 --
--- Returns a jsonb array holding one object per nomination of the candidate or organization named by p_entity_type and p_entity_id in p_project_id, confirmed or not, ordered by sort_order with nulls last and then by id. An entity with no nomination gets an empty array.
+-- The projection get_entity_nominations and admin_get_entity_nominations return, stated once: their gates differ and their answers do not. It asks no authority question, so only those two call it, after their own gate, and no API role holds EXECUTE. The keys are described at get_entity_nominations below.
 --
--- The gate is the caller's own `(entity, <type>, <id>, editor)` grant, read from public.grants through private.caller_entity_ids. That is the lookup get_entity_user_data uses, so the two agree on whose entity it is. `user_can` is not asked: it answers yes for project, account and global admins, and through the child-nominee hop for the editor of a parent organization, who would then learn which other parties its candidate stands for. Only candidates and organizations are served: a faction or an alliance is refused even to its own editor.
---
--- The entity is named by its type and id together, because the entity tables have independent primary keys and one uuid can name a candidate and an organization at once. The type selects the one foreign key matched, so the nominations of the other entity carrying that id are not returned. No parameter carries a DEFAULT: the project, the type and the id are each stated by the caller.
---
--- The projection is an ALLOW-LIST built key by key, not `to_jsonb(row) - <deny-list>`: `id`, `election_id`, `election_name`, `constituency_id`, `constituency_name`, `election_round`, `election_symbol`, `confirmed`, `custom_data`, `updated_at`, `writable` and `parent`. The two names are the localized `name` columns as stored. `writable` is private.nomination_writable for the nomination: whether `set_entity_nominations` may write it. `updated_at` is what `set_entity_nominations` is given back, for each writable nomination, to tell the nominations its caller read from the ones stored when it writes. `parent` is a JSON null when the nomination has none, and otherwise an object of exactly `entity_type`, `entity_id`, `name` and `short_name` of the entity the parent nomination nominates. Withheld: `created_by`, every other column of the parent entity and every column of the parent's nomination.
---
--- Returns NULL -- never raises -- when a parameter is NULL, when the type is not served, and when the caller holds no editor grant on the named entity in the named project, which covers another user's entity, an entity of another project and an id that does not exist. The answer therefore does not distinguish "does not exist" from "not yours", and NULL is a different answer from the empty array. The condition refuses on anything other than a positive match, so a NULL comparison refuses too.
---
--- SECURITY DEFINER because a parent is returned where the caller's own SELECT policies refuse both its nomination and its entity row: an unconfirmed parent, and any parent in a project that is not open for voters. search_path is pinned as on every definer function in this schema. EXECUTE is authenticated only.
+-- SECURITY DEFINER because a parent is returned where the caller's own SELECT policies refuse both its nomination and its entity row.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.get_entity_nominations (
+CREATE OR REPLACE FUNCTION private.entity_nominations_projection (
   p_project_id uuid,
   p_entity_type public.entity_type,
   p_entity_id uuid
@@ -432,14 +428,6 @@ CREATE OR REPLACE FUNCTION public.get_entity_nominations (
 SET
   search_path = '' AS $$
 BEGIN
-  IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
-     OR (
-       p_entity_type IN ('candidate', 'organization')
-       AND p_entity_id IN (SELECT private.caller_entity_ids(p_project_id, p_entity_type))
-     ) IS NOT TRUE THEN
-    RETURN NULL;
-  END IF;
-
   RETURN COALESCE(
     (
       SELECT jsonb_agg(
@@ -475,34 +463,32 @@ END;
 $$;
 
 REVOKE
-EXECUTE ON FUNCTION public.get_entity_nominations (uuid, public.entity_type, uuid)
+EXECUTE ON FUNCTION private.entity_nominations_projection (uuid, public.entity_type, uuid)
 FROM
   PUBLIC,
-  anon;
-
-GRANT
-EXECUTE ON FUNCTION public.get_entity_nominations (uuid, public.entity_type, uuid) TO authenticated;
+  anon,
+  authenticated,
+  service_role;
 
 --------------------------------------------------------------------------------
--- get_nomination_parent_options: the entities ONE entity the caller edits may name as its parent
+-- get_entity_nominations: the nominations of ONE entity the caller edits, each with the parent it stands under
 --
--- Returns a jsonb array holding one object per entity the candidate or organization named by p_entity_type and p_entity_id may stand under in p_project_id: for a candidate every confirmed organization of the project, for an organization every alliance of the project, confirmed or not. The array is ordered by sort_order with nulls last and then by id. A project that holds no such entity gets an empty array.
+-- Returns a jsonb array holding one object per nomination of the candidate or organization named by p_entity_type and p_entity_id in p_project_id, confirmed or not, ordered by sort_order with nulls last and then by id. An entity with no nomination gets an empty array.
 --
--- The gate is the one get_entity_nominations asks: the caller's own `(entity, <type>, <id>, editor)` grant, read from public.grants through private.caller_entity_ids, which keeps only entities that lie in p_project_id. The project whose entities are listed is therefore always one in which the caller edits the named entity: p_project_id selects among the caller's own grants and cannot point the read at another project. `user_can` is not asked, so a project admin and the editor of a parent organization are refused; they read the entity tables through their own policies. Only candidates and organizations are served: a faction stands under the organization it belongs to and an alliance under nothing.
+-- The gate is the caller's own `(entity, <type>, <id>, editor)` grant, read from public.grants through private.caller_entity_ids. That is the lookup get_entity_user_data uses, so the two agree on whose entity it is. `user_can` is not asked: it answers yes for project, account and global admins, and through the child-nominee hop for the editor of a parent organization, who would then learn which other parties its candidate stands for. An administrator asks admin_get_entity_nominations. Only candidates and organizations are served: a faction or an alliance is refused even to its own editor.
 --
--- No parameter carries a DEFAULT: the project, the type, the id and the contests are each stated by the caller. p_contests is a JSON array of objects, each naming an `election_id` and a `constituency_id`; any other key of such an object is not read. An empty array is admitted.
+-- The entity is named by its type and id together, because the entity tables have independent primary keys and one uuid can name a candidate and an organization at once. The type selects the one foreign key matched, so the nominations of the other entity carrying that id are not returned. No parameter carries a DEFAULT: the project, the type and the id are each stated by the caller.
 --
--- The projection is an ALLOW-LIST built key by key, not `to_jsonb(row) - <deny-list>`: `id`, `entity_type`, `name`, `short_name`, `color`, `image` and `nominated`. `name`, `short_name`, `color` and `image` are the columns as stored, a JSON null where the column is NULL. `nominated` is a JSON array of `{election_id, constituency_id}` objects: those of the asked contests at which the option holds a nomination at the election's current_round, each once, in the order asked. A contest whose election is not one of p_project_id is never among them. Withheld: answers, custom_data, info, external_id, confirmed, subtype, sort_order, project_id, the two timestamps and every column of the option's nominations.
+-- The projection is an ALLOW-LIST built key by key, not `to_jsonb(row) - <deny-list>`: `id`, `election_id`, `election_name`, `constituency_id`, `constituency_name`, `election_round`, `election_symbol`, `confirmed`, `custom_data`, `updated_at`, `writable` and `parent`. The two names are the localized `name` columns as stored. `writable` is private.nomination_writable for the nomination: whether `set_entity_nominations` may write it. `updated_at` is what `set_entity_nominations` is given back, for each writable nomination, to tell the nominations its caller read from the ones stored when it writes. `parent` is a JSON null when the nomination has none, and otherwise an object of exactly `entity_type`, `entity_id`, `name` and `short_name` of the entity the parent nomination nominates. Withheld: `created_by`, every other column of the parent entity and every column of the parent's nomination.
 --
--- Returns NULL -- never raises -- when one of the first three parameters is NULL, when the type is not served, when the caller holds no editor grant on the named entity in the named project, and when p_contests is NULL, is not a JSON array, holds more than 1000 members, the most nominations a writer takes in one call, or holds a member that is not an object whose `election_id` and `constituency_id` are strings that read as uuids. NULL is a refusal and a different answer from the empty array, which says that the project lists nothing the entity may name. Each condition refuses on anything other than a positive match, so a NULL comparison refuses too.
+-- Returns NULL -- never raises -- when a parameter is NULL, when the type is not served, and when the caller holds no editor grant on the named entity in the named project, which covers another user's entity, an entity of another project and an id that does not exist. The answer therefore does not distinguish "does not exist" from "not yours", and NULL is a different answer from the empty array. The condition refuses on anything other than a positive match, so a NULL comparison refuses too.
 --
--- SECURITY DEFINER because an entity's editor cannot read the project's organizations and alliances through its own SELECT policies -- none of them in a project that is not open for voters, and nowhere one that has no confirmed nomination -- and a policy that admitted those rows would return every column of them. search_path is pinned as on every definer function in this schema. EXECUTE is authenticated only.
+-- SECURITY DEFINER because a parent is returned where the caller's own SELECT policies refuse both its nomination and its entity row: an unconfirmed parent, and any parent in a project that is not open for voters. search_path is pinned as on every definer function in this schema. EXECUTE is authenticated only.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.get_nomination_parent_options (
+CREATE OR REPLACE FUNCTION public.get_entity_nominations (
   p_project_id uuid,
   p_entity_type public.entity_type,
-  p_entity_id uuid,
-  p_contests jsonb
+  p_entity_id uuid
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
@@ -515,6 +501,35 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  RETURN private.entity_nominations_projection(p_project_id, p_entity_type, p_entity_id);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.get_entity_nominations (uuid, public.entity_type, uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.get_entity_nominations (uuid, public.entity_type, uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- nomination_parent_options_projection: the entities one candidate or organization may name as its parent
+--
+-- The projection get_nomination_parent_options and admin_get_nomination_parent_options return, stated once, together with the check of p_contests: NULL for contests that are not a JSON array of at most 1000 objects, each naming an `election_id` and a `constituency_id` that read as uuids. It asks no authority question, so only those two call it, after their own gate, and no API role holds EXECUTE. The keys are described at get_nomination_parent_options below.
+--
+-- SECURITY DEFINER because an entity's editor cannot read the project's organizations and alliances through its own SELECT policies.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.nomination_parent_options_projection (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_contests jsonb
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
   IF jsonb_typeof(p_contests) IS DISTINCT FROM 'array' OR jsonb_array_length(p_contests) > 1000 THEN
     RETURN NULL;
   END IF;
@@ -580,6 +595,50 @@ END;
 $$;
 
 REVOKE
+EXECUTE ON FUNCTION private.nomination_parent_options_projection (uuid, public.entity_type, uuid, jsonb)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- get_nomination_parent_options: the entities ONE entity the caller edits may name as its parent
+--
+-- Returns a jsonb array holding one object per entity the candidate or organization named by p_entity_type and p_entity_id may stand under in p_project_id: for a candidate every confirmed organization of the project, for an organization every alliance of the project, confirmed or not. The array is ordered by sort_order with nulls last and then by id. A project that holds no such entity gets an empty array.
+--
+-- The gate is the one get_entity_nominations asks: the caller's own `(entity, <type>, <id>, editor)` grant, read from public.grants through private.caller_entity_ids, which keeps only entities that lie in p_project_id. The project whose entities are listed is therefore always one in which the caller edits the named entity: p_project_id selects among the caller's own grants and cannot point the read at another project. `user_can` is not asked, so a project admin and the editor of a parent organization are refused; an administrator asks admin_get_nomination_parent_options. Only candidates and organizations are served: a faction stands under the organization it belongs to and an alliance under nothing.
+--
+-- No parameter carries a DEFAULT: the project, the type, the id and the contests are each stated by the caller. p_contests is a JSON array of objects, each naming an `election_id` and a `constituency_id`; any other key of such an object is not read. An empty array is admitted.
+--
+-- The projection is an ALLOW-LIST built key by key, not `to_jsonb(row) - <deny-list>`: `id`, `entity_type`, `name`, `short_name`, `color`, `image` and `nominated`. `name`, `short_name`, `color` and `image` are the columns as stored, a JSON null where the column is NULL. `nominated` is a JSON array of `{election_id, constituency_id}` objects: those of the asked contests at which the option holds a nomination at the election's current_round, each once, in the order asked. A contest whose election is not one of p_project_id is never among them. Withheld: answers, custom_data, info, external_id, confirmed, subtype, sort_order, project_id, the two timestamps and every column of the option's nominations.
+--
+-- Returns NULL -- never raises -- when one of the first three parameters is NULL, when the type is not served, when the caller holds no editor grant on the named entity in the named project, and when p_contests is NULL, is not a JSON array, holds more than 1000 members, the most nominations a writer takes in one call, or holds a member that is not an object whose `election_id` and `constituency_id` are strings that read as uuids. NULL is a refusal and a different answer from the empty array, which says that the project lists nothing the entity may name. Each condition refuses on anything other than a positive match, so a NULL comparison refuses too.
+--
+-- SECURITY DEFINER because an entity's editor cannot read the project's organizations and alliances through its own SELECT policies -- none of them in a project that is not open for voters, and nowhere one that has no confirmed nomination -- and a policy that admitted those rows would return every column of them. search_path is pinned as on every definer function in this schema. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_nomination_parent_options (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_contests jsonb
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
+     OR (
+       p_entity_type IN ('candidate', 'organization')
+       AND p_entity_id IN (SELECT private.caller_entity_ids(p_project_id, p_entity_type))
+     ) IS NOT TRUE THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN private.nomination_parent_options_projection(p_project_id, p_entity_type, p_entity_id, p_contests);
+END;
+$$;
+
+REVOKE
 EXECUTE ON FUNCTION public.get_nomination_parent_options (uuid, public.entity_type, uuid, jsonb)
 FROM
   PUBLIC,
@@ -587,6 +646,147 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.get_nomination_parent_options (uuid, public.entity_type, uuid, jsonb) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_get_entity_user_data: the editable row of ONE entity of a project the caller administers, or no row
+--
+-- The row get_entity_user_data returns the entity's own editor, plus `confirmed`, for a caller who holds `project.edit_entities` on p_project_id: a global admin, an admin of the project's account, a project admin or a project editor. It is what the Contestant App reads when an administrator acts as a contestant, so the editing screens show the row the contestant would see, at the version the next write passes as p_expected_version.
+--
+-- Returns no row -- never raises -- to a caller without that permission on the project, which covers the entity's own editor, for an entity that is not in p_project_id, a type that does not match the id and an id that does not exist. A faction or an alliance has no arm and returns no row.
+--
+-- SECURITY INVOKER: the row comes back only when the caller's own row-level security admits it too. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_get_entity_user_data (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS TABLE (
+  id uuid,
+  project_id uuid,
+  name jsonb,
+  short_name jsonb,
+  info jsonb,
+  color jsonb,
+  image jsonb,
+  sort_order integer,
+  subtype text,
+  custom_data jsonb,
+  answers jsonb,
+  first_name text,
+  last_name text,
+  updated_at timestamptz,
+  confirmed boolean
+) LANGUAGE sql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+  SELECT c.id, c.project_id, NULL::jsonb, c.short_name, c.info,
+         c.color, c.image, c.sort_order, c.subtype,
+         c.custom_data, c.answers,
+         c.first_name, c.last_name, c.updated_at, c.confirmed
+  FROM public.candidates c
+  WHERE p_entity_type = 'candidate'
+    AND c.id = p_entity_id
+    AND c.project_id = p_project_id
+    AND COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false)
+  UNION ALL
+  SELECT o.id, o.project_id, o.name, o.short_name, o.info,
+         o.color, o.image, o.sort_order, o.subtype,
+         o.custom_data, o.answers,
+         NULL::text, NULL::text, o.updated_at, o.confirmed
+  FROM public.organizations o
+  WHERE p_entity_type = 'organization'
+    AND o.id = p_entity_id
+    AND o.project_id = p_project_id
+    AND COALESCE(public.user_can('project', p_project_id, 'project.edit_entities'), false);
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_get_entity_user_data (uuid, public.entity_type, uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_get_entity_user_data (uuid, public.entity_type, uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_get_entity_nominations: the nominations of ONE entity of a project the caller administers
+--
+-- The array get_entity_nominations returns the entity's own editor, from private.entity_nominations_projection, for a caller who holds `project.edit_nominations` on p_project_id when the candidate or organization named lies in that project.
+--
+-- Returns NULL -- never raises -- when a parameter is NULL, when the type is not served, when the entity is not in p_project_id or does not exist, and to a caller without the permission, which covers the entity's own editor. Each condition refuses on anything other than a positive match.
+--
+-- SECURITY DEFINER for the projection's reason: a parent is returned where the caller's own SELECT policies may refuse it. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_get_entity_nominations (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
+     OR (
+       p_entity_type IN ('candidate', 'organization')
+       AND private.entity_project_id(p_entity_type, p_entity_id) = p_project_id
+       AND COALESCE(public.user_can('project', p_project_id, 'project.edit_nominations'), false)
+     ) IS NOT TRUE THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN private.entity_nominations_projection(p_project_id, p_entity_type, p_entity_id);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_get_entity_nominations (uuid, public.entity_type, uuid)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_get_entity_nominations (uuid, public.entity_type, uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_get_nomination_parent_options: the entities ONE entity of a project the caller administers may name as its parent
+--
+-- The array get_nomination_parent_options returns the entity's own editor, from private.nomination_parent_options_projection, for a caller who holds `project.edit_nominations` on p_project_id when the candidate or organization named lies in that project. The options are the contestant's, not every entity an administrator could name, so the editing screens offer what the contestant would be offered.
+--
+-- Returns NULL -- never raises -- when one of the first three parameters is NULL, when the type is not served, when the entity is not in p_project_id or does not exist, to a caller without the permission, which covers the entity's own editor, and for contests the projection refuses.
+--
+-- SECURITY DEFINER for the projection's reason. EXECUTE is authenticated only.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_get_nomination_parent_options (
+  p_project_id uuid,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_contests jsonb
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_project_id IS NULL OR p_entity_type IS NULL OR p_entity_id IS NULL
+     OR (
+       p_entity_type IN ('candidate', 'organization')
+       AND private.entity_project_id(p_entity_type, p_entity_id) = p_project_id
+       AND COALESCE(public.user_can('project', p_project_id, 'project.edit_nominations'), false)
+     ) IS NOT TRUE THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN private.nomination_parent_options_projection(p_project_id, p_entity_type, p_entity_id, p_contests);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_get_nomination_parent_options (uuid, public.entity_type, uuid, jsonb)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_get_nomination_parent_options (uuid, public.entity_type, uuid, jsonb) TO authenticated;
 
 --------------------------------------------------------------------------------
 -- entity_write_refused: the refusal of an entity editor's write that wrote no row
@@ -648,6 +848,8 @@ EXECUTE ON FUNCTION private.entity_write_refused (text, public.entity_type, uuid
 -- - While the entity's project's contestant editing is `locked` (`private.project_contestant_editing`), a caller that does not hold `project.edit_entities` on the project is refused before any table is written, with SQLSTATE OV002 and `upsert_answers: answers are locked in this project`. The entity's project is read as the caller: an entity the caller cannot read is not judged here.
 -- - When no row was written, the row's `updated_at` is read as the caller sees it: a row the caller cannot read, or no row, raises `Entity not found or access denied: <id>`; a row holding another version raises SQLSTATE OV007 and `upsert_answers: the entity has changed since it was read`; a row still holding the version was refused by its policies and raises 42501. OV007 therefore means only that a newer row exists.
 --
+-- A write that changed an answer, by a caller who does not hold an editor grant on the entity and holds `project.edit_entities` on its project, adds one `answers.write` row to public.admin_audit_log through private.audit_record, naming the question ids whose answer changed and never a value. The caller's grants alone decide it, so a direct call is recorded as a call from the application is. An unchanged write and a refused one add no row. A caller without `project.edit_entities` is not recorded, so the audit, which refuses such a caller, never refuses a write.
+--
 -- SECURITY INVOKER: the UPDATE is gated by the named table's RLS policies, so a caller can update only the answers of an entity those policies let them edit. A project editor and a project admin pass the lock and write as they do for a direct update.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.upsert_answers (
@@ -661,6 +863,8 @@ SET
   search_path = '' AS $$
 DECLARE
   v_answers jsonb;
+  v_old jsonb;
+  v_changed text[];
   v_project_id uuid;
   v_version timestamptz;
 BEGIN
@@ -680,6 +884,12 @@ BEGIN
     RAISE EXCEPTION 'upsert_answers: answers are locked in this project'
       USING ERRCODE = 'OV002';
   END IF;
+
+  -- The answers the write replaces: the version guard below writes only this row, so the read is exact.
+  v_old := CASE p_entity_type
+    WHEN 'candidate' THEN (SELECT c.answers FROM public.candidates c WHERE c.id = p_entity_id AND c.updated_at = p_expected_version)
+    WHEN 'organization' THEN (SELECT o.answers FROM public.organizations o WHERE o.id = p_entity_id AND o.updated_at = p_expected_version)
+  END;
 
   CASE p_entity_type
     WHEN 'candidate' THEN
@@ -714,6 +924,21 @@ BEGIN
 
   IF v_version IS NULL THEN
     PERFORM private.entity_write_refused('upsert_answers', p_entity_type, p_entity_id, p_expected_version);
+  END IF;
+
+  SELECT COALESCE(array_agg(k ORDER BY k), '{}'::text[])
+  INTO v_changed
+  FROM (
+    SELECT jsonb_object_keys(COALESCE(v_old, '{}'::jsonb)) AS k
+    UNION
+    SELECT jsonb_object_keys(COALESCE(v_answers, '{}'::jsonb))
+  ) AS keys
+  WHERE (v_old -> k) IS DISTINCT FROM (v_answers -> k);
+
+  IF cardinality(v_changed) > 0
+     AND NOT p_entity_id = ANY (ARRAY(SELECT private.caller_entity_ids(v_project_id, p_entity_type)))
+     AND COALESCE(public.user_can('project', v_project_id, 'project.edit_entities'), false) THEN
+    PERFORM private.audit_record(v_project_id, p_entity_type, p_entity_id, 'answers.write', v_changed);
   END IF;
 
   RETURN jsonb_build_object('answers', v_answers, 'updated_at', v_version);
@@ -754,6 +979,8 @@ EXECUTE ON FUNCTION public.upsert_answers (
 -- - When no row was written, as upsert_answers: not found, OV007 for a row holding another version, 42501 for a row its policies refused.
 -- - enforce_entity_immutability still applies: a changed name of a confirmed entity is refused with OV001.
 --
+-- A write that changed a column, by a caller who does not hold an editor grant on the entity and holds `project.edit_entities` on its project, adds one `profile.write` row to public.admin_audit_log through private.audit_record, naming the changed columns and never a value, as upsert_answers does for answers.
+--
 -- SECURITY INVOKER: the row is written as the caller, so the entity tables' policies, column grants and triggers decide as they do for a direct update.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.update_entity_properties (
@@ -768,7 +995,9 @@ DECLARE
   v_allowed text[];
   v_key text;
   v_project_id uuid;
+  v_old jsonb;
   v_row jsonb;
+  v_changed text[];
 BEGIN
   IF p_expected_version IS NULL THEN
     RAISE EXCEPTION 'update_entity_properties: p_expected_version is required'
@@ -817,6 +1046,16 @@ BEGIN
       USING ERRCODE = 'OV002';
   END IF;
 
+  -- The columns the write replaces: the version guard below writes only this row, so the read is exact.
+  v_old := CASE p_entity_type
+    WHEN 'candidate' THEN (
+      SELECT jsonb_build_object('first_name', c.first_name, 'last_name', c.last_name, 'image', c.image)
+      FROM public.candidates c WHERE c.id = p_entity_id AND c.updated_at = p_expected_version)
+    WHEN 'organization' THEN (
+      SELECT jsonb_build_object('name', o.name, 'short_name', o.short_name, 'image', o.image, 'color', o.color)
+      FROM public.organizations o WHERE o.id = p_entity_id AND o.updated_at = p_expected_version)
+  END;
+
   CASE p_entity_type
     WHEN 'candidate' THEN
       UPDATE public.candidates c
@@ -843,6 +1082,17 @@ BEGIN
 
   IF v_row IS NULL THEN
     PERFORM private.entity_write_refused('update_entity_properties', p_entity_type, p_entity_id, p_expected_version);
+  END IF;
+
+  SELECT COALESCE(array_agg(k ORDER BY array_position(v_allowed, k)), '{}'::text[])
+  INTO v_changed
+  FROM jsonb_object_keys(p_properties) AS k
+  WHERE (v_row -> k) IS DISTINCT FROM (v_old -> k);
+
+  IF cardinality(v_changed) > 0
+     AND NOT p_entity_id = ANY (ARRAY(SELECT private.caller_entity_ids(v_project_id, p_entity_type)))
+     AND COALESCE(public.user_can('project', v_project_id, 'project.edit_entities'), false) THEN
+    PERFORM private.audit_record(v_project_id, p_entity_type, p_entity_id, 'profile.write', v_changed);
   END IF;
 
   RETURN (
@@ -1278,6 +1528,8 @@ service_role;
 --
 -- A move leaves behind the nomination that an earlier call created for the parent at the old contest: it is not the caller's row, and the caller may not delete it.
 --
+-- A call that inserted, updated or deleted a nomination, by a caller who does not hold an editor grant on the entity and holds both `project.edit_nominations` and `project.edit_entities` on its project, adds one `nominations.write` row to public.admin_audit_log through private.audit_record, naming the ids of those nominations, both ids of a move, and never a value. A parent's nomination the call created is not named. An unchanged set and a refused call add no row.
+--
 -- 43-set-entity-nominations.test.sql asserts each rule above.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.set_entity_nominations (
@@ -1329,6 +1581,7 @@ DECLARE
   v_deleted integer := 0;
   v_unchanged integer := 0;
   v_parents_created integer := 0;
+  v_changed_ids text[] := '{}'::text[];
 BEGIN
   IF p_entity_type IS NULL OR p_entity_id IS NULL OR p_nominations IS NULL THEN
     RAISE EXCEPTION 'set_entity_nominations: p_entity_type, p_entity_id and p_nominations must each be stated'
@@ -1516,6 +1769,7 @@ BEGIN
       RAISE EXCEPTION USING MESSAGE = c_unwritten, ERRCODE = '42501';
     END IF;
     v_deleted := cardinality(v_delete_ids);
+    v_changed_ids := v_changed_ids || v_delete_ids::text[];
   END IF;
 
   -- 2 and 3. The kept rows first, then the new ones, each in the order of the set.
@@ -1552,6 +1806,7 @@ BEGIN
       )
       RETURNING id INTO v_row_id;
       v_inserted := v_inserted + 1;
+      v_changed_ids := v_changed_ids || v_row_id::text;
     ELSE
       v_row_id := (v_item ->> 'id')::uuid;
       v_stored := v_writable -> v_row_id::text;
@@ -1637,12 +1892,20 @@ BEGIN
 
     IF NOT v_is_new THEN
       v_updated := v_updated + 1;
+      v_changed_ids := v_changed_ids || v_row_id::text;
     END IF;
   END LOOP;
 
   -- Raise the end-of-transaction parent rule inside this call, and leave the constraint deferred.
   SET CONSTRAINTS public.validate_nomination_parent_required IMMEDIATE;
   SET CONSTRAINTS public.validate_nomination_parent_required DEFERRED;
+
+  IF cardinality(v_changed_ids) > 0
+     AND NOT p_entity_id = ANY (ARRAY(SELECT private.caller_entity_ids(v_project_id, p_entity_type)))
+     AND COALESCE(public.user_can('project', v_project_id, 'project.edit_nominations'), false)
+     AND COALESCE(public.user_can('project', v_project_id, 'project.edit_entities'), false) THEN
+    PERFORM private.audit_record(v_project_id, p_entity_type, p_entity_id, 'nominations.write', v_changed_ids);
+  END IF;
 
   RETURN jsonb_build_object(
     'inserted', v_inserted,

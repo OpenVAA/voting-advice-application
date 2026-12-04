@@ -28,7 +28,8 @@ CREATE TABLE public.admin_audit_log (
       'editor.detach',
       'identifier.reveal',
       'answers.write',
-      'nominations.write'
+      'nominations.write',
+      'profile.write'
     )
   ),
   -- The names of the columns or fields the action changed, never their values.

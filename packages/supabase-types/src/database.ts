@@ -1304,6 +1304,39 @@ export type Database = {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
         Returns: undefined;
       };
+      admin_get_entity_nominations: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
+        Returns: Json;
+      };
+      admin_get_entity_user_data: {
+        Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_project_id: string };
+        Returns: {
+          answers: Json;
+          color: Json;
+          confirmed: boolean;
+          custom_data: Json;
+          first_name: string;
+          id: string;
+          image: Json;
+          info: Json;
+          last_name: string;
+          name: Json;
+          project_id: string;
+          short_name: Json;
+          sort_order: number;
+          subtype: string;
+          updated_at: string;
+        }[];
+      };
+      admin_get_nomination_parent_options: {
+        Args: {
+          p_contests: Json;
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_project_id: string;
+        };
+        Returns: Json;
+      };
       admin_identifier_reveal: {
         Args: {
           p_actor: string;

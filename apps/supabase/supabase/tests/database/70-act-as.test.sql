@@ -539,14 +539,18 @@ SELECT
         )
     ),
     0::bigint,
-    'ACT-AS: admin_get_entity_user_data answers the candidate' s own editor,
-    who holds no admin
-    grant no row '
-);
-SELECT is (
-  public.admin_get_entity_nominations (test_id (' project_a '), ' candidate ', test_id (' candidate_a ')),
-  NULL,
-  ' ACT - AS:admin_get_entity_nominations answers the candidate 's own editor, who holds no admin grant NULL'
+    'ACT-AS: admin_get_entity_user_data answers the candidate''s own editor, who holds no admin grant no row'
+  );
+
+SELECT
+  is (
+    public.admin_get_entity_nominations (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a')
+    ),
+    NULL,
+    'ACT-AS: admin_get_entity_nominations answers the candidate''s own editor, who holds no admin grant NULL'
   );
 
 SELECT
@@ -558,31 +562,26 @@ SELECT
       '[]'::jsonb
     ),
     NULL,
-    'ACT-AS: admin_get_nomination_parent_options answers the candidate' s own editor,
-    who holds no admin
-    grant NULL '
-);
-SELECT pg_temp.as_user (' candidate_b ');
-SELECT is (
-  (SELECT count(*) FROM public.admin_get_entity_user_data (test_id (' project_a '), ' candidate ', test_id (' candidate_a '))),
-  0::bigint,
-  ' ACT - AS:admin_get_entity_user_data answers a candidate of another project no row '
-);
-SELECT is (
-  public.admin_get_entity_nominations (test_id (' project_a '), ' candidate ', test_id (' candidate_a ')),
-  NULL,
-  ' ACT - AS:admin_get_entity_nominations answers a candidate of another project NULL '
-);
-SELECT is (
-  public.admin_get_nomination_parent_options (test_id (' project_a '), ' candidate ', test_id (' candidate_a '), ' [] '::jsonb),
-  NULL,
-  ' ACT - AS:admin_get_nomination_parent_options answers a candidate of another project NULL '
-);
-SELECT pg_temp.as_user (' admin_b ');
-SELECT is (
-  (SELECT count(*) FROM public.admin_get_entity_user_data (test_id (' project_a '), ' candidate ', test_id (' candidate_a '))),
-  0::bigint,
-  ' ACT - AS:admin_get_entity_user_data answers another project 's admin no row'
+    'ACT-AS: admin_get_nomination_parent_options answers the candidate''s own editor, who holds no admin grant NULL'
+  );
+
+SELECT
+  pg_temp.as_user ('candidate_b');
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        public.admin_get_entity_user_data (
+          test_id ('project_a'),
+          'candidate',
+          test_id ('candidate_a')
+        )
+    ),
+    0::bigint,
+    'ACT-AS: admin_get_entity_user_data answers a candidate of another project no row'
   );
 
 SELECT
@@ -593,12 +592,61 @@ SELECT
       test_id ('candidate_a')
     ),
     NULL,
-    'ACT-AS: admin_get_entity_nominations answers another project' s admin NULL '
-);
-SELECT is (
-  public.admin_get_nomination_parent_options (test_id (' project_a '), ' candidate ', test_id (' candidate_a '), ' [] '::jsonb),
-  NULL,
-  ' ACT - AS:admin_get_nomination_parent_options answers another project 's admin NULL'
+    'ACT-AS: admin_get_entity_nominations answers a candidate of another project NULL'
+  );
+
+SELECT
+  is (
+    public.admin_get_nomination_parent_options (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      '[]'::jsonb
+    ),
+    NULL,
+    'ACT-AS: admin_get_nomination_parent_options answers a candidate of another project NULL'
+  );
+
+SELECT
+  pg_temp.as_user ('admin_b');
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        public.admin_get_entity_user_data (
+          test_id ('project_a'),
+          'candidate',
+          test_id ('candidate_a')
+        )
+    ),
+    0::bigint,
+    'ACT-AS: admin_get_entity_user_data answers another project''s admin no row'
+  );
+
+SELECT
+  is (
+    public.admin_get_entity_nominations (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a')
+    ),
+    NULL,
+    'ACT-AS: admin_get_entity_nominations answers another project''s admin NULL'
+  );
+
+SELECT
+  is (
+    public.admin_get_nomination_parent_options (
+      test_id ('project_a'),
+      'candidate',
+      test_id ('candidate_a'),
+      '[]'::jsonb
+    ),
+    NULL,
+    'ACT-AS: admin_get_nomination_parent_options answers another project''s admin NULL'
   );
 
 SELECT
@@ -1441,8 +1489,8 @@ SELECT
 SELECT
   throws_ok (
     $$SELECT pg_temp.write_answers ('candidate', test_id ('candidate_a'), 2)$$,
-    '42501',
-    NULL,
+    'P0001',
+    'Entity not found or access denied: dddddddd-dddd-dddd-dddd-000000000005',
     'ACT-AS: an organization''s editor cannot write the answers of its member candidate'
   );
 
