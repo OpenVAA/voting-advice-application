@@ -251,7 +251,7 @@ self_test() {
   # The three refusals below exit before curl runs, so nothing is sent to their hosts.
   status=0
   out="$(bash "$SCRIPT_PATH" --base-url "https://deploy.example.org" --probe st6 2>&1)" || status=$?
-  if [ "$status" = "2" ] && has "$out" "--confirm-target"; then
+  if [ "$status" = "2" ] && has "$out" "needs --confirm-target"; then
     st_result "https-origin-without-confirm-target-is-a-usage-error" pass
   else
     st_result "https-origin-without-confirm-target-is-a-usage-error" fail

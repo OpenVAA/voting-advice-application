@@ -101,7 +101,7 @@ describe('relay-refusals.sh', () => {
     (base) => {
       const { status, stderr } = run('--base-url', base, '--probe', 'p1');
       expect(status).toBe(2);
-      expect(stderr).toContain('--confirm-target');
+      expect(stderr).toContain('needs --confirm-target');
       expect(stderr).toMatch(/^usage: relay-refusals\.sh /m);
     }
   );
