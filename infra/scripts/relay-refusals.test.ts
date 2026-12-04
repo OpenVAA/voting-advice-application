@@ -1,5 +1,5 @@
 /**
- * The relay refusal check, run through its own self-test: a loopback server that applies the relay's rules, one that answers 204 to everything and a port nothing listens on. Then the three usage refusals: no base URL, a base URL outside the allowlist and a probe id of the wrong form.
+ * The relay refusal check, run through its own self-test: a loopback server that applies the relay's rules, one that answers 204 to everything, a port nothing listens on, reached once over http and once as a confirmed https origin. Then the usage refusals: no base URL, an https base URL without `--confirm-target` or with one that differs from it, a base URL that is neither a strict https origin nor a loopback origin, a probe id of the wrong form and an unknown flag.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -23,6 +23,30 @@ const CASES = [
   'event_host',
   'control'
 ] as const;
+
+/** Base URLs that are neither a strict https origin nor a loopback origin, each refused even when `--confirm-target` repeats it. */
+const MALFORMED_BASE_URLS = [
+  'http://example.org',
+  'http://localhost',
+  'http://10.0.0.1:5274',
+  'http://staging.openvaa.org',
+  'https://',
+  'https://deploy.example.org/questions',
+  'https://deploy.example.org?x=1',
+  'https://deploy.example.org#x',
+  'https://user@deploy.example.org',
+  'https://Deploy.example.org',
+  'https://deploy.example.org.',
+  'https://-deploy.example.org',
+  'https://[::1]:5274',
+  'https://deploy.example.org:0',
+  'https://deploy.example.org:443',
+  'https://deploy.example.org:65536',
+  'https://deploy.example.org//',
+  ' https://deploy.example.org',
+  'https://deploy.example.org\n',
+  'https://deploy.example.org\t'
+];
 
 function run(...args: Array<string>): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync('bash', [SCRIPT, ...args], {
@@ -54,7 +78,11 @@ describe('relay-refusals.sh', () => {
       'always-204-cross_site-fails',
       'always-204-exits-1',
       'no-answer-records-000',
-      'no-answer-exits-1'
+      'no-answer-exits-1',
+      'https-origin-with-confirm-target-is-sent',
+      'https-origin-without-confirm-target-is-a-usage-error',
+      'confirm-target-that-differs-is-a-usage-error',
+      'non-https-base-url-is-a-usage-error'
     ]) {
       expect(cases).toContain(`self_test ${name} PASS`);
     }
@@ -68,19 +96,39 @@ describe('relay-refusals.sh', () => {
     expect(stderr).toMatch(/^usage: relay-refusals\.sh /m);
   });
 
-  it('exits 2 with a usage line for a base URL outside the allowlist', () => {
-    for (const base of [
-      'https://example.org',
-      'http://staging.openvaa.org',
-      'https://staging.openvaa.org.evil.example',
-      'http://localhost',
-      'http://10.0.0.1:5274'
-    ]) {
+  it.each(['https://staging.openvaa.org', 'https://example.org', 'https://deploy.example.org/'])(
+    'exits 2 with a usage line for an https base URL without --confirm-target: %s',
+    (base) => {
       const { status, stderr } = run('--base-url', base, '--probe', 'p1');
-      expect(status, base).toBe(2);
+      expect(status).toBe(2);
+      expect(stderr).toContain('--confirm-target');
       expect(stderr).toMatch(/^usage: relay-refusals\.sh /m);
     }
+  );
+
+  it('exits 2 with a usage line when --confirm-target differs from the base URL', () => {
+    const { status, stderr } = run(
+      '--base-url',
+      'https://deploy.example.org',
+      '--confirm-target',
+      'https://deploy.example.org/',
+      '--probe',
+      'p1'
+    );
+    expect(status).toBe(2);
+    expect(stderr).toContain('--confirm-target is not the base URL');
+    expect(stderr).toMatch(/^usage: relay-refusals\.sh /m);
   });
+
+  it.each(MALFORMED_BASE_URLS)(
+    'exits 2 with a usage line naming the accepted shape for a confirmed base URL %j',
+    (base) => {
+      const { status, stderr } = run('--base-url', base, '--confirm-target', base, '--probe', 'p1');
+      expect(status).toBe(2);
+      expect(stderr).toContain('--base-url must be');
+      expect(stderr).toMatch(/^usage: relay-refusals\.sh /m);
+    }
+  );
 
   it('exits 2 with a usage line for a probe id that is not 1 to 40 letters, digits, _ or -', () => {
     for (const probe of ['', 'a'.repeat(41), 'p 1', 'p.1', 'p/1']) {

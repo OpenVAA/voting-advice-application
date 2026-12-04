@@ -26,24 +26,25 @@
 #
 # What it does not record: no response body and no response header is printed or written. A redirect is not followed. The request bodies are written to a private temporary directory and removed on exit.
 #
-# The base URL is limited to https://staging.openvaa.org and a loopback origin, so the requests cannot be aimed at anything else. A CDN in front of the relay may buffer a chunked body and forward it with a Content-Length; the chunked case's 413 then comes from the declared-length check, and the line cannot tell the two apart.
+# The base URL is an https origin, which `--confirm-target` must repeat, or a loopback origin, and the requests go to that origin's `/api/usage` only. `--confirm-target` makes the operator type a remote target twice, so it is never taken from one paste, and a look-alike URL, one with user info, a path or mixed case, is refused by its shape. A CDN in front of the relay may buffer a chunked body and forward it with a Content-Length; the chunked case's 413 then comes from the declared-length check, and the line cannot tell the two apart.
 #
 # Usage:
 #   ```sh
-#   infra/scripts/relay-refusals.sh --base-url https://staging.openvaa.org --probe refusals-s-20261118T120000Z
+#   infra/scripts/relay-refusals.sh --base-url https://staging.openvaa.org --confirm-target https://staging.openvaa.org --probe refusals-s-20261118T120000Z
 #   infra/scripts/relay-refusals.sh --base-url http://localhost:5274 --probe refusals-l-20261118T120000Z
 #   infra/scripts/relay-refusals.sh --self-test
 #   ```
 #
-#   --base-url <origin>     REQUIRED. https://staging.openvaa.org, or http://localhost:<port> or http://127.0.0.1:<port>. No path and no trailing slash.
-#   --probe <id>            REQUIRED. 1 to 40 letters, digits, `_` or `-`. The question id of the control event and the stem of the others' ids, so the run's events can be found at the provider.
-#   --self-test             Run the cases against loopback servers started with node. Needs no credential and no network beyond 127.0.0.1. Each case prints `self_test <name> PASS|FAIL`.
-#   -h, --help              Print this header and exit 0.
+#   --base-url <origin>        REQUIRED. An https origin `https://<host>[:<port>]` with a lowercase host and no user info, path, query or fragment, one trailing `/` dropped; or http://localhost:<port> or http://127.0.0.1:<port>, with no path and no trailing slash.
+#   --confirm-target <origin>  REQUIRED for an https base URL, and must repeat `--base-url` character for character. Optional for a loopback origin, and then must equal it.
+#   --probe <id>               REQUIRED. 1 to 40 letters, digits, `_` or `-`. The question id of the control event and the stem of the others' ids, so the run's events can be found at the provider.
+#   --self-test                Run the cases against loopback servers started with node. Needs no credential and no network beyond 127.0.0.1. Each case prints `self_test <name> PASS|FAIL`.
+#   -h, --help                 Print this header and exit 0.
 #
 # Exit codes:
 #   0:  every case got the status expected, or every self-test case passed
 #   1:  a case got another status or no answer, or a self-test case failed
-#   2:  usage error
+#   2:  usage error, among them an https base URL without `--confirm-target` or with one that does not repeat it
 
 set -euo pipefail
 set -f
@@ -52,13 +53,16 @@ export LC_ALL=C
 
 SCRIPT_PATH="${BASH_SOURCE[0]}"
 SCRIPT_NAME="relay-refusals.sh"
-USAGE_LINE="--base-url <origin> --probe <id> | --self-test | -h | --help"
+USAGE_LINE="--base-url <origin> [--confirm-target <origin>] --probe <id> | --self-test | -h | --help"
 # shellcheck source=../../scripts/lib/cli.sh
 . "$(dirname "$SCRIPT_PATH")/../../scripts/lib/cli.sh"
 # shellcheck source=../../scripts/lib/self-test.sh
 . "$(dirname "$SCRIPT_PATH")/../../scripts/lib/self-test.sh"
+# shellcheck source=../../scripts/lib/https-origin.sh
+. "$(dirname "$SCRIPT_PATH")/../../scripts/lib/https-origin.sh"
 
 BASE_URL=""
+CONFIRM_TARGET=""
 PROBE=""
 L=""
 
@@ -192,6 +196,8 @@ self_test() {
 
   ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-relay-refusals-test.XXXXXX")"
   trap st_cleanup EXIT
+  # Every case is sent straight to 127.0.0.1, never through a proxy that could carry it elsewhere.
+  unset HTTPS_PROXY https_proxy HTTP_PROXY http_proxy ALL_PROXY all_proxy
 
   if ! command -v node > /dev/null 2>&1; then
     st_result "node-on-path" fail
@@ -233,9 +239,31 @@ self_test() {
   st_expect "no-answer-records-000" st_case_line "$out" control 000 204 FAIL
   st_expect "no-answer-exits-1" equals "$status" "1"
 
+  # An https origin passes the shape and confirmation checks and is sent to: the same closed loopback port, over https.
   status=0
-  bash "$SCRIPT_PATH" --base-url "https://example.org" --probe st4 > /dev/null 2>&1 || status=$?
-  st_expect "foreign-base-url-is-a-usage-error" equals "$status" "2"
+  out="$(bash "$SCRIPT_PATH" --base-url "https://127.0.0.1:$rules_port/" --confirm-target "https://127.0.0.1:$rules_port/" --probe st5 2>&1)" || status=$?
+  if [ "$status" = "1" ] && has "$out" "c01_summary cases=9 failed=9" && st_case_line "$out" control 000 204 FAIL; then
+    st_result "https-origin-with-confirm-target-is-sent" pass
+  else
+    st_result "https-origin-with-confirm-target-is-sent" fail
+  fi
+
+  # The three refusals below exit before curl runs, so nothing is sent to their hosts.
+  status=0
+  out="$(bash "$SCRIPT_PATH" --base-url "https://deploy.example.org" --probe st6 2>&1)" || status=$?
+  if [ "$status" = "2" ] && has "$out" "--confirm-target"; then
+    st_result "https-origin-without-confirm-target-is-a-usage-error" pass
+  else
+    st_result "https-origin-without-confirm-target-is-a-usage-error" fail
+  fi
+
+  status=0
+  bash "$SCRIPT_PATH" --base-url "https://deploy.example.org" --confirm-target "https://deploy.example.org/" --probe st7 > /dev/null 2>&1 || status=$?
+  st_expect "confirm-target-that-differs-is-a-usage-error" equals "$status" "2"
+
+  status=0
+  bash "$SCRIPT_PATH" --base-url "http://example.org" --confirm-target "http://example.org" --probe st8 > /dev/null 2>&1 || status=$?
+  st_expect "non-https-base-url-is-a-usage-error" equals "$status" "2"
 
   echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
   [ "$ST_FAILED" -eq 0 ]
@@ -244,7 +272,7 @@ self_test() {
 # ---------------------------------------------------------------------------------------------------
 
 main() {
-  local probe_re='^[A-Za-z0-9_-]{1,40}$' loopback_re='^http://(localhost|127\.0\.0\.1):[0-9]{1,5}$'
+  local probe_re='^[A-Za-z0-9_-]{1,40}$' loopback_re='^http://(localhost|127\.0\.0\.1):[0-9]{1,5}$' origin
 
   case "${1:-}" in
     --self-test)
@@ -260,10 +288,11 @@ main() {
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --base-url | --probe)
+      --base-url | --confirm-target | --probe)
         [ "$#" -ge 2 ] || usage_error "$1 requires a value"
         case "$1" in
           --base-url) BASE_URL="$2" ;;
+          --confirm-target) CONFIRM_TARGET="$2" ;;
           --probe) PROBE="$2" ;;
         esac
         shift 2
@@ -275,8 +304,15 @@ main() {
   done
 
   [ -n "$BASE_URL" ] || usage_error "--base-url is required"
-  if [ "$BASE_URL" != "https://staging.openvaa.org" ] && ! [[ "$BASE_URL" =~ $loopback_re ]]; then
-    usage_error "--base-url must be https://staging.openvaa.org or a loopback origin http://localhost:<port> or http://127.0.0.1:<port>"
+  # The confirmation is compared with --base-url as given, before its trailing slash is dropped.
+  if [[ "$BASE_URL" =~ $loopback_re ]]; then
+    [ -z "$CONFIRM_TARGET" ] || [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
+  elif origin="$(https_origin "$BASE_URL")"; then
+    [ -n "$CONFIRM_TARGET" ] || usage_error "an https:// base URL needs --confirm-target repeating it"
+    [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
+    BASE_URL="$origin"
+  else
+    usage_error "--base-url must be an https:// origin, https://<host>[:<port>] with a lowercase host and no user info, path, query or fragment, or a loopback origin http://localhost:<port> or http://127.0.0.1:<port>"
   fi
   [ -n "$PROBE" ] || usage_error "--probe is required"
   [[ "$PROBE" =~ $probe_re ]] || usage_error "--probe must be 1 to 40 letters, digits, _ or -"
