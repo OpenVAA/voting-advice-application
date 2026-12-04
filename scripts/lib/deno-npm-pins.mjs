@@ -8,7 +8,7 @@
  * the line after its `from` or its `import(` counts as much as one on the same line. The read fails closed: a specifier
  * this audit cannot resolve to one exact npm release -- a range or tag after `npm:`, a `jsr:` or `http(s):` import, a
  * bare name an import map could point anywhere, a template literal with an interpolation, a dynamic `import()` of
- * anything but a string literal, or `npm:` anywhere in code outside a specifier it read -- makes the whole read
+ * anything but a string literal, `npm:` anywhere in code outside a specifier it read, or `npm:` in a span read as a comment that may be code -- makes the whole read
  * `did-not-run`, named by file and line, rather than a tree with one pin fewer. `*.test.ts` files are skipped:
  * `deno.json` excludes them and they never ship in a function.
  */
@@ -53,24 +53,44 @@ function sourceFiles(dir) {
 }
 
 /**
- * `source` with every comment character replaced by a space, so offsets and line breaks are those of the source.
+ * `source` with every comment character replaced by a space, so offsets and line breaks are those of the source, and
+ * the blanked spans that may not be comments at all.
+ *
+ * The comment classifier does not know regex literals, so a `/*` inside one (`/[/*]/`) opens a block that blanks real
+ * code up to the block close that follows. A `//` comment and a block whose `/*` starts its line are taken as comments; every other
+ * blanked span is returned in `uncertain`, so a caller can fail closed on what it hides.
  *
  * @param {string} source - A JavaScript or TypeScript source.
- * @returns {string}
+ * @returns {{ code: string, uncertain: Array<[number, number]> }} `uncertain` holds [start, end) offsets into `source`.
  */
 function withoutComments(source) {
   const state = { inBlockC: false, inBlockHtml: false, inTemplate: false, lineIndex: 0 };
-  return source
+  /** @type {Array<[number, number]>} */
+  const uncertain = [];
+  let blockIsComment = true;
+  let lineOffset = 0;
+  const code = source
     .split('\n')
     .map((line, lineIndex) => {
       state.lineIndex = lineIndex;
+      const continuesBlock = state.inBlockC && !state.inTemplate;
       const chars = line.split('');
-      for (const [start, end] of commentSpans(line, FAMILY_BY_EXT.ts, state)) {
+      commentSpans(line, FAMILY_BY_EXT.ts, state).forEach(([start, end], index) => {
+        let isComment;
+        if (index === 0 && continuesBlock) isComment = blockIsComment;
+        else if (line.startsWith('//', start)) isComment = true;
+        else {
+          isComment = line.slice(0, start).trim() === '';
+          blockIsComment = isComment;
+        }
+        if (!isComment) uncertain.push([lineOffset + start, lineOffset + end]);
         for (let i = start; i < end; i++) chars[i] = ' ';
-      }
+      });
+      lineOffset += line.length + 1;
       return chars.join('');
     })
     .join('\n');
+  return { code, uncertain };
 }
 
 /**
@@ -114,7 +134,15 @@ export function readDenoNpmPins(functionsDir) {
   const pins = [];
   for (const path of files) {
     const file = relative(functionsDir, path).split(sep).join('/');
-    const code = withoutComments(readFileSync(path, 'utf8'));
+    const source = readFileSync(path, 'utf8');
+    const { code, uncertain } = withoutComments(source);
+    for (const match of source.matchAll(NPM_SCHEME)) {
+      if (!uncertain.some(([start, end]) => match.index >= start && match.index < end)) continue;
+      return {
+        kind: 'did-not-run',
+        reason: `${file}:${lineAt(source, match.index)} names npm: in text read as a comment that may be code (a /* after code on its line, as in a regex literal), so the imports it hides are not known.`
+      };
+    }
     /** @type {Array<[number, number]>} */
     const specifierSpans = [];
     const dynamicImportsRead = new Set();
