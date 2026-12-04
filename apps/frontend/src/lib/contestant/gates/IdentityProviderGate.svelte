@@ -57,7 +57,7 @@ None.
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { getUUID } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { LocalizedString } from '@openvaa/app-shared';
   import type { RegisterIdentityProviderAccountOptions } from '#lib/api/base/dataWriter.type.ts';
@@ -226,7 +226,7 @@ None.
   /** Rerun the page's loads. Awaited so that the main button keeps its saving state until the page has its new data; only the rerun load removes this view. */
   async function rerun(): Promise<void> {
     try {
-      await invalidateAll();
+      await refreshAll();
     } catch (error) {
       log.error('Failed to rerun the loads after the identity-provider registration was saved', { err: error });
     }

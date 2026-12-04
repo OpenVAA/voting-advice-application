@@ -5,7 +5,7 @@
  *
  * Stood in for: the root layout and the Contestant App's layout, by the two harness components beside this file, which initialise the two contexts where those layouts do and hold the root layout's data-root effect; the layout between the Contestant App's layout and the entity layout, which is left out; the app, auth, i18n, component and layout contexts; the page state; the navigation functions; and the data writer, whose two nomination functions are spies.
  *
- * A rerun load replaces the page state's data and the `data` of every layout and page in place, and flushes nothing. The fake `invalidateAll` does the same and no more, so whatever the page waits for after it is what brings the replaced data to the entity's tasks.
+ * A rerun load replaces the page state's data and the `data` of every layout and page in place, and flushes nothing. The fake `refreshAll` does the same and no more, so whatever the page waits for after it is what brings the replaced data to the entity's tasks.
  *
  * What this file holds:
  *
@@ -84,9 +84,9 @@ const SAVED: SetEntityNominationsResult = {
   parentsCreated: 0
 };
 
-const { goto, invalidateAll, pageBox, writer } = vi.hoisted(() => ({
+const { goto, refreshAll, pageBox, writer } = vi.hoisted(() => ({
   goto: vi.fn<(address: string) => Promise<void>>(),
-  invalidateAll: vi.fn<() => Promise<void>>(),
+  refreshAll: vi.fn<() => Promise<void>>(),
   /** The page state the application reads. A case puts an object over reactive state in the box before it mounts. */
   pageBox: { page: { data: {}, params: {}, route: { id: null }, url: new URL('http://localhost/') } as unknown },
   writer: {
@@ -99,7 +99,7 @@ const { goto, invalidateAll, pageBox, writer } = vi.hoisted(() => ({
 
 vi.mock('$app/navigation', () => ({
   goto: (address: string) => goto(address),
-  invalidateAll: () => invalidateAll(),
+  refreshAll: () => refreshAll(),
   beforeNavigate: () => undefined
 }));
 
@@ -199,7 +199,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   goto.mockResolvedValue(undefined);
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   writer.setEntityNominations.mockResolvedValue(SAVED);
   writer.getNominationParentOptions.mockResolvedValue([]);
   pageBox.page = {
@@ -330,13 +330,13 @@ describe('after a save that gave the entity its first nomination', () => {
     expect(one(root, CARD).getAttribute('data-card-state')).toBe('new');
     expect(one(root, SUBMIT).getAttribute('data-action')).toBe('continue');
     const next = await loadedWith([NATIONAL]);
-    invalidateAll.mockImplementation(async () => replaceWith(next));
+    refreshAll.mockImplementation(async () => replaceWith(next));
 
     one<HTMLButtonElement>(root, SUBMIT).click();
     await afterPress();
 
     expect(writer.setEntityNominations).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledTimes(1);
     expect(JSON.parse(goto.mock.calls[0][0])).toBe('ContestantAppNominations');
   });
@@ -346,7 +346,7 @@ describe('after a save that gave the entity its first nomination', () => {
     const list = one(root, LIST);
     const card = one(root, CARD);
     const next = await loadedWith([NATIONAL]);
-    invalidateAll.mockImplementation(async () => replaceWith(next));
+    refreshAll.mockImplementation(async () => replaceWith(next));
 
     const removed: Array<Node> = [];
     const states: Array<string | null> = [];
@@ -383,7 +383,7 @@ describe('after a save that gave the entity its first nomination', () => {
     await afterPress();
 
     expect(writer.setEntityNominations).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledTimes(1);
     expect(JSON.parse(goto.mock.calls[0][0])).toBe('ContestantAppNominations');
   });
@@ -400,7 +400,7 @@ describe('after a save that was not stored', () => {
     flushSync();
     writer.setEntityNominations.mockResolvedValue({ type: 'refused', reason: 'hasCandidates' });
     const next = await loadedWith([NATIONAL]);
-    invalidateAll.mockImplementation(async () => replaceWith(next));
+    refreshAll.mockImplementation(async () => replaceWith(next));
 
     one<HTMLButtonElement>(root, SUBMIT).click();
     await afterPress();

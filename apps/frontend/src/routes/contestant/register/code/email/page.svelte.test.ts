@@ -204,7 +204,7 @@ describe('without a valid code held', () => {
     (_name, held) => {
       const target = render(held);
       expect(goto).toHaveBeenCalledTimes(1);
-      expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replaceState: true });
+      expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
       expect(target.querySelector(FRAME)).toBeNull();
       expect(target.textContent?.trim()).toBe('');
       expect(sendEntryLink).not.toHaveBeenCalled();
@@ -223,7 +223,7 @@ describe('without a valid code held', () => {
     flushSync();
     expect(target.querySelector(FRAME)).toBeNull();
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replaceState: true });
+    expect(goto).toHaveBeenCalledWith(REGISTER_ROUTE, { replace: true });
   });
 });
 

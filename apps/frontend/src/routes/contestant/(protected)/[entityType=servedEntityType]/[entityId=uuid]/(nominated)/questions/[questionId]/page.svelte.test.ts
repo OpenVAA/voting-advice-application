@@ -74,14 +74,14 @@ vi.mock('$app/state', async (importOriginal) => ({
   }
 }));
 
-const { getQuestion, setAnswer, save, resetUnsaved, goto, invalidateAll, readAnswersLocked } = vi.hoisted(() => ({
+const { getQuestion, setAnswer, save, resetUnsaved, goto, refreshAll, readAnswersLocked } = vi.hoisted(() => ({
   readAnswersLocked: vi.fn(),
   getQuestion: vi.fn(),
   setAnswer: vi.fn(),
   save: vi.fn(),
   resetUnsaved: vi.fn(),
   goto: vi.fn(),
-  invalidateAll: vi.fn()
+  refreshAll: vi.fn()
 }));
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
@@ -151,7 +151,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   goto,
-  invalidateAll
+  refreshAll
 }));
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
@@ -216,7 +216,7 @@ beforeEach(() => {
     return found;
   });
   goto.mockResolvedValue(undefined);
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   readAnswersLocked.mockResolvedValue(false);
 });
 
@@ -587,7 +587,7 @@ describe('question page — a save the answers lock refuses', () => {
   /** Make the next read of the lock, and of the page's data, find answers locked, as a read after the lock came on does. */
   function lockOnRead(): void {
     readAnswersLocked.mockResolvedValue(true);
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ answersLocked: true });
     });
   }
@@ -600,7 +600,7 @@ describe('question page — a save the answers lock refuses', () => {
     await pressSave(target);
 
     expect(readAnswersLocked).not.toHaveBeenCalled();
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(goto).not.toHaveBeenCalled();
     expect(target.querySelector(LOCKED_NOTE)).not.toBeNull();
     expect(target.textContent).not.toContain(SAVE_FAILED);
@@ -634,7 +634,7 @@ describe('question page — a save the answers lock refuses', () => {
       await pressSave(target);
 
       expect(readAnswersLocked).toHaveBeenCalledTimes(1);
-      expect(invalidateAll).toHaveBeenCalledTimes(1);
+      expect(refreshAll).toHaveBeenCalledTimes(1);
       expect(goto).not.toHaveBeenCalled();
       expect(target.querySelector(LOCKED_NOTE)).not.toBeNull();
       expect(target.textContent).not.toContain(SAVE_FAILED);
@@ -654,7 +654,7 @@ describe('question page — a save the answers lock refuses', () => {
       await pressSave(target);
 
       expect(readAnswersLocked).toHaveBeenCalledTimes(1);
-      expect(invalidateAll).not.toHaveBeenCalled();
+      expect(refreshAll).not.toHaveBeenCalled();
       expect(resetUnsaved).not.toHaveBeenCalled();
       expect(target.querySelector(LOCKED_NOTE)).toBeNull();
       expect(target.textContent).toContain(SAVE_FAILED);

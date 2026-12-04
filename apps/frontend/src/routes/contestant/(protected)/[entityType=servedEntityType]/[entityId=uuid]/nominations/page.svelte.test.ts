@@ -92,7 +92,7 @@ let pageData = $state.raw<PageData>({ nominationScope: undefined });
 
 const push = vi.fn();
 const revert = vi.fn();
-const invalidateAll = vi.fn<() => Promise<void>>();
+const refreshAll = vi.fn<() => Promise<void>>();
 const setEntityNominations =
   vi.fn<
     (
@@ -126,7 +126,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
   const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$app/navigation', () => ({ invalidateAll: () => invalidateAll() }));
+vi.mock('$app/navigation', () => ({ refreshAll: () => refreshAll() }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ locale: 'en', t: (key: string) => key, darkMode: { current: false } })
 }));
@@ -268,7 +268,7 @@ const SECOND = nomination({
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   setEntityNominations.mockResolvedValue({ type: 'saved' });
   vi.spyOn(log, 'error').mockImplementation(() => undefined);
   vi.spyOn(log, 'warn').mockImplementation(() => undefined);
@@ -1198,7 +1198,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
     expect(count(first, DELETE_PROMPT)).toBe(0);
     expect(document.activeElement).toBe(one(first, CARD_DELETE));
     expect(setEntityNominations).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('Confirm writes the stored set without the nomination, against the set shown, reads the data again and says it was deleted', async () => {
@@ -1206,7 +1206,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominations: [SECOND] });
     });
 
@@ -1224,7 +1224,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       }
     ]);
     expect(setEntityNominations.mock.calls[0][1]).toEqual([FIRST, SECOND]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(cardsOf(target)).toHaveLength(1);
     expect(textOf(one(target, DELETED))).toBe('contestantApp.nominations.deleted');
     expect(one(target, DELETED).getAttribute('role')).toBe('status');
@@ -1264,7 +1264,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       expect(message.getAttribute('role')).toBe('alert');
       expect(message.getAttribute('data-outcome')).toBe(outcome);
       expect(textOf(message)).toContain(key);
-      expect(invalidateAll).toHaveBeenCalledTimes(1);
+      expect(refreshAll).toHaveBeenCalledTimes(1);
       expect(cardsOf(target)).toHaveLength(2);
       expect(textOf(one(target, DELETED))).toBe('');
       expect(count(cardsOf(target)[0], CARD_DELETE)).toBe(1);
@@ -1310,7 +1310,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominationsLocked: true, answersLocked: true });
     });
 
@@ -1332,7 +1332,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
-    invalidateAll.mockImplementation(async () => {
+    refreshAll.mockImplementation(async () => {
       box.set({ nominationsLocked: true });
     });
 

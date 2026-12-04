@@ -112,7 +112,7 @@ describe('PasswordResetScreen', () => {
 
     expect(setPassword).toHaveBeenCalledTimes(1);
     expect(setPassword).toHaveBeenCalledWith({ password: PASSWORD });
-    expect(fakes.goto).toHaveBeenCalledWith('/admin', { invalidateAll: true });
+    expect(fakes.goto).toHaveBeenCalledWith('/admin', { refreshAll: true });
   });
 
   it('says a save failed and leads nowhere', async () => {

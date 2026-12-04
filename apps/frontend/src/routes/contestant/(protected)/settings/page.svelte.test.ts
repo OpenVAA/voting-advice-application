@@ -19,8 +19,8 @@ import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
 
-const { invalidateAll, register } = vi.hoisted(() => ({
-  invalidateAll: vi.fn(),
+const { refreshAll, register } = vi.hoisted(() => ({
+  refreshAll: vi.fn(),
   register: vi.fn<DataWriter['registerIdentityProviderAccount']>()
 }));
 
@@ -64,7 +64,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 // The other members stay the resolvable stubs: components the page reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
@@ -140,7 +140,7 @@ const PROVED_USER = userWith({ address: { state: 'proved' }, email: PROVED, user
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   register.mockResolvedValue('saved');
 });
 
@@ -305,7 +305,7 @@ describe('the settings page — another address', () => {
     await press(target, SEL.save);
 
     expect(register).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('saves a valid address, reruns the loads and shows the address the loads read as pending', async () => {
@@ -317,7 +317,7 @@ describe('the settings page — another address', () => {
     await press(target, SEL.save);
 
     expect(requests()).toEqual([{ intent: 'save', email: TYPED }]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
 
     box.set({ user: userWith({ address: { state: 'pending', email: TYPED } }) });
     flushSync();
@@ -371,7 +371,7 @@ describe('the settings page — another address', () => {
     expect(error.getAttribute('data-reason')).toBe('in-use');
     expect(error.textContent).toContain(KEY.emailInUse);
     expect(document.activeElement).toBe(one(target, SEL.entryEmail));
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector(SEL.error)).toBeNull();
   });
 
@@ -389,7 +389,7 @@ describe('the settings page — another address', () => {
     expect(error.textContent).toContain(KEY.emailInvited);
     expect(error.getAttribute('data-reason')).toBe('invited');
     expect(document.activeElement).toBe(one(target, SEL.entryEmail));
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector(SEL.error)).toBeNull();
   });
 
@@ -406,7 +406,7 @@ describe('the settings page — another address', () => {
     expect(error.getAttribute('role')).toBe('alert');
     expect(error.textContent).toContain(KEY.saveFailed);
     expect(one<HTMLInputElement>(target, SEL.entryEmail).value).toBe(TYPED);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 });
 

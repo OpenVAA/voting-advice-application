@@ -61,7 +61,7 @@ Display a general intro before starting answering the questions and possibly all
             ? { route: 'QuestionCategory', categoryId }
             : { route: 'Question' }
         ),
-        { replaceState: true }
+        { replace: true }
       );
     }
   });

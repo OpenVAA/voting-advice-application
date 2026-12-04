@@ -32,7 +32,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getUUID } from '#lib/utils/components.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -112,7 +112,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
     const result = await registerIdentityProviderAccount({ intent: 'save', email: newEmail });
     if (result === 'saved') {
       try {
-        await invalidateAll();
+        await refreshAll();
       } catch (error) {
         log.error('Failed to rerun the loads after the address was saved', { err: error });
       }

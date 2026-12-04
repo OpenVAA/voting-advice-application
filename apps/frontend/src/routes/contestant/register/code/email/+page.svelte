@@ -50,7 +50,7 @@ Takes the email address that a holder of a registration code nobody has claimed 
   });
 
   $effect(() => {
-    if (!validCode) void goto(getRoute.current('ContestantAppRegister'), { replaceState: true });
+    if (!validCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////

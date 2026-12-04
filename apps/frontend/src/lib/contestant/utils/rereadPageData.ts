@@ -6,7 +6,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { tick } from 'svelte';
-import { invalidateAll } from '$app/navigation';
+import { refreshAll } from '$app/navigation';
 import { readAnswersLocked } from './readAnswersLocked';
 
 /**
@@ -14,7 +14,7 @@ import { readAnswersLocked } from './readAnswersLocked';
  * @param logLabel - The label the logged failure starts with, naming the page.
  */
 export async function rereadPageData(logLabel: string): Promise<void> {
-  await invalidateAll().catch((e) => {
+  await refreshAll().catch((e) => {
     log.error(`${logLabel} Error reading the page data again: ${e?.message}`);
   });
   await tick();
