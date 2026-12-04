@@ -1,5 +1,5 @@
 /**
- * `AppLogo`, mounted against a fake app context, for which logo it shows: the backend's publisher logo, otherwise the static `staticSettings.logo`, otherwise the OpenVAA logo; and for the `alt` text each tier gives.
+ * `AppLogo`, mounted against a fake app context, for which logo it shows: the backend's publisher logo, otherwise the static `staticSettings.logo`, otherwise the OpenVAA logo; for which file it shows of a logo with or without a dark version; and for the `alt` text each tier gives.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -47,7 +47,7 @@ vi.mock('@openvaa/app-shared', async (importActual) => {
 
 const AppLogo = (await import('./AppLogo.svelte')).default;
 
-describe('AppLogo — the logo tier and its alt text', () => {
+describe('AppLogo — the logo tier, its dark version and its alt text', () => {
   let target: HTMLElement;
   let component: ReturnType<typeof mount> | undefined;
 
@@ -92,6 +92,19 @@ describe('AppLogo — the logo tier and its alt text', () => {
   it('shows the static dark logo for an inverse logo in light mode', () => {
     box.staticLogo = { url: '/static.png', urlDark: '/static-dark.png' };
     expect(render({ inverse: true })?.getAttribute('src')).toBe('/static-dark.png');
+  });
+
+  it('shows a logo with no dark version as it is in dark mode', () => {
+    box.publisherLogo = { url: '/db.png' };
+    box.dark = true;
+    expect(render()?.getAttribute('src')).toBe('/db.png');
+    expect(target.firstElementChild?.getAttribute('class') ?? '').not.toMatch(/invert/);
+  });
+
+  it('shows a logo with no dark version as it is with inverse', () => {
+    box.staticLogo = { url: '/static.png' };
+    expect(render({ inverse: true })?.getAttribute('src')).toBe('/static.png');
+    expect(target.firstElementChild?.getAttribute('class') ?? '').not.toMatch(/invert/);
   });
 
   it('falls through to the static logo when the publisher logo has no url', () => {
