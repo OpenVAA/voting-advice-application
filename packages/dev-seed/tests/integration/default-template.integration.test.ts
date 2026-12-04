@@ -3,7 +3,7 @@
  *
  * gating: `describe.skipIf(!process.env.SUPABASE_URL)` — the test skips in envs without `supabase start`. Developers run `yarn db:start` (or `supabase start` directly) before `yarn test:unit` to exercise it.
  *
- * WHERE THIS RUNS IN CI: the dedicated `dev-seed-integration` job in `.github/workflows/main.yaml` — NOT the `frontend-and-shared-module-validation` job. That job runs `yarn test:unit` with no Supabase and no repo-root `.env`, so this file skips there and always has. While that was the ONLY job reaching this file, the operation budget never executed in CI at all. The dedicated job starts Supabase and exports `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY` from `supabase status -o env`, and sets `DEV_SEED_INTEGRATION_REQUIRED=1` so a lost wiring is a red build rather than a silent skip (see the guard below).
+ * WHERE THIS RUNS IN CI: the dedicated `dev-seed-integration` job in `.github/workflows/main.yaml` — NOT the `frontend-and-shared-module-validation` job. That job runs `yarn test:unit` with no Supabase and no repo-root `.env`, so this file skips there. The dedicated job starts Supabase and exports `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_PUBLISHABLE_KEY` from `supabase status -o env`, and sets `DEV_SEED_INTEGRATION_REQUIRED=1` so a lost wiring is a red build rather than a silent skip (see the guard below).
  *
  * Covers:
  *   - Row counts across the bulk-import tables (in-memory + DB-level)
@@ -143,7 +143,7 @@ function makeReadClient(): SupabaseClient {
  *
  * `makeReadClient` authenticates as **service_role, which BYPASSES RLS**. Every other assertion in this file therefore reads the database from the privileged side of the boundary, and is structurally blind to whether the voter app — which reads as `anon` — can see the rows the write path just produced. This client is the only thing in the repository that crosses that boundary, which is why the assertion built on it also asserts the credential's own identity (see the `accounts` role control in the second `it`).
  *
- * The fallback literal is the published local `supabase start` demo **anon** key — the same env-var-with-literal-fallback idiom `makeReadClient` uses one function above, and `src/supabaseAdminClient.ts` uses for the service-role key. It is deliberately NOT read from the repository-root `.env`: this file runs under vitest, which does not load that file (only the seed CLI does), and `.env` may be write-denied in a development environment. CI overrides it from the running instance via `SUPABASE_PUBLISHABLE_KEY` (see the `Export Supabase connection env` step of the `dev-seed-integration` job).
+ * The fallback literal is the published local `supabase start` demo **anon** key — the same env-var-with-literal-fallback idiom `makeReadClient` uses one function above, and `src/supabaseAdminClient.ts` uses for the secret key. It is deliberately NOT read from the repository-root `.env`: this file runs under vitest, which does not load that file (only the seed CLI does), and `.env` may be write-denied in a development environment. CI overrides it from the running instance via `SUPABASE_PUBLISHABLE_KEY` (see the `Export Supabase connection env` step of the `dev-seed-integration` job).
  */
 function makeAnonClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';

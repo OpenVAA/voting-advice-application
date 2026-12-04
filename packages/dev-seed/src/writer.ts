@@ -61,7 +61,7 @@ export class Writer {
    *
    * @throws Error when either required env var is missing. Error messages
    *         name the env var and point to `supabase start` / `supabase status -o env`.
-   *         The secret key's also names the retired variable it replaces.
+   *         The missing secret key's message also names the retired variable it replaces.
    * @throws Error when `SUPABASE_URL` is not local and no opt-out is set.
    */
   constructor(opts: WriterOptions = {}) {
