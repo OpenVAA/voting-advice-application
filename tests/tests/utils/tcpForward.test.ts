@@ -71,13 +71,20 @@ async function canListen(port: number, host?: string): Promise<boolean> {
   return listening;
 }
 
+/** Every port `freePort` has returned. A caller draws all its ports before binding any, so a port is handed out once only, or two of its listeners could be given the same one. */
+const issuedPorts = new Set<number>();
+
 /**
- * A loopback port no listener holds, on 127.0.0.1 or on the dual-stack wildcard the relay binds. Both are checked: on macOS a listener on 127.0.0.1 does not stop the relay from binding the wildcard, and would then take every connection to 127.0.0.1 from it.
+ * A loopback port no listener holds, on 127.0.0.1 or on the dual-stack wildcard the relay binds, and that `freePort` has not returned before. Both addresses are checked: on macOS a listener on 127.0.0.1 does not stop the relay from binding the wildcard, and would then take every connection to 127.0.0.1 from it.
  */
 async function freePort(): Promise<number> {
   for (;;) {
     const port = FREE_PORT_FIRST + crypto.randomInt(FREE_PORT_LAST - FREE_PORT_FIRST + 1);
-    if ((await canListen(port, '127.0.0.1')) && (await canListen(port))) return port;
+    if (issuedPorts.has(port)) continue;
+    if ((await canListen(port, '127.0.0.1')) && (await canListen(port))) {
+      issuedPorts.add(port);
+      return port;
+    }
   }
 }
 
