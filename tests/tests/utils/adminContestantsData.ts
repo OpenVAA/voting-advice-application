@@ -138,6 +138,31 @@ export const ALLIANCE_A_NAME = '[al-a] Alliance A';
 /** The constituency of the reserved regional nominations of CA-Admin-Contestants-A and the organization. */
 export const REGION_NORTH_NAME = '[co-reg-n] Region North';
 
+/** The elections of the `e2e/base` dataset by external id, as the nomination editor's address names them. */
+export const ELECTION_EXTERNAL_IDS = Object.freeze({
+  regional: 'test-e2e-base-el-reg',
+  municipal: 'test-e2e-base-el-mun'
+});
+
+/** The constituencies of the reserved nominations the act-as tests edit, by external id. */
+export const CONSTITUENCY_EXTERNAL_IDS = Object.freeze({
+  regionNorth: 'test-e2e-base-co-reg-n',
+  regionSouth: 'test-e2e-base-co-reg-s',
+  municipalityNorthEast: 'test-e2e-base-co-mun-ne'
+});
+
+/** The opinion question an admin acting as a reserved candidate answers: a five-point scale every reserved nomination's election asks. */
+export const ACT_AS_OPINION_QUESTION = 'test-e2e-base-qu-opin-base-1-likert5';
+
+/** The info question an admin acting as a reserved candidate answers on the profile: a long text, whose answer is saved as it is typed. */
+export const ACT_AS_INFO_QUESTION = Object.freeze({
+  externalId: 'test-e2e-base-qu-info-text-longText',
+  label: /\[qu-info-text-longText\]/
+});
+
+/** A confirmed candidate of the `e2e/base` dataset that answers every info and opinion question, whose answers make a reserved candidate's preview open. */
+export const FULLY_ANSWERED_CANDIDATE = 'test-e2e-base-ca-aa-1';
+
 /** A search no contestant's name, symbol, address, identifier or external id contains. */
 export const NO_MATCH_SEARCH = 'no-contestant-matches-this-zq';
 
@@ -184,6 +209,7 @@ export const LIST_TAB_INDEX = Object.freeze({ candidate: 0, organization: 1 });
 /** The data-testids of the Admin App's contestant page, which only this spec and its fixture read. */
 export const PAGE_TEST_IDS = Object.freeze({
   title: 'admin-contestant-title',
+  openInContestantApp: 'admin-contestant-open-in-contestant-app',
   status: 'admin-contestant-status',
   details: 'admin-contestant-details',
   fieldsForm: 'admin-contestant-fields-form',

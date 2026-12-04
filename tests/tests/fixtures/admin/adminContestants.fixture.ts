@@ -7,7 +7,7 @@
  *   - `test`   — Playwright test extended with the worker-scoped `adminContestants` steps, which act through the service role:
  *       - `createPersonas()` — make the spec's four users and answer them as {@link AdminContestantsPersonas}: a project admin, the editor of the reserved candidate whose account the tests fix, an admin of another project only, and an identity-provider account that edits the reserved candidate kept for it.
  *       - `removeEverythingUnderPrefix()` — remove every user whose address begins with the spec's prefix and the identity-provider account, with their grants and invitations, every invitation on a reserved row and every editor grant on one. The audit rows the tests cause on the reserved rows stay: they go only with the project.
- *       - `restoreReservedRows()` — put the reserved rows' names, images and confirmation back as the dataset seeds them, and their nominations' confirmation.
+ *       - `restoreReservedRows()` — put the reserved rows' names, images, confirmation and answers back as the dataset seeds them, remove every portrait stored under a reserved candidate, put their nominations' symbol, parent and confirmation back and delete a nomination a test added. The answers and the nominations are read once per worker, on the first call, before any test writes them.
  *       - `leftoversUnderPrefix()` — what a run left behind: `{ users, grants, invitations }`.
  *       - `readEntity(externalId)` — a reserved row as the database holds it now, `updated_at` included.
  *       - `readNominations(externalIds)` — reserved nominations as the database holds them now.
@@ -18,12 +18,18 @@
  *       - `writeEntityNames(externalId, names)` — write a reserved candidate's names as another writer would, so its version moves on.
  *       - `invitationsOf(externalId)` — the invitations on a reserved row.
  *       - `mailsTo(address)` — the subjects of the mail the address has received, newest first.
+ *       - `entityIdOf(externalId)`, `userIdOf(email)`, `questionIdOf(externalId)` — the id of a reserved row, of an auth user and of a question.
+ *       - `auditRowsOn(externalId)` — the audit rows on a reserved row, as {@link AuditRow}.
+ *       - `copyAnswers(fromExternalId, toExternalId)` — write another candidate's answers onto a reserved candidate, as an administrator's import would.
+ *       - `lastSignInAt(userId)` — when the auth service last issued the user a session, or `null`.
+ *       - `termsAcceptanceCount(userId)` — the user's terms-of-use acceptances in the suite's project.
  *   - `adminContestantsList` — the test-scoped page object of the contestant list, {@link createAdminContestantsList}.
  *   - `signInToAdminApp(page, persona)` — sign a persona in through the Admin App's login and wait for the Admin home.
  *   - `accessTokenOf(persona)` — a persona's access token from a password sign-in, for a call made outside the browser.
  *   - `listThroughFunction(accessToken?)` — the status the `contestant-admin` Edge Function answers a valid `list` request with, as the token's holder or with no token.
  *   - `adminContestantPage` — the test-scoped page object of one contestant's page, {@link createAdminContestantPage}.
  *   - `contestantPageAddress(type, id)` — the address of a contestant's page.
+ *   - `contestantAppEntityAddress(type, id)` — the address of an entity's home in the Contestant App, which an admin opens to act as the entity.
  *   - `actionPost(page, path, action, form)` — post a form to one of a page's actions as the page's browser session, as an enhanced form does, and answer what SvelteKit answered.
  *   - `rpcAs(persona, name, args)` — call a database function through the REST API as the persona.
  *   - `restAs(persona, method, path, body)` — call the REST API as the persona.
@@ -36,6 +42,7 @@
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions. Every step throws on a failed read or write; none answers a failure as "nothing there".
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { TIMEOUTS } from '../../helpers';
@@ -93,8 +100,24 @@ export interface AdminContestantsPersonas {
   readonly idpUser: IdentityPersona;
 }
 
+/** A row of the audit log as the service role reads it. */
+export interface AuditRow {
+  readonly action: string;
+  readonly actorId: string | null;
+  readonly fields: ReadonlyArray<string>;
+}
+
 /** A reserved entity row as the database holds it. */
 export type EntityRow = Record<string, unknown> & { id: string; updated_at: string; confirmed: boolean };
+
+/** The columns of a nomination that its entity's own editor can change, which the hooks put back. */
+const NOMINATION_DETAILS = ['election_symbol', 'parent_nomination_id', 'confirmed'] as const;
+
+/** The reserved rows' answers by row id, and their nominations' editable details by nomination id. */
+interface SeededState {
+  readonly answers: ReadonlyMap<string, unknown>;
+  readonly nominations: ReadonlyMap<string, Record<(typeof NOMINATION_DETAILS)[number], unknown>>;
+}
 
 /** The service-role client of the spec, with the one auth write the shared client has no step for. */
 class AdminContestantsClient extends SupabaseAdminClient {
@@ -120,6 +143,42 @@ class AdminContestantsClient extends SupabaseAdminClient {
   async identityAccountOf(email: string): Promise<{ id: string; app_metadata: Record<string, unknown> } | undefined> {
     const user = await this.getAuthUserByEmail(email);
     return user ? { id: user.id, app_metadata: (user.app_metadata ?? {}) as Record<string, unknown> } : undefined;
+  }
+
+  /**
+   * Delete one nomination of the suite's project.
+   *
+   * @throws Error if the delete fails.
+   */
+  async deleteNomination(id: string): Promise<void> {
+    const { error } = await this.client.from('nominations').delete().eq('id', id).eq('project_id', this.projectId);
+    if (error) throw new Error(`deleteNomination: ${error.message}`);
+  }
+
+  /**
+   * When the auth service last issued a session to the user, or `null` when it never has. Every sign-in, by password, by a mailed link or by an identity provider, sets it.
+   *
+   * @throws Error if the user cannot be read.
+   */
+  async lastSignInAt(userId: string): Promise<string | null> {
+    const { data, error } = await this.client.auth.admin.getUserById(userId);
+    if (error) throw new Error(`lastSignInAt: getUserById failed: ${error.message}`);
+    return data.user.last_sign_in_at ?? null;
+  }
+
+  /**
+   * The number of the user's terms-of-use acceptances in this client's project.
+   *
+   * @throws Error if the read fails.
+   */
+  async termsAcceptanceCount(userId: string): Promise<number> {
+    const { count, error } = await this.client
+      .from('terms_of_use_acceptances')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('project_id', this.projectId);
+    if (error) throw new Error(`termsAcceptanceCount: ${error.message}`);
+    return count ?? 0;
   }
 }
 
@@ -179,6 +238,66 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
     return found.data ?? [];
   }
 
+  /** The id of a reserved row, by its external id. */
+  async function entityIdOfReserved(externalId: string): Promise<string> {
+    const table = externalId === ORGANIZATION.externalId ? 'organizations' : 'candidates';
+    const [row] = await rowsByExternalId(table, [externalId]);
+    if (!row) throw new Error(`adminContestants: no row with external_id ${externalId}`);
+    return String(row.id);
+  }
+
+  /** The ids of the reserved candidates. */
+  async function reservedCandidateIds(): Promise<Array<string>> {
+    return (
+      await rowsByExternalId(
+        'candidates',
+        RESERVED_CANDIDATES.map((c) => c.externalId)
+      )
+    ).map((row) => String(row.id));
+  }
+
+  /** Every nomination of a reserved row, the ones a write added included. */
+  async function nominationsOfReservedRows(): Promise<Array<Record<string, unknown>>> {
+    const byCandidate = await admin.findData('nominations', { candidate_id: { $in: await reservedCandidateIds() } });
+    if (byCandidate.type !== 'success')
+      throw new Error(`adminContestants: reading the nominations failed: ${byCandidate.cause}`);
+    const [organization] = await rowsByExternalId('organizations', [ORGANIZATION.externalId]);
+    const byOrganization = organization
+      ? await admin.findData('nominations', { organization_id: { $eq: String(organization.id) } })
+      : { type: 'success' as const, data: [] };
+    if (byOrganization.type !== 'success')
+      throw new Error(`adminContestants: reading the nominations failed: ${byOrganization.cause}`);
+    return [...(byCandidate.data ?? []), ...(byOrganization.data ?? [])];
+  }
+
+  /** The reserved rows' answers and their nominations' editable details as the dataset seeded them, read before any test writes them. */
+  let seededState: SeededState | undefined;
+
+  /** Read the reserved rows' answers and their nominations' editable details as they are now. */
+  async function readSeededState(): Promise<SeededState> {
+    const rows = [
+      ...(await rowsByExternalId(
+        'candidates',
+        RESERVED_CANDIDATES.map((c) => c.externalId)
+      )),
+      ...(await rowsByExternalId('organizations', [ORGANIZATION.externalId]))
+    ];
+    const nominations = await nominationsOfReservedRows();
+    return {
+      answers: new Map(rows.map((row) => [String(row.id), row.answers ?? null])),
+      nominations: new Map(
+        nominations.map((row) => [
+          String(row.id),
+          {
+            election_symbol: row.election_symbol ?? null,
+            parent_nomination_id: row.parent_nomination_id ?? null,
+            confirmed: row.confirmed ?? null
+          }
+        ])
+      )
+    };
+  }
+
   return {
     async createPersonas(): Promise<AdminContestantsPersonas> {
       const persona = (role: string): Persona => ({
@@ -232,6 +351,7 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
     },
 
     async restoreReservedRows(): Promise<void> {
+      const seeded = (seededState ??= await readSeededState());
       for (const candidate of RESERVED_CANDIDATES) {
         const [row] = await rowsByExternalId('candidates', [candidate.externalId]);
         if (!row) throw new Error(`adminContestants: no candidate with external_id ${candidate.externalId}`);
@@ -239,7 +359,8 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
           first_name: candidate.firstName,
           last_name: candidate.lastName,
           image: null,
-          confirmed: false
+          confirmed: false,
+          answers: seeded.answers.get(String(row.id)) ?? null
         });
       }
       const [organization] = await rowsByExternalId('organizations', [ORGANIZATION.externalId]);
@@ -249,8 +370,12 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
         name: { en: ORGANIZATION.name },
         short_name: { en: ORGANIZATION.shortName },
         image: null,
-        confirmed: false
+        confirmed: false,
+        answers: seeded.answers.get(String(organization.id)) ?? null
       });
+      const portraits = await admin.listCandidatePortraitPaths(await reservedCandidateIds());
+      if (portraits.length) await admin.removePortraitStorageObjects(portraits);
+
       const nominations = await rowsByExternalId(
         'nominations',
         RESERVED_NOMINATIONS.map((n) => n.externalId)
@@ -260,9 +385,14 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
           `adminContestants: ${nominations.length} of the ${RESERVED_NOMINATIONS.length} reserved nominations were found`
         );
       }
-      for (const nomination of nominations) {
-        if (nomination.confirmed !== false)
-          await admin.update('nominations', String(nomination.id), { confirmed: false });
+      for (const nomination of await nominationsOfReservedRows()) {
+        const details = seeded.nominations.get(String(nomination.id));
+        if (!details) {
+          await admin.deleteNomination(String(nomination.id));
+          continue;
+        }
+        if (NOMINATION_DETAILS.some((column) => !isDeepStrictEqual(nomination[column], details[column])))
+          await admin.update('nominations', String(nomination.id), details);
       }
     },
 
@@ -329,6 +459,48 @@ export function createAdminContestants(admin: AdminContestantsClient = new Admin
 
     mailsTo(address: string): Promise<Array<string>> {
       return createEmailBucket(null, address).listSubjects();
+    },
+
+    async entityIdOf(externalId: string): Promise<string> {
+      return entityIdOfReserved(externalId);
+    },
+
+    async userIdOf(email: string): Promise<string> {
+      const user = await admin.getAuthUserByEmail(email);
+      if (!user) throw new Error(`adminContestants: no user holds ${email}`);
+      return user.id;
+    },
+
+    async questionIdOf(externalId: string): Promise<string> {
+      const [row] = await rowsByExternalId('questions', [externalId]);
+      if (!row) throw new Error(`adminContestants: no question with external_id ${externalId}`);
+      return String(row.id);
+    },
+
+    async auditRowsOn(externalId: string): Promise<Array<AuditRow>> {
+      const found = await admin.findData('admin_audit_log', {
+        entity_id: { $eq: await entityIdOfReserved(externalId) }
+      });
+      if (found.type !== 'success') throw new Error(`adminContestants: reading the audit log failed: ${found.cause}`);
+      return (found.data ?? []).map((row) => ({
+        action: String(row.action),
+        actorId: row.actor_id === null ? null : String(row.actor_id),
+        fields: (row.fields ?? []) as Array<string>
+      }));
+    },
+
+    async copyAnswers(fromExternalId: string, toExternalId: string): Promise<void> {
+      const [from] = await rowsByExternalId('candidates', [fromExternalId]);
+      if (!from) throw new Error(`adminContestants: no candidate with external_id ${fromExternalId}`);
+      await admin.update('candidates', await entityIdOfReserved(toExternalId), { answers: from.answers });
+    },
+
+    lastSignInAt(userId: string): Promise<string | null> {
+      return admin.lastSignInAt(userId);
+    },
+
+    termsAcceptanceCount(userId: string): Promise<number> {
+      return admin.termsAcceptanceCount(userId);
     }
   };
 }
@@ -524,6 +696,16 @@ export function contestantPageAddress(type: 'candidate' | 'organization', id: st
 }
 
 /**
+ * The address of an entity's home in the Contestant App, which an admin of the project opens to act as the entity.
+ *
+ * @param type - The entity type.
+ * @param id - The entity's id.
+ */
+export function contestantAppEntityAddress(type: 'candidate' | 'organization', id: string): string {
+  return buildRoute({ route: 'ContestantAppEntityHome', locale: 'en', params: { entityType: type, entityId: id } });
+}
+
+/**
  * The page object of one contestant's page in the Admin App. Every step waits for what it caused; none asserts the page's content beyond what it needs to go on.
  *
  * @param page - The page, signed in as whoever the test needs.
@@ -546,6 +728,11 @@ export function createAdminContestantPage(page: Page) {
     /** The page's title. */
     title(): Locator {
       return page.getByTestId(PAGE_TEST_IDS.title);
+    },
+
+    /** The link that opens the contestant in the Contestant App, for the admin to act as them. */
+    openInContestantAppLink(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.openInContestantApp);
     },
 
     /** The status line that announces the latest result. */

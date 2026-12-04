@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import {
   accessTokenOf,
   actionPost,
+  contestantAppEntityAddress,
   contestantPageAddress,
   createAdminContestantPage,
   createAdminContestantsList,
@@ -15,12 +16,19 @@ import {
   test
 } from '../../fixtures/admin/adminContestants.fixture';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
+import { createContestantActAsBanner } from '../../fixtures/contestant/contestantActAsBanner.fixture';
 import { createContestantEntityHomePage } from '../../fixtures/contestant/contestantEntityHomePage.fixture';
+import { createContestantEntityPages } from '../../fixtures/contestant/contestantEntityPages.fixture';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
+import { createContestantNominationEditor } from '../../fixtures/contestant/contestantNominationEditor.fixture';
 import { createContestantPasswordResetPage } from '../../fixtures/contestant/contestantPasswordResetPage.fixture';
+import { createContestantProfilePage } from '../../fixtures/contestant/contestantProfilePage.fixture';
+import { createContestantQuestionPage } from '../../fixtures/contestant/contestantQuestionPage.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
+  ACT_AS_INFO_QUESTION,
+  ACT_AS_OPINION_QUESTION,
   ADDRESS_CHANGE_NOTICE_SUBJECT,
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   ALLIANCE_A_NAME,
@@ -29,8 +37,11 @@ import {
   CANDIDATE_C,
   CANDIDATE_FIX,
   CANDIDATE_IDP,
+  CONSTITUENCY_EXTERNAL_IDS,
+  ELECTION_EXTERNAL_IDS,
   ELECTION_NAMES,
   fullNameOf,
+  FULLY_ANSWERED_CANDIDATE,
   IDENTITY_MATCH_VALUE,
   IDENTITY_MATCH_VALUE_MASKED,
   IDENTITY_PROVIDER,
@@ -53,7 +64,8 @@ import { messageOf } from '../../utils/messages';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
-import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContestants.fixture';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fixtures/admin/adminContestants.fixture';
 
 /**
  * # The Admin App's contestant management
@@ -83,10 +95,18 @@ import type { AdminContestantsPersonas } from '../../fixtures/admin/adminContest
  * - `invitation:` an unclaimed invitation is reissued to a changed address; the same request posted from another contestant's page is refused and changes nothing.
  * - `refusal:` a candidate and another project's admin are refused the contestant page, each of its actions (403) and the admin write functions.
  * - Axe scans, light and dark: the contestant page, and its confirmation, copy-link and detach dialogs.
+ * - `act-as:` the contestant page's Open in Contestant App link opens, in the same tab, the home of a reserved candidate with no account under a banner that names the candidate and no lock, and Exit returns to the contestant page.
+ * - `act-as:` acting as that candidate, the admin finds the names read-only, saves an info answer on the profile, an opinion answer and a nomination's election symbol, each read back; the preview leads to the home while a question is unanswered and opens once every one is.
+ * - `act-as:` acting as a candidate that has an editor, the admin meets no terms, set-password or address gate and no Log out, in the top bar or on the home, also after a reload; no terms acceptance is written and the editor's account is issued no session.
+ * - `act-as:` a reload and a new tab of the act-as home show it again with no Log out, and the Contestant App's root and settings lead the admin to the contestant list.
+ * - `act-as:` an admin's save over the editor's newer write is refused as changed with the draft kept, and the editor's save over the admin's newer write likewise.
+ * - `act-as:` the admin's answer, portrait and nomination saves are listed in the contestant page's history by the admin, and the editor's own save adds no audit row.
+ * - `act-as:` a candidate and another project's admin are shown no act-as page at the address on which the project's admin is, the admin reads answer them no row or NULL, and their answer write is refused.
+ * - Axe scans, light and dark: the act-as home and the act-as profile.
  *
  * ## What it writes
  *
- * Each of the describes that sign users in makes its own users and cleans up after them as below; the contestant page's describe does so around each test, since its tests change addresses, grants and invitations. Users whose address begins with the spec's own prefix, and the identity-provider account at its placeholder address: a project admin, the editor of the reserved candidate whose account the tests fix, an admin of the stack's default project only, and the identity-provider account, which edits the reserved candidate kept for it. The tests write on the reserved rows only, which are unconfirmed, as are their nominations, so nothing it writes is read by a voter. `beforeAll` removes what an interrupted run left and puts the reserved rows back as the dataset seeds them, then makes the users; `afterAll` does the same removal and restore and asserts that no user, grant or invitation of the spec is left. Audit rows the tests cause on the reserved rows stay: they go only with the project.
+ * Each of the describes that sign users in makes its own users and cleans up after them as below; the contestant page's and the act-as describes do so around each test, since their tests change addresses, grants, invitations, answers, portraits and nominations. Users whose address begins with the spec's own prefix, and the identity-provider account at its placeholder address: a project admin, the editor of the reserved candidate whose account the tests fix, an admin of the stack's default project only, and the identity-provider account, which edits the reserved candidate kept for it. The tests write on the reserved rows only, which are unconfirmed, as are their nominations, so nothing it writes is read by a voter. `beforeAll` removes what an interrupted run left and puts the reserved rows back as the dataset seeds them, their answers, their portraits and their nominations' symbols, parents and confirmation included, then makes the users; `afterAll` does the same removal and restore and asserts that no user, grant or invitation of the spec is left. Audit rows the tests cause on the reserved rows stay: they go only with the project.
  *
  * Rigidity contract: HARD assertions only (no expect.soft / try-catch / .catch around an expectation). No expectation takes a password as its subject.
  */
@@ -1047,6 +1067,433 @@ test.describe('the contestant page', () => {
       },
       proveReach: async (page) => {
         await expect(page.getByTestId(PAGE_TEST_IDS.detachBody)).toContainText(personas.candidate.email);
+      }
+    },
+    test
+  );
+});
+
+/** A reserved row as the Contestant App's fixtures take it. */
+function reserved(candidate: { externalId: string }): { entityType: 'candidate'; externalId: string } {
+  return { entityType: 'candidate', externalId: candidate.externalId };
+}
+
+/** The pages an admin acts through in the Contestant App, over one page. */
+function actAsPagesOf(page: Page) {
+  const admin = new SupabaseAdminClient();
+  return {
+    banner: createContestantActAsBanner(page),
+    entityPages: createContestantEntityPages(page, admin),
+    profile: createContestantProfilePage(page),
+    question: createContestantQuestionPage(page),
+    nominationEditor: createContestantNominationEditor(page, admin)
+  };
+}
+
+/** Sign a persona in to the Contestant App in a browser context of its own, and wait for the home of the entity it edits. */
+async function contestantSignedIn(
+  browser: Browser,
+  persona: { email: string; password: string },
+  entity: { entityType: 'candidate'; externalId: string }
+): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  const login = createContestantLoginPage(page);
+  await login.goToPage();
+  await login.login(persona.email, persona.password);
+  await createContestantEntityHomePage(page, new SupabaseAdminClient()).expectLanded(entity);
+  return { context, page };
+}
+
+/** The stored answer to a question, as JSON, or `'null'` when there is none. */
+async function storedAnswerOf(
+  adminContestants: AdminContestantsFixture,
+  externalId: string,
+  questionExternalId: string
+): Promise<string> {
+  const answers = ((await adminContestants.readEntity(externalId))?.answers ?? {}) as Record<string, unknown>;
+  return JSON.stringify(answers[await adminContestants.questionIdOf(questionExternalId)] ?? null);
+}
+
+/** The election symbol a nomination editor save writes in place of the seeded one. */
+const ACT_AS_SYMBOL = '898';
+
+// Not serial: each case makes its own users and puts the reserved rows back, so a failure leaves the next case to run.
+test.describe('acting as a contestant', () => {
+  let personas: AdminContestantsPersonas;
+  const alpha = reserved(CANDIDATE_A);
+  const fix = reserved(CANDIDATE_FIX);
+  const alphaName = new RegExp(CANDIDATE_A.lastName);
+  const fixName = new RegExp(CANDIDATE_FIX.lastName);
+
+  test.beforeEach(async ({ adminContestants }) => {
+    await adminContestants.removeEverythingUnderPrefix();
+    await adminContestants.restoreReservedRows();
+    personas = await adminContestants.createPersonas();
+  });
+
+  test.afterEach(async ({ adminContestants }) => {
+    await adminContestants.removeEverythingUnderPrefix();
+    await adminContestants.restoreReservedRows();
+  });
+
+  test.afterAll(async ({ adminContestants }) => {
+    expect(await adminContestants.leftoversUnderPrefix()).toEqual({ users: 0, grants: 0, invitations: 0 });
+  });
+
+  test('act-as: the contestant page opens the Contestant App as the contestant in the same tab, and Exit returns to it', async ({
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    const id = await adminContestants.entityIdOf(CANDIDATE_A.externalId);
+    const { banner } = actAsPagesOf(page);
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', id);
+    await expect(contestant.openInContestantAppLink()).not.toHaveAttribute('target', /.+/);
+    await contestant.openInContestantAppLink().click();
+
+    await expect(page).toHaveURL(new RegExp(`${contestantAppEntityAddress('candidate', id)}$`), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await banner.expectBanner(alphaName);
+    await banner.expectLock(null);
+    await expect(page.getByTestId(testIds.contestant.home.tasks)).toBeVisible();
+
+    await banner.exit();
+    await expect(page).toHaveURL(new RegExp(`${contestantPageAddress('candidate', id)}$`), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await contestant.expectLoaded();
+    await expect(contestant.title()).toHaveText(fullNameOf(CANDIDATE_A));
+  });
+
+  test('act-as: the profile, an info answer, an opinion answer and a nomination detail save as the contestant, the names are read-only and the preview opens', async ({
+    page,
+    adminContestants
+  }) => {
+    const pages = actAsPagesOf(page);
+    await signInToAdminApp(page, personas.admin);
+
+    // The profile: the names are read-only, and an info answer is saved as it is typed.
+    await pages.entityPages.open(alpha, 'profile');
+    await pages.entityPages.expectOnProfile(alpha);
+    await pages.profile.expectLoaded();
+    await pages.banner.expectBanner(alphaName);
+    await expect(page.getByTestId(testIds.contestant.profile.identity)).toHaveAttribute(
+      'data-name-state',
+      'locked-act-as'
+    );
+    await expect(page.getByTestId(testIds.contestant.profile.firstName)).toBeDisabled();
+    await expect(page.getByTestId(testIds.contestant.profile.lastName)).toBeDisabled();
+    await pages.profile.typeIntoQuestion(ACT_AS_INFO_QUESTION.label, 'Q');
+    await pages.profile.expectAutosaveStatus(ACT_AS_INFO_QUESTION.label, 'saved');
+    expect(await storedAnswerOf(adminContestants, CANDIDATE_A.externalId, ACT_AS_INFO_QUESTION.externalId)).toContain(
+      '"Q"'
+    );
+
+    // An opinion question.
+    await pages.entityPages.openQuestion(alpha, { externalId: ACT_AS_OPINION_QUESTION });
+    await pages.banner.expectBanner(alphaName);
+    await pages.question.selectChoice(0);
+    await pages.question.saveAndLeave();
+    await expect
+      .poll(() => storedAnswerOf(adminContestants, CANDIDATE_A.externalId, ACT_AS_OPINION_QUESTION), {
+        timeout: TIMEOUTS.slowPage
+      })
+      .not.toBe('null');
+
+    // The nominations editor: one detail of the municipal nomination.
+    await pages.nominationEditor.openStep(alpha, 'details', {
+      elections: [ELECTION_EXTERNAL_IDS.regional, ELECTION_EXTERNAL_IDS.municipal],
+      constituencies: [CONSTITUENCY_EXTERNAL_IDS.regionNorth, CONSTITUENCY_EXTERNAL_IDS.municipalityNorthEast]
+    });
+    await pages.nominationEditor.expectStep('details');
+    await pages.banner.expectBanner(alphaName);
+    await pages.nominationEditor.typeSymbol({ election: ELECTION_NAMES.municipal }, ACT_AS_SYMBOL);
+    await pages.nominationEditor.submit();
+    await pages.nominationEditor.expectNoStep();
+    const [municipal] = await adminContestants.readNominations([CANDIDATE_A.nominations[1].externalId]);
+    expect(municipal?.election_symbol).toBe(ACT_AS_SYMBOL);
+
+    // The preview follows the contestant's rule: closed, and led to the home, while a question is unanswered; open once every question is answered.
+    await pages.entityPages.open(alpha, 'preview');
+    await pages.entityPages.expectOnHome(alpha);
+    await pages.banner.expectBanner(alphaName);
+    await expect(page.getByTestId(testIds.contestant.home.preview)).toHaveAttribute('data-preview', 'closed');
+    await adminContestants.copyAnswers(FULLY_ANSWERED_CANDIDATE, CANDIDATE_A.externalId);
+    await pages.entityPages.open(alpha, 'preview');
+    await pages.entityPages.expectOnPreview(alpha);
+    await pages.banner.expectBanner(alphaName);
+  });
+
+  test('act-as: no gate is shown, no terms acceptance is written, no session is made for the contestant, and no Log out is offered, also after a reload', async ({
+    page,
+    adminContestants
+  }) => {
+    const pages = actAsPagesOf(page);
+    const adminId = await adminContestants.userIdOf(personas.admin.email);
+    const candidateId = await adminContestants.userIdOf(personas.candidate.email);
+    const before = {
+      adminTerms: await adminContestants.termsAcceptanceCount(adminId),
+      candidateTerms: await adminContestants.termsAcceptanceCount(candidateId),
+      candidateSignIn: await adminContestants.lastSignInAt(candidateId)
+    };
+    const headerLogout = page.getByTestId(testIds.shared.header.logout);
+    const homeLogout = page.getByTestId(testIds.contestant.home.logout);
+    const expectNoGateAndNoLogout = async (): Promise<void> => {
+      await pages.banner.expectBanner(fixName);
+      await expect(page.getByTestId(testIds.contestant.home.continue)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(testIds.contestant.terms.submit)).toHaveCount(0);
+      await expect(page.getByTestId(testIds.contestant.setPasswordGate.container)).toHaveCount(0);
+      await expect(page.getByTestId(testIds.contestant.identityProviderGate.container)).toHaveCount(0);
+      await expect(headerLogout).toHaveCount(0);
+      await expect(homeLogout).toHaveCount(0);
+    };
+
+    await signInToAdminApp(page, personas.admin);
+    await pages.entityPages.requestHome(fix);
+    await pages.entityPages.expectOnHome(fix);
+    await expectNoGateAndNoLogout();
+
+    await page.reload();
+    await pages.entityPages.expectOnHome(fix);
+    await expectNoGateAndNoLogout();
+
+    expect(await adminContestants.termsAcceptanceCount(adminId)).toBe(before.adminTerms);
+    expect(await adminContestants.termsAcceptanceCount(candidateId)).toBe(before.candidateTerms);
+    expect(await adminContestants.lastSignInAt(candidateId)).toBe(before.candidateSignIn);
+  });
+
+  test('act-as: a reload and a new tab show the same act-as page with no Log out, and the app root and the settings lead to the contestant list', async ({
+    page,
+    adminContestants
+  }) => {
+    const pages = actAsPagesOf(page);
+    const home = contestantAppEntityAddress('candidate', await adminContestants.entityIdOf(CANDIDATE_A.externalId));
+    const expectActAsHome = async (on: Page): Promise<void> => {
+      await createContestantActAsBanner(on).expectBanner(alphaName);
+      await expect(on.getByTestId(testIds.shared.header.logout)).toHaveCount(0);
+      await expect(on.getByTestId(testIds.contestant.home.logout)).toHaveCount(0);
+    };
+    await signInToAdminApp(page, personas.admin);
+    await pages.entityPages.requestHome(alpha);
+    await pages.entityPages.expectOnHome(alpha);
+    await expectActAsHome(page);
+
+    await page.reload();
+    await pages.entityPages.expectOnHome(alpha);
+    await expectActAsHome(page);
+
+    const tab = await page.context().newPage();
+    await tab.goto(home, { waitUntil: 'domcontentloaded' });
+    await createContestantEntityPages(tab, new SupabaseAdminClient()).expectOnHome(alpha);
+    await expectActAsHome(tab);
+    await tab.close();
+
+    const list = createAdminContestantsList(page);
+    for (const route of ['ContestantAppHome', 'ContestantAppSettings'] as const) {
+      await page.goto(buildRoute({ route, locale: 'en' }), { waitUntil: 'domcontentloaded' });
+      await list.expectUrl({});
+      await list.expectLoaded();
+    }
+  });
+
+  test("act-as: a save over the contestant's newer write is refused with the draft kept, and the contestant's save over the admin's likewise", async ({
+    browser,
+    page,
+    adminContestants
+  }) => {
+    const label = ACT_AS_INFO_QUESTION.label;
+    const stored = () => storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_INFO_QUESTION.externalId);
+    const pages = actAsPagesOf(page);
+    await signInToAdminApp(page, personas.admin);
+    await pages.entityPages.open(fix, 'profile');
+    await pages.entityPages.expectOnProfile(fix);
+    await pages.profile.expectLoaded();
+    await pages.banner.expectBanner(fixName);
+
+    const own = await contestantSignedIn(browser, personas.candidate, fix);
+    const ownPages = actAsPagesOf(own.page);
+    await ownPages.entityPages.open(fix, 'profile');
+    await ownPages.entityPages.expectOnProfile(fix);
+    await ownPages.profile.expectLoaded();
+    await ownPages.banner.expectNoBanner();
+
+    // The contestant saves first; the admin's page still holds the version it read.
+    await ownPages.profile.typeIntoQuestion(label, 'Own');
+    await ownPages.profile.expectAutosaveStatus(label, 'saved');
+    await pages.profile.typeIntoQuestion(label, 'Admin');
+    await pages.profile.expectAutosaveStatus(label, 'changed');
+    await pages.profile.expectQuestionText(label, 'Admin');
+    expect(await stored()).toContain('"Own"');
+
+    // The admin saves the draft again over the current row; now the contestant's page holds a stale version.
+    await pages.profile.saveAutosaveAgain(label);
+    await pages.profile.expectAutosaveStatus(label, 'saved');
+    expect(await stored()).toContain('"Admin"');
+    await ownPages.profile.typeIntoQuestion(label, 'Later');
+    await ownPages.profile.expectAutosaveStatus(label, 'changed');
+    await ownPages.profile.expectQuestionText(label, 'OwnLater');
+    expect(await stored()).toContain('"Admin"');
+    await own.context.close();
+  });
+
+  test("act-as: the contestant page's history lists the admin's answer, profile and nomination writes, and the contestant's own save adds no row", async ({
+    browser,
+    page,
+    adminContestants,
+    adminContestantPage: contestant
+  }) => {
+    const pages = actAsPagesOf(page);
+    const adminId = await adminContestants.userIdOf(personas.admin.email);
+    const byAdmin = async (action: string) =>
+      (await adminContestants.auditRowsOn(CANDIDATE_FIX.externalId)).filter(
+        (row) => row.action === action && row.actorId === adminId
+      );
+    await signInToAdminApp(page, personas.admin);
+
+    await pages.entityPages.openQuestion(fix, { externalId: ACT_AS_OPINION_QUESTION });
+    await pages.banner.expectBanner(fixName);
+    await pages.question.selectChoice(0);
+    await pages.question.saveAndLeave();
+    await expect
+      .poll(() => storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_OPINION_QUESTION), {
+        timeout: TIMEOUTS.slowPage
+      })
+      .not.toBe('null');
+    expect(await byAdmin('answers.write')).toHaveLength(1);
+
+    await pages.entityPages.open(fix, 'profile');
+    await pages.entityPages.expectOnProfile(fix);
+    await pages.profile.expectLoaded();
+    await pages.profile.uploadPortrait({ path: PORTRAIT });
+    await pages.profile.expectLogo();
+    await pages.profile.save({ expect: 'navigation' });
+    expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image).not.toBeNull();
+    const profileWrites = await byAdmin('profile.write');
+    expect(profileWrites).toHaveLength(1);
+    expect(profileWrites[0].fields).toContain('image');
+
+    await pages.nominationEditor.openStep(fix, 'details', {
+      elections: [ELECTION_EXTERNAL_IDS.regional],
+      constituencies: [CONSTITUENCY_EXTERNAL_IDS.regionSouth]
+    });
+    await pages.nominationEditor.expectStep('details');
+    await pages.nominationEditor.typeSymbol({ election: ELECTION_NAMES.regional }, ACT_AS_SYMBOL);
+    await pages.nominationEditor.submit();
+    await pages.nominationEditor.expectNoStep();
+    const [nomination] = await adminContestants.readNominations([CANDIDATE_FIX.nominations[0].externalId]);
+    expect(nomination?.election_symbol).toBe(ACT_AS_SYMBOL);
+    expect(await byAdmin('nominations.write')).toHaveLength(1);
+
+    await contestant.open('candidate', await adminContestants.entityIdOf(CANDIDATE_FIX.externalId));
+    for (const action of ['answersWrite', 'profileWrite', 'nominationsWrite']) {
+      const entry = contestant.historyEntries().filter({ hasText: messageOf(MESSAGES, `history.actions.${action}`) });
+      await expect(entry).toHaveCount(1);
+      await expect(entry).toContainText(personas.admin.email);
+    }
+
+    // The contestant's own save is not an admin's write.
+    const rowsBefore = (await adminContestants.auditRowsOn(CANDIDATE_FIX.externalId)).length;
+    const answerBefore = await storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_OPINION_QUESTION);
+    const own = await contestantSignedIn(browser, personas.candidate, fix);
+    const ownPages = actAsPagesOf(own.page);
+    await ownPages.entityPages.openQuestion(fix, { externalId: ACT_AS_OPINION_QUESTION });
+    await ownPages.question.selectOtherChoice();
+    await ownPages.question.saveAndLeave();
+    await expect
+      .poll(() => storedAnswerOf(adminContestants, CANDIDATE_FIX.externalId, ACT_AS_OPINION_QUESTION), {
+        timeout: TIMEOUTS.slowPage
+      })
+      .not.toBe(answerBefore);
+    expect(await adminContestants.auditRowsOn(CANDIDATE_FIX.externalId)).toHaveLength(rowsBefore);
+    await own.context.close();
+  });
+
+  test("act-as: a candidate and another project's admin are refused the act-as page, the admin reads and the answer write, where the project's admin is let in", async ({
+    browser,
+    page,
+    adminContestants
+  }) => {
+    const id = await adminContestants.entityIdOf(CANDIDATE_A.externalId);
+    const home = contestantAppEntityAddress('candidate', id);
+    const entity = { p_project_id: E2E_PROJECT_ID, p_entity_type: 'candidate', p_entity_id: id };
+    const questionId = await adminContestants.questionIdOf(ACT_AS_OPINION_QUESTION);
+    const answersBefore = (await adminContestants.readEntity(CANDIDATE_A.externalId))?.answers ?? null;
+
+    // The control: the project's admin, on the same address, acts as the contestant.
+    await signInToAdminApp(page, personas.admin);
+    await page.goto(home, { waitUntil: 'domcontentloaded' });
+    await createContestantActAsBanner(page).expectBanner(alphaName);
+    expect((await rpcAs(personas.admin, 'admin_get_entity_user_data', entity)).body).toEqual([
+      expect.objectContaining({ id })
+    ]);
+    const cookieName = await sessionCookieNameOf(page);
+
+    for (const persona of [personas.candidate, personas.otherAdmin]) {
+      const context = await sessionContextOf(browser, persona, cookieName);
+      const outsider = await context.newPage();
+      await outsider.goto(home, { waitUntil: 'load' });
+      // A refused user is shown a page of their own, in place or after a redirect, and never the contestant's home.
+      const heading = outsider.getByRole('heading', { level: 1 });
+      await expect(heading).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(heading).not.toContainText(CANDIDATE_A.lastName);
+      await createContestantActAsBanner(outsider).expectNoBanner();
+      await context.close();
+
+      const userData = await rpcAs(persona, 'admin_get_entity_user_data', entity);
+      expect(userData.status).toBe(200);
+      expect(userData.body).toEqual([]);
+      const nominations = await rpcAs(persona, 'admin_get_entity_nominations', entity);
+      expect(nominations.status).toBe(200);
+      expect(nominations.body).toBeNull();
+      const parentOptions = await rpcAs(persona, 'admin_get_nomination_parent_options', { ...entity, p_contests: [] });
+      expect(parentOptions.status).toBe(200);
+      expect(parentOptions.body).toBeNull();
+
+      const version = String((await adminContestants.readEntity(CANDIDATE_A.externalId))?.updated_at);
+      const write = await rpcAs(persona, 'upsert_answers', {
+        p_entity_type: 'candidate',
+        p_entity_id: id,
+        p_answers: { [questionId]: { value: 1 } },
+        p_expected_version: version
+      });
+      expect(write.status).toBeGreaterThanOrEqual(400);
+      expect(write.code).toBe('P0001');
+      expect((await adminContestants.readEntity(CANDIDATE_A.externalId))?.answers ?? null).toEqual(answersBefore);
+    }
+  });
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-act-as-contestant-home',
+      routeId: 'ContestantAppEntityHome',
+      contentTestId: testIds.contestant.home.tasks,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await createContestantEntityPages(page, new SupabaseAdminClient()).requestHome(reserved(CANDIDATE_A));
+      },
+      reach: (page) => createContestantEntityPages(page, new SupabaseAdminClient()).expectOnHome(reserved(CANDIDATE_A)),
+      proveReach: async (page) => {
+        await createContestantActAsBanner(page).expectBanner(new RegExp(CANDIDATE_A.lastName));
+      }
+    },
+    test
+  );
+
+  declareLightAndDarkScans(
+    {
+      name: 'admin-act-as-contestant-profile',
+      routeId: 'ContestantAppProfile',
+      contentTestId: testIds.contestant.profile.identity,
+      open: async (page) => {
+        await signInToAdminApp(page, personas.admin);
+        await createContestantEntityPages(page, new SupabaseAdminClient()).open(reserved(CANDIDATE_A), 'profile');
+      },
+      reach: (page) => createContestantProfilePage(page).expectLoaded(),
+      proveReach: async (page) => {
+        await createContestantActAsBanner(page).expectBanner(new RegExp(CANDIDATE_A.lastName));
       }
     },
     test
