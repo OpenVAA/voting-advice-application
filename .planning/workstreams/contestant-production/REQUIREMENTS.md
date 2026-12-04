@@ -79,6 +79,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 - [ ] **ADMIN-05**: An administrator can review and confirm or reject the parent parties candidates requested for their nominations (section 4.9 merged into the same todo)
 - [ ] **ADMIN-06**: An administrator can view and correct a candidate's nominations in the Admin App
 - [x] **ADMIN-07**: An administrator can open the Contestant App's editing screens for a chosen contestant (act-as) under their own admin grant, without a session for the contestant's account, with writes version-guarded and audit-logged (GitHub #211; split from ADMIN-04 on 2026-12-02)
+- [ ] **ADMIN-08**: A contestant (any type) can request a change to their name from the profile, and an administrator approves or rejects it from the Admin App's Pending tasks queue; the contestant sees and is mailed the outcome (added by the operator at the Phase 209 discussion, 2026-12-04)
 
 ## Future Requirements
 
@@ -138,5 +139,6 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | ADMIN-05 | Phase 209 | Pending |
 | ADMIN-06 | Phase 209 | Pending |
 | ADMIN-07 | Phase 208.1 | Complete |
+| ADMIN-08 | Phase 209 | Pending |
 
-**Coverage:** 40 v1 requirements, 40 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210; ADMIN-07 and Phase 208.1 added 2026-12-02). Complete 2026-11-29: 13 of 39 (PERF-02, PERF-03, PERF-05, FIX-05..FIX-10, A11Y-09..A11Y-12).
+**Coverage:** 41 v1 requirements, 41 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210; ADMIN-07 and Phase 208.1 added 2026-12-02; ADMIN-08 added to Phase 209 on 2026-12-04). Complete 2026-11-29: 13 of 39 (PERF-02, PERF-03, PERF-05, FIX-05..FIX-10, A11Y-09..A11Y-12).

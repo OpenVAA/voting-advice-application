@@ -52,7 +52,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - [ ] **Phase 207: Portrait Caching and Election-Scale Load** - Portraits are cached, and candidate sign-in, profile save and answer save are measured at election scale on staging with the launch-day peak shown served (PERF-04, LOAD-05, LOAD-06)
 - [x] **Phase 208: Admin Candidate Management** - An administrator lists, searches and opens contestants (candidates and parties) in the Admin App and fixes their account and entity data (ADMIN-04) (completed 2026-12-03)
 - [x] **Phase 208.1: Admin Act-As in the Contestant App** (INSERTED) - An administrator uses the Contestant App's editing screens for a chosen contestant under their own admin grant (ADMIN-07)
-- [ ] **Phase 209: Admin Nomination Review and Party Confirmation** - An administrator confirms or rejects requested parent parties and views and corrects a candidate's nominations (ADMIN-05, ADMIN-06)
+- [ ] **Phase 209: Admin Nomination Review and Party Confirmation** - An administrator confirms or rejects requested parent parties and views and corrects a candidate's nominations; contestants' name-change requests join the same queue (ADMIN-05, ADMIN-06, ADMIN-08)
 - [ ] **Phase 210: Launch Runbook** - An operator runbook covers opening, locking, re-opening, incidents and the pre-launch checks on the production project (OPS-04)
 
 ## Parallel waves
@@ -360,11 +360,12 @@ Plans:
 **Goal**: An administrator keeps candidates' self-defined nominations correct, including the parent parties they asked for.
 **Wave**: D
 **Depends on**: Phase 201 (NOM-09's concurrency guarantee and the bounded write path), Phase 208 (the candidate screens these extend), Phase 208.1 (act-as, through which contestant-editable data is corrected)
-**Requirements**: ADMIN-05, ADMIN-06
+**Requirements**: ADMIN-05, ADMIN-06, ADMIN-08 (added 2026-12-04, see 209-CONTEXT.md)
 **Success Criteria** (what must be TRUE):
   1. An administrator sees a queue of the parent parties candidates requested and can confirm or reject each; the candidate's nomination shows the outcome (ADMIN-05).
   2. An administrator can view a candidate's nominations and correct them, and an editor the candidate has open does not overwrite the correction (ADMIN-06).
-  3. The admin screens pass the axe scan and their E2E tests are in the full suite.
+  3. A contestant can request a name change from the profile; an administrator approves or rejects it from the same queue, and the contestant sees and is mailed the outcome (ADMIN-08).
+  4. The admin screens pass the axe scan and their E2E tests are in the full suite.
 **Operator**: none.
 **Plans**: TBD
 **UI hint**: yes
@@ -421,7 +422,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 40 of 40.
 | 207 | C | PERF-04, LOAD-05, LOAD-06 | 3 |
 | 208 | C | ADMIN-04 | 1 |
 | 208.1 | C | ADMIN-07 | 1 |
-| 209 | D | ADMIN-05, ADMIN-06 | 2 |
+| 209 | D | ADMIN-05, ADMIN-06, ADMIN-08 | 3 |
 | 210 | E | OPS-04 | 1 |
 | Total | | | 40 |
 
