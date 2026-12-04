@@ -3,9 +3,11 @@
 // The node environment is required: this file imports `vite`, which loads esbuild, and esbuild asserts `new TextEncoder().encode('') instanceof Uint8Array`. Under jsdom the encoder comes from another realm, the assertion fails and the suite does not collect.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { mergeSettings, staticSettings } from '@openvaa/app-shared';
+import { mergeSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { applyThemeToAppCss, instanceTheme } from './vite.instanceTheme';
+// The shipped settings from source: the built `@openvaa/app-shared` carries the checkout's `instance/staticSettings.json` merged in, and these cases assert against the shipped values.
+import { staticSettings } from '../../packages/app-shared/src/settings/staticSettings';
 import type { DeepPartial, StaticSettings } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
 

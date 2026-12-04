@@ -107,7 +107,7 @@ describe('kit.config.js — version.name', () => {
  *
  * An instance's `instance/static/` files replace the frontend's own by path through a merged copy, which the config selects only when `instanceAssetsDir` returns one. With no instance assets the config must not set `files` at all, so the default `static` directory is used unchanged.
  *
- * The config calls the helper when its module is evaluated, so the mocked cases mock the helper, reset the module registry and import the config again.
+ * The config calls the helper when its module is evaluated, so each case mocks the helper, resets the module registry and imports the config again. No case reads the checkout's own `instance/`.
  */
 describe('kit.config.js — files.assets', () => {
   /** Import the config afresh with `instanceAssetsDir` returning `value`, and record the options it was called with. */
@@ -126,10 +126,6 @@ describe('kit.config.js — files.assets', () => {
   afterEach(() => {
     vi.doUnmock('./instanceAssets.js');
     vi.resetModules();
-  });
-
-  it('is not set in a checkout without instance assets', () => {
-    expect(config.files).toBeUndefined();
   });
 
   it('is the merged dir when instanceAssetsDir returns one', async () => {
