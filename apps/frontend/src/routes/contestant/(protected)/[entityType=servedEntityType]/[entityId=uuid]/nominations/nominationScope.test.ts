@@ -84,11 +84,12 @@ describe('nominationScopeOf — whether the entity chooses several constituencie
     dataRoot.provideConstituencyData(CONSTITUENCY_DATA);
     const selectionData = { appSettings: { access: {} } as AppSettings, dataRoot };
     expect(
-      nominationScopeOf({ selectionData, entityType: 'organization', nominations: [], actAs: false }).severalConstituencies
+      nominationScopeOf({ selectionData, entityType: 'organization', nominations: [], actAs: false })
+        .severalConstituencies
     ).toBe(true);
-    expect(nominationScopeOf({ selectionData, entityType: 'candidate', nominations: [], actAs: false }).severalConstituencies).toBe(
-      false
-    );
+    expect(
+      nominationScopeOf({ selectionData, entityType: 'candidate', nominations: [], actAs: false }).severalConstituencies
+    ).toBe(false);
   });
 });
 
