@@ -1026,7 +1026,7 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` (always the sender; a request `from` is refused
      unless it equals it -- 162-REVIEW WR-02). All three functions also require
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
-     `_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
+     `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
      `SUPABASE_SERVICE_ROLE_KEY` read only when that entry gives no key (`apiKeyResolution.ts` holds
      the rule). The platform's four names are not read through `requireEnv`: the platform sets them.
