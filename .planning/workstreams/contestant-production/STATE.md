@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 208.1-01-PLAN.md (2026-12-04)
-last_updated: "2026-12-04T06:40:53.442Z"
-last_activity: 2026-12-04 -- 208.1-01 complete (migration 00020, pgTAP 70, covering run 717/717)
+stopped_at: Completed 208.1-02-PLAN.md (2026-12-04)
+last_updated: "2026-12-04T07:31:06.978Z"
+last_activity: 2026-12-04 -- 208.1-02 complete (act-as client contracts, covering run 717/717)
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 62
+  completed_plans: 63
   percent: 69
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Ready to execute
-Last activity: 2026-12-04 -- 208.1-01 complete
+Last activity: 2026-12-04 -- 208.1-02 complete
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 90%
 
 ## Progress
 
@@ -145,6 +145,8 @@ Progress: [█████████░] 89%
 - [Phase 208.1]: 208.1-01: an unchanged contestant-writer save records no audit row; one changing save = one row
 - [Phase 208.1]: 208.1-01: D-47 needs no SQL; enforce_nomination_confirmation keys on nomination.confirm (pinned in pgTAP 70)
 - [Phase 208.1]: 208.1-01: admin reads mirror editor reads; projections live in private definer helpers both gates call; admin_get_entity_user_data adds confirmed
+- [Phase 208.1]: 208.1-02: ActAsState = { entityType, entityId, contestantLock }; ContestantLock = 'closed' | 'locked' | 'nominationsLocked' | null, the closed app winning
+- [Phase 208.1]: 208.1-02: confirmed is optional on LocalizedEntityData, set only by the asAdmin read; open-link label 'Open in Contestant App' (adminApp.contestants.page.openInContestantApp)
 
 ### Carried to later phases
 
@@ -189,6 +191,7 @@ Progress: [█████████░] 89%
 
 | Phase 208 P01 | 15 min | 3 tasks | 13 files |
 | Phase 208.1 P01 | 61min | 3 tasks | 10 files |
+| Phase 208.1 P02 | 55min | 2 tasks | 18 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -212,6 +215,6 @@ Progress: [█████████░] 89%
 
 ## Session Continuity
 
-**Stopped At:** Completed 208-11-PLAN.md (2026-12-03)
+**Stopped At:** Completed 208.1-02-PLAN.md
 **Resume File:** None
 **Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
