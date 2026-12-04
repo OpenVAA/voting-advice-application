@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 1
+current_plan: 7
 status: executing
-stopped_at: Completed 208.1-05-PLAN.md
-last_updated: "2026-12-04T08:57:56.486Z"
-last_activity: 2026-12-04 -- 208.1-05 complete
+stopped_at: Completed 208.1-06-PLAN.md
+last_updated: "2026-12-04T10:00:52.935Z"
+last_activity: 2026-12-04 -- 208.1-06 complete (covering run 208.1-06-perm-closed-project green, 911)
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 66
+  completed_plans: 67
   percent: 69
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
-Plan: 6 of 9
+Plan: 7 of 9
 Status: Ready to execute
-Last activity: 2026-12-04 -- 208.1-05 complete
+Last activity: 2026-12-04 -- 208.1-06 complete
 
-Progress: [█████████░] 94%
+Progress: [██████████] 96%
 
 ## Progress
 
@@ -155,6 +155,8 @@ Progress: [█████████░] 94%
 - [Phase 208.1]: 208.1-04: The contestant context's answersLocked/nominationsLocked are effective locks, false in act-as; the contestant's lock is actAs.contestantLock
 - [Phase 208.1]: 208.1-05: the act-as banner is a section labelled by a visible h2 in the entity layout, above the page and the read-failure view; it reads actAs.contestantLock and writes no top-bar setting
 - [Phase 208.1]: 208.1-05: nameState/isNameEditable take an optional actAs answering 'locked-act-as'; the context's requiredNameMissing still calls them without it (plan 04's file, left for a later decision)
+- [Phase 208.1]: 208.1-06: the Contestant App root layout is the single writer of the top bar's logout, set from a boolean $derived of page.data.actAs; the closed-app maintenance page gives way in act-as
+- [Phase 208.1]: 208.1-06: Open in Contestant App is a plain link rendered only when the contestant was read; requiredNameMissing in act-as stays an open item for a later plan (fixing it would change plan 04's guarded file)
 
 ### Carried to later phases
 
@@ -185,6 +187,7 @@ Progress: [█████████░] 94%
 | 208-03 | ~35 min | 3 | 33 |
 | 208-04 | ~45 min | 2 | 6 |
 | 208-05 | ~95 min | 3 | 25 |
+| 208.1-06 | ~63 min (55 min run) | 2 | 5 |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -226,6 +229,6 @@ Progress: [█████████░] 94%
 
 ## Session Continuity
 
-**Stopped At:** Completed 208.1-05-PLAN.md
+**Stopped At:** Completed 208.1-06-PLAN.md
 **Resume File:** None
 **Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
