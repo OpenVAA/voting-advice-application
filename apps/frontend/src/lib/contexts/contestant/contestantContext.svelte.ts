@@ -262,9 +262,9 @@ export class ContestantContextProvider implements ContestantContext {
     unansweredQuestionsOf(this.#opinionQuestions, this.#userData.savedEntityData?.answers)
   );
 
-  // A required name field counts only while the user can still fill it: a locked name with nothing in it is not theirs to complete.
+  // A required name field counts only while the user can still fill it: a locked name with nothing in it is not theirs to complete, and an administrator acting as the entity edits its names in the Admin App.
   #requiredNameMissing = $derived.by(() => {
-    if (!isNameEditable(this.#selectedEntity, this.#answersLocked)) return false;
+    if (!isNameEditable(this.#selectedEntity, this.#answersLocked, !!this.#actAs)) return false;
     const entityType = this.#loadedEntityType;
     const saved = this.#userData.savedEntityData;
     if (!entityType || !saved) return false;
