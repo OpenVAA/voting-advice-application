@@ -536,9 +536,11 @@ jobs:
           test -n "$PUBLISHABLE_KEY" || { echo "::error::PUBLISHABLE_KEY missing from supabase status"; exit 1; }
           echo "::add-mask::$SECRET_KEY"
           echo "::add-mask::$PUBLISHABLE_KEY"
-          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
-          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
-          echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+          } >> "$GITHUB_ENV"
 
       # With SUPABASE_URL set, `describe.skipIf(!hasSupabase)` in
       # tests/integration/default-template.integration.test.ts is false, so the operation budget and the
