@@ -1,7 +1,6 @@
 import { CONTESTANT_EDITING, getContestantEditing } from '@openvaa/app-shared';
 import { ADMIN_GRANTS, hasAnyGrant } from './roles';
-import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
-import type { EntityType } from '@openvaa/data';
+import type { ContestantAppSettingsInput, ServedEntityType } from '@openvaa/app-shared';
 import type { GrantClaim } from './roles';
 
 /**
@@ -18,9 +17,9 @@ export type ContestantLock = 'closed' | 'locked' | 'nominationsLocked' | null;
  */
 export type ActAsState = {
   /**
-   * The type of the entity acted as.
+   * The type of the entity acted as, one the project serves.
    */
-  entityType: EntityType;
+  entityType: ServedEntityType;
   /**
    * The id of the entity acted as.
    */

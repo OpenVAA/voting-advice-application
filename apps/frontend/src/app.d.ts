@@ -4,6 +4,7 @@ import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 import type { DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/actAs.ts';
 
 // See https://kit.svelte.dev/docs/types#app for information about these interfaces and what to do when importing types
 declare global {
@@ -46,6 +47,8 @@ declare global {
       entities?: Array<UserEntity> | null;
       /** The identity provider's arrival marker, from the same load while a gate is pending. */
       arrival?: IdentityProviderArrival;
+      /** The entity an admin acts as and the lock on its own users, from the same load when the route names an entity the admin does not edit. */
+      actAs?: ActAsState;
     }
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     interface PageState {}
