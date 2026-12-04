@@ -4,14 +4,14 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 1
 status: executing
-stopped_at: Phase 209 context gathered
-last_updated: "2026-12-04T17:49:30.520Z"
-last_activity: 2026-12-04 -- Phase 209 execution started
+stopped_at: Completed 209-01-PLAN.md
+last_updated: "2026-12-04T19:33:48.590Z"
+last_activity: 2026-12-04
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 70
+  completed_plans: 71
   percent: 75
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 1 of 16
-Status: Executing Phase 209
-Last activity: 2026-12-04 -- Phase 209 execution started
+Plan: 2 of 16
+Status: Ready to execute
+Last activity: 2026-12-04
 
-Progress: [██████████] 100%
+Progress: [████████░░] 83%
 
 ## Progress
 
@@ -166,6 +166,12 @@ Progress: [██████████] 100%
 - [Phase 208.1]: 208.1-05: nameState/isNameEditable take an optional actAs answering 'locked-act-as'; the context's requiredNameMissing still calls them without it (plan 04's file, left for a later decision)
 - [Phase 208.1]: 208.1-06: the Contestant App root layout is the single writer of the top bar's logout, set from a boolean $derived of page.data.actAs; the closed-app maintenance page gives way in act-as
 - [Phase 208.1]: 208.1-06: Open in Contestant App is a plain link rendered only when the contestant was read; requiredNameMissing in act-as stays an open item for a later plan (fixing it would change plan 04's guarded file)
+- [Phase 209]: 209-01: contestant_requests holds name requests and decided name/parent notices; SELECT-only policies (project.edit_entities holders; the entity's own editors via caller_entity_ids); writes only through definer RPCs and the cleanup_contestant_* triggers
+- [Phase 209]: 209-01: a name request refuses 42501 (not the entity's editor), OV002 (locked), OV009 (unconfirmed entity), 22023 (shape); nominationsLocked admits it
+- [Phase 209]: 209-01: placeholder = private.nomination_is_placeholder (unconfirmed org/alliance nomination, created_by set and not admin_account_privileged), revoked from every API role; INVOKER callers need a gated helper
+- [Phase 209]: 209-01: a writer that decides a request writes the nomination or entity first and the notice after, or the cleanup trigger dismisses it
+- [Phase 209]: 209-01: caller_entity_ids is a lint-schema 9001 mechanism helper; a private function defined before 301 gets its blanket grant, so revoke it in a later file and mirror the ACL in the migration
+- [Phase 209]: 209-01: covering run 209-01-perm-closed-project-2 926/926 (all deltas 0); the first covering run lost one admin-account-flows Sign in click (no request sent), root cause open in deferred-items.md
 
 ### Carried to later phases
 
@@ -217,6 +223,7 @@ Progress: [██████████] 100%
 | Phase 208.1 P04 | 25min | 2 tasks | 7 files |
 | Phase 208.1 P05 | 7min | 3 tasks | 22 files |
 | Phase 208.1 P09 | 85min | 2 tasks | 9 files |
+| Phase 209 P01 | 105min | 3 tasks | 11 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -240,6 +247,6 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-**Stopped At:** Phase 209 context gathered
-**Resume File:** .planning/workstreams/contestant-production/phases/209-admin-nomination-review-and-party-confirmation/209-CONTEXT.md
+**Stopped At:** Completed 209-01-PLAN.md
+**Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
