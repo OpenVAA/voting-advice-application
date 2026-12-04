@@ -137,7 +137,7 @@ The list follows the load and not the store. A change to an entity's nominations
 
 ## The note
 
-`NotEditableNote` in [`$contestant/components/notEditableNote`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/components/notEditableNote/NotEditableNote.svelte) says that something cannot be edited and holds one Contact support button. Its `reason` property selects the sentence: `'answersLocked'`, `'nominationsLocked'` or `'nominationsAnswersLocked'`. A page passes a second sentence as the note's children, and places the note in the `note` snippet of `MainContent`, which precedes the page title in reading order. The home, the profile, the questions list and a question page show it while answers are locked. The nominations view shows it while nominations are locked and, with the third reason, while answers are locked and nominations are not.
+`NotEditableNote` in [`#contestant/components/notEditableNote`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/components/notEditableNote/NotEditableNote.svelte) says that something cannot be edited and holds one Contact support button. Its `reason` property selects the sentence: `'answersLocked'`, `'nominationsLocked'` or `'nominationsAnswersLocked'`. A page passes a second sentence as the note's children, and places the note in the `note` snippet of `MainContent`, which precedes the page title in reading order. The home, the profile, the questions list and a question page show it while answers are locked. The nominations view shows it while nominations are locked and, with the third reason, while answers are locked and nominations are not.
 
 ## Two rules to keep
 

@@ -73,7 +73,7 @@ describe('generateComponentDocs', () => {
         {
           dir: contestant,
           name: 'Contestant',
-          importPrefix: '$contestant/components'
+          importPrefix: '#contestant/components'
         }
       ],
       libRoot: root

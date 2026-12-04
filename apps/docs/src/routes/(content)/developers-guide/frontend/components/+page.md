@@ -4,13 +4,13 @@ For the conventions of writing a component, such as property typing and document
 
 ## The three component libraries
 
-| Directory                                                                                                                                     | Import from                     | Contents                                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| [`src/lib/components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/components)                       | `#lib/components/<dir>`         | Base components, such as `Button`, `Modal` or `Expander`. Most of them read no app context.                                     |
-| [`src/lib/dynamic-components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/dynamic-components)       | `#lib/dynamic-components/<dir>` | Components that read the app contexts and the data objects in them, such as `EntityCard`, `EntityDetails` or `QuestionHeading`. |
-| [`src/lib/contestant/components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/contestant/components) | `$contestant/components/<dir>`  | Components for the Contestant App, such as `TermsOfUse` or `RegistrationModeSelector`.                                          |
+| Directory                                                                                                                                     | Import from                              | Contents                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/lib/components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/components)                       | `#lib/components/<dir>/index.ts`         | Base components, such as `Button`, `Modal` or `Expander`. Most of them read no app context.                                     |
+| [`src/lib/dynamic-components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/dynamic-components)       | `#lib/dynamic-components/<dir>/index.ts` | Components that read the app contexts and the data objects in them, such as `EntityCard`, `EntityDetails` or `QuestionHeading`. |
+| [`src/lib/contestant/components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/contestant/components) | `#contestant/components/<dir>/index.ts`  | Components for the Contestant App, such as `TermsOfUse` or `RegistrationModeSelector`.                                          |
 
-Each component has its own directory with an `index.ts` that exports it, so import the directory, for example `import { Button } from '#lib/components/button';`, never the `.svelte` file.
+Each component has its own directory with an `index.ts` that exports it, so import that `index.ts`, for example `import { Button } from '#lib/components/button/index.ts';`, never the `.svelte` file.
 
 ## Component conventions
 

@@ -470,47 +470,47 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
 
-  `import { NominationCard } from '$contestant/components/nominationCard/index.ts';`
+  `import { NominationCard } from '#contestant/components/nominationCard/index.ts';`
 
 - [NotEditableNote](/developers-guide/frontend/components/generated/contestant/components/notEditableNote/NotEditableNote)
 
-  `import { NotEditableNote } from '$contestant/components/notEditableNote/index.ts';`
+  `import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';`
 
 - [NothingToEdit](/developers-guide/frontend/components/generated/contestant/components/nothingToEdit/NothingToEdit)
 
-  `import { NothingToEdit } from '$contestant/components/nothingToEdit/index.ts';`
+  `import { NothingToEdit } from '#contestant/components/nothingToEdit/index.ts';`
 
 - [PasswordSignIn](/developers-guide/frontend/components/generated/contestant/components/passwordSignIn/PasswordSignIn)
 
-  `import { PasswordSignIn } from '$contestant/components/passwordSignIn/index.ts';`
+  `import { PasswordSignIn } from '#contestant/components/passwordSignIn/index.ts';`
 
 - [PendingAddressPanel](/developers-guide/frontend/components/generated/contestant/components/pendingAddressPanel/PendingAddressPanel)
 
-  `import { PendingAddressPanel } from '$contestant/components/pendingAddressPanel/index.ts';`
+  `import { PendingAddressPanel } from '#contestant/components/pendingAddressPanel/index.ts';`
 
 - [ReadFailure](/developers-guide/frontend/components/generated/contestant/components/readFailure/ReadFailure)
 
-  `import { ReadFailure } from '$contestant/components/readFailure/index.ts';`
+  `import { ReadFailure } from '#contestant/components/readFailure/index.ts';`
 
 - [RegistrationCodeField](/developers-guide/frontend/components/generated/contestant/components/registrationCodeField/RegistrationCodeField)
 
-  `import { RegistrationCodeField } from '$contestant/components/registrationCodeField/index.ts';`
+  `import { RegistrationCodeField } from '#contestant/components/registrationCodeField/index.ts';`
 
 - [RegistrationModeSelector](/developers-guide/frontend/components/generated/contestant/components/registrationModeSelector/RegistrationModeSelector)
 
-  `import { RegistrationModeSelector } from '$contestant/components/registrationModeSelector/index.ts';`
+  `import { RegistrationModeSelector } from '#contestant/components/registrationModeSelector/index.ts';`
 
 - [TermsOfUse](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TermsOfUse)
 
-  `import { TermsOfUse } from '$contestant/components/termsOfUse/index.ts';`
+  `import { TermsOfUse } from '#contestant/components/termsOfUse/index.ts';`
 
 - [TermsOfUseForm](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TermsOfUseForm)
 
-  `import { TermsOfUseForm } from '$contestant/components/termsOfUse/index.ts';`
+  `import { TermsOfUseForm } from '#contestant/components/termsOfUse/index.ts';`
 
 - [TrackingOptOut](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TrackingOptOut)
 
-  `import { TrackingOptOut } from '$contestant/components/termsOfUse/index.ts';`
+  `import { TrackingOptOut } from '#contestant/components/termsOfUse/index.ts';`
 
 ---
 

@@ -37,7 +37,7 @@ In `apps/frontend/src/lib`:
 - `supabase/`: the Supabase client factories: `createSupabaseServerClient`, `createSupabaseBrowserClient`, `createSupabaseAnonClient` and the client for Admin App jobs.
 - `contexts/`: the Svelte contexts through which components read data and state. See [Contexts](/developers-guide/frontend/contexts).
 - `components/`, `dynamic-components/` and `contestant/components/`: the three component libraries. See [Components](/developers-guide/frontend/components).
-- `layouts/`: the app shell (`Layout`, `Header`, `MainContent` and the rest), imported from `$layouts/main`.
+- `layouts/`: the app shell (`Layout`, `Header`, `MainContent` and the rest), imported from `#layouts/main/index.ts`.
 - `routes/`: the route keys, the route builder and the app gates, imported from `#lib/routes`. See [Routing](/developers-guide/frontend/routing).
 - `i18n/`: the `t()` wrapper and the runtime translation overrides. See [Localization](/developers-guide/localization/intro).
 - `paraglide/`: the compiled Paraglide messages and runtime. This directory is generated and is not committed.

@@ -30,8 +30,8 @@ Every arm also accepts `locale` and `defaultLocale`, the locales the adapter ext
 The root layout's universal load, `routes/+layout.ts`, shows the `client` arm:
 
 ```ts
-import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider';
-import { getLocale } from '#lib/paraglide/runtime';
+import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 export async function load({ data, fetch }) {
   const lang = getLocale();
