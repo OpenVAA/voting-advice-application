@@ -1009,6 +1009,15 @@ export const CASES = [
     files: ['.github/workflows/deploy.yaml']
   },
   {
+    name: 'a composite action holding the push command',
+    edit: addWriter(
+      '.github/actions/yarn-install/action.yml',
+      `name: "Install"\ndescription: "Installs"\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: ${pushLine()}\n`
+    ),
+    expected: ['writer/config-push'],
+    files: ['.github/actions/yarn-install/action.yml']
+  },
+  {
     name: 'a package.json script holding the push command',
     edit: addWriter('package.json', `{ "scripts": { "settings": "${pushLine()}" } }\n`),
     expected: ['writer/config-push'],

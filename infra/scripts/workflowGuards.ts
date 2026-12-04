@@ -1,9 +1,9 @@
 /**
- * The rules every infrastructure workflow under `.github/workflows/` obeys, as a list of violations.
+ * The rules every infrastructure workflow under `.github/workflows/` obeys, and the step and line rules every local action under `.github/actions/` obeys, as lists of violations.
  *
- * A workflow of this repository runs in public: its log is readable by anyone, a pull request's run takes its workflow file from the pull request, and the default token of the repository may write. The rules below keep a credential, a plan or an attacker's text out of reach of that surface. They are checked by unit tests rather than by a workflow's first run, because a first run is a public push and a mistake in it cannot be taken back.
+ * A workflow of this repository runs in public: its log is readable by anyone, a pull request's run takes its workflow file from the pull request, and the default token of the repository may write. The rules below keep a credential, a plan or an attacker's text out of reach of that surface. A local action runs inside the job that calls it, with that job's environment, so its steps are held to the same step and line rules. They are checked by unit tests rather than by a workflow's first run, because a first run is a public push and a mistake in it cannot be taken back.
  *
- * Each violation is one string, `<rule>: <where and what>`, the rule being one of {@link SHARED_RULES}. A structural rule reads the parsed document; a text rule reads the file line by line, so that it also sees comments.
+ * Each violation is one string, `<rule>: <where and what>`, the rule being one of {@link SHARED_RULES} or {@link ACTION_RULES}. A structural rule reads the parsed document; a text rule reads the file line by line, so that it also sees comments.
  */
 
 import { readFileSync } from 'node:fs';
@@ -28,6 +28,29 @@ export const SHARED_RULES = [
 
 /** One of the shared rules. */
 export type SharedRule = (typeof SHARED_RULES)[number];
+
+/** The identifiers of the rules of a local action, in the order {@link actionViolations} checks them. */
+export const ACTION_RULES = [
+  'action-composite',
+  'action-run-shell',
+  'action-pinned-by-sha',
+  'no-artifact-upload',
+  'no-expression-in-run',
+  'status-read-after-or',
+  'checkout-no-persisted-credentials',
+  'action-tag-comment',
+  'no-privileged-key-name',
+  'plan-file-in-runner-temp'
+] as const;
+
+/** One of the rules of a local action. */
+export type ActionRule = (typeof ACTION_RULES)[number];
+
+/** A rule that reads one step or one line, which a workflow and a local action both obey. */
+type StepOrLineRule = Extract<SharedRule, ActionRule>;
+
+/** Records one violation of a step or line rule. */
+type Report = (rule: StepOrLineRule, message: string) => void;
 
 /** A parsed workflow: the YAML document as plain values. */
 export type WorkflowDocument = Record<string, unknown>;
@@ -156,7 +179,6 @@ export function sharedViolations(doc: WorkflowDocument, text: string): Array<str
   function report(rule: SharedRule, message: string): void {
     violations.push(`${rule}: ${message}`);
   }
-  const lines = text.split('\n');
 
   if (!isRecord(doc.permissions) || Object.keys(doc.permissions).length > 0) {
     report('top-level-permissions-empty', 'the top-level permissions must be {}');
@@ -167,44 +189,13 @@ export function sharedViolations(doc: WorkflowDocument, text: string): Array<str
 
     if (!('permissions' in job)) report('job-permissions-explicit', `job ${id} sets no permissions`);
 
-    const references = [
-      ...(typeof job.uses === 'string' ? [{ where: `job ${id}`, uses: job.uses }] : []),
-      ...steps.flatMap((step, index) =>
-        typeof step.uses === 'string' ? [{ where: `job ${id} step ${stepName(step, index)}`, uses: step.uses }] : []
-      )
-    ];
-    for (const { where, uses } of references) {
-      if (isRemoteReference(uses) && !COMMIT_SHA.test(uses.slice(uses.lastIndexOf('@') + 1))) {
-        report('action-pinned-by-sha', `${where} uses ${uses}, not a full commit SHA`);
-      }
-      if (/upload-artifact/.test(uses)) report('no-artifact-upload', `${where} uploads an artifact with ${uses}`);
-    }
-
-    for (const [index, step] of steps.entries()) {
-      const run = typeof step.run === 'string' ? step.run : '';
-      const opener = EXPRESSION_OPENER.exec(run);
-      if (opener) {
-        report(
-          'no-expression-in-run',
-          `job ${id} step ${stepName(step, index)} holds ${run.slice(opener.index, opener.index + 60)} in its run script; pass it through env`
-        );
-      }
-      if (readsStatusOutsideOr(run) || run.split('\n').some((line) => ERREXIT_OFF.test(line))) {
-        report(
-          'status-read-after-or',
-          `job ${id} step ${stepName(step, index)} reads $? on a line of its own or turns errexit off; a run: step that names no shell: runs under bash -e`
-        );
-      }
-      if (typeof step.uses === 'string' && step.uses.startsWith('actions/checkout@')) {
-        const inputs = isRecord(step.with) ? step.with : {};
-        if (inputs['persist-credentials'] !== false) {
-          report(
-            'checkout-no-persisted-credentials',
-            `job ${id} step ${stepName(step, index)} checks out without persist-credentials: false`
-          );
-        }
-      }
-    }
+    if (typeof job.uses === 'string') referenceViolations(`job ${id}`, job.uses, report);
+    stepViolations(
+      steps,
+      (step, index) => `job ${id} step ${stepName(step, index)}`,
+      'a run: step that names no shell: runs under bash -e',
+      report
+    );
 
     const permissions = isRecord(job.permissions) ? job.permissions : {};
     if (permissions['id-token'] === 'write' && !steps.some(assumesRole)) {
@@ -223,7 +214,101 @@ export function sharedViolations(doc: WorkflowDocument, text: string): Array<str
     report('no-pull-request-target', 'the workflow triggers on pull_request_target');
   }
 
-  for (const [index, line] of lines.entries()) {
+  lineViolations(text, report);
+
+  return violations;
+}
+
+/**
+ * Every violation of the rules of a local action, in the metadata file of one action under `.github/actions/`.
+ *
+ * The action is a composite one, `runs.using: composite` with a non-empty `runs.steps`, and every step with `run` names `shell: bash`, which a composite step must. Its steps and lines obey the shared rules that read a step or a line, because the action runs inside the job that calls it, with that job's environment: every action it uses is pinned by a full commit SHA with the tag in a comment; no step uploads an artifact; the text names no service-role or secret key; no `run` script holds a workflow expression; every checkout sets `persist-credentials: false`; every Terraform `-out=` writes under `$RUNNER_TEMP`; and no `run` script reads `$?` other than in an `||` list on its command's line, or turns errexit off, because `shell: bash` runs with errexit on.
+ *
+ * @param doc - The parsed action metadata.
+ * @param text - The text the metadata was parsed from.
+ * @returns One string per violation, each starting with the broken rule's identifier; an empty list when the action
+ *   obeys every rule.
+ */
+export function actionViolations(doc: WorkflowDocument, text: string): Array<string> {
+  const violations: Array<string> = [];
+  function report(rule: ActionRule, message: string): void {
+    violations.push(`${rule}: ${message}`);
+  }
+  const runs = isRecord(doc.runs) ? doc.runs : {};
+  const steps = actionSteps(doc);
+
+  if (runs.using !== 'composite' || steps.length === 0) {
+    report(
+      'action-composite',
+      `the action runs ${JSON.stringify(runs.using)} with ${steps.length} steps, not as a composite of one or more`
+    );
+  }
+  for (const [index, step] of steps.entries()) {
+    if (typeof step.run === 'string' && step.shell !== 'bash') {
+      report('action-run-shell', `step ${stepName(step, index)} runs without shell: bash`);
+    }
+  }
+  stepViolations(steps, (step, index) => `step ${stepName(step, index)}`, 'shell: bash runs with errexit on', report);
+  lineViolations(text, report);
+
+  return violations;
+}
+
+/** Reports the violations of the rules that read one `uses:` reference, found at `where`. */
+function referenceViolations(where: string, uses: string, report: Report): void {
+  if (isRemoteReference(uses) && !COMMIT_SHA.test(uses.slice(uses.lastIndexOf('@') + 1))) {
+    report('action-pinned-by-sha', `${where} uses ${uses}, not a full commit SHA`);
+  }
+  if (/upload-artifact/.test(uses)) report('no-artifact-upload', `${where} uploads an artifact with ${uses}`);
+}
+
+/**
+ * Reports the violations of the rules that read one step, for each of `steps`: its `uses:` reference first, for every step, then its `run` script and its checkout, for every step.
+ *
+ * @param steps - The steps, in order.
+ * @param where - Where a step stands, for the messages.
+ * @param errexit - Why a status read on a line of its own never runs, for the messages.
+ * @param report - Records one violation.
+ */
+function stepViolations(
+  steps: Array<WorkflowStep>,
+  where: (step: WorkflowStep, index: number) => string,
+  errexit: string,
+  report: Report
+): void {
+  for (const [index, step] of steps.entries()) {
+    if (typeof step.uses === 'string') referenceViolations(where(step, index), step.uses, report);
+  }
+  for (const [index, step] of steps.entries()) {
+    const run = typeof step.run === 'string' ? step.run : '';
+    const opener = EXPRESSION_OPENER.exec(run);
+    if (opener) {
+      report(
+        'no-expression-in-run',
+        `${where(step, index)} holds ${run.slice(opener.index, opener.index + 60)} in its run script; pass it through env`
+      );
+    }
+    if (readsStatusOutsideOr(run) || run.split('\n').some((line) => ERREXIT_OFF.test(line))) {
+      report(
+        'status-read-after-or',
+        `${where(step, index)} reads $? on a line of its own or turns errexit off; ${errexit}`
+      );
+    }
+    if (typeof step.uses === 'string' && step.uses.startsWith('actions/checkout@')) {
+      const inputs = isRecord(step.with) ? step.with : {};
+      if (inputs['persist-credentials'] !== false) {
+        report(
+          'checkout-no-persisted-credentials',
+          `${where(step, index)} checks out without persist-credentials: false`
+        );
+      }
+    }
+  }
+}
+
+/** Reports the violations of the rules that read the text line by line, comments included. */
+function lineViolations(text: string, report: Report): void {
+  for (const [index, line] of text.split('\n').entries()) {
     const lineNumber = index + 1;
     const uses = USES_LINE.exec(line);
     if (uses && isRemoteReference(uses[1]) && !USES_WITH_TAG_COMMENT.test(line)) {
@@ -238,8 +323,6 @@ export function sharedViolations(doc: WorkflowDocument, text: string): Array<str
       }
     }
   }
-
-  return violations;
 }
 
 /** Whether a script reads `$?` anywhere but in an `||` list on its command's line. */
