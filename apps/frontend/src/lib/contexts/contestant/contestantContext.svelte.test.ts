@@ -877,6 +877,38 @@ describe('contestantContext — taskState.allComplete and the required name fiel
     expect(candidate.provider.taskState.allComplete).toBe(false);
   });
 
+  it.each([
+    [
+      'an unconfirmed organization whose saved name has no entry in the required locale',
+      { type: 'organization' as const, localizedNames: NAME_IN_OTHER_LOCALE }
+    ],
+    [
+      'an unconfirmed candidate whose saved first name is blank',
+      { type: 'candidate' as const, entity: { firstName: '', lastName: 'Candidate' } }
+    ]
+  ])(
+    'is true for %s while an administrator acts as it, who edits its names in the Admin App',
+    async (_label, loaded) => {
+      loadEntity({ confirmed: false, ...loaded });
+      const userData = world.userData!;
+      pageBox.page = {
+        data: {
+          user: { id: 'admin-1' },
+          actAs: { entityType: loaded.type, entityId: ENTITY_ID, contestantLock: null },
+          contestantUserData: { ...userData, entity: { ...userData.entity, confirmed: false } }
+        },
+        params: { entityType: loaded.type, entityId: ENTITY_ID }
+      };
+      const built = await construct();
+      cleanup = built.cleanup;
+
+      expect(built.provider.selectedEntity?.confirmed).toBe(false);
+      expect(built.provider.unansweredOpinionQuestions).toEqual([]);
+      expect(built.provider.unansweredRequiredInfoQuestions).toEqual([]);
+      expect(built.provider.taskState.allComplete).toBe(true);
+    }
+  );
+
   it('is false with no entity loaded, although no question is unanswered then', async () => {
     const built = await construct();
     cleanup = built.cleanup;
