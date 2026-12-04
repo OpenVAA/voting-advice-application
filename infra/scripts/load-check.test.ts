@@ -3,7 +3,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +34,31 @@ function run(command: string, args: Array<string>, input?: string): Run {
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
+
+/** Base URLs that are neither a strict https origin nor the local form, each refused even when `--confirm-target` repeats it. */
+const MALFORMED_BASE_URLS = [
+  'http://example.org',
+  'http://localhost',
+  'http://10.0.0.1:5274',
+  'http://staging.openvaa.org',
+  'http://127.0.0.1:5275',
+  'https://',
+  'https://deploy.example.org/questions',
+  'https://deploy.example.org?x=1',
+  'https://deploy.example.org#x',
+  'https://user@deploy.example.org',
+  'https://Deploy.example.org',
+  'https://deploy.example.org.',
+  'https://-deploy.example.org',
+  'https://[::1]:5274',
+  'https://deploy.example.org:0',
+  'https://deploy.example.org:443',
+  'https://deploy.example.org:65536',
+  'https://deploy.example.org//',
+  ' https://deploy.example.org',
+  'https://deploy.example.org\n',
+  'https://deploy.example.org\t'
+];
 
 const scratch = mkdtempSync(join(tmpdir(), 'openvaa-load-check-vitest-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -85,14 +110,15 @@ describe('load-check.sh', () => {
     const cases = stdout.split('\n').filter((line) => /^self_test \S+ (PASS|FAIL)$/.test(line));
     expect(cases.filter((line) => line.endsWith(' FAIL'))).toEqual([]);
     for (const name of [
-      'staging-without-confirm-target-is-refused',
+      'https-origin-without-confirm-target-is-refused',
       'confirm-target-that-differs-is-refused',
       'step-above-max-rate-is-refused',
       'steps-that-fall-are-refused',
       'repeated-step-is-refused',
       'foreign-host-in-journey-is-refused',
       'existing-out-is-refused',
-      'base-url-outside-allowlist-is-refused',
+      'non-https-base-url-is-refused',
+      'base-url-with-path-is-refused',
       'asset-off-base-host-is-refused',
       'unknown-kind-is-refused',
       'auth-path-in-journey-is-refused',
@@ -104,7 +130,9 @@ describe('load-check.sh', () => {
       'unreadable-jwt-is-refused',
       'valid-run-names-key-without-value',
       'valid-run-uses-pinned-image',
-      'valid-run-keeps-key-off-command-line-and-output'
+      'valid-run-keeps-key-off-command-line-and-output',
+      'https-origin-with-confirm-target-runs',
+      'https-origin-reaches-k6-without-trailing-slash'
     ]) {
       expect(cases).toContain(`self_test ${name} PASS`);
     }
@@ -116,11 +144,35 @@ describe('load-check.sh', () => {
     expect(run('bash', [WRAPPER, '--bogus']).status).toBe(2);
   });
 
-  it('exits 2 on a staging run without --confirm-target', () => {
+  it.each(['https://staging.openvaa.org', 'https://deploy.example.org'])(
+    'exits 2 on an https run without --confirm-target: %s',
+    (base) => {
+      const result = run('bash', [
+        WRAPPER,
+        '--base-url',
+        base,
+        '--journey',
+        join(HERE, 'load-check', 'local-journey.json'),
+        '--steps',
+        '1',
+        '--max-rate',
+        '5',
+        '--out',
+        join(scratch, 'never-created')
+      ]);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('needs --confirm-target');
+    }
+  );
+
+  it.each(MALFORMED_BASE_URLS)('exits 2 naming the accepted shape for a confirmed base URL %j', (base) => {
+    const out = join(scratch, 'never-created-malformed');
     const result = run('bash', [
       WRAPPER,
       '--base-url',
-      'https://staging.openvaa.org',
+      base,
+      '--confirm-target',
+      base,
       '--journey',
       join(HERE, 'load-check', 'local-journey.json'),
       '--steps',
@@ -128,10 +180,11 @@ describe('load-check.sh', () => {
       '--max-rate',
       '5',
       '--out',
-      join(scratch, 'never-created')
+      out
     ]);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('--confirm-target');
+    expect(result.stderr).toContain('--base-url must be');
+    expect(existsSync(out)).toBe(false);
   });
 });
 

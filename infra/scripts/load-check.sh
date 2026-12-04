@@ -11,11 +11,13 @@
 #   ```
 # k6 exits 99 when a threshold was crossed, which is expected at a step above the capacity, and also when the run was aborted at errors above 5 % for a minute. The method is written in `infra/scripts/load-check/README.md`.
 #
+# A remote target is one deployment's https origin, typed twice, in --base-url and in --confirm-target, so it is never taken from one paste. A journey's base must equal the origin, so a deployment other than staging needs a journey recorded on it.
+#
 # What it refuses, each with exit 2 before anything is run:
-#   - a base URL that is neither https://staging.openvaa.org nor http://host.docker.internal:<port>;
-#   - the staging URL without --confirm-target, or with a --confirm-target that is not the base URL;
+#   - a base URL that is neither an https origin, `https://<host>[:<port>]` with a lowercase host and no user info, path, query or fragment, one trailing `/` dropped, nor http://host.docker.internal:<port>;
+#   - an https base URL without --confirm-target, or with a --confirm-target that does not repeat --base-url character for character;
 #   - steps that do not rise strictly, or a step above --max-rate;
-#   - a journey whose base is not the base URL, or that holds a request to any host but the base host and one <ref>.supabase.co host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
+#   - a journey whose base is not the base URL without its trailing `/`, or that holds a request to any host but the base host and one <ref>.supabase.co host, a page or asset request off the base host, a data request off the Supabase host, or a request to /auth/v1/, /functions/v1/, /api/usage or /_app/immutable/;
 #   - a journey with a data request when SUPABASE_PUBLISHABLE_KEY is empty;
 #   - a shell that sets the retired SUPABASE_ANON_KEY and leaves SUPABASE_PUBLISHABLE_KEY empty, with a message naming the replacement;
 #   - a SUPABASE_PUBLISHABLE_KEY that is a secret key (`sb_secret_`), a JWT whose role is `service_role` or a JWT whose payload cannot be read, since the load check never takes a key that bypasses row-level security;
@@ -32,12 +34,12 @@
 #   infra/scripts/load-check.sh --self-test
 #   ```
 #
-#   --base-url <url>        REQUIRED. https://staging.openvaa.org or http://host.docker.internal:<port>.
+#   --base-url <url>        REQUIRED. An https origin `https://<host>[:<port>]`, or http://host.docker.internal:<port>.
 #   --journey <file>        REQUIRED. The journey file: { base, routeId, locale, requests: [{ method, url, kind, body? }] }, kind being page, asset or data.
 #   --steps <list>          REQUIRED. Comma-separated arrival rates in journeys per minute, e.g. 5,10,20.
 #   --step-seconds <n>      OPTIONAL. The length of each step in seconds. Default: 300.
 #   --max-rate <n>          REQUIRED. The highest rate a step may have.
-#   --confirm-target <url>  REQUIRED for staging. Must equal --base-url.
+#   --confirm-target <url>  REQUIRED for an https base URL. Must repeat --base-url character for character.
 #   --out <dir>             REQUIRED. A directory that does not exist yet; its parent must. k6 writes summary.json there.
 #   --self-test             Run the refusal cases against a stand-in docker. Needs no Docker and no network. Each case prints `self_test <name> PASS|FAIL`.
 #   -h, --help              Print this header and exit 0.
@@ -60,9 +62,10 @@ USAGE_LINE="--base-url <url> --journey <file> --steps <list> --max-rate <n> --ou
 . "$SCRIPT_DIR/../../scripts/lib/cli.sh"
 # shellcheck source=../../scripts/lib/self-test.sh
 . "$SCRIPT_DIR/../../scripts/lib/self-test.sh"
+# shellcheck source=../../scripts/lib/https-origin.sh
+. "$SCRIPT_DIR/../../scripts/lib/https-origin.sh"
 K6_DIR="$SCRIPT_DIR/load-check"
 K6_IMAGE="grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276"
-STAGING_URL="https://staging.openvaa.org"
 
 BASE_URL=""
 JOURNEY=""
@@ -125,18 +128,20 @@ if (segments.length === 3) {
 '
 
 check_arguments() {
-  local rate_re='^[1-9][0-9]*$' local_re='^http://host\.docker\.internal:[1-9][0-9]{0,4}$' step previous="" reason key_present=no
+  local rate_re='^[1-9][0-9]*$' local_re='^http://host\.docker\.internal:[1-9][0-9]{0,4}$' step previous="" reason key_present=no origin
 
   [ -n "$BASE_URL" ] || usage_error "--base-url is required"
-  if [ "$BASE_URL" = "$STAGING_URL" ]; then
-    [ -n "$CONFIRM_TARGET" ] || usage_error "a staging run needs --confirm-target $STAGING_URL"
-    [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
-  elif [[ "$BASE_URL" =~ $local_re ]]; then
+  # The confirmation is compared with --base-url as given; the journey check and k6 receive the origin without its trailing slash.
+  if [[ "$BASE_URL" =~ $local_re ]]; then
     if [ -n "$CONFIRM_TARGET" ] && [ "$CONFIRM_TARGET" != "$BASE_URL" ]; then
       usage_error "--confirm-target is not the base URL"
     fi
+  elif origin="$(https_origin "$BASE_URL")"; then
+    [ -n "$CONFIRM_TARGET" ] || usage_error "an https:// base URL needs --confirm-target repeating it"
+    [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
+    BASE_URL="$origin"
   else
-    usage_error "--base-url must be $STAGING_URL or http://host.docker.internal:<port>"
+    usage_error "--base-url must be an https:// origin, https://<host>[:<port>] with a lowercase host and no user info, path, query or fragment, or http://host.docker.internal:<port>"
   fi
 
   [ -n "$MAX_RATE" ] || usage_error "--max-rate is required"
@@ -252,7 +257,7 @@ st_journey() {
 }
 
 self_test() {
-  local local_url="http://host.docker.internal:5275" supabase="https://abcdefghijklmnop.supabase.co" args
+  local local_url="http://host.docker.internal:5275" https_url="https://deploy.example.org" supabase="https://abcdefghijklmnop.supabase.co" args
 
   # Each case sets the key variables it needs; none is taken from the calling shell.
   unset SUPABASE_PUBLISHABLE_KEY SUPABASE_ANON_KEY
@@ -285,7 +290,7 @@ exit 0
 STUB
   chmod +x "$ST/bin/docker"
 
-  st_journey "$ST/staging.json" "$STAGING_URL" '{ "method": "GET", "url": "https://staging.openvaa.org/", "kind": "page" }'
+  st_journey "$ST/https.json" "$https_url" '{ "method": "GET", "url": "https://deploy.example.org/", "kind": "page" }'
   st_journey "$ST/local.json" "$local_url" '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "page" }'
   st_journey "$ST/foreign.json" "$local_url" \
     '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "page" }' \
@@ -306,10 +311,10 @@ STUB
   st_journey "$ST/data.json" "$local_url" \
     "{ \"method\": \"GET\", \"url\": \"$supabase/rest/v1/elections\", \"kind\": \"data\" }"
 
-  st_refused "staging-without-confirm-target-is-refused" "needs --confirm-target" \
-    --base-url "$STAGING_URL" --journey "$ST/staging.json" --steps 1 --max-rate 5 --out "$ST/runs/a"
+  st_refused "https-origin-without-confirm-target-is-refused" "needs --confirm-target" \
+    --base-url "$https_url" --journey "$ST/https.json" --steps 1 --max-rate 5 --out "$ST/runs/a"
   st_refused "confirm-target-that-differs-is-refused" "--confirm-target is not the base URL" \
-    --base-url "$STAGING_URL" --confirm-target "https://staging.openvaa.org/" --journey "$ST/staging.json" \
+    --base-url "$https_url" --confirm-target "$https_url/" --journey "$ST/https.json" \
     --steps 1 --max-rate 5 --out "$ST/runs/b"
   st_refused "step-above-max-rate-is-refused" "above --max-rate" \
     --base-url "$local_url" --journey "$ST/local.json" --steps 1,6 --max-rate 5 --out "$ST/runs/c"
@@ -322,8 +327,12 @@ STUB
   mkdir "$ST/runs/existing"
   st_refused "existing-out-is-refused" "--out already exists" \
     --base-url "$local_url" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/existing"
-  st_refused "base-url-outside-allowlist-is-refused" "--base-url must be" \
-    --base-url "https://example.org" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/e"
+  st_refused "non-https-base-url-is-refused" "--base-url must be" \
+    --base-url "http://example.org" --confirm-target "http://example.org" --journey "$ST/local.json" \
+    --steps 1 --max-rate 5 --out "$ST/runs/e"
+  st_refused "base-url-with-path-is-refused" "--base-url must be" \
+    --base-url "$https_url/questions" --confirm-target "$https_url/questions" --journey "$ST/https.json" \
+    --steps 1 --max-rate 5 --out "$ST/runs/e2"
   st_refused "loopback-base-url-is-refused" "--base-url must be" \
     --base-url "http://127.0.0.1:5275" --journey "$ST/local.json" --steps 1 --max-rate 5 --out "$ST/runs/f"
   st_refused "journey-base-that-differs-is-refused" "the journey base is not the base URL" \
@@ -364,6 +373,20 @@ STUB
     st_result "valid-run-prints-exit-and-figure" pass
   else
     st_result "valid-run-prints-exit-and-figure" fail
+  fi
+
+  # An https origin, confirmed, runs; k6 receives it without its trailing slash. The stand-in docker never contacts the host.
+  st_run --base-url "$https_url/" --confirm-target "$https_url/" --journey "$ST/https.json" \
+    --steps 1 --step-seconds 60 --max-rate 5 --out "$ST/runs/https-ok"
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then
+    st_result "https-origin-with-confirm-target-runs" pass
+  else
+    st_result "https-origin-with-confirm-target-runs" fail
+  fi
+  if grep -qxF "BASE_URL=$https_url" "$ST/docker-args" 2> /dev/null; then
+    st_result "https-origin-reaches-k6-without-trailing-slash" pass
+  else
+    st_result "https-origin-reaches-k6-without-trailing-slash" fail
   fi
 
   echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
