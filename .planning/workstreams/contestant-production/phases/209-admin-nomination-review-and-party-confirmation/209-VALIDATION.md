@@ -37,10 +37,42 @@ created: 2026-12-04
 
 ## Per-Task Verification Map
 
-Filled by the planner per plan task; the requirement map is in `209-RESEARCH.md` § Phase Requirements → Test Map.
+Filled by the planner per plan task (15 plans, 12 waves); the requirement map is in `209-RESEARCH.md` § Phase Requirements → Test Map. pgTAP files are 71 (requests), 72 (actions) and 73 (queue and claim), replacing the 71/72 split proposed below. Expected E2E deltas against `208.1-full` (926): `admin-nomination-review` +34 (209-13 +16, 209-14 +18), every other project +0.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
+| 209-01-T1 | 01 | 1 | ADMIN-08, ADMIN-05, ADMIN-06 | T-209-01, T-209-02 | request gate, anon reads nothing, notices/panel read gated | pgTAP (RED) | `test:db` → `71-contestant-requests` | ❌ W0 | ⬜ pending |
+| 209-01-T2 | 01 | 1 | ADMIN-08, ADMIN-06 | T-209-01..06 | table without write policies; definer search_path; [BLOCKING] 00021 applied | pgTAP + gates | `test:db`; `db:lint:sql`; `check:schema-equivalence`; `assert:project-scoped-queries` | ❌ W0 | ⬜ pending |
+| 209-01-T3 | 01 | 1 | ADMIN-05 | T-209-07 | audit list parity | unit + E2E covering | `vitest run src/lib/admin`; `--project perm-closed-project` | ✅ (extend) | ⬜ pending |
+| 209-02-T1 | 02 | 2 | ADMIN-05, ADMIN-06, ADMIN-08 | T-209-08..14 | nomination.confirm gate, versions, per-row atomic | pgTAP (RED) | `test:db` → `72-admin-nomination-actions` | ❌ W0 | ⬜ pending |
+| 209-02-T2 | 02 | 2 | ADMIN-05, ADMIN-06, ADMIN-08 | T-209-08..14 | INVOKER writes; [BLOCKING] 00022 applied | pgTAP + gates | `test:db`; `db:lint:sql`; `assert:migrations-frozen` | ❌ W0 | ⬜ pending |
+| 209-03-T1 | 03 | 3 | ADMIN-05, ADMIN-08 | T-209-15..19 | queue gate, clamp, claim once | pgTAP (RED) | `test:db` → `73-admin-pending-tasks` | ❌ W0 | ⬜ pending |
+| 209-03-T2 | 03 | 3 | ADMIN-05, ADMIN-08 | T-209-15..19 | service-role-only claim; census; [BLOCKING] 00023 applied | pgTAP + gates | `test:db` (73, 07); `db:lint:sql` | ❌ W0 | ⬜ pending |
+| 209-04-T1 | 04 | 1 | ADMIN-05, ADMIN-08 | T-209-21, T-209-22 | escaped html, subject app name only | unit | `yarn workspace @openvaa/supabase test:unit -- mailTemplates`; `deno check .` | ✅ (extend) | ⬜ pending |
+| 209-04-T2 | 04 | 1 | ADMIN-05, ADMIN-08 | T-209-20, T-209-23, T-209-24 | gate unchanged; mail after commit; no PII in logs | unit + E2E | `test:unit -- contestant-admin`; `--project admin-contestants` | ✅ (extend) | ⬜ pending |
+| 209-05-T1 | 05 | 1 | ADMIN-05 | T-209-25 | no @html | unit | `vitest run src/lib/admin/components/table` | ❌ W0 | ⬜ pending |
+| 209-05-T2 | 05 | 1 | ADMIN-05 | T-209-25 | contestant list unchanged | unit + E2E | `vitest run` (whole); `--project admin-contestants` (delta 0) | ✅ | ⬜ pending |
+| 209-06-T1 | 06 | 1 | ADMIN-05, ADMIN-08 | T-209-28 | no contestant context in component | unit | `vitest run src/lib/contestant/components/entityProfileFields` | ❌ W0 | ⬜ pending |
+| 209-06-T2 | 06 | 1 | ADMIN-08 | T-209-27 | profile unchanged | unit (E2E via 209-13) | `vitest run` (whole); `check` | ✅ | ⬜ pending |
+| 209-07-T1 | 07 | 4 | ADMIN-05, ADMIN-06 | T-209-29, T-209-30 | strict parsing | unit | `app-shared vitest run src/data/schemas`; `vitest run src/lib/api/adapters/supabase/adminWriter` | ❌ W0 | ⬜ pending |
+| 209-07-T2 | 07 | 4 | ADMIN-08 | T-209-31 | project-scoped queries | unit + gates | `vitest run`; `assert:project-scoped-queries`; `assert:adapter-casts` | ✅ (extend) | ⬜ pending |
+| 209-08-T1 | 08 | 5 | ADMIN-05, ADMIN-08 | T-209-33 | URL values parsed to known values | unit | `vitest run src/lib/admin/pendingTasks src/lib/routes` | ❌ W0 | ⬜ pending |
+| 209-08-T2 | 08 | 5 | ADMIN-05, ADMIN-08 | T-209-32, T-209-34, T-209-35 | admission; no @html; no session in loads | unit (E2E via 209-13) | `vitest run`; `check`; `assert:no-session-in-loads` | ❌ W0 | ⬜ pending |
+| 209-09-T1 | 09 | 6 | ADMIN-05, ADMIN-08 | T-209-36..38 | gate before formData; bounded actions; no plain reject when parent required | unit | `vitest run src/lib/admin/pendingTasks src/routes/admin/(protected)/pending-tasks` | ❌ W0 | ⬜ pending |
+| 209-09-T2 | 09 | 6 | ADMIN-05 | T-209-40 | selection only for nomination.confirm holders | unit (E2E via 209-13) | `vitest run`; `check` | ❌ W0 | ⬜ pending |
+| 209-10-T1 | 10 | 7 | ADMIN-05 | T-209-41, T-209-43 | no literal default locale; text rendering | unit | `vitest run src/lib/admin/pendingTasks/components` | ❌ W0 | ⬜ pending |
+| 209-10-T2 | 10 | 7 | ADMIN-05, ADMIN-08 | T-209-42 | controls hidden without mayResolve | unit (E2E via 209-13) | `vitest run`; `check` | ❌ W0 | ⬜ pending |
+| 209-11-T1 | 11 | 8 | ADMIN-06 | T-209-44..46 | gate first; no contestantEditing dependency; changed re-read | unit | `vitest run src/routes/admin/(protected)/contestants` | ❌ W0 | ⬜ pending |
+| 209-11-T2 | 11 | 8 | ADMIN-06 | T-209-44, T-209-47 | read-only for project editor | unit + E2E | `vitest run`; `--project admin-contestants` (delta 0) | ❌ W0 | ⬜ pending |
+| 209-12-T1 | 12 | 9 | ADMIN-05, ADMIN-08 | T-209-51 | editor vs admin read | unit | `vitest run src/lib/contestant/utils` | ❌ W0 | ⬜ pending |
+| 209-12-T2 | 12 | 9 | ADMIN-08 | T-209-48..50 | no act-as request; reason as text | unit (E2E via 209-13/14) | `vitest run src/lib/contestant/components/nameChangeRequest src/routes/contestant/(protected)` | ❌ W0 | ⬜ pending |
+| 209-12-T3 | 12 | 9 | ADMIN-05 | T-209-48 | reason as text; dismiss writes no nomination | unit (E2E via 209-13) | `vitest run`; `check` | ✅ (extend) | ⬜ pending |
+| 209-13-T1 | 13 | 10 | ADMIN-05 | T-209-52..55 | refusals with positive control; isolation | E2E (RED) | `tests/e2e-runs/209-13-red.sh` (`--project admin-nomination-review`) | ❌ W0 | ⬜ pending |
+| 209-13-T2 | 13 | 10 | ADMIN-05 | T-209-52..55 | queue green; every project green | E2E + covering | `--project admin-nomination-review` (16); `--project perm-closed-project` | ❌ W0 | ⬜ pending |
+| 209-14-T1 | 14 | 11 | ADMIN-06, ADMIN-08 | T-209-56..59 | refuse-and-show; act-as read-only | E2E (RED) | `tests/e2e-runs/209-14-red.sh` | ❌ W0 | ⬜ pending |
+| 209-14-T2 | 14 | 11 | ADMIN-06, ADMIN-08 | T-209-56..59 | panel, conflicts, names green | E2E | `--project admin-nomination-review` (34) | ❌ W0 | ⬜ pending |
+| 209-15-T1 | 15 | 12 | ADMIN-05, ADMIN-06, ADMIN-08 | T-209-60 | docs without secrets | grep + format | `yarn format:check` | ✅ | ⬜ pending |
+| 209-15-T2 | 15 | 12 | ADMIN-05, ADMIN-06, ADMIN-08 | T-209-61, T-209-62 | full suite on a reset database | full E2E + unit + pgTAP | `yarn test:unit`; `test:db`; `e2e-run.sh --run-dir tests/e2e-runs/209-full` (926 + 34) | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -48,8 +80,9 @@ Filled by the planner per plan task; the requirement map is in `209-RESEARCH.md`
 
 ## Wave 0 Requirements
 
-- [ ] `apps/supabase/supabase/tests/database/71-admin-nomination-review.test.sql` — queue, resolutions, authority (D-51), versions, deferred rule, notices, claim
-- [ ] `apps/supabase/supabase/tests/database/72-contestant-requests.test.sql` — name requests, dismiss, read RLS (or folded into 71)
+- [ ] `apps/supabase/supabase/tests/database/71-contestant-requests.test.sql` — name requests, notices, dismissal triggers, panel read, name key
+- [ ] `apps/supabase/supabase/tests/database/72-admin-nomination-actions.test.sql` — every action, authority, versions, per-row atomicity
+- [ ] `apps/supabase/supabase/tests/database/73-admin-pending-tasks.test.sql` — queue kinds, grouping, accept effect, claim
 - [ ] `tests/playwright.config.ts` — project `admin-nomination-review`, leaf on `data-setup-base`, in `PERM_CHAIN_ANCHOR`
 - [ ] `packages/dev-seed/src/templates/e2e/base.ts` — reserved `test-e2e-base-*-admin-review-*` rows
 - [ ] `tests/tests/specs/admin/admin-nomination-review.spec.ts` with its data util and fixture
