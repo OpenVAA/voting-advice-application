@@ -15,9 +15,10 @@ import {
 } from './navigationGuards';
 import PreventNavigation from './PreventNavigation.svelte';
 import type { MockInstance } from 'vitest';
+import type { NavigationType } from '$app/navigation';
 
 /** A navigation as far as the guard reads one. */
-type FakeNavigation = { cancel: () => void };
+type FakeNavigation = { cancel: () => void; type?: NavigationType; shallow?: boolean };
 
 const { navigationCallbacks } = vi.hoisted(() => ({
   navigationCallbacks: [] as Array<(navigation: FakeNavigation) => void>
@@ -74,11 +75,15 @@ function mountGuard(props: { active: boolean | (() => boolean); onCancel?: () =>
   return remove;
 }
 
-/** Run the captured navigation callbacks over a navigation, and say whether it was cancelled. */
-function navigate(): { cancelled: boolean } {
+/**
+ * Run the captured navigation callbacks over a navigation, and say whether it was cancelled.
+ * @param kind - The navigation's type and shallowness, when the test needs them.
+ */
+function navigate(kind: Pick<FakeNavigation, 'type' | 'shallow'> = {}): { cancelled: boolean } {
   const result = { cancelled: false };
   for (const callback of navigationCallbacks) {
     callback({
+      ...kind,
       cancel: () => {
         result.cancelled = true;
       }
@@ -134,6 +139,34 @@ describe('PreventNavigation — a navigation', () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(cancelled).toBe(false);
     expect(onCancel).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('with the guard active a shallow goto asks nothing, cancels nothing and runs neither callback', () => {
+    confirm.mockReturnValue(false);
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    mountGuard({ active: true, onCancel, onConfirm });
+
+    const { cancelled } = navigate({ type: 'goto', shallow: true });
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(cancelled).toBe(false);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('with the guard active a shallow popstate asks once, and Cancel cancels and runs `onCancel`', () => {
+    confirm.mockReturnValue(false);
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    mountGuard({ active: true, onCancel, onConfirm });
+
+    const { cancelled } = navigate({ type: 'popstate', shallow: true });
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(cancelled).toBe(true);
+    expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
