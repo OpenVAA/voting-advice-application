@@ -1843,6 +1843,121 @@ describe('SupabaseDataWriter', () => {
     });
   });
 
+  describe('getEntityUserData asAdmin', () => {
+    /**
+     * The row the admin read answers with for the candidate `cand-1`: the editor read's columns and `confirmed`.
+     * @param overrides - Members to state otherwise.
+     * @returns The row.
+     */
+    function adminCandidateRow(overrides: Record<string, unknown> = {}) {
+      return {
+        id: 'cand-1',
+        project_id: PROJECT_ID,
+        name: { en: 'Test Candidate' },
+        short_name: null,
+        info: null,
+        color: null,
+        image: null,
+        sort_order: 1,
+        subtype: null,
+        custom_data: null,
+        answers: { q1: { value: 2 } },
+        first_name: 'Test',
+        last_name: 'Candidate',
+        updated_at: VERSION,
+        confirmed: false,
+        ...overrides
+      };
+    }
+
+    /**
+     * Stub the admin reads: the one-entity read, awaited through `maybeSingle()`, and the nominations, awaited directly. Any other RPC fails the test.
+     * @param row - What `admin_get_entity_user_data` resolves with.
+     * @param nominations - What `admin_get_entity_nominations` resolves with.
+     */
+    function mockAdminRpcs(row: { data: unknown; error: unknown }, nominations?: { data: unknown; error: unknown }) {
+      const maybeSingle = vi.fn().mockResolvedValue(row);
+      mockSupabase.rpc.mockImplementation((name: string) => {
+        if (name === 'admin_get_entity_user_data') return { maybeSingle };
+        if (name === 'admin_get_entity_nominations' && nominations) return Promise.resolve(nominations);
+        throw new Error(`Unexpected RPC in this test: ${name}`);
+      });
+    }
+
+    it('reads the entity through admin_get_entity_user_data and carries its confirmation', async () => {
+      mockAdminRpcs({ data: adminCandidateRow(), error: null });
+
+      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', locale: 'en', asAdmin: true });
+
+      expect(mockSupabase.rpc.mock.calls).toEqual([
+        ['admin_get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
+      ]);
+      expect(result?.entity).toMatchObject({ type: 'candidate', id: 'cand-1', firstName: 'Test', confirmed: false });
+      expect(result?.entity.answers).toEqual({ q1: { value: 2 } });
+      expect(result?.version).toBe(VERSION);
+    });
+
+    it('reads the nominations through admin_get_entity_nominations', async () => {
+      mockAdminRpcs({ data: adminCandidateRow({ confirmed: true }), error: null }, { data: [nominationRow()], error: null });
+
+      const result = await writer.getEntityUserData({
+        type: 'candidate',
+        id: 'cand-1',
+        loadNominations: true,
+        asAdmin: true
+      });
+
+      expect(mockSupabase.rpc.mock.calls).toEqual([
+        ['admin_get_entity_user_data', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }],
+        ['admin_get_entity_nominations', { p_project_id: PROJECT_ID, p_entity_type: 'candidate', p_entity_id: 'cand-1' }]
+      ]);
+      expect(result?.entity.confirmed).toBe(true);
+      expect(result?.nominations).toHaveLength(1);
+    });
+
+    it('resolves undefined when the admin read answers with no row', async () => {
+      mockAdminRpcs({ data: null, error: null }, { data: [], error: null });
+
+      await expect(
+        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: true, asAdmin: true })
+      ).resolves.toBeUndefined();
+      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['admin_get_entity_user_data']);
+    });
+
+    it('resolves undefined when the admin nominations read answers NULL', async () => {
+      mockAdminRpcs({ data: adminCandidateRow(), error: null }, { data: null, error: null });
+
+      await expect(
+        writer.getEntityUserData({ type: 'candidate', id: 'cand-1', loadNominations: true, asAdmin: true })
+      ).resolves.toBeUndefined();
+    });
+
+    it('rejects a row of another project', async () => {
+      mockAdminRpcs({ data: adminCandidateRow({ project_id: '00000000-0000-0000-0000-000000000099' }), error: null });
+
+      await expect(writer.getEntityUserData({ type: 'candidate', id: 'cand-1', asAdmin: true })).rejects.toThrow(
+        /^getEntityUserData: the authenticated entity belongs to a different project/
+      );
+    });
+
+    it('rejects a row that holds no version', async () => {
+      mockAdminRpcs({ data: adminCandidateRow({ updated_at: null }), error: null });
+
+      await expect(writer.getEntityUserData({ type: 'candidate', id: 'cand-1', asAdmin: true })).rejects.toThrow(
+        /version/
+      );
+    });
+
+    it('reads through the editor RPC, with no confirmation, when asAdmin is false', async () => {
+      mockEntityRpcs(mockSupabase, { row: { data: adminCandidateRow({ confirmed: undefined }), error: null } });
+
+      const result = await writer.getEntityUserData({ type: 'candidate', id: 'cand-1', asAdmin: false });
+
+      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['get_entity_user_data']);
+      expect(result?.entity.confirmed).toBeUndefined();
+    });
+  });
+
   describe('the generic entity path', () => {
     /**
      * The row the one-entity read answers with for the organization `org-1` of this adapter's project.
@@ -3751,6 +3866,27 @@ describe('SupabaseDataWriter', () => {
         ]
       ]);
       expect(tablesReached(mockSupabase)).toEqual([]);
+    });
+
+    it('calls admin_get_nomination_parent_options when asAdmin is true', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
+
+      await writer.getNominationParentOptions({ target: CANDIDATE, contests: CONTESTS, locale: 'en', asAdmin: true });
+
+      expect(mockSupabase.rpc.mock.calls.map(([name]) => name)).toEqual(['admin_get_nomination_parent_options']);
+      expect(onlyRpcArguments(mockSupabase)).toMatchObject({
+        p_project_id: PROJECT_ID,
+        p_entity_type: 'candidate',
+        p_entity_id: 'cand-1'
+      });
+    });
+
+    it('resolves to undefined for a refused admin read', async () => {
+      mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+
+      await expect(
+        writer.getNominationParentOptions({ target: CANDIDATE, contests: CONTESTS, locale: 'en', asAdmin: true })
+      ).resolves.toBeUndefined();
     });
 
     it("reads an organization's options under its own type", async () => {
