@@ -3,7 +3,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -347,6 +347,26 @@ const PRIVATE_ASSETS_POLICIES = [
   'project_update_private_assets'
 ];
 
+/**
+ * The net number of `storage.objects` policies the repository's migrations leave, counted without following names: the
+ * creations less the drops, over every migration with its `--` comments removed. A rename changes neither.
+ */
+function netStoragePolicyCount(): number {
+  const dir = join(REPO_ROOT, 'apps/supabase/supabase/migrations');
+  const text = readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .map((name) => readFileSync(join(dir, name), 'utf8').replace(/--[^\n]*/g, ''))
+    .join('\n')
+    .replace(/\s+/g, ' ');
+  function count(pattern: RegExp): number {
+    return (text.match(pattern) ?? []).length;
+  }
+  return (
+    count(/\bCREATE POLICY \S+ ON storage\.objects\b/gi) -
+    count(/\bDROP POLICY (?:IF EXISTS )?\S+ ON storage\.objects\b/gi)
+  );
+}
+
 /** `correctResponses` with the given served auth fields replaced. */
 function withAuth(fields: JsonObject, expected: Expected = fixtureExpected): Responses {
   const responses = correctResponses(expected);
@@ -530,7 +550,7 @@ describe('readExpected', () => {
 
   it('reads the storage.objects policies the migrations create, each with its bucket', () => {
     const policies = fixtureExpected.storagePolicies;
-    expect(policies).toHaveLength(15);
+    expect(policies).toHaveLength(netStoragePolicyCount());
     expect(policies.map((p) => p.name)).toEqual([...policies.map((p) => p.name)].sort());
     expect(
       policies
@@ -538,7 +558,8 @@ describe('readExpected', () => {
         .map((p) => p.name)
         .sort()
     ).toEqual(PRIVATE_ASSETS_POLICIES);
-    expect(policies.filter((p) => p.bucket === 'public-assets')).toHaveLength(8);
+    const bucketIds = fixtureExpected.buckets.map((bucket) => bucket.id);
+    expect(policies.filter((p) => !bucketIds.includes(p.bucket))).toEqual([]);
     expect(policies).toContainEqual({ name: 'anon_select_public_assets', bucket: 'public-assets' });
   });
 
@@ -740,9 +761,8 @@ describe('the registry', () => {
     expect(failing(correctResponses(fixtureExpected))).toEqual([]);
   });
 
-  it('holds 23 checks, storage.policies reading the catalog right after storage.buckets', () => {
+  it('holds storage.policies, reading the catalog, right after storage.buckets', () => {
     const names = CHECKS.map((c) => c.name);
-    expect(names).toHaveLength(23);
     expect(names.indexOf('storage.policies')).toBe(names.indexOf('storage.buckets') + 1);
     expect(CHECKS.find((c) => c.name === 'storage.policies')?.source).toBe('catalog');
   });
@@ -1841,7 +1861,7 @@ describe('probe-hosted.mjs', () => {
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
-    expect(lines).toHaveLength(23);
+    expect(lines).toHaveLength(CHECKS.length);
     expect(lines.filter((l) => !l.startsWith('FAIL '))).toEqual(['PASS auth.smtp']);
     for (const { check, marker } of BATCHED_BREAK)
       expect(

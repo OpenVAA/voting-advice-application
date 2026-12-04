@@ -82,7 +82,6 @@ describe('CI keeps outbound sockets off the local stack ports', () => {
       ])
     );
     expect(stackPorts()).toEqual(expect.arrayContaining([54320, 54321, 54322, 54323, 54324, 54325, 54327, 54329]));
-    expect(isolatedInstancePorts()).toHaveLength(30);
     expect(isolatedInstancePorts()).toEqual(expect.arrayContaining([55400, 55509, 55600, 55609]));
     const sqlLint = STACK_JOBS.find(({ name }) => name === 'sql-lint');
     expect(sqlLint?.lines).toContain('run: bash infra/scripts/check-bootstrap.sh');

@@ -18,8 +18,11 @@ const REPO_ROOT = resolve(HERE, '../..');
 
 const WORKFLOW = readFileSync(resolve(REPO_ROOT, '.github/workflows/main.yaml'), 'utf8');
 
-/** The number of jobs `main.yaml` defines. A job added or removed must be counted here, so that it is not missed by the reader. */
-const JOB_COUNT = 13;
+/**
+ * The number of jobs `main.yaml` defines, counted a second way: every job carries one job-level `runs-on:` or `uses:`, at the
+ * indentation of a job's keys. The reader must find as many jobs, so that a job it misses is not passed over silently.
+ */
+const JOB_COUNT = WORKFLOW.split('\n').filter((line) => /^ {4}(?:runs-on|uses):/.test(line)).length;
 /** The largest value accepted, in minutes. */
 const MAX_TIMEOUT_MINUTES = 180;
 
@@ -99,7 +102,8 @@ describe('the job-timeout reader', () => {
 describe('every main.yaml job has a job-level timeout', () => {
   const jobs = jobTimeouts(WORKFLOW);
 
-  it(`reads all ${JOB_COUNT} jobs`, () => {
+  it('reads as many jobs as carry a job-level runs-on or uses', () => {
+    expect(JOB_COUNT).toBeGreaterThan(0);
     expect(jobs).toHaveLength(JOB_COUNT);
   });
 
