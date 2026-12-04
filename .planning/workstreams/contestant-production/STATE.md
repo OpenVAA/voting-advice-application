@@ -4,14 +4,14 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 1
 status: executing
-stopped_at: Completed 209-04-PLAN.md
-last_updated: "2026-12-04T19:50:12.638Z"
+stopped_at: Completed 209-05-PLAN.md
+last_updated: "2026-12-04T20:10:53.713Z"
 last_activity: 2026-12-04
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 72
+  completed_plans: 73
   percent: 75
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 3 of 16
+Plan: 4 of 16
 Status: Ready to execute
 Last activity: 2026-12-04
 
-Progress: [████████░░] 84%
+Progress: [█████████░] 85%
 
 ## Progress
 
@@ -175,6 +175,8 @@ Progress: [████████░░] 84%
 - [Phase 209]: 209-04: contestant-admin notify answers { mailed, failed }; a claim of any other shape sends nothing and answers internal; nothing is retried
 - [Phase 209]: 209-04: request-outcome notice: reason only on rejected/removed with non-blank text; party name in the recipient locale, then the project default, then any; subject holds only the app name
 - [Phase 209]: 209-04: the notify wire body is { operation, project_id, batch_id } with no entity_type
+- [Phase 209] 209-05: AdminTable renders every cell element; a column's snippet renders content only and is called with (row, column id); NominationCell now renders cell content, its class and test id on the column
+- [Phase 209] 209-05: AdminTable selection is caller-held (selected ReadonlySet in, onChange(new Set) out); the header select-all toggles only the page's ids; latest targeted run 209-05-admin-contestants, admin-contestants 46 (delta 0)
 
 ### Carried to later phases
 
@@ -228,6 +230,7 @@ Progress: [████████░░] 84%
 | Phase 208.1 P09 | 85min | 2 tasks | 9 files |
 | Phase 209 P01 | 105min | 3 tasks | 11 files |
 | Phase 209 P04 | 25min | 2 tasks | 6 files |
+| Phase 209 P05 | 18min | 2 tasks | 7 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -251,6 +254,6 @@ Progress: [████████░░] 84%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-01-PLAN.md
+**Stopped At:** Completed 209-05-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
