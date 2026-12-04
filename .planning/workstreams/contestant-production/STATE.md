@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 208.1-02-PLAN.md (2026-12-04)
-last_updated: "2026-12-04T07:31:06.978Z"
-last_activity: 2026-12-04 -- 208.1-02 complete (act-as client contracts, covering run 717/717)
+stopped_at: Completed 208.1-03-PLAN.md (2026-12-04)
+last_updated: "2026-12-04T08:36:16.931Z"
+last_activity: 2026-12-04 -- 208.1-03 complete (act-as on the server, covering run 911/911)
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 63
+  completed_plans: 64
   percent: 69
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Ready to execute
-Last activity: 2026-12-04 -- 208.1-02 complete
+Last activity: 2026-12-04 -- 208.1-03 complete
 
-Progress: [█████████░] 90%
+Progress: [█████████░] 91%
 
 ## Progress
 
@@ -147,6 +147,10 @@ Progress: [█████████░] 90%
 - [Phase 208.1]: 208.1-01: admin reads mirror editor reads; projections live in private definer helpers both gates call; admin_get_entity_user_data adds confirmed
 - [Phase 208.1]: 208.1-02: ActAsState = { entityType, entityId, contestantLock }; ContestantLock = 'closed' | 'locked' | 'nominationsLocked' | null, the closed app winning
 - [Phase 208.1]: 208.1-02: confirmed is optional on LocalizedEntityData, set only by the asAdmin read; open-link label 'Open in Contestant App' (adminApp.contestants.page.openInContestantApp)
+- [Phase 208.1]: 208.1-03: Act-as refused while access.adminApp is false: 303 to AdminAppContestant
+- [Phase 208.1]: 208.1-03: Preferred-locale write skipped in act-as; refusals redirect into the Admin App, never 404
+- [Phase 208.1]: 208.1-03: A failed project-grants read is logged and treated as neither act-as nor admin-only
+- [Phase 208.1]: 208.1-03: ActAsState.entityType narrowed to ServedEntityType
 
 ### Carried to later phases
 
@@ -192,6 +196,7 @@ Progress: [█████████░] 90%
 | Phase 208 P01 | 15 min | 3 tasks | 13 files |
 | Phase 208.1 P01 | 61min | 3 tasks | 10 files |
 | Phase 208.1 P02 | 55min | 2 tasks | 18 files |
+| Phase 208.1 P03 | 66min | 3 tasks | 14 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
