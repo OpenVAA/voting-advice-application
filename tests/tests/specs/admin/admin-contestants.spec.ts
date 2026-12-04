@@ -1388,10 +1388,13 @@ test.describe('acting as a contestant', () => {
     expect(await byAdmin('nominations.write')).toHaveLength(1);
 
     await contestant.open('candidate', await adminContestants.entityIdOf(CANDIDATE_FIX.externalId));
+    // The audit rows on the reserved row stay across tests, so the entries are those of this test's admin.
     for (const action of ['answersWrite', 'profileWrite', 'nominationsWrite']) {
-      const entry = contestant.historyEntries().filter({ hasText: messageOf(MESSAGES, `history.actions.${action}`) });
+      const entry = contestant
+        .historyEntries()
+        .filter({ hasText: messageOf(MESSAGES, `history.actions.${action}`) })
+        .filter({ hasText: personas.admin.email });
       await expect(entry).toHaveCount(1);
-      await expect(entry).toContainText(personas.admin.email);
     }
 
     // The contestant's own save is not an admin's write.
