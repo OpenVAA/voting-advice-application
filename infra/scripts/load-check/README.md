@@ -37,7 +37,7 @@ A journey file is one JSON object:
 ```
 
 `requests` holds the requests a browser made during one recorded voter run, in their order: the server-rendered pages,
-the document navigations to the staging host (`kind: page`), the other requests to it, such as fonts and stylesheets
+the document navigations to the base host (`kind: page`), the other requests to it, such as fonts and stylesheets
 (`kind: asset`), and the reads to the project's Supabase host (`kind: data`), with the body for a POST to
 `/rest/v1/rpc/`. It holds no immutable asset (`/_app/immutable/`), no Supabase Auth call
 (`/auth/v1/`), no Edge Function call (`/functions/v1/`, `account-access` among them), no relay post, and no header or
@@ -160,7 +160,8 @@ infra/scripts/load-check.sh \
   --steps 1 --step-seconds 60 --max-rate 5 --out <new dir>
 ```
 
-A staging run, with the provider set to `log` and the publishable key in the environment:
+A run against a deployment, with the provider set to `log` and the publishable key in the environment. The base URL is
+that deployment's https origin, typed again in `--confirm-target`; staging is the example:
 
 ```bash
 SUPABASE_PUBLISHABLE_KEY=<publishable key> infra/scripts/load-check.sh \
@@ -170,7 +171,12 @@ SUPABASE_PUBLISHABLE_KEY=<publishable key> infra/scripts/load-check.sh \
   --steps 5,10,20,40 --max-rate 40 --out <new dir>
 ```
 
-The wrapper refuses, with exit 2 and before anything runs, any other base URL, a staging run without a matching
-`--confirm-target`, a step above `--max-rate`, a journey to any other host or path, a data request without a key, a key that bypasses row-level security (a secret key or a
+A deployment other than staging needs its own journey, recorded on it with `journey-from-trace.mjs --base <its origin>`
+as above, since a journey's base must equal the base URL.
+
+The wrapper refuses, with exit 2 and before anything runs, a base URL that is neither an https origin
+(`https://<host>[:<port>]`, a lowercase host, no user info, path, query or fragment; one trailing `/` dropped) nor
+`http://host.docker.internal:<port>`, an https base URL without a `--confirm-target` that repeats it character for
+character, steps that do not rise strictly, a step above `--max-rate`, a journey to any other host or path, a data request without a key, a key that bypasses row-level security (a secret key or a
 service-role JWT), a shell that sets only the retired `SUPABASE_ANON_KEY`, and an existing `--out`. `infra/scripts/load-check.sh --self-test` runs those refusals with no Docker. It prints `k6_exit=<n>`
 and then the lines of `figure.mjs`; it exits 0 when k6 exited 0 or 99 and the figure was printed.
