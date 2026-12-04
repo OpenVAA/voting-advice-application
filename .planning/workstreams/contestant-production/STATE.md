@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 9 (complete)
-status: verifying
+current_plan: 0
+status: context-gathered
 stopped_at: Phase 209 context gathered
 last_updated: "2026-12-04T16:33:03.754Z"
 last_activity: 2026-12-04 -- Phase 208.1 verified and complete; ADMIN-07 complete
@@ -242,4 +242,4 @@ Progress: [██████████] 100%
 
 **Stopped At:** Phase 209 context gathered
 **Resume File:** .planning/workstreams/contestant-production/phases/209-admin-nomination-review-and-party-confirmation/209-CONTEXT.md
-**Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
+**Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
