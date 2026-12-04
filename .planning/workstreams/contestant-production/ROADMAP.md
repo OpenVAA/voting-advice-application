@@ -374,7 +374,7 @@ Plans:
 - [x] 209-04-PLAN.md — seven-locale request-outcome mail and the `contestant-admin` `notify` operation (wave 1)
 - [x] 209-05-PLAN.md — generic `AdminTable` with selection; `ContestantTable` as an unchanged wrapper (wave 1)
 - [x] 209-06-PLAN.md — `EntityProfileFields` extracted from the contestant profile, DOM unchanged; perm-candidate-editing run (wave 1)
-- [ ] 209-07-PLAN.md — app-shared schemas, admin/contestant writer methods, audit-action mirror with history labels (wave 4)
+- [x] 209-07-PLAN.md — app-shared schemas, admin/contestant writer methods, audit-action mirror with history labels (wave 4)
 - [ ] 209-08-PLAN.md — Pending tasks page: route, navigation, URL query, columns, load and listing; covering run (wave 5)
 - [ ] 209-09-PLAN.md — queue selection, bulk Accept/Reject, `apply` action, per-row report, outcome mail (wave 6)
 - [ ] 209-10-PLAN.md — single-row resolve/link/create-party (with logo upload after create)/merge/confirm/delete/approve/reject dialogs (wave 7)
