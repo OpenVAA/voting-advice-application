@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 9
-status: executing
-stopped_at: Completed 208.1-08-PLAN.md
-last_updated: "2026-12-04T13:40:00.000Z"
-last_activity: 2026-12-04 -- 208.1-08 complete (targeted run 208.1-08-admin-contestants-2 green, admin-contestants 46, +11; invitation-landing 8, +0)
+status: verifying
+stopped_at: Completed 208.1-09-PLAN.md
+last_updated: "2026-12-04T14:52:38.042Z"
+last_activity: 2026-12-04 -- 208.1-09 complete (phase-closing full run 208.1-full green, 926/926, reconciled against 208-full-2 + 15)
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 70
-  completed_plans: 69
+  completed_plans: 70
   percent: 69
 ---
 
@@ -28,16 +28,18 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 208.1 (admin-act-as-in-the-contestant-app) — EXECUTING
 Plan: 9 of 9
-Status: Ready to execute
-Last activity: 2026-12-04 -- 208.1-08 complete
+Status: Phase complete — ready for verification
+Last activity: 2026-12-04 -- 208.1-09 complete; phase ready for verification
 
-Progress: [██████████] 98%
+Progress: [██████████] 100%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 9
-**Last full run on record:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
+**Current Plan:** 9 (complete)
+**Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
+
+**Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/waveB-final-full`, 872/872 at `5eeccd496` (wave B merged, plus its fixes), 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00010 applied. Per-project deltas against `196-full` (773): 201 +58, 202 +3, 203 +3, 204 +5, 205 +30. It is the baseline for wave C. A later code commit (`3bf152326`, 204 frame filter) is covered by the targeted run `waveB-204-frames-green` (5/5).
 
@@ -52,6 +54,7 @@ Progress: [██████████] 98%
 - [Phase 208.1] 208.1-08: `admin-contestants` restores the reserved rows' answers and nominations (symbol, parent, confirmation) from a snapshot read once per worker; audit rows on reserved rows stay, so act-as history assertions filter by the test's own admin
 - [Phase 208.1] 208.1-08: "no contestant session" is asserted as an unchanged `last_sign_in_at` (auth admin API); `auth.sessions` is not reachable from the suite
 - [Phase 208.1] 208.1-08: the act-as preview is open only with every question answered, as for the contestant; latest targeted run `208.1-08-admin-contestants-2`, `admin-contestants` 46 (suite 926 with plan 07's +4)
+- [Phase 208.1] 208.1-09: docs describe the off-entity landing as built (always the Admin App's contestant list; nothing stored); an RPC chosen at runtime is written as two literal `rpc()` calls with inline `p_project_id`, so the project-scoped query guard covers it (fix `a596177f5`); full run `208.1-full` 926/926 closes the phase
 - [Phase 208.1] 208.1-07: in act-as the required names are left out of the profile task (`#requiredNameMissing` passes the act-as flag to `isNameEditable`), since names are read-only there and edited in the Admin App
 - [Phase 208.1] 208.1-07: a red step of the act-as frontend keeps the protected load (`(protected)/+layout.server.ts`, `lib/auth/actAs.ts`, `app.d.ts`) at HEAD, because reverting it reverts the admin-only landing on the contestant list that `admin-account-flows` asserts in the anchor closure
 - [Phase 208.1] 208.1-07: the act-as lock tests start from and leave the perm candidate with no image (the seeded portrait's object is deleted by the storage cleanup trigger once replaced); latest covering run `208.1-07-perm-closed-project-2`, 915/915, `perm-candidate-editing` 36
@@ -213,6 +216,7 @@ Progress: [██████████] 98%
 | Phase 208.1 P03 | 66min | 3 tasks | 14 files |
 | Phase 208.1 P04 | 25min | 2 tasks | 7 files |
 | Phase 208.1 P05 | 7min | 3 tasks | 22 files |
+| Phase 208.1 P09 | 85min | 2 tasks | 9 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -236,6 +240,6 @@ Progress: [██████████] 98%
 
 ## Session Continuity
 
-**Stopped At:** Completed 208.1-06-PLAN.md
+**Stopped At:** Completed 208.1-09-PLAN.md (phase 208.1 ready for verification; ADMIN-07 and the phase row left to the orchestrator)
 **Resume File:** None
 **Next:** close Phase 196 on a green `196-full` (196-01 Task 3), then execute wave B: `/gsd:execute-phase 20N --ws contestant-production` for 201–205, in parallel worktrees per the shared-file notes above.
