@@ -4266,17 +4266,18 @@ describe('SupabaseDataWriter', () => {
         expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
       });
 
-      it('answers undefined for a refused read, an error and a malformed answer, reporting the last two', async () => {
+      it('answers undefined for a refused read, and throws for an error and a malformed answer without a value', async () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
         await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).resolves.toBeUndefined();
-        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'x' } });
-        const failed = await withCapturedLogs(() => writer.getNotices({ type: 'candidate', id: ENTITY }));
-        expect(failed.result).toBeUndefined();
-        expect(failed.records.length).toBeGreaterThan(0);
-        mockSupabase.rpc.mockResolvedValueOnce({ data: { ...NOTICES, extra: 1 }, error: null });
-        const malformed = await withCapturedLogs(() => writer.getNotices({ type: 'candidate', id: ENTITY }));
-        expect(malformed.result).toBeUndefined();
-        expect(malformed.records.length).toBeGreaterThan(0);
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'boom' } });
+        await expect(writer.getNotices({ type: 'candidate', id: ENTITY })).rejects.toThrow('getNotices');
+        mockSupabase.rpc.mockResolvedValueOnce({
+          data: { pending: { ...NOTICES.pending, requested: { first_name: 'Sentinel' } }, notices: [] },
+          error: null
+        });
+        const rejection = writer.getNotices({ type: 'candidate', id: ENTITY });
+        await expect(rejection).rejects.toThrow('get_entity_notices');
+        await expect(rejection).rejects.not.toThrow('Sentinel');
       });
     });
 

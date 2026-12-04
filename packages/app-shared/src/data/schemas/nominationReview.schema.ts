@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * The answers an administrator's nomination review reads, and the actions it sends: the pending-tasks queue (`admin_pending_tasks`), the actions and their per-row outcomes (`admin_nomination_actions`), an entity's notices (`get_entity_notices`, `admin_get_entity_notices`), an entity's nomination panel (`admin_get_nomination_panel`), a project's parties or alliances and the `notify` result of the `contestant-admin` Edge Function.
+ * The answers an administrator's nomination review reads, and the actions it sends: the pending-tasks queue (`admin_pending_tasks`), the actions and their per-row outcomes (`admin_nomination_actions`), a name-change request's reply (`request_entity_name_change`), an entity's notices (`get_entity_notices`, `admin_get_entity_notices`), an entity's nomination panel (`admin_get_nomination_panel`), a project's parties or alliances and the `notify` result of the `contestant-admin` Edge Function.
  *
  * Every object is strict at its own level, because strictness does not descend: a key the producer adds without this file following is a refused answer rather than a silently dropped field. Every version is the `updated_at` string exactly as PostgREST delivered it, passed back untouched.
  */
@@ -294,6 +294,9 @@ const NominationPanelElementSchema = z.strictObject({
 
 /** The answer of `admin_get_nomination_panel`: the entity's nominations in their order. */
 export const NominationPanelSchema = z.array(NominationPanelElementSchema);
+
+/** The answer of `request_entity_name_change`: the pending request's id and version. */
+export const NameChangeRequestReplySchema = z.strictObject({ id: z.string(), updated_at: VersionSchema });
 
 /** The answer of `notify`: how many mails the transport accepted and how many it did not. */
 export const NotifyReplySchema = z.strictObject({

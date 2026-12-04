@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTESTANT_ADMIN_RESULT_SCHEMAS } from './contestantAdminResult.schema';
 import {
   EntityNoticesSchema,
+  NameChangeRequestReplySchema,
   NOMINATION_ACTION_OUTCOMES,
   NominationActionSchema,
   NominationActionsReplySchema,
@@ -344,5 +345,13 @@ describe('ParentEntityListSchema', () => {
     ).toBe(true);
     expect(ParentEntityListSchema.safeParse([{ id: 'o1', name: null, color: null }]).success).toBe(false);
     expect(ParentEntityListSchema.safeParse([{ id: 'o1' }]).success).toBe(false);
+  });
+});
+
+describe('NameChangeRequestReplySchema', () => {
+  it('accepts the id and version and refuses an extra or a missing key', () => {
+    expect(NameChangeRequestReplySchema.safeParse({ id: 'r1', updated_at: VERSION }).success).toBe(true);
+    expect(NameChangeRequestReplySchema.safeParse({ id: 'r1', updated_at: VERSION, x: 1 }).success).toBe(false);
+    expect(NameChangeRequestReplySchema.safeParse({ id: 'r1' }).success).toBe(false);
   });
 });

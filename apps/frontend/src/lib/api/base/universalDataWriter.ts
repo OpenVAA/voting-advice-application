@@ -2,6 +2,7 @@ import { log } from '@openvaa/app-shared';
 import { resolve } from '$app/paths';
 import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
+import type { EntityNotices } from '@openvaa/app-shared';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
@@ -11,12 +12,14 @@ import type {
   AddressConfirmationResult,
   BasicUserData,
   DataWriter,
+  DismissNoticeResult,
   DWReturnType,
   EntityUserData,
   GetActiveJobsOptions,
   GetEntityUserDataOptions,
   GetJobProgressOptions,
   GetNominationParentOptionsOptions,
+  GetNoticesOptions,
   GetPastJobsOptions,
   GetUserEntitiesOptions,
   InvitationClaimResult,
@@ -24,6 +27,8 @@ import type {
   NominationParentOption,
   RegisterIdentityProviderAccountOptions,
   RequestAddressConfirmationOptions,
+  RequestNameChangeOptions,
+  RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
   SetAnswersOptions,
@@ -198,6 +203,23 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._getNominationParentOptions(opts);
   }
 
+  requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult> {
+    if (!opts.id) throw new Error('requestNameChange: the entity has no id');
+    if (!opts.names || typeof opts.names !== 'object')
+      throw new Error('requestNameChange: the names are not an object');
+    return this._requestNameChange(opts);
+  }
+
+  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+    if (!opts.id) throw new Error('getNotices: the entity has no id');
+    return this._getNotices(opts);
+  }
+
+  dismissNotice(requestId: string): DWReturnType<DismissNoticeResult> {
+    if (!requestId) throw new Error('dismissNotice: the notice has no id');
+    return this._dismissNotice(requestId);
+  }
+
   /////////////////////////////////////////////////////////////////////
   // Universal job management methods for the Admin App
   /////////////////////////////////////////////////////////////////////
@@ -270,6 +292,9 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getNominationParentOptions(
     opts: GetNominationParentOptionsOptions
   ): DWReturnType<Array<NominationParentOption> | undefined>;
+  protected abstract _requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult>;
+  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices | undefined>;
+  protected abstract _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult>;
 }
 
 /**

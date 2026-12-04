@@ -1,4 +1,6 @@
 import type {
+  EntityNames,
+  EntityNotices,
   LocalizedAnswer,
   LocalizedQuestionArguments,
   LocalizedQuestionInfoSection,
@@ -189,6 +191,32 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
   getNominationParentOptions: (
     opts: GetNominationParentOptionsOptions
   ) => DWReturnType<Array<NominationParentOption> | undefined, TType>;
+
+  /**
+   * Ask an administrator to change the names of a confirmed entity the signed-in user edits, in the project this adapter serves. The request replaces the entity's pending one and writes no entity row.
+   * @param type - The type of the entity, a candidate or an organization.
+   * @param id - The id of the entity.
+   * @param names - A candidate's `{ first_name, last_name }`, an organization's localized `{ name, short_name? }`.
+   * @returns A `Promise` resolving to `ok` with the request's id and version; `locked` while the project's contestant editing is locked; `not-confirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
+   */
+  requestNameChange: (opts: RequestNameChangeOptions) => DWReturnType<RequestNameChangeResult, TType>;
+
+  /**
+   * Read an entity's pending name request and its undismissed decided notices, in the project this adapter serves.
+   * @param type - The type of the entity.
+   * @param id - The id of the entity.
+   * @param asAdmin - Read as an administrator of the project rather than as the entity's editor.
+   * @returns A `Promise` resolving to the notices, or to `undefined` when the backend refuses the read, or a `Response` containing either.
+   * @throws An error if the read fails or its answer does not have the expected shape. A failed read is never reported as `undefined`.
+   */
+  getNotices: (opts: GetNoticesOptions) => DWReturnType<EntityNotices | undefined, TType>;
+
+  /**
+   * Dismiss one decided notice of an entity the signed-in user edits.
+   * @param requestId - The notice's id.
+   * @returns A `Promise` resolving to `ok`, or a failure for a refused or failed write. Or a `Response` containing it.
+   */
+  dismissNotice: (requestId: Id) => DWReturnType<DismissNoticeResult, TType>;
 
   ////////////////////////////////////////////////////////////////////
   // Setting data owned by the user NB. Every answer and property write carries the version of the entity row it was built on and resolves to `changed`, storing nothing, when the row has been written since. The answer setters (`updateAnswers`/`overwriteAnswers`) return only the updated `LocalizedAnswers` map for synchronization — or {@link UNVERIFIED_ANSWERS}, when the write succeeded but its read-back could not be validated — with the row's new version, while the property setter (`updateEntityProperties`) returns the properties it wrote and no others with the new version, or says that a changed name was refused or that editing is locked, and the nominations setter (`setEntityNominations`) returns the counts of what it stored, or says which of five named refusals it met.
@@ -771,6 +799,32 @@ export type GetNominationParentOptionsOptions = WithTargetEntity & {
    */
   asAdmin?: boolean;
 };
+
+/** What a name-change request carries: the entity and the names asked for. */
+export type RequestNameChangeOptions = {
+  type: ServedEntityType;
+  id: Id;
+  names: EntityNames;
+};
+
+/** The outcome of a name-change request; see `DataWriter.requestNameChange`. `version` is the request's `updated_at` as the backend gave it. */
+export type RequestNameChangeResult =
+  | { type: 'ok'; id: Id; version: string }
+  | { type: 'locked' }
+  | { type: 'not-confirmed' }
+  | { type: 'forbidden' }
+  | { type: 'failure' };
+
+/** What a read of an entity's notices carries. */
+export type GetNoticesOptions = {
+  type: ServedEntityType;
+  id: Id;
+  /** Read as an administrator of the project rather than as the entity's editor. */
+  asAdmin?: boolean;
+};
+
+/** The outcome of dismissing a notice. */
+export type DismissNoticeResult = { type: 'ok' } | { type: 'failure' };
 
 export type SetQuestionOptions = WithTargetId & { data: TemporarySetQuestionData };
 

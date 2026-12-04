@@ -1,4 +1,11 @@
-import { getLocalized, log, SERVED_ENTITY_TYPES, staticSettings } from '@openvaa/app-shared';
+import {
+  EntityNoticesSchema,
+  getLocalized,
+  log,
+  NameChangeRequestReplySchema,
+  SERVED_ENTITY_TYPES,
+  staticSettings
+} from '@openvaa/app-shared';
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
@@ -40,19 +47,22 @@ import {
   parseLocalizedStringColumn,
   STORED_HEX_COLOR
 } from '../utils/parseJsonbColumn';
+import { parseRpcAnswer } from '../utils/rpcAnswer';
 import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAnswer';
 import { toDataObject } from '../utils/toDataObject';
 import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
-import type { LocalizedString, ServedEntityType } from '@openvaa/app-shared';
+import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
 import type { Session, User } from '@supabase/supabase-js';
+import type { z } from 'zod';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   AddressConfirmationResult,
   BasicUserData,
   CandidateEditableProps,
   DesiredNomination,
+  DismissNoticeResult,
   DWReturnType,
   EditableEntityColor,
   EditableEntityProperty,
@@ -61,6 +71,7 @@ import type {
   EntityUserData,
   GetEntityUserDataOptions,
   GetNominationParentOptionsOptions,
+  GetNoticesOptions,
   GetUserEntitiesOptions,
   InvitationClaimResult,
   InvitationCodeStatus,
@@ -70,6 +81,8 @@ import type {
   NominationParentOption,
   OrganizationEditableProps,
   RequestAddressConfirmationOptions,
+  RequestNameChangeOptions,
+  RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
   SavedCandidateProps,
@@ -170,6 +183,7 @@ const LOCALIZED_NAME_TYPES: ReadonlySet<ServedEntityType> = new Set(['organizati
  * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
  * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
  * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`.
+ * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -178,8 +192,15 @@ export const REFUSAL_CODES = {
   pendingParentCap: 'OV004',
   listedUnder: 'OV005',
   nominationsLocked: 'OV006',
-  entityChanged: 'OV007'
+  entityChanged: 'OV007',
+  nameRequestNotConfirmed: 'OV009'
 } as const;
+
+/** The SQLSTATE a caller without an editor grant on the entity is refused with. */
+const FORBIDDEN_CODE = '42501';
+
+/** The event name of a name-change request or a notice call that did not complete or answered out of shape. The call and the SQLSTATE go in the attributes, never a name or a reason. */
+const NOTICE_CALL_FAILURE_MESSAGE = 'A contestant request or notice call did not complete.';
 
 /**
  * Supabase implementation of the DataWriter.
@@ -883,6 +904,77 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (rows === null) return undefined;
     return rows.map((row) => nominationParentOptionOf(row, locale, this.defaultLocale));
   }
+
+  ////////////////////////////////////////////////////////////////////
+  // NAME-CHANGE REQUESTS AND NOTICES
+  ////////////////////////////////////////////////////////////////////
+
+  /**
+   * Record a name-change request of a confirmed entity the caller edits.
+   * @param opts - The entity and the names asked for.
+   * @returns `ok` with the request's id and exact version, `locked`, `not-confirmed`, `forbidden`, or a failure.
+   */
+  protected async _requestNameChange({
+    type,
+    id,
+    names
+  }: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult> {
+    const { data, error } = await this.supabase.rpc('request_entity_name_change', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id,
+      p_names: names
+    });
+    if (error) {
+      if (isAnswersLockedRefusal(error)) return { type: 'locked' };
+      if (error.code === REFUSAL_CODES.nameRequestNotConfirmed) return { type: 'not-confirmed' };
+      log.warn(NOTICE_CALL_FAILURE_MESSAGE, { call: 'request_entity_name_change', code: error.code });
+      if (error.code === FORBIDDEN_CODE) return { type: 'forbidden' };
+      return { type: 'failure' };
+    }
+    const reply = NameChangeRequestReplySchema.safeParse(data);
+    if (!reply.success) return reportReplyFailure('request_entity_name_change', reply.error);
+    return { type: 'ok', id: reply.data.id, version: reply.data.updated_at };
+  }
+
+  /**
+   * Read an entity's pending name request and notices, as its editor or, with `asAdmin`, as an administrator of the project.
+   * @param opts - The entity and whether to read as an administrator.
+   * @returns The notices, or `undefined` for a refused read.
+   * @throws Error when the read fails or its answer does not match the schema; the message names the paths, never a value.
+   */
+  protected async _getNotices({ type, id, asAdmin }: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+    const { data, error } = await (asAdmin
+      ? this.supabase.rpc('admin_get_entity_notices', {
+          p_project_id: this.projectId,
+          p_entity_type: type,
+          p_entity_id: id
+        })
+      : this.supabase.rpc('get_entity_notices', {
+          p_project_id: this.projectId,
+          p_entity_type: type,
+          p_entity_id: id
+        }));
+    if (error) throw new Error(`getNotices: ${error.message}`);
+    // A refused read is NULL, never an empty projection, so a caller does not show another entity's state as none.
+    if (data === null) return undefined;
+    return parseRpcAnswer(EntityNoticesSchema, data, asAdmin ? 'admin_get_entity_notices' : 'get_entity_notices');
+  }
+
+  /**
+   * Dismiss one decided notice of an entity the caller edits.
+   * @param requestId - The notice.
+   * @returns `ok`, or a failure for a refused or failed write.
+   */
+  protected async _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult> {
+    const { error } = await this.supabase.rpc('dismiss_contestant_notice', {
+      p_project_id: this.projectId,
+      p_request_id: requestId
+    });
+    if (!error) return { type: 'ok' };
+    log.warn(NOTICE_CALL_FAILURE_MESSAGE, { call: 'dismiss_contestant_notice', code: error.code });
+    return { type: 'failure' };
+  }
 }
 
 /**
@@ -895,6 +987,21 @@ function shownColorsOf(stored: Json, source: ParseSource): Colors | undefined {
   const storedColor = colorOf(parseColorColumn(stored, source));
   const color = storedColor ? ensureColors(storedColor) : undefined;
   return color?.normal ? color : undefined;
+}
+
+/**
+ * Record a reply that did not match its schema, by the call and the refused paths alone, and answer the failure.
+ * @param call - The RPC the reply came from.
+ * @param error - The zod error.
+ * @returns The failure arm.
+ */
+function reportReplyFailure(call: string, error: z.ZodError): { type: 'failure' } {
+  log.warn(NOTICE_CALL_FAILURE_MESSAGE, {
+    call,
+    code: 'reply',
+    paths: error.issues.map((issue) => issue.path.join('.'))
+  });
+  return { type: 'failure' };
 }
 
 /**
