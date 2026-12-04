@@ -367,22 +367,23 @@ Plans:
   3. A contestant can request a name change from the profile; an administrator approves or rejects it from the same queue, and the contestant sees and is mailed the outcome (ADMIN-08).
   4. The admin screens pass the axe scan and their E2E tests are in the full suite.
 **Operator**: none.
-**Plans**: 15 plans
+**Plans**: 16 plans in 13 waves
 - [ ] 209-01-PLAN.md — `contestant_requests` (name requests, outcome notices), dismissal triggers, request/notice/panel reads, name key, audit actions; migration 00021, pgTAP 71, covering run (wave 1)
 - [ ] 209-02-PLAN.md — `admin_nomination_actions`: link/create/accept/reject/confirm/unconfirm/symbol/merge/delete/approve-name/reject-name, per-row atomic and audited; migration 00022, pgTAP 72 (wave 2)
 - [ ] 209-03-PLAN.md — `admin_pending_tasks` queue read (five kinds, grouping, accept effect) and the service-role notice claim; migration 00023, pgTAP 73 (wave 3)
 - [ ] 209-04-PLAN.md — seven-locale request-outcome mail and the `contestant-admin` `notify` operation (wave 1)
 - [ ] 209-05-PLAN.md — generic `AdminTable` with selection; `ContestantTable` as an unchanged wrapper (wave 1)
-- [ ] 209-06-PLAN.md — `EntityProfileFields` extracted from the contestant profile, DOM unchanged (wave 1)
-- [ ] 209-07-PLAN.md — app-shared schemas and admin/contestant writer methods (wave 4)
-- [ ] 209-08-PLAN.md — Pending tasks page: route, navigation, URL query, columns, load and listing (wave 5)
+- [ ] 209-06-PLAN.md — `EntityProfileFields` extracted from the contestant profile, DOM unchanged; perm-candidate-editing run (wave 1)
+- [ ] 209-07-PLAN.md — app-shared schemas, admin/contestant writer methods, audit-action mirror with history labels (wave 4)
+- [ ] 209-08-PLAN.md — Pending tasks page: route, navigation, URL query, columns, load and listing; covering run (wave 5)
 - [ ] 209-09-PLAN.md — queue selection, bulk Accept/Reject, `apply` action, per-row report, outcome mail (wave 6)
-- [ ] 209-10-PLAN.md — single-row resolve/link/create-party/merge/confirm/delete/approve/reject dialogs (wave 7)
+- [ ] 209-10-PLAN.md — single-row resolve/link/create-party (with logo upload after create)/merge/confirm/delete/approve/reject dialogs (wave 7)
 - [ ] 209-11-PLAN.md — Nominations panel on the admin contestant page: symbol, confirm, Confirm all, Edit nominations (wave 8)
-- [ ] 209-12-PLAN.md — contestant name-change request on the profile, outcome notices on profile and nominations page, act-as read-only (wave 9)
-- [ ] 209-13-PLAN.md — E2E project `admin-nomination-review`: reserved rows, queue tests and scans, red/green, covering run (wave 10)
-- [ ] 209-14-PLAN.md — E2E panel, conflict proof of SC2, name-change flow and scans, red/green (wave 11)
-- [ ] 209-15-PLAN.md — docs and skills, unit and pgTAP suites, phase-closing full run against `208.1-full` (wave 12)
+- [ ] 209-12-PLAN.md — notices helper; contestant name-change request, pending state and outcome on the profile, act-as read-only; perm-candidate-editing run (wave 9)
+- [ ] 209-13-PLAN.md — parent-request outcome notices on the nominations page, act-as read-only; perm-candidate-editing run (wave 10)
+- [ ] 209-14-PLAN.md — E2E project `admin-nomination-review`: reserved rows, queue and dataset tests, eight scan pairs, red/green, covering run (wave 11)
+- [ ] 209-15-PLAN.md — E2E panel, conflict proof of SC2, name-change flow and six scan pairs, red/green (wave 12)
+- [ ] 209-16-PLAN.md — docs (developer and Publishers' Guide), skills, unit and pgTAP suites, phase-closing full run against `208.1-full` (wave 13)
 **UI hint**: yes
 
 ### Phase 210: Launch Runbook
@@ -461,5 +462,5 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
-| 209. Admin Nomination Review and Party Confirmation | D | 0/15 | Planned | - |
+| 209. Admin Nomination Review and Party Confirmation | D | 0/16 | Planned | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |

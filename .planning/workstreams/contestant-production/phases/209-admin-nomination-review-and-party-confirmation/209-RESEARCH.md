@@ -735,17 +735,19 @@ const fill = (sentence: string) =>
 | A7 | A rejection reason is capped at 1000 characters (as the mail sentence bound in `parseMailSettings`) | Pattern 4 | Low |
 | A8 | The panel's confirm and symbol writes are for `nomination.confirm` holders only; a project editor sees the panel read-only | Pattern 3 | Low-medium: D-57 says "the symbol is edited inline in the panel" without naming who |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **What does the created party get, and is it entity-confirmed?**
+Every question below is decided in `209-CONTEXT.md`; the pointer under each names the decision. Assumptions A2 and A6 are decided by D-66 and D-69.
+
+1. **What does the created party get, and is it entity-confirmed?** RESOLVED by D-67: created confirmed through a profile-fields dialog with the requested name under the default locale; bulk Accept creates with the default-locale name only; the logo is uploaded in the same dialog right after the create (orchestrator ruling, plan 10).
    - What we know: an organization needs only `project_id`; its `name` is a localized jsonb; it starts `confirmed = false`; voters need every linked entity confirmed.
    - Unclear: the locale the requested plain string goes under, short name, colour, and entity confirmation.
    - Recommendation: put the name under the project's default locale (`public.project_default_locale(p_project_id)`); the single-row dialog lets the admin edit every locale and the short name; no colour; create the entity confirmed (A3). Bulk Accept creates with the default-locale name only.
-2. **Act-as and name requests.** Recommendation A5 (read-only). The UI spec should state it.
-3. **Requests under locks, and under `locked-answers`.** Recommendation: offer the request only in `locked-confirmed`. An unconfirmed entity edits its names directly once answers are unlocked. Refuse under `locked` (OV002).
-4. **Project editor and the panel symbol edit.** See A8.
-5. **Name-change approve versus a concurrent admin rename on the 208 page.** The approve carries the entity version from the queue read; an admin rename in between refuses it as `changed`. That is the intended D-15 behaviour. The queue row should show the current names next to the requested ones.
-6. **Does an organization_list election exist in the base dataset for E2E of "reject impossible"?** No. The base elections are `organization_list_and_independents`; only `perm/perm-contestant-nominations.ts` has `organization_list`. Recommendation: pgTAP proves the refusal and a unit test proves the UI hides plain reject. The E2E covers the D-49 UI only if the planner adds a reserved `organization_list` election to the base dataset, which changes every voter spec's election lists, so **do not** do that. Alternatively, it is covered in the perm-chain `perm-contestant-nominations` project at ~45 min per run.
+2. **Act-as and name requests.** RESOLVED by D-68: act-as shows requests read-only. Recommendation A5 (read-only). The UI spec should state it.
+3. **Requests under locks, and under `locked-answers`.** RESOLVED by D-68: only in `locked-confirmed`; refused under `locked`. Recommendation: offer the request only in `locked-confirmed`. An unconfirmed entity edits its names directly once answers are unlocked. Refuse under `locked` (OV002).
+4. **Project editor and the panel symbol edit.** RESOLVED by D-70 (the panel's writes need `nomination.confirm`; a project editor reads). See A8.
+5. **Name-change approve versus a concurrent admin rename on the 208 page.** RESOLVED by D-60 and D-15 as researched: the approve carries the entity version and is refused as `changed` over a newer row. The approve carries the entity version from the queue read; an admin rename in between refuses it as `changed`. That is the intended D-15 behaviour. The queue row should show the current names next to the requested ones.
+6. **Does an organization_list election exist in the base dataset for E2E of "reject impossible"?** RESOLVED by D-70 with the recommendation: pgTAP and a component unit test prove the parent-required refusal; no reserved `organization_list` election is added to the base dataset. No. The base elections are `organization_list_and_independents`; only `perm/perm-contestant-nominations.ts` has `organization_list`. Recommendation: pgTAP proves the refusal and a unit test proves the UI hides plain reject. The E2E covers the D-49 UI only if the planner adds a reserved `organization_list` election to the base dataset, which changes every voter spec's election lists, so **do not** do that. Alternatively, it is covered in the perm-chain `perm-contestant-nominations` project at ~45 min per run.
 
 ## Environment Availability
 
