@@ -3,7 +3,7 @@
  *
  * SvelteKit serves, lists and copies exactly one assets directory (`kit.files.assets`). To let an instance replace single files of the frontend's own `static/` (a favicon, a hero image, a font stylesheet, a logo), this module builds a merged copy under `apps/frontend/.instance/`: the frontend's `static/` first, then every file of `instance/static/` laid over it by relative path, so an instance file wins over the base file of the same path and base-only files stay. The merged copies are generated and gitignored.
  *
- * Each merged copy lives in its own directory, `static-<fingerprint prefix>`, named after the inputs it was built from. A finished directory is never changed, replaced or renamed, so a path handed to one loader stays readable while another loader builds a copy from newer inputs. Copies built from other inputs, and leftover temporary directories, are removed once they are more than a day old.
+ * Each merged copy lives in its own directory, `static-<fingerprint prefix>`, named after the inputs it was built from. A finished directory is never changed, replaced or renamed, so a path handed to one loader stays readable while another loader builds a copy from newer inputs. Copies built from other inputs, and leftover temporary directories, are removed once they are more than a day old. A running dev server keeps the copy it serves from ageing past that by refreshing its modification time every hour (`keepAssetsDirFresh`).
  *
  * The layer is present only when `instance/static/` holds at least one regular file; the tracked `instance/README.md` alone does not make it present.
  */
@@ -22,7 +22,7 @@ import {
   utimesSync,
   writeFileSync
 } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 /** The name of the file in a merged dir that records the full fingerprint of the inputs it was built from. A dot-file, so it is served as an asset nobody requests. */
 const FINGERPRINT_FILE = '.instance-fingerprint';
@@ -33,8 +33,11 @@ const FINGERPRINT_PREFIX_LENGTH = 16;
 /** How old, by modification time, a merged dir from other inputs or a leftover temporary dir must be before it is removed. */
 const PRUNE_AGE_MS = 24 * 60 * 60 * 1000;
 
-/** The entries of `.instance/` that pruning considers: merged dirs, temporary builds, and a `static` or `static.old-*` dir an older build of this module left. */
+/** The entries of `.instance/` that pruning considers: `static-<hex>` merged dirs, `static.tmp-*` temporary builds, and `static` and `static.old-*` dirs. */
 const OWNED_ENTRY = /^static(?:$|-[0-9a-f]+$|\.tmp-|\.old-)/;
+
+/** The name of a merged dir. */
+const MERGED_DIR = /^static-[0-9a-f]+$/;
 
 /**
  * @typedef {object} FileEntry
@@ -78,6 +81,33 @@ export function instanceAssetsDir({ repoRoot, frontendDir }) {
   prune({ instanceOut, keep: dest, now });
   return dest;
 }
+
+/** How often `keepAssetsDirFresh` refreshes the modification time of the dir in use, well inside the prune age. */
+export const KEEP_FRESH_INTERVAL_MS = 60 * 60 * 1000;
+
+/**
+ * Refresh the modification time of the merged dir `dir` every `intervalMs`, so that pruning by another loader never counts a dir a running process still serves as unused.
+ *
+ * The timer does not keep the process alive. Does nothing unless `dir` is a merged dir, a `static-<hex>` dir inside `.instance/`.
+ *
+ * @param {string | undefined} dir The assets dir in use: `kit.files.assets`, or `undefined` when the default is used.
+ * @param {number} [intervalMs] How often to refresh it.
+ * @returns {() => void} Stops the refreshing.
+ */
+export function keepAssetsDirFresh(dir, intervalMs = KEEP_FRESH_INTERVAL_MS) {
+  if (!dir || !MERGED_DIR.test(basename(dir)) || basename(dirname(dir)) !== '.instance') return () => {};
+  const timer = setInterval(() => {
+    const seconds = Date.now() / 1000;
+    try {
+      utimesSync(dir, seconds, seconds);
+    } catch {
+      // A dir that is gone or cannot be touched leaves nothing to keep; the server goes on serving what it can.
+    }
+  }, intervalMs);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
 /**
  * Collect the regular files under `dir`, refusing symbolic links and special files.
  *

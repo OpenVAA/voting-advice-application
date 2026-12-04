@@ -17,8 +17,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
-import { instanceAssetsDir } from './instanceAssets.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { instanceAssetsDir, keepAssetsDirFresh } from './instanceAssets.js';
 
 /**
  * The instance static-asset layer: `instance/static/` laid over the frontend's `static/` by relative path.
@@ -240,6 +240,33 @@ process.stdout.write(instanceAssetsDir({ repoRoot: ${JSON.stringify(repoRoot)}, 
     expect(instanceAssetsDir({ repoRoot, frontendDir })).toBe(dir);
     expect(Date.now() - statSync(dir).mtimeMs).toBeLessThan(60 * 60 * 1000);
     expect(readFileSync(join(dir, 'favicon.png'), 'utf8')).toBe('INSTANCE');
+  });
+
+  it('keeps the merged dir in use fresh on its interval until stopped, and ignores any other assets dir', () => {
+    vi.useFakeTimers();
+    try {
+      const { repoRoot, frontendDir } = makeTree();
+      writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
+      const dir = instanceAssetsDir({ repoRoot, frontendDir });
+
+      expect(keepAssetsDirFresh(undefined)).toBeTypeOf('function');
+      expect(keepAssetsDirFresh('static')).toBeTypeOf('function');
+      expect(keepAssetsDirFresh(join(frontendDir, 'static'))).toBeTypeOf('function');
+      expect(vi.getTimerCount()).toBe(0);
+
+      const stop = keepAssetsDirFresh(dir, 1000);
+      ageBy(dir, 2);
+      vi.advanceTimersByTime(1000);
+      expect(Date.now() - statSync(dir).mtimeMs).toBeLessThan(60 * 1000);
+
+      stop();
+      ageBy(dir, 2);
+      vi.advanceTimersByTime(5000);
+      expect(Date.now() - statSync(dir).mtimeMs).toBeGreaterThan(24 * 60 * 60 * 1000);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refuses a symlinked file, naming it, before writing anything', () => {

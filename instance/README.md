@@ -122,7 +122,8 @@ checks the format of a colour, not its contrast.
 - **Generated files.** The build writes the merged static directory and the generated message
   project into `apps/frontend/.instance/`, which is gitignored. Each set of static inputs gets its
   own `static-<fingerprint>` directory; directories for other inputs are removed once they are more
-  than a day old.
+  than a day old. A running `yarn dev` refreshes the modification time of the directory it serves
+  every hour, so it is never removed from under the server.
 
 ## Running the upstream suites
 

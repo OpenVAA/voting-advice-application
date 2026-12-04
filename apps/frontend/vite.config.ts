@@ -4,6 +4,7 @@ import { staticSettings } from '@openvaa/app-shared';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
+import { keepAssetsDirFresh } from './instanceAssets.js';
 import kitConfig from './kit.config.js';
 import { PARAGLIDE_OPTIONS } from './paraglide.options.ts';
 import { instanceTheme } from './vite.instanceTheme.ts';
@@ -28,7 +29,15 @@ export default defineConfig(({ mode }) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       paraglideVitePlugin(PARAGLIDE_OPTIONS) as any,
       sveltekit(kitConfig),
-      restartOnRootEnv(repoRoot)
+      restartOnRootEnv(repoRoot),
+      {
+        name: 'openvaa:keep-instance-assets-fresh',
+        apply: 'serve',
+        configureServer(server) {
+          const stop = keepAssetsDirFresh(kitConfig.files?.assets);
+          server.httpServer?.once('close', stop);
+        }
+      }
     ],
     resolve: {
       preserveSymlinks: true
