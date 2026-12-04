@@ -12,7 +12,10 @@ export type EntityProfileFieldValues = {
   byLocale: { name?: LocalizedString; shortName?: LocalizedString };
 };
 
-export type EntityProfileFieldsProps = SvelteHTMLElements['div'] & {
+/**
+ * The props of `EntityProfileFields`. The `color` attribute of a `<div>` is left out: the prop of that name is the colour field.
+ */
+export type EntityProfileFieldsProps = Omit<SvelteHTMLElements['div'], 'color'> & {
   /**
    * The entity type whose fields are rendered, which selects its descriptor: a candidate's first and last name, or an organization's name and short name by locale, its logo and its colour.
    */

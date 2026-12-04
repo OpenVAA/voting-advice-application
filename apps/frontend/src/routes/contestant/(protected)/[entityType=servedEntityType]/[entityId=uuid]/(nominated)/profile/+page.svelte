@@ -21,12 +21,13 @@ Which fields a profile has, and every text that differs between the two entity t
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
+  import { EntityProfileFields } from '#contestant/components/entityProfileFields/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { iconBadgeClass, Input, InputGroup, QuestionInput } from '#lib/components/input/index.ts';
+  import { iconBadgeClass, QuestionInput } from '#lib/components/input/index.ts';
   import PreventNavigation from '#lib/components/preventNavigation/PreventNavigation.svelte';
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
   import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
@@ -34,12 +35,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { infoQuestionGroups } from '#lib/contestant/utils/infoQuestionGroups.ts';
-  import {
-    isNameEditable,
-    isRequiredNameMissing,
-    nameState,
-    requiredNameLocale
-  } from '#lib/contestant/utils/nameRule.ts';
+  import { isNameEditable, isRequiredNameMissing, nameState } from '#lib/contestant/utils/nameRule.ts';
   import { opinionQuestionsStateOf } from '#lib/contestant/utils/opinionQuestionsState.ts';
   import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
@@ -49,6 +45,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
+  import type { Snippet } from 'svelte';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { NameState } from '#lib/contestant/utils/nameRule.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -123,12 +120,6 @@ Which fields a profile has, and every text that differs between the two entity t
     return member ? { member, key: `dynamic.contestantAppBasicInfo.identity.name.${member}.${textType}` } : undefined;
   });
 
-  /** The name fields with one field for each locale, which stand on their own, and those with a single line, which are rows of the group the locked info questions are in. */
-  const localizedNameFields = $derived(
-    descriptor.identityFields.filter((field) => field.inputType === 'text-multilingual')
-  );
-  const singleLineNameFields = $derived(descriptor.identityFields.filter((field) => field.inputType === 'text'));
-
   const lockedInfoQuestions = $derived(contestantCtx.infoQuestions.filter((q) => getCustomData(q).locked));
   const editableInfoQuestions = $derived(contestantCtx.infoQuestions.filter((q) => !getCustomData(q).locked));
   /** The editable info questions under their categories, or none while the context offers fewer than two categories: the headings are shown only for two or more. */
@@ -140,12 +131,6 @@ Which fields a profile has, and every text that differs between the two entity t
 
   /** Whether the store holds the entity's data. It does not on the server, nor in the browser before the entity's layout has filled it. */
   const entityLoaded = $derived(userData.current !== undefined);
-
-  /** The colour field's texts, for an entity type that is offered one. */
-  const colorField = $derived.by(() => {
-    const field = descriptor.colorField;
-    return field.offered ? { label: t(field.label), info: t(field.info) } : undefined;
-  });
 
   /** Whether the entity is told that missing answers hide it from voters: the setting's key is that of the entity's type. */
   const hiddenIfMissingAnswers = $derived(
@@ -187,12 +172,11 @@ Which fields a profile has, and every text that differs between the two entity t
     return isLocalizedString(value) ? value : undefined;
   }
 
-  /**
-   * Whether a name field is marked as required: only while the names are editable, and only a field the descriptor requires.
-   */
-  function isRequired(field: IdentityFieldDescriptor): boolean {
-    return nameEditable && field.required !== 'never';
-  }
+  /** The values the name fields show. */
+  const nameValues = $derived({
+    text: { firstName: singleLineName('firstName'), lastName: singleLineName('lastName') },
+    byLocale: { name: localizedName('name'), shortName: localizedName('shortName') }
+  });
 
   /** Whether a required name is missing in what the page shows, once the entity's data is in the store. A locked name is never missing. */
   const requiredNameMissing = $derived.by(() => {
@@ -410,23 +394,8 @@ Which fields a profile has, and every text that differs between the two entity t
   </div>
 {/snippet}
 
-<MainContent title={t('contestantApp.basicInfo.title')}>
-  {#snippet note()}
-    {#if contestantCtx.answersLocked}
-      <NotEditableNote reason="answersLocked" data-testid="contestant-answers-locked-warning">
-        {#if contestantCtx.unansweredRequiredInfoQuestions?.length !== 0 || (hiddenIfMissingAnswers && contestantCtx.unansweredOpinionQuestions?.length !== 0)}
-          {t('contestantApp.common.isHiddenBecauseMissing')}
-        {/if}
-      </NotEditableNote>
-    {:else if contestantCtx.taskState.allComplete}
-      <SuccessMessage inline message={t('contestantApp.common.fullyCompleted')} />
-    {/if}
-  {/snippet}
-
-  <p class="text-center">{instructions}</p>
-
-  <!-- The entity's names and the locked info questions -->
-
+<!-- The section of the entity's names and the locked info questions -->
+{#snippet identityFrame(fields: Snippet)}
   <section
     class="mt-lg self-stretch"
     data-testid="contestant-profile-identity"
@@ -447,105 +416,44 @@ Which fields a profile has, and every text that differs between the two entity t
     {#if lockedInfoQuestions.length}
       <p class="mx-md mt-md">{t('dynamic.contestantAppBasicInfo.identity.lockedInfo')}</p>
     {/if}
-
-    <!-- Name fields with one field for each locale. The test id is on the container: on the control it would repeat on every locale's field. -->
-    {#if localizedNameFields.length}
-      <div class="gap-md mt-lg flex flex-col">
-        {#each localizedNameFields as field (field.property)}
-          <Input
-            type="text-multilingual"
-            label={t(field.label)}
-            value={localizedName(field.property)}
-            info={nameEditable && field.info ? t(field.info) : undefined}
-            multilingualInfo=""
-            locked={!nameEditable}
-            required={isRequired(field)}
-            requiredLocale={nameEditable && field.required === 'requiredLocale' ? requiredNameLocale() : undefined}
-            onShadedBg
-            aria-describedby={nameSentence ? NAME_NOTE_ID : undefined}
-            containerProps={{ 'data-testid': field.testId }}
-            onChange={(value) => handleNameChange(field.property, value)} />
-        {/each}
-      </div>
-    {/if}
-
-    <!-- Single-line name fields and the locked info questions, as the rows of one group -->
-    {#if singleLineNameFields.length || lockedInfoQuestions.length}
-      <InputGroup class="mt-lg">
-        {#each singleLineNameFields as field (field.property)}
-          <Input
-            type="text"
-            label={t(field.label)}
-            value={singleLineName(field.property)}
-            locked={!nameEditable}
-            required={isRequired(field)}
-            onShadedBg
-            aria-describedby={nameSentence ? NAME_NOTE_ID : undefined}
-            autocomplete={field.autocomplete}
-            data-testid={field.testId}
-            onChange={(value) => handleNameChange(field.property, value)} />
-        {/each}
-
-        {#each lockedInfoQuestions as question (question.id)}
-          {@const answer = userData.current?.entity.answers?.[question.id]}
-          <QuestionInput
-            {question}
-            {answer}
-            locked
-            onShadedBg
-            disableMultilingual
-            placeholder={t(`dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.${textType}`)} />
-        {/each}
-      </InputGroup>
-    {/if}
+    {@render fields()}
   </section>
+{/snippet}
 
-  <!-- Editable data -->
+<!-- The locked info questions, as rows of the group of the single-line name fields -->
+{#snippet lockedInfoRows()}
+  {#each lockedInfoQuestions as question (question.id)}
+    {@const answer = userData.current?.entity.answers?.[question.id]}
+    <QuestionInput
+      {question}
+      {answer}
+      locked
+      onShadedBg
+      disableMultilingual
+      placeholder={t(`dynamic.contestantAppBasicInfo.identity.emptyPlaceholder.${textType}`)} />
+  {/each}
+{/snippet}
 
+<!-- The Trash beside the thumbnail of an image that can be removed -->
+{#snippet imageRemoveAction()}
+  {#if imageRemoveLabel}
+    <Button
+      variant="icon"
+      icon="trash"
+      text={imageRemoveLabel}
+      onclick={handleImageRemove}
+      color="warning"
+      data-testid="profile-image-remove" />
+  {/if}
+{/snippet}
+
+<!-- The section of the editable data: the image, an organization's colour and the editable info questions -->
+{#snippet editableFrame(fields: Snippet)}
   <section class="mt-lg self-stretch">
     <h2 class={subheadingClass}>{t('contestantApp.basicInfo.editableInfos.title')}</h2>
 
     <div class="gap-md flex flex-col" bind:this={editableFields}>
-      <!-- Image -->
-
-      <!-- Image upload: a candidate's portrait or an organization's logo. The error surface is Input's own <ErrorMessage>, which already carries the shared `input-error` testid; tests address it scoped inside this instance's `profile-image-upload` container. That container is what disambiguates this Input from the others on the page, so no wrapper element is needed to carry a testid of its own. The Trash is in the thumbnail's row, before the upload button. -->
-      <Input
-        type="image"
-        label={t(`common.entityImage.${textType}`)}
-        info={descriptor.imageInfo ? t(descriptor.imageInfo) : undefined}
-        value={userData.current?.entity.image}
-        onChange={handleImageInputChange}
-        locked={contestantCtx.answersLocked}
-        onShadedBg
-        containerProps={{ 'data-testid': 'profile-image-upload' }}>
-        {#snippet imageAction()}
-          {#if imageRemoveLabel}
-            <Button
-              variant="icon"
-              icon="trash"
-              text={imageRemoveLabel}
-              onclick={handleImageRemove}
-              color="warning"
-              data-testid="profile-image-remove" />
-          {/if}
-        {/snippet}
-      </Input>
-
-      <!-- Colour. The value is the stored colour, which the field shows as it is and never the colours adjusted for display. The test id among the rest props lands on the hex field. -->
-      {#if colorField}
-        <Input
-          type="color"
-          label={colorField.label}
-          info={colorField.info}
-          value={userData.current?.entity.color?.normal}
-          onChange={handleColorChange}
-          locked={contestantCtx.answersLocked}
-          onShadedBg
-          containerProps={{ 'data-testid': 'profile-color' }}
-          data-testid="profile-color-hex" />
-      {/if}
-
-      <!-- Editable Info questions -->
+      {@render fields()}
 
       <!-- Grouped under category headings when the questions span two or more categories, a flat list otherwise -->
       {#if editableInfoGroups.length > 1}
@@ -574,6 +482,44 @@ Which fields a profile has, and every text that differs between the two entity t
       {/if}
     </div>
   </section>
+{/snippet}
+
+<MainContent title={t('contestantApp.basicInfo.title')}>
+  {#snippet note()}
+    {#if contestantCtx.answersLocked}
+      <NotEditableNote reason="answersLocked" data-testid="contestant-answers-locked-warning">
+        {#if contestantCtx.unansweredRequiredInfoQuestions?.length !== 0 || (hiddenIfMissingAnswers && contestantCtx.unansweredOpinionQuestions?.length !== 0)}
+          {t('contestantApp.common.isHiddenBecauseMissing')}
+        {/if}
+      </NotEditableNote>
+    {:else if contestantCtx.taskState.allComplete}
+      <SuccessMessage inline message={t('contestantApp.common.fullyCompleted')} />
+    {/if}
+  {/snippet}
+
+  <p class="text-center">{instructions}</p>
+
+  <!-- The entity's names and the locked info questions, then the editable data -->
+  <EntityProfileFields
+    type={textType}
+    values={nameValues}
+    {nameEditable}
+    nameNoteId={nameSentence ? NAME_NOTE_ID : undefined}
+    onNameChange={handleNameChange}
+    color={{
+      value: userData.current?.entity.color?.normal,
+      onChange: handleColorChange,
+      locked: contestantCtx.answersLocked
+    }}
+    image={{
+      value: userData.current?.entity.image,
+      onChange: handleImageInputChange,
+      locked: contestantCtx.answersLocked,
+      action: imageRemoveAction
+    }}
+    lockedRows={lockedInfoQuestions.length ? lockedInfoRows : undefined}
+    {identityFrame}
+    {editableFrame} />
 
   <!-- Submit button and error messages -->
 
