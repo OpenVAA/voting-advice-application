@@ -1,5 +1,7 @@
 # v2.17 review stack — sweep decisions
 
+**Answered by the operator, 2026-12-04:** the ★ option everywhere except F3, F4, I2 and I3, which are ticked below.
+
 The five sweepers reviewed slices 02 to 11 of the stack (records: `disposition-*.md` beside this file) and fixed what
 was clearly a defect. These 12 items are design choices, so they are yours.
 
@@ -32,14 +34,14 @@ them; nothing in the app makes a shallow navigation today, and nothing says why 
 In `i18n/utils/instanceMessages.ts` (new), `i18n/init.ts`, `LocalServerDataProvider` and app-shared's
 `storedAnswers.schema.ts`. All agree today, because the settings schema refuses a second `isDefault`.
 - [ ] ★ RECOMMENDED: leave it **(todo)**: one `defaultLocaleCode()` in `@openvaa/app-shared` for a later phase.
-- [ ] Consolidate now into `@openvaa/app-shared` and use it at all four sites.
+- [x] Consolidate now into `@openvaa/app-shared` and use it at all four sites.
 
 ### F4. SvelteKit 3.4 deprecations left by the migration (slices 06 and 07)
 `goto(…, { replaceState })` at 5 sites (use `replace`), and `invalidateAll` in 11 files (use `refreshAll`, which
 treats `page.state` differently). Both still work in Kit 3; no removal date.
 - [ ] ★ RECOMMENDED: leave them **(todo)** for the next Kit major.
 - [ ] Rename only `replaceState` → `replace` now (and its three test pins); `invalidateAll` stays as a todo.
-- [ ] Migrate both now.
+- [x] Migrate both now.
 
 ### F5. Old planning references in comments this branch did not change (slice 06)
 About 30 comment blocks in 8 files (heaviest: `supabaseAdapter.concurrency.test.ts`, `adminJobLifetime.test.ts`),
@@ -79,7 +81,7 @@ connection details".
 About 80 identical lines in `checks` and `deploy`, asserted step by step by `deploy-workflow.test.ts` and named by
 step id in the alert's stage table.
 - [ ] ★ RECOMMENDED: keep the two copies.
-- [ ] Move them into a local composite action (changes the steps the deploy job runs; tests and the stage table
+- [x] Move them into a local composite action (changes the steps the deploy job runs; tests and the stage table
   reworked; the downstream deployment must take it too).
 
 ### I3. `load-check.sh` and `relay-refusals.sh` accept only `https://staging.openvaa.org` (slice 10)
@@ -88,7 +90,7 @@ The bootstrap map now also holds `nuorten-2027`, which cannot aim either tool at
   wider targets.
 - [ ] Accept the `domain` of any entry of `infra/bootstrap/deployments.auto.tfvars.json`, still behind
   `--confirm-target`.
-- [ ] Accept any `https://` origin behind `--confirm-target`.
+- [x] Accept any `https://` origin behind `--confirm-target`.
 
 ### I4. Runbook evidence rows cite `.planning` record ids (slice 10)
 E.g. "record `189.1.2-13-deploy`" in `infra/bootstrap/README.md` and the staging runbooks; two such rows are already in
