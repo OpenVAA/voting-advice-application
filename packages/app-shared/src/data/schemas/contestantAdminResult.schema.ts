@@ -43,7 +43,15 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'identifier.reveal',
   'answers.write',
   'nominations.write',
-  'profile.write'
+  'profile.write',
+  'nomination.confirm',
+  'nomination.unconfirm',
+  'nomination.symbol',
+  'nomination.parent',
+  'nomination.merge',
+  'nomination.delete',
+  'entity.create',
+  'name.reject'
 ] as const;
 
 /** An action of the administrator audit log. */

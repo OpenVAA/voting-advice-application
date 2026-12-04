@@ -36,7 +36,15 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'identifier.reveal': 'adminApp.contestants.history.actions.identifierReveal',
   'answers.write': 'adminApp.contestants.history.actions.answersWrite',
   'nominations.write': 'adminApp.contestants.history.actions.nominationsWrite',
-  'profile.write': 'adminApp.contestants.history.actions.profileWrite'
+  'profile.write': 'adminApp.contestants.history.actions.profileWrite',
+  'nomination.confirm': 'adminApp.contestants.history.actions.nominationConfirm',
+  'nomination.unconfirm': 'adminApp.contestants.history.actions.nominationUnconfirm',
+  'nomination.symbol': 'adminApp.contestants.history.actions.nominationSymbol',
+  'nomination.parent': 'adminApp.contestants.history.actions.nominationParent',
+  'nomination.merge': 'adminApp.contestants.history.actions.nominationMerge',
+  'nomination.delete': 'adminApp.contestants.history.actions.nominationDelete',
+  'entity.create': 'adminApp.contestants.history.actions.entityCreate',
+  'name.reject': 'adminApp.contestants.history.actions.nameReject'
 };
 
 /** The label of each entity column an audit entry can name. */

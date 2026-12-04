@@ -1,6 +1,29 @@
+/**
+ * The labels of the contestant page, and their parity with the audit actions the database admits.
+ *
+ * @vitest-environment node
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey } from './labels';
+
+/** The schema file whose check constraint lists the actions the audit log records. */
+const AUDIT_LOG_SCHEMA = fileURLToPath(
+  new URL('../../../../../supabase/supabase/schema/110-admin-audit-log.sql', import.meta.url)
+);
+
+/**
+ * The actions the `admin_audit_log_action_check` constraint admits, read from the schema file.
+ * @returns The quoted values of the constraint's `action IN (…)` list.
+ */
+function checkedAuditActions(): Array<string> {
+  const sql = readFileSync(AUDIT_LOG_SCHEMA, 'utf8');
+  const list = /admin_audit_log_action_check\s+CHECK\s*\(\s*action\s+IN\s*\(([^)]*)\)/.exec(sql)?.[1];
+  if (!list) throw new Error('The audit action check constraint was not found');
+  return [...list.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+}
 
 describe('HISTORY_ACTION_KEYS', () => {
   it('labels every action the audit log records, and no other', () => {
@@ -9,6 +32,18 @@ describe('HISTORY_ACTION_KEYS', () => {
 
   it.each(CONTESTANT_AUDIT_ACTIONS)('gives %s a key of the history actions', (action) => {
     expect(historyActionKey(action)).toMatch(/^adminApp\.contestants\.history\.actions\./);
+  });
+
+  it('lists exactly the actions the database check constraint admits', () => {
+    const checked = checkedAuditActions();
+    expect(checked.length).toBeGreaterThan(0);
+    expect(new Set(checked)).toEqual(new Set(CONTESTANT_AUDIT_ACTIONS));
+    expect(checked).toHaveLength(CONTESTANT_AUDIT_ACTIONS.length);
+  });
+
+  it('labels a name-change rejection and a party creation', () => {
+    expect(historyActionKey('name.reject')).toBe('adminApp.contestants.history.actions.nameReject');
+    expect(historyActionKey('entity.create')).toBe('adminApp.contestants.history.actions.entityCreate');
   });
 
   it('labels a profile write', () => {
