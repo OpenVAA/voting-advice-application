@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "There are no contestants of this type yet.",
     "fields": {
+      "color": "Colour",
       "externalId": "External id",
       "firstName": "First name",
       "image": "Image",
@@ -125,7 +126,8 @@
         "invitationReissue": "Invitation reissued",
         "linkCopy": "Sign-in link copied",
         "linkSend": "Sign-in link sent",
-        "nominationsWrite": "Nominations edited"
+        "nominationsWrite": "Nominations edited",
+        "profileWrite": "Profile edited"
       },
       "actor": "by {actor}",
       "fields": "Changed: {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Back to contestants",
       "loadFailed": "The contestant could not be loaded. Please try again.",
-      "notFound": "There is no such contestant in this election."
+      "notFound": "There is no such contestant in this election.",
+      "openInContestantApp": "Open in Contestant App"
     },
     "pager": {
       "label": "Pages",

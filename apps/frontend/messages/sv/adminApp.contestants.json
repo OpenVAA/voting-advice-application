@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "Det finns ännu inga kandidater av den här typen.",
     "fields": {
+      "color": "Färg",
       "externalId": "Externt id",
       "firstName": "Förnamn",
       "image": "Bild",
@@ -125,7 +126,8 @@
         "invitationReissue": "Inbjudan förnyad",
         "linkCopy": "Inloggningslänk kopierad",
         "linkSend": "Inloggningslänk skickad",
-        "nominationsWrite": "Nomineringar redigerade"
+        "nominationsWrite": "Nomineringar redigerade",
+        "profileWrite": "Profil redigerad"
       },
       "actor": "av {actor}",
       "fields": "Ändrat: {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Tillbaka till kandidaterna",
       "loadFailed": "Kandidaten kunde inte laddas. Försök igen.",
-      "notFound": "Det finns ingen sådan kandidat i det här valet."
+      "notFound": "Det finns ingen sådan kandidat i det här valet.",
+      "openInContestantApp": "Öppna i kandidatappen"
     },
     "pager": {
       "label": "Sidor",

@@ -41,7 +41,8 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'editor.detach',
   'identifier.reveal',
   'answers.write',
-  'nominations.write'
+  'nominations.write',
+  'profile.write'
 ] as const;
 
 /** An action of the administrator audit log. */

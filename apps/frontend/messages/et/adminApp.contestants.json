@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "Seda tüüpi kandidaate veel pole.",
     "fields": {
+      "color": "Värv",
       "externalId": "Väline ID",
       "firstName": "Eesnimi",
       "image": "Pilt",
@@ -125,7 +126,8 @@
         "invitationReissue": "Kutse uuendatud",
         "linkCopy": "Sisselogimislink kopeeritud",
         "linkSend": "Sisselogimislink saadetud",
-        "nominationsWrite": "Kandideerimisi muudeti"
+        "nominationsWrite": "Kandideerimisi muudeti",
+        "profileWrite": "Profiili muudeti"
       },
       "actor": "tegija {actor}",
       "fields": "Muudetud: {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Tagasi kandidaatide juurde",
       "loadFailed": "Kandidaati ei õnnestunud laadida. Proovi uuesti.",
-      "notFound": "Nendel valimistel sellist kandidaati pole."
+      "notFound": "Nendel valimistel sellist kandidaati pole.",
+      "openInContestantApp": "Ava kandidaatide rakenduses"
     },
     "pager": {
       "label": "Leheküljed",

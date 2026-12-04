@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "Et gëtt nach keng Kandidaten vun dësem Typ.",
     "fields": {
+      "color": "Faarf",
       "externalId": "Externen Identifiant",
       "firstName": "Virnumm",
       "image": "Bild",
@@ -125,7 +126,8 @@
         "invitationReissue": "Invitatioun erneiert",
         "linkCopy": "Login-Link kopéiert",
         "linkSend": "Login-Link geschéckt",
-        "nominationsWrite": "Kandidature geännert"
+        "nominationsWrite": "Kandidature geännert",
+        "profileWrite": "Profil geännert"
       },
       "actor": "vun {actor}",
       "fields": "Geännert: {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Zréck bei d'Kandidaten",
       "loadFailed": "De Kandidat konnt net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
-      "notFound": "Et gëtt keen esou e Kandidat an dëser Wal."
+      "notFound": "Et gëtt keen esou e Kandidat an dëser Wal.",
+      "openInContestantApp": "An der Kandidaten-App opmaachen"
     },
     "pager": {
       "label": "Säiten",

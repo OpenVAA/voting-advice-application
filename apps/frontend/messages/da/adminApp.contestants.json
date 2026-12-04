@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "Der er endnu ingen kandidater af denne type.",
     "fields": {
+      "color": "Farve",
       "externalId": "Eksternt id",
       "firstName": "Fornavn",
       "image": "Billede",
@@ -125,7 +126,8 @@
         "invitationReissue": "Invitation fornyet",
         "linkCopy": "Login-link kopieret",
         "linkSend": "Login-link sendt",
-        "nominationsWrite": "Opstillinger redigeret"
+        "nominationsWrite": "Opstillinger redigeret",
+        "profileWrite": "Profil redigeret"
       },
       "actor": "af {actor}",
       "fields": "Ændret: {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Tilbage til kandidaterne",
       "loadFailed": "Kandidaten kunne ikke indlæses. Prøv igen.",
-      "notFound": "Der findes ingen sådan kandidat i dette valg."
+      "notFound": "Der findes ingen sådan kandidat i dette valg.",
+      "openInContestantApp": "Åbn i kandidatmodulet"
     },
     "pager": {
       "label": "Sider",

@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "Il n’y a pas encore de candidats de ce type.",
     "fields": {
+      "color": "Couleur",
       "externalId": "Identifiant externe",
       "firstName": "Prénom",
       "image": "Photo",
@@ -125,7 +126,8 @@
         "invitationReissue": "Invitation renouvelée",
         "linkCopy": "Lien de connexion copié",
         "linkSend": "Lien de connexion envoyé",
-        "nominationsWrite": "Candidatures modifiées"
+        "nominationsWrite": "Candidatures modifiées",
+        "profileWrite": "Profil modifié"
       },
       "actor": "par {actor}",
       "fields": "Modifié : {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Retour aux candidats",
       "loadFailed": "Le candidat n’a pas pu être chargé. Veuillez réessayer.",
-      "notFound": "Ce candidat n’existe pas dans cette élection."
+      "notFound": "Ce candidat n’existe pas dans cette élection.",
+      "openInContestantApp": "Ouvrir dans l’application des candidats"
     },
     "pager": {
       "label": "Pagination",

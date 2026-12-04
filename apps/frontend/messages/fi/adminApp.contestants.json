@@ -91,6 +91,7 @@
     "emailMore": "+{count}",
     "empty": "Tämän tyyppisiä ehdokkaita ei vielä ole.",
     "fields": {
+      "color": "Väri",
       "externalId": "Ulkoinen tunnus",
       "firstName": "Etunimi",
       "image": "Kuva",
@@ -125,7 +126,8 @@
         "invitationReissue": "Kutsu uusittu",
         "linkCopy": "Kirjautumislinkki kopioitu",
         "linkSend": "Kirjautumislinkki lähetetty",
-        "nominationsWrite": "Asettamisia muokattu"
+        "nominationsWrite": "Asettamisia muokattu",
+        "profileWrite": "Profiilia muokattu"
       },
       "actor": "tekijä {actor}",
       "fields": "Muutettu: {fields}",
@@ -180,7 +182,8 @@
     "page": {
       "back": "Takaisin ehdokkaisiin",
       "loadFailed": "Ehdokasta ei voitu ladata. Yritä uudelleen.",
-      "notFound": "Tällaista ehdokasta ei ole näissä vaaleissa."
+      "notFound": "Tällaista ehdokasta ei ole näissä vaaleissa.",
+      "openInContestantApp": "Avaa ehdokassovelluksessa"
     },
     "pager": {
       "label": "Sivut",

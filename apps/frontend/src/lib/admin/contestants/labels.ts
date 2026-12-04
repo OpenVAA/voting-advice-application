@@ -35,7 +35,8 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'editor.detach': 'adminApp.contestants.history.actions.editorDetach',
   'identifier.reveal': 'adminApp.contestants.history.actions.identifierReveal',
   'answers.write': 'adminApp.contestants.history.actions.answersWrite',
-  'nominations.write': 'adminApp.contestants.history.actions.nominationsWrite'
+  'nominations.write': 'adminApp.contestants.history.actions.nominationsWrite',
+  'profile.write': 'adminApp.contestants.history.actions.profileWrite'
 };
 
 /** The label of each entity column an audit entry can name. */
@@ -44,7 +45,8 @@ export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
   last_name: 'adminApp.contestants.fields.lastName',
   name: 'adminApp.contestants.fields.name',
   short_name: 'adminApp.contestants.fields.shortName',
-  image: 'adminApp.contestants.fields.image'
+  image: 'adminApp.contestants.fields.image',
+  color: 'adminApp.contestants.fields.color'
 };
 
 /**
