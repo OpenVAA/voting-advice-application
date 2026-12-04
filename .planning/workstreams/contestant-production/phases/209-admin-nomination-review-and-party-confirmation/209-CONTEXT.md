@@ -91,9 +91,16 @@ Carried forward and not repeated: D-15/D-16 (version-guarded saves, refuse-and-s
   - One pending request per entity; a new request replaces the old one.
   - It is generic per type, as D-01 is, so alliances and factions can slot in.
 
+### Operator answers to research open questions (2026-12-04)
+- **D-66:** **D-65's "matches exactly" for bulk Accept is the normalised name in any locale.** A request links to the project's one party whose normalised name, in any locale, equals the requested name. With no match, a party is created. With more than one, the row is refused as ambiguous and the others go ahead.
+- **D-67:** **A party the admin creates is created confirmed, through a profile-fields dialog.** Accepting one request with no existing party opens a dialog that shows the party's profile fields as the contestant app's profile shows them. The dialog is built from a reusable component shared with that profile, not a second form. The requested name is prefilled under the project's default locale. Bulk Accept opens no dialog: it creates the party confirmed, with only the default-locale name.
+- **D-68:** **A name change can be requested only while the name is locked because the entity is confirmed (`locked-confirmed`), and act-as shows requests read-only.** An unconfirmed entity edits its names directly once answers are unlocked. Under `locked` the request is refused.
+- **D-69:** **Deleting a placeholder parent notifies and mails its child contestants.** Confirming or merging it sends nothing.
+- **D-70:** **Research recommendations taken for the remaining open questions.** The panel's writes (confirm, symbol) are for `nomination.confirm` holders only; a project editor sees the panel read-only. The "plain reject impossible where a parent is required" rule is proved by pgTAP and a unit test, with no new election in the base dataset.
+
 ### Claude's Discretion
 - Where pending name-change requests and the rejection notices are stored: a new table, or entity and nomination `custom_data`. They must be readable by the entity's editors and by admins, and writable as D-51 and D-63 say, enforced in the database.
-- The admin can edit the created party's name before saving (D-48). What other fields that party gets when it is created (short name, colour, all locales) is left to research and the UI spec.
+- The admin can edit the created party's name before saving (D-48); D-67 settles how the created party's fields are edited.
 - The queue's paging, its sort and the badge or count in the navigation, following the Phase 208 list (server-side, URL-held state, 50 rows).
 - Whether a group resolution (D-53) is one database call or several, as long as it is all-or-nothing and writes one audit row per affected nomination.
 
