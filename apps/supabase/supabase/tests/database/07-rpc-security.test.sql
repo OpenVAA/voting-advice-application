@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (49);
+  plan (50);
 
 -- Create test fixture data
 SELECT
@@ -503,6 +503,31 @@ SELECT
         p.oid = 'private.entity_notices_projection(uuid, public.entity_type, uuid)'::regprocedure
     ),
     'private.entity_notices_projection is SECURITY DEFINER with an empty search_path, and no API role can execute it'
+  );
+
+-- The private definer helpers admin_nomination_actions calls as its caller: each asks `nomination.confirm` on the project itself, so authenticated and service_role execute them and anon does not.
+SELECT
+  ok (
+    (
+      SELECT
+        bool_and(
+          p.prosecdef
+          AND p.proconfig @> ARRAY['search_path=""']
+          AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+          AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+          AND has_function_privilege('service_role', p.oid, 'EXECUTE')
+        )
+        AND count(*) = 3
+      FROM
+        pg_proc p
+      WHERE
+        p.oid IN (
+          'private.contestant_notice_record(uuid, public.entity_type, uuid, uuid, text, jsonb, text, uuid)'::regprocedure,
+          'private.name_request_decided(uuid, uuid, timestamptz, text, text, uuid)'::regprocedure,
+          'private.nomination_placeholder_checked(uuid, uuid)'::regprocedure
+        )
+    ),
+    'private.contestant_notice_record, private.name_request_decided and private.nomination_placeholder_checked are SECURITY DEFINER with an empty search_path, executable by authenticated and service_role and not by anon'
   );
 
 -- =====================================================================

@@ -172,7 +172,10 @@ VALUES
 INSERT INTO
   public.candidates (id, project_id, first_name, last_name, confirmed)
 SELECT
-  format('ffffffff-0000-0000-0000-0000000003%s', lpad(i::text, 2, '0'))::uuid,
+  format(
+    'ffffffff-0000-0000-0000-0000000003%s',
+    lpad(i::text, 2, '0')
+  )::uuid,
   test_id ('project_a'),
   'Candidate',
   format('Number %s', i),
@@ -278,13 +281,7 @@ VALUES
     false
   );
 
--- The candidates' nominations, nomination 4xx belonging to candidate 3xx:
---   01, 02 ask for one new party in two constituencies of election A, 01 keeping another custom key;
---   03 is created a party; 05 matches a Finnish name; 06 matches nothing; 07 matches two parties;
---   08 is rejected; 09 asks for a party in the list election, where a reject is impossible;
---   11 is a confirmed child of placeholder 205 (merged), 12 candidate_a's child of placeholder 207 (merge duplicate),
---   13 a confirmed child of placeholder 208 (deleted), 14 a child of placeholder 209 in the list election;
---   17 stands alone.
+-- The candidates' nominations, nomination 4xx belonging to candidate 3xx. 01 and 02 ask for one new party in two constituencies of election A, 01 keeping another custom key. 03 is created a party, 05 matches a Finnish name, 06 matches nothing and 07 matches two parties. 08 is rejected, and 09 asks for a party in the list election, where a reject is impossible. 11 is a confirmed child of placeholder 205 (merged), 12 candidate_a's child of placeholder 207 (a duplicate merge), 13 a confirmed child of placeholder 208 (deleted) and 14 a child of placeholder 209 in the list election. 17 stands alone.
 INSERT INTO
   public.nominations (
     id,
@@ -444,7 +441,14 @@ VALUES
 
 -- Pending name requests of the two confirmed candidates 15 and 16.
 INSERT INTO
-  public.contestant_requests (id, project_id, candidate_id, kind, status, details)
+  public.contestant_requests (
+    id,
+    project_id,
+    candidate_id,
+    kind,
+    status,
+    details
+  )
 VALUES
   (
     'ffffffff-0000-0000-0000-000000000515',
@@ -681,7 +685,14 @@ VALUES
           'action',
           'link',
           'members',
-          jsonb_build_array(jsonb_build_object('id', pg_temp.f ('401'), 'version', pg_temp.stale ())),
+          jsonb_build_array(
+            jsonb_build_object(
+              'id',
+              pg_temp.f ('401'),
+              'version',
+              pg_temp.stale ()
+            )
+          ),
           'parent_entity_id',
           pg_temp.f ('101')
         ),
@@ -689,7 +700,14 @@ VALUES
           'action',
           'create',
           'members',
-          jsonb_build_array(jsonb_build_object('id', pg_temp.f ('403'), 'version', pg_temp.stale ())),
+          jsonb_build_array(
+            jsonb_build_object(
+              'id',
+              pg_temp.f ('403'),
+              'version',
+              pg_temp.stale ()
+            )
+          ),
           'entity',
           '{"name": {"en": "Stale Party"}}'::jsonb
         ),
@@ -697,17 +715,54 @@ VALUES
           'action',
           'accept',
           'members',
-          jsonb_build_array(jsonb_build_object('id', pg_temp.f ('406'), 'version', pg_temp.stale ()))
+          jsonb_build_array(
+            jsonb_build_object(
+              'id',
+              pg_temp.f ('406'),
+              'version',
+              pg_temp.stale ()
+            )
+          )
         ),
         jsonb_build_object(
           'action',
           'reject',
           'members',
-          jsonb_build_array(jsonb_build_object('id', pg_temp.f ('408'), 'version', pg_temp.stale ()))
+          jsonb_build_array(
+            jsonb_build_object(
+              'id',
+              pg_temp.f ('408'),
+              'version',
+              pg_temp.stale ()
+            )
+          )
         ),
-        jsonb_build_object('action', 'confirm', 'id', pg_temp.f ('417'), 'version', pg_temp.stale ()),
-        jsonb_build_object('action', 'unconfirm', 'id', test_id ('nomination_cand_a'), 'version', pg_temp.stale ()),
-        jsonb_build_object('action', 'symbol', 'id', pg_temp.f ('417'), 'version', pg_temp.stale (), 'symbol', '7'),
+        jsonb_build_object(
+          'action',
+          'confirm',
+          'id',
+          pg_temp.f ('417'),
+          'version',
+          pg_temp.stale ()
+        ),
+        jsonb_build_object(
+          'action',
+          'unconfirm',
+          'id',
+          test_id ('nomination_cand_a'),
+          'version',
+          pg_temp.stale ()
+        ),
+        jsonb_build_object(
+          'action',
+          'symbol',
+          'id',
+          pg_temp.f ('417'),
+          'version',
+          pg_temp.stale (),
+          'symbol',
+          '7'
+        ),
         jsonb_build_object(
           'action',
           'merge',
@@ -718,7 +773,14 @@ VALUES
           'parent_entity_id',
           test_id ('org_a')
         ),
-        jsonb_build_object('action', 'delete', 'id', pg_temp.f ('208'), 'version', pg_temp.stale ()),
+        jsonb_build_object(
+          'action',
+          'delete',
+          'id',
+          pg_temp.f ('208'),
+          'version',
+          pg_temp.stale ()
+        ),
         jsonb_build_object(
           'action',
           'approve-name',
@@ -788,6 +850,8 @@ SELECT
         count(*)::integer
       FROM
         public.admin_audit_log
+      WHERE
+        project_id = test_id ('project_a')
     ),
     0,
     'ACTIONS: stale rows write no audit row'
@@ -801,7 +865,8 @@ SELECT
       FROM
         public.contestant_requests
       WHERE
-        status <> 'pending'
+        project_id = test_id ('project_a')
+        AND status <> 'pending'
     ),
     0,
     'ACTIONS: stale rows write no notice and decide no request'
@@ -890,7 +955,9 @@ INSERT INTO
 VALUES
   (
     'link_parent',
-    to_jsonb((pg_temp.n (pg_temp.f ('402'))).parent_nomination_id)
+    to_jsonb(
+      (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id
+    )
   );
 
 SELECT
@@ -934,8 +1001,16 @@ SELECT
 SELECT
   ok (
     (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id IS NOT NULL
-    AND (pg_temp.n ((pg_temp.n (pg_temp.f ('402'))).parent_nomination_id)).organization_id = pg_temp.f ('101')
-    AND (pg_temp.n ((pg_temp.n (pg_temp.f ('402'))).parent_nomination_id)).constituency_id = 'ffffffff-0000-0000-0000-0000000000c2',
+    AND (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id
+      )
+    ).organization_id = pg_temp.f ('101')
+    AND (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id
+      )
+    ).constituency_id = 'ffffffff-0000-0000-0000-0000000000c2',
     'ACTIONS: link points the member in constituency A2 at the party''s new nomination in A2'
   );
 
@@ -1012,14 +1087,22 @@ SELECT
 -- An admin-made parent is never a placeholder.
 SELECT
   is (
-    (pg_temp.n ((pg_temp.n (pg_temp.f ('402'))).parent_nomination_id)).created_by,
+    (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id
+      )
+    ).created_by,
     test_user_id ('admin_a'),
     'ACTIONS: the parent nomination link creates carries the admin as its creator'
   );
 
 SELECT
   is (
-    private.nomination_is_placeholder (pg_temp.n ((pg_temp.n (pg_temp.f ('402'))).parent_nomination_id)),
+    private.nomination_is_placeholder (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('402'))).parent_nomination_id
+      )
+    ),
     false,
     'ACTIONS: the parent nomination link creates is not a placeholder'
   );
@@ -1325,7 +1408,9 @@ SELECT
       SELECT
         value -> 'results' -> 0 ->> 'created_entity_type' = 'organization'
         AND value -> 'results' -> 1 ->> 'created_entity_type' = 'alliance'
-        AND (value -> 'results' -> 0 ->> 'created_entity_version')::timestamptz = (
+        AND (
+          value -> 'results' -> 0 ->> 'created_entity_version'
+        )::timestamptz = (
           SELECT
             o.updated_at
           FROM
@@ -1343,7 +1428,11 @@ SELECT
 
 SELECT
   is (
-    (pg_temp.n ((pg_temp.n (pg_temp.f ('403'))).parent_nomination_id)).organization_id,
+    (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('403'))).parent_nomination_id
+      )
+    ).organization_id,
     (
       SELECT
         (value #>> '{}')::uuid
@@ -1357,7 +1446,11 @@ SELECT
 
 SELECT
   ok (
-    NOT (pg_temp.n ((pg_temp.n (pg_temp.f ('403'))).parent_nomination_id)).confirmed
+    NOT (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('403'))).parent_nomination_id
+      )
+    ).confirmed
     AND NOT (pg_temp.n (pg_temp.f ('403'))).confirmed,
     'ACTIONS: create confirms neither the member nor the new parent nomination'
   );
@@ -1409,7 +1502,11 @@ SELECT
             name = 'created_alliance'
         )
     )
-    AND (pg_temp.n ((pg_temp.n (pg_temp.f ('404'))).parent_nomination_id)).alliance_id = (
+    AND (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('404'))).parent_nomination_id
+      )
+    ).alliance_id = (
       SELECT
         (value #>> '{}')::uuid
       FROM
@@ -1431,9 +1528,24 @@ VALUES
     pg_temp.act (
       'admin_a',
       jsonb_build_array(
-        jsonb_build_object('action', 'accept', 'members', pg_temp.m (pg_temp.f ('405'))),
-        jsonb_build_object('action', 'accept', 'members', pg_temp.m (pg_temp.f ('406'))),
-        jsonb_build_object('action', 'accept', 'members', pg_temp.m (pg_temp.f ('407')))
+        jsonb_build_object(
+          'action',
+          'accept',
+          'members',
+          pg_temp.m (pg_temp.f ('405'))
+        ),
+        jsonb_build_object(
+          'action',
+          'accept',
+          'members',
+          pg_temp.m (pg_temp.f ('406'))
+        ),
+        jsonb_build_object(
+          'action',
+          'accept',
+          'members',
+          pg_temp.m (pg_temp.f ('407'))
+        )
       )
     )
   );
@@ -1454,7 +1566,11 @@ SELECT
 
 SELECT
   is (
-    (pg_temp.n ((pg_temp.n (pg_temp.f ('405'))).parent_nomination_id)).organization_id,
+    (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('405'))).parent_nomination_id
+      )
+    ).organization_id,
     pg_temp.f ('104'),
     'ACTIONS: accept links to the one party whose name in another locale and casing matches'
   );
@@ -1490,7 +1606,11 @@ SELECT
             name = 'accept'
         )
     )
-    AND (pg_temp.n ((pg_temp.n (pg_temp.f ('406'))).parent_nomination_id)).organization_id = (
+    AND (
+      pg_temp.n (
+        (pg_temp.n (pg_temp.f ('406'))).parent_nomination_id
+      )
+    ).organization_id = (
       SELECT
         (value -> 'results' -> 1 ->> 'created_entity_id')::uuid
       FROM
@@ -1628,7 +1748,8 @@ SELECT
       FROM
         public.admin_audit_log a
       WHERE
-        array_to_string(a.fields, ' ') LIKE '%registered%'
+        a.project_id = test_id ('project_a')
+        AND array_to_string(a.fields, ' ') LIKE '%registered%'
     ),
     0,
     'ACTIONS: no audit row carries the reason'
@@ -1640,7 +1761,10 @@ SELECT
 SELECT
   is (
     pg_temp.outcome (
-      pg_temp.act ('admin_a', jsonb_build_array(pg_temp.one ('confirm', pg_temp.f ('407')))),
+      pg_temp.act (
+        'admin_a',
+        jsonb_build_array(pg_temp.one ('confirm', pg_temp.f ('407')))
+      ),
       0
     ),
     'failed',
@@ -1689,7 +1813,10 @@ SELECT
 SELECT
   is (
     pg_temp.outcome (
-      pg_temp.act ('admin_a', jsonb_build_array(pg_temp.one ('unconfirm', pg_temp.f ('408')))),
+      pg_temp.act (
+        'admin_a',
+        jsonb_build_array(pg_temp.one ('unconfirm', pg_temp.f ('408')))
+      ),
       0
     ),
     'done',
@@ -1782,7 +1909,10 @@ SELECT
 SELECT
   is (
     pg_temp.outcome (
-      pg_temp.act ('admin_a', jsonb_build_array(pg_temp.one ('confirm', pg_temp.f ('206')))),
+      pg_temp.act (
+        'admin_a',
+        jsonb_build_array(pg_temp.one ('confirm', pg_temp.f ('206')))
+      ),
       0
     ),
     'done',
@@ -1965,7 +2095,10 @@ SELECT
 SELECT
   is (
     pg_temp.outcome (
-      pg_temp.act ('admin_a', jsonb_build_array(pg_temp.one ('delete', pg_temp.f ('209')))),
+      pg_temp.act (
+        'admin_a',
+        jsonb_build_array(pg_temp.one ('delete', pg_temp.f ('209')))
+      ),
       0
     ),
     'parent-required',

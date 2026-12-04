@@ -1479,6 +1479,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_nomination_actions: { Args: { p_actions: Json; p_project_id: string }; Returns: Json };
       admin_replace_invitation: {
         Args: {
           p_email?: string;

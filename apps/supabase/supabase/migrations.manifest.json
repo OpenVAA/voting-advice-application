@@ -88,6 +88,10 @@
     {
       "file": "00021_contestant_requests.sql",
       "sha256": "ebd2bec7e3076bf2ac1d1d03856d2860a2bd878eec60b54bb7c2f411bbd47020"
+    },
+    {
+      "file": "00022_admin_nomination_actions.sql",
+      "sha256": "38741cd5eb67b4b25300f1e48891def20076199acb44cb2a9f4288b3961bbb70"
     }
   ]
 }
