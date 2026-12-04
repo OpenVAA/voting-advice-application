@@ -4,7 +4,7 @@
 #
 # Run it beside a rollout to see the rollout from a viewer's side: the result is a count of failed requests, not an impression.
 #
-# What it does. It requests the URL once, then once every interval, until the stop file appears, the duration ends or it is sent SIGTERM, SIGINT or SIGHUP. Each request is one `curl` with a 10-second limit. For each request it appends one line `<utc>,<status>` to the output file, the status being the three-digit HTTP status, or 000 when no answer came. At the end it prints one line, with the times of the first and the last request, or `none` for both when no request was made:
+# What it does. It requests the URL once, then once every interval, until the stop file appears, the duration ends or it is sent SIGTERM, SIGINT or SIGHUP. Each request is one `curl` with a 10-second limit. For each request it appends one line `<utc>,<status>` to the output file, the status being the three-digit HTTP status, or 000 when no answer came or the transfer failed after the status line, such as a connection closed mid-body or the 10-second limit reached. At the end it prints one line, with the times of the first and the last request, or `none` for both when no request was made:
 #
 # ```text
 # requests=<n> non_2xx=<m> first_utc=<utc> last_utc=<utc>
@@ -70,14 +70,18 @@ check_stop() {
 }
 
 run_loop() {
-  local requests=0 non_2xx=0 first_utc="none" last_utc="none" now code status_re='^[0-9]{3}$'
+  local requests=0 non_2xx=0 first_utc="none" last_utc="none" now code written status_re='^[0-9]{3}$'
 
   : > "$OUT"
   trap on_stop_signal TERM INT HUP
   SECONDS=0
   while [ "$STOP_REQUESTED" -eq 0 ]; do
     now="$(utc_now)"
-    code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$URL" 2> /dev/null)" || true
+    # curl prints the status it received even when the transfer then fails, so only a completed transfer keeps it.
+    code="000"
+    if written="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$URL" 2> /dev/null)"; then
+      code="$written"
+    fi
     [[ "$code" =~ $status_re ]] || code="000"
     printf '%s,%s\n' "$now" "$code" >> "$OUT"
     requests=$((requests + 1))
@@ -114,7 +118,7 @@ ST=""
 ST_SERVER_PIDS=""
 ST_PORT=""
 
-# A server on a free loopback port. Mode ok answers 200 to every request; mode every-third answers 503 to every third.
+# A server on a free loopback port. Mode ok answers 200 to every request; mode every-third answers 503 to every third; mode truncated sends a 200 status line and part of the body it announced, then closes the connection.
 ST_SERVER_JS='
 const http = require("node:http");
 const fs = require("node:fs");
@@ -122,6 +126,11 @@ const [mode, portFile] = process.argv.slice(1);
 let count = 0;
 const server = http.createServer((request, response) => {
   count += 1;
+  if (mode === "truncated") {
+    response.writeHead(200, { "content-type": "text/plain", "content-length": "1000" });
+    response.write("partial\n", () => response.socket.destroy());
+    return;
+  }
   const status = mode === "every-third" && count % 3 === 0 ? 503 : 200;
   response.writeHead(status, { "content-type": "text/plain" });
   response.end("body-that-must-not-be-recorded\n");
@@ -209,6 +218,13 @@ self_test() {
   wait "$pid" || status=$?
   st_expect "sigterm-ends-the-run" equals "$status" "0"
   st_expect "sigterm-prints-the-summary" has "$(cat "$ST/term.out")" "non_2xx=0 "
+
+  st_expect "server-truncated-starts" st_start_server truncated
+  status=0
+  out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ST_PORT/" --out "$ST/truncated.csv" --duration 1 --interval 0.25)" || status=$?
+  st_expect "truncated-body-exits-1" equals "$status" "1"
+  st_expect "truncated-body-records-000" has "$(cat "$ST/truncated.csv")" ",000"
+  st_expect "truncated-body-records-no-200" lacks "$(cat "$ST/truncated.csv")" ",200"
 
   # A port nothing listens on: the listener of the ok server is closed by killing it.
   for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; done

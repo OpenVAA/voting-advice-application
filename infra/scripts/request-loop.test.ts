@@ -1,5 +1,5 @@
 /**
- * The request loop, run through its own self-test: loopback servers started with node, one answering 200 and one answering 503 to every third request, a stop file, SIGTERM and a port nothing listens on.
+ * The request loop, run through its own self-test: loopback servers started with node, one answering 200 and one answering 503 to every third request, one closing the connection mid-body after a 200 status line, a stop file, SIGTERM and a port nothing listens on.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -37,6 +37,8 @@ describe('request-loop.sh', () => {
       'every-third-503-counts-failures',
       'stop-file-ends-the-run',
       'sigterm-prints-the-summary',
+      'truncated-body-exits-1',
+      'truncated-body-records-000',
       'no-answer-records-000'
     ]) {
       expect(cases).toContain(`self_test ${name} PASS`);
