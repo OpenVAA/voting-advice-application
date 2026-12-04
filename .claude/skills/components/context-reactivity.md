@@ -59,7 +59,15 @@ route params name one, the app root otherwise. They sit beside `userData`, which
 reference; read them as `contestantCtx.X`. Three more on the contestant context: `nominationsLocked`,
 which, like `answersLocked`, is derived from the one app setting `access.contestantEditing`
 (`getContestantEditing` of `@openvaa/app-shared`): `answersLocked` while it is `locked`,
-`nominationsLocked` while it is `nominationsLocked` or `locked`;
+`nominationsLocked` while it is `nominationsLocked` or `locked`. Both locks are **effective**: they
+are `false` under every value while `actAs` is set, so an administrator acting as the entity edits
+through them; the lock that holds for the contestant is `actAs.contestantLock`, which is what the
+act-as banner reads. `actAs` itself is a reactive accessor too, derived from `page.data.actAs` (the
+protected server load's `ActAsState | undefined`: `entityType`, `entityId` and `contestantLock`,
+one of `'closed'`, `'locked'`, `'nominationsLocked'` or `null`), so read it as `contestantCtx.actAs`
+and never destructure it. While it is set, `entities` and `selectedEntity` are built from the
+admin's entity-level read (`page.data.contestantUserData.entity`, carrying `confirmed`) rather than
+from the user's own editor grants;
 `nominationEntryOffered`, whether the nomination editor lets the selected entity in
 (`nominationEntryOfferedOf` over the two locks, the elections' nomination shapes and the entity's
 type), which every `taskStateOf` caller passes, the field being required; and

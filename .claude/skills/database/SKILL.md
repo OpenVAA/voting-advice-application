@@ -819,6 +819,50 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `07-rpc-security.test.sql` § 8c and
       `25-matrix-conformance.test.sql` hold the censuses the model moved.
 
+11. **An administrator acting as a contestant: admin reads beside the editor reads, and the writers
+    audit themselves.** The Contestant App serves an entity's pages to an admin who holds an admin
+    grant reaching the project and no editor grant on that entity (`isActAs` in
+    `apps/frontend/src/lib/auth/actAs.ts`; decided per request, nothing stored). The database side is
+    migration `00020_admin_act_as.sql`, in `503-entity-rpcs.sql` and `110-admin-audit-log.sql`:
+    - **The three admin reads** answer what the editor reads answer, under an admin gate instead of
+      `private.caller_entity_ids`. `admin_get_entity_user_data(p_project_id, p_entity_type,
+      p_entity_id)` is `LANGUAGE sql` SECURITY INVOKER and returns `get_entity_user_data`'s row plus
+      `confirmed`, when `user_can('project', p_project_id, 'project.edit_entities')` and the row lies in
+      `p_project_id` (no row, never a raise, otherwise; the entity's own editor gets no row).
+      `admin_get_entity_nominations(p_project_id, p_entity_type, p_entity_id)` and
+      `admin_get_nomination_parent_options(p_project_id, p_entity_type, p_entity_id, p_contests)` are
+      plpgsql SECURITY DEFINER, gated by `project.edit_nominations` on the project and
+      `private.entity_project_id(type, id) = p_project_id`, and answer `NULL` otherwise. EXECUTE:
+      `authenticated` only. The options are the contestant's, not every entity an admin could name.
+    - **The private projections.** `private.entity_nominations_projection` and
+      `private.nomination_parent_options_projection` (the latter also checks `p_contests`) hold the one
+      projection both gates return; they ask no authority question, so EXECUTE is revoked from every
+      API role and only the four public readers call them, after their own gate.
+    - **The audit inside the writers.** `upsert_answers`, `update_entity_properties` and
+      `set_entity_nominations` call `PERFORM private.audit_record(...)` after the landed write when the
+      changed list is not empty, the caller is not in `private.caller_entity_ids` (not the entity's own
+      editor), and the caller holds `project.edit_entities` (answers, profile) or both
+      `project.edit_nominations` and `project.edit_entities` (nominations). Actions: `answers.write`
+      (the question ids whose value changed, read under the version guard), `profile.write` (the
+      changed columns, in the writer's allowed-column order) and `nominations.write` (the deleted,
+      inserted and updated ids, both ids of a move, never a parent nomination the call created). No
+      client flag: a direct API call is recorded as the app's call is. An unchanged write adds no row,
+      one changing save adds one, so each autosave that changes something is its own row. A caller
+      without an admin grant never reaches a writer for an entity it does not edit (entity-scope reach
+      is equality), so the audit never refuses a write that would otherwise land.
+    - **`profile.write`** is the one action the CHECK `admin_audit_log_action_check` gained; it is
+      distinct from the admin page's `entity.update` / `entity.image`.
+    - **The locks.** The writers already let a holder of the project's admin permission through
+      `'locked'`, `'nominationsLocked'` and a closed Contestant App, for all four admin roles.
+    - **Confirmation.** No SQL of its own: `enforce_nomination_confirmation` keys on
+      `nomination.confirm`, so a global, account or project admin's edit keeps a nomination confirmed
+      and a project editor's unconfirms it, as the contestant's own does.
+    - **`70-act-as.test.sql`** pins the reads and their refusals, the lock bypass for the four admin
+      roles, one audit row per changing save and none for the editor or an unchanged save, the editor
+      of an organization refused on a member candidate (`P0001` from `upsert_answers`, `42501` from
+      `set_entity_nominations`), an admin with its own editor grant writing unaudited, and the
+      confirmation rule. `07-rpc-security.test.sql` lists the two DEFINER readers in its census.
+
 ## Service Patterns
 
 1. **Edge Function pattern**: 3 Edge Functions in `apps/supabase/supabase/functions/`:
