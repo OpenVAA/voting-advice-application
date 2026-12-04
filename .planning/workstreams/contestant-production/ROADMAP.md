@@ -348,7 +348,7 @@ Plans:
 - [x] 208.1-01-PLAN.md — database: admin read RPCs, audit in the three contestant writers, `profile.write`, migration 00020, pgTAP `70-act-as` (four roles × three locks, audit rows, D-47); covering run (wave 1)
 - [x] 208.1-02-PLAN.md — `lib/auth/actAs.ts` (`isActAs`, `contestantLockOf`), the writer's `asAdmin` reads, `profile.write` and `color` history labels, the open-link label (wave 2)
 - [x] 208.1-03-PLAN.md — server: protected-layout act-as branch (no contestant gates, admin gates kept), entity-less admin pages to the contestant list (D-46, `invitation-landing` red first), entity load's admin read, nomination scope editable in act-as; covering run (wave 3)
-- [ ] 208.1-04-PLAN.md — contestant context: `actAs` accessor, effective locks, act-as entity, admin reads on reload and parent options (wave 4)
+- [x] 208.1-04-PLAN.md — contestant context: `actAs` accessor, effective locks, act-as entity, admin reads on reload and parent options (wave 4)
 - [ ] 208.1-05-PLAN.md — `ActAsBanner` (name, lock, Exit; Log out hidden) in seven locales, mounted on every entity page; names read-only in act-as (wave 5)
 - [ ] 208.1-06-PLAN.md — closed-app bypass, address task hidden, "Open in Contestant App" on the admin page; covering run for 03-06 (wave 6)
 - [ ] 208.1-07-PLAN.md — E2E `perm-candidate-editing/act-as-locks.spec.ts`: writes under each lock and the closed app, banner names it, contestant stays locked (wave 7)
@@ -444,6 +444,6 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
-| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 3/9 | In Progress | - |
+| 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 4/9 | In Progress | - |
 | 209. Admin Nomination Review and Party Confirmation | D | 0/0 | Not started | - |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
