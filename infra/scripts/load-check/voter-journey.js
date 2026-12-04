@@ -152,7 +152,7 @@ function relayBody(id) {
   return JSON.stringify({
     routeId: JOURNEY.routeId,
     locale: JOURNEY.locale,
-    events: [{ name: 'answer', ago: 0, id, attributes: { questionId: 'load-check', value: 1 } }]
+    events: [{ name: 'answer', ago: 0, visitId: id, attributes: { questionId: 'load-check', value: 1 } }]
   });
 }
 

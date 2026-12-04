@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { EventSchema } from '../../apps/frontend/src/lib/analytics/events.schema';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -367,6 +368,23 @@ describe('voter-journey.js', () => {
       /send\(entry\);\s*if \(entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
     );
     expect(text).toContain('tags: { kind: entry.kind }');
+  });
+
+  it('posts a relay event the relay keeps, with its visit id', () => {
+    const source = (name: string): string => {
+      const match = new RegExp(`^function ${name}\\([^)]*\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(text);
+      if (match === null) throw new Error(`voter-journey.js defines no function ${name}`);
+      return match[0];
+    };
+    const build = new Function(
+      'JOURNEY',
+      `${source('visitId')}\n${source('relayBody')}\nreturn relayBody(visitId());`
+    ) as (journey: { routeId: string; locale: string }) => string;
+    const body = JSON.parse(build({ routeId: '/(voters)', locale: 'en' })) as { events: Array<unknown> };
+    expect(body.events).toHaveLength(1);
+    const event = EventSchema.safeParse(body.events[0]);
+    expect(event.success).toBe(true);
+    expect(event.data).toMatchObject({ name: 'answer', visitId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
   });
 
   it('refuses Supabase Auth and Edge Function paths', () => {
