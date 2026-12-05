@@ -11,7 +11,8 @@ This directory contains the configuration system for OpenVAA, including both sta
 
 - `staticSettings.ts` - Hardcoded values like colors, fonts, supported locales, etc.
 - `dynamicSettings.ts` - Runtime-configurable values like election data and feature flags
-- `staticSettings.schema.ts` - The strict schema the build validates the static settings with
+- `staticSettings.schema.ts` - The strict schema of the static settings: the source of the `StaticSettings` type and its documentation, and what the build validates an instance overlay with
+- `staticSettings.type.ts` - The `StaticSettings` type and its parts, inferred from the schema
 - `resolveStaticSettings.ts` - The merge of an instance overlay over the static settings and its validation, run by the build
 - `defaultLocaleCode.ts` - The code of the default locale of `supportedLocales`: the one marked `isDefault`, otherwise the first. Read the default locale through it rather than from `isDefault` directly
 

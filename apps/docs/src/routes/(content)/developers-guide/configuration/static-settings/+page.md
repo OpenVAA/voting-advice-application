@@ -14,7 +14,7 @@ They contain:
 
 Analytics is not a static setting. The analytics provider is chosen by the server environment variable `ANALYTICS_PROVIDER` (`none`, `log` or `posthog`; `none` when unset), next to the other `ANALYTICS_` variables described in [Environment variables](/developers-guide/configuration/environmental-variables#analytics), so changing it needs a restart and no rebuild. Whether usage events other than the page-view count are collected is the dynamic setting `analytics.trackEvents`; see [App settings](/developers-guide/configuration/app-settings).
 
-For every setting and its documentation, see the type, [`staticSettings.type.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/settings/staticSettings.type.ts).
+For every setting and its documentation, see the schema, [`staticSettings.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/settings/staticSettings.schema.ts); the `StaticSettings` type is inferred from it.
 
 ## Instance overlay
 

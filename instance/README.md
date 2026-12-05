@@ -91,7 +91,7 @@ The build checks the overlay and fails, naming the file and the offending key, w
   brackets, parentheses or backslashes;
 - `supportedLocales` is empty or marks more than one locale `isDefault`;
 - a locale in `supportedLocales`, the default included, has no compiled message catalogue;
-- a message file is for a locale the frontend does not compile, overrides a key the base catalogue
+- a message file is for a locale the frontend does not compile, overrides a key the frontend catalogue
   does not have, or changes a message's `{placeholder}` set or HTML tag set;
 - `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
 
@@ -112,7 +112,7 @@ theme: a colour and its `*-content` colour, or `base-content` and one of the thr
 - **The texts of the mails the Edge Functions send.** They live in
   `apps/supabase/supabase/functions/account-access/mailTemplates.ts` and are deployed with the
   functions, not with the frontend. The recovery mail names the login pages'
-  `common.account.forgotPassword` label as the base catalogue spells it, so overriding that key, in
+  `common.account.forgotPassword` label as the frontend catalogue spells it, so overriding that key, in
   `instance/messages/<locale>.json` or in the backend's `translationOverrides`, makes the mail name a
   control the pages no longer show.
 
