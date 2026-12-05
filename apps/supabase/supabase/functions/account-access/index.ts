@@ -11,7 +11,7 @@
  *
  * Before any work of the three operations a browser calls anonymously, `check-code`, `request-link` and `request-recovery`, the caller's address from `cf-connecting-ip` takes a slot of the per-caller limit, one bucket per caller per project across the three. A caller over the limit is answered HTTP 429 `{ error: 'too-many-requests' }` with `Retry-After`, the same for each of them, and a take that fails is answered 500 `{ error: 'internal' }`. The database trusts the address only on a deployment behind Cloudflare and otherwise admits every call. `code-sign-in` and `confirm-address` take no caller slot: the frontend server calls `code-sign-in`, so the address would be the server's, and `confirm-address` is answered only to a signed-in account.
  *
- * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the service role's key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
+ * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the function's own secret key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot. The function serves the deployment's one project, PUBLIC_PROJECT_ID, as send-email does: every link it mails lands on the one frontend SITE_URL names, which serves that project alone, so a request whose `project_id` names another project is refused with the bad-request answer before any operation is read. A request names no page, path or URL: every mailed link is built from SITE_URL, the locale and the token, and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
@@ -20,12 +20,15 @@
  * - SITE_URL: the browser-facing site origin the mailed link points at (required; an unset value means no link is issued)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no mail is sent and the slot is given back)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
- * - SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: set by the platform
+ * - SUPABASE_URL: set by the platform
+ * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
+ * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 
-import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
-import nodemailer from 'npm:nodemailer@10.0.11';
+import nodemailer from 'npm:nodemailer@10.6.1';
 import { actionLinkToken } from '../_shared/actionLink.ts';
+import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { publishableClient, secretClient, type SupabaseClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
@@ -123,21 +126,27 @@ async function handleRequest(req: Request): Promise<Response> {
   }
   if (!served) return answer(BAD_REQUEST_BODY, 400);
   const authorization = req.headers.get('Authorization');
-  // A completion witness is a test instrument, kept only on a request made with the service role's key.
-  const request = admitWitness(parsed, authorization, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
-
-  // The take comes before the work of every operation it limits, so that a refused caller causes no work and every one of them answers alike.
-  if (takesCallerSlot(request.operation)) {
-    const { data: retryAfter, error } = await createAdminClient().rpc('access_caller_take', {
-      p_project_id: request.projectId,
-      p_address: callerAddress(req.headers)
-    });
-    if (error) {
-      log('the caller limit could not be read', describeFailure(error));
-      return answer(INTERNAL_ERROR_BODY, 500);
+  let request: AccountAccessRequest;
+  // Reading the secret key throws on a deployment whose key is not configured; that is answered like a failed take.
+  try {
+    // A completion witness is a test instrument, kept only on a request whose bearer is the function's own secret key.
+    request = admitWitness(parsed, authorization, secretKey);
+    // The take comes before the work of every operation it limits, so that a refused caller causes no work and every one of them answers alike.
+    if (takesCallerSlot(request.operation)) {
+      const { data: retryAfter, error } = await secretClient().rpc('access_caller_take', {
+        p_project_id: request.projectId,
+        p_address: callerAddress(req.headers)
+      });
+      if (error) {
+        log('the caller limit could not be read', describeFailure(error));
+        return answer(INTERNAL_ERROR_BODY, 500);
+      }
+      const seconds = retryAfterSeconds(retryAfter);
+      if (seconds !== null) return tooManyRequests(seconds);
     }
-    const seconds = retryAfterSeconds(retryAfter);
-    if (seconds !== null) return tooManyRequests(seconds);
+  } catch (error) {
+    log('the caller limit could not be read', describeFailure(error));
+    return answer(INTERNAL_ERROR_BODY, 500);
   }
 
   if (request.operation === 'request-link') {
@@ -214,7 +223,7 @@ async function issueRecoveryInBackground(request: RequestRecoveryRequest): Promi
  */
 async function codeSignIn(request: CodeSignInRequest): Promise<Response> {
   try {
-    const { data: claimant, error: lookupError } = await createAdminClient().rpc('invitation_code_claimant_email', {
+    const { data: claimant, error: lookupError } = await secretClient().rpc('invitation_code_claimant_email', {
       p_project_id: request.projectId,
       p_code: request.code
     });
@@ -224,10 +233,8 @@ async function codeSignIn(request: CodeSignInRequest): Promise<Response> {
     }
     if (typeof claimant !== 'string' || claimant === '') return answer(INVALID_CREDENTIALS_BODY, 200);
 
-    // A client of its own for this request, with the public key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
-    const visitor = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
+    // A client of its own for this request, with the publishable key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
+    const visitor = publishableClient();
     const { data: signedIn, error: signInError } = await visitor.auth.signInWithPassword({
       email: claimant,
       password: request.password
@@ -259,7 +266,7 @@ async function answerAddressConfirmation(
 
 /** The answer of a code check: one of the three words, or the internal error when the database cannot answer. */
 async function checkCode(request: CheckCodeRequest): Promise<Response> {
-  const { data, error } = await createAdminClient().rpc('invitation_code_status', {
+  const { data, error } = await secretClient().rpc('invitation_code_status', {
     p_project_id: request.projectId,
     p_code: request.code
   });
@@ -273,8 +280,7 @@ async function checkCode(request: CheckCodeRequest): Promise<Response> {
 /** The effects of one link issue, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(): LinkIssueDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const admin = createAdminClient();
+  const admin = secretClient();
 
   return {
     siteUrl: configuredSiteUrl(),
@@ -282,7 +288,7 @@ function linkIssueDeps(): LinkIssueDeps {
     async signUpClosed() {
       if (signUpClosedMemory.isFresh(SIGN_UP_KEY)) return true;
       const response = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-        headers: { apikey: anonKey },
+        headers: { apikey: publishableKey() },
         signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
       });
       if (!response.ok) {
@@ -301,7 +307,7 @@ function linkIssueDeps(): LinkIssueDeps {
       question.searchParams.set('type', 'magiclink');
       question.searchParams.set('redirect_to', confirmPageUrl);
       const response = await fetch(question, {
-        headers: { apikey: anonKey },
+        headers: { apikey: publishableKey() },
         redirect: 'manual',
         signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
       });
@@ -375,19 +381,18 @@ function linkIssueDeps(): LinkIssueDeps {
 /**
  * The effects of one address confirmation, each wired to the auth service, the database or the mail transport.
  *
- * The caller is read with the public key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
+ * The caller is read with the publishable key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
  */
 function addressConfirmationDeps(): AddressConfirmationDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  let adminClient: ReturnType<typeof createAdminClient> | null = null;
-  const admin = () => (adminClient ??= createAdminClient());
+  let adminClient: SupabaseClient | null = null;
+  const admin = () => (adminClient ??= secretClient());
 
   return {
     siteUrl: configuredSiteUrl(),
 
     async callerAccount(token) {
-      const visitor = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const visitor = publishableClient();
       const { data, error } = await visitor.auth.getUser(token);
       if (error) {
         if (callerTokenRefused(error)) return null;
@@ -444,7 +449,7 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
     async verifyCurrent(tokenHash) {
       const response = await fetch(`${supabaseUrl}/auth/v1/verify`, {
         method: 'POST',
-        headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+        headers: { apikey: publishableKey(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'email_change', token_hash: tokenHash }),
         signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
       });
@@ -467,13 +472,6 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
 
     log
   };
-}
-
-/** A client holding the service role, made for one request and keeping no session. */
-function createAdminClient() {
-  return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
 }
 
 /** The site origin every mailed link points at. It comes from configuration only: nothing a request carries reaches it. */

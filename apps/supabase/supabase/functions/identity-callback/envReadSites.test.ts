@@ -1,7 +1,7 @@
 /**
  * Source-level guard over `index.ts`'s environment READ SITES.
  *
- * `index.ts` cannot be imported by vitest — it imports `@supabase/supabase-js` and `jose` through `npm:` specifiers, which only Deno resolves. So the property asserted here ("every required variable is read through a guard that names it when unset") is asserted against the module's SOURCE TEXT, the way this repository already gates call shapes it cannot execute (`scripts/assert-project-scoped-queries.mjs`).
+ * `index.ts` cannot be imported by vitest — it imports `jose` through an `npm:` specifier, which only Deno resolves, and its client comes from `_shared/clients.ts`, which does the same for `@supabase/supabase-js`. So the property asserted here ("every required variable is read through a guard that names it when unset") is asserted against the module's SOURCE TEXT, the way this repository already gates call shapes it cannot execute (`scripts/assert-project-scoped-queries.mjs`).
  *
  * Why this exists: a required variable read as `Deno.env.get(...)!` throws incidentally when it is unset -- a `SyntaxError` from `JSON.parse(undefined)`, a `TypeError` from `new URL(undefined)` -- so an operator with a half-configured deployment gets an error naming neither the variable nor configuration as the cause, and the function cannot tell that failure from an outage. Every required read goes through `requireEnv`, and this file is what keeps it so. It also pins the whole set of variables the function reads.
  *
@@ -20,7 +20,7 @@ const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'
  *
  * `IDENTITY_PROVIDER_CLIENT_ID` and `IDENTITY_PROVIDER_ISSUER` are NOT here: they are required too, but they are bound by `requireVerifyClaimBinding` (which throws `ERR_AUDIENCE_UNCONFIGURED` / `ERR_ISSUER_UNCONFIGURED`), asserted separately below.
  *
- * `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are NOT here and are NOT required to be guarded: the platform sets both, so there is no deployment in which an operator can leave them unset.
+ * `SUPABASE_URL` and the API keys are NOT here: the function reads none of them itself. Its admin client comes from `secretClient` in `_shared/clients.ts`, which reads the platform's address and takes the secret key from `_shared/apiKeys.ts`, which throws naming the variables when no key can be read.
  */
 const REQUIRE_ENV_GUARDED = [
   'IDENTITY_PROVIDER_TYPE',
@@ -32,9 +32,6 @@ const REQUIRE_ENV_GUARDED = [
 const SERVER_SECRET = 'IDENTITY_CALLBACK_SERVER_SECRET';
 
 const CLAIM_BINDING_GUARDED = ['IDENTITY_PROVIDER_CLIENT_ID', 'IDENTITY_PROVIDER_ISSUER'] as const;
-
-/** The two variables the platform sets. */
-const PLATFORM_SET = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'] as const;
 
 /** The name of every `Deno.env.get('<name>')` read in the source. */
 function readNames(): Array<string> {
@@ -62,10 +59,15 @@ describe('identity-callback env read sites', () => {
     expect(INDEX_SOURCE).toContain('requireVerifyClaimBinding(');
   });
 
-  it("reads the identity provider's variables, the server's secret and the platform's two, and nothing else", () => {
-    expect(readNames()).toEqual(
-      [...REQUIRE_ENV_GUARDED, SERVER_SECRET, ...CLAIM_BINDING_GUARDED, ...PLATFORM_SET].sort()
-    );
+  it("reads the identity provider's variables and the server's secret, and nothing else", () => {
+    expect(readNames()).toEqual([...REQUIRE_ENV_GUARDED, SERVER_SECRET, ...CLAIM_BINDING_GUARDED].sort());
+  });
+
+  it('builds its admin client with the secret key through the shared client factory, unguarded', () => {
+    expect(INDEX_SOURCE).toMatch(/import \{[^}]*\bsecretClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
+    expect(INDEX_SOURCE).toMatch(/\bsupabaseAdmin\s*=\s*secretClient\(\s*\)/);
+    expect(INDEX_SOURCE).not.toMatch(/\b(createClient|publishableClient)\(/);
+    expect(INDEX_SOURCE).not.toMatch(/requireEnv\(\s*'SUPABASE_/);
   });
 
   it('reads no site origin', () => {

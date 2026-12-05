@@ -20,7 +20,9 @@ CREATE OR REPLACE FUNCTION public.get_questions (
   p_election_id uuid DEFAULT NULL,
   p_constituency_id uuid DEFAULT NULL,
   p_election_round integer DEFAULT NULL
-) RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER AS $$
+) RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
   SELECT jsonb_build_object(
     'categories',
     COALESCE(

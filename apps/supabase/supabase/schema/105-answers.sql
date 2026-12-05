@@ -16,7 +16,9 @@
 -- - On UPDATE: validates only new or modified keys.
 -- - Returns early when the answers column is unchanged or empty.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.validate_answers_jsonb () RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION public.validate_answers_jsonb () RETURNS trigger
+SET
+  search_path = '' AS $$
 DECLARE
   p_question_id text;
   p_answer_value jsonb;
@@ -77,7 +79,9 @@ EXECUTE FUNCTION public.validate_answers_jsonb ();
 --------------------------------------------------------------------------------
 -- Question delete cascade: remove orphaned answer keys from JSONB
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.cascade_question_delete_to_jsonb_answers () RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION public.cascade_question_delete_to_jsonb_answers () RETURNS trigger
+SET
+  search_path = '' AS $$
 BEGIN
   UPDATE public.candidates
   SET answers = answers - OLD.id::text
@@ -100,7 +104,9 @@ EXECUTE FUNCTION public.cascade_question_delete_to_jsonb_answers ();
 --------------------------------------------------------------------------------
 -- Question type/choices change protection
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.validate_question_type_change () RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION public.validate_question_type_change () RETURNS trigger
+SET
+  search_path = '' AS $$
 DECLARE
   p_entity_record record;
   p_valid_choices jsonb;

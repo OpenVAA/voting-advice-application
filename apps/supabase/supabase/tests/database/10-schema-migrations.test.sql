@@ -332,9 +332,9 @@ SELECT
   reset_role ();
 
 -- Clean the rate limit counter for our test IP
-DELETE FROM private.feedback_rate_limits
+DELETE FROM private.access_throttle
 WHERE
-  ip_address = '10.0.0.99';
+  key = 'feedback:10.0.0.99';
 
 -- Set request headers with a unique test IP
 SELECT

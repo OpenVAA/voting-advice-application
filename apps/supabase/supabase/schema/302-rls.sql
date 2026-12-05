@@ -1051,7 +1051,7 @@ WITH
     )
   );
 
--- Update: `project.edit_questions`. `merge_question_custom_data` (504-admin-rpcs.sql) is SECURITY INVOKER, and both admin job features call it with the initiating admin's own bearer token ($lib/supabase/job.ts), so an admin without this permission loses those features silently.
+-- Update: `project.edit_questions`. `merge_question_custom_data` (504-admin-rpcs.sql) is SECURITY INVOKER, and both admin job features call it with the initiating admin's own bearer token (`#lib/supabase/job.ts`), so an admin without this permission loses those features silently.
 CREATE POLICY "admin_update_questions" ON public.questions
 FOR UPDATE
   TO authenticated USING (

@@ -24,7 +24,9 @@
 --
 -- Returns false for null, "plain string", 42, [], {} and {"key": 42}.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.is_localized_string (p_val JSONB) RETURNS BOOLEAN LANGUAGE plpgsql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION public.is_localized_string (p_val JSONB) RETURNS BOOLEAN LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
 DECLARE
   p_value JSONB;
 BEGIN
@@ -56,7 +58,9 @@ $$;
 --
 -- Returns true if p_value matches any choice id, and also when p_valid_choices is NULL or carries no ids (nothing to validate against).
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.is_valid_choice_id (p_value JSONB, p_valid_choices JSONB) RETURNS BOOLEAN LANGUAGE plpgsql STABLE AS $$
+CREATE OR REPLACE FUNCTION public.is_valid_choice_id (p_value JSONB, p_valid_choices JSONB) RETURNS BOOLEAN LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
 DECLARE
   p_choice_ids JSONB;
 BEGIN
@@ -82,7 +86,9 @@ $$;
 --
 -- The predicate form of the image-shape rule, callable without an answer write (for example from a CHECK constraint or a bulk_import pre-flight); no schema object calls it, and 08-triggers.test.sql covers it. EXECUTE defaults to PUBLIC, and the function reads no table, so it exposes no data.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.is_image (p_val JSONB) RETURNS BOOLEAN LANGUAGE plpgsql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION public.is_image (p_val JSONB) RETURNS BOOLEAN LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
 BEGIN
   PERFORM public.validate_image(p_val);
   RETURN TRUE;
@@ -100,7 +106,9 @@ $$;
 --
 -- Every rule raises its own message, so a caller is told which part of the value to fix.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.validate_image (p_val JSONB) RETURNS VOID LANGUAGE plpgsql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION public.validate_image (p_val JSONB) RETURNS VOID LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
 BEGIN
   IF p_val IS NULL OR jsonb_typeof(p_val) != 'object' THEN
     RAISE EXCEPTION 'Answer for image question must be an object';
@@ -155,7 +163,9 @@ CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
   p_q_type public.question_type,
   p_valid_choices JSONB DEFAULT NULL
-) RETURNS VOID LANGUAGE plpgsql AS $$
+) RETURNS VOID LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
 DECLARE
   p_answer_value JSONB;
   p_answer_info JSONB;
@@ -539,7 +549,9 @@ $$ LANGUAGE plpgsql;
 --
 -- SECURITY INVOKER, unlike validate_nomination: the role test must see the caller's effective role, which owner rights would replace. It reads no table directly; its authority questions go through `user_can` and the private cap-count helper.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_nomination_confirmation () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.enforce_nomination_confirmation () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 BEGIN
   -- Rule 1: the free-text branch can never be confirmed, on either verb.
   IF NEW.confirmed
@@ -602,7 +614,9 @@ $$;
 --
 -- SECURITY INVOKER: a SECURITY DEFINER body reports the owner as current_user, and the role test would never match.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_nomination_entity_columns () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.enforce_nomination_entity_columns () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 DECLARE
   v_symbol_written boolean;
   v_symbol_refused boolean := false;
@@ -689,7 +703,9 @@ $$;
 --
 -- Each refusal starts with a stable prefix, so `throws_like` can match it and a seed log can tell the two apart. Both name the table, the row and both values; the immutability refusal also names the column, and its prefix says "name" for every protected column, the short name included. The immutability refusal raises SQLSTATE OV001, a code no other refusal raises, so a client recognises it by the code alone and never by its text.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_entity_immutability () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.enforce_entity_immutability () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 DECLARE
   v_col text;
   v_old_row jsonb;

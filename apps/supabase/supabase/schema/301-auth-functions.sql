@@ -59,7 +59,9 @@ service_role;
 --
 -- The ORDER BY makes two tokens for one user identical, so they can be diffed. Correctness does not depend on it: jsonb_agg defines no element order, so the test compares the array as a set.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.custom_access_token_hook (p_event jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
+CREATE OR REPLACE FUNCTION public.custom_access_token_hook (p_event jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE
+SET
+  search_path = '' AS $$
 DECLARE
   claims jsonb;
   grants_claim jsonb;

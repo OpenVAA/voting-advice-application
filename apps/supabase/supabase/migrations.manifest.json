@@ -24,6 +24,22 @@
     {
       "file": "00005_drop_invitation_caller_take.sql",
       "sha256": "0598f3bccac3e89c52e529d49208b5392cf9ead05aeac2165cc1652ab5cd57ec"
+    },
+    {
+      "file": "00006_storage_secret_key.sql",
+      "sha256": "7d7ca4f163f873d60937c6f79ddc14e645ea58e8034ef66120ad2b7fe7dcb807"
+    },
+    {
+      "file": "00007_advisor_fixes.sql",
+      "sha256": "5a165f3094b2b589b460fd2bd76a242d1b7743ba99b49c7260f71d2c376c682d"
+    },
+    {
+      "file": "00008_feedback_limit_expiry.sql",
+      "sha256": "8e39d10c833c52f66d15515e3b828bb8e4b2b2d265e5a410b14171745c37a8bd"
+    },
+    {
+      "file": "00009_feedback_limit_on_access_throttle.sql",
+      "sha256": "7b4863676756869c9cc40513a08a7ab8731c1ce7d9c4aa0384117af39a328ceb"
     }
   ]
 }

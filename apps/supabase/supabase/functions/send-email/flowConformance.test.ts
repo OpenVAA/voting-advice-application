@@ -3,7 +3,7 @@
  *
  * THIS MODULE IS THE ONE THE BRIEF'S CENSUS MISSED. `162-IMPLEMENTATION-BRIEF.md` § 5 names four frontend claim readers; D-25 measured five, and the fifth is this one. It is NOT a display read: it gates BULK SEND, so when the claim changed under 162-06 the pre-change reader's `payload.user_roles || []` would have evaluated to the empty list and every administrator would have lost bulk send — a silent authorisation outage in a module no plan named. A flow check built on the brief's number would have omitted the only one of the five whose failure is an outage, which is why the census behind this file was re-derived from the tree rather than taken from any document.
  *
- * In the shape of `identity-callback/envReadSites.test.ts`: `index.ts` imports `@supabase/supabase-js` and `nodemailer` through `npm:` specifiers, which only Deno resolves, so it cannot be imported by vitest, and the properties are asserted against the module's SOURCE TEXT.
+ * In the shape of `identity-callback/envReadSites.test.ts`: `index.ts` imports `nodemailer` through an `npm:` specifier, and its clients from `_shared/clients.ts`, which imports `@supabase/supabase-js` the same way; only Deno resolves them, so it cannot be imported by vitest, and the properties are asserted against the module's SOURCE TEXT.
  *
  * THE PERMISSION VOCABULARY IS DERIVED, NEVER TRANSCRIBED. It is read out of the declarative enum source at `schema/000-enums.sql`, and its size is pinned at 23.
  *
@@ -116,7 +116,7 @@ describe('send-email flow conformance', () => {
     const gateAt = INDEX_SOURCE.indexOf('const mayBulkSend = await callerMayOnProject(callerClient');
     expect(gateAt).toBeGreaterThan(-1);
     expect(refusal!.index!).toBeGreaterThan(gateAt);
-    const adminAt = INDEX_SOURCE.indexOf('SUPABASE_SERVICE_ROLE_KEY');
+    const adminAt = INDEX_SOURCE.indexOf('secretClient(');
     expect(adminAt).toBeGreaterThan(refusal!.index! + refusal![0].length);
   });
 
@@ -137,9 +137,21 @@ describe('send-email flow conformance', () => {
   it('asks the gate through the CALLER client, before the service-role client exists', () => {
     expect(INDEX_SOURCE).not.toMatch(/callerMayOnProject\(\s*supabaseAdmin/);
     const gateAt = INDEX_SOURCE.indexOf('callerMayOnProject(callerClient');
-    const adminAt = INDEX_SOURCE.indexOf('SUPABASE_SERVICE_ROLE_KEY');
+    const adminAt = INDEX_SOURCE.indexOf('secretClient(');
     expect(gateAt).toBeGreaterThan(-1);
     expect(adminAt).toBeGreaterThan(gateAt);
+  });
+
+  it('takes its clients from the shared client factory: the caller client the publishable key with the caller’s own Authorization, the admin client the secret key', () => {
+    expect(INDEX_SOURCE).toMatch(/import \{[^}]*\bpublishableClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
+    expect(INDEX_SOURCE).toMatch(/import \{[^}]*\bsecretClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
+    expect(INDEX_SOURCE).not.toMatch(/\b(createClient|publishableKey|secretKey)\(/);
+    expect(INDEX_SOURCE).not.toMatch(/Deno\.env\.get\('SUPABASE_[A-Z_]*'\)/);
+    expect(INDEX_SOURCE.split('secretClient(').length - 1).toBe(1);
+    expect(INDEX_SOURCE).toMatch(
+      /\bcallerClient\s*=\s*publishableClient\(\s*\{\s*global:\s*\{\s*headers:\s*\{\s*Authorization:\s*authHeader\s*\}\s*\}/
+    );
+    expect(INDEX_SOURCE).toMatch(/\bsupabaseAdmin\s*=\s*secretClient\(\s*\)/);
   });
 
   it('sends the HTML part with escaped variables and never as a caller-chosen sender (162-REVIEW WR-02)', () => {
