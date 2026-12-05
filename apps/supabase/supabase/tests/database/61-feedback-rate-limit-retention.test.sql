@@ -6,7 +6,7 @@
 --
 -- The limit itself, five inserts per five minutes per address, is pinned too.
 --
--- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id).
+-- Depends on: 00-helpers.test.sql (set_test_user, reset_role, create_test_data, test_id), 59-access-caller-limit.test.sql (pins that the sweep skips locked rows).
 BEGIN;
 
 SET
@@ -247,21 +247,24 @@ SELECT
   reset_role ();
 
 -- =====================================================================
--- 4. The sweep never waits on a row another sender holds
+-- 4. The trigger takes its own key before it sweeps, so the sweep never waits on its own row
 -- =====================================================================
 SELECT
   ok (
     (
       SELECT
-        p.prosrc ~ 'FOR UPDATE SKIP LOCKED'
+        position('private.access_throttle_take' IN p.prosrc) > 0
+        AND position('private.access_throttle_take' IN p.prosrc) < position(
+          'private.access_throttle_sweep(''feedback:'', v_key' IN p.prosrc
+        )
       FROM
         pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE
-        n.nspname = 'private'
-        AND p.proname = 'access_throttle_sweep'
+        n.nspname = 'public'
+        AND p.proname = 'check_feedback_rate_limit'
     ),
-    'concurrency: the delete skips rows another transaction has locked, so concurrent senders never wait on each other''s rows'
+    'concurrency: the trigger takes its own key before it sweeps the ended feedback: keys, so the sweep, which skips locked rows (59-access-caller-limit), never waits on its own row'
   );
 
 SELECT
