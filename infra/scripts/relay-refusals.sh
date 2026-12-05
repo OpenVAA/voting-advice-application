@@ -141,12 +141,6 @@ run_cases() {
 # Self-test. Loopback servers only.
 # ---------------------------------------------------------------------------------------------------
 
-ST_CASES=0
-ST_FAILED=0
-ST=""
-ST_SERVER_PIDS=""
-ST_PORT=""
-
 # A server on a free loopback port. Mode rules applies the relay's rules in its order: Sec-Fetch-Site other than same-origin 403; no Sec-Fetch-Site and an Origin other than its own 403; a declared or a received body over 32768 bytes 413; a body that is not a JSON object with routeId, locale and events and no other key 400; otherwise 204. Mode always-204 answers 204 to every request. A refusal carries a body the script must not record.
 ST_SERVER_JS='
 const http = require("node:http");
@@ -181,29 +175,16 @@ server.listen(0, "127.0.0.1", () => fs.writeFileSync(portFile, String(server.add
 # Whether the output holds the line of the case with the given status and result. Matched in the shell rather than by `printf | grep -q`: under pipefail that pipe fails whenever grep finds the line and exits before printf has written the lines after it.
 st_case_line() {
   local out="$1" name="$2" status="$3" expected="$4" result="$5"
-  has $'\n'"$out"$'\n' $'\n'"c01_${name} status=${status} expected=${expected} result=${result}"$'\n'
-}
-
-st_cleanup() {
-  local pid
-  for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; done
-  [ -z "$ST" ] || rm -rf "$ST"
+  st_has $'\n'"$out"$'\n' $'\n'"c01_${name} status=${status} expected=${expected} result=${result}"$'\n'
 }
 
 self_test() {
   local out status pid rules_port name expected
   local expectations="cross_site:403 foreign_origin:403 declared_33k:413 chunked_33k:413 envelope_destination:400 envelope_host:400 event_url:204 event_host:204 control:204"
 
-  ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-relay-refusals-test.XXXXXX")"
-  trap st_cleanup EXIT
+  st_begin relay-refusals node || return 1
   # Every case is sent straight to 127.0.0.1, never through a proxy that could carry it elsewhere.
   unset HTTPS_PROXY https_proxy HTTP_PROXY http_proxy ALL_PROXY all_proxy
-
-  if ! command -v node > /dev/null 2>&1; then
-    st_result "node-on-path" fail
-    echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-    return 1
-  fi
 
   st_expect "server-rules-starts" st_start_server rules
   rules_port="$ST_PORT"
@@ -214,9 +195,9 @@ self_test() {
     expected="${pair##*:}"
     st_expect "rules-$name" st_case_line "$out" "$name" "$expected" "$expected" PASS
   done
-  st_expect "rules-exits-0" equals "$status" "0"
-  st_expect "rules-summary-has-no-failure" has "$out" "c01_summary cases=9 failed=0"
-  st_expect "rules-records-no-body" lacks "$out" "body-that-must-not-be-recorded"
+  st_expect "rules-exits-0" st_equals "$status" "0"
+  st_expect "rules-summary-has-no-failure" st_has "$out" "c01_summary cases=9 failed=0"
+  st_expect "rules-records-no-body" st_lacks "$out" "body-that-must-not-be-recorded"
   if st_case_line "$out" control 000 204 FAIL || st_case_line "$out" control 204 204 PAS; then
     st_result "case-line-reads-whole-lines" fail
   else
@@ -228,8 +209,8 @@ self_test() {
   out="$(bash "$SCRIPT_PATH" --base-url "http://localhost:$ST_PORT" --probe st2 2>&1)" || status=$?
   st_expect "always-204-cross_site-fails" st_case_line "$out" cross_site 204 403 FAIL
   st_expect "always-204-control-passes" st_case_line "$out" control 204 204 PASS
-  st_expect "always-204-exits-1" equals "$status" "1"
-  st_expect "always-204-summary-counts-failures" has "$out" "c01_summary cases=9 failed=6"
+  st_expect "always-204-exits-1" st_equals "$status" "1"
+  st_expect "always-204-summary-counts-failures" st_has "$out" "c01_summary cases=9 failed=6"
 
   # A port nothing listens on: the listener of the rules server is closed by killing it.
   for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; done
@@ -237,12 +218,12 @@ self_test() {
   status=0
   out="$(bash "$SCRIPT_PATH" --base-url "http://127.0.0.1:$rules_port" --probe st3 2>&1)" || status=$?
   st_expect "no-answer-records-000" st_case_line "$out" control 000 204 FAIL
-  st_expect "no-answer-exits-1" equals "$status" "1"
+  st_expect "no-answer-exits-1" st_equals "$status" "1"
 
   # An https origin passes the shape and confirmation checks and is sent to: the same closed loopback port, over https.
   status=0
   out="$(bash "$SCRIPT_PATH" --base-url "https://127.0.0.1:$rules_port/" --confirm-target "https://127.0.0.1:$rules_port/" --probe st5 2>&1)" || status=$?
-  if [ "$status" = "1" ] && has "$out" "c01_summary cases=9 failed=9" && st_case_line "$out" control 000 204 FAIL; then
+  if [ "$status" = "1" ] && st_has "$out" "c01_summary cases=9 failed=9" && st_case_line "$out" control 000 204 FAIL; then
     st_result "https-origin-with-confirm-target-is-sent" pass
   else
     st_result "https-origin-with-confirm-target-is-sent" fail
@@ -251,7 +232,7 @@ self_test() {
   # The three refusals below exit before curl runs, so nothing is sent to their hosts.
   status=0
   out="$(bash "$SCRIPT_PATH" --base-url "https://deploy.example.org" --probe st6 2>&1)" || status=$?
-  if [ "$status" = "2" ] && has "$out" "needs --confirm-target"; then
+  if [ "$status" = "2" ] && st_has "$out" "needs --confirm-target"; then
     st_result "https-origin-without-confirm-target-is-a-usage-error" pass
   else
     st_result "https-origin-without-confirm-target-is-a-usage-error" fail
@@ -259,14 +240,13 @@ self_test() {
 
   status=0
   bash "$SCRIPT_PATH" --base-url "https://deploy.example.org" --confirm-target "https://deploy.example.org/" --probe st7 > /dev/null 2>&1 || status=$?
-  st_expect "confirm-target-that-differs-is-a-usage-error" equals "$status" "2"
+  st_expect "confirm-target-that-differs-is-a-usage-error" st_equals "$status" "2"
 
   status=0
   bash "$SCRIPT_PATH" --base-url "http://example.org" --confirm-target "http://example.org" --probe st8 > /dev/null 2>&1 || status=$?
-  st_expect "non-https-base-url-is-a-usage-error" equals "$status" "2"
+  st_expect "non-https-base-url-is-a-usage-error" st_equals "$status" "2"
 
-  echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-  [ "$ST_FAILED" -eq 0 ]
+  st_finish
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -289,7 +269,7 @@ main() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --base-url | --confirm-target | --probe)
-        [ "$#" -ge 2 ] || usage_error "$1 requires a value"
+        require_value "$1" "$#"
         case "$1" in
           --base-url) BASE_URL="$2" ;;
           --confirm-target) CONFIRM_TARGET="$2" ;;

@@ -112,12 +112,6 @@ run_loop() {
 # Self-test. Loopback servers only.
 # ---------------------------------------------------------------------------------------------------
 
-ST_CASES=0
-ST_FAILED=0
-ST=""
-ST_SERVER_PIDS=""
-ST_PORT=""
-
 # A server on a free loopback port. Mode ok answers 200 to every request; mode every-third answers 503 to every third; mode truncated sends a 200 status line and part of the body it announced, then closes the connection.
 ST_SERVER_JS='
 const http = require("node:http");
@@ -158,42 +152,29 @@ st_lines_well_formed() {
   [ -s "$1" ] && ! grep -qvE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z,[0-9]{3}$' "$1"
 }
 
-st_cleanup() {
-  local pid
-  for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; done
-  [ -z "$ST" ] || rm -rf "$ST"
-}
-
 self_test() {
   local out status started elapsed stopper pid ok_port
 
-  ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-request-loop-test.XXXXXX")"
-  trap st_cleanup EXIT
-
-  if ! command -v node > /dev/null 2>&1; then
-    st_result "node-on-path" fail
-    echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-    return 1
-  fi
+  st_begin request-loop node || return 1
 
   st_expect "server-ok-starts" st_start_server ok
   ok_port="$ST_PORT"
   status=0
   out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/ok.csv" --duration 3 --interval 0.25)" || status=$?
-  st_expect "all-2xx-exits-0" equals "$status" "0"
-  st_expect "all-2xx-counts-no-failure" equals "$(st_non_2xx "$out")" "0"
+  st_expect "all-2xx-exits-0" st_equals "$status" "0"
+  st_expect "all-2xx-counts-no-failure" st_equals "$(st_non_2xx "$out")" "0"
   st_expect "all-2xx-counts-requests" greater "$(st_requests "$out")" "3"
-  st_expect "all-2xx-writes-one-line-per-request" equals "$(wc -l < "$ST/ok.csv" | tr -d ' ')" "$(st_requests "$out")"
+  st_expect "all-2xx-writes-one-line-per-request" st_equals "$(wc -l < "$ST/ok.csv" | tr -d ' ')" "$(st_requests "$out")"
   st_expect "all-2xx-lines-are-utc-and-status" st_lines_well_formed "$ST/ok.csv"
-  st_expect "all-2xx-records-no-body" lacks "$(cat "$ST/ok.csv")$out" "body-that-must-not-be-recorded"
-  st_expect "all-2xx-prints-times" has "$out" " first_utc=20"
+  st_expect "all-2xx-records-no-body" st_lacks "$(cat "$ST/ok.csv")$out" "body-that-must-not-be-recorded"
+  st_expect "all-2xx-prints-times" st_has "$out" " first_utc=20"
 
   st_expect "server-every-third-starts" st_start_server every-third
   status=0
   out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ST_PORT/" --out "$ST/third.csv" --duration 3 --interval 0.25)" || status=$?
-  st_expect "every-third-503-exits-1" equals "$status" "1"
+  st_expect "every-third-503-exits-1" st_equals "$status" "1"
   st_expect "every-third-503-counts-failures" greater "$(st_non_2xx "$out")" "0"
-  st_expect "every-third-503-records-503" has "$(cat "$ST/third.csv")" ",503"
+  st_expect "every-third-503-records-503" st_has "$(cat "$ST/third.csv")" ",503"
 
   status=0
   started="$SECONDS"
@@ -202,13 +183,13 @@ self_test() {
   out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/until.csv" --until "$ST/stop" --interval 0.25)" || status=$?
   elapsed=$((SECONDS - started))
   wait "$stopper" 2> /dev/null || true
-  st_expect "stop-file-ends-the-run" equals "$status" "0"
+  st_expect "stop-file-ends-the-run" st_equals "$status" "0"
   st_expect "stop-file-ends-the-run-promptly" [ "$elapsed" -le 6 ]
   st_expect "stop-file-run-made-requests" greater "$(st_requests "$out")" "0"
 
   status=0
   bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/stale.csv" --until "$ST/stop" > /dev/null 2>&1 || status=$?
-  st_expect "stale-stop-file-is-a-usage-error" equals "$status" "2"
+  st_expect "stale-stop-file-is-a-usage-error" st_equals "$status" "2"
 
   status=0
   bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/term.csv" --duration 60 --interval 0.25 > "$ST/term.out" 2>&1 &
@@ -216,30 +197,29 @@ self_test() {
   sleep 1
   kill -TERM "$pid" 2> /dev/null || true
   wait "$pid" || status=$?
-  st_expect "sigterm-ends-the-run" equals "$status" "0"
-  st_expect "sigterm-prints-the-summary" has "$(cat "$ST/term.out")" "non_2xx=0 "
+  st_expect "sigterm-ends-the-run" st_equals "$status" "0"
+  st_expect "sigterm-prints-the-summary" st_has "$(cat "$ST/term.out")" "non_2xx=0 "
 
   st_expect "server-truncated-starts" st_start_server truncated
   status=0
   out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ST_PORT/" --out "$ST/truncated.csv" --duration 1 --interval 0.25)" || status=$?
-  st_expect "truncated-body-exits-1" equals "$status" "1"
-  st_expect "truncated-body-records-000" has "$(cat "$ST/truncated.csv")" ",000"
-  st_expect "truncated-body-records-no-200" lacks "$(cat "$ST/truncated.csv")" ",200"
+  st_expect "truncated-body-exits-1" st_equals "$status" "1"
+  st_expect "truncated-body-records-000" st_has "$(cat "$ST/truncated.csv")" ",000"
+  st_expect "truncated-body-records-no-200" st_lacks "$(cat "$ST/truncated.csv")" ",200"
 
   # A port nothing listens on: the listener of the ok server is closed by killing it.
   for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; done
   ST_SERVER_PIDS=""
   status=0
   out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/down.csv" --duration 1 --interval 0.25)" || status=$?
-  st_expect "no-answer-exits-1" equals "$status" "1"
-  st_expect "no-answer-records-000" has "$(cat "$ST/down.csv")" ",000"
+  st_expect "no-answer-exits-1" st_equals "$status" "1"
+  st_expect "no-answer-records-000" st_has "$(cat "$ST/down.csv")" ",000"
 
   status=0
   bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/usage.csv" > /dev/null 2>&1 || status=$?
-  st_expect "no-end-condition-is-a-usage-error" equals "$status" "2"
+  st_expect "no-end-condition-is-a-usage-error" st_equals "$status" "2"
 
-  echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-  [ "$ST_FAILED" -eq 0 ]
+  st_finish
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -262,7 +242,7 @@ main() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --url | --out | --until | --duration | --interval)
-        [ "$#" -ge 2 ] || usage_error "$1 requires a value"
+        require_value "$1" "$#"
         case "$1" in
           --url) URL="$2" ;;
           --out) OUT="$2" ;;

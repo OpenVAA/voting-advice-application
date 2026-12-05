@@ -208,14 +208,6 @@ run_check() {
 # Self-test. A stand-in docker on the PATH records whether it was called; no container runs.
 # ---------------------------------------------------------------------------------------------------
 
-ST_CASES=0
-ST_FAILED=0
-ST=""
-
-st_cleanup() {
-  [ -z "$ST" ] || rm -rf "$ST"
-}
-
 # Runs the script with the stand-in docker first on the PATH; sets ST_STATUS and ST_CALLED (yes when docker was run).
 st_run() {
   ST_STATUS=0
@@ -262,15 +254,8 @@ self_test() {
   # Each case sets the key variables it needs; none is taken from the calling shell.
   unset SUPABASE_PUBLISHABLE_KEY SUPABASE_ANON_KEY
 
-  ST="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/openvaa-load-check-test.XXXXXX")"
-  trap st_cleanup EXIT
+  st_begin load-check node || return 1
   mkdir "$ST/bin" "$ST/runs"
-
-  if ! command -v node > /dev/null 2>&1; then
-    st_result "node-on-path" fail
-    echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-    return 1
-  fi
 
   # The stand-in docker records that it ran and its arguments, and writes a one-step summary where /out is mounted.
   cat > "$ST/bin/docker" << 'STUB'
@@ -389,8 +374,7 @@ STUB
     st_result "https-origin-reaches-k6-without-trailing-slash" fail
   fi
 
-  echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
-  [ "$ST_FAILED" -eq 0 ]
+  st_finish
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -411,7 +395,7 @@ main() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --base-url | --journey | --steps | --step-seconds | --max-rate | --confirm-target | --out)
-        [ "$#" -ge 2 ] || usage_error "$1 requires a value"
+        require_value "$1" "$#"
         case "$1" in
           --base-url) BASE_URL="$2" ;;
           --journey) JOURNEY="$2" ;;
