@@ -562,7 +562,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `22023` while the set is validated, before any write (file 61, EARLY). The guards' refusals pass
        through: `OV004` beginning `A caller may originate at most ` for the cap, `23514` for the two
        nomination-shape rules (and the constituency rule for every other writer).
-     - **The refusal codes.** The seven refusals the frontend tells apart carry SQLSTATEs of class `OV`,
+     - **The refusal codes.** The refusals the frontend tells apart carry SQLSTATEs of class `OV`,
        which no PostgreSQL error uses: `OV001` the frozen name (`enforce_entity_immutability`), `OV002`
        contestant editing `'locked'` (`upsert_answers`, `update_entity_properties`,
        `set_entity_nominations`), `OV003` the changed writable nominations, `OV004` the pending-parent
@@ -570,7 +570,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `'nominationsLocked'` (`set_entity_nominations`) and `OV007` the entity row changed since it was
        read (`admin_update_entity`, `upsert_answers`, `update_entity_properties`: raised only when the
        row the caller sees has another `updated_at`; the lock `OV002` is asked first, and any other
-       refused write is `42501`). The
+       refused write is `42501`), and from the nomination review functions (item 12) `OV008` a request
+       rejected or a placeholder deleted where the election requires a parent, `OV009` a name-change
+       request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
+       several parties match (`admin_nomination_actions`, answered per action as `ambiguous`). The
        data writer exports them as `REFUSAL_CODES` (`OV007` as `REFUSAL_CODES.entityChanged`) and matches on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
@@ -863,6 +866,71 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `set_entity_nominations`), an admin with its own editor grant writing unaudited, and the
       confirmation rule. `07-rpc-security.test.sql` lists the two DEFINER readers in its census.
 
+12. **Admin nomination review: requests and notices in one table, one admin write RPC, one queue
+    read.** Migrations `00021_contestant_requests.sql`, `00022_admin_nomination_actions.sql` and
+    `00023_admin_pending_tasks.sql`; the schema in `111-contestant-requests.sql`, the policies in
+    `302-rls.sql`, the functions in `509-admin-nomination-review-rpcs.sql` and the claim in `508`:
+    - **`public.contestant_requests`** holds a contestant's pending name-change request (`kind 'name'`,
+      `status 'pending'`) and the decided notices (`approved`, `rejected`, and for a parent `removed`),
+      one entity FK set (`entity_type` generated from it), `nomination_id` on a parent row only,
+      `details` jsonb, the admin's `reason` (at most 1000 characters, never audited), `batch_id`,
+      `decided_by`/`decided_at`, `dismissed_at`, `mailed_at`. One pending name request per entity
+      (unique partial index `contestant_requests_one_pending_name`). No API role writes it: no
+      INSERT/UPDATE/DELETE policy or grant; SELECT for the project's `project.edit_entities` holders
+      and for the entity's own editors (`private.caller_entity_ids`), no `anon` policy. Three
+      AFTER UPDATE triggers over `private.contestant_notice_field_changed` (DEFINER) end a notice when
+      its field changes: `cleanup_contestant_parent_notice` on `nominations` (parent or requested
+      parent), `cleanup_contestant_name_notice` on `candidates` (first or last name) and on
+      `organizations` (name or short name). A decider writes the field first and the notice after, so
+      its own notice survives.
+    - **`private.requested_name_key(text)`** is the one comparison of requested names: NFKC, trimmed,
+      inner white space collapsed, lower-cased, blank → NULL. The queue's grouping, its accept effect
+      and `accept` all use it, so they agree.
+    - **The contestant's side.** `request_entity_name_change(p_project_id, p_entity_type,
+      p_entity_id, p_names)` (DEFINER; 42501 without an editor grant on the entity, `OV002` under
+      `'locked'`, `OV009` for an unconfirmed entity, 22023 on the shape; replaces the pending request
+      and dismisses decided name notices; writes no entity row). `dismiss_contestant_notice(p_project_id,
+      p_request_id)` (DEFINER; 42501 outside the entity's editors, 22023 for a pending row; no lock).
+      `get_entity_notices` (own editor grant, not `user_can`, so a parent organization's editor does not
+      read its candidates' reasons) and `admin_get_entity_notices` (`project.edit_entities`) return
+      `private.entity_notices_projection`: `{ pending, notices }`, NULL rather than a raise.
+    - **`admin_get_nomination_panel(p_project_id, p_entity_type, p_entity_id)`** (DEFINER,
+      `project.edit_nominations`, NULL otherwise): the act-as nominations projection plus
+      `parent_status` (`requested` / `placeholder` / `linked` / `none`), `parent_nomination_id`,
+      `parent_confirmed` and `parent_required`. A placeholder is `private.nomination_is_placeholder`:
+      an unconfirmed organization or alliance nomination whose `created_by` holds no privileged grant
+      on the project; it reads `grants`, so no API role executes it directly.
+    - **`admin_nomination_actions(p_project_id, p_actions)`** is the one admin write: SECURITY
+      INVOKER, gate `nomination.confirm` first (42501, so a project editor is refused), whole-argument
+      shape check next (22023: 1 to 1000 actions, members, a reason over 1000, a symbol over 50).
+      Actions `link`, `create`, `accept`, `reject`, `confirm`, `unconfirm`, `symbol`, `merge`,
+      `delete`, `approve-name` and `reject-name`, each in its own `BEGIN … EXCEPTION` block, guarded by
+      the versions it carries, and ended with `SET CONSTRAINTS validate_nomination_parent_required
+      IMMEDIATE` then `DEFERRED` so the parent rule fires inside its own action. Per-action outcomes:
+      `done`, `changed` (OV007), `parent-required` (OV008 or the parent rule), `forbidden`,
+      `duplicate` (23505), `ambiguous` (OV010), `not-found` (P0002), `failed`. Only `confirm`
+      confirms; a created party is confirmed. The notices and the placeholder test go through three
+      private DEFINER helpers that ask `nomination.confirm` themselves: `contestant_notice_record`,
+      `name_request_decided` (OV007 on a stale request) and `nomination_placeholder_checked`.
+      Answers `{ batch_id, results }`; the notices of one call share `batch_id`.
+    - **The audit actions** the CHECK gained: `nomination.confirm`, `nomination.unconfirm`,
+      `nomination.symbol`, `nomination.parent`, `nomination.merge`, `nomination.delete`, <!-- skill-link-allow: nomination.merge -->
+      `entity.create` and `name.reject` (an approval records `entity.update` through
+      `admin_update_entity`). Ids and column names only.
+    - **`admin_pending_tasks(p_project_id, p_kind, p_election_id, p_query, p_offset, p_limit)`**
+      (DEFINER, STABLE, `project.edit_entities`, NULL otherwise, asked before the kind's 22023): one
+      page of at most 50 rows, oldest first, of `requested-party` / `requested-alliance` groups (by
+      election and name key, with members, `parent_required` and `accept_effect`), `placeholder`,
+      `unconfirmed` and `name-change`; plus `total`, `may_resolve` (`nomination.confirm`),
+      `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
+    - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id)`** (508, service role only):
+      sets `mailed_at` on the batch's unmailed notices `p_actor` decided and returns them per entity
+      with the editors' addresses (placeholder and blank addresses left out) and well-formed
+      `preferred_locale`. The `contestant-admin` Edge Function's `notify` operation calls it and mails
+      one notice per recipient; the claim is not undone when a send fails.
+    - **pgTAP** `71-contestant-requests`, `72-admin-nomination-actions` and `73-admin-pending-tasks`;
+      `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
+
 ## Service Patterns
 
 1. **Edge Function pattern**: 3 Edge Functions in `apps/supabase/supabase/functions/`:
@@ -1124,16 +1192,16 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
 
 ## pgTAP Testing Conventions
 
-1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **69** files in
-   `apps/supabase/supabase/tests/database/` (`00` to `63`, two files numbered `59`, with `00z` and the five `39a` to `39e`;
+1. **Test infrastructure**: pgTAP extension loaded in `00-helpers.test.sql`. **81** files in
+   `apps/supabase/supabase/tests/database/` (`00` to `73`, two files each numbered `59`, `60` and `61`, with `00z` and the five `39a` to `39e`;
    there is no file `13` and no `39`), in byte order of their names: `00-helpers` is the
    persistent-helper phase and runs its own smoke tests under `no_plan()`, `00z-invitation-link-witness`
    applies the test-only fixture `../fixtures/invitation-link-witness.psql` outside a transaction (so
    every later file finds `private.invitation_link_witness` and its two functions; the file is listed
-   in `.prettierignore` because it holds a psql `\ir`), and the other **66** declare plans summing to
-   **3110**, `00z` included (measured 2026-12-02). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
+   in `.prettierignore` because it holds a psql `\ir`), and the other **80** declare plans summing to
+   **3765**, `00z` included (measured 2026-12-05). A run reports those plus `00-helpers`' `no_plan()` assertions. Run with
    `supabase db reset` to reload helpers, then `supabase test db`. The largest file is
-   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (44)`.
+   `23-nominations-write.test.sql`, `plan (141)`; `07-rpc-security.test.sql` is `plan (50)`.
    - `39c-invitations-service-helpers.test.sql` counts only the `private.invitation_link_witness`
      records it opens, so the rows an E2E run leaves there (no teardown removes them) do not redden
      it. For the per-file plans, read them from the files:

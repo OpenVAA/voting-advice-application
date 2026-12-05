@@ -1,6 +1,6 @@
 # Admin app
 
-The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up and their accounts fixed, and three experimental tools built on language models: argument condensation, question info generation and a jobs monitor for both.
+The Admin App, under `/admin`, holds tools for the people who run an election's VAA. It has the contestant screens, where the project's candidates and parties are looked up and their accounts fixed; Pending tasks, where the parties contestants ask for, their nominations and their name-change requests are reviewed; and three experimental tools built on language models: argument condensation, question info generation and a jobs monitor for both.
 
 ## Access
 
@@ -38,9 +38,59 @@ An admin edits what a contestant edits themselves (the profile, the info questio
 - **The audit.** The database writers record the save themselves, with no flag from the client, so a direct API call is recorded as a save from the page is. A changing write to an entity's answers, profile or nominations by a caller who is not that entity's own editor adds one row to `admin_audit_log` in the write's transaction: `answers.write` naming the question ids, `profile.write` naming the columns, `nominations.write` naming the nomination ids. Values are never recorded. An unchanged save adds no row, and every autosave that changes something adds one. The log stays append-only, and the contestant page's history lists these rows.
 - **Confirmation.** An admin who may confirm nominations (a global admin, an account admin or a project admin) leaves a confirmed nomination confirmed when editing it as the contestant. A project editor's edit unconfirms it, as the contestant's own edit does.
 
+## Pending tasks
+
+`/admin/pending-tasks` is the review queue, beside Contestants in the admin menu and on the Admin home. It lists what waits for an administrator, oldest first, 50 rows a page, and is read on the server through `admin_pending_tasks`. Everyone the contestant screens admit (the holders of `project.edit_entities`) sees it. Only the holders of `nomination.confirm` on the project (a global admin, an admin of the project's account and a project admin) resolve anything: a project editor sees the same rows with no selection, no actions and a note that resolving needs a permission they do not have, and the database refuses them every resolution all the same.
+
+- **The five kinds.** A row is one of:
+  - a **requested party**: candidates' nominations that name a party not yet in the project (the `requestedParentOrganization` a contestant typed in the nomination editor);
+  - a **requested alliance**: the same for parties' nominations;
+  - an **unconfirmed party**: a parent nomination a contestant made for their own nomination, which no administrator has confirmed yet;
+  - an **unconfirmed nomination**: a nomination that asks for no party and waits for a confirmation, including a party nomination an administrator created;
+  - a **name change**: a confirmed contestant's request for new names (below).
+
+  Kinds 1 to 4 cover only nominations of the elections' current round that the election's nomination shape admits.
+
+- **Grouping.** Requests for a party are grouped by election and by the requested name compared without case, surrounding white space, repeated inner white space or Unicode compatibility forms, so "Uusi Puolue" and " uusi puolue" are one row, which reads, for example, "Uusi Puolue · Eduskuntavaalit 2027 · 7 candidates" and lists each candidate with their constituency. A decision on the row applies to every nomination in it; the resolve dialog lets the admin leave some of them out. Every other kind is one row per item.
+- **Filters.** A kind filter, an election filter and a search, all held in the address. The search matches the requested names, the contestants' and parties' names and a name change's current and requested names; no address and no reason is searched or shown.
+- **What Accept does.** Each requested-party row says what accepting it does. When exactly one party of the project (an alliance, for a requested alliance) holds the requested name in any locale under the same comparison, Accept links the nominations to it. When none does, Accept creates the party, confirmed, with the name in the project's default locale, and links them. When several do, the row says so, a bulk Accept leaves it out, and the admin chooses the party in its resolve dialog.
+- **Single-row actions.** Each kind has its own:
+  - a requested party opens a **resolve dialog**: link the chosen nominations to any party of the project (any alliance, for an alliance request), create a new party from the request, or reject the request with an optional reason. **Create** opens the party's profile fields as the Contestant App's profile shows them, with the requested name prefilled in the project's default locale, and creates the party confirmed; for a party, a logo chosen in the same dialog is uploaded right after the creation, and if that upload fails the dialog says so and links to the new party's page;
+  - an unconfirmed party is **confirmed**, **merged** into another party of its type (its nominations move under it and it is removed) or **removed** (its nominations are left without a party and unconfirmed);
+  - an unconfirmed nomination is **confirmed**;
+  - a name change is **approved** or **rejected**, with an optional reason.
+
+  Every confirmation prompt says what voters will see.
+
+- **Bulk actions.** A row checkbox and a select-all for the page open a bar that names the selection and offers Accept and Reject, each with the number of rows it applies to. Accept links or creates a requested party, confirms an unconfirmed party or nomination, and approves a name change. Reject rejects a requested party, removes an unconfirmed party and rejects a name change, with one optional reason for every row; it leaves an unconfirmed nomination as it is. Before the admin confirms, the dialog counts what it will do and lists the rows it leaves out and why: a name several parties share, or an election that requires a party. Actions that need a choice (linking to a differently named party, editing a created party's name, merging) are on the row only.
+- **The parent-required rule.** Where an election requires a nomination to stand under a party, a request cannot simply be rejected and an unconfirmed party cannot simply be removed: the row says so, offers linking or merging instead, and the database refuses the plain rejection as `OV008`.
+- **Resolving does not confirm.** Linking, creating or rejecting clears the request only; the contestant's nomination stays unconfirmed until it is confirmed, from the queue's unconfirmed nominations or the Nominations panel. A party the admin creates is confirmed, and its own nomination waits in the queue.
+- **Outcomes.** Every row's action stands or falls on its own. After a single or bulk action a results report, which takes focus, lists each row with what happened: done, changed by someone else in the meantime, parent required, ambiguous, a duplicate, not found (already resolved), not allowed or failed. A row written since the queue was read is refused and the queue reloads with its current state.
+- **Telling the contestant.** A linked, created or rejected request, an unconfirmed party removed under a contestant's nomination and an approved or rejected name change each leave a notice the contestant sees in the Contestant App: on the nomination's card on the nominations page, or on the profile for a name change. A rejection's reason is shown with it, as plain text. A notice stays until the contestant dismisses it or changes the field it is about. Each decision is also mailed to the contestant's editors in their stored language and the instance's brand, one mail per contestant for each action or bulk action, covering every decision it made about them, sent by the `contestant-admin` Edge Function's `notify` operation; the mail carries no link, and an editor whose address is an identity provider's placeholder is not mailed. Confirming or merging an unconfirmed party, and confirming a nomination, tell no one. When a mail fails, the decision stands, the notice is shown, and the report says that some mails were not sent.
+- **The audit.** Each landed action adds rows to `admin_audit_log` naming the nominations, the party or the columns written, never the values or the reason: `nomination.parent`, `nomination.confirm`, `nomination.unconfirm`, `nomination.merge`, `nomination.delete`, `entity.create`, `entity.update` for an approved name and `name.reject`. The contestant page's history lists them.
+
+## Nominations panel
+
+The contestant page shows the contestant's nominations between its details and its accounts, read through `admin_get_nomination_panel`. Each nomination shows its election, constituency, party (an alliance, for a party's nomination), the party's status (requested, unconfirmed party made by a contestant, linked or none), its election symbol and whether it is confirmed. A requested party shows the name the contestant asked for and offers no confirmation: a note says the request is resolved first and links to Pending tasks.
+
+- **Who.** A holder of `nomination.confirm` saves the symbol inline, confirms or unconfirms one nomination after an inline prompt that says what voters will see (now, when the contestant is confirmed, or once the contestant is confirmed too), and confirms every confirmable nomination at once with **Confirm all**, which lists them in a dialog. A project editor sees the panel read-only, with no symbol field and no confirmation controls.
+- **Editing.** **Edit nominations** opens the contestant's nomination editor by acting as the contestant (above), so there is one nomination editor. The panel's own writes are an admin's and are not bound by the contestant editing lock.
+- **Confirmation stays.** An admin's symbol change keeps a confirmed nomination confirmed; a contestant's own change unconfirms it, so it comes back for review.
+- **Conflicts.** Every write carries the version the panel read. A write over a newer nomination is refused and the panel reloads; a partial Confirm all says how many of the nominations it confirmed. A contestant's nomination editor opened before an admin's panel write, or before a Pending tasks resolution, is refused on its next save and then shows the admin's version.
+- **The audit.** `nomination.symbol`, `nomination.confirm` and `nomination.unconfirm`, naming the nomination; the history lists them.
+
+## Name-change requests
+
+A confirmed contestant's names are read-only in the Contestant App. Instead, the profile offers **Request a name change**, which opens the profile's own name fields in a dialog: a candidate asks for a first and last name, a party for its name in each locale and its short name. The request is offered only while the names are locked because the contestant is confirmed, and not while contestant editing is locked; an unconfirmed contestant edits their names directly, and the database refuses a request from one with `OV009`.
+
+- **One at a time.** An entity has one pending request; a new one replaces it. The profile shows it as waiting for the administrators, and Pending tasks lists it as a name change with the current and the requested names.
+- **Approve and reject.** Approving writes the names as the contestant page's field save does, guarded by the contestant's and the request's versions and recorded as `entity.update`; a contestant's unsaved profile edit is then refused on save, keeps its draft and shows the new names. Rejecting takes an optional reason and is recorded as `name.reject`, without the reason.
+- **The outcome.** The profile shows the approval or the rejection, with the reason as text, until the contestant dismisses it or their names change, and the decision is mailed as above.
+- **Acting as the contestant.** An admin acting as the contestant sees the pending request and the decided notices read-only, with no request and no dismissal.
+
 ## Tools
 
-The home page, `/admin`, links to the contestants and to the tools. A fourth link, factor analysis, is shown disabled and has no page.
+The home page, `/admin`, links to the contestants, to Pending tasks and to the tools. A fourth link, factor analysis, is shown disabled and has no page.
 
 Both generation tools run as jobs. Starting one records a job, runs it on the server with the admin's own session and stores the generated results in the questions' `custom_data`. They call OpenAI through `@openvaa/llm`, with the API key from the `LLM_OPENAI_API_KEY` server variable; without it a job fails.
 

@@ -173,6 +173,53 @@ needs a derived member such as `taskState` adds it as a getter in `members`. Eve
 `apps/frontend/src/routes/contestant` uses it; the component tests under `apps/frontend/src/lib` still declare their
 own small mocks, and a new test uses the helper.
 
+## Shared components of the Admin App and the Contestant App
+
+Four components and one helper are shared between the Admin App's review screens and the Contestant
+App, so neither app grows a second copy:
+
+- **`AdminTable<TRow>`** (`apps/frontend/src/lib/admin/components/table`, `generics="TRow"`, outside
+  this skill's targets): the one table of the Admin App. Typed `AdminColumn<TRow>[]` columns (`id`,
+  `header`, `cell` snippet called with the row and the column id, `rowHeader`, `sticky`, test ids,
+  `cellClass`), a caption, `scope="col"` headers and a focusable, labelled scroll region
+  (`regionLabel`, its `svelte-warning: accepted` comment). Optional `selection`
+  (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
+  rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
+  empty page, and `onChange(nextSet)`. The contestant list (`ContestantTable`) and the Pending tasks
+  queue both render through it; a new admin list does too, rather than writing `<table>`.
+- **`EntityProfileFields`** (`#contestant/components/entityProfileFields`): a candidate's or
+  organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
+  `getContestantContext` to throw). `type`, `values`, `nameEditable`, `requiredLocale`, `nameNoteId`,
+  `onNameChange(property, value)`, optional `color` and `image` (with the caller's `action` snippet),
+  `lockedRows`, and `identityFrame` / `editableFrame` snippets so the profile keeps its own section
+  markup; `testIdPrefix` (default none) is put before every test id, so two instances on a page differ: the
+  profile passes none (`profile-first-name`), the name-change dialog `name-request-` and the Admin
+  App's create-party dialog `admin-create-party-`.
+- **`NameChangeRequest`** (`#contestant/components/nameChangeRequest`): the profile's name-change
+  request. Props `type`, `currentNames`, `nameState`, `editingLocked`, `actAs`, `notices`,
+  `requestNameChange` and `onStale`. The open button shows only under `nameState ===
+  'locked-confirmed'`, editing not locked and outside act-as; the dialog is a `Modal` holding
+  `EntityProfileFields`, whose fields exist only while it is open. It shows the pending request
+  (`role="status"`) and each decided notice with its reason as text in a `<dl>`, and Dismiss only
+  outside act-as.
+- **`NominationsPanel`** (`apps/frontend/src/lib/admin/contestants/components`, outside the targets):
+  the Admin App contestant page's nominations, read from `admin_get_nomination_panel`. Per row a
+  `<dl>` of election, constituency, party, status, symbol and confirmed; for a `mayConfirm` caller an
+  inline symbol form, an inline `ButtonWithConfirmation` confirm or unconfirm whose sentence says what
+  voters will see, and a Confirm all modal over the confirmable rows; read-only otherwise. A requested
+  parent offers no confirm and links to Pending tasks. Its three form actions on the page
+  (`setNominationConfirmed`, `saveNominationSymbol`, `confirmAllNominations`) each run
+  `requireAdminAction` before reading the form and send `admin_nomination_actions` with the versions
+  the panel read; `changed` answers 409, a mix answers `partial`. The page wraps it in `{#key}` over
+  every nomination's `id@updated_at`, so it redraws after a write.
+- **`createEntityNotices(getTarget, { writer })`** (`apps/frontend/src/lib/contestant/utils/entityNotices.svelte.ts`):
+  the rune helper that reads an entity's pending name request and decided notices (`getNotices`, as
+  an administrator when the target's `asAdmin` is set), drops a read that lands after a later one,
+  keeps `current` on a failed read (`failed: 'load'`), and `dismiss(id)`s, refused in act-as
+  (`failed: 'dismiss'` on a failure). `parentNoticeOf(notices, nominationId)` picks a nomination's
+  newest parent notice, and `parentNoticeSentence` (`#lib/contestant/nominations`) its message key and
+  values for the nominations page's card.
+
 ## The component listing — linked, never copied
 
 The enumeration of every component lives in exactly one place, and it is generated:
