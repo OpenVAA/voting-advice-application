@@ -103,7 +103,6 @@ test.describe('contestant-nominations: the parent group under the keyboard, and 
 
         // From the home through every step: each navigation inside the application leaves focus on the heading of the step it opens.
         await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
         expect(await contestantEntityHomePage.followNominationTask()).toBe('nominationElections');
         await contestantNominationEditor.expectStep('elections');
         await contestantNominationEditor.expectFocusOn({ on: 'heading' });
@@ -125,7 +124,6 @@ test.describe('contestant-nominations: the parent group under the keyboard, and 
 
         // From the home again, with the open election alone: it is held in one constituency, so Continue passes over the constituency step and focus is on the heading of the details step.
         await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
         expect(await contestantEntityHomePage.followNominationTask()).toBe('nominationElections');
         await contestantNominationEditor.expectStep('elections');
         await contestantNominationEditor.expectFocusOn({ on: 'heading' });

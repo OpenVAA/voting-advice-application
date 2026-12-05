@@ -81,6 +81,37 @@ describe('assertServedApp', () => {
     await expect(run(baseURL)).resolves.toBeUndefined();
   });
 
+  it("passes on the voter home's title, the app name as its own page title", async () => {
+    // `MainContent` renders `<page title> – <appName>`, and the voter home passes the app name as its page title.
+    const baseURL = await startStub({ title: 'Election Compass – Election Compass', probeStatus: 200 });
+    await expect(run(baseURL)).resolves.toBeUndefined();
+  });
+
+  it('passes on a page title followed by the app name', async () => {
+    const baseURL = await startStub({ title: 'Questions – Election Compass', probeStatus: 200 });
+    await expect(run(baseURL)).resolves.toBeUndefined();
+  });
+
+  it('passes on the app name followed by the maintenance title', async () => {
+    const baseURL = await startStub({ title: 'Election Compass – Under Maintenance', probeStatus: 200 });
+    await expect(run(baseURL)).resolves.toBeUndefined();
+  });
+
+  it("fails on a foreign application's title", async () => {
+    const baseURL = await startStub({ title: 'Vite + React', probeStatus: 200 });
+    await expect(run(baseURL)).rejects.toThrow(/E2E PREFLIGHT FAILED[\s\S]*Vite \+ React/);
+  });
+
+  it('fails on a page title followed by a name one character off a catalogue value', async () => {
+    const baseURL = await startStub({ title: 'Home – Election Compas', probeStatus: 200 });
+    await expect(run(baseURL)).rejects.toThrow(/E2E PREFLIGHT FAILED[\s\S]*Home – Election Compas/);
+  });
+
+  it('fails on the app name with an empty page title before it', async () => {
+    const baseURL = await startStub({ title: ' – Election Compass', probeStatus: 200 });
+    await expect(run(baseURL)).rejects.toThrow(/E2E PREFLIGHT FAILED[\s\S]*– Election Compass/);
+  });
+
   it('fails on a title that is one character off a catalogue value', async () => {
     // `Valkompass` vs this checkout's sv value `Valkompassen` — the exact shape of the sibling checkout measured squatting the port during scouting.
     const baseURL = await startStub({ title: 'Valkompass', probeStatus: 200 });
@@ -88,7 +119,7 @@ describe('assertServedApp', () => {
   });
 
   it('skips the title clause when the served document has no title at all', async () => {
-    // Maintenance mode and backend translationOverrides legitimately replace it.
+    // Backend translationOverrides can legitimately replace it.
     const baseURL = await startStub({ title: null, probeStatus: 200 });
     await expect(run(baseURL)).resolves.toBeUndefined();
   });

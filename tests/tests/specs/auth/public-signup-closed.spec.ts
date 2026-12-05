@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
-import { supabaseAnonKey } from '../../utils/supabaseAnonKey';
+import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 
@@ -32,13 +32,13 @@ function freshAddress(): string {
 }
 
 /**
- * One request to the auth service as an unauthenticated caller: the anon key and nothing else.
+ * One request to the auth service as an unauthenticated caller: the publishable key and nothing else.
  * @param request - The test's API request context.
  * @param route - The route under `/auth/v1/`.
  * @param data - The JSON body.
  */
 function postAsAnon(request: APIRequestContext, route: string, data: Record<string, unknown>): Promise<APIResponse> {
-  const key = supabaseAnonKey();
+  const key = supabasePublishableKey();
   return request.post(`${supabaseUrl()}/auth/v1/${route}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
     data

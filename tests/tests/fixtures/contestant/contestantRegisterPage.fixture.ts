@@ -68,6 +68,7 @@ import { expect } from '@playwright/test';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { localePath } from '../../utils/localePath';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import type { RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
@@ -157,10 +158,10 @@ export function createContestantRegisterPage(page: Page) {
     /**
      * Navigate to the registration screen and wait until it is shown.
      *
-     * @param locale - The locale to open it in. The base locale, English, is served without a prefix and every other under `/<locale>`.
+     * @param locale - The locale to open it in.
      */
     async open(locale = 'en'): Promise<void> {
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'ContestantAppRegister', locale }));
+      await page.goto(localePath(locale, buildRoute({ route: 'ContestantAppRegister', locale }) || '/'));
       await expect(page.getByTestId(ids.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
 

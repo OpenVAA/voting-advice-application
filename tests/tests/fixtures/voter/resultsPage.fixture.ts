@@ -14,6 +14,7 @@
 
 import { expect } from '@playwright/test';
 import { buildRoute } from '../../utils/buildRoute';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
@@ -65,8 +66,7 @@ export function createResultsPage(page: Page) {
      * Requires an already-located voter session (an unlocated /results bounces through the selector chain).
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // buildRoute already returns a leading-slash path (e.g. '/results') with NO locale segment (voter ROUTE values carry no [[lang=locale]] token). Base locale 'en' is served from '/' (Paraglide); non-base locales are prefixed '/<locale>' (e.g. '/fi/results').
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'Results', locale }) || '/');
+      await page.goto(localePath(locale, buildRoute({ route: 'Results', locale }) || '/'));
       await expectPageVisible(true);
     },
 
