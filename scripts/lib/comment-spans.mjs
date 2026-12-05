@@ -228,3 +228,49 @@ export function openerEnd(line, spans) {
   const m = OPENER_RE.exec(line.slice(spanStart));
   return m ? spanStart + m[0].length : spanStart;
 }
+
+/**
+ * Map a whole file's comments: the absolute character ranges of `text` that are comment TEXT, the
+ * absolute start offset of each line, so a match index can be turned back into a line number with
+ * `lineNumberOf`, and the lines themselves.
+ *
+ * @param {string} text - The whole file.
+ * @param {object} family - The comment family, as `FAMILY_BY_EXT` or `familyFor` gives it.
+ * @returns {{ spans: Array<[number, number]>, lineStarts: Array<number>, lines: Array<string> }}
+ */
+export function commentMapOf(text, family) {
+  const state = { inBlockC: false, inBlockHtml: false, inTemplate: false, lineIndex: 0 };
+  const lines = text.split('\n');
+  const spans = [];
+  const lineStarts = [];
+  let offset = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    lineStarts.push(offset);
+    state.lineIndex = i;
+    for (const [start, end] of commentSpans(lines[i], family, state)) {
+      spans.push([offset + start, offset + end]);
+    }
+    offset += lines[i].length + 1;
+  }
+
+  return { spans, lineStarts, lines };
+}
+
+/**
+ * The 1-based line number containing absolute character index `idx`.
+ *
+ * @param {Array<number>} lineStarts - The line-start offsets from `commentMapOf`.
+ * @param {number} idx - The absolute character index.
+ * @returns {number}
+ */
+export function lineNumberOf(lineStarts, idx) {
+  let lo = 0;
+  let hi = lineStarts.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (lineStarts[mid] <= idx) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}

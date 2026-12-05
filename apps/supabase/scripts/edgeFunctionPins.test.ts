@@ -1,5 +1,5 @@
 /**
- * The Edge Functions import their npm packages as `npm:<name>@<version>` literals, which Deno resolves when a function boots, outside `yarn.lock` and outside the dependency audit. These cases hold the literals to each other and, for a package this workspace also installs, to the installed version, so a lockfile refresh that moves the installed package cannot leave a function on another version unnoticed.
+ * The Edge Functions import their npm packages as `npm:<name>@<version>` literals, which Deno resolves when a function boots, outside `yarn.lock` and outside the dependency audit. These cases read every npm release each function's module graph loads, as `deno info` resolves it, and hold the releases to each other and, for a package this workspace also installs, to the installed version, so a lockfile refresh that moves the installed package cannot leave a function on another version unnoticed.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -7,25 +7,22 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readDenoNpmPins } from '../../../scripts/lib/deno-npm-pins.mjs';
 
 const FUNCTIONS_DIR = fileURLToPath(new URL('../supabase/functions', import.meta.url));
-const NPM_PIN = /from 'npm:((?:@[^/@']+\/)?[^@']+)@([^']+)'/g;
 
-/** Every `npm:` pin of every function entry point, by package name. */
+let pinsCache: Map<string, Array<{ fn: string; version: string }>> | undefined;
+
+/** Every npm release every function loads, by package name, with `fn` the function directory that loads it. */
 function pinsByPackage(): Map<string, Array<{ fn: string; version: string }>> {
+  if (pinsCache) return pinsCache;
+  const read = readDenoNpmPins(FUNCTIONS_DIR);
+  if (read.kind !== 'pins') throw new Error(`the npm pins could not be read: ${read.reason}`);
   const pins = new Map<string, Array<{ fn: string; version: string }>>();
-  for (const entry of readdirSync(FUNCTIONS_DIR, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    let source: string;
-    try {
-      source = readFileSync(path.join(FUNCTIONS_DIR, entry.name, 'index.ts'), 'utf8');
-    } catch {
-      continue;
-    }
-    for (const [, name, version] of source.matchAll(NPM_PIN)) {
-      pins.set(name, [...(pins.get(name) ?? []), { fn: entry.name, version }]);
-    }
+  for (const { name, version, file } of read.pins) {
+    pins.set(name, [...(pins.get(name) ?? []), { fn: file.split('/')[0], version }]);
   }
+  pinsCache = pins;
   return pins;
 }
 
@@ -55,8 +52,10 @@ describe('the npm pins of the Edge Functions', () => {
         }
       });
 
+    const pinnedIn = new Set((pinsByPackage().get('@supabase/supabase-js') ?? []).map((pin) => pin.fn));
+
     expect(functions.length).toBeGreaterThan(0);
-    expect((pinsByPackage().get('@supabase/supabase-js') ?? []).map((pin) => pin.fn).sort()).toEqual(functions.sort());
+    expect([...pinnedIn].filter((fn) => functions.includes(fn)).sort()).toEqual(functions.sort());
   });
 
   it('pin one version of each package across the functions', () => {
