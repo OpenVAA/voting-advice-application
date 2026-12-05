@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 206-03-PLAN.md (320 px fit in fi, sv, en; contestant-entry-phone 67 green; perm-closed-project 1012 green)
-last_updated: "2026-12-05T19:42:29.057Z"
-last_activity: 2026-12-05 -- 206-03 complete (320 px fit in fi, sv and en)
+stopped_at: Completed 206-04-PLAN.md (CI1 views at 320 px in fi and sv; contestant-identity-provider 48 green)
+last_updated: "2026-12-05T22:06:29.533Z"
+last_activity: 2026-12-05 -- 206-04 complete (identity-provider views at 320 px in fi and sv)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 89
-  percent: 84
+  completed_plans: 90
+  percent: 85
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 206
-Plan: 4 of 11 (3 done: 206-01, 206-02, 206-03)
+Plan: 5 of 11 (4 done: 206-01, 206-02, 206-03, 206-04)
 Status: Executing (phases 206 and 207 interleaved, one plan at a time)
-Last activity: 2026-12-05 -- 206-03 complete (320 px fit in fi, sv and en)
+Last activity: 2026-12-05 -- 206-04 complete (identity-provider views at 320 px in fi and sv)
 
-Progress: [████████░░] 84%
+Progress: [█████████░] 85%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 206-04 (206-01, 206-02, 206-03 done)
+**Current Plan:** 206-05 (206-01, 206-02, 206-03, 206-04 done)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -210,6 +210,8 @@ Progress: [████████░░] 84%
 - [Phase 206]: 206-02: contestantSetPasswordGate.expectPasswordErrorShown(locale) added (expectFieldError asserts no text); contestantQuestionPage threads expectSaveReason only, it has no open step
 - [Phase 206]: 206-03: an input row's in-row label carries wrap-anywhere, so a word wider than the whole label breaks instead of running over the control (OD-206-03-1)
 - [Phase 206]: 206-03: the clip step measures only elements with visible text; an element whose only text is sr-only is skipped
+- [Phase 206]: 206-04: the fi/sv 320 px identity-provider tests sit in a describe of their own inside each en twin's parent describe, so the matrix hooks are the twins'
+- [Phase 206]: 206-04: startIdentityProviderFlow polls the document lang after the provider's round trip (expectDocumentLocale, no-op for en); a red plant in a deep closure is gated on the project name
 
 ### Carried to later phases
 
@@ -280,6 +282,7 @@ Progress: [████████░░] 84%
 | Phase 206 P01 | 2h25m | 2 tasks | 6 files |
 | Phase 206 P02 | 85 min | 3 tasks | 16 files |
 | Phase 206 P03 | 130 min | 3 tasks | 13 files |
+| Phase 206 P04 | 170 min | 2 tasks | 6 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -303,6 +306,6 @@ Progress: [████████░░] 84%
 
 ## Session Continuity
 
-**Stopped At:** Completed 206-03-PLAN.md (320 px fit in fi, sv, en; contestant-entry-phone 67 green; perm-closed-project 1012 green)
+**Stopped At:** Completed 206-04-PLAN.md (CI1 views at 320 px in fi and sv; contestant-identity-provider 48 green)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
