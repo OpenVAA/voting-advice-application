@@ -569,17 +569,7 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
      * Assert that the page's main region clips no text: no heading, paragraph, legend, label or list item holds text wider than its own box, and the first-level heading lies within the viewport's width, so a long one wraps.
      */
     async expectNothingClipped(): Promise<void> {
-      const findings = await page.evaluate(() => {
-        const main = document.querySelector('main') ?? document.body;
-        const clipped = [...main.querySelectorAll<HTMLElement>('h1, h2, h3, p, legend, label, li')]
-          .filter((element) => element.offsetParent !== null && element.scrollWidth > element.clientWidth + 1)
-          .map((element) => `${element.tagName.toLowerCase()}: ${(element.textContent ?? '').trim().slice(0, 60)}`);
-        const heading = main.querySelector('h1');
-        const right = heading ? heading.getBoundingClientRect().right : 0;
-        return { clipped, headingOutside: right > window.innerWidth + 1 };
-      });
-      expect(findings.clipped, 'elements whose text is wider than their box').toEqual([]);
-      expect(findings.headingOutside, 'the first-level heading lies within the viewport').toBe(false);
+      await createPageGeometry(page).expectNothingClipped();
     },
 
     /**
