@@ -2,6 +2,8 @@
 
 The executors made these choices while the operator was away. Each one is the conservative, reversible option.
 
+
+**Operator review, 2026-12-05:** every decision below was accepted as logged.
 ## 209-02: `admin_nomination_actions` semantics
 - **Parent requests:** `link`, `create`, `accept` and `reject` act only on members that have a pending parent request. Any other member answers `not-found`.
 - **Mixed members:** an action's members must all be candidates or all be organizations. The members of an `accept` must share one normalised requested name. Otherwise the row answers `failed`.
