@@ -21,7 +21,7 @@
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no mail is sent and the slot is given back)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - SUPABASE_URL: set by the platform
- * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets
+ * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
  * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 

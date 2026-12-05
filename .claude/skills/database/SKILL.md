@@ -813,8 +813,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      with 403 BEFORE the `service_role` client is created. An entity-scope question goes through the
      same file's `callerMayOnEntity(callerClient, entityType, entityId, permission)`, which makes the
      type mandatory: `user_can`'s `p_target_type` is optional, so an untyped entity-scope call
-     compiles and is silently denied. Only after that gate does the function use `createClient()`
-     with `service_role` for privileged operations. `send-email` is the one such function, so the
+     compiles and is silently denied. Only after that gate does the function make its `service_role`
+     client, `secretClient()` from `functions/_shared/clients.ts`, for privileged operations. `send-email` is the one such function, so the
      module lives in `send-email/`; a second function that needs the gate moves it to
      `functions/_shared/` and imports it from there.
    - `account-access`: ANONYMOUS by design for four of its five operations (called with the anon
@@ -1031,8 +1031,9 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
-     `SUPABASE_SERVICE_ROLE_KEY` read only when that entry gives no key (`apiKeyResolution.ts` holds
-     the rule). The platform's four names are not read through `requireEnv`: the platform sets them.
+     `SUPABASE_SERVICE_ROLE_KEY` read only when the dictionary holds no key at all; a dictionary that
+     holds keys but none under the configured entry throws an error naming the name variable, the
+     entry and the dictionary (`apiKeyResolution.ts` holds the rule). The platform's four names are not read through `requireEnv`: the platform sets them.
    - `envConfig.ts` exists once, in `apps/supabase/supabase/functions/_shared/`, the directory for
      modules more than one function uses. Each function imports it as `../_shared/envConfig.ts`, and
      the bundler includes it in every function whose entry point does. `_shared/` holds no
@@ -1042,7 +1043,9 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      `identityProviderAccount.ts` keeps its own copy of the placeholder domain, and
      `_shared/placeholderEmail.test.ts` holds the two equal), `guards.ts` (`isUuid`, `isPlainObject`),
      `constantTimeEqual.ts`, `actionLink.ts` (`actionLinkToken`), `mailTransport.ts`
-     (`smtpTransportConfig`, `configuredSender`), `cors.ts`, `apiKeys.ts` (the one reader of the
+     (`smtpTransportConfig`, `configuredSender`), `clients.ts` (`secretClient`, `publishableClient`; the
+     one importer of `@supabase/supabase-js`, every client sessionless; it has no test of its own:
+     its sessionless shape is pinned in `account-access/flowConformance.test.ts`), `cors.ts`, `apiKeys.ts` (the one reader of the
      platform's API keys) and `apiKeyResolution.ts` (the key-selection rule it applies).
    - The defect this replaced: a `Deno.env.get('X') || fallback` chain fell back from `SITE_URL` to
      the Supabase API host, so an unset variable addressed candidate invite links at the API origin

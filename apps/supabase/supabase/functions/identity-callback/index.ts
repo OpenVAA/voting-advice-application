@@ -33,7 +33,7 @@
  * - IDENTITY_PROVIDER_ISSUER: Expected issuer of the JWT (required; verification throws when unset)
  * - IDENTITY_CALLBACK_SERVER_SECRET: The secret the frontend server sends in the credential header (required; checked only for a request that carries the header, and an unset value then throws)
  * - SUPABASE_URL: Supabase project URL (auto-set by Supabase)
- * - SUPABASE_SECRET_KEYS: the secret key for admin operations (auto-set by Supabase), read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_SERVICE_ROLE_KEY Supabase also sets
+ * - SUPABASE_SECRET_KEYS: the secret key for admin operations (auto-set by Supabase), read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_SERVICE_ROLE_KEY Supabase also sets only when the dictionary holds no key at all
  * - FUNCTIONS_SECRET_KEY_NAME: the entry of SUPABASE_SECRET_KEYS the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 
