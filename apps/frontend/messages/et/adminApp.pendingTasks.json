@@ -42,6 +42,7 @@
       "skippedHeading": "Välja jäetud: {count}"
     },
     "columns": {
+      "actions": "Toimingud",
       "contestant": "Kandidaat",
       "currentName": "Praegune nimi",
       "details": "Üksikasjad",
@@ -54,6 +55,15 @@
       "requested": "Ootab alates",
       "requestedName": "Taotletud nimi",
       "subject": "Ülesanne"
+    },
+    "createParty": {
+      "close": "Sulge",
+      "logoFailed": "Erakond loodi, kuid selle logo ei salvestatud.",
+      "openParty": "Ava erakond, et lisada logo",
+      "submitAlliance": "Loo valimisliit ja seo",
+      "submitParty": "Loo erakond ja seo",
+      "titleAlliance": "Loo valimisliit",
+      "titleParty": "Loo erakond"
     },
     "description": "Administraatorit ootavad taotlused ja kandideerimised, vanimad eespool.",
     "empty": "Ootel ülesandeid ei ole.",
@@ -145,12 +155,46 @@
     },
     "readOnly": "Sa näed ootel ülesandeid, kuid nende lahendamiseks on vaja õigust, mida sul ei ole.",
     "regionLabel": "Ootel ülesannete tabel",
+    "resolve": {
+      "alliance": "Seo valimisliiduga",
+      "choose": "Vali…",
+      "createAlliance": "Loo uus valimisliit…",
+      "createParty": "Loo uus erakond…",
+      "link": "Seo",
+      "members": "Kandideerimised",
+      "noneSelected": "Vali vähemalt üks kandideerimine.",
+      "parentsFailed": "Erakondi ei õnnestunud laadida, seega ei saa ühtegi valida. Laadi leht uuesti.",
+      "party": "Seo erakonnaga",
+      "reject": "Lükka taotlus tagasi",
+      "title": "Lahenda taotlus: {name} ({election})"
+    },
     "result": {
       "failed": "Ülesandeid ei saanud lahendada. Proovi uuesti.",
       "forbidden": "Sul pole õigust neid ülesandeid lahendada.",
       "heading": "Tulemused",
       "invalid": "Ülesandeid ei saanud saadetud kujul lahendada. Laadi leht uuesti ja proovi uuesti.",
       "noticeFailed": "Otsused salvestati, kuid e-kirja ei saanud kõigile kandidaatidele saata."
+    },
+    "row": {
+      "approve": "Kinnita muudatus",
+      "approvePrompt": "Kas kinnitada nimemuutus?",
+      "confirm": "Kinnita",
+      "confirmNominationBody": "Valijad näevad kandideerimist, kui kandidaat ja tema erakond on kinnitatud.",
+      "confirmNominationPrompt": "Kas kinnitada see kandideerimine?",
+      "confirmPartyBody": "Erakonnast saab projekti kinnitatud erakond.",
+      "confirmPartyPrompt": "Kas kinnitada see erakond?",
+      "delete": "Eemalda",
+      "deleteBody": "Selle kandideerimised jäävad erakonnata.",
+      "deletePrompt": "Kas eemaldada see erakond?",
+      "merge": "Ühenda…",
+      "mergeBody": "Selle kandideerimised viiakse valitud erakonna alla ja see eemaldatakse.",
+      "mergeConfirm": "Ühenda",
+      "mergeParent": "Erakond, millega ühendada",
+      "mergeTitle": "Ühenda {name} teise erakonnaga",
+      "reason": "Põhjendus (valikuline, näidatakse kandidaadile)",
+      "rejectName": "Lükka tagasi",
+      "rejectNamePrompt": "Kas lükata nimemuutus tagasi?",
+      "resolve": "Lahenda…"
     },
     "search": {
       "label": "Otsing",

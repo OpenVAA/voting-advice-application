@@ -42,6 +42,7 @@
       "skippedHeading": "Utelämnas: {count}"
     },
     "columns": {
+      "actions": "Åtgärder",
       "contestant": "Kandidat",
       "currentName": "Nuvarande namn",
       "details": "Uppgifter",
@@ -54,6 +55,15 @@
       "requested": "Väntar sedan",
       "requestedName": "Begärt namn",
       "subject": "Uppgift"
+    },
+    "createParty": {
+      "close": "Stäng",
+      "logoFailed": "Partiet skapades, men dess logotyp sparades inte.",
+      "openParty": "Öppna partiet för att lägga till logotypen",
+      "submitAlliance": "Skapa valalliansen och koppla",
+      "submitParty": "Skapa partiet och koppla",
+      "titleAlliance": "Skapa en valallians",
+      "titleParty": "Skapa ett parti"
     },
     "description": "Förfrågningar och nomineringar som väntar på en administratör, äldst först.",
     "empty": "Det finns inga väntande uppgifter.",
@@ -145,12 +155,46 @@
     },
     "readOnly": "Du kan se de väntande uppgifterna, men för att lösa dem krävs en behörighet som du inte har.",
     "regionLabel": "Tabell över väntande uppgifter",
+    "resolve": {
+      "alliance": "Koppla till en valallians",
+      "choose": "Välj…",
+      "createAlliance": "Skapa en ny valallians…",
+      "createParty": "Skapa ett nytt parti…",
+      "link": "Koppla",
+      "members": "Nomineringar",
+      "noneSelected": "Välj minst en nominering.",
+      "parentsFailed": "Partierna kunde inte läsas in, så inget kan väljas. Ladda om sidan och försök igen.",
+      "party": "Koppla till ett parti",
+      "reject": "Avslå begäran",
+      "title": "Avgör begäran om {name} ({election})"
+    },
     "result": {
       "failed": "Uppgifterna kunde inte avgöras. Försök igen.",
       "forbidden": "Du har inte behörighet att avgöra dessa uppgifter.",
       "heading": "Resultat",
       "invalid": "Uppgifterna kunde inte avgöras som de skickades. Ladda om sidan och försök igen.",
       "noticeFailed": "Besluten sparades, men e-posten kunde inte skickas till alla kandidater."
+    },
+    "row": {
+      "approve": "Godkänn",
+      "approvePrompt": "Godkänna namnbytet?",
+      "confirm": "Bekräfta",
+      "confirmNominationBody": "Väljarna ser nomineringen när kandidaten och dess parti har bekräftats.",
+      "confirmNominationPrompt": "Bekräfta den här nomineringen?",
+      "confirmPartyBody": "Partiet blir ett bekräftat parti i projektet.",
+      "confirmPartyPrompt": "Bekräfta det här partiet?",
+      "delete": "Ta bort",
+      "deleteBody": "Dess nomineringar blir utan parti.",
+      "deletePrompt": "Ta bort det här partiet?",
+      "merge": "Slå ihop…",
+      "mergeBody": "Dess nomineringar flyttas till partiet du väljer, och det tas bort.",
+      "mergeConfirm": "Slå ihop",
+      "mergeParent": "Parti att slå ihop med",
+      "mergeTitle": "Slå ihop {name} med ett annat parti",
+      "reason": "Motivering (valfri, visas för kandidaten)",
+      "rejectName": "Avslå",
+      "rejectNamePrompt": "Avslå namnbytet?",
+      "resolve": "Avgör…"
     },
     "search": {
       "label": "Sök",

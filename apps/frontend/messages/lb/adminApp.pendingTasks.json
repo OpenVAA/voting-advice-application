@@ -42,6 +42,7 @@
       "skippedHeading": "Ausgelooss: {count}"
     },
     "columns": {
+      "actions": "Aktiounen",
       "contestant": "Kandidat",
       "currentName": "Aktuellen Numm",
       "details": "Detailer",
@@ -54,6 +55,15 @@
       "requested": "Waart zënter",
       "requestedName": "Gefrote Numm",
       "subject": "Aufgab"
+    },
+    "createParty": {
+      "close": "Zoumaachen",
+      "logoFailed": "D'Partei gouf ugeluecht, mee hire Logo gouf net gespäichert.",
+      "openParty": "D'Partei opmaachen, fir de Logo derbäizesetzen",
+      "submitAlliance": "D'Allianz uleeën a verknëppen",
+      "submitParty": "D'Partei uleeën a verknëppen",
+      "titleAlliance": "Eng Allianz uleeën",
+      "titleParty": "Eng Partei uleeën"
     },
     "description": "Ufroen an Nominatiounen, déi op en Administrateur waarden, déi eelst als éischt.",
     "empty": "Et gëtt keng oppen Aufgaben.",
@@ -145,12 +155,46 @@
     },
     "readOnly": "Dir gesitt déi oppen Aufgaben, mee fir se ze léisen, braucht Dir eng Berechtegung, déi Dir net hutt.",
     "regionLabel": "Tabell vun den oppenen Aufgaben",
+    "resolve": {
+      "alliance": "Mat enger Allianz verknëppen",
+      "choose": "Wielen…",
+      "createAlliance": "Eng nei Allianz uleeën…",
+      "createParty": "Eng nei Partei uleeën…",
+      "link": "Verknëppen",
+      "members": "Nominatiounen",
+      "noneSelected": "Wielt mindestens eng Nominatioun.",
+      "parentsFailed": "D'Parteie konnten net geluede ginn, also kann keng gewielt ginn. Lued d'Säit nei fir et nach eng Kéier ze probéieren.",
+      "party": "Mat enger Partei verknëppen",
+      "reject": "D'Ufro refuséieren",
+      "title": "D'Ufro fir {name} ({election}) entscheeden"
+    },
     "result": {
       "failed": "D’Aufgaben konnten net geléist ginn. Probéiert nach eng Kéier.",
       "forbidden": "Dir däerft dës Aufgaben net léisen.",
       "heading": "Resultater",
       "invalid": "D’Aufgaben konnten net esou wéi geschéckt geléist ginn. Lued d’Säit nei a probéiert nach eng Kéier.",
       "noticeFailed": "D’Decisioune goufe gespäichert, mee d’E-Mail konnt net un all Kandidaten geschéckt ginn."
+    },
+    "row": {
+      "approve": "Guttheeschen",
+      "approvePrompt": "D'Nummännerung guttheeschen?",
+      "confirm": "Bestätegen",
+      "confirmNominationBody": "D'Wieler gesinn d'Nominatioun, soubal de Kandidat a seng Partei bestätegt sinn.",
+      "confirmNominationPrompt": "Dës Nominatioun bestätegen?",
+      "confirmPartyBody": "D'Partei gëtt eng bestätegt Partei vum Projet.",
+      "confirmPartyPrompt": "Dës Partei bestätegen?",
+      "delete": "Läschen",
+      "deleteBody": "Hir Nominatioune bleiwen ouni Partei.",
+      "deletePrompt": "Dës Partei läschen?",
+      "merge": "Fusionéieren…",
+      "mergeBody": "Hir Nominatioune kommen ënner d'Partei, déi Dir wielt, a si gëtt geläscht.",
+      "mergeConfirm": "Fusionéieren",
+      "mergeParent": "Partei, an déi fusionéiert gëtt",
+      "mergeTitle": "{name} an eng aner Partei fusionéieren",
+      "reason": "Grond (fakultativ, gëtt dem Kandidat gewisen)",
+      "rejectName": "Refuséieren",
+      "rejectNamePrompt": "D'Nummännerung refuséieren?",
+      "resolve": "Entscheeden…"
     },
     "search": {
       "label": "Sichen",

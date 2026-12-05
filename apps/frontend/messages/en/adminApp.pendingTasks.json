@@ -42,6 +42,7 @@
       "skippedHeading": "Left out: {count}"
     },
     "columns": {
+      "actions": "Actions",
       "contestant": "Contestant",
       "currentName": "Current name",
       "details": "Details",
@@ -54,6 +55,15 @@
       "requested": "Waiting since",
       "requestedName": "Requested name",
       "subject": "Task"
+    },
+    "createParty": {
+      "close": "Close",
+      "logoFailed": "The party was created, but its logo was not saved.",
+      "openParty": "Open the party to add its logo",
+      "submitAlliance": "Create the alliance and link",
+      "submitParty": "Create the party and link",
+      "titleAlliance": "Create an alliance",
+      "titleParty": "Create a party"
     },
     "description": "Requests and nominations that wait for an administrator, oldest first.",
     "empty": "There are no pending tasks.",
@@ -145,12 +155,46 @@
     },
     "readOnly": "You can see the pending tasks, but resolving them needs a permission you do not have.",
     "regionLabel": "Pending tasks table",
+    "resolve": {
+      "alliance": "Link to an alliance",
+      "choose": "Choose…",
+      "createAlliance": "Create a new alliance…",
+      "createParty": "Create a new party…",
+      "link": "Link",
+      "members": "Nominations",
+      "noneSelected": "Select at least one nomination.",
+      "parentsFailed": "The parties could not be loaded, so none can be chosen. Reload the page to try again.",
+      "party": "Link to a party",
+      "reject": "Reject the request",
+      "title": "Resolve the request for {name} ({election})"
+    },
     "result": {
       "failed": "The tasks could not be resolved. Please try again.",
       "forbidden": "You are not allowed to resolve these tasks.",
       "heading": "Results",
       "invalid": "The tasks could not be resolved as sent. Reload the page and try again.",
       "noticeFailed": "The decisions were saved, but the email to some contestants could not be sent."
+    },
+    "row": {
+      "approve": "Approve",
+      "approvePrompt": "Approve the name change?",
+      "confirm": "Confirm",
+      "confirmNominationBody": "Voters see the nomination once the contestant and its party are confirmed.",
+      "confirmNominationPrompt": "Confirm this nomination?",
+      "confirmPartyBody": "The party becomes a confirmed party of the project.",
+      "confirmPartyPrompt": "Confirm this party?",
+      "delete": "Remove",
+      "deleteBody": "Its nominations are left without a party.",
+      "deletePrompt": "Remove this party?",
+      "merge": "Merge…",
+      "mergeBody": "Its nominations move under the party you choose, and it is removed.",
+      "mergeConfirm": "Merge",
+      "mergeParent": "Party to merge into",
+      "mergeTitle": "Merge {name} into another party",
+      "reason": "Reason (optional, shown to the contestant)",
+      "rejectName": "Reject",
+      "rejectNamePrompt": "Reject the name change?",
+      "resolve": "Resolve…"
     },
     "search": {
       "label": "Search",

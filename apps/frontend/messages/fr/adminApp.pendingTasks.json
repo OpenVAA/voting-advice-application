@@ -42,6 +42,7 @@
       "skippedHeading": "Laissées de côté : {count}"
     },
     "columns": {
+      "actions": "Traitement",
       "contestant": "Candidat",
       "currentName": "Nom actuel",
       "details": "Détails",
@@ -54,6 +55,15 @@
       "requested": "En attente depuis",
       "requestedName": "Nom demandé",
       "subject": "Tâche"
+    },
+    "createParty": {
+      "close": "Fermer",
+      "logoFailed": "Le parti a été créé, mais son logo n'a pas été enregistré.",
+      "openParty": "Ouvrir le parti pour ajouter son logo",
+      "submitAlliance": "Créer l'alliance et rattacher",
+      "submitParty": "Créer le parti et rattacher",
+      "titleAlliance": "Créer une alliance",
+      "titleParty": "Créer un parti"
     },
     "description": "Demandes et candidatures en attente d’un administrateur, les plus anciennes d’abord.",
     "empty": "Il n’y a aucune tâche en attente.",
@@ -145,12 +155,46 @@
     },
     "readOnly": "Vous voyez les tâches en attente, mais les traiter nécessite une autorisation que vous n’avez pas.",
     "regionLabel": "Tableau des tâches en attente",
+    "resolve": {
+      "alliance": "Rattacher à une alliance",
+      "choose": "Choisir…",
+      "createAlliance": "Créer une nouvelle alliance…",
+      "createParty": "Créer un nouveau parti…",
+      "link": "Rattacher",
+      "members": "Candidatures",
+      "noneSelected": "Sélectionnez au moins une candidature.",
+      "parentsFailed": "Les partis n'ont pas pu être chargés : aucun ne peut être choisi. Rechargez la page pour réessayer.",
+      "party": "Rattacher à un parti",
+      "reject": "Rejeter la demande",
+      "title": "Traiter la demande pour {name} ({election})"
+    },
     "result": {
       "failed": "Les tâches n’ont pas pu être traitées. Veuillez réessayer.",
       "forbidden": "Vous n’êtes pas autorisé à traiter ces tâches.",
       "heading": "Résultats",
       "invalid": "Les tâches n’ont pas pu être traitées telles qu’envoyées. Rechargez la page et réessayez.",
       "noticeFailed": "Les décisions ont été enregistrées, mais l’e-mail n’a pas pu être envoyé à tous les candidats."
+    },
+    "row": {
+      "approve": "Approuver",
+      "approvePrompt": "Approuver le changement de nom ?",
+      "confirm": "Confirmer",
+      "confirmNominationBody": "Les électeurs voient la candidature dès que le candidat et son parti sont confirmés.",
+      "confirmNominationPrompt": "Confirmer cette candidature ?",
+      "confirmPartyBody": "Le parti devient un parti confirmé du projet.",
+      "confirmPartyPrompt": "Confirmer ce parti ?",
+      "delete": "Supprimer",
+      "deleteBody": "Ses candidatures restent sans parti.",
+      "deletePrompt": "Supprimer ce parti ?",
+      "merge": "Fusionner…",
+      "mergeBody": "Ses candidatures passent sous le parti choisi, et il est supprimé.",
+      "mergeConfirm": "Fusionner",
+      "mergeParent": "Parti de destination",
+      "mergeTitle": "Fusionner {name} dans un autre parti",
+      "reason": "Motif (facultatif, affiché au candidat)",
+      "rejectName": "Rejeter",
+      "rejectNamePrompt": "Rejeter le changement de nom ?",
+      "resolve": "Traiter…"
     },
     "search": {
       "label": "Rechercher",

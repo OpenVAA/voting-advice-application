@@ -88,10 +88,12 @@ function renderDialog(
     uploaded?: boolean;
   } = {}
 ) {
-  const { result = CREATED, uploaded = true, ...props } = overrides;
-  const onSubmit = vi.fn<(action: NominationAction) => Promise<NominationActionResult | undefined>>(
-    async () => result
-  );
+  const props: Partial<CreatePartyDialogProps> & { result?: unknown; uploaded?: unknown } = { ...overrides };
+  delete props.result;
+  delete props.uploaded;
+  const result = 'result' in overrides ? overrides.result : CREATED;
+  const uploaded = overrides.uploaded ?? true;
+  const onSubmit = vi.fn<(action: NominationAction) => Promise<NominationActionResult | undefined>>(async () => result);
   const onUploadImage = vi.fn<(id: string, version: string, file: File) => Promise<boolean>>(async () => uploaded);
   const onCreated = vi.fn();
   const target = document.body.appendChild(document.createElement('div'));
@@ -151,9 +153,7 @@ describe('CreatePartyDialog', () => {
 
   it('sends the name, a short name and a colour that were given', async () => {
     const { target, onSubmit } = renderDialog({ entity: 'alliance' });
-    const short = one(target, `${ID}-profile-short-name`).querySelector<HTMLInputElement>(
-      `input[lang="${DEFAULT_LOCALE}"]`
-    );
+    const short = one(target, `${ID}-profile-short-name`).querySelector<HTMLInputElement>('input[lang="en"]');
     if (!short) throw new Error('No short-name field');
     short.value = 'UP';
     short.dispatchEvent(new Event('input', { bubbles: true }));
@@ -170,7 +170,7 @@ describe('CreatePartyDialog', () => {
       members: MEMBERS,
       entity: {
         name: { [DEFAULT_LOCALE]: 'Uusi Puolue' },
-        short_name: { [DEFAULT_LOCALE]: 'UP' },
+        short_name: { en: 'UP' },
         color: { normal: '#336699' }
       }
     });
