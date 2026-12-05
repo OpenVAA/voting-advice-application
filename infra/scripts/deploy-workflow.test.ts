@@ -1,10 +1,10 @@
 /**
  * Guards on `.github/workflows/deploy.yml`, the gated deploy of the deployment the resolve job picks: a `plan` job that builds, plans and prints the plan, and a `deploy` job, approved with that plan on screen, that refuses a plan other than the one printed and applies it.
  *
- * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. So is the local action `.github/actions/yarn-install`, through which its `checks` and `deploy` jobs install the dependencies, and which runs inside each of them. The workflow rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file and to the action are shown red below on mutated copies of their text.
+ * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. So is the local action `.github/actions/yarn-install`, through which its `checks` and `deploy` jobs install the dependencies, and which runs inside each of them, and the settings check both gated jobs run, `infra/scripts/check-resolved-settings.sh`. The workflow rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file and to the action are shown red below on mutated copies of their text.
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -529,23 +529,15 @@ const RESOLVED_SETTINGS_ENV = {
   DOMAIN: '${{ needs.resolve.outputs.domain }}'
 };
 
+/** The script the settings check runs, and its text. */
+const RESOLVED_SETTINGS_SCRIPT = 'infra/scripts/check-resolved-settings.sh';
+const RESOLVED_SETTINGS_SCRIPT_TEXT = readFileSync(join(REPO_ROOT, RESOLVED_SETTINGS_SCRIPT), 'utf8');
+
 /**
- * The violations of the rule `resolved-settings` by a gated job of a workflow text, the plan job unless `jobId` names the other: the job checks, before its first assume of a role, that DEPLOY_ENVIRONMENT is set and equals the resolved key, that a configured role ARN equals the resolved one and that the resolved Supabase root's public_origin is https://<domain>, ending the step with status 1 on each.
+ * The violations of the rule `resolved-settings` by a settings-check script text: it fails, with status 1, when DEPLOY_ENVIRONMENT is unset or other than the resolved key, when a configured role ARN differs from the resolved one, and when the resolved Supabase root's public_origin is not https://<domain>.
  */
-function resolvedSettingsViolations(source: string, jobId: string = 'plan'): Array<string> {
-  const steps = stepsOf(parseWorkflow(source), jobId);
-  const index = steps.findIndex((step) => step.id === RESOLVED_SETTINGS);
-  if (index < 0) return [`resolved-settings: the ${jobId} job has no settings check`];
+function resolvedSettingsScriptViolations(script: string): Array<string> {
   const violations: Array<string> = [];
-  const firstAssume = steps.findIndex(assumesRole);
-  if (firstAssume < 0 || index > firstAssume)
-    violations.push('resolved-settings: the check runs after a role is assumed');
-  const step = steps[index];
-  if (JSON.stringify(envOf(step)) !== JSON.stringify(RESOLVED_SETTINGS_ENV)) {
-    violations.push(`resolved-settings: the check has the env ${JSON.stringify(envOf(step))}`);
-  }
-  if ('if' in step || 'continue-on-error' in step) violations.push('resolved-settings: the check can be skipped');
-  const script = runOf(step);
   for (const [label, test] of [
     [
       'an unset DEPLOY_ENVIRONMENT',
@@ -569,13 +561,38 @@ function resolvedSettingsViolations(source: string, jobId: string = 'plan'): Arr
   return violations;
 }
 
+/**
+ * The violations of the rule `resolved-settings` by a gated job of a workflow text, the plan job unless `jobId` names the other: the job runs the settings-check script, unskippable and with its exact environment, before its first assume of a role.
+ */
+function resolvedSettingsViolations(source: string, jobId: string = 'plan'): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const index = steps.findIndex((step) => step.id === RESOLVED_SETTINGS);
+  if (index < 0) return [`resolved-settings: the ${jobId} job has no settings check`];
+  const violations: Array<string> = [];
+  const firstAssume = steps.findIndex(assumesRole);
+  if (firstAssume < 0 || index > firstAssume)
+    violations.push('resolved-settings: the check runs after a role is assumed');
+  const step = steps[index];
+  if (JSON.stringify(envOf(step)) !== JSON.stringify(RESOLVED_SETTINGS_ENV)) {
+    violations.push(`resolved-settings: the check has the env ${JSON.stringify(envOf(step))}`);
+  }
+  if ('if' in step || 'continue-on-error' in step) violations.push('resolved-settings: the check can be skipped');
+  if (runOf(step).trim() !== RESOLVED_SETTINGS_SCRIPT)
+    violations.push(`resolved-settings: the check runs ${JSON.stringify(runOf(step))}`);
+  return violations;
+}
+
 describe('the settings check of the gated jobs', () => {
   it.each(GATED_JOBS)(
-    'runs in the %s job before its first assume of the deploy role and fails on a missing or other environment or role',
+    'runs in the %s job before its first assume of the deploy role, through the settings-check script',
     (jobId) => {
       expect(resolvedSettingsViolations(text, jobId)).toEqual([]);
     }
   );
+
+  it('fails, in the script, on a missing or other environment or role and on another public_origin', () => {
+    expect(resolvedSettingsScriptViolations(RESOLVED_SETTINGS_SCRIPT_TEXT)).toEqual([]);
+  });
 
   it('is the only step of each gated job that reads the configured role ARN', () => {
     expect(text.split('vars.AWS_DEPLOY_ROLE_ARN')).toHaveLength(GATED_JOBS.length + 1);
@@ -599,6 +616,21 @@ describe('the settings check of the gated jobs', () => {
         )
     ],
     [
+      'running another script',
+      (source: string) =>
+        mutate(source, `run: ${RESOLVED_SETTINGS_SCRIPT}\n`, 'run: infra/scripts/resolve-deployment.sh\n')
+    ],
+    [
+      'given continue-on-error',
+      (source: string) =>
+        mutate(source, `id: ${RESOLVED_SETTINGS}\n`, `id: ${RESOLVED_SETTINGS}\n        continue-on-error: true\n`)
+    ]
+  ])('is red when the check is %s', (_label, mutation) => {
+    expect(resolvedSettingsViolations(mutation(text)).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [
       'without the key comparison',
       (source: string) => mutate(source, /^ *if \[ "\$DEPLOY_ENVIRONMENT" != "\$KEY" \]; then\n.*\n.*\n *fi\n/m, '')
     ],
@@ -617,14 +649,9 @@ describe('the settings check of the gated jobs', () => {
     [
       'with an exit 0 for an unset environment',
       (source: string) => mutate(source, /(it must be \$KEY\."\n *)exit 1/, '$1exit 0')
-    ],
-    [
-      'given continue-on-error',
-      (source: string) =>
-        mutate(source, `id: ${RESOLVED_SETTINGS}\n`, `id: ${RESOLVED_SETTINGS}\n        continue-on-error: true\n`)
     ]
-  ])('is red when the check is %s', (_label, mutation) => {
-    expect(resolvedSettingsViolations(mutation(text)).length).toBeGreaterThan(0);
+  ])('is red when the script is %s', (_label, mutation) => {
+    expect(resolvedSettingsScriptViolations(mutation(RESOLVED_SETTINGS_SCRIPT_TEXT)).length).toBeGreaterThan(0);
   });
 });
 

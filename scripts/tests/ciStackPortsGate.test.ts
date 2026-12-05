@@ -22,19 +22,33 @@ const WORKFLOW_LINES = readFileSync(resolve(REPO_ROOT, '.github/workflows/main.y
   .split('\n')
   .filter((line) => !/^\s*#/.test(line));
 
-/** The commands that bind the stack's or the isolated instances' host ports. */
-const STACK_STARTS = ['supabase start', 'yarn check:schema-equivalence', 'bash infra/scripts/check-bootstrap.sh'];
+/** A command that binds the stack's or the isolated instances' host ports, anywhere in a line. */
+const STACK_START =
+  /\bsupabase start\b|\byarn db:(start|reset)\b|\btests\/scripts\/e2e-run\.sh\b|\byarn check:schema-equivalence\b|\binfra\/scripts\/check-bootstrap\.sh\b/;
+
+/**
+ * Whether a trimmed job line starts a stack. A step's `name:` line is skipped: a name such as `Run yarn check:schema-equivalence (...)` names the command without running it.
+ * @param line - A trimmed line of a job.
+ * @returns Whether the line runs a stack-starting command.
+ */
+function startsStack(line: string): boolean {
+  return !/^(-\s+)?name:/.test(line) && STACK_START.test(line);
+}
 
 const RANGE_STEP = /^(-\s+)?run:\s*sudo sysctl -w net\.ipv4\.ip_local_port_range="(\d+) (\d+)"$/;
 
-/** Every top-level job of the workflow, with its lines down to the next job key. */
-function jobs(): Array<{ name: string; lines: Array<string> }> {
-  const start = WORKFLOW_LINES.indexOf('jobs:');
+/**
+ * Every top-level job of a workflow, with its lines down to the next job key.
+ * @param workflowLines - The workflow's lines, whole-line comments dropped.
+ * @returns One entry per job, its lines trimmed.
+ */
+function jobs(workflowLines: Array<string>): Array<{ name: string; lines: Array<string> }> {
+  const start = workflowLines.indexOf('jobs:');
   const found: Array<{ name: string; lines: Array<string> }> = [];
-  for (let i = start + 1; i < WORKFLOW_LINES.length; i++) {
-    const key = /^ {2}([a-z0-9-]+):$/.exec(WORKFLOW_LINES[i]);
+  for (let i = start + 1; i < workflowLines.length; i++) {
+    const key = /^ {2}([a-z0-9-]+):$/.exec(workflowLines[i]);
     if (!key) continue;
-    const after = WORKFLOW_LINES.slice(i + 1);
+    const after = workflowLines.slice(i + 1);
     const next = after.findIndex((line) => /^ {2}\S/.test(line));
     found.push({ name: key[1], lines: (next === -1 ? after : after.slice(0, next)).map((line) => line.trim()) });
   }
@@ -65,9 +79,29 @@ function isolatedInstancePorts(): Array<number> {
   return bases.flatMap((base) => Array.from({ length: 10 }, (_, offset) => base + offset));
 }
 
-const STACK_JOBS = jobs().filter(({ lines }) =>
-  lines.some((line) => STACK_STARTS.some((command) => line.endsWith(`run: ${command}`)))
-);
+/**
+ * The jobs of a workflow that start a stack.
+ * @param workflowLines - The workflow's lines, whole-line comments dropped.
+ * @returns One entry per job with a stack-starting line.
+ */
+function stackJobs(workflowLines: Array<string>): Array<{ name: string; lines: Array<string> }> {
+  return jobs(workflowLines).filter(({ lines }) => lines.some(startsStack));
+}
+
+/**
+ * Why a stack job's port range is not in place: no range step, or one that comes only after the first stack start.
+ * @param lines - A stack job's trimmed lines.
+ * @returns The problem, or `null` when the range step precedes the first start.
+ */
+function rangeProblem(lines: Array<string>): string | null {
+  const firstStart = lines.findIndex(startsStack);
+  const rangeLine = lines.findIndex((line) => RANGE_STEP.test(line));
+  if (rangeLine === -1) return 'no range step';
+  if (rangeLine > firstStart) return 'range step after the first stack start';
+  return null;
+}
+
+const STACK_JOBS = stackJobs(WORKFLOW_LINES);
 
 describe('CI keeps outbound sockets off the local stack ports', () => {
   it('finds the jobs that start a stack, and reads the ports from their sources', () => {
@@ -90,10 +124,8 @@ describe('CI keeps outbound sockets off the local stack ports', () => {
   it.each(STACK_JOBS.map(({ name, lines }) => ({ name, lines })))(
     '$name narrows the ephemeral range before its first stack start, to a range holding none of those ports',
     ({ lines }) => {
-      const firstStart = lines.findIndex((line) => STACK_STARTS.some((command) => line.endsWith(`run: ${command}`)));
+      expect(rangeProblem(lines)).toBeNull();
       const rangeLine = lines.findIndex((line) => RANGE_STEP.test(line));
-      expect(rangeLine).toBeGreaterThan(-1);
-      expect(rangeLine).toBeLessThan(firstStart);
 
       const [, , low, high] = RANGE_STEP.exec(lines[rangeLine]) ?? [];
       const inRange = [...stackPorts(), ...isolatedInstancePorts()].filter(
@@ -102,4 +134,38 @@ describe('CI keeps outbound sockets off the local stack ports', () => {
       expect(inRange).toEqual([]);
     }
   );
+});
+
+describe('the stack-job reader catches what it exists to catch', () => {
+  // Red controls on made-up workflow text: a reader that stopped matching a way of starting the stack would leave the tests above green.
+  /**
+   * The lines of a made-up workflow holding one job, `made-up`.
+   * @param steps - The job's step lines.
+   * @returns The workflow's lines.
+   */
+  function workflow(steps: string): Array<string> {
+    return `name: made-up\njobs:\n  made-up:\n    runs-on: ubuntu-latest\n    steps:\n${steps}`.split('\n');
+  }
+
+  it('flags a job that starts the stack only through yarn db:start and has no range step', () => {
+    const found = stackJobs(workflow('      - name: "Start the stack"\n        run: yarn db:start\n'));
+    expect(found.map(({ name }) => name)).toEqual(['made-up']);
+    expect(rangeProblem(found[0].lines)).toBe('no range step');
+  });
+
+  it('flags a range step that comes after the first stack start', () => {
+    const found = stackJobs(
+      workflow(
+        '      - run: FOO=1 tests/scripts/e2e-run.sh --run-dir x\n' +
+          '      - run: sudo sysctl -w net.ipv4.ip_local_port_range="10000 30000"\n'
+      )
+    );
+    expect(rangeProblem(found[0].lines)).toBe('range step after the first stack start');
+  });
+
+  it('reads a step name that names a stack command as no stack start', () => {
+    expect(
+      stackJobs(workflow('      - name: "Run yarn check:schema-equivalence (later)"\n        run: echo skipped\n'))
+    ).toEqual([]);
+  });
 });

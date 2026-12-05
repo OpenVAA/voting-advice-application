@@ -118,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: "Setup Terraform 1.17.2"
+      - name: "Setup Terraform"
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.2
@@ -177,9 +177,7 @@ jobs:
           persist-credentials: false
 
       # The environment's settings must name the deployment the resolve job picked, so a misconfigured environment
-      # fails here, before the first call to AWS. The role itself is the resolved one; a configured role ARN that
-      # differs from it is refused rather than ignored. The Supabase root's public_origin must be the deployment's
-      # domain, so the smoke run's target and the address read again after it are one origin.
+      # fails here, before the first call to AWS. The script's header lists what it checks.
       - name: "Check the settings name the resolved deployment"
         id: resolved-settings
         env:
@@ -189,31 +187,7 @@ jobs:
           CONFIGURED_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           SUPABASE_ROOT: ${{ needs.resolve.outputs.supabase_root }}
           DOMAIN: ${{ needs.resolve.outputs.domain }}
-        run: |
-          set -uo pipefail
-          echo "deployment=$KEY"
-          if [ -z "$DEPLOY_ENVIRONMENT" ]; then
-            echo "::error::The variable DEPLOY_ENVIRONMENT is not set; it must be $KEY."
-            exit 1
-          fi
-          if [ "$DEPLOY_ENVIRONMENT" != "$KEY" ]; then
-            echo "::error::The variable DEPLOY_ENVIRONMENT is $DEPLOY_ENVIRONMENT, not the resolved deployment $KEY."
-            exit 1
-          fi
-          if [ -n "$CONFIGURED_ROLE_ARN" ] && [ "$CONFIGURED_ROLE_ARN" != "$RESOLVED_ROLE_ARN" ]; then
-            echo "::error::The variable AWS_DEPLOY_ROLE_ARN is $CONFIGURED_ROLE_ARN, not the resolved deploy role $RESOLVED_ROLE_ARN."
-            exit 1
-          fi
-          . scripts/lib/cli.sh
-          origin=$(tfvar_value "$SUPABASE_ROOT/terraform.tfvars" public_origin) || {
-            echo "::error::public_origin is not assigned exactly once as a quoted string in $SUPABASE_ROOT/terraform.tfvars."
-            exit 1
-          }
-          echo "public_origin=$origin"
-          if [ "$origin" != "https://$DOMAIN" ]; then
-            echo "::error::public_origin of $SUPABASE_ROOT/terraform.tfvars is '$origin', not https://$DOMAIN."
-            exit 1
-          fi
+        run: infra/scripts/check-resolved-settings.sh
 
       - name: "Assume the deploy role"
         id: credentials
@@ -268,7 +242,7 @@ jobs:
             echo "AWS_SESSION_TOKEN="
           } >> "$GITHUB_ENV"
 
-      - name: "Setup Terraform 1.17.2"
+      - name: "Setup Terraform"
         id: terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
@@ -471,9 +445,7 @@ jobs:
           persist-credentials: false
 
       # The environment's settings must name the deployment the resolve job picked, so a misconfigured environment
-      # fails here, before the first call to AWS. The role itself is the resolved one; a configured role ARN that
-      # differs from it is refused rather than ignored. The Supabase root's public_origin must be the deployment's
-      # domain, so the smoke run's target and the address read again after it are one origin.
+      # fails here, before the first call to AWS. The script's header lists what it checks.
       - name: "Check the settings name the resolved deployment"
         id: resolved-settings
         env:
@@ -483,31 +455,7 @@ jobs:
           CONFIGURED_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           SUPABASE_ROOT: ${{ needs.resolve.outputs.supabase_root }}
           DOMAIN: ${{ needs.resolve.outputs.domain }}
-        run: |
-          set -uo pipefail
-          echo "deployment=$KEY"
-          if [ -z "$DEPLOY_ENVIRONMENT" ]; then
-            echo "::error::The variable DEPLOY_ENVIRONMENT is not set; it must be $KEY."
-            exit 1
-          fi
-          if [ "$DEPLOY_ENVIRONMENT" != "$KEY" ]; then
-            echo "::error::The variable DEPLOY_ENVIRONMENT is $DEPLOY_ENVIRONMENT, not the resolved deployment $KEY."
-            exit 1
-          fi
-          if [ -n "$CONFIGURED_ROLE_ARN" ] && [ "$CONFIGURED_ROLE_ARN" != "$RESOLVED_ROLE_ARN" ]; then
-            echo "::error::The variable AWS_DEPLOY_ROLE_ARN is $CONFIGURED_ROLE_ARN, not the resolved deploy role $RESOLVED_ROLE_ARN."
-            exit 1
-          fi
-          . scripts/lib/cli.sh
-          origin=$(tfvar_value "$SUPABASE_ROOT/terraform.tfvars" public_origin) || {
-            echo "::error::public_origin is not assigned exactly once as a quoted string in $SUPABASE_ROOT/terraform.tfvars."
-            exit 1
-          }
-          echo "public_origin=$origin"
-          if [ "$origin" != "https://$DOMAIN" ]; then
-            echo "::error::public_origin of $SUPABASE_ROOT/terraform.tfvars is '$origin', not https://$DOMAIN."
-            exit 1
-          fi
+        run: infra/scripts/check-resolved-settings.sh
 
       # Node comes first: the install's preinstall guard rejects a Node below engines.node.
       - name: "Setup Node.js 24.21.0"
@@ -541,7 +489,7 @@ jobs:
           fi
           echo "psql_version=$(psql --version)"
 
-      - name: "Setup Terraform 1.17.2"
+      - name: "Setup Terraform"
         id: terraform
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
