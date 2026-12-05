@@ -1,7 +1,7 @@
 /**
  * Source-level guard: no Supabase key reaches the command line of a `curl` or `sed` process in the three scripts that handle the local stack's keys.
  *
- * A process's arguments are readable through `ps` by every local user for as long as it runs, so these scripts hand a key to `curl` through `--config` on a process substitution fed by the `printf` builtin, and to the `.env` rewrite through `node`'s environment. This test reads each script's text, drops its whole-line comments, and fails when a key variable appears among the arguments of a `curl` or `sed` command. The text inside a process substitution `<(...)` is not an argument of the command around it: it is a separate command, and `printf` there is a builtin that starts no process.
+ * A process's arguments are readable through `ps` by every local user for as long as it runs, so these scripts hand a key to `curl` through `--config` on a process substitution fed by the `printf` builtin, and to the `.env` rewrite through `node`'s environment. This test reads each script's text, drops its whole-line comments, and fails when a key variable, or any variable whose name ends in `_KEY`, appears among the arguments of a `curl` or `sed` command. The text inside a process substitution `<(...)` is not an argument of the command around it: it is a separate command, and `printf` there is a builtin that starts no process.
  */
 
 import { readFileSync } from 'node:fs';
@@ -110,17 +110,20 @@ function argumentText(code: string, start: number): string {
   return text;
 }
 
+/** A reference to any variable whose name ends in `_KEY`, such as `SUPABASE_SECRET_KEY` inherited from the environment. */
+const ANY_KEY_REFERENCE = /\$\{?[A-Z0-9_]*_KEY(?![A-Za-z0-9_])/;
+
 /** Each `curl` or `sed` command of a script's text whose arguments name a key variable, as `<command>: <first line of its arguments>`. */
 function keysOnArgv(text: string): Array<string> {
   const code = stripComments(text);
   const keyVariables = keyVariablesOf(code);
-  if (keyVariables.size === 0) return [];
-  const keyReference = referencePattern(keyVariables);
+  const keyReference = keyVariables.size > 0 ? referencePattern(keyVariables) : undefined;
   const found: Array<string> = [];
   for (const match of code.matchAll(COMMAND_WORD)) {
     const start = (match.index ?? 0) + match[1].length;
     const args = argumentText(code, start);
-    if (keyReference.test(args)) found.push(`${match[2]}: ${args.split('\n')[0].trim()}`);
+    if (keyReference?.test(args) || ANY_KEY_REFERENCE.test(args))
+      found.push(`${match[2]}: ${args.split('\n')[0].trim()}`);
   }
   return found;
 }
@@ -151,6 +154,7 @@ describe('no key on a curl or sed command line', () => {
       'SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"\ncurl -s --header "apikey: ${SECRET_KEY}" "$URL"\n'
     ],
     ['a pipeline into curl', 'SK="$SUPABASE_SECRET_KEY"\nprintf x | curl -s -H "Authorization: Bearer $SK" "$URL"\n'],
+    ['a key inherited from the environment', 'curl -s -H "apikey: $SUPABASE_SECRET_KEY" "$URL"\n'],
     [
       'a key read into a name of its own',
       'S=$(supabase status -o env)\nR=$(printf \'%s\\n\' "$S" | grep \'^SECRET_KEY=\' | cut -d= -f2-)\nsed -i -e "s|x|$R|" .env\n'
