@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 13
+current_plan: 14
 status: executing
-stopped_at: Completed 209-12-PLAN.md
-last_updated: "2026-12-05T03:28:57.899Z"
+stopped_at: Completed 209-13-PLAN.md
+last_updated: "2026-12-05T04:21:33.854Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 82
+  completed_plans: 83
   percent: 75
 ---
 
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 13 of 16
+Plan: 14 of 16
 Status: Ready to execute
 Last activity: 2026-12-05
 
-Progress: [██████████] 95%
+Progress: [██████████] 97%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 13
+**Current Plan:** 14
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -194,6 +194,8 @@ Progress: [██████████] 95%
 - [Phase 209]: 209-11: Edit nominations sits in the contestant page heading beside Open in Contestant App
 - [Phase 209]: 209-11: a refused nomination write answers 422 nominationRefused; a mixed Confirm all answers partial; all-changed is 409
 - [Phase 209]: 209-12: a name request is offered only in locked-confirmed while contestant editing is not locked; act-as shows the request and notices read-only
+- [Phase 209]: 209-13: a removed parent notice names no party; its details hold only the deleted entity's id
+- [Phase 209]: 209-13: linked/created name the nomination's current parent when it is the notice's party, else an accepted sentence names the requested name
 
 ### Carried to later phases
 
@@ -257,6 +259,7 @@ Progress: [██████████] 95%
 | Phase 209 P10 | 70min | 2 tasks | 23 files |
 | Phase 209 P11 | 20min | 2 tasks | 15 files |
 | Phase 209 P12 | 55min | 2 tasks | 9 files |
+| Phase 209 P13 | 70min | 2 tasks | 13 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -280,6 +283,6 @@ Progress: [██████████] 95%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-12-PLAN.md
+**Stopped At:** Completed 209-13-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
