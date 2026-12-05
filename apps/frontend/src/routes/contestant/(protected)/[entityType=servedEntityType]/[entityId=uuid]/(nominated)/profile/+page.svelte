@@ -5,6 +5,7 @@
 Shows the basic information of the entity the user edits, a candidate or an organization, some of which is editable.
 
 - The identity section holds the entity's name fields: a candidate's first and last name, or an organization's name and short name by locale. They are editable while the entity is unconfirmed and answers are not locked, and locked otherwise; the section says which, and the sentence of a locked name links to an email to support. The locked info questions follow them.
+- Under the sentence of the names, `NameChangeRequest` shows the entity's pending name change request and the administrators' decisions, and offers a request while the names are locked because the entity is confirmed. A request goes to the administrators and never through Save. While an administrator acts as the entity, both are shown read-only.
 - The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
 - A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
 - One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, one in which the backend refuses a changed name because the entity has been confirmed, and one the backend refuses because the entity was changed elsewhere since it was read stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits. After a save refused because the entity changed elsewhere, the store has read the entity again and kept the edits, so the page shows the current data under them, and the next press of Save stores them. An autosaved answer refused the same way says so in its status line, which offers a button that saves it again.
@@ -22,6 +23,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { tick } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { EntityProfileFields } from '#contestant/components/entityProfileFields/index.ts';
+  import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -33,6 +35,7 @@ Which fields a profile has, and every text that differs between the two entity t
   import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { createEntityNotices } from '#lib/contestant/utils/entityNotices.svelte.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { infoQuestionGroups } from '#lib/contestant/utils/infoQuestionGroups.ts';
   import { isNameEditable, isRequiredNameMissing, nameState } from '#lib/contestant/utils/nameRule.ts';
@@ -40,12 +43,14 @@ Which fields a profile has, and every text that differs between the two entity t
   import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { prepareDataWriter } from '#lib/contexts/utils/prepareDataWriter.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { goto } from '$app/navigation';
-  import type { LocalizedAnswer } from '@openvaa/app-shared';
+  import type { EntityNames, LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
+  import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { NameState } from '#lib/contestant/utils/nameRule.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -185,6 +190,30 @@ Which fields a profile has, and every text that differs between the two entity t
     const names = { text: current.entity, byLocale: current.localizedNames ?? {} };
     return descriptor.identityFields.some((field) => isRequiredNameMissing(field, names));
   });
+
+  ////////////////////////////////////////////////////////////////////
+  // The name change request
+  ////////////////////////////////////////////////////////////////////
+
+  /** The entity's pending name request and decided notices, read as its editor or, in act-as, as an administrator. */
+  const notices = createEntityNotices(() => {
+    const entity = contestantCtx.selectedEntity;
+    return entity && { type: entity.type, id: entity.id, asAdmin: !!contestantCtx.actAs };
+  });
+
+  // Read again whenever the selected entity or the act-as state changes.
+  $effect(() => {
+    notices.load();
+  });
+
+  /**
+   * Ask the administrators to change the selected entity's names. Never through the page's save: the request writes no entity row.
+   */
+  async function requestNameChange(names: EntityNames): Promise<RequestNameChangeResult> {
+    const entity = contestantCtx.selectedEntity;
+    if (!entity) return { type: 'failure' };
+    return prepareDataWriter().requestNameChange({ type: entity.type, id: entity.id, names });
+  }
 
   ////////////////////////////////////////////////////////////////////
   // Handle saving answers and define submit label and notes
@@ -413,6 +442,16 @@ Which fields a profile has, and every text that differs between the two entity t
     {:else if nameSentence}
       <p class="mx-md" id={NAME_NOTE_ID} data-testid="contestant-profile-name-note">{t(nameSentence.key)}</p>
     {/if}
+    <NameChangeRequest
+      type={textType}
+      currentNames={nameValues}
+      nameState={currentNameState}
+      editingLocked={contestantCtx.answersLocked}
+      actAs={!!contestantCtx.actAs}
+      {notices}
+      {requestNameChange}
+      onStale={() => rereadPageData(LOG_LABEL)}
+      class="mt-md" />
     {#if lockedInfoQuestions.length}
       <p class="mx-md mt-md">{t('dynamic.contestantAppBasicInfo.identity.lockedInfo')}</p>
     {/if}

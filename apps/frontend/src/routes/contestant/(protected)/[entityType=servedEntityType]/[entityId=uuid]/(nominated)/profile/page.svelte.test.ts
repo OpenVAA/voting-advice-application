@@ -1679,7 +1679,7 @@ describe('profile page — a name change request', () => {
     const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
     await settle();
 
-    expect(target.querySelector(PENDING)?.textContent).toContain('Ada Lovelace');
+    expect(target.querySelector(PENDING)?.textContent?.trim()).toBe('contestantApp.basicInfo.nameRequest.pending');
     expect(target.querySelector(NOTICE)?.textContent).toContain('Not a legal name');
     target.querySelector<HTMLElement>(DISMISS)!.click();
     await settle();
