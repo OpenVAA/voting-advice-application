@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 10
+current_plan: 11
 status: executing
-stopped_at: Completed 209-09-PLAN.md
-last_updated: "2026-12-05T01:09:32.106Z"
+stopped_at: Completed 209-10-PLAN.md
+last_updated: "2026-12-05T02:14:05.368Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 79
+  completed_plans: 80
   percent: 75
 ---
 
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 10 of 16
+Plan: 11 of 16
 Status: Ready to execute
 Last activity: 2026-12-05
 
-Progress: [█████████░] 92%
+Progress: [█████████░] 93%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 10
+**Current Plan:** 11
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -188,6 +188,8 @@ Progress: [█████████░] 92%
 - [Phase 209]: 209-09: one ?/apply form action takes a JSON actions list (NominationActionsSchema) and answers { type: 'done', results, noticeFailed }; plan 10's single-row dialogs post to it
 - [Phase 209]: 209-09: the pending-tasks load reads the parent lists only when mayResolve; parents is null otherwise or on a failed read
 - [Phase 209]: 209-09: the queue selection is a SvelteSet cleared on a query change and after done; the bulk bar, checkboxes and apply form render only under mayResolve
+- [Phase 209]: 209-10: the resolve dialog is hosted by the page (RowActions.onResolve) so the logo-failure message outlives the queue reload
+- [Phase 209]: 209-10: a created party's logo is posted with fetch + deserialize to ?/uploadPartyImage (requireAdminAction first, type fixed to organization), after the create, to its id and version
 
 ### Carried to later phases
 
@@ -248,6 +250,7 @@ Progress: [█████████░] 92%
 | Phase 209 P07 | 25min | 3 tasks | 20 files |
 | Phase 209 P08 | 75min | 2 tasks | 23 files |
 | Phase 209 P09 | 70min | 2 tasks | 23 files |
+| Phase 209 P10 | 70min | 2 tasks | 23 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -271,6 +274,6 @@ Progress: [█████████░] 92%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-09-PLAN.md
+**Stopped At:** Completed 209-10-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
