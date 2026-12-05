@@ -8,7 +8,7 @@
  * The page's form is the password setter every page that sets a password renders, so its two fields and its main button are reached by the setter's ids. A password is a credential: the steps type it and never assert on it.
  *
  * Surface:
- *  - openDirectly()               — go to the page's address and wait for nothing.
+ *  - openDirectly(locale?)        — go to the page's address, in English or in the locale given, and wait for nothing but the locale.
  *  - expectShown()                — the page is shown.
  *  - expectAddress(address)       — the page names the account by this address.
  *  - expectUsernameField(address) — the form holds the account's address in a field a password manager reads and a user does not see.
@@ -22,6 +22,8 @@ import { expect } from '@playwright/test';
 import { createContestantPasswordSetter } from './contestantPasswordSetter.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { Route } from '../../../../apps/frontend/src/lib/routes/route';
@@ -43,10 +45,13 @@ export function createContestantPasswordResetPage(
     /**
      * Go to the password-reset page's address, as a visitor does by a link kept from before or a typed address.
      *
-     * The step waits for nothing: a visitor with no session is not shown the page, so the caller asserts where they end.
+     * The step waits for nothing but the document's locale: a visitor with no session is not shown the page, so the caller asserts where they end.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route, locale: 'en' }));
+    async openDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route, locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**

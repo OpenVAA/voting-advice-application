@@ -71,6 +71,8 @@
 import { expect } from '@playwright/test';
 import { PROFILE_SAVE_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import { createMultilingualTextField } from '../shared/multilingualTextFieldFixture.fixture';
 import { createNavMenu } from '../shared/navMenu.fixture';
@@ -201,10 +203,13 @@ export function createContestantProfilePage(page: Page) {
   return {
     /**
      * Open the profile of the one entity the session's user edits, and wait until the entity's data is on the page.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async open(): Promise<void> {
-      await page.goto(buildEntityLessRoute({ route: 'ContestantAppProfile', locale: 'en' }));
+    async open(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildEntityLessRoute({ route: 'ContestantAppProfile', locale }));
       await expectEntityLoaded();
+      await expectDocumentLocale(page, locale);
     },
 
     /**

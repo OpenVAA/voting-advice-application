@@ -4,7 +4,7 @@
  * Function-fixture for the page of every opinion question of a candidate or an organization at `apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/all/+page.svelte`.
  *
  * Surface:
- *  - open()                               — open the page of the session's one entity by its entity-less route, in English, and wait for the first card.
+ *  - open(locale?)                        — open the page of the session's one entity by its entity-less route, in English or in the locale given, and wait for the first card.
  *  - expectCategories(groups)             — the category sections in order: each named by its heading, with the heading's text and the questions of its cards, in order.
  *  - selectChoice(questionLabel, index)   — click the choice at `index` of the card of the question matching `questionLabel`.
  *  - toggleChoice(questionLabel, choice)  — click the choice labelled `choice` of a multiple-choice question's card.
@@ -21,6 +21,8 @@
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute, contestantUrlRe } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Dialog, Locator, Page } from '@playwright/test';
@@ -52,11 +54,14 @@ export function createContestantQuestionsAllPage(page: Page) {
 
   return {
     /**
-     * Open the page of the session's one entity, in English, and wait for its first card.
+     * Open the page of the session's one entity, and wait for its first card.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async open(): Promise<void> {
-      await page.goto(buildEntityLessRoute({ route: 'ContestantAppQuestionsAll', locale: 'en' }));
+    async open(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildEntityLessRoute({ route: 'ContestantAppQuestionsAll', locale }));
       await expect(cards.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expectDocumentLocale(page, locale);
     },
 
     /**

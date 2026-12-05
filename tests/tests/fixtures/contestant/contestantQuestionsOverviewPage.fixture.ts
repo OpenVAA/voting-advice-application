@@ -4,6 +4,7 @@
  * Function-fixture for the candidate /contestant/questions overview page (`apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/+page.svelte`).
  *
  * Surface:
+ *  - goToPage(locale?)                    — open the overview of the session's one entity by its entity-less route, in English or in the locale given, and wait for it.
  *  - clickStart()                          — click the contestant-questions-start button (empty-state primary action).
  *  - expectIntroMessage()                  — assert the contestant-questions-intro wrapper is visible.
  *  - expectContinuePrompt()                — assert the contestant-questions-continue button is visible (partial-completion shortcut to next unanswered).
@@ -31,6 +32,9 @@
 
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
+import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
@@ -93,11 +97,14 @@ export function createContestantQuestionsOverviewPage(page: Page) {
 
   return {
     /**
-     * Go to the overview page via its canonical URL and await to be visible.
+     * Open the overview of the session's one entity by its entity-less route, and wait until it is visible.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async goToPage(): Promise<void> {
-      await page.goto('/en/contestant/questions');
+    async goToPage(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildEntityLessRoute({ route: 'ContestantAppQuestions', locale }));
       await expectPageVisible();
+      await expectDocumentLocale(page, locale);
     },
 
     expectPageVisible,

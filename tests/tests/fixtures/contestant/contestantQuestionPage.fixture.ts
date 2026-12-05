@@ -12,7 +12,7 @@
  *  - enterInfo(text)                       — fill the contestant-questions-comment open-answer textarea.
  *  - commitInfo(text)                      — fill the open answer and leave it, so that the page takes it into the draft.
  *  - expectInfoEditable()                  — assert the open answer can be written in.
- *  - expectSaveReason(shown)               — assert whether the sentence that says why Save is disabled is shown beside it and describes it.
+ *  - expectSaveReason(shown, locale?)      — assert whether the sentence that says why Save is disabled is shown beside it and describes it.
  *  - clickContinue()                       — click contestant-questions-save.
  *  - expectNoSaveFailure()                 — assert the page shows no error message, so no save failure is said.
  *  - saveAndLeave()                        — click contestant-questions-save and wait until the question's page has been left.
@@ -37,9 +37,6 @@ import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
 import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Dialog, Locator, Page } from '@playwright/test';
-
-/** The sentence that says the question must be answered first, read from the English message source rather than copied. */
-const ANSWER_QUESTION_FIRST = messageOf('contestantApp.questions', 'answerQuestionFirst');
 
 /** A page a save of a question can lead to, other than another question. */
 export type QuestionSaveDestination = 'home' | 'list';
@@ -204,18 +201,20 @@ export function createContestantQuestionPage(page: Page) {
     },
 
     /**
-     * Assert whether the sentence that says the question must be answered first is shown. While it is, it is the accessible description of the Save button, in the English catalogue's words.
+     * Assert whether the sentence that says the question must be answered first is shown. While it is, it is the accessible description of the Save button, in the catalogue's words for the page's locale.
+     *
+     * @param shown - Whether the sentence is expected.
+     * @param locale - The locale the page is shown in, English by default.
      */
-    async expectSaveReason(shown: boolean): Promise<void> {
+    async expectSaveReason(shown: boolean, locale = 'en'): Promise<void> {
       const reason = page.getByTestId(testIds.contestant.questions.saveReason);
       if (!shown) {
         await expect(reason).toHaveCount(0, { timeout: TIMEOUTS.page });
         return;
       }
-      await expect(reason).toHaveText(ANSWER_QUESTION_FIRST, { timeout: TIMEOUTS.page });
-      await expect(page.getByTestId(testIds.contestant.questions.saveButton)).toHaveAccessibleDescription(
-        ANSWER_QUESTION_FIRST
-      );
+      const sentence = messageOf('contestantApp.questions', 'answerQuestionFirst', locale);
+      await expect(reason).toHaveText(sentence, { timeout: TIMEOUTS.page });
+      await expect(page.getByTestId(testIds.contestant.questions.saveButton)).toHaveAccessibleDescription(sentence);
     },
 
     /**
