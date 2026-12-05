@@ -89,7 +89,19 @@ function jobLines(job: string): Array<string> {
   return next === -1 ? after : after.slice(0, next);
 }
 
-const SQL_LINT_RUNS = jobRuns('sql-lint');
+/** The position of the `sql-lint` job's dependency install, which runs the repo's composite `yarn-install` action. */
+const SQL_LINT_INSTALL = jobLines('sql-lint')
+  .map((line) => line.trim())
+  .filter((line) => /^(-\s+)?(run|uses):/.test(line))
+  .findIndex((line) => /^(-\s+)?uses:\s*\.\/\.github\/actions\/yarn-install\s*$/.test(line));
+
+/** The position of a `run:` command among the `sql-lint` job's `run:` and `uses:` steps, comparable with `SQL_LINT_INSTALL`. */
+function sqlLintStepIndex(command: string): number {
+  return jobLines('sql-lint')
+    .map((line) => line.trim())
+    .filter((line) => /^(-\s+)?(run|uses):/.test(line))
+    .findIndex((line) => line.replace(/^(-\s+)?run:\s*/, '') === command);
+}
 
 describe('the on-demand deployment checks are callable by key and stay outside lint:check', () => {
   it.each(CHECKS)('runs `$command` from `$key` and keeps the file `$file` present', ({ key, command, file }) => {
@@ -115,10 +127,10 @@ describe('the on-demand deployment checks are callable by key and stay outside l
 });
 
 describe('the schema-equivalence check runs in CI', () => {
-  it('runs `yarn check:schema-equivalence` in the sql-lint job, after the install and before the shared stack starts', () => {
-    const install = SQL_LINT_RUNS.indexOf('yarn install --frozen-lockfile');
-    const check = SQL_LINT_RUNS.indexOf('yarn check:schema-equivalence');
-    const stackStart = SQL_LINT_RUNS.indexOf('supabase start');
+  it('runs `yarn check:schema-equivalence` in the sql-lint job, after the dependency install and before the shared stack starts', () => {
+    const install = SQL_LINT_INSTALL;
+    const check = sqlLintStepIndex('yarn check:schema-equivalence');
+    const stackStart = sqlLintStepIndex('supabase start');
     expect(install).toBeGreaterThan(-1);
     expect(check).toBeGreaterThan(install);
     expect(stackStart).toBeGreaterThan(check);
@@ -126,11 +138,11 @@ describe('the schema-equivalence check runs in CI', () => {
 });
 
 describe('the bootstrap check runs in CI', () => {
-  it('runs `bash infra/scripts/check-bootstrap.sh` in the sql-lint job, after the install and the schema-equivalence check and before the shared stack starts', () => {
-    const install = SQL_LINT_RUNS.indexOf('yarn install --frozen-lockfile');
-    const equivalence = SQL_LINT_RUNS.indexOf('yarn check:schema-equivalence');
-    const bootstrapCheck = SQL_LINT_RUNS.indexOf('bash infra/scripts/check-bootstrap.sh');
-    const stackStart = SQL_LINT_RUNS.indexOf('supabase start');
+  it('runs `bash infra/scripts/check-bootstrap.sh` in the sql-lint job, after the dependency install and the schema-equivalence check and before the shared stack starts', () => {
+    const install = SQL_LINT_INSTALL;
+    const equivalence = sqlLintStepIndex('yarn check:schema-equivalence');
+    const bootstrapCheck = sqlLintStepIndex('bash infra/scripts/check-bootstrap.sh');
+    const stackStart = sqlLintStepIndex('supabase start');
     expect(install).toBeGreaterThan(-1);
     expect(equivalence).toBeGreaterThan(install);
     expect(bootstrapCheck).toBeGreaterThan(equivalence);

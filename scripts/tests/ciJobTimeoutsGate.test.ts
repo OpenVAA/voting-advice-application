@@ -1,13 +1,13 @@
 /**
- * Every job of `.github/workflows/main.yaml` sets a job-level `timeout-minutes`.
+ * Every job of every workflow under `.github/workflows/` sets a job-level `timeout-minutes`.
  *
  * Without one a job runs under GitHub's default of six hours, so a step that hangs holds a runner that long before the job fails. Each value
- * is sized from the job's durations in earlier CI runs, with the margin stated in a comment above it. Only a key directly under the job
+ * is sized from the job's durations in earlier CI runs, by the rule stated in a comment above the workflow's `jobs:` key. Only a key directly under the job
  * counts: a step-level `timeout-minutes` bounds that step alone and leaves the rest of the job unbounded. The reader the tests rely on is
  * run against made-up workflow text that it must flag.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -16,13 +16,21 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** `scripts/tests` → repo root. */
 const REPO_ROOT = resolve(HERE, '../..');
 
-const WORKFLOW = readFileSync(resolve(REPO_ROOT, '.github/workflows/main.yaml'), 'utf8');
+const WORKFLOWS_DIR = resolve(REPO_ROOT, '.github/workflows');
+
+/** Every workflow file, with its text. */
+const WORKFLOWS = readdirSync(WORKFLOWS_DIR)
+  .filter((file) => /\.ya?ml$/.test(file))
+  .sort()
+  .map((file) => ({ file, text: readFileSync(resolve(WORKFLOWS_DIR, file), 'utf8') }));
 
 /**
- * The number of jobs `main.yaml` defines, counted a second way: every job carries one job-level `runs-on:` or `uses:`, at the
+ * The number of jobs a workflow defines, counted a second way: every job carries one job-level `runs-on:` or `uses:`, at the
  * indentation of a job's keys. The reader must find as many jobs, so that a job it misses is not passed over silently.
  */
-const JOB_COUNT = WORKFLOW.split('\n').filter((line) => /^ {4}(?:runs-on|uses):/.test(line)).length;
+function jobCount(text: string): number {
+  return text.split('\n').filter((line) => /^ {4}(?:runs-on|uses):/.test(line)).length;
+}
 /** The largest value accepted, in minutes. */
 const MAX_TIMEOUT_MINUTES = 180;
 
@@ -99,15 +107,19 @@ describe('the job-timeout reader', () => {
   });
 });
 
-describe('every main.yaml job has a job-level timeout', () => {
-  const jobs = jobTimeouts(WORKFLOW);
+it('finds main.yaml among the workflow files', () => {
+  expect(WORKFLOWS.map(({ file }) => file)).toContain('main.yaml');
+});
+
+describe.each(WORKFLOWS)('every $file job has a job-level timeout', ({ text }) => {
+  const jobs = jobTimeouts(text);
 
   it('reads as many jobs as carry a job-level runs-on or uses', () => {
-    expect(JOB_COUNT).toBeGreaterThan(0);
-    expect(jobs).toHaveLength(JOB_COUNT);
+    expect(jobCount(text)).toBeGreaterThan(0);
+    expect(jobs).toHaveLength(jobCount(text));
   });
 
   it.each(jobs)('$name sets timeout-minutes to a whole number from 1 to the maximum', ({ name }) => {
-    expect(unboundedJobs(WORKFLOW)).not.toContain(name);
+    expect(unboundedJobs(text)).not.toContain(name);
   });
 });
