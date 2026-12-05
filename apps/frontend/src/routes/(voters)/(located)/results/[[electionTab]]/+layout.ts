@@ -1,13 +1,13 @@
 import { redirect } from '@sveltejs/kit';
-import { parseParams } from '$lib/routes';
+import { parseParams } from '#lib/routes/index.ts';
 import type { LayoutLoad } from './$types';
 
 /**
- * Server-side electionTab validation + auto-canonicalization.
+ * Validates `electionTab` and canonicalises it to the single available election.
  *
  * Name-disjoint dissociation:
- *   - ROUTE side: `params.electionTab` (new) = SELECTED singular election whose results page is being rendered.
- *   - SEARCH side: `?electionId=…` / `electionId[N]=…` (existing PERSISTENT_SEARCH_PARAMS member at `$lib/routes/params.ts`) = AVAILABLE array (zero-or-more), surfaced via `voterContext.selectedElections`. Drives nomination + question filtering; set by the voter at `/elections`.
+ *   - ROUTE side: `params.electionTab` = SELECTED singular election whose results page is being rendered.
+ *   - SEARCH side: `?electionId=…` / `electionId[N]=…` (PERSISTENT_SEARCH_PARAMS member at `#lib/routes/params.ts`) = AVAILABLE array (zero-or-more), surfaced via `voterContext.selectedElections`. Drives nomination + question filtering; set by the voter at `/elections`.
  * The two keys (`electionTab` vs `electionId`) are literally different identifiers throughout the codebase — they never alias.
  *
  * This loader does NOT force-fill `entityTab` into the URL. Force-filling it (`/results/{electionId}` → `/results/{electionId}/candidates`, `/results` → `/results/candidates`) bounces navigation, because downstream consumers (`buildListRoute`, `+page.ts` coupling-guard) emit same-shape URLs. The implied entity tab lives on `voterContext.currentResultsEntityType`; the URL carries `entityTab` only when the user explicitly selects a tab. The `+layout.svelte` `activeEntityType` derivation + `filterContext` scope tuple read the implied value uniformly.
@@ -18,7 +18,7 @@ import type { LayoutLoad } from './$types';
  *    AVAILABLE array): strip-and-redirect 307 to `/results` with `url.search` preserved. The AVAILABLE-array surface carries through so the picker can render. This catches stale deeplinks after the voter changes their `/elections` selection.
  *
  * 2. **Absent `params.electionTab` AND exactly 1 AVAILABLE election**:
- *    auto-canonicalize 307 to `/results/{availableArray[0]}` with `url.search` preserved. Kills the spurious-picker case `voter-journey.spec.ts:292-294` currently exercises. The URL carries NO `entityTab` segment — `voterContext.currentResultsEntityType` implies the active tab; the layout renders the entity-type selector only when 2+ types are available for the election.
+ *    auto-canonicalize 307 to `/results/{availableArray[0]}` with `url.search` preserved, so a voter with one election never sees the picker. The URL carries NO `entityTab` segment — `voterContext.currentResultsEntityType` implies the active tab; the layout renders the entity-type selector only when 2+ types are available for the election.
  *
  * 3. **Absent `params.electionTab` AND 2+ AVAILABLE elections**: render
  *    the existing election-picker shape — fall through to the layout's normal render. The picker UI lives in `+layout.svelte` (the `AccordionSelect` block).
@@ -26,7 +26,7 @@ import type { LayoutLoad } from './$types';
  * 4. **Absent `params.electionTab` AND 0 AVAILABLE elections**: defer to
  *    the parent `(located)/+layout.ts` redirect chain, which already redirects to `/elections` when the AVAILABLE-array is empty.
  *
- * No fallback 308 anymore. Anything that reaches the bottom of this loader is a valid render shape (electionTab + optional entityTab/entity/id, or the bare `/results` picker case with 2+ available elections).
+ * Anything that reaches the bottom of this loader is a valid render shape (electionTab + optional entityTab/entity/id, or the bare `/results` picker case with 2+ available elections).
  */
 // eslint-disable-next-line func-style -- reason: SvelteKit LayoutLoad type-binding requires const-form annotation
 export const load: LayoutLoad = async ({ params, url }) => {

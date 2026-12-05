@@ -18,12 +18,12 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { iduraProvider } from '$lib/api/utils/auth/providers/idura';
-import { signicatProvider } from '$lib/api/utils/auth/providers/signicat';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute } from '$lib/routes';
+import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
+import { signicatProvider } from '#lib/api/utils/auth/providers/signicat.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { GET } from './+server';
-import type { IdentityProvider } from '$lib/api/utils/auth/providers/types';
+import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
 
 const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted(() => ({
   SERVER_SECRET: 'test-server-secret',
@@ -46,20 +46,20 @@ const { SERVER_SECRET, mockServerConstants, mockPublicConstants } = vi.hoisted((
     PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
     PUBLIC_DEBUG: false,
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
-vi.mock('$env/dynamic/public', () => ({ env: {} }));
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
+vi.mock('#lib/utils/publicEnv.ts', () => ({ env: {} }));
+vi.mock('#lib/server/privateEnv.ts', () => ({ env: {} }));
 
-vi.mock('$lib/server/constants', () => ({
+vi.mock('#lib/server/constants.ts', () => ({
   get constants() {
     return mockServerConstants;
   }
 }));
 
-vi.mock('$lib/utils/constants', () => ({
+vi.mock('#lib/utils/constants.ts', () => ({
   get constants() {
     return mockPublicConstants;
   }
@@ -72,7 +72,7 @@ const { createDataProvider, getAppSettings, invoke, verifyOtp } = vi.hoisted(() 
   verifyOtp: vi.fn()
 }));
 
-vi.mock('$lib/api/dataProvider', () => ({
+vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider,
   createSupabaseAnonClient: () => ({})
 }));

@@ -15,8 +15,8 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTESTANT_GRANTS } from '$lib/auth';
-import { buildRoute } from '$lib/routes';
+import { CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { actions, load } from './+page.server';
 
 const {
@@ -42,10 +42,10 @@ const {
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/auth', async (importOriginal) => ({ ...(await importOriginal<object>()), invitationCodeLogin }));
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter }));
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider, createSupabaseAnonClient }));
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), invitationCodeLogin }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 
 /** What the action touches of the request. The generated event type names this route's own id and locals. */
 type FakeEvent = {

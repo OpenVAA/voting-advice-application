@@ -3,18 +3,18 @@
  *
  * The callback hands a mailed link to the confirm page and spends nothing: every auth call and the data writer record themselves, so a test reads off one list that none of them was made. The handler always ends in a redirect, which is what it throws.
  *
- * What happens after Continue is pressed on the confirm page, the verification and every landing, is tested in `$lib/server/auth/mailedLink.test.ts` and in the page's own tests.
+ * What happens after Continue is pressed on the confirm page, the verification and every landing, is tested in `#lib/server/auth/mailedLink.test.ts` and in the page's own tests.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { GET } from './+server';
 
 const writerMocks = vi.hoisted(() => ({ createDataWriter: vi.fn() }));
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter: writerMocks.createDataWriter }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: writerMocks.createDataWriter }));
 
 // The shared runtime stub returns every path unlocalized. Here the locale is made visible as a prefix, so a redirect that dropped the request's locale is seen.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   localizeHref: (href: string, options?: { locale?: string }) => (options?.locale ? `/${options.locale}${href}` : href)
 }));

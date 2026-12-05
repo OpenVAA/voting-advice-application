@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getQuestionData = vi.fn(async () => ({ questions: [] }));
 const getNominationData = vi.fn(async () => ({ nominations: [] }));
 
-vi.mock('$lib/api/dataProvider', () => ({
+vi.mock('#lib/api/dataProvider.ts', () => ({
   createDataProvider: () => ({
     getQuestionData: (...args: Array<unknown>) => getQuestionData(...(args as [])),
     getNominationData: (...args: Array<unknown>) => getNominationData(...(args as []))

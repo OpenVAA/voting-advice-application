@@ -20,18 +20,18 @@ Signs in a user who entered a registration code that somebody has claimed, with 
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { PasswordSignIn } from '#contestant/components/passwordSignIn/index.ts';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { signInLinkOffered } from '#contestant/utils/registrationOffer.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
-  import { PasswordSignIn } from '$contestant/components/passwordSignIn';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { signInLinkOffered } from '$contestant/utils/registrationOffer';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getUUID } from '$lib/utils/components';
-  import type { SubmitFunction } from '@sveltejs/kit';
+  import type { SubmitFunction } from '$app/forms';
   import type { ActionData } from './$types';
 
   let { form }: { form: ActionData } = $props();
@@ -58,7 +58,7 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   });
 
   $effect(() => {
-    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replaceState: true });
+    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////

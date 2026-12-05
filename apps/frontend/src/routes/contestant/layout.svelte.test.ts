@@ -6,9 +6,9 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { APP_GATES } from '$lib/routes/appGates';
-import { ROUTE } from '$lib/routes/route';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { APP_GATES } from '#lib/routes/appGates.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 
 /** The route of a page only a signed-in user is shown. */
 const PROTECTED_ROUTE = ROUTE.ContestantAppSettings;
@@ -42,7 +42,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { set: () => undefined },
     popupQueue: { push: () => undefined },
@@ -55,21 +55,21 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/contestant', () => ({ initContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ initContestantContext: () => context }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ navigation: {}, topBarSettings: { use: () => undefined } })
 }));
 
 // The components the layout renders around its page and its message, none of which these cases look at. Each stand-in renders nothing.
-vi.mock('$layouts/main', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
-vi.mock('$lib/components/notification', () => ({ Notification: () => undefined }));
-vi.mock('$lib/dynamic-components/navigation/contestant', () => ({ ContestantNav: () => undefined }));
-vi.mock('$contestant/utils/contestantAppName', () => ({ getContestantAppName: () => 'contestant app' }));
+vi.mock('#layouts/main/index.ts', () => ({ Layout: () => undefined, MaintenancePage: () => undefined }));
+vi.mock('#lib/components/notification/index.ts', () => ({ Notification: () => undefined }));
+vi.mock('#lib/dynamic-components/navigation/contestant/index.ts', () => ({ ContestantNav: () => undefined }));
+vi.mock('#contestant/utils/contestantAppName.ts', () => ({ getContestantAppName: () => 'contestant app' }));
 
 const ContestantLayout = (await import('./+layout.svelte')).default;
 

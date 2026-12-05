@@ -17,9 +17,9 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeContestantContext } from '$lib/contexts/contestant/contestantContext.testUtils.svelte';
-import { buildRoute } from '$lib/routes';
-import type { RouteOptions } from '$lib/routes';
+import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const { goto, setPassword, addressReads } = vi.hoisted(() => ({
   goto: vi.fn(),
@@ -55,21 +55,21 @@ const { context } = fakeContestantContext(
   })
 );
 
-vi.mock('$lib/contexts/contestant', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
-vi.mock('$lib/contexts/app', async () => {
-  const { getContestantContext } = await import('$lib/contexts/contestant');
-  const { asContestantAppContext } = await import('$lib/contexts/app/contestantAppContext.testUtils');
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { getContestantContext } = await import('#lib/contexts/contestant/index.ts');
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({
     video: { hasContent: false },
     setRouteTitle: () => undefined,
@@ -78,7 +78,7 @@ vi.mock('$lib/contexts/layout', () => ({
   })
 }));
 
-// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `$layouts/main` barrel and through the rule list's progress bar, so without this the file fails at import. The stub answers "no preference".
+// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is imported. The page reaches it through the `#layouts/main` barrel and through the rule list's progress bar, so without this the file fails at import. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -369,7 +369,7 @@ describe('a saved password', () => {
     expect(setPassword).toHaveBeenCalledTimes(1);
     expect(setPassword).toHaveBeenCalledWith({ password: VALID_PASSWORD });
     expect(goto).toHaveBeenCalledTimes(1);
-    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { invalidateAll: true });
+    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { refreshAll: true });
     expect(setPassword.mock.invocationCallOrder[0]).toBeLessThan(goto.mock.invocationCallOrder[0]);
     expect(target.querySelector(SAVE_ERROR)).toBeNull();
   });
@@ -418,6 +418,6 @@ describe('the address is not read', () => {
     press(target, SUBMIT);
     await settle();
     expect(setPassword).toHaveBeenCalledWith({ password: VALID_PASSWORD });
-    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { invalidateAll: true });
+    expect(goto).toHaveBeenCalledWith(HOME_ROUTE, { refreshAll: true });
   });
 });

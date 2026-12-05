@@ -1,6 +1,6 @@
 import { isHttpError } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/privateEnv.ts';
 import { GET } from './+server';
 
 /**
@@ -122,8 +122,7 @@ function thrownBy(run: () => unknown): unknown {
 }
 
 afterEach(() => {
-  // reason: `Reflect.deleteProperty`, not `delete`: the generated type of `$env/dynamic/private` makes a variable required once `.env` defines it, and `delete` of a required property does not type-check.
-  Reflect.deleteProperty(env, SWITCH);
+  delete env[SWITCH];
   vi.restoreAllMocks();
 });
 

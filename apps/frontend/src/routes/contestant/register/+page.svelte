@@ -23,28 +23,28 @@ Lists the ways the project lets a visitor register, and leads each where it must
 
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { RegistrationCodeField } from '#contestant/components/registrationCodeField/index.ts';
+  import { RegistrationModeSelector } from '#contestant/components/registrationModeSelector/index.ts';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { OIDC_ERROR } from '#contestant/utils/oidcError.ts';
+  import { identityProviderEntityTypes, listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailField } from '#lib/components/emailField/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { RadioGroup } from '#lib/components/input/index.ts';
+  import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { RegistrationCodeField } from '$contestant/components/registrationCodeField';
-  import { RegistrationModeSelector } from '$contestant/components/registrationModeSelector';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { OIDC_ERROR } from '$contestant/utils/oidcError';
-  import { identityProviderEntityTypes, listedRegistrationModes } from '$contestant/utils/registrationOffer';
-  import { MainContent } from '$layouts/main';
-  import { TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
-  import { Button } from '$lib/components/button';
-  import { EmailField } from '$lib/components/emailField';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { RadioGroup } from '$lib/components/input';
-  import { leaveByFullLoad } from '$lib/components/preventNavigation/navigationGuards';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getUUID } from '$lib/utils/components';
   import type { ContestantAppNameKey, RegistrationMode, ServedEntityType } from '@openvaa/app-shared';
-  import type { SubmitFunction } from '@sveltejs/kit';
-  import type { TranslationKey } from '$types';
+  import type { TranslationKey } from '#types/index.ts';
+  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

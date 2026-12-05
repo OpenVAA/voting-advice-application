@@ -10,9 +10,9 @@
 
 import { staticSettings } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
-import { createDataProvider, createSupabaseUniversalClient } from '$lib/api/dataProvider';
-import { t } from '$lib/i18n';
-import { getLocale } from '$lib/paraglide/runtime';
+import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
+import { t } from '#lib/i18n/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import {
   buildRoute,
   getImpliedConstituencyIds,
@@ -20,8 +20,8 @@ import {
   isVoterAppPath,
   parseParams,
   selectionDataOf
-} from '$lib/routes';
-import { mergeAppSettings } from '$lib/utils/settings';
+} from '#lib/routes/index.ts';
+import { mergeAppSettings } from '#lib/utils/settings.ts';
 import type { Id } from '@openvaa/core';
 
 /**
@@ -65,7 +65,7 @@ export async function load({ data, fetch, parent, untrack, url }) {
       constituencyData: await constituencyData,
       mergeSettings: (data) => mergeAppSettings(staticSettings, data)
     });
-    if (!selectionData) error(500, { message: t('error.default') });
+    if (!selectionData) error(500, t('error.default'));
     const { appSettings, dataRoot } = selectionData;
     if (!hasSelection(electionId)) {
       electionId = getImpliedElectionIds({

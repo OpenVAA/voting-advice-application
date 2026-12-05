@@ -11,7 +11,7 @@ import type { RequestHandler } from '@sveltejs/kit';
 /** The request event a handler receives. */
 type HealthEvent = Parameters<RequestHandler>[0];
 
-/** The build id `$app/environment` exports in unit tests. */
+/** The build id `$app/env` exports in unit tests. */
 const STUB_BUILD = 'test';
 
 /** The URL a load balancer requests, on the container's own address. */

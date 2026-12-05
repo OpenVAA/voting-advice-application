@@ -4,7 +4,7 @@
 
 - The `/admin` routes redirect here if there is not auth token in the cookie and show a possible error defined by the `errorMessage` seach param
 - A refused sign-in shows one sentence chosen by the status of the refusal. The same sentence is shown from the `form` prop when the page is rendered after a post its script did not make, before any reason the page was opened for
-- The message under the password field says why the visitor was sent here, for the reasons `$lib/admin/utils/loginError` knows: the session was not there or the user's data could not be read, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`: the gate that sends that request here names `loginFailed` on the address bar, which says less. Any other value shows nothing, and no text from the address bar is rendered. The message is an alert
+- The message under the password field says why the visitor was sent here, for the reasons `#lib/admin/utils/loginError` knows: the session was not there or the user's data could not be read, the user may not use the Admin App, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end, else from `errorMessage`: the gate that sends that request here names `loginFailed` on the address bar, which says less. Any other value shows nothing, and no text from the address bar is rendered. The message is an alert
 - The heading takes the focus the root layout moves after a navigation, and while a message is shown it names the message as its description, so a screen reader that lands on the heading is given the sentence with it
 - Shows login form
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
@@ -19,24 +19,24 @@
 ## Params
 
 - `redirectTo`: The path to redirect to after successful login
-- `errorMessage`: The `LoginError` (`$lib/admin/utils/loginError`) to show, if the user has been logged out without making the sign-out on this page
+- `errorMessage`: The `LoginError` (`#lib/admin/utils/loginError.ts`) to show, if the user has been logged out without making the sign-out on this page
 
 -->
 
 <script lang="ts">
+  import { MainContent } from '#layouts/main/index.ts';
+  import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import { getErrorTranslationKey } from '$lib/admin/utils/loginError';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { HeadingGroup } from '$lib/components/headingGroup';
-  import { Input } from '$lib/components/input';
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { Footer } from '$lib/dynamic-components/footer';
-  import type { LoginError } from '$lib/admin/utils/loginError';
+  import type { LoginError } from '#lib/admin/utils/loginError.ts';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -194,9 +194,8 @@
 
     <div class="mt-lg">
       {#if appSettings.access.voterApp}
-        <!-- We call invalidateAll when navigation to the Voter App to remove the Nominations we have added when loading User data -->
         <Button
-          onclick={() => goto(getRoute.current('Home'), { invalidateAll: true })}
+          onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')} />
       {/if}
     </div>

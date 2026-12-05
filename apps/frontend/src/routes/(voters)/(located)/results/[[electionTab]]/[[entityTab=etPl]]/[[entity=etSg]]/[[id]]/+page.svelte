@@ -23,7 +23,7 @@ Route params:
 - `entity`        (optional, matcher-gated by etSg) — `candidate` | `organization` | `alliance`
 - `id`            (optional)                        — entity id for the drawer
 
-Name-disjoint dissociation: `electionTab` (route key, SELECTED singular) and `electionId` (search key, AVAILABLE array; PERSISTENT_SEARCH_PARAMS member at `$lib/routes/params.ts`) are literally different identifiers throughout the codebase. `constituencyId` continues to travel as a persistent search param.
+Name-disjoint dissociation: `electionTab` (route key, SELECTED singular) and `electionId` (search key, AVAILABLE array; PERSISTENT_SEARCH_PARAMS member at `#lib/routes/params.ts`) are literally different identifiers throughout the codebase. `constituencyId` continues to travel as a persistent search param.
 
 The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (404) and `entity`-without-`id` / `id`-without-`entity` (307 back to the list). Both are pinned by `page.guards.test.ts`.
 -->
@@ -31,15 +31,15 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { isMatch } from '@openvaa/matching';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
+  import { EntityListWithControls } from '#lib/dynamic-components/entityList/index.ts';
+  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
+  import { getEntityAndTitle } from '#lib/utils/entityDetails.ts';
+  import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { Loading } from '$lib/components/loading';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { openEntityDrawer } from '$lib/dynamic-components/entityDetails';
-  import { EntityListWithControls } from '$lib/dynamic-components/entityList';
-  import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '$lib/routes';
-  import { getEntityAndTitle } from '$lib/utils/entityDetails';
-  import { compareMaybeWrappedEntities } from '$lib/utils/sorting';
   import type { Election, EntityType } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////
@@ -140,9 +140,9 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   ////////////////////////////////////////////////////////////////////
 
   function handleDrawerClose(): void {
-    // `noScroll: true` mirrors the entity-card open path (EntityCard's `cardAction` snippet sets `data-sveltekit-noscroll` on its anchor branch). Without it, SvelteKit's default scroll-on-navigation snaps the list back to the top, which reads as "the page scrolls when the drawer closes".
+    // `reset: false` mirrors the entity-card open path (EntityCard's `cardAction` snippet sets `data-sveltekit-reset="false"` on its anchor branch). Without it, SvelteKit's default scroll-on-navigation snaps the list back to the top, which reads as "the page scrolls when the drawer closes".
     goto(buildListRoute(activeElectionId, _urlPlural ?? pluralForEntityType(activeEntityType), page), {
-      noScroll: true
+      reset: false
     });
   }
 </script>

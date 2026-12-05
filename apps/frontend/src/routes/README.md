@@ -11,22 +11,22 @@ Locale handling is managed by Paraglide JS via the reroute hook in `src/hooks.ts
 - Admin app routes are in `admin/`, and the ones open only to a user with an admin grant that reaches the project (`ADMIN_GRANTS`) under `admin/(protected)/`
 - Server endpoints are in `api/` — `api/admin/jobs/**` (job control, each open only to a verified user with an admin grant that reaches the project), `api/auth/**`, `api/oidc/**` (the identity provider's authorize endpoint and its callback, which registers or finds the account), `api/contestant/identity-provider` (the save, resend and acknowledge of the identity provider's gate), plus `api/data/[collection]`, `api/feedback`, `api/health`, `api/diagnostics` and `api/usage`
 
-The only non-route file left directly in this directory is `+error.svelte`. The app
-shell components that used to sit here now live outside the router's namespace, at
-`$lib/layouts/main/`, behind the `$layouts` alias and a two-level barrel: `Layout.svelte`
+The only non-route file directly in this directory is `+error.svelte`. The app
+shell components live outside the router's namespace, at
+`#lib/layouts/main/`, behind the `#layouts` alias and a two-level barrel: `Layout.svelte`
 (skip link, `<main>` landmark, drawer and menu), `Header.svelte`, `MainContent.svelte` /
 `SingleCardContent.svelte` (the `<h1>` and the `[data-focus-on-nav]` post-navigation focus
 target), `Banner.svelte` and `MaintenancePage.svelte`. Import them as
-`import { MainContent } from '$layouts/main';` — the alias resolves identically from any
-depth, and `$lib/layouts/tests/noRelativeLayoutImports.test.ts` fails the unit suite if a
+`import { MainContent } from '#layouts/main/index.ts';` — the alias resolves identically from any
+depth, and `#lib/layouts/tests/noRelativeLayoutImports.test.ts` fails the unit suite if a
 relative path to one of them reappears. The post-login redirect-target validator that the two
 login form actions share also lives outside this directory, at
-`$lib/routes/loginRedirectTarget.ts`, alongside the route definitions.
+`#lib/routes/loginRedirectTarget.ts`, alongside the route definitions.
 
 ## The `(protected)` groups are guarded against drift
 
-The group segment is defined once, as `PROTECTED_GROUP` in `$lib/routes/route.ts`, and the two
-group-prefix constants and both membership predicates are built from it. `$lib/routes/routeConsistency.test.ts`
+The group segment is defined once, as `PROTECTED_GROUP` in `#lib/routes/route.ts`, and the two
+group-prefix constants and both membership predicates are built from it. `#lib/routes/routeConsistency.test.ts`
 runs in `yarn test:unit` and holds three things to that one definition: the pattern, this directory
 tree, and the application session-gate handler (`appGateHandle`) in `src/hooks.server.ts`.
 

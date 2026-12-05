@@ -7,7 +7,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 - "Sign in with email" leads to the sign-in screen. "Register" leads to the registration screen, and is rendered only when the settings list at least one registration mode. Both are links, so the screen is whole and works before the page's script has loaded.
 - "Sign in with Bank ID" follows "Sign in with email" while the identity provider's mode is served for at least one entity type, as `identityProviderSignInOffered` answers: also while answers are locked and while no type allows the mode, because a sign-in creates nothing. It posts `{ intent: 'sign_in' }` to the authorize endpoint, under the page's locale, and on its answer the browser leaves for the provider; the callback then signs in the account the identity already has, or reports that it has none on the identity provider's error screen. It needs the page's script, so it is natively disabled until the page has mounted, and stays in its loading form until the page is left. Any failure to start leads to the error screen with `registration_failed`. A page restored from the browser's page cache, by Back from the provider, ends the loading form.
 - The `/contestant` routes redirect here when there is no session, with the path that was asked for as `redirectTo`. The first entry carries that value on to the sign-in screen, whose server action validates it where it is consumed. This page does not navigate by it, show it or validate it, and "Register" carries nothing.
-- A notice under the title says why a visitor was sent here, for the reasons `$contestant/utils/loginError` knows: the user was signed out because their account's information could not be read, a mailed link could not be used, a link that confirms a new address was opened after another account took that address, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from `errorMessage`, else from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end. Any other value shows nothing, and no text from the address bar is rendered.
+- A notice under the title says why a visitor was sent here, for the reasons `#contestant/utils/loginError` knows: the user was signed out because their account's information could not be read, a mailed link could not be used, a link that confirms a new address was opened after another account took that address, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from `errorMessage`, else from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end. Any other value shows nothing, and no text from the address bar is rendered.
 - While the notice is shown, the heading names it as its description, so a screen reader that lands on the heading after a navigation is given the sentence with it.
 - While answers are locked the sentence that says so is shown, and nothing lists a registration mode, so there is no "Register". "Sign in with Bank ID" is still offered.
 - Uses the shaded frame with the contestant poster in the top bar.
@@ -31,20 +31,20 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { getErrorTranslationKey } from '#contestant/utils/loginError.ts';
+  import { OIDC_ERROR } from '#contestant/utils/oidcError.ts';
+  import { identityProviderSignInOffered, listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
+  import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { getErrorTranslationKey } from '$contestant/utils/loginError';
-  import { OIDC_ERROR } from '$contestant/utils/oidcError';
-  import { identityProviderSignInOffered, listedRegistrationModes } from '$contestant/utils/registrationOffer';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { HeadingGroup } from '$lib/components/headingGroup';
-  import { leaveByFullLoad } from '$lib/components/preventNavigation/navigationGuards';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { Footer } from '$lib/dynamic-components/footer';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -200,9 +200,9 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         text={t('contestantApp.help.title')}
         data-testid="login-help-link" />
       {#if contestantCtx.appSettings.access.voterApp}
-        <!-- We call invalidateAll when navigation to the Voter App to remove the Nominations we have added when loading User data -->
+        <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
         <Button
-          onclick={() => goto(getRoute.current('Home'), { invalidateAll: true })}
+          onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')}
           data-testid="login-voter-app-link" />
       {/if}
