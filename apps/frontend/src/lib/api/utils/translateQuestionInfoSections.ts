@@ -1,4 +1,4 @@
-import { translate } from '$lib/i18n';
+import { translate } from '#lib/i18n/index.ts';
 import type { LocalizedQuestionInfoSection, QuestionInfoSection } from '@openvaa/app-shared';
 
 export function translateQuestionInfoSections(

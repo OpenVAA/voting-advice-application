@@ -19,7 +19,7 @@ The logo is rendered as a `<svg>` element, and you can also pass any valid attri
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { OpenVAALogoProps } from './OpenVAALogo.type';
 
   let { title = 'OpenVAA', color = 'neutral', size = 'md', ...restProps }: OpenVAALogoProps = $props();

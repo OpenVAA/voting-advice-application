@@ -18,7 +18,7 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import type { ProgressBarProps } from './ProgressBar.type';
 
   let {

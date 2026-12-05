@@ -26,15 +26,15 @@ Everything that differs between entity types is a text whose key the page builds
 -->
 
 <script lang="ts">
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ElectionSelector } from '#lib/components/electionSelector/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { admissibleElectionsOf } from '#lib/contestant/nominations/index.ts';
+  import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { electionsHeldIn } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { ElectionSelector } from '$lib/components/electionSelector';
-  import { Loading } from '$lib/components/loading';
-  import { admissibleElectionsOf } from '$lib/contestant/nominations';
-  import { servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { electionsHeldIn } from '$lib/routes';
   import {
     afterElections,
     constituenciesOf,

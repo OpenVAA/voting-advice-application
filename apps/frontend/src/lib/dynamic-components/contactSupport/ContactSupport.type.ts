@@ -1,8 +1,8 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { ButtonProps } from '$lib/components/button';
-import type { IconName } from '$lib/components/icon';
-import type { TranslationKey } from '$types';
+import type { ButtonProps } from '#lib/components/button/index.ts';
+import type { IconName } from '#lib/components/icon/index.ts';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * The fragment of the support section on the Help page. A `ContactSupport` block with the `'help'` action links to it, and the block the Help page renders carries it as its `id`.

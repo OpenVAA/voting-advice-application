@@ -1,4 +1,4 @@
-import type { TranslationKey } from '$lib/types/generated/translationKey';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
 /**
  * Assert that a dynamically constructed string is a valid translation key.

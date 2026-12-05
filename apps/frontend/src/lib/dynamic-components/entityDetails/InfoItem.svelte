@@ -18,7 +18,7 @@
 -->
 
 <script lang="ts">
-  import { cn } from '$lib/utils/components';
+  import { cn } from '#lib/utils/components.ts';
   import type { InfoItemProps } from './InfoItem.type';
 
   let { label, vertical = false, children }: InfoItemProps = $props();

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getPeerNavigation } from './navigation';
 import NavigationItem from '../components/NavigationItem.svelte';
 import { navigation } from '../navigation.config';
-import type { NavigationItem as NavigationItemType, NavigationSection } from '$lib/navigation.type';
+import type { NavigationItem as NavigationItemType, NavigationSection } from '#lib/navigation.type.ts';
 
 const SITE = 'https://docs.example';
 

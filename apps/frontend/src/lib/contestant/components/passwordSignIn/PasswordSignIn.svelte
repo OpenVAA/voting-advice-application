@@ -54,11 +54,11 @@ Accesses `ContestantContext`.
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Input } from '$lib/components/input';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { PasswordSignInProps } from './PasswordSignIn.type';
 
   let {

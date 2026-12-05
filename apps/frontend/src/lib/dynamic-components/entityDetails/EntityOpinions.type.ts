@@ -1,6 +1,6 @@
 import type { AnyQuestionVariant } from '@openvaa/data';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { AnswerState } from '$lib/contexts/voter';
+import type { AnswerState } from '#lib/contexts/voter/index.ts';
 import type { EntityDetailsProps } from './EntityDetails.type';
 
 export type EntityOpinionsProps = SvelteHTMLElements['div'] & {

@@ -14,11 +14,11 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
 -->
 
 <script lang="ts">
-  import { Icon } from '$lib/components/icon';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { AppLogo } from '$lib/dynamic-components/appLogo';
-  import { cn } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { AppLogo } from '#lib/dynamic-components/appLogo/index.ts';
+  import { cn } from '#lib/utils/components.ts';
   import Banner from './Banner.svelte';
 
   let {

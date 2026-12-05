@@ -1,5 +1,5 @@
 import { CONTESTANT_EDITING, getContestantEditing, log } from '@openvaa/app-shared';
-import { createDataProvider } from '$lib/api/dataProvider';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 
 /**
  * Read whether the project's answers are locked now, its `access.contestantEditing` being `locked`, from the stored settings alone.

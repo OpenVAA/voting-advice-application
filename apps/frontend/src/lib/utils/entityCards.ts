@@ -1,6 +1,6 @@
 import type { QuestionInCardContent } from '@openvaa/app-shared';
 import type { AnyQuestionVariant, DataRoot } from '@openvaa/data';
-import type { InfoAnswerProps } from '$lib/components/infoAnswer';
+import type { InfoAnswerProps } from '#lib/components/infoAnswer/index.ts';
 
 /**
  * Retrieves the questions to be shown in the card based on the given entity type.

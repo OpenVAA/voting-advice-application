@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isUuidV7 } from '$lib/analytics/uuidv7';
+import { isUuidV7 } from '#lib/analytics/uuidv7.ts';
 import { getVisitId, resetVisitIdForTests } from './visitId';
 
 describe('getVisitId', () => {

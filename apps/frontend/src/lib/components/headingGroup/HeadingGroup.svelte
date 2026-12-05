@@ -22,7 +22,7 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import type { HeadingGroupProps } from './HeadingGroup.type';
 
   let { children, ...restProps }: HeadingGroupProps = $props();

@@ -1,4 +1,4 @@
-import { createAdminWriter } from '$lib/api/adminWriter';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { assertBrowser } from './prepareDataWriter';
 
 /**

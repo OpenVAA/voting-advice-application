@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, onMount, setContext } from 'svelte';
+import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
+import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
+import { leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { page } from '$app/state';
-import { EntryFlowHolder } from '$lib/auth/entryFlow';
-import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '$lib/auth/logoutAnnouncement';
-import { leaveTo, leaveUnasked } from '$lib/components/preventNavigation/navigationGuards';
 import { jobStates } from './jobStates.svelte';
 import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
@@ -11,9 +11,9 @@ import { discardContestantDrafts } from '../contestant/contestantDrafts';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { prepareAdminWriter } from '../utils/prepareAdminWriter';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
-import type { LoginError } from '$lib/admin/utils/loginError';
-import type { BasicUserData, DataWriter } from '$lib/api/base/dataWriter.type';
-import type { EntryLinkRefusal, EntryLinkRequest } from '$lib/auth/entryFlow';
+import type { LoginError } from '#lib/admin/utils/loginError.ts';
+import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { AppContext } from '../app';
 import type { AdminContext } from './adminContext.type';
 

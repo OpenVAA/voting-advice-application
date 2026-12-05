@@ -24,7 +24,7 @@ NB. Only single-row `Input`s are joined and they should not have the `info` prop
 -->
 
 <script lang="ts">
-  import { cn, concatClass } from '$lib/utils/components';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { infoClass, joinGap, outsideLabelClass } from './shared';
   import type { InputGroupProps } from './InputGroup.type';
 

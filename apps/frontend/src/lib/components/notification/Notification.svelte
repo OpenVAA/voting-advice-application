@@ -14,12 +14,12 @@
 -->
 
 <script lang="ts">
-  import { Alert } from '$lib/components/alert';
-  import { Button } from '$lib/components/button';
-  import { ICONS } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
-  import type { IconName } from '$lib/components/icon';
+  import { Alert } from '#lib/components/alert/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ICONS } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import type { IconName } from '#lib/components/icon/index.ts';
   import type { NotificationProps } from './Notification.type';
 
   let { data, ...restProps }: NotificationProps = $props();

@@ -1,4 +1,4 @@
-import { ucFirst } from '$lib/utils/text/ucFirst';
+import { ucFirst } from '#lib/utils/text/ucFirst.ts';
 
 /**
  * Checks if a URL is absolute.

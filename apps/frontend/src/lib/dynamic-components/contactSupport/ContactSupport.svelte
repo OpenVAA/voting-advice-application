@@ -36,13 +36,13 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
 -->
 
 <script lang="ts">
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
-  import { getEmailUrl } from '$lib/utils/email';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
-  import { escapeHtml } from '$lib/utils/text/escapeHtml';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { getEmailUrl } from '#lib/utils/email.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import { SUPPORT_ANCHOR } from './ContactSupport.type';
   import type { ContactSupportProps } from './ContactSupport.type';
 

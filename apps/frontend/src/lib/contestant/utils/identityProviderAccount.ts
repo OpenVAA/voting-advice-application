@@ -13,7 +13,7 @@
  */
 
 import { isPlainObject } from '@openvaa/app-shared';
-import { isBlankText } from '$lib/utils/localizedText';
+import { isBlankText } from '#lib/utils/localizedText.ts';
 
 /** The domain of every placeholder address. Nobody receives mail for it. */
 export const PLACEHOLDER_EMAIL_DOMAIN = 'bank-auth.placeholder';

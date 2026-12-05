@@ -31,11 +31,11 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { EntityCard } from '$lib/dynamic-components/entityCard';
-  import { concatClass } from '$lib/utils/components';
-  import { DELAY } from '$lib/utils/timing';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import type { EntityListProps } from './EntityList.type';
 
   let {

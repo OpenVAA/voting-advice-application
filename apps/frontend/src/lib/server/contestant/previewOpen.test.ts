@@ -15,7 +15,7 @@ import { log } from '@openvaa/app-shared';
 import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isPreviewOpen } from './previewOpen';
-import type { DPDataType } from '$lib/api/base/dataTypes';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type { PreviewOpenEntity, PreviewOpenReader } from './previewOpen';
 
 type QuestionData = DPDataType['questions'];

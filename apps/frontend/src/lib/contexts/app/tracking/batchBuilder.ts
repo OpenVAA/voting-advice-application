@@ -3,11 +3,11 @@
  *
  * The builder applies, in the browser, the rules the relay applies again on arrival, so the browser does not send what the relay would drop: every event is checked against the vocabulary, the pageview never carries a visit id, the visit id goes only on events allowed to carry it, and the body stays within the event and byte caps.
  */
-import { MAX_BATCH_BYTES, MAX_BATCH_EVENTS } from '$lib/analytics/constants';
-import { EventSchema, isSensitiveEvent } from '$lib/analytics/events.schema';
+import { MAX_BATCH_BYTES, MAX_BATCH_EVENTS } from '#lib/analytics/constants.ts';
+import { EventSchema, isSensitiveEvent } from '#lib/analytics/events.schema.ts';
 import { mayAttachVisitId } from './sendPolicy';
-import type { EventName, WireEvent } from '$lib/analytics/events.schema';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import type { EventName, WireEvent } from '#lib/analytics/events.schema.ts';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { PageviewDraft, View } from './viewTracker';
 
 /** An event waiting in the buffer for the next flush. */

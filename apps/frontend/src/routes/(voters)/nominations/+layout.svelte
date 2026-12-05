@@ -11,12 +11,12 @@ Provides the data used by the nominations route.
 
 <script lang="ts">
   import { tick } from 'svelte';
-  import { isValidResult } from '$lib/api/utils/isValidResult.js';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Loading } from '$lib/components/loading';
-  import { getVoterContext } from '$lib/contexts/voter';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import type { Snippet } from 'svelte';
-  import type { DPDataType } from '$lib/api/base/dataTypes';
+  import type { DPDataType } from '#lib/api/base/dataTypes.ts';
   import type { LayoutData } from './$types';
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();

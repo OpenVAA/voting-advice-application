@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { buildRoute } from '$lib/routes';
-import { isMailedLinkType, mailedLinkLanding } from '$lib/server/auth/mailedLink';
+import { buildRoute } from '#lib/routes/index.ts';
+import { isMailedLinkType, mailedLinkLanding } from '#lib/server/auth/mailedLink.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**

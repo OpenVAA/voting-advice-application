@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
-import { drawerHost } from '$lib/components/modal/drawerHost';
-import { unwrapEntity } from '$lib/utils/entities';
+import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
+import { unwrapEntity } from '#lib/utils/entities.ts';
 import EntityDetails from './EntityDetails.svelte';
 
 /**

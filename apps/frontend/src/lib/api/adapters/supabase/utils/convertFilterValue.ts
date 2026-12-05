@@ -1,4 +1,4 @@
-import type { FilterValue } from '$lib/api/base/getDataFilters.type';
+import type { FilterValue } from '#lib/api/base/getDataFilters.type.ts';
 
 /**
  * Normalize a `getData` filter value into the array of values an RPC fan-out iterates over.

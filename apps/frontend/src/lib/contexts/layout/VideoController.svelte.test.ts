@@ -2,7 +2,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VideoController } from './VideoController.svelte';
 import type { VideoContent } from '@openvaa/app-shared';
-import type { OptionalVideoProps, Video } from '$lib/components/video';
+import type { OptionalVideoProps, Video } from '#lib/components/video/index.ts';
 
 // A minimal `Video` stub: `load` resolves to a configurable boolean and `togglePlay` is a no-op. Only the members `VideoController` touches are implemented; the rest of the `Video` surface is unused here.
 function makePlayer(loadResult: boolean, marker = 'player'): Video {

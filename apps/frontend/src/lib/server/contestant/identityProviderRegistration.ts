@@ -1,6 +1,6 @@
 import { isPlainObject, log } from '@openvaa/app-shared';
-import { hasDefaultLocaleName } from '$lib/contestant/utils/identityProviderAccount';
-import { isJsonRequest, isSameOriginRequest } from '$lib/server/http/sameOriginJson';
+import { hasDefaultLocaleName } from '#lib/contestant/utils/identityProviderAccount.ts';
+import { isJsonRequest, isSameOriginRequest } from '#lib/server/http/sameOriginJson.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type {
   AddressConfirmationResult,
@@ -9,7 +9,7 @@ import type {
   SetPropertiesOptions,
   UpdateEntityPropertiesResult,
   UserEntity
-} from '$lib/api/base/dataWriter.type';
+} from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * # What a signed-in identity-provider account saves after it arrives

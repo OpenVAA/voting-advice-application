@@ -18,9 +18,9 @@ Defines the layout of the content of the `main` element (following the possible 
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { concatClass } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { Snippet } from 'svelte';
   import type { MainContentProps } from './MainContent.type';
 

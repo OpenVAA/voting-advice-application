@@ -1,4 +1,4 @@
-import type { GetOptions, PostOptions } from '$lib/api/base/universalAdapter.type';
+import type { GetOptions, PostOptions } from '#lib/api/base/universalAdapter.type.ts';
 import type { ApiGetRoute, ApiPostRoute, ApiRoute, ApiRouteReturnType } from './apiRoutes';
 
 /**

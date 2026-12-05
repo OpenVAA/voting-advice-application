@@ -1,4 +1,4 @@
-import type { ButtonProps } from '$lib/components/button';
+import type { ButtonProps } from '#lib/components/button/index.ts';
 
 /**
  * What a Log out leaves undone, as the app reads it: the counts the modal's sentences say and whether the entity is hidden from voters while opinion questions are unanswered.

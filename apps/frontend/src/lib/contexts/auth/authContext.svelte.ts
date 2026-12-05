@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, setContext } from 'svelte';
+import { announceLogout } from '#lib/auth/logoutAnnouncement.ts';
+import { withdrawAnyCount } from '#lib/auth/logoutDeadline.ts';
 import { page } from '$app/state';
-import { announceLogout } from '$lib/auth/logoutAnnouncement';
-import { withdrawAnyCount } from '$lib/auth/logoutDeadline';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { AuthContext } from './authContext.type';
 
 const CONTEXT_KEY = Symbol();

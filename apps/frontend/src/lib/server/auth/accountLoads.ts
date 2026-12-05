@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { LOGOUT_DEADLINE_SETTLED } from '$lib/auth/logoutDeadline';
-import { addressStateOf } from '$lib/contestant/utils/identityProviderAccount';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute } from '$lib/routes';
+import { LOGOUT_DEADLINE_SETTLED } from '#lib/auth/logoutDeadline.ts';
+import { addressStateOf } from '#lib/contestant/utils/identityProviderAccount.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 // The server loads the Admin App and the Contestant App share, each re-exported by both apps' route files. Tested in `accountLoads.test.ts`.

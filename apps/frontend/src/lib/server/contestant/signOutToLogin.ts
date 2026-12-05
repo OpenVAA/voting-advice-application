@@ -1,9 +1,9 @@
 import { redirect } from '@sveltejs/kit';
-import { buildRoute } from '$lib/routes';
-import { withdrawLogoutDeadline } from '$lib/server/auth/logoutDeadline';
-import { signOutOrFail } from '$lib/server/auth/signOutOrFail';
+import { buildRoute } from '#lib/routes/index.ts';
+import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
+import { signOutOrFail } from '#lib/server/auth/signOutOrFail.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ContestantLoginError } from '$contestant/utils/loginError';
+import type { ContestantLoginError } from '#contestant/utils/loginError.ts';
 
 /**
  * Sign the user out of this browser and redirect to the Contestant App's login page, which shows the message of the given error.

@@ -6,11 +6,11 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VALID_EVENTS } from '$lib/analytics/events.fixtures';
-import { EVENT_NAMES } from '$lib/analytics/events.schema';
+import { VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
+import { EVENT_NAMES } from '#lib/analytics/events.schema.ts';
 import { createProvider } from './index';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
-import type { EventName } from '$lib/analytics/events.schema';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { EventName } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsConfig } from '../config';
 import type { AnalyticsProviderDeps } from './provider.type';
 

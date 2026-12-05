@@ -1,5 +1,5 @@
-import { loginErrorKey, SESSION_ENDED_MESSAGES } from '$lib/auth/loginError';
-import type { TranslationKey } from '$types';
+import { loginErrorKey, SESSION_ENDED_MESSAGES } from '#lib/auth/loginError.ts';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * Get the translation key for the given error code.

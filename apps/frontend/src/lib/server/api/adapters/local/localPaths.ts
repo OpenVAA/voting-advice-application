@@ -1,6 +1,6 @@
 import path from 'path';
-import { DP_METHOD } from '$lib/api/base/dataTypes';
-import { constants } from '$lib/server/constants';
+import { DP_METHOD } from '#lib/api/base/dataTypes.ts';
+import { constants } from '#lib/server/constants.ts';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
@@ -12,7 +12,7 @@ import type {
   LocalizedObject,
   QuestionCategoryData
 } from '@openvaa/data';
-import type { AppCustomization } from '$lib/contexts/app';
+import type { AppCustomization } from '#lib/contexts/app/index.ts';
 
 export const READ_PATHS = Object.fromEntries(
   Object.keys(DP_METHOD).map((collection) => [collection, path.join(constants.LOCAL_DATA_DIR, `${collection}.json`)])

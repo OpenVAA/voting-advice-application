@@ -12,12 +12,12 @@ The layout asks for no navigation in any of the three.
 -->
 
 <script lang="ts">
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { Loading } from '$lib/components/loading';
-  import { opinionQuestionsStateOf } from '$lib/contestant/utils/opinionQuestionsState';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { opinionQuestionsStateOf } from '#lib/contestant/utils/opinionQuestionsState.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();

@@ -21,9 +21,9 @@
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { Expander } from '../expander';
   import { QuestionArguments } from '.';
   import type { QuestionExtendedInfoProps } from './QuestionExtendedInfo.type';

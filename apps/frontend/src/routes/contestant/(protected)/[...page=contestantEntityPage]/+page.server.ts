@@ -11,8 +11,8 @@
  */
 
 import { redirect } from '@sveltejs/kit';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute, entityPageOf } from '$lib/routes';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute, entityPageOf } from '#lib/routes/index.ts';
 
 export async function load({ params, parent }) {
   const parentData = await parent();

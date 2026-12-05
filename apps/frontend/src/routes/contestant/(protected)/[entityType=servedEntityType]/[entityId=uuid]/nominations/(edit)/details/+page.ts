@@ -13,10 +13,10 @@
  */
 
 import { redirect } from '@sveltejs/kit';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { detailsAddressOutcome, stepAddress, stepInputOf } from '../stepSelection';
 import type { Id } from '@openvaa/core';
-import type { NominationContest } from '$lib/api/base/dataWriter.type';
+import type { NominationContest } from '#lib/api/base/dataWriter.type.ts';
 
 export async function load({ params, parent, url }) {
   const facts = stepInputOf({ parentData: await parent(), url });

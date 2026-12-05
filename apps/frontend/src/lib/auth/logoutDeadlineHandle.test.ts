@@ -8,7 +8,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 import { LOGOUT_DEADLINE_SETTLED, LOGOUT_PENDING_MAX_AGE_SECONDS } from './logoutDeadline';
 import { logoutDeadlineHandle } from './logoutDeadlineHandle';
 import type { RequestEvent } from '@sveltejs/kit';

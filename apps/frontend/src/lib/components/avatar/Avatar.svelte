@@ -16,11 +16,11 @@
 -->
 
 <script lang="ts">
-  import { Image } from '$lib/components/image/';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { unwrapEntity } from '$lib/utils/entities';
-  import { abbreviate } from '$lib/utils/text/abbreviate';
+  import { Image } from '#lib/components/image/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { abbreviate } from '#lib/utils/text/abbreviate.ts';
   import type { Colors, Image as ImageType } from '@openvaa/data';
   import type { AvatarProps } from './Avatar.type';
 

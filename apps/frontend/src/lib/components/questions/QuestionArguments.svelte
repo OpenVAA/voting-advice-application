@@ -16,11 +16,11 @@
 <script lang="ts">
   import { ARGUMENT_TYPE, getCustomData } from '@openvaa/app-shared';
   import { isChoiceQuestion } from '@openvaa/data';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { ArgumentType, QuestionArguments } from '@openvaa/app-shared';
-  import type { TranslationKey } from '$types';
+  import type { TranslationKey } from '#types/index.ts';
   import type { QuestionArgumentsProps } from './QuestionArguments.type';
 
   let { question, ...restProps }: QuestionArgumentsProps = $props();

@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 
 /**
  * Return a failure json response.

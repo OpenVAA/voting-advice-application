@@ -3,7 +3,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 import {
   clearLogoutDeadline,
   cookieValues,

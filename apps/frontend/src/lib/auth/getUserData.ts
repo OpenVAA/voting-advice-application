@@ -1,7 +1,7 @@
 import { log } from '@openvaa/app-shared';
-import { createDataWriter } from '$lib/api/dataWriter';
-import type { BasicUserData } from '$lib/api/base/dataWriter.type';
-import type { AdapterSource } from '$lib/api/dataProvider';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import type { BasicUserData } from '#lib/api/base/dataWriter.type.ts';
+import type { AdapterSource } from '#lib/api/dataProvider.ts';
 
 /**
  * The one member of the ancestor's data this helper reads.

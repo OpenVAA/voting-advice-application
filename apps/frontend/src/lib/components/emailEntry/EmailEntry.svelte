@@ -34,9 +34,9 @@ function handleSubmit(event: SubmitEvent): void {
 -->
 
 <script lang="ts">
-  import { EmailField } from '$lib/components/emailField';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass, getUUID } from '$lib/utils/components';
+  import { EmailField } from '#lib/components/emailField/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass, getUUID } from '#lib/utils/components.ts';
   import type { EmailEntryErrorReason, EmailEntryProps } from './EmailEntry.type';
 
   let { email = $bindable(''), id: idProp = undefined, ...restProps }: EmailEntryProps = $props();

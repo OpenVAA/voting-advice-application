@@ -64,10 +64,10 @@ The same component can also be used to display the answers of the voter and anot
   import { getCustomData } from '@openvaa/app-shared';
   import { isMultipleChoiceQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { cn, concatClass } from '$lib/utils/components';
-  import { getEffectiveSelectionBounds } from '$lib/utils/multiChoiceValidity';
-  import { onKeyboardFocusOut } from '$lib/utils/onKeyboardFocusOut';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { getEffectiveSelectionBounds } from '#lib/utils/multiChoiceValidity.ts';
+  import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
 

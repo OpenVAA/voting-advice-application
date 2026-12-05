@@ -40,11 +40,11 @@ Accesses `AppContext` through the support sentence.
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
-  import { escapeHtml } from '$lib/utils/text/escapeHtml';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import type { EmailSentPanelProps } from './EmailSentPanel.type';
 
   let {

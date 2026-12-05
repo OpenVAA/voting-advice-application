@@ -45,11 +45,11 @@ The radios are in no form. They choose and are never sent: the snippet holds the
 -->
 
 <script lang="ts">
-  import { RadioGroup } from '$lib/components/input';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { RadioGroup } from '#lib/components/input/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import type { RegistrationMode } from '@openvaa/app-shared';
-  import type { TranslationKey } from '$types';
+  import type { TranslationKey } from '#types/index.ts';
   import type { RegistrationModeSelectorProps } from './RegistrationModeSelector.type';
 
   let {

@@ -14,7 +14,7 @@ TODO[Svelte 5]: Count subscriptions to stores (or $states) and automatically sta
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getAdminContext } from '$lib/contexts/admin';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();

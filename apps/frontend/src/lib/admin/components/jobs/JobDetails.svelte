@@ -14,12 +14,12 @@
 -->
 
 <script lang="ts">
-  import { Button } from '$lib/components/button';
-  import ButtonWithConfirmation from '$lib/components/buttonWithConfirmation/ButtonWithConfirmation.svelte';
-  import { InfoMessages, ProgressBar, WarningMessages } from '$lib/components/controller';
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { concatClass } from '$lib/utils/components';
-  import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+  import { Button } from '#lib/components/button/index.ts';
+  import ButtonWithConfirmation from '#lib/components/buttonWithConfirmation/ButtonWithConfirmation.svelte';
+  import { InfoMessages, ProgressBar, WarningMessages } from '#lib/components/controller/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
   import type { JobDetailsProps } from './JobDetails.type';
 
   let { job, ...restProps }: JobDetailsProps = $props();

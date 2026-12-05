@@ -45,10 +45,10 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
-  import { getEmailUrl } from '$lib/utils/email';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { getEmailUrl } from '#lib/utils/email.ts';
   import type { FeedbackProps } from './Feedback.type';
 
   let {

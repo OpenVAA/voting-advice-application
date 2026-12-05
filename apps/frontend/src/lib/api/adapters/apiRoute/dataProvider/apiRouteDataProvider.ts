@@ -1,6 +1,6 @@
-import { UniversalDataProvider } from '$lib/api/base/universalDataProvider';
+import { UniversalDataProvider } from '#lib/api/base/universalDataProvider.ts';
 import { apiRouteAdapterMixin } from '../apiRouteAdapter';
-import type { DPDataType } from '$lib/api/base/dataTypes';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   GetAppCustomizationOptions,
   GetConstituenciesOptions,
@@ -8,7 +8,7 @@ import type {
   GetEntitiesOptions,
   GetNominationsOptions,
   GetQuestionsOptions
-} from '$lib/api/base/getDataOptions.type';
+} from '#lib/api/base/getDataOptions.type.ts';
 
 export class ApiRouteDataProvider extends apiRouteAdapterMixin(UniversalDataProvider) {
   protected _getAppSettings(): Promise<DPDataType['appSettings']> {

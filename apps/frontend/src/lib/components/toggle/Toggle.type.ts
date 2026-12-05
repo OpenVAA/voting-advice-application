@@ -1,5 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { IconName } from '$lib/components/icon';
+import type { IconName } from '#lib/components/icon/index.ts';
 
 export type ToggleProps = SvelteHTMLElements['fieldset'] & {
   /**

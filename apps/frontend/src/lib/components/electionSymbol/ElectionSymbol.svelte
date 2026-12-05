@@ -16,7 +16,7 @@
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { ElectionSymbolProps } from './ElectionSymbol.type';
 
   let { text, image, ...restProps }: ElectionSymbolProps = $props();

@@ -1,6 +1,6 @@
-import { defaultLocale } from '$lib/i18n';
-import { isBlankText, missingRequiredLocale } from '$lib/utils/localizedText';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
+import { defaultLocale } from '#lib/i18n/index.ts';
+import { isBlankText, missingRequiredLocale } from '#lib/utils/localizedText.ts';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { IdentityFieldDescriptor } from './entityDescriptor';
 
 /**

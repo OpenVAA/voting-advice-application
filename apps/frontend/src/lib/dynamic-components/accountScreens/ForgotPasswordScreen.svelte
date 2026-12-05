@@ -30,14 +30,14 @@
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailField } from '#lib/components/emailField/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { EmailField } from '$lib/components/emailField';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getUUID } from '$lib/utils/components';
   import type { ForgotPasswordScreenProps } from './ForgotPasswordScreen.type';
 
   let { appName, sendEntryLink, emailSentHref, returnHref, testId }: ForgotPasswordScreenProps = $props();

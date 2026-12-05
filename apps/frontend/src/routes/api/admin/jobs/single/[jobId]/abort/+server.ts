@@ -2,8 +2,8 @@
  * POST /api/admin/jobs/[id]/abort Request a cooperative abort for a specific job
  */
 import { json } from '@sveltejs/kit';
-import { requestAbort } from '$lib/server/admin/jobs/jobStore';
-import { requireVerifiedAdmin } from '$lib/server/admin/requireVerifiedAdmin';
+import { requestAbort } from '#lib/server/admin/jobs/jobStore.ts';
+import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
 
 type AbortSingleResponse = { message: string; jobId: string } | { error: string };
 

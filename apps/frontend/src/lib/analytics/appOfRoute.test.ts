@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADMIN, CONTESTANT, ROUTE, VOTER } from '$lib/routes/route';
+import { ADMIN, CONTESTANT, ROUTE, VOTER } from '#lib/routes/route.ts';
 import { appOfRoute } from './appOfRoute';
 
 describe('appOfRoute', () => {

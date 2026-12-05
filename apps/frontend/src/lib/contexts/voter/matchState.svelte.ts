@@ -1,6 +1,6 @@
 import { ENTITY_TYPE } from '@openvaa/data';
-import { imputeParentAnswers, unwrapProxiedMatch } from '$lib/utils/matching';
-import { removeDuplicates } from '$lib/utils/removeDuplicates';
+import { imputeParentAnswers, unwrapProxiedMatch } from '#lib/utils/matching/index.ts';
+import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import { countAnswers } from './countAnswers';
 import { Voter } from './voter';
 import type { Id } from '@openvaa/core';
@@ -12,7 +12,7 @@ import type {
   OrganizationNomination
 } from '@openvaa/data';
 import type { Match, MatchingAlgorithm } from '@openvaa/matching';
-import type { MatchingProxy } from '$lib/utils/matching';
+import type { MatchingProxy } from '#lib/utils/matching/index.ts';
 import type { AnswerState } from './answerState.type';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 import type { SelectionTree } from './selectionTree.type';

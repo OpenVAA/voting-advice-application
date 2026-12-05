@@ -19,9 +19,9 @@
 -->
 
 <script lang="ts">
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { NavGroup, Navigation, NavItem } from '$lib/dynamic-components/navigation';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
   import { LanguageSelection } from '../languages';
   import type { AdminNavProps } from './AdminNav.type';
 

@@ -1,8 +1,8 @@
 import { log } from '@openvaa/app-shared';
-import { deepFreeze } from '$lib/utils/freeze';
+import { deepFreeze } from '#lib/utils/freeze.ts';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { Answer, Answers } from '@openvaa/data';
-import type { Frozen } from '$lib/utils/freeze';
+import type { Frozen } from '#lib/utils/freeze.ts';
 import type { TrackingService } from '../app/tracking';
 import type { AnswerState } from './answerState.type';
 

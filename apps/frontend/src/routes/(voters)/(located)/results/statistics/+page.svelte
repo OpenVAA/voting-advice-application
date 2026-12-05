@@ -9,13 +9,13 @@ Usually accessed by direct link only and not meant for the wide public.
 
 <script lang="ts">
   import { isSingleChoiceQuestion } from '@openvaa/data';
-  import { MainContent } from '$layouts/main';
-  import { Expander } from '$lib/components/expander';
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import QuestionChoices from '$lib/components/questions/QuestionChoices.svelte';
-  import { getVoterContext } from '$lib/contexts/voter';
-  import { unwrapEntity } from '$lib/utils/entities';
-  import { removeDuplicates } from '$lib/utils/removeDuplicates';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Expander } from '#lib/components/expander/index.ts';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import QuestionChoices from '#lib/components/questions/QuestionChoices.svelte';
+  import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { unwrapEntity } from '#lib/utils/entities.ts';
+  import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
   import type { Id, MaybeWrappedEntity } from '@openvaa/core';
   import type {
     Candidate,
@@ -24,7 +24,7 @@ Usually accessed by direct link only and not meant for the wide public.
     SingleChoiceCategoricalQuestion,
     SingleChoiceOrdinalQuestion
   } from '@openvaa/data';
-  import type { MatchTree } from '$lib/contexts/voter/matchState.svelte';
+  import type { MatchTree } from '#lib/contexts/voter/matchState.svelte.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

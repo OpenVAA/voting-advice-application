@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getContestantAppName } from './contestantAppName';
 import type * as AppSharedModule from '@openvaa/app-shared';
 import type { ContestantAppSettingsInput } from '@openvaa/app-shared';
-import type { TranslationKey } from '$types';
+import type { TranslationKey } from '#types/index.ts';
 
 /**
  * The name the Contestant App shows for itself is one of three whole catalogue messages, chosen by the entity types the project serves.

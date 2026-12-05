@@ -45,10 +45,10 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Button } from '$lib/components/button';
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { cn, concatClass, getUUID } from '$lib/utils/components';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
   import type { AlertProps } from './Alert.type';
 
   let {

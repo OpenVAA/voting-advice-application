@@ -21,10 +21,10 @@ NB. Use this component only in cases of irrecoverable errors, as the template wi
 -->
 
 <script lang="ts">
-  import { HeroEmoji } from '$lib/components/heroEmoji';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { MaintenancePageProps } from './MaintenancePage.type';
 
   let { title, content, emoji, ...restProps }: MaintenancePageProps = $props();

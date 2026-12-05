@@ -34,10 +34,10 @@ See the `<ModalContainer>` component documentation for more information.
 <script lang="ts">
   import { onMount } from 'svelte';
   import { fly } from 'svelte/transition';
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatClass } from '$lib/utils/components';
-  import { DELAY } from '$lib/utils/timing';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import { ModalContainer } from '..';
   import type { DrawerProps } from './Drawer.type';
 

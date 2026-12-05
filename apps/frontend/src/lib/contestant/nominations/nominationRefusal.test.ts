@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOMINATION_REFUSAL_MESSAGE, refusalOf } from './nominationRefusal';
-import type { SetEntityNominationsResult } from '$lib/api/base/dataWriter.type';
+import type { SetEntityNominationsResult } from '#lib/api/base/dataWriter.type.ts';
 
 const SAVED: SetEntityNominationsResult = {
   type: 'saved',

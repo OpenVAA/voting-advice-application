@@ -1,10 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { passwordLogin } from '$lib/auth';
-import { buildRoute, safeRedirectTarget } from '$lib/routes';
-import { withdrawLogoutDeadline } from '$lib/server/auth/logoutDeadline';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { passwordLogin } from '#lib/auth/index.ts';
+import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
+import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ADMIN_GRANTS, CONTESTANT_GRANTS } from '$lib/auth';
+import type { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
 
 /**
  * Build the `default` form action of an app's password sign-in page: sign a user in with the posted email address and password, and redirect.

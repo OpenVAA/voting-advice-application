@@ -32,8 +32,8 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
   import { getCustomData, log } from '@openvaa/app-shared';
   import { isBooleanQuestion, isMultipleChoiceQuestion, isNumberQuestion, isSingleChoiceQuestion } from '@openvaa/data';
   import { untrack } from 'svelte';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { isMultiChoiceCountValid } from '$lib/utils/multiChoiceValidity';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import NumberScaleInput from './NumberScaleInput.svelte';
   import QuestionChoices from './QuestionChoices.svelte';
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';

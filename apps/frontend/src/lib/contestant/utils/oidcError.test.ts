@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRoute } from '$lib/routes';
+import { buildRoute } from '#lib/routes/index.ts';
 import { OIDC_ERROR, oidcErrorClass, oidcErrorFromFunction, oidcErrorFromProvider } from './oidcError';
 
 /**
