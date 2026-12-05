@@ -53,10 +53,19 @@ function fakeDenoInfo(infos: Record<string, DenoInfo | string>, status: number |
  * The `deno info` JSON of a function whose graph pulls in `packages`.
  * @param packages - `name@version` of each npm release.
  * @param specifiers - The specifiers of its modules.
+ * @param imported - `name@version` of each release the function imports as an `npm:` module; the others are only
+ *   dependencies of those.
  */
-function info(packages: Array<string>, specifiers: Array<string> = ['file:///fn/index.ts']): DenoInfo {
+function info(
+  packages: Array<string>,
+  specifiers: Array<string> = ['file:///fn/index.ts'],
+  imported: Array<string> = packages
+): DenoInfo {
   return {
-    modules: specifiers.map((specifier) => ({ kind: 'esm', specifier })),
+    modules: [
+      ...specifiers.map((specifier) => ({ kind: 'esm', specifier })),
+      ...imported.map((key) => ({ kind: 'npm', specifier: `npm:${key}`, npmPackage: key }))
+    ],
     npmPackages: Object.fromEntries(
       packages.map((key) => {
         const at = key.lastIndexOf('@');
@@ -89,19 +98,19 @@ const HIGH_ADVISORY = {
 };
 
 describe('readDenoNpmPins', () => {
-  it('reads every npm release of every function directory, skipping _-prefixed module directories', () => {
+  it('reads every npm release of every function directory, skipping _-prefixed module directories, and marks the imported ones direct', () => {
     const root = tree({ 'b/index.ts': '', 'a/index.ts': '', '_shared/clients.ts': '' });
     const { entries, runDenoInfo } = fakeDenoInfo({
-      'a/index.ts': info(['@scope/pkg@1.2.3', 'tslib@2.8.1']),
+      'a/index.ts': info(['@scope/pkg@1.2.3', 'tslib@2.8.1'], undefined, ['@scope/pkg@1.2.3']),
       'b/index.ts': info(['other@4.5.6'])
     });
 
     expect(readDenoNpmPins(root, { runDenoInfo })).toEqual({
       kind: 'pins',
       pins: [
-        { name: '@scope/pkg', version: '1.2.3', file: 'a/index.ts' },
-        { name: 'tslib', version: '2.8.1', file: 'a/index.ts' },
-        { name: 'other', version: '4.5.6', file: 'b/index.ts' }
+        { name: '@scope/pkg', version: '1.2.3', file: 'a/index.ts', direct: true },
+        { name: 'tslib', version: '2.8.1', file: 'a/index.ts', direct: false },
+        { name: 'other', version: '4.5.6', file: 'b/index.ts', direct: true }
       ]
     });
     expect(entries).toEqual(['a/index.ts', 'b/index.ts']);
@@ -237,9 +246,9 @@ describe('queryBulkAdvisories', () => {
 
 describe('advisoriesToFindings', () => {
   const pins = [
-    { name: 'nodemailer', version: '10.0.11', file: 'account-access/index.ts' },
-    { name: 'nodemailer', version: '7.0.10', file: 'send-email/index.ts' },
-    { name: 'jose', version: '6.2.18', file: 'identity-callback/index.ts' }
+    { name: 'nodemailer', version: '10.0.11', file: 'account-access/index.ts', direct: true },
+    { name: 'nodemailer', version: '7.0.10', file: 'send-email/index.ts', direct: true },
+    { name: 'jose', version: '6.2.18', file: 'identity-callback/index.ts', direct: true }
   ];
   const advisory = {
     package: 'nodemailer',

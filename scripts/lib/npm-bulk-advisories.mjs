@@ -99,7 +99,7 @@ export async function queryBulkAdvisories(pins, { fetchImpl = fetch, url = BULK_
  * release, so `dependents` names every pin of the advisory's package, as `<file> (<name>@<version>)`.
  *
  * @param {Array<{ package: string, id: number, severity: string, url: string, title: string }>} advisories - From `queryBulkAdvisories`.
- * @param {Array<{ name: string, version: string, file: string }>} pins - From `readDenoNpmPins`.
+ * @param {Array<{ name: string, version: string, file: string, direct: boolean }>} pins - From `readDenoNpmPins`.
  * @param {string} threshold - The baseline's threshold severity.
  * @returns {Array<import('./audit-run.mjs').Finding>}
  */

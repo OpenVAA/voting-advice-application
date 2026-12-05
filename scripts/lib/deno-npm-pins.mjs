@@ -31,9 +31,11 @@ const UNAUDITED_MODULE = /^(?:jsr|https?):/;
  *
  * @param {string} functionsDir - The functions directory, `apps/supabase/supabase/functions` in the repository.
  * @param {{ runDenoInfo?: RunDenoInfo }} [options] - The `deno info` runner, injectable for tests.
- * @returns {{ kind: 'pins', pins: Array<{ name: string, version: string, file: string }> } | { kind: 'did-not-run', reason: string }}
- *   `file` is the function's entry point, `<function>/index.ts`, relative to `functionsDir`. A tree with no function
- *   directory is `did-not-run`: the repository always has functions, so an empty read means the wrong directory.
+ * @returns {{ kind: 'pins', pins: Array<{ name: string, version: string, file: string, direct: boolean }> } | { kind: 'did-not-run', reason: string }}
+ *   `file` is the function's entry point, `<function>/index.ts`, relative to `functionsDir`. `direct` is true for a
+ *   release the function's own code imports as an `npm:` specifier, false for one only those releases depend on. A
+ *   tree with no function directory is `did-not-run`: the repository always has functions, so an empty read means the
+ *   wrong directory.
  */
 export function readDenoNpmPins(functionsDir, { runDenoInfo = denoInfo } = {}) {
   let functions;
@@ -49,7 +51,7 @@ export function readDenoNpmPins(functionsDir, { runDenoInfo = denoInfo } = {}) {
     return { kind: 'did-not-run', reason: `${functionsDir} holds no function directory.` };
   }
 
-  /** @type {Array<{ name: string, version: string, file: string }>} */
+  /** @type {Array<{ name: string, version: string, file: string, direct: boolean }>} */
   const pins = [];
   for (const fn of functions) {
     const file = `${fn}/index.ts`;
@@ -60,7 +62,7 @@ export function readDenoNpmPins(functionsDir, { runDenoInfo = denoInfo } = {}) {
         reason: `deno info --json ${file} exited ${run.status}: ${run.stderr.trim().slice(0, 400)}`
       };
     }
-    /** @type {{ modules?: Array<{ specifier?: string, error?: string }>, npmPackages?: Record<string, { name: string, version: string }> } | null} */
+    /** @type {{ modules?: Array<{ kind?: string, specifier?: string, npmPackage?: string, error?: string }>, npmPackages?: Record<string, { name: string, version: string }> } | null} */
     let info;
     try {
       info = JSON.parse(run.stdout);
@@ -85,11 +87,12 @@ export function readDenoNpmPins(functionsDir, { runDenoInfo = denoInfo } = {}) {
         reason: `${file} loads ${unaudited.specifier}, which this audit cannot see: only npm releases are audited.`
       };
     }
-    const packages = Object.values(info?.npmPackages ?? {});
+    const packages = Object.entries(info?.npmPackages ?? {});
     if (packages.length === 0) {
       return { kind: 'did-not-run', reason: `deno info --json ${file} names no npm package.` };
     }
-    for (const { name, version } of packages) pins.push({ name, version, file });
+    const imported = new Set(modules.filter((module) => module?.kind === 'npm').map((module) => module.npmPackage));
+    for (const [key, { name, version }] of packages) pins.push({ name, version, file, direct: imported.has(key) });
   }
   return { kind: 'pins', pins };
 }

@@ -1,8 +1,8 @@
 /**
  * Every job of every workflow under `.github/workflows/` sets a job-level `timeout-minutes`.
  *
- * Without one a job runs under GitHub's default of six hours, so a step that hangs holds a runner that long before the job fails. Each value
- * is sized from the job's durations in earlier CI runs, by the rule stated in a comment above the workflow's `jobs:` key. Only a key directly under the job
+ * Without one a job runs under GitHub's default of six hours, so a step that hangs holds a runner that long before the job fails. How each value
+ * is sized is stated in its workflow: `main.yaml` and `docs.yml` give their rule in a comment above `jobs:`. Only a key directly under the job
  * counts: a step-level `timeout-minutes` bounds that step alone and leaves the rest of the job unbounded. The reader the tests rely on is
  * run against made-up workflow text that it must flag.
  */
