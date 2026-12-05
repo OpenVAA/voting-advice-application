@@ -32,7 +32,6 @@
   import { initLayoutContext } from '#lib/contexts/layout/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
-  import { isShallowGoto } from '#lib/utils/shallowGoto.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
   import { page, updated } from '$app/state';
@@ -147,13 +146,10 @@
 
   // Check if the app has been updated and if so, reload the app. The version is checked based on `version.pollInterval` in apps/frontend/kit.config.js
   beforeNavigate((navigation) => {
-    if (isShallowGoto(navigation)) return;
     if (updated.current && !navigation.willUnload && navigation.to?.url) location.href = navigation.to.url.href;
   });
   // One hook flushes analytics and then starts the view transition, which fixes their order and avoids the two-promise ambiguity of two separate hooks.
   onNavigate((navigation) => {
-    if (isShallowGoto(navigation)) return;
-
     submitAllEvents(); // flush pending analytics events
     // Read `navigation.to?.url`, not `page.url`, which is the source URL during onNavigate. `shouldAnimate` also gates reduced motion and ?notr=1.
     if (!shouldAnimate(navigation.to?.url)) return;
@@ -172,9 +168,7 @@
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
-  afterNavigate((navigation) => {
-    if (isShallowGoto(navigation)) return;
-
+  afterNavigate(() => {
     startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;

@@ -5,4 +5,4 @@ import * as variables from '$app/env/public';
  *
  * The modules that read them take this record rather than `$app/env/public` itself, so a unit test can replace it with `vi.mock` and a factory returning `{ env: { … } }`.
  */
-export const env: Record<string, string | undefined> = { ...variables };
+export const env: { -readonly [K in keyof typeof variables]?: string } = { ...variables };

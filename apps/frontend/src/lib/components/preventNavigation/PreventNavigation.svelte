@@ -16,7 +16,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { isShallowGoto } from '#lib/utils/shallowGoto.ts';
   import { browser } from '$app/env';
   import { beforeNavigate } from '$app/navigation';
   import { isLeavingUnasked, isNavigationHeld, registerNavigationGuard } from './navigationGuards';
@@ -35,7 +34,6 @@
   }
 
   beforeNavigate((e) => {
-    if (isShallowGoto(e)) return;
     if (isLeavingUnasked() || isNavigationHeld() || !isActive()) return;
     if (window.confirm(t('components.preventNavigation.unsavedChanges'))) {
       onConfirm?.();

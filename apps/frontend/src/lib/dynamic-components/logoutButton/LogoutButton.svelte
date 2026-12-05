@@ -46,7 +46,6 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { getUUID } from '#lib/utils/components.ts';
-  import { isShallowGoto } from '#lib/utils/shallowGoto.ts';
   import { beforeNavigate, onNavigate } from '$app/navigation';
   import type { LogoutButtonProps } from './LogoutButton.type';
 
@@ -87,15 +86,10 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
   const dialogName = $derived(unsavedOnPage ? t('common.logoutUnsavedChanges') : title);
 
   // A navigation asked for while a sign-out runs waits for it. Each instance registers a function of its own: the framework keeps these callbacks in a set, so a function two instances shared would be removed for both when one is destroyed, such as the home's own Log out on a navigation away from the home.
-  beforeNavigate((navigation) => {
-    if (isShallowGoto(navigation)) return;
-
-    return holdNavigation(navigation);
-  });
+  beforeNavigate((navigation) => holdNavigation(navigation));
 
   // Closing a modal that was never open would remove its `hidden` class for good, because the transition that puts the class back never runs. This runs before the new page is written, so the guard is not read across the route change.
-  onNavigate((navigation) => {
-    if (isShallowGoto(navigation)) return;
+  onNavigate(() => {
     if (!modalOpen) return;
     closingForNavigation = true;
     timedModalRef?.closeModal();

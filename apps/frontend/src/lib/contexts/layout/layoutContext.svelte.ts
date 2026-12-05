@@ -3,7 +3,6 @@ import { error } from '@sveltejs/kit';
 import { getContext, hasContext, setContext, untrack } from 'svelte';
 import { cubicOut } from 'svelte/easing';
 import { Tween } from 'svelte/motion';
-import { isShallowGoto } from '#lib/utils/shallowGoto.ts';
 import { DELAY } from '#lib/utils/timing.ts';
 import { afterNavigate, beforeNavigate } from '$app/navigation';
 import { VideoController } from './VideoController.svelte';
@@ -92,16 +91,12 @@ export function initLayoutContext(): LayoutContext {
   // Setup video player auto-hiding. The navigation-driven auto-hide stays here in the host's beforeNavigate/afterNavigate hooks, NOT an `$effect` on the class; they toggle the instance's `shouldClearContent` flag and drive it.
   let timeout: NodeJS.Timeout | undefined;
 
-  beforeNavigate((nav) => {
-    if (isShallowGoto(nav)) return;
-
+  beforeNavigate(() => {
     video.shouldClearContent = true;
     video.player?.togglePlay('pause');
   });
 
-  afterNavigate((nav) => {
-    if (isShallowGoto(nav)) return;
-
+  afterNavigate(() => {
     // Give a little timeout for the new page to load possible video content, but if no content is forthcoming, hide the video player. The wait prevents unnecessary minimizing and maximizing of the player between two consequtive pages with video content
     clearTimeout(timeout);
     timeout = setTimeout(() => {
