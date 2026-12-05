@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CONTESTANT_ADMIN_OPERATIONS } from './contract.ts';
 
 /** A module's source with its comments removed, so an assertion measures code and not prose. */
 function codeOf(file: string): string {
@@ -93,5 +94,14 @@ describe('contestant-admin flow conformance', () => {
   it('builds every link for the Contestant App', () => {
     expect(OPERATIONS).toContain("app: 'contestant'");
     expect(OPERATIONS).not.toContain("app: 'admin'");
+  });
+
+  it("names every operation of the contract, and how many, in the handler's header", () => {
+    const header = readFileSync(new URL('./index.ts', import.meta.url), 'utf8').match(/^\/\*\*[\s\S]*?\*\//)?.[0] ?? '';
+    const count = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][
+      CONTESTANT_ADMIN_OPERATIONS.length - 1
+    ];
+    expect(header).toContain(`one of the ${count} operations of \`contract.ts\``);
+    for (const operation of CONTESTANT_ADMIN_OPERATIONS) expect(header).toContain(`\`${operation}\``);
   });
 });
