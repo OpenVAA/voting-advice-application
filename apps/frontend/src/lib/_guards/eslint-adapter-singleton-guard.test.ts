@@ -69,7 +69,7 @@ const SRC = path.resolve(__dirname, '../..');
  *
  * `entryCount` is the INHERITED count — the entries that predate this guard and must survive it — not the post-edit total.
  *
- * `effectiveEntryCount` IS that total, measured from the live flat config, and it exists to name a failure the inherited count cannot (IN-04). Zone A's probe is `lib/api/dataProvider.ts`, a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it — and this file records that `adminWriter.ts` changed zone during this very phase for exactly that reason. A future allowlist edit striking `dataProvider.ts` would silently reclassify this probe to Zone B, at which point every Zone-A assertion would be measuring Zone B. Asserting the effective count against the live config makes that failure say "this path is no longer Zone A" instead of surfacing as an unrelated transcription mismatch.
+ * `effectiveEntryCount` IS that total, measured from the live flat config, and it exists to name a failure the inherited count cannot. Zone A's probe is `lib/api/dataProvider.ts`, a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it — the header note on `adminWriter.ts` describes how an allowlisted path moves between zones. A future allowlist edit striking `dataProvider.ts` would silently reclassify this probe to Zone B, at which point every Zone-A assertion would be measuring Zone B. Asserting the effective count against the live config makes that failure say "this path is no longer Zone A" instead of surfacing as an unrelated transcription mismatch.
  */
 const ZONES = {
   A: { probePath: 'lib/api/dataProvider.ts', entryCount: 3, effectiveEntryCount: 10 },
