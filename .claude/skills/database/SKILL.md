@@ -899,7 +899,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `parent_status` (`requested` / `placeholder` / `linked` / `none`), `parent_nomination_id`,
       `parent_confirmed` and `parent_required`. A placeholder is `private.nomination_is_placeholder`:
       an unconfirmed organization or alliance nomination whose `created_by` holds no privileged grant
-      on the project; it reads `grants`, so no API role executes it directly.
+      on the project and no editor grant on the nominated entity itself (an organization's own
+      nomination its editor made is not one, `00024`); it reads `grants`, so no API role executes it
+      directly.
     - **`admin_nomination_actions(p_project_id, p_actions)`** is the one admin write: SECURITY
       INVOKER, gate `nomination.confirm` first (42501, so a project editor is refused), whole-argument
       shape check next (22023: 1 to 1000 actions, members, a reason over 1000, a symbol over 50).

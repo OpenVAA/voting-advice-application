@@ -24,7 +24,7 @@
 --------------------------------------------------------------------------------
 -- nomination_is_placeholder: is this parent nomination a placeholder a contestant created?
 --
--- True for an unconfirmed organization or alliance nomination whose `created_by` is set and is an account holding no privileged grant on the nomination's project (private.admin_account_privileged): a parent a contestant created for its own nomination. A parent nomination an administrator created, through an admin action or acting as a contestant, carries the administrator's id in `created_by` and is not a placeholder; nor is a row with no creator, which the service role or the owner wrote.
+-- True for an unconfirmed organization or alliance nomination whose `created_by` is set, is an account holding no privileged grant on the nomination's project (private.admin_account_privileged) and holds no editor grant on the nominated organization or alliance itself: a parent a contestant created for its own nomination. A parent nomination an administrator created, through an admin action or acting as a contestant, carries the administrator's id in `created_by` and is not a placeholder; nor is the organization's or alliance's own nomination its own editor made, nor a row with no creator, which the service role or the owner wrote.
 --
 -- SECURITY DEFINER because it reads public.grants. It reveals whether an account holds a privileged grant, so no API role holds EXECUTE: the definer reads call it directly, and a SECURITY INVOKER caller reaches it only through a private definer helper that first checks the caller's `nomination.confirm` on the project.
 --------------------------------------------------------------------------------
@@ -35,7 +35,16 @@ SET
     (n.organization_id IS NOT NULL OR n.alliance_id IS NOT NULL)
     AND NOT n.confirmed
     AND n.created_by IS NOT NULL
-    AND NOT private.admin_account_privileged(n.project_id, n.created_by),
+    AND NOT private.admin_account_privileged(n.project_id, n.created_by)
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.grants g
+      WHERE g.user_id = n.created_by
+        AND g.scope = 'entity'
+        AND g.role = 'editor'
+        AND g.target_type = n.entity_type
+        AND g.target_id = COALESCE(n.organization_id, n.alliance_id)
+    ),
     false
   );
 $$;
@@ -1312,7 +1321,7 @@ EXECUTE ON FUNCTION public.admin_nomination_actions (uuid, jsonb) TO authenticat
 --
 -- The kinds, over the nominations of the project at their election's current round in an election whose nomination shape admits them (private.nomination_writable):
 -- - `requested-party` and `requested-alliance`: the nominations of candidates and of organizations that ask for a parent (public.nomination_requests_parent), one row per election and requested-name key (private.requested_name_key);
--- - `placeholder`: a parent nomination a contestant created (private.nomination_is_placeholder);
+-- - `placeholder`: a parent nomination a contestant created (private.nomination_is_placeholder) that asks for no parent;
 -- - `unconfirmed`: an unconfirmed nomination that asks for no parent and is not a placeholder, an administrator's parent nomination among them;
 -- - `name-change`: a pending name request, with the election filter one whose entity is nominated in that election.
 --
@@ -1496,6 +1505,7 @@ BEGIN
       noms.name_text
     FROM noms
     WHERE noms.placeholder
+      AND NOT noms.requests
     UNION ALL
     SELECT
       'unconfirmed',

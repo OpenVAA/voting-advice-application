@@ -96,6 +96,10 @@
     {
       "file": "00023_admin_pending_tasks.sql",
       "sha256": "fd574d424412013a588d7bdcbb68b890898737a3297df25fb91198c8299e8142"
+    },
+    {
+      "file": "00024_own_nomination_not_placeholder.sql",
+      "sha256": "ff6e90be42510fa97ec255493cb598650fa02c41a06bf2e26f0f8a3b9d8282d7"
     }
   ]
 }
