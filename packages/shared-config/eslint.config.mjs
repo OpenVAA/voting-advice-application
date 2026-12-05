@@ -73,6 +73,13 @@ export default [
         {
           selector: 'TSEnumDeclaration',
           message: 'Use const assertion or a string union type instead.'
+        },
+        // Paired with the subpath-import extension `patterns` entry of `no-restricted-imports`, which sees only static imports and re-exports: this closes the dynamic `import('#…')` form. Edit both or neither.
+        {
+          selector:
+            'ImportExpression[source.value=/^#(lib|types|contestant|layouts)\\/(?!paraglide\\/)(?!(?:[^/]+\\/)*[^/]+\\.(?:ts|svelte)$)/]',
+          message:
+            "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
         }
       ],
 

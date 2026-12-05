@@ -72,9 +72,9 @@ const SRC = path.resolve(__dirname, '../..');
  * `effectiveEntryCount` IS that total, measured from the live flat config, and it exists to name a failure the inherited count cannot (IN-04). Zone A's probe is `lib/api/dataProvider.ts`, a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it — and this file records that `adminWriter.ts` changed zone during this very phase for exactly that reason. A future allowlist edit striking `dataProvider.ts` would silently reclassify this probe to Zone B, at which point every Zone-A assertion would be measuring Zone B. Asserting the effective count against the live config makes that failure say "this path is no longer Zone A" instead of surfacing as an unrelated transcription mismatch.
  */
 const ZONES = {
-  A: { probePath: 'lib/api/dataProvider.ts', entryCount: 2, effectiveEntryCount: 9 },
-  B: { probePath: 'lib/api/base/__adapter_singleton_probe__.ts', entryCount: 4, effectiveEntryCount: 11 },
-  C: { probePath: 'lib/api/adapters/supabase/__adapter_singleton_probe__.ts', entryCount: 7, effectiveEntryCount: 15 }
+  A: { probePath: 'lib/api/dataProvider.ts', entryCount: 3, effectiveEntryCount: 10 },
+  B: { probePath: 'lib/api/base/__adapter_singleton_probe__.ts', entryCount: 5, effectiveEntryCount: 12 },
+  C: { probePath: 'lib/api/adapters/supabase/__adapter_singleton_probe__.ts', entryCount: 8, effectiveEntryCount: 16 }
 } as const;
 
 type ZoneId = keyof typeof ZONES;
@@ -396,6 +396,10 @@ const INHERITED_ENTRIES: Record<ZoneId, ReadonlyArray<{ substring: string; sourc
     {
       substring: 'svelte/store is banned.',
       source: "export async function probe() {\n  await import('svelte/store');\n}\n"
+    },
+    {
+      substring: 'Write a subpath import with its file',
+      source: "export const load = () => import('#lib/utils/thing');\n"
     }
   ],
   B: [
@@ -403,6 +407,10 @@ const INHERITED_ENTRIES: Record<ZoneId, ReadonlyArray<{ substring: string; sourc
     {
       substring: 'svelte/store is banned.',
       source: "export async function probe() {\n  await import('svelte/store');\n}\n"
+    },
+    {
+      substring: 'Write a subpath import with its file',
+      source: "export const load = () => import('#lib/utils/thing');\n"
     },
     {
       substring: 'A `.supabase` access reaches through the adapter boundary',
@@ -418,6 +426,10 @@ const INHERITED_ENTRIES: Record<ZoneId, ReadonlyArray<{ substring: string; sourc
     {
       substring: 'svelte/store is banned.',
       source: "export async function probe() {\n  await import('svelte/store');\n}\n"
+    },
+    {
+      substring: 'Write a subpath import with its file',
+      source: "export const load = () => import('#lib/utils/thing');\n"
     },
     {
       substring: 'A parse-failure branch must not return an empty value',
@@ -671,7 +683,7 @@ describe('adapter-singleton ESLint guard — criterion C6, D1/D2', () => {
     }
   });
 
-  // THE THIRTEEN STANDING REGRESSIONS — ledger row 5. One per inherited entry per zone, and the ONLY detector of a flat-config REPLACE regression: a dropped entry produces zero errors on the real tree, so no other gate in this repository would report it.
+  // THE SIXTEEN STANDING REGRESSIONS — ledger row 5. One per inherited entry per zone, and the ONLY detector of a flat-config REPLACE regression: a dropped entry produces zero errors on the real tree, so no other gate in this repository would report it.
   describe('inherited bans survive the flat-config REPLACE (standing regressions)', () => {
     for (const zone of ZONE_IDS) {
       for (const entry of INHERITED_ENTRIES[zone]) {
