@@ -179,7 +179,7 @@ st_case_line() {
 }
 
 self_test() {
-  local out status pid rules_port name expected
+  local out status rules_port name expected
   local expectations="cross_site:403 foreign_origin:403 declared_33k:413 chunked_33k:413 envelope_destination:400 envelope_host:400 event_url:204 event_host:204 control:204"
 
   st_begin relay-refusals node || return 1
@@ -213,8 +213,7 @@ self_test() {
   st_expect "always-204-summary-counts-failures" st_has "$out" "c01_summary cases=9 failed=6"
 
   # A port nothing listens on: the listener of the rules server is closed by killing it.
-  for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; done
-  ST_SERVER_PIDS=""
+  st_stop_servers
   status=0
   out="$(bash "$SCRIPT_PATH" --base-url "http://127.0.0.1:$rules_port" --probe st3 2>&1)" || status=$?
   st_expect "no-answer-records-000" st_case_line "$out" control 000 204 FAIL

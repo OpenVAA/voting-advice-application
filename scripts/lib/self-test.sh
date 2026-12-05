@@ -24,9 +24,18 @@ st_begin() {
 
 # Stops the servers st_start_server started and removes ST.
 st_cleanup() {
-  local pid
-  for pid in ${ST_SERVER_PIDS:-}; do kill "$pid" 2> /dev/null || true; done
+  st_stop_servers
   [ -z "${ST:-}" ] || rm -rf "$ST"
+}
+
+# Stops the servers st_start_server started, waits for each to exit and empties ST_SERVER_PIDS.
+st_stop_servers() {
+  local pid
+  for pid in ${ST_SERVER_PIDS:-}; do
+    kill "$pid" 2> /dev/null || true
+    wait "$pid" 2> /dev/null || true
+  done
+  ST_SERVER_PIDS=""
 }
 
 # Prints the summary line and returns 0 when no case failed.

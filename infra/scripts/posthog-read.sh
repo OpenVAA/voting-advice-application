@@ -303,7 +303,7 @@ st_run() {
 }
 
 self_test() {
-  local status pid expected_privacy name
+  local status expected_privacy name
   local window="--since 2026-11-18T12:00:00Z --until 2026-11-18T12:30:00Z"
 
   st_begin posthog-read node jq || return 1
@@ -377,8 +377,7 @@ self_test() {
   st_expect "stand-in-answers-carry-the-key-and-the-marker" eval \
     'grep -qF "$ST_FAKE_KEY" "$ST/control-body.json" && grep -qF "body-that-must-not-be-recorded" "$ST/control-body.json"'
 
-  for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; done
-  ST_SERVER_PIDS=""
+  st_stop_servers
   status=0
   st_run down --project 1 --mode settings || status=$?
   st_expect "no-answer-prints-000-and-exits-1" st_equals "$status:$(cat "$ST/down.out")" "1:ph_query_status=000"

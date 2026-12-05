@@ -208,8 +208,7 @@ self_test() {
   st_expect "truncated-body-records-no-200" st_lacks "$(cat "$ST/truncated.csv")" ",200"
 
   # A port nothing listens on: the listener of the ok server is closed by killing it.
-  for pid in $ST_SERVER_PIDS; do kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; done
-  ST_SERVER_PIDS=""
+  st_stop_servers
   status=0
   out="$(bash "$SCRIPT_PATH" --url "http://127.0.0.1:$ok_port/" --out "$ST/down.csv" --duration 1 --interval 0.25)" || status=$?
   st_expect "no-answer-exits-1" st_equals "$status" "1"
