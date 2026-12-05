@@ -7,6 +7,7 @@ arrival rate of voter journeys, in **journeys per minute**, at which the stack s
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `../load-check.sh`       | The wrapper: checks the target, the journey and the steps, runs k6 in its pinned image, prints the per-step lines. |
 | `voter-journey.js`       | The k6 2.4.0 script: replays the journey at stepped arrival rates and writes the summary.                          |
+| `journey.js`             | The journey and step rules the wrapper, the k6 script and the extractor share; runs in Node and in k6 alike.       |
 | `figure.mjs`             | Reads the summary and prints one line per step and the figure.                                                     |
 | `journey-from-trace.mjs` | Turns a Playwright trace of a voter run into a journey file.                                                       |
 | `local-journey.json`     | A one-page journey and one asset request against a local dev server, for a dry run of the method.                  |
@@ -14,8 +15,7 @@ arrival rate of voter journeys, in **journeys per minute**, at which the stack s
 
 ## The tool
 
-k6 2.4.0, run from the official `grafana/k6` image pinned by digest
-(`grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276`, the multi-arch index).
+k6 2.4.0, run from the official `grafana/k6` image, pinned by digest in `K6_IMAGE` of `../load-check.sh`.
 Nothing is added to the repository's packages. The wrapper mounts this directory read-only at `/scripts`, the journey
 file read-only, and the new output directory writable at `/out`, and turns k6's anonymous usage report off. The publishable key
 reaches k6 through the environment, as `SUPABASE_PUBLISHABLE_KEY`, named on the `docker run` command line without its value.
@@ -44,8 +44,8 @@ the document navigations to the base host (`kind: page`), the other requests to 
 cookie. The Supabase Auth limits would be load-tested instead of the stack, and the voter journey is anonymous.
 
 One iteration replays every request of the file in its order, and after each page request, and no asset request,
-posts one relay batch to `/api/usage`: `Content-Type: application/json`, `Sec-Fetch-Site: same-origin`, one valid `answer` event whose visit id
-is stamped with the current time, under the journey's route id and locale. The requests to the Supabase host carry
+posts one relay batch to `/api/usage`: `Content-Type: application/json`, `Sec-Fetch-Site: same-origin`, one valid `question_next` event, `{ questionIndex: 0 }`,
+whose visit id is stamped with the current time, under the journey's route id and locale. The requests to the Supabase host carry
 `apikey` and `Authorization: Bearer` with the publishable key, or a legacy anon JWT; no other request carries a credential. Response bodies are
 discarded.
 

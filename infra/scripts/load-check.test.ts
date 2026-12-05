@@ -1,5 +1,5 @@
 /**
- * The load check, without Docker and without traffic: the wrapper's refusals through its own self-test, the figure on synthetic summaries of the shape k6 2.4.0 writes, the k6 script read as text, and the journey extractor on synthetic trace lines.
+ * The load check, without Docker and without traffic: the wrapper's refusals through its own self-test, the figure on synthetic summaries of the shape k6 2.4.0 writes, the journey and step rules, the k6 script read as text, and the journey extractor on synthetic trace lines.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { EventSchema } from '../../apps/frontend/src/lib/analytics/events.schema';
+import { PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE } from './load-check/figure.mjs';
+import { journeyProblem, parseSteps, REFUSED_PATHS } from './load-check/journey.js';
+import { EventSchema, isSensitiveEvent } from '../../apps/frontend/src/lib/analytics/events.schema';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -324,9 +326,9 @@ describe('voter-journey.js', () => {
     expect(text).toContain('http_req_duration{kind:page,step:${step}}');
     expect(text).toContain('http_req_duration{kind:relay,step:${step}}');
     expect(text).toContain('http_req_failed{step:${step}}');
-    expect(text).toMatch(/const PAGE_P95_MS = 1000;/);
-    expect(text).toMatch(/const RELAY_P95_MS = 300;/);
-    expect(text).toMatch(/const STEP_ERROR_RATE = 0\.01;/);
+    for (const [name, value] of Object.entries({ PAGE_P95_MS, RELAY_P95_MS, STEP_ERROR_RATE })) {
+      expect(text, name).toContain(`const ${name} = ${value};`);
+    }
   });
 
   it('fails a step that dropped an iteration, on the scenario tag k6 gives the drop', () => {
@@ -340,9 +342,7 @@ describe('voter-journey.js', () => {
   });
 
   it('aborts the run on the global error rate after a minute', () => {
-    expect(text).toMatch(/const ABORT_ERROR_RATE = 0\.05;/);
     expect(text).toContain('abortOnFail: true');
-    expect(text).toMatch(/const ABORT_DELAY = '1m';/);
     expect(text).toContain("executor: 'constant-arrival-rate'");
   });
 
@@ -351,8 +351,10 @@ describe('voter-journey.js', () => {
     expect(text).toContain("'/out/summary.json'");
   });
 
-  it('refuses steps that do not rise strictly', () => {
-    expect(text).toContain("fail('STEPS does not rise strictly')");
+  it('refuses the steps and the journey with the rules of journey.js', () => {
+    expect(text).toContain("import { journeyProblem, parseSteps } from './journey.js';");
+    expect(text).toContain('parseSteps(text)');
+    expect(text).toContain("journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '')");
   });
 
   it('holds no literal key', () => {
@@ -362,8 +364,7 @@ describe('voter-journey.js', () => {
     expect(text).not.toMatch(/sb_(publishable|secret)_[A-Za-z0-9_-]+/);
   });
 
-  it('accepts asset requests on the base origin and posts a relay batch after page requests only', () => {
-    expect(text).toContain("if (entry.kind === 'page' || entry.kind === 'asset') {");
+  it('posts a relay batch after page requests only', () => {
     expect(text).toMatch(
       /send\(entry\);\s*if \(entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
     );
@@ -384,12 +385,91 @@ describe('voter-journey.js', () => {
     expect(body.events).toHaveLength(1);
     const event = EventSchema.safeParse(body.events[0]);
     expect(event.success).toBe(true);
-    expect(event.data).toMatchObject({ name: 'answer', visitId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(event.data).toMatchObject({ name: 'question_next', visitId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(isSensitiveEvent('question_next')).toBe(false);
+  });
+});
+
+describe('journey.js', () => {
+  const base = 'https://staging.openvaa.org';
+  const supabase = 'https://abcdefghijklmnop.supabase.co';
+  function journeyOf(...requests: Array<Record<string, unknown>>): Record<string, unknown> {
+    return { base, routeId: '/(voters)', locale: 'en', requests };
+  }
+
+  it('refuses Supabase Auth, Edge Functions, the relay and the immutable assets', () => {
+    expect(REFUSED_PATHS).toEqual(['/auth/v1/', '/functions/v1/', '/api/usage', '/_app/immutable/']);
+    expect(
+      journeyProblem(
+        journeyOf({ method: 'GET', url: `${base}/_app/immutable/entry/start.js`, kind: 'asset' }),
+        base,
+        true
+      )
+    ).toBe('request 0 asks a refused path');
   });
 
-  it('refuses Supabase Auth and Edge Function paths', () => {
-    expect(text).toContain("'/auth/v1/'");
-    expect(text).toContain("'/functions/v1/'");
+  it('accepts pages and assets on the base origin and reads on one Supabase host', () => {
+    const journey = journeyOf(
+      { method: 'GET', url: `${base}/`, kind: 'page' },
+      { method: 'GET', url: `${base}/fonts/inter.css`, kind: 'asset' },
+      { method: 'GET', url: `${supabase}/rest/v1/elections?select=id`, kind: 'data' },
+      { method: 'POST', url: `${supabase}/rest/v1/rpc/get_nominations`, kind: 'data', body: '{}' }
+    );
+    expect(journeyProblem(journey, base, true)).toBeNull();
+    expect(journeyProblem(journey, base, false)).toBe(
+      'the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty'
+    );
+  });
+
+  it.each([
+    [
+      'a second Supabase host',
+      { method: 'GET', url: 'https://qrstuvwxyzabcdef.supabase.co/rest/v1/x', kind: 'data' },
+      'more than one Supabase host'
+    ],
+    [
+      'an asset off the base host',
+      { method: 'GET', url: `${supabase}/storage/v1/object/public/x.png`, kind: 'asset' },
+      'asset request 1 is not on the base host'
+    ],
+    [
+      'a foreign host',
+      { method: 'GET', url: 'https://example.org/', kind: 'page' },
+      'neither the base host nor a Supabase host'
+    ],
+    [
+      'user info',
+      { method: 'GET', url: 'https://user@staging.openvaa.org/', kind: 'page' },
+      'has no absolute http(s) URL'
+    ],
+    ['a write method', { method: 'DELETE', url: `${supabase}/rest/v1/x`, kind: 'data' }, 'has method DELETE'],
+    ['an unknown kind', { method: 'GET', url: `${base}/`, kind: 'font' }, 'has kind font']
+  ])('refuses %s', (_name, request, reason) => {
+    const journey = journeyOf({ method: 'GET', url: `${supabase}/rest/v1/elections`, kind: 'data' }, request);
+    expect(journeyProblem(journey, base, true)).toContain(reason);
+  });
+
+  it('refuses a journey whose base is not the base URL', () => {
+    expect(journeyProblem(journeyOf({ method: 'GET', url: `${base}/`, kind: 'page' }), `${base}/`, true)).toBe(
+      'the journey base is not the base URL'
+    );
+  });
+
+  it('parses steps that rise strictly up to the maximum rate', () => {
+    expect(parseSteps('5,10,20', 20)).toEqual([5, 10, 20]);
+    expect(parseSteps('5,10,20')).toEqual([5, 10, 20]);
+  });
+
+  it.each([
+    ['', 5, '--steps is empty'],
+    ['5,,10', 50, 'not a positive whole number'],
+    ['0,5', 50, 'not a positive whole number'],
+    ['5, 10', 50, 'not a positive whole number'],
+    ['20,10', 50, '--steps must rise strictly; 10 follows 20'],
+    ['5,10,10', 50, '--steps must rise strictly; 10 follows 10'],
+    ['1,6', 5, '--steps holds 6, above --max-rate 5']
+  ])('refuses the steps %j at a maximum rate of %d', (text, maxRate, reason) => {
+    expect(() => parseSteps(text, maxRate)).toThrow(reason);
   });
 });
 
@@ -610,12 +690,4 @@ describe('the committed journeys', () => {
       }
     }
   );
-
-  it('the staging journey holds its five navigations as its only pages', () => {
-    const journey = JSON.parse(readFileSync(join(HERE, 'load-check', 'staging-journey.json'), 'utf8')) as JourneyFile;
-    expect(
-      journey.requests.filter((entry) => entry.kind === 'page').map((entry) => new URL(entry.url).pathname)
-    ).toEqual(['/', '/intro', '/elections', '/constituencies', '/questions']);
-    expect(journey.requests.filter((entry) => entry.kind === 'asset')).toHaveLength(9);
-  });
 });

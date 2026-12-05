@@ -16,6 +16,7 @@
  */
 
 import http from 'k6/http';
+import { journeyProblem, parseSteps } from './journey.js';
 
 /** The page p95, in milliseconds, a step must stay under. */
 const PAGE_P95_MS = 1000;
@@ -32,64 +33,35 @@ const ABORT_DELAY = '1m';
 const DATA_P95_OBSERVED_MS = 3600000;
 /** The relay path, the same as `RELAY_PATH` of the frontend. */
 const RELAY_PATH = '/api/usage';
-/** Paths no journey may request: Supabase Auth, Edge Functions (`account-access` among them), and the relay itself. */
-const REFUSED_PATHS = ['/auth/v1/', '/functions/v1/', RELAY_PATH];
-const SUPABASE_HOST = /^[a-z0-9]+\.supabase\.co$/;
 
 function fail(message) {
   throw new Error(`voter-journey: ${message}`);
 }
 
-function parseSteps(value) {
-  const steps = String(value ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry !== '');
-  if (steps.length === 0) fail('STEPS is empty');
-  const rates = steps.map((entry) => {
-    if (!/^[1-9][0-9]*$/.test(entry)) fail(`STEPS holds ${entry}, not a positive whole number`);
-    return Number(entry);
-  });
-  rates.forEach((rate, index) => {
-    if (index > 0 && rate <= rates[index - 1]) fail('STEPS does not rise strictly');
-  });
-  return rates;
+function stepsOf(text) {
+  try {
+    return parseSteps(text);
+  } catch (error) {
+    return fail(error.message);
+  }
 }
 
-function parseOrigin(url) {
-  const match = /^(https?):\/\/([^/?#:]+)(:[0-9]+)?(\/[^?#]*)?/.exec(url);
-  if (match === null) fail(`not an absolute http(s) URL: ${url}`);
-  return { origin: `${match[1]}://${match[2]}${match[3] ?? ''}`, host: match[2], path: match[4] ?? '/' };
-}
-
-const STEPS = parseSteps(__ENV.STEPS);
+const STEPS = stepsOf(__ENV.STEPS);
 const STEP_SECONDS = Number(__ENV.STEP_SECONDS);
 if (!Number.isInteger(STEP_SECONDS) || STEP_SECONDS < 1) fail('STEP_SECONDS is not a positive whole number');
 const BASE_URL = String(__ENV.BASE_URL ?? '').replace(/\/$/, '');
-const BASE = parseOrigin(BASE_URL);
 const PUBLISHABLE_KEY = __ENV.SUPABASE_PUBLISHABLE_KEY ?? '';
 
 const JOURNEY = JSON.parse(open(__ENV.JOURNEY));
-if (JOURNEY.base !== BASE_URL) fail('the journey base is not BASE_URL');
-if (typeof JOURNEY.routeId !== 'string' || typeof JOURNEY.locale !== 'string')
-  fail('the journey lacks routeId or locale');
-if (!Array.isArray(JOURNEY.requests) || JOURNEY.requests.length === 0) fail('the journey holds no request');
+const problem = journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '');
+if (problem !== null) fail(problem);
 
-const REQUESTS = JOURNEY.requests.map((entry, index) => {
-  const { origin, host, path } = parseOrigin(entry.url);
-  if (REFUSED_PATHS.some((refused) => path.startsWith(refused))) fail(`request ${index} asks a refused path`);
-  if (entry.kind === 'page' || entry.kind === 'asset') {
-    if (origin !== BASE.origin) fail(`${entry.kind} request ${index} is not on the base origin`);
-  } else if (entry.kind === 'data') {
-    if (!origin.startsWith('https://') || !SUPABASE_HOST.test(host))
-      fail(`data request ${index} is not on a Supabase host`);
-    if (PUBLISHABLE_KEY === '') fail('the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty');
-  } else {
-    fail(`request ${index} has kind ${entry.kind}, not page, asset or data`);
-  }
-  if (!['GET', 'HEAD', 'POST'].includes(entry.method)) fail(`request ${index} has method ${entry.method}`);
-  return { method: entry.method, url: entry.url, kind: entry.kind, body: entry.body ?? null };
-});
+const REQUESTS = JOURNEY.requests.map((entry) => ({
+  method: entry.method,
+  url: entry.url,
+  kind: entry.kind,
+  body: entry.body ?? null
+}));
 const PAGE_COUNT = REQUESTS.filter((entry) => entry.kind === 'page').length;
 
 /**
@@ -152,7 +124,7 @@ function relayBody(id) {
   return JSON.stringify({
     routeId: JOURNEY.routeId,
     locale: JOURNEY.locale,
-    events: [{ name: 'answer', ago: 0, visitId: id, attributes: { questionId: 'load-check', value: 1 } }]
+    events: [{ name: 'question_next', ago: 0, visitId: id, attributes: { questionIndex: 0 } }]
   });
 }
 

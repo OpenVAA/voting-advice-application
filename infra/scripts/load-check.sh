@@ -75,37 +75,19 @@ MAX_RATE=""
 CONFIRM_TARGET=""
 OUT=""
 
-# Checks the journey file against the base URL. Prints nothing on success and one reason on failure, exit 1.
-# The journey reaches node as a path, never as text on the command line.
-JOURNEY_CHECK_JS='
-const fs = require("node:fs");
-const [file, baseUrl, keyPresent] = process.argv.slice(1);
-const refused = ["/auth/v1/", "/functions/v1/", "/api/usage", "/_app/immutable/"];
-const supabaseHost = /^[a-z0-9]+\.supabase\.co$/;
+# Checks the steps and the journey file with the rules of load-check/journey.js, the module k6 applies them with again.
+# Prints nothing on success and one reason on failure, exit 1. The journey reaches node as a path, never as text on the command line.
+PLAN_CHECK_JS='
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+const [rules, file, steps, maxRate, baseUrl, keyPresent] = process.argv.slice(1);
+const { journeyProblem, parseSteps } = await import(pathToFileURL(rules).href);
 function stop(reason) { process.stderr.write(reason + "\n"); process.exit(1); }
+try { parseSteps(steps, Number(maxRate)); } catch (error) { stop(error.message); }
 let journey;
-try { journey = JSON.parse(fs.readFileSync(file, "utf8")); } catch { stop("the journey is not readable JSON"); }
-if (journey === null || typeof journey !== "object" || Array.isArray(journey)) stop("the journey is not an object");
-if (journey.base !== baseUrl) stop("the journey base is not the base URL");
-if (typeof journey.routeId !== "string" || typeof journey.locale !== "string") stop("the journey lacks routeId or locale");
-if (!Array.isArray(journey.requests) || journey.requests.length === 0) stop("the journey holds no request");
-const base = new URL(baseUrl);
-const supabaseOrigins = new Set();
-journey.requests.forEach((entry, index) => {
-  let url;
-  try { url = new URL(entry.url); } catch { stop(`request ${index} has no absolute URL`); }
-  if (refused.some((path) => url.pathname.startsWith(path))) stop(`request ${index} asks a refused path`);
-  if (!["GET", "HEAD", "POST"].includes(entry.method)) stop(`request ${index} has method ${entry.method}`);
-  const onBase = url.origin === base.origin;
-  const onSupabase = url.protocol === "https:" && url.port === "" && supabaseHost.test(url.hostname);
-  if (!onBase && !onSupabase) stop(`request ${index} is to a host that is neither the base host nor a Supabase host`);
-  if (onSupabase) supabaseOrigins.add(url.origin);
-  if ((entry.kind === "page" || entry.kind === "asset") && !onBase) stop(`${entry.kind} request ${index} is not on the base host`);
-  if (entry.kind === "data" && !onSupabase) stop(`data request ${index} is not on the Supabase host`);
-  if (!["page", "asset", "data"].includes(entry.kind)) stop(`request ${index} has kind ${entry.kind}`);
-  if (entry.kind === "data" && keyPresent !== "yes") stop("the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty");
-});
-if (supabaseOrigins.size > 1) stop("the journey holds requests to more than one Supabase host");
+try { journey = JSON.parse(readFileSync(file, "utf8")); } catch { stop("journey refused: the journey is not readable JSON"); }
+const problem = journeyProblem(journey, baseUrl, keyPresent === "yes");
+if (problem !== null) stop(`journey refused: ${problem}`);
 '
 
 # Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security.
@@ -128,7 +110,7 @@ if (segments.length === 3) {
 '
 
 check_arguments() {
-  local rate_re='^[1-9][0-9]*$' local_re='^http://host\.docker\.internal:[1-9][0-9]{0,4}$' step previous="" reason key_present=no origin
+  local rate_re='^[1-9][0-9]*$' local_re='^http://host\.docker\.internal:[1-9][0-9]{0,4}$' reason key_present=no origin
 
   [ -n "$BASE_URL" ] || usage_error "--base-url is required"
   # The confirmation is compared with --base-url as given; the journey check and k6 receive the origin without its trailing slash.
@@ -148,13 +130,6 @@ check_arguments() {
   [[ "$MAX_RATE" =~ $rate_re ]] || usage_error "--max-rate must be a positive whole number"
   [[ "$STEP_SECONDS" =~ $rate_re ]] || usage_error "--step-seconds must be a positive whole number"
   [ -n "$STEPS" ] || usage_error "--steps is required"
-  [[ "$STEPS" =~ ^[0-9]+(,[0-9]+)*$ ]] || usage_error "--steps must be comma-separated whole numbers"
-  for step in ${STEPS//,/ }; do
-    [[ "$step" =~ $rate_re ]] || usage_error "--steps holds $step, not a positive whole number"
-    [ "$step" -le "$MAX_RATE" ] || usage_error "--steps holds $step, above --max-rate $MAX_RATE"
-    [ -z "$previous" ] || [ "$step" -gt "$previous" ] || usage_error "--steps must rise strictly; $step follows $previous"
-    previous="$step"
-  done
 
   [ -n "$OUT" ] || usage_error "--out is required"
   [ ! -e "$OUT" ] || usage_error "--out already exists; give a new directory"
@@ -170,7 +145,8 @@ check_arguments() {
     key_present=yes
     reason="$(node -e "$KEY_CHECK_JS" 2>&1)" || usage_error "key refused: $reason"
   fi
-  reason="$(node -e "$JOURNEY_CHECK_JS" "$JOURNEY" "$BASE_URL" "$key_present" 2>&1)" || usage_error "journey refused: $reason"
+  reason="$(node --input-type=module -e "$PLAN_CHECK_JS" "$K6_DIR/journey.js" "$JOURNEY" "$STEPS" "$MAX_RATE" "$BASE_URL" "$key_present" 2>&1)" ||
+    usage_error "$reason"
 }
 
 run_check() {
