@@ -90,41 +90,28 @@ const problem = journeyProblem(journey, baseUrl, keyPresent === "yes");
 if (problem !== null) stop(`journey refused: ${problem}`);
 '
 
-# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security.
+# Reads the key from the environment, never from an argument, and refuses one that bypasses row-level security, by privilegedKeyProblem of scripts/lib/privileged-key.mjs, the module the hosted probe refuses keys with.
 KEY_CHECK_JS='
-const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
-const never = "the load check never takes a key that bypasses row-level security";
-function stop(reason) {
-  console.error(reason);
+import { pathToFileURL } from "node:url";
+const [rules] = process.argv.slice(1);
+const { privilegedKeyProblem } = await import(pathToFileURL(rules).href);
+const problem = privilegedKeyProblem(
+  process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "the load check never takes a key that bypasses row-level security"
+);
+if (problem !== null) {
+  process.stderr.write(problem + "\n");
   process.exit(1);
-}
-if (key.startsWith("sb_secret_")) stop(`SUPABASE_PUBLISHABLE_KEY holds a secret key, and ${never}`);
-const segments = key.split(".");
-if (segments.length === 3) {
-  let payload = null;
-  try { payload = JSON.parse(Buffer.from(segments[1], "base64url").toString("utf8")); } catch { payload = null; }
-  if (payload === null || typeof payload !== "object" || Array.isArray(payload))
-    stop(`SUPABASE_PUBLISHABLE_KEY is a JWT whose payload cannot be read, so its role cannot be checked, and ${never}`);
-  if (payload.role === "service_role") stop(`SUPABASE_PUBLISHABLE_KEY holds a JWT whose role is service_role, and ${never}`);
 }
 '
 
 check_arguments() {
-  local rate_re='^[1-9][0-9]*$' local_re='^http://host\.docker\.internal:[1-9][0-9]{0,4}$' reason key_present=no origin
+  local rate_re='^[1-9][0-9]*$' local_re='^http://host\.docker\.internal:[1-9][0-9]{0,4}$' reason key_present=no
 
   [ -n "$BASE_URL" ] || usage_error "--base-url is required"
-  # The confirmation is compared with --base-url as given; the journey check and k6 receive the origin without its trailing slash.
-  if [[ "$BASE_URL" =~ $local_re ]]; then
-    if [ -n "$CONFIRM_TARGET" ] && [ "$CONFIRM_TARGET" != "$BASE_URL" ]; then
-      usage_error "--confirm-target is not the base URL"
-    fi
-  elif origin="$(https_origin "$BASE_URL")"; then
-    [ -n "$CONFIRM_TARGET" ] || usage_error "an https:// base URL needs --confirm-target repeating it"
-    [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
-    BASE_URL="$origin"
-  else
-    usage_error "--base-url must be an https:// origin, https://<host>[:<port>] with a lowercase host and no user info, path, query or fragment, or http://host.docker.internal:<port>"
-  fi
+  # The journey check and k6 receive the origin without its trailing slash.
+  BASE_URL="$(confirmed_target "$BASE_URL" "$CONFIRM_TARGET" "$local_re" 'http://host.docker.internal:<port>')"
 
   [ -n "$MAX_RATE" ] || usage_error "--max-rate is required"
   [[ "$MAX_RATE" =~ $rate_re ]] || usage_error "--max-rate must be a positive whole number"
@@ -143,7 +130,8 @@ check_arguments() {
   fi
   if [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
     key_present=yes
-    reason="$(node -e "$KEY_CHECK_JS" 2>&1)" || usage_error "key refused: $reason"
+    reason="$(node --input-type=module -e "$KEY_CHECK_JS" "$SCRIPT_DIR/../../scripts/lib/privileged-key.mjs" 2>&1)" ||
+      usage_error "key refused: $reason"
   fi
   reason="$(node --input-type=module -e "$PLAN_CHECK_JS" "$K6_DIR/journey.js" "$JOURNEY" "$STEPS" "$MAX_RATE" "$BASE_URL" "$key_present" 2>&1)" ||
     usage_error "$reason"

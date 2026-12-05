@@ -252,7 +252,7 @@ self_test() {
 # ---------------------------------------------------------------------------------------------------
 
 main() {
-  local probe_re='^[A-Za-z0-9_-]{1,40}$' loopback_re='^http://(localhost|127\.0\.0\.1):[0-9]{1,5}$' origin
+  local probe_re='^[A-Za-z0-9_-]{1,40}$' loopback_re='^http://(localhost|127\.0\.0\.1):[0-9]{1,5}$'
 
   case "${1:-}" in
     --self-test)
@@ -284,16 +284,7 @@ main() {
   done
 
   [ -n "$BASE_URL" ] || usage_error "--base-url is required"
-  # The confirmation is compared with --base-url as given, before its trailing slash is dropped.
-  if [[ "$BASE_URL" =~ $loopback_re ]]; then
-    [ -z "$CONFIRM_TARGET" ] || [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
-  elif origin="$(https_origin "$BASE_URL")"; then
-    [ -n "$CONFIRM_TARGET" ] || usage_error "an https:// base URL needs --confirm-target repeating it"
-    [ "$CONFIRM_TARGET" = "$BASE_URL" ] || usage_error "--confirm-target is not the base URL"
-    BASE_URL="$origin"
-  else
-    usage_error "--base-url must be an https:// origin, https://<host>[:<port>] with a lowercase host and no user info, path, query or fragment, or a loopback origin http://localhost:<port> or http://127.0.0.1:<port>"
-  fi
+  BASE_URL="$(confirmed_target "$BASE_URL" "$CONFIRM_TARGET" "$loopback_re" 'a loopback origin http://localhost:<port> or http://127.0.0.1:<port>')"
   [ -n "$PROBE" ] || usage_error "--probe is required"
   [[ "$PROBE" =~ $probe_re ]] || usage_error "--probe must be 1 to 40 letters, digits, _ or -"
   command -v curl > /dev/null 2>&1 || usage_error "curl is not on the PATH"
