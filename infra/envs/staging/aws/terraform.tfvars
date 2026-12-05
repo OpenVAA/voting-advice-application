@@ -1,6 +1,6 @@
 # Tracked on purpose: the public record of this root's inputs. Nothing secret belongs here.
 #
-# The two values the task reads from the parameter store, the Supabase anon key and the PostHog key, are named in the module's task-environment.json and created by the operator under parameter_path, never here. environment_overrides, omit_environment and debug_ingress_cidrs are given on the command line for one observation and never in this file. alert_email is given as TF_VAR_alert_email from the operator's shell. The image's digest is given per plan as -var image_digest= and is never written here.
+# The two values the task reads from the parameter store, the Supabase publishable key and the PostHog key, are named in the module's task-environment.json and created by the operator under parameter_path, never here. environment_overrides, omit_environment and debug_ingress_cidrs are given on the command line for one observation and never in this file. alert_email is given as TF_VAR_alert_email from the operator's shell. The image's digest is given per plan as -var image_digest= and is never written here.
 aws_account_id = "471112560111"
 aws_region     = "eu-north-1"
 environment    = "staging"
@@ -17,7 +17,7 @@ task_floor         = 1
 task_ceiling       = 2
 log_retention_days = 90
 
-# SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the shutdown flush of one slice of the queue to reach a responsive PostHog. The flush sends its slices one after another, so a full queue against an unresponsive PostHog can still be cut off at the kill.
+# SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
 # Bank authentication through Idura's test environment. The three secrets it adds, IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS, are parameters under parameter_path, never here. The Supabase root sets identity_provider with the same type, client id, jwks_uri and issuer.

@@ -99,7 +99,7 @@ export const CHECKS = [
       return verdict([compare('mailer_autoconfirm', served, expected.auth.mailer_autoconfirm, JSON_FILE)]);
     }
   },
-  /** Host, port, sender address and sender name are the root's `smtp` object, and an SMTP user name is set. A root without an `smtp` object fails it. */
+  /** While the root's `enable_send_email_hook` is off: host, port, sender address and sender name are the root's `smtp` object, and an SMTP user name is set; a root without an `smtp` object fails it. While the hook is on, the hook takes the mail and the module sends no SMTP settings, so whatever the project stores passes. */
   {
     name: 'auth.smtp',
     source: 'management',
@@ -226,6 +226,14 @@ export const CHECKS = [
       return bucketsCheck(expected, responses.management.buckets);
     }
   },
+  /** The names of the policies on `storage.objects` are exactly the ones the schema files create. Each missing policy is named, and a served policy no schema file creates is named as unexpected. The names are read from the catalog, so a bucket that is served while its policies are gone fails here rather than in `storage.buckets`. */
+  {
+    name: 'storage.policies',
+    source: 'catalog',
+    run(expected, responses) {
+      return storagePoliciesCheck(expected, responses.catalog.storagePolicies);
+    }
+  },
   /** The functions the JSON's two hook URIs name exist, as `<schema>.<name>(jsonb)`. */
   {
     name: 'db.hook-functions',
@@ -262,7 +270,7 @@ export const CHECKS = [
       ]);
     }
   },
-  /** `infra/scripts/check-seed.sql` exits 0: no seed user, no local address and no demo key. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run. */
+  /** `infra/scripts/check-seed.sql` exits 0: no seed user, no local address, no demo key and a cleanup key that can delete. Its finding classes are named; its exit 2, or any status but 0 and 3, is could-not-run. */
   {
     name: 'no-seed',
     source: 'catalog',
@@ -437,8 +445,9 @@ function redirectCheck(expected, served) {
   };
 }
 
-/** The served SMTP settings against the root's smtp object; the sender address and name are compared unnamed. */
+/** The served SMTP settings against the root's smtp object while the send-email hook is off; the sender address and name are compared unnamed. */
 function smtpCheck(expected, served) {
+  if (expected.hooks.sendEmail) return { pass: true };
   if (expected.smtp === null)
     return {
       pass: false,
@@ -512,7 +521,7 @@ function readWholeCheck(served) {
     return {
       pass: false,
       finding:
-        "no nominations of the root's public_project_id are readable with the anon key (Content-Range */0): the project may be closed for voters, or hold no nominations"
+        "no nominations of the root's public_project_id are readable with the publishable key (Content-Range */0): the project may be closed for voters, or hold no nominations"
     };
   if (range === null)
     return {
@@ -574,6 +583,25 @@ function bucketsCheck(expected, served) {
       const entry = served.find((b) => b.id === id);
       return entry === undefined ? null : compare(`public of ${id}`, entry.public, isPublic, 'config.toml');
     })
+  ]);
+}
+
+/** A policy name as a finding may name it: an identifier as it is, other plain text in quotes, anything else by its length. */
+function showPolicy(name) {
+  if (/^[A-Za-z0-9_-]{1,63}$/.test(name)) return name;
+  if (/^[A-Za-z0-9 ._-]{1,63}$/.test(name) && pasteSafe(name)) return `"${name}"`;
+  return `a policy whose name is a string of ${name.length} characters`;
+}
+
+/** The served `storage.objects` policy names against the ones the schema files create. */
+function storagePoliciesCheck(expected, served) {
+  const servedNames = new Set(served);
+  const wanted = new Set(expected.storagePolicies);
+  const missing = expected.storagePolicies.filter((name) => !servedNames.has(name)).map(showPolicy);
+  const unexpected = [...new Set(served.filter((name) => !wanted.has(name)))].sort().map(showPolicy);
+  return verdict([
+    missing.length === 0 ? null : `missing: ${missing.join(', ')}`,
+    unexpected.length === 0 ? null : `unexpected, created by no schema file: ${unexpected.join(', ')}`
   ]);
 }
 

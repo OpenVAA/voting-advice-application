@@ -39,7 +39,7 @@ afterEach(() => {
 function planJson(changes: Array<ResourceChange>): string {
   return JSON.stringify({
     format_version: '1.2',
-    terraform_version: '1.16.5',
+    terraform_version: '1.17.2',
     resource_changes: changes.map(({ address, mode, actions, previous_address, replace_paths }) => ({
       address,
       ...(previous_address === undefined ? {} : { previous_address }),

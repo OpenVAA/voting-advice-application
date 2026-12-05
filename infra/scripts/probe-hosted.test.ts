@@ -3,13 +3,13 @@
  */
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CHECKS, runChecks } from './probe/checks.mjs';
+import { CHECKS, pasteSafe, runChecks } from './probe/checks.mjs';
 import { ProbeInputError, readExpected } from './probe/expected.mjs';
 import { collect } from './probe/sources.mjs';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
@@ -30,7 +30,8 @@ const STUB_KEYS = [
   { type: 'legacy', name: 'anon', value: 'stub-anon-key-value-do-not-print-91d0' },
   { type: 'legacy', name: 'service_role', value: 'stub-service-role-value-do-not-print-3e5a' },
   { type: 'publishable', name: 'default', value: 'sb_publishable_stubvaluedonotprint' },
-  { type: 'secret', name: 'default', value: 'sb_secret_stubvaluedonotprint' }
+  // Concatenated, so that no secret-key-shaped literal sits in a tracked file.
+  { type: 'secret', name: 'default', value: 'sb_secret_' + 'stubvaluedonotprint' }
 ];
 
 /** A JWT of the given payload, as the platform's legacy keys are written; the signature is not checked by the probe. */
@@ -41,9 +42,10 @@ function stubJwt(payload: Record<string, unknown>): string {
   return `${segment({ alg: 'HS256', typ: 'JWT' })}.${segment(payload)}.c3R1Yi1zaWduYXR1cmUtZG8tbm90LXByaW50`;
 }
 
-const ANON_KEY = stubJwt({ iss: 'supabase', ref: REF, role: 'anon' });
+const ANON_JWT = stubJwt({ iss: 'supabase', ref: REF, role: 'anon' });
+const PUBLISHABLE_KEY = 'sb_publishable_' + 'stubpublishablevaluedonotprint';
 const SERVICE_ROLE_JWT = stubJwt({ iss: 'supabase', ref: REF, role: 'service_role' });
-const SECRET_KEY = 'sb_secret_stubsecretvaluedonotprint';
+const SECRET_KEY = 'sb_secret_' + 'stubsecretvaluedonotprint';
 /** A value of the JWT's shape whose payload is not JSON, so its role cannot be read. */
 const UNREADABLE_JWT = `${Buffer.from('{"alg":"HS256"}').toString('base64url')}.bm90LWpzb24.c3R1Yi1zaWc`;
 
@@ -105,6 +107,7 @@ interface Expected {
   publicProjectId: string | null;
   projectUrl: string;
   buckets: Array<{ id: string; public: boolean }>;
+  storagePolicies: Array<string>;
   anonTimeout: string;
   postgresMajor: number;
   hookFunctions: Array<string>;
@@ -149,6 +152,7 @@ interface Catalog {
   major: unknown;
   anonConfig: Array<string> | null;
   hooks: Record<string, boolean>;
+  storagePolicies: Array<string>;
   role: string;
   bypassrls: boolean;
   seed: { clean: true } | { clean: false; classes: Array<string> };
@@ -212,6 +216,7 @@ function correctResponses(expected: Expected): Responses {
       major: expected.postgresMajor,
       anonConfig: ['search_path=public', `statement_timeout=${expected.anonTimeout}`],
       hooks: Object.fromEntries(expected.hookFunctions.map((signature) => [signature, true])),
+      storagePolicies: [...expected.storagePolicies],
       role: 'postgres',
       bypassrls: true,
       seed: { clean: true }
@@ -256,6 +261,8 @@ function functionsWith(slug: string, change: JsonObject | null): Array<JsonObjec
 
 /**
  * Every planted fault of the batched break at once, one per check, with the marker each finding must hold. These are the faults the live red run plants on the throwaway project.
+ *
+ * `auth.smtp` is the one check absent: the fixture root has the send-email hook on, so the module manages no SMTP settings and the planted port passes. Its faults are planted on a hook-off root in `auth.smtp while the send-email hook is off`.
  */
 const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'api.max-rows', marker: '500' },
@@ -265,7 +272,6 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'auth.redirects', marker: '1 entry' },
   { check: 'auth.signup-closed', marker: 'disable_signup is false' },
   { check: 'auth.email-confirm', marker: 'mailer_autoconfirm is true' },
-  { check: 'auth.smtp', marker: '2465' },
   { check: 'auth.oauth-server', marker: 'oauth_server_enabled is true' },
   { check: 'auth.other-settings', marker: 'password_min_length is 12' },
   { check: 'api.schemas', marker: 'db_schema is "public"' },
@@ -276,6 +282,7 @@ const BATCHED_BREAK: Array<{ check: string; marker: string }> = [
   { check: 'functions.served', marker: 'send-email answered 404' },
   { check: 'functions.identity-callback-unverified', marker: 'answered 401' },
   { check: 'storage.buckets', marker: 'private-assets' },
+  { check: 'storage.policies', marker: 'entity_insert_private_assets' },
   { check: 'db.hook-functions', marker: 'public.custom_access_token_hook(jsonb)' },
   { check: 'db.anon-timeout', marker: '3s' },
   { check: 'db.postgres-major', marker: '16' },
@@ -318,9 +325,32 @@ function batchedBreak(expected: Expected = fixtureExpected): Responses {
     major: 16,
     anonConfig: ['statement_timeout=3s'],
     hooks: { ...responses.catalog.hooks, 'public.custom_access_token_hook(jsonb)': false },
+    storagePolicies: privateAssetsLost(expected),
     seed: { clean: false, classes: ['seed user'] }
   };
   return responses;
+}
+
+/** The names of the `private-assets` policies the schema files create: those ending in `_private_assets`, sorted. */
+function privateAssetsPolicies(expected: Expected = fixtureExpected): Array<string> {
+  return expected.storagePolicies.filter((name) => name.endsWith('_private_assets')).sort();
+}
+
+/** The served policy names of a project that lost every `private-assets` policy while the bucket itself is still served. */
+function privateAssetsLost(expected: Expected = fixtureExpected): Array<string> {
+  const lost = new Set(privateAssetsPolicies(expected));
+  return expected.storagePolicies.filter((name) => !lost.has(name));
+}
+
+/** The number of `CREATE POLICY ... ON storage.objects` statements of the repository's schema files, `--` comments removed. */
+function schemaStoragePolicyCount(): number {
+  const dir = join(REPO_ROOT, 'apps/supabase/supabase/schema');
+  const text = readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .map((name) => readFileSync(join(dir, name), 'utf8').replace(/--[^\n]*/g, ''))
+    .join('\n')
+    .replace(/\s+/g, ' ');
+  return (text.match(/\bCREATE POLICY \S+ ON storage\.objects\b/gi) ?? []).length;
 }
 
 /** `correctResponses` with the given served auth fields replaced. */
@@ -351,7 +381,8 @@ const REPO_FILES = [
   'infra/modules/supabase/hosted-settings.json',
   'packages/app-shared/src/settings/staticSettings.ts',
   'apps/supabase/supabase/config.toml',
-  'apps/supabase/supabase/migrations/00001_initial_schema.sql'
+  'apps/supabase/supabase/migrations/00001_initial_schema.sql',
+  'apps/supabase/supabase/schema/400-storage.sql'
 ];
 
 /**
@@ -502,6 +533,37 @@ describe('readExpected', () => {
         /config\.toml: \[storage\.buckets\.private-assets\] sets public/
       );
     });
+  });
+
+  it('reads the storage.objects policies the schema files create', () => {
+    const policies = fixtureExpected.storagePolicies;
+    expect(policies).toHaveLength(schemaStoragePolicyCount());
+    expect(policies).toEqual([...policies].sort());
+    expect(privateAssetsPolicies()).not.toEqual([]);
+    expect(policies).toContain('anon_select_public_assets');
+  });
+
+  it('reads a storage.objects policy planted in a schema file, skipping comments and other tables', () => {
+    withRepo(
+      {
+        ...SEND_EMAIL_INDEX,
+        'apps/supabase/supabase/schema/401-planted.sql': [
+          '-- CREATE POLICY "commented_out" ON storage.objects FOR SELECT TO anon USING (bucket_id = \'public-assets\');',
+          'CREATE POLICY "planted_select_public_assets" ON storage.objects',
+          "  FOR SELECT TO anon USING (bucket_id = 'public-assets');",
+          'CREATE POLICY "other_table" ON public.elections FOR SELECT TO anon USING (true);',
+          ''
+        ].join('\n')
+      },
+      (repo) => {
+        const names = (readExpected({ repoRoot: repo, root: fixtureRoot }) as Expected).storagePolicies;
+        expect(names).toHaveLength(fixtureExpected.storagePolicies.length + 1);
+        expect(names).toContain('planted_select_public_assets');
+        expect(names).not.toContain('commented_out');
+        expect(names).not.toContain('other_table');
+        expect(names).toEqual([...names].sort());
+      }
+    );
   });
 
   it("reads the anon timeout, the Postgres major and the hook functions' signatures", () => {
@@ -659,6 +721,12 @@ describe('the registry', () => {
   it('passes every check for the correct responses', () => {
     expect(failing(correctResponses(fixtureExpected))).toEqual([]);
   });
+
+  it('holds storage.policies, reading the catalog, right after storage.buckets', () => {
+    const names = CHECKS.map((c) => c.name);
+    expect(names.indexOf('storage.policies')).toBe(names.indexOf('storage.buckets') + 1);
+    expect(CHECKS.find((c) => c.name === 'storage.policies')?.source).toBe('catalog');
+  });
 });
 
 describe('the auth checks', () => {
@@ -720,35 +788,76 @@ describe('the auth checks', () => {
     expect(finding(responses, 'auth.email-confirm')).toContain('mailer_autoconfirm is true');
   });
 
-  it('fails auth.smtp naming a planted port', () => {
-    const responses = withAuth({ smtp_port: '2465' });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp')).toContain('2465');
+  describe('auth.smtp while the send-email hook is off', () => {
+    /** The fixture root with the hook switched off, so the module sends the root's smtp object. */
+    let hookOff: Expected;
+    beforeAll(() => {
+      hookOff = { ...fixtureExpected, hooks: { ...fixtureExpected.hooks, sendEmail: false } };
+    });
+    /** A project that conforms to the hook-off root, which serves the hook disabled. */
+    function hookOffAuth(fields: JsonObject): Responses {
+      return withAuth({ hook_send_email_enabled: false, ...fields }, hookOff);
+    }
+
+    it('passes matching SMTP settings', () => {
+      expect(failing(hookOffAuth({}), hookOff)).toEqual([]);
+    });
+
+    it('fails naming a planted port', () => {
+      const responses = hookOffAuth({ smtp_port: '2465' });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', hookOff)).toContain('2465');
+    });
+
+    it('fails for the port served as a number', () => {
+      const responses = hookOffAuth({ smtp_port: 2587 });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+    });
+
+    it('fails naming the field and never the value when the user name is not set', () => {
+      const responses = hookOffAuth({ smtp_user_present: false });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', hookOff)).toContain('smtp_user');
+    });
+
+    it('fails naming the field and never the address when the sender address differs', () => {
+      const responses = hookOffAuth({ smtp_admin_email: 'planted@planted.invalid' });
+      expect(failing(responses, hookOff)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', hookOff)).toContain('smtp_admin_email');
+      expect(finding(responses, 'auth.smtp', hookOff)).not.toContain('planted');
+    });
+
+    it('fails saying the root declares none when it has no smtp object', () => {
+      const expected = { ...hookOff, smtp: null };
+      const responses = hookOffAuth({});
+      expect(failing(responses, expected)).toEqual(['auth.smtp']);
+      expect(finding(responses, 'auth.smtp', expected)).toContain('declares no smtp object');
+    });
   });
 
-  it('fails auth.smtp for the port served as a number', () => {
-    const responses = withAuth({ smtp_port: 2587 });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-  });
+  describe('auth.smtp while the send-email hook is on', () => {
+    /** What a fresh project serves when the module never sent SMTP settings. */
+    const unsent: JsonObject = {
+      smtp_host: null,
+      smtp_port: null,
+      smtp_admin_email: null,
+      smtp_sender_name: null,
+      smtp_user_present: false
+    };
 
-  it('fails auth.smtp naming the field and never the value when the user name is not set', () => {
-    const responses = withAuth({ smtp_user_present: false });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp')).toContain('smtp_user');
-  });
+    it('passes a project that was never sent SMTP settings', () => {
+      expect(fixtureExpected.hooks.sendEmail).toBe(true);
+      expect(failing(withAuth(unsent))).toEqual([]);
+    });
 
-  it('fails auth.smtp naming the field and never the address when the sender address differs', () => {
-    const responses = withAuth({ smtp_admin_email: 'planted@planted.invalid' });
-    expect(failing(responses)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp')).toContain('smtp_admin_email');
-    expect(finding(responses, 'auth.smtp')).not.toContain('planted');
-  });
+    it('passes stored SMTP settings that differ from the root, since the hook takes the mail', () => {
+      expect(failing(withAuth({ smtp_port: '2465', smtp_admin_email: 'planted@planted.invalid' }))).toEqual([]);
+    });
 
-  it('fails auth.smtp saying the root declares none when it has no smtp object', () => {
-    const expected = { ...fixtureExpected, smtp: null };
-    const responses = correctResponses(fixtureExpected);
-    expect(failing(responses, expected)).toEqual(['auth.smtp']);
-    expect(finding(responses, 'auth.smtp', expected)).toContain('declares no smtp object');
+    it('passes a root without an smtp object', () => {
+      const expected = { ...fixtureExpected, smtp: null };
+      expect(failing(withAuth(unsent, expected), expected)).toEqual([]);
+    });
   });
 
   it('fails auth.oauth-server when both flags are on', () => {
@@ -981,6 +1090,53 @@ describe('the catalog checks', () => {
     expect(finding(responses, 'db.postgres-major')).toContain('17');
   });
 
+  it('passes storage.policies when the served names are the expected ones in another order', () => {
+    const responses = withCatalog({
+      storagePolicies: [...correctResponses(fixtureExpected).catalog.storagePolicies].reverse()
+    });
+    expect(failing(responses)).toEqual([]);
+  });
+
+  it('fails only storage.policies naming each private-assets policy when all are missing', () => {
+    const responses = withCatalog({ storagePolicies: privateAssetsLost() });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).not.toContain('public_assets');
+    for (const name of privateAssetsPolicies()) expect(text, name).toContain(name);
+  });
+
+  it('fails only storage.policies naming the one policy that is missing', () => {
+    const responses = withCatalog({
+      storagePolicies: correctResponses(fixtureExpected).catalog.storagePolicies.filter(
+        (name) => name !== 'entity_insert_private_assets'
+      )
+    });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('missing: entity_insert_private_assets');
+    expect(text).not.toContain('entity_delete_private_assets');
+  });
+
+  it('fails storage.policies naming a served policy no schema file creates as unexpected', () => {
+    const served = correctResponses(fixtureExpected).catalog.storagePolicies;
+    const responses = withCatalog({ storagePolicies: [...served, 'Give anon users access to folder 1oj01fe_0'] });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('unexpected');
+    expect(text).toContain('Give anon users access to folder 1oj01fe_0');
+  });
+
+  it('names an unexpected policy whose name fails the paste screen by its length alone', () => {
+    const served = correctResponses(fixtureExpected).catalog.storagePolicies;
+    const planted = 'a=b ' + 'f'.repeat(40);
+    const responses = withCatalog({ storagePolicies: [...served, planted] });
+    expect(failing(responses)).toEqual(['storage.policies']);
+    const text = finding(responses, 'storage.policies');
+    expect(text).toContain('unexpected');
+    expect(text).not.toContain('f'.repeat(32));
+    expect(pasteSafe(text)).toBe(true);
+  });
+
   it('fails only no-seed naming the finding classes and nothing else', () => {
     const responses = withCatalog({ seed: { clean: false, classes: ['seed user', 'demo key'] } });
     expect(failing(responses)).toEqual(['no-seed']);
@@ -992,10 +1148,11 @@ describe('the catalog checks', () => {
 });
 
 describe('the batched break', () => {
-  it('fails every check, each finding holding its own planted marker', () => {
+  it('fails every check but auth.smtp, each finding holding its own planted marker', () => {
     const responses = batchedBreak();
-    expect(failing(responses)).toEqual(CHECKS.map((c) => c.name));
-    expect(BATCHED_BREAK.map((b) => b.check)).toEqual(CHECKS.map((c) => c.name));
+    const allButSmtp = CHECKS.map((c) => c.name).filter((name) => name !== 'auth.smtp');
+    expect(failing(responses)).toEqual(allButSmtp);
+    expect(BATCHED_BREAK.map((b) => b.check)).toEqual(allButSmtp);
     for (const { check, marker } of BATCHED_BREAK) expect(finding(responses, check), check).toContain(marker);
   });
 });
@@ -1197,7 +1354,9 @@ function seedStderr(classes: Array<string>): string {
     'local address':
       'local address: the supabase_url row of public.storage_config names a local host (http://kong:8000)',
     'demo key':
-      'demo key: the service_role_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)'
+      'demo key: the secret_key row of public.storage_config holds the public demo key of a local stack (a JWT whose issuer is supabase-demo)',
+    'cleanup key':
+      'cleanup key: the secret_key row of public.storage_config holds neither a secret key (sb_secret_) nor a JWT whose role is service_role, so the Storage API refuses every delete the storage cleanup sends'
   };
   return [
     `psql:infra/scripts/check-seed.sql:97: ERROR:  check-seed: ${classes.length} finding(s)`,
@@ -1214,6 +1373,7 @@ function catalogEnv(catalog: Catalog): Record<string, string> {
       major: catalog.major,
       anon_config: catalog.anonConfig,
       hooks: catalog.hooks,
+      storage_policies: catalog.storagePolicies,
       role: catalog.role,
       bypassrls: catalog.bypassrls
     }),
@@ -1273,7 +1433,7 @@ function runProbe(args: Array<string>, env: Record<string, string> = {}): Promis
   });
 }
 
-const withToken = { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_ANON_KEY: ANON_KEY };
+const withToken = { SUPABASE_ACCESS_TOKEN: TEST_TOKEN, SUPABASE_PUBLISHABLE_KEY: ANON_JWT };
 
 function expectNoSecret(run: Run): void {
   for (const secret of [
@@ -1281,7 +1441,8 @@ function expectNoSecret(run: Run): void {
     STUB_SMTP_PASS,
     STUB_SMTP_USER,
     TEST_TOKEN,
-    ANON_KEY,
+    ANON_JWT,
+    PUBLISHABLE_KEY,
     SERVICE_ROLE_JWT,
     SECRET_KEY,
     FIXTURE_ADMIN_EMAIL,
@@ -1339,6 +1500,8 @@ describe('probe-hosted.mjs', () => {
     expect(query).toContain('rolbypassrls');
     expect(query).toContain("to_regprocedure('public.custom_access_token_hook(jsonb)')");
     expect(query).toContain("to_regprocedure('public.send_email_hook(jsonb)')");
+    expect(query).toContain('pg_policies');
+    expect(query).not.toMatch(/\bqual\b|with_check/);
     expect(seed.args[0]).toBe('-X');
     expect(seed.args[seed.args.indexOf('-f') + 1]).toMatch(/infra\/scripts\/check-seed\.sql$/);
     for (const call of calls) {
@@ -1359,6 +1522,16 @@ describe('probe-hosted.mjs', () => {
       expect(run.stdout).not.toContain(value);
       expect(run.stderr).not.toContain(value);
     }
+    expectNoSecret(run);
+  });
+
+  it('exits 1 with only no-seed failing, naming the class, when check-seed reports a cleanup key that cannot delete', async () => {
+    stub.responses.catalog.seed = { clean: false, classes: ['cleanup key'] };
+    const run = await runProbe(['--root', fixtureRoot], withToken);
+    expect(run.code).toBe(1);
+    const failed = checkLines(run.stdout).filter((l) => l.startsWith('FAIL '));
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatch(/^FAIL no-seed: .*cleanup key/);
     expectNoSecret(run);
   });
 
@@ -1420,18 +1593,18 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('reads the public API with the anon key in the shape the frontend sends, and keeps only named facts', async () => {
+  it('reads the public API with an anon JWT under SUPABASE_PUBLISHABLE_KEY in the shape the frontend sends, and keeps only named facts', async () => {
     const responses = await collect({
       sources: ['public'],
       expected: fixtureExpected,
-      env: { SUPABASE_ANON_KEY: ANON_KEY, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
+      env: { SUPABASE_PUBLISHABLE_KEY: ANON_JWT, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
     });
     expect(responses.public).toEqual(correctResponses(fixtureExpected).public);
     const rows = stub.log.find((r) => r.url.startsWith(`${PROJECT_PREFIX}/rest/v1/nominations`));
     expect(rows?.prefer).toContain('count=exact');
-    expect(rows?.authorization).toBe(`Bearer ${ANON_KEY}`);
+    expect(rows?.authorization).toBe(`Bearer ${ANON_JWT}`);
     const keyed = stub.log.filter((r) => r.url !== `${PROJECT_PREFIX}/functions/v1/identity-callback`);
-    expect(keyed.every((r) => r.apikey === ANON_KEY)).toBe(true);
+    expect(keyed.every((r) => r.apikey === ANON_JWT)).toBe(true);
     const check = stub.log.find((r) => r.url === `${PROJECT_PREFIX}/functions/v1/account-access`);
     const sent = JSON.parse(check?.body ?? '{}');
     expect(sent.operation).toBe('check-code');
@@ -1462,10 +1635,21 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('exits 2 with COULD NOT RUN public and no request when SUPABASE_ANON_KEY is a service-role JWT, a secret key or an unreadable JWT', async () => {
+  it('reads the public API with a publishable key under SUPABASE_PUBLISHABLE_KEY', async () => {
+    const responses = await collect({
+      sources: ['public'],
+      expected: fixtureExpected,
+      env: { SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
+    });
+    expect(responses.public).toEqual(correctResponses(fixtureExpected).public);
+    const keyed = stub.log.filter((r) => r.url !== `${PROJECT_PREFIX}/functions/v1/identity-callback`);
+    expect(keyed.every((r) => r.apikey === PUBLISHABLE_KEY)).toBe(true);
+  });
+
+  it('exits 2 with COULD NOT RUN public and no request when SUPABASE_PUBLISHABLE_KEY is a service-role JWT, a secret key or an unreadable JWT', async () => {
     for (const key of [SERVICE_ROLE_JWT, SECRET_KEY, UNREADABLE_JWT]) {
       stub.log = [];
-      const run = await runProbe(['--root', fixtureRoot], { ...withToken, SUPABASE_ANON_KEY: key });
+      const run = await runProbe(['--root', fixtureRoot], { ...withToken, SUPABASE_PUBLISHABLE_KEY: key });
       expect(run.code).toBe(2);
       expect(run.stdout).toMatch(/^COULD NOT RUN public: .*never takes the service-role key/m);
       expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
@@ -1474,11 +1658,23 @@ describe('probe-hosted.mjs', () => {
     }
   });
 
-  it('exits 2 when SUPABASE_ANON_KEY is not set, before any request', async () => {
+  it('exits 2 naming SUPABASE_PUBLISHABLE_KEY when neither key variable is set, before any request', async () => {
     const run = await runProbe(['--root', fixtureRoot], { SUPABASE_ACCESS_TOKEN: TEST_TOKEN });
     expect(run.code).toBe(2);
-    expect(run.stdout).toContain('COULD NOT RUN public: SUPABASE_ANON_KEY is not set');
+    expect(run.stdout).toContain('COULD NOT RUN public: SUPABASE_PUBLISHABLE_KEY is not set');
     expect(stub.log).toEqual([]);
+  });
+
+  it('exits 2 naming SUPABASE_PUBLISHABLE_KEY as the replacement when only the retired SUPABASE_ANON_KEY is set, before any request', async () => {
+    const run = await runProbe(['--root', fixtureRoot], {
+      SUPABASE_ACCESS_TOKEN: TEST_TOKEN,
+      SUPABASE_ANON_KEY: ANON_JWT
+    });
+    expect(run.code).toBe(2);
+    expect(run.stdout).toMatch(/^COULD NOT RUN public: SUPABASE_PUBLISHABLE_KEY is not set.*SUPABASE_ANON_KEY/m);
+    expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+    expect(stub.log).toEqual([]);
+    expectNoSecret(run);
   });
 
   it('exits 2 when the root sets no public_project_id, before any request', async () => {
@@ -1559,12 +1755,30 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('exits 1 when the SMTP user name is empty, naming the field and printing no value', async () => {
+  it('exits 1 when the SMTP user name is empty under a hook-off root, naming the field and printing no value', async () => {
+    const hookOffRoot = mkdtempSync(join(tmpdir(), 'probe-hosted-root-'));
+    try {
+      writeFileSync(
+        join(hookOffRoot, 'terraform.tfvars'),
+        FIXTURE_TFVARS.replace(/^enable_send_email_hook\s*=\s*true$/m, 'enable_send_email_hook   = false')
+      );
+      stub.responses.management.auth = { ...stub.responses.management.auth, hook_send_email_enabled: false };
+      stub.smtpUser = '';
+      const run = await runProbe(['--root', hookOffRoot], withToken);
+      expect(run.code).toBe(1);
+      expect(checkLines(run.stdout).filter((l) => l.startsWith('FAIL '))).toHaveLength(1);
+      expect(run.stdout).toMatch(/^FAIL auth\.smtp: .*smtp_user/m);
+      expectNoSecret(run);
+    } finally {
+      rmSync(hookOffRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('passes auth.smtp with an empty SMTP user name while the root has the send-email hook on', async () => {
     stub.smtpUser = '';
     const run = await runProbe(['--root', fixtureRoot], withToken);
-    expect(run.code).toBe(1);
-    expect(checkLines(run.stdout).filter((l) => l.startsWith('FAIL '))).toHaveLength(1);
-    expect(run.stdout).toMatch(/^FAIL auth\.smtp: .*smtp_user/m);
+    expect(run.code).toBe(0);
+    expect(checkLines(run.stdout)).toContain('PASS auth.smtp');
     expectNoSecret(run);
   });
 
@@ -1601,13 +1815,13 @@ describe('probe-hosted.mjs', () => {
     expectNoSecret(run);
   });
 
-  it('runs the batched break to exit 1 with one FAIL line per check, no COULD NOT RUN and every line paste-safe', async () => {
+  it('runs the batched break to exit 1 with one FAIL line per check but auth.smtp, no COULD NOT RUN and every line paste-safe', async () => {
     stub.responses = batchedBreak();
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
-    expect(lines).toHaveLength(22);
-    expect(lines.every((l) => l.startsWith('FAIL '))).toBe(true);
+    expect(lines).toHaveLength(CHECKS.length);
+    expect(lines.filter((l) => !l.startsWith('FAIL '))).toEqual(['PASS auth.smtp']);
     for (const { check, marker } of BATCHED_BREAK)
       expect(
         lines.find((l) => l.startsWith(`FAIL ${check}: `)),
@@ -1688,6 +1902,34 @@ describe('probe-hosted.mjs', () => {
     expect(lines).toHaveLength(2);
     expect(lines[0]).toMatch(/^FAIL functions\.deployed: .*send-email/);
     expect(lines[1]).toBe('PASS functions.verify-jwt');
+  });
+
+  it('runs --check storage.policies from the catalog alone, failing it by name when the private-assets policies are gone', async () => {
+    const green = await runProbe(['--root', fixtureRoot, '--check', 'storage.policies']);
+    expect(green.code).toBe(0);
+    expect(checkLines(green.stdout)).toEqual(['PASS storage.policies']);
+    expect(stub.log).toEqual([]);
+    expect(psqlCalls().length).toBeGreaterThan(0);
+    stub.responses.catalog.storagePolicies = privateAssetsLost();
+    const red = await runProbe(['--root', fixtureRoot, '--check', 'storage.policies']);
+    expect(red.code).toBe(1);
+    const lines = checkLines(red.stdout);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^FAIL storage\.policies: missing: .*entity_insert_private_assets/);
+    expect(stub.log).toEqual([]);
+    expectNoSecret(red);
+  });
+
+  it('exits 2 with COULD NOT RUN catalog when the catalog answer holds no list of policy names', async () => {
+    const answer = JSON.parse(catalogEnv(stub.responses.catalog).FAKE_PSQL_CATALOG);
+    for (const policies of [undefined, null, 'entity_insert_private_assets', [1, 2]]) {
+      const run = await runProbe(['--root', fixtureRoot, '--check', 'storage.policies'], {
+        FAKE_PSQL_CATALOG: JSON.stringify({ ...answer, storage_policies: policies })
+      });
+      expect(run.code, JSON.stringify(policies)).toBe(2);
+      expect(run.stdout).toMatch(/^COULD NOT RUN catalog: /m);
+      expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+    }
   });
 
   it('exits 2 with the usage when --check names no check of the registry or no name at all', async () => {

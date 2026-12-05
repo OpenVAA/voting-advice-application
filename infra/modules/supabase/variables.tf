@@ -30,14 +30,14 @@ variable "public_origin" {
 }
 
 variable "enable_access_token_hook" {
-  description = "Whether the custom access token hook is switched on and pointed at its database function. When false, the hook keys are left out of the settings that are sent, and the hosted value stays as it is."
+  description = "Whether this module manages the custom access token hook: when true, the hook is switched on and pointed at its database function. False does not switch the hook off: the hook keys are left out of the settings that are sent, and the hosted value stays as it is."
   type        = bool
   default     = true
   nullable    = false
 }
 
 variable "enable_send_email_hook" {
-  description = "Whether the send-email hook is switched on and pointed at its database function, which takes every mail the auth service would send and sends none; the application's own function sends the mails. While it is on, the auth service sends no mail of its own, so the auth service's SMTP settings, the SMTP user name and password, and the mail rate limit are not sent to it (their hosted values stay as they are), while smtp, smtp_user and smtp_password still configure the Edge Functions' mail. When false, the hook keys are left out of the settings that are sent (the hosted value stays as it is), and the auth service's SMTP settings are sent whenever smtp is set. Independent of enable_access_token_hook."
+  description = "Whether this module manages the send-email hook: when true, the hook is switched on and pointed at its database function, which takes every mail the auth service would send and sends none; the application's own function sends the mails. While it is on, the auth service sends no mail of its own, so the auth service's SMTP settings, the SMTP user name and password, and the mail rate limit are not sent to it (their hosted values stay as they are), while smtp, smtp_user and smtp_password still configure the Edge Functions' mail. False does not switch the hook off: the hook keys are left out of the settings that are sent (the hosted value stays as it is), and the auth service's SMTP settings are sent whenever smtp is set. Independent of enable_access_token_hook."
   type        = bool
   default     = true
   nullable    = false
@@ -147,5 +147,35 @@ variable "identity_callback_server_secret" {
   validation {
     condition     = var.identity_provider == null || (var.identity_callback_server_secret != null && length(coalesce(var.identity_callback_server_secret, "")) >= 32)
     error_message = "identity_provider is set, so identity_callback_server_secret must be set too, at least 32 characters: export TF_VAR_identity_callback_server_secret in the shell that plans."
+  }
+}
+
+variable "legacy_api_keys_enabled" {
+  description = "Whether the project's legacy anon and service_role JWT keys are enabled. False disables them and true enables them again. Null, the default, leaves the project's state unmanaged: nothing is written."
+  type        = bool
+  default     = null
+}
+
+variable "functions_secret_key_name" {
+  description = "Name of the secret API key the Edge Functions use: the entry of their SUPABASE_SECRET_KEYS dictionary they read, sent to them as FUNCTIONS_SECRET_KEY_NAME. A key cannot be re-created under a name it already has, so a rotation creates a secret key under a new name, sets this variable to that name, applies, checks that the functions read the new key, and only then deletes the old one."
+  type        = string
+  default     = "default"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_secret_key_name))
+    error_message = "functions_secret_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
+  }
+}
+
+variable "functions_publishable_key_name" {
+  description = "Name of the publishable API key the Edge Functions use: the entry of their SUPABASE_PUBLISHABLE_KEYS dictionary they read, sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME. A key cannot be re-created under a name it already has, so a rotation creates a publishable key under a new name, sets this variable to that name, applies, checks that the functions read the new key, and only then deletes the old one."
+  type        = string
+  default     = "default"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_publishable_key_name))
+    error_message = "functions_publishable_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
   }
 }

@@ -10,7 +10,7 @@
  *   The key model is read last, for a note that is not a check: `type` and `name` of each entry of `GET /v1/projects/{ref}/api-keys?reveal=false`, and `enabled` of `GET /v1/projects/{ref}/api-keys/legacy`, where a 404 means the endpoint is gone. A failure of either read is recorded in the note, never thrown, so the key model never changes what the probe reports or how it exits.
  *   The base address is `PROBE_MANAGEMENT_API_URL` when set (a test seam pointed at a local stub) and `https://api.supabase.com` otherwise.
  *
- * - `public`: the project's own API, with the key in `SUPABASE_ANON_KEY` only. Before any request the key is inspected: an unset key, a secret key (`sb_secret_`) and a JWT whose role is `service_role` are refused, because the probe never takes the service-role key. Preflight: `GET /auth/v1/settings` with the `apikey` header answers 200. Each read sends `apikey` and `Authorization: Bearer <anon key>`, the call shape of the frontend, except where stated:
+ * - `public`: the project's own API, with the publishable key in `SUPABASE_PUBLISHABLE_KEY` only; an anon JWT is accepted there too, since the gateway maps both to the same role. Before any request the key is inspected: an unset key, a secret key (`sb_secret_`) and a JWT whose role is `service_role` are refused, because the probe never takes a key that bypasses row-level security, and a shell that sets only the retired `SUPABASE_ANON_KEY` is refused naming the replacement. Preflight: `GET /auth/v1/settings` with the `apikey` header answers 200. Each read sends `apikey` and `Authorization: Bearer <publishable key>`, the call shape of the frontend, except where stated:
  *   - `GET /auth/v1/settings`: `disable_signup`, `mailer_autoconfirm`.
  *   - `GET /rest/v1/nominations?select=id&project_id=eq.<public_project_id>` with `Prefer: count=exact`: the status, the `Content-Range` header and the number of rows in the body.
  *   - `POST /functions/v1/account-access`, a `check-code` of a random code: the status and the kind of body.
@@ -19,7 +19,7 @@
  *
  *   A kind of body is one of the two fixed bodies the functions write, a JSON object with a `status` member, other JSON, or not JSON (`bodyKind`); no body of this source is kept. Neither POST writes: a `check-code` reads, and `identity-callback` without a provider configured refuses before it reads its body. The base address is `PROBE_PROJECT_URL` when set (a test seam) and `https://<ref>.supabase.co` otherwise.
  *
- * - `catalog`: the database over psql (`PROBE_PSQL` when set, a test seam, else `psql`), with the connection in the PG* variables only: no argument carries an address, and the `SUPABASE_*` variables are not passed on. Before psql is called the connection must name the root's project: PGHOST `db.<ref>.supabase.co`, or a session pooler host with PGUSER ending in `.<ref>`; PGPORT not 6543; PGHOSTADDR and PGSERVICE unset. Preflight: one query (`-X -A -t -v ON_ERROR_STOP=1 -c`) answers a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook function resolves with `to_regprocedure`, the current role and its `rolbypassrls`; a role that does not bypass row-level security is refused, because the seed check would read no rows under it. Read: `psql -X -f infra/scripts/check-seed.sql`, whose status is the verdict: 0 clean, 3 a finding, of whose message only the class words `seed user`, `local address` and `demo key` are kept, and any other status could not run.
+ * - `catalog`: the database over psql (`PROBE_PSQL` when set, a test seam, else `psql`), with the connection in the PG* variables only: no argument carries an address, and the `SUPABASE_*` variables are not passed on. Before psql is called the connection must name the root's project: PGHOST `db.<ref>.supabase.co`, or a session pooler host with PGUSER ending in `.<ref>`; PGPORT not 6543; PGHOSTADDR and PGSERVICE unset. Preflight: one query (`-X -A -t -v ON_ERROR_STOP=1 -c`) answers a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook function resolves with `to_regprocedure`, the names of the policies on `storage.objects` (from `pg_policies`, names only: no policy expression is read), the current role and its `rolbypassrls`; a role that does not bypass row-level security is refused, because the seed check would read no rows under it. Read: `psql -X -f infra/scripts/check-seed.sql`, whose status is the verdict: 0 clean, 3 a finding, of whose message only the class words `seed user`, `local address`, `demo key` and `cleanup key` are kept, and any other status could not run.
  *
  * A response body can hold secrets next to the compared fields: the PostgREST settings hold the JWT secret, the auth settings hold the SMTP credentials, and the key list holds the keys themselves. Each body is parsed, the named fields are copied out and the body is dropped at once; nothing keeps or prints a whole body. A `SourceError` reason names the endpoint path and the status, never a body or a header.
  *
@@ -29,6 +29,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { privilegedKeyProblem } from '../../../scripts/lib/privileged-key.mjs';
 
 /**
  * Preflights every named source, then reads each one.
@@ -38,7 +39,7 @@ import { fileURLToPath } from 'node:url';
  * @param options.env - The environment the token and the test seams are read from.
  * @param options.fetchImpl - The `fetch` to use. Defaults to the global one.
  * @returns `{ management: { postgrest, auth, functions, buckets, keys }, public: { settings, rows, functions },
- *   catalog: { major, anonConfig, hooks, role, bypassrls, seed } }`, holding only the sources asked for.
+ *   catalog: { major, anonConfig, hooks, storagePolicies, role, bypassrls, seed } }`, holding only the sources asked for.
  * @throws SourceError for the first source that is not configured, fails its preflight or fails a read.
  */
 export async function collect({ sources, expected, env = process.env, fetchImpl = globalThis.fetch }) {
@@ -103,7 +104,7 @@ const SOURCES = {
   },
   public: {
     setup({ expected, env }) {
-      const key = anonKey(env);
+      const key = publishableKey(env);
       if (expected.publicProjectId === null)
         throw new SourceError(
           'public',
@@ -207,8 +208,15 @@ const SOURCES = {
     },
     async read(context) {
       const seed = seedVerdict(await runPsql(context.psql, ['-X', '-f', CHECK_SEED], context.env));
-      const { major, anon_config: anonConfig, hooks, role, bypassrls } = context.answer;
-      return { major, anonConfig, hooks, role, bypassrls, seed };
+      const {
+        major,
+        anon_config: anonConfig,
+        hooks,
+        storage_policies: storagePolicies,
+        role,
+        bypassrls
+      } = context.answer;
+      return { major, anonConfig, hooks, storagePolicies, role, bypassrls, seed };
     }
   }
 };
@@ -372,34 +380,25 @@ async function readKeyModel(get) {
 }
 
 const NEVER_SERVICE_ROLE = 'the probe never takes the service-role key';
+const KEY_VARIABLE = 'SUPABASE_PUBLISHABLE_KEY';
+const RETIRED_KEY_VARIABLE = 'SUPABASE_ANON_KEY';
 
 /**
- * The anon key from `SUPABASE_ANON_KEY`, refused before any request when it is a key that bypasses row-level security: a secret key (`sb_secret_`), or a JWT whose role is `service_role`. A JWT whose payload cannot be read is refused too, since its role cannot be checked.
+ * The publishable key from `SUPABASE_PUBLISHABLE_KEY`, refused before any request when it is a key that bypasses row-level security, by `privilegedKeyProblem` of `scripts/lib/privileged-key.mjs`: a secret key (`sb_secret_`), a JWT whose role is `service_role`, or a JWT whose payload cannot be read, since its role cannot be checked. A key given only under the retired variable is not read, and the refusal names the variable to set in its place.
  */
-function anonKey(env) {
-  const key = env.SUPABASE_ANON_KEY;
-  if (typeof key !== 'string' || key === '') throw new SourceError('public', 'SUPABASE_ANON_KEY is not set');
-  if (key.startsWith('sb_secret_'))
-    throw new SourceError('public', `SUPABASE_ANON_KEY holds a secret key, and ${NEVER_SERVICE_ROLE}`);
-  const segments = key.split('.');
-  if (segments.length === 3) {
-    let payload;
-    try {
-      payload = JSON.parse(Buffer.from(segments[1], 'base64url').toString('utf8'));
-    } catch {
-      payload = null;
-    }
-    if (payload === null || typeof payload !== 'object' || Array.isArray(payload))
-      throw new SourceError(
-        'public',
-        `SUPABASE_ANON_KEY is a JWT whose payload cannot be read, so its role cannot be checked, and ${NEVER_SERVICE_ROLE}`
-      );
-    if (payload.role === 'service_role')
-      throw new SourceError(
-        'public',
-        `SUPABASE_ANON_KEY holds a JWT whose role is service_role, and ${NEVER_SERVICE_ROLE}`
-      );
+function publishableKey(env) {
+  const key = env.SUPABASE_PUBLISHABLE_KEY;
+  if (typeof key !== 'string' || key === '') {
+    const retired = env[RETIRED_KEY_VARIABLE];
+    throw new SourceError(
+      'public',
+      typeof retired === 'string' && retired !== ''
+        ? `${KEY_VARIABLE} is not set, and ${RETIRED_KEY_VARIABLE} is no longer read: give the key as ${KEY_VARIABLE}`
+        : `${KEY_VARIABLE} is not set`
+    );
   }
+  const problem = privilegedKeyProblem(key, KEY_VARIABLE, NEVER_SERVICE_ROLE);
+  if (problem !== null) throw new SourceError('public', problem);
   return key;
 }
 
@@ -537,7 +536,7 @@ function assertCatalogTarget(env, ref) {
 const SIGNATURE = /^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*\(jsonb\)$/;
 
 /**
- * The one catalog query: a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook signature resolves, the current role and whether it bypasses row-level security (a superuser does too).
+ * The one catalog query: a JSON object of the server's major version, the `rolconfig` of `anon`, whether each hook signature resolves, the names of the policies on `storage.objects` in name order, the current role and whether it bypasses row-level security (a superuser does too). Of each policy only its name is read, so no policy expression can reach the output.
  */
 function catalogQuery(signatures) {
   for (const signature of signatures)
@@ -548,6 +547,7 @@ function catalogQuery(signatures) {
     "  'major', current_setting('server_version_num')::int / 10000,",
     "  'anon_config', (SELECT rolconfig FROM pg_roles WHERE rolname = 'anon'),",
     `  'hooks', json_build_object(${hooks}),`,
+    "  'storage_policies', (SELECT coalesce(json_agg(policyname ORDER BY policyname), '[]'::json) FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'),",
     "  'role', current_user,",
     "  'bypassrls', (SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user)",
     ')'
@@ -599,6 +599,8 @@ function isCatalogAnswer(value) {
     value.hooks !== null &&
     typeof value.hooks === 'object' &&
     Object.values(value.hooks).every((v) => typeof v === 'boolean') &&
+    Array.isArray(value.storage_policies) &&
+    value.storage_policies.every((name) => typeof name === 'string') &&
     typeof value.role === 'string' &&
     typeof value.bypassrls === 'boolean'
   );
@@ -610,7 +612,7 @@ function plainRole(role) {
 }
 
 /** The finding classes check-seed names, the only words of its message the probe keeps. */
-const SEED_CLASSES = ['seed user', 'local address', 'demo key'];
+const SEED_CLASSES = ['seed user', 'local address', 'demo key', 'cleanup key'];
 
 /**
  * The seed check's verdict: clean, or the finding classes its message names. Only the class words are kept; every other word of the message, which names addresses and URLs, is dropped.

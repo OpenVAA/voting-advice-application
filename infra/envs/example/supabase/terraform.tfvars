@@ -14,6 +14,9 @@ public_origin = "https://vaa.example.org"
 enable_access_token_hook = true
 enable_send_email_hook   = true
 
+# The project's legacy anon and service_role keys are disabled from the first apply: the deployment runs on the publishable and secret keys.
+legacy_api_keys_enabled = false
+
 # All seven hosted auth limits, set explicitly. The values shown are the module's defaults. A production deployment sizes the sign-in (rate_limit_otp) and verification (rate_limit_verify) limits from its own measurement of how many requests arrive from one address, because the frontend's server-side calls all arrive from the addresses of the app's own servers.
 auth_rate_limits = {
   rate_limit_otp             = 30

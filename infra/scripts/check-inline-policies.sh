@@ -256,11 +256,10 @@ fmt_role() {
   printf 'role %s path=%s inline=%s\n' "$(redact "$2")" "$(redact "$1")" "$3"
 }
 
-# Whitespace-separated names, as the CLI's text output gives them, joined into [a,b,c].
+# Whitespace-separated names, as the CLI's text output gives them, joined into [a,b,c]. No name is dropped: the text output prints an empty list as nothing, so a None here is a policy of that name.
 join_list() {
   local out="" item
   for item in $1; do
-    [ "$item" = "None" ] && continue
     item="$(redact "$item")"
     out="${out:+$out,}$item"
   done

@@ -161,9 +161,9 @@ run "environment_split" {
   assert {
     condition = (
       sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
-      == tolist(["ANALYTICS_POSTHOG_KEY", "PUBLIC_SUPABASE_ANON_KEY"])
+      == tolist(["ANALYTICS_POSTHOG_KEY", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
     )
-    error_message = "The container's secrets must be exactly the anon key and the PostHog key."
+    error_message = "The container's secrets must be exactly the publishable key and the PostHog key."
   }
 
   assert {
@@ -210,7 +210,7 @@ run "identity_provider_signicat" {
   assert {
     condition = (
       sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
-      == tolist(["ANALYTICS_POSTHOG_KEY", "IDENTITY_CALLBACK_SERVER_SECRET", "IDENTITY_PROVIDER_CLIENT_SECRET", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "PUBLIC_SUPABASE_ANON_KEY"])
+      == tolist(["ANALYTICS_POSTHOG_KEY", "IDENTITY_CALLBACK_SERVER_SECRET", "IDENTITY_PROVIDER_CLIENT_SECRET", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
     )
     error_message = "With Signicat, the secrets must add the callback secret, the decryption keys and Signicat's client secret."
   }
@@ -246,7 +246,7 @@ run "identity_provider_idura" {
   assert {
     condition = (
       sort([for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name])
-      == tolist(["ANALYTICS_POSTHOG_KEY", "IDENTITY_CALLBACK_SERVER_SECRET", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDURA_SIGNING_JWKS", "PUBLIC_SUPABASE_ANON_KEY"])
+      == tolist(["ANALYTICS_POSTHOG_KEY", "IDENTITY_CALLBACK_SERVER_SECRET", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDURA_SIGNING_JWKS", "PUBLIC_SUPABASE_PUBLISHABLE_KEY"])
     )
     error_message = "With Idura, the secrets must add the callback secret, the decryption keys and the signing keys."
   }
@@ -333,7 +333,7 @@ run "omit_removes_a_parameter" {
   }
 
   assert {
-    condition     = [for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name] == ["PUBLIC_SUPABASE_ANON_KEY"]
+    condition     = [for s in jsondecode(aws_ecs_task_definition.app.container_definitions)[0].secrets : s.name] == ["PUBLIC_SUPABASE_PUBLISHABLE_KEY"]
     error_message = "An omitted parameter must not reach the container's secrets."
   }
 }
@@ -373,7 +373,7 @@ run "unknown_key_fails" {
 
   variables {
     environment_overrides = {
-      PUBLIC_SUPABASE_ANON_KEY = "not-a-value-entry"
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY = "not-a-value-entry"
     }
   }
 

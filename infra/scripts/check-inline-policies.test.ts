@@ -229,6 +229,19 @@ ${TEMP_KEY_ID}\${tab}session")"
   });
 });
 
+describe('the list of names', () => {
+  it('keeps a policy named None, which an empty list never prints', () => {
+    expect(sourced('join_list ""; echo; join_list "None"; echo; join_list "$(printf \'a\\tNone\')"').stdout).toBe(
+      '[]\n[None]\n[a,None]'
+    );
+  });
+
+  it('fails the judge on a user whose one inline policy is named None', () => {
+    const line = sourced('fmt_user 1 / "someone" "$(join_list "None")" "[]" "[]" "[]"').stdout.trim();
+    expect(judge('users', `${CALLER_OK}\nusers examined=1\n${line}`)).toBe(1);
+  });
+});
+
 describe('the error code of a failed call', () => {
   function errCode(stderr: string): string {
     return sourced('f="$(mktemp)"; cat > "$f"; err_code_of "$f"; rm -f "$f"', `${stderr}\n`).stdout;

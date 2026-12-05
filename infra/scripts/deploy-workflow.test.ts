@@ -1,14 +1,14 @@
 /**
- * Guards on `.github/workflows/deploy.yml`, the gated deploy of the deployment the resolve job picks.
+ * Guards on `.github/workflows/deploy.yml`, the gated deploy of the deployment the resolve job picks: a `plan` job that builds, plans and prints the plan, and a `deploy` job, approved with that plan on screen, that refuses a plan other than the one printed and applies it.
  *
- * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gate, the order of its stages, where each secret reaches and its alert are checked here rather than by its first run. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file are shown red below on mutated copies of its text.
+ * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. So is the local action `.github/actions/yarn-install`, through which its `checks` and `deploy` jobs install the dependencies, and which runs inside each of them, and the settings check both gated jobs run, `infra/scripts/check-resolved-settings.sh`. The workflow rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file and to the action are shown red below on mutated copies of their text.
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { jobSteps, loadWorkflow, parseWorkflow, sharedViolations, workflowJobs } from './workflowGuards';
+import { actionSteps, jobSteps, loadWorkflow, parseWorkflow, workflowJobs, workflowViolations } from './workflowGuards';
 import type { WorkflowDocument, WorkflowJob, WorkflowStep } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -42,10 +42,13 @@ const RESOLVE_OUTPUTS = [
   'destroy_confirm'
 ];
 
-/** The ids of the gated job's stage steps, in the order they must run. */
+/** The ids of the plan job's stage steps, in the order they must run. */
+const PLAN_STAGE_ORDER = ['build', 'plan', 'show', 'plan-hash', 'alert'];
+
+/** The ids of the deploy job's stage steps, in the order they must run. */
 const STAGE_ORDER = [
-  'build',
   'plan',
+  'plan-match',
   'migrations',
   'settings',
   'functions',
@@ -55,6 +58,12 @@ const STAGE_ORDER = [
   'served-build',
   'alert'
 ];
+
+/** The two jobs in the deployment's environment, each waiting for its reviewer: the plan job, then the deploy job. */
+const GATED_JOBS = ['plan', 'deploy'];
+
+/** The stage step order of each gated job. */
+const STAGE_ORDERS: Record<string, Array<string>> = { plan: PLAN_STAGE_ORDER, deploy: STAGE_ORDER };
 
 /** The Supabase root the database steps verify the server against, relative to the repository root; pinned by `supabase-ca.test.ts`. */
 const ROOT_CA_PATH = 'infra/certs/supabase-root-2021-ca.crt';
@@ -113,11 +122,6 @@ function stepWithId(steps: Array<WorkflowStep>, id: string): WorkflowStep {
   return step;
 }
 
-/** The index of the first step that uses an action, or -1. */
-function indexOfUses(steps: Array<WorkflowStep>, action: string): number {
-  return steps.findIndex((step) => typeof step.uses === 'string' && step.uses.startsWith(`${action}@`));
-}
-
 /** The `run:` script of a step, or an empty string. */
 function runOf(step: WorkflowStep): string {
   return typeof step.run === 'string' ? step.run : '';
@@ -128,6 +132,22 @@ function envOf(step: WorkflowStep): Record<string, unknown> {
   return typeof step.env === 'object' && step.env !== null && !Array.isArray(step.env)
     ? (step.env as Record<string, unknown>)
     : {};
+}
+
+/** The job's own token, in either of the two forms a workflow can name it. */
+const JOB_TOKEN = /github\.token|secrets\.GITHUB_TOKEN/;
+
+/** The `<job>/<step>` of every step of a workflow text whose `env`, `with` or `run:` names the job's own token. */
+function jobTokenHolders(source: string): Array<string> {
+  return workflowJobs(parseWorkflow(source)).flatMap(([jobId, job]) =>
+    jobSteps(job).flatMap((step, index) =>
+      [JSON.stringify(step.env ?? {}), JSON.stringify(step.with ?? {}), runOf(step)].some((part) =>
+        JOB_TOKEN.test(part)
+      )
+        ? [`${jobId}/${String(step.id ?? index)}`]
+        : []
+    )
+  );
 }
 
 /** Whether the step `id` of the deploy job of a workflow text has exactly the environment `expected`. */
@@ -244,9 +264,9 @@ function rolloutPollViolations(script: string, timeoutMinutes: number): Array<st
   return violations;
 }
 
-describe('deploy.yml and the shared rules', () => {
-  it('finds no violation of the shared rules', () => {
-    expect(sharedViolations(doc, text)).toEqual([]);
+describe('deploy.yml and the workflow rules', () => {
+  it('finds no violation of the workflow rules', () => {
+    expect(workflowViolations(doc, text)).toEqual([]);
   });
 });
 
@@ -338,45 +358,161 @@ describe('the checks job of deploy.yml', () => {
   });
 });
 
-describe('the gate of the deploy job', () => {
+describe('the gates of the plan and deploy jobs', () => {
+  const plan = jobOf(doc, 'plan');
   const deploy = jobOf(doc, 'deploy');
 
-  it('needs the resolve and checks jobs and runs in the resolved environment, at the resolved domain', () => {
-    expect(deploy.needs).toEqual(['resolve', 'checks']);
-    expect(deploy.environment).toEqual({
-      name: '${{ needs.resolve.outputs.github_environment }}',
-      url: 'https://${{ needs.resolve.outputs.domain }}'
-    });
+  it('runs the plan job after the resolve and checks jobs, and the deploy job after the plan job', () => {
+    expect(plan.needs).toEqual(['resolve', 'checks']);
+    expect(deploy.needs).toEqual(['resolve', 'plan']);
   });
 
-  it('runs on the arm runner with a timeout above the longest observed apply', () => {
-    expect(deploy['runs-on']).toBe('ubuntu-24.04-arm');
+  it.each(GATED_JOBS)(
+    'runs the %s job in the resolved environment, at the resolved domain, on the arm runner',
+    (id) => {
+      const job = jobOf(doc, id);
+      expect(job.environment).toEqual({
+        name: '${{ needs.resolve.outputs.github_environment }}',
+        url: 'https://${{ needs.resolve.outputs.domain }}'
+      });
+      expect(job['runs-on']).toBe('ubuntu-24.04-arm');
+      expect(job.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
+    }
+  );
+
+  it('gives the deploy job a timeout above the longest observed apply, and the plan job one above a cold build', () => {
     expect(deploy['timeout-minutes']).toBeGreaterThanOrEqual(50);
+    expect(plan['timeout-minutes']).toBeGreaterThanOrEqual(30);
   });
 
-  it('holds exactly contents: read and id-token: write', () => {
-    expect(deploy.permissions).toEqual({ contents: 'read', 'id-token': 'write' });
-  });
-
-  it('is the only job with id-token: write', () => {
+  it('grants id-token: write to the two gated jobs only', () => {
     const granted = workflowJobs(doc).filter(
       ([, job]) => (job.permissions as Record<string, unknown> | undefined)?.['id-token'] === 'write'
     );
-    expect(granted.map(([id]) => id)).toEqual(['deploy']);
+    expect(granted.map(([id]) => id)).toEqual(GATED_JOBS);
   });
 
-  it('assumes the resolved deploy role, in the resolved account and region only', () => {
-    const assumes = jobSteps(deploy).filter(
-      (step) => typeof step.uses === 'string' && step.uses.startsWith('aws-actions/configure-aws-credentials@')
-    );
-    expect(assumes.length).toBeGreaterThanOrEqual(3);
-    for (const step of assumes) {
-      expect(step.with).toMatchObject({
-        'role-to-assume': '${{ needs.resolve.outputs.deploy_role_arn }}',
-        'aws-region': '${{ needs.resolve.outputs.aws_region }}',
-        'allowed-account-ids': '${{ needs.resolve.outputs.aws_account_id }}'
-      });
+  it.each(GATED_JOBS)(
+    'assumes the resolved deploy role in the %s job, in the resolved account and region only',
+    (id) => {
+      const assumes = jobSteps(jobOf(doc, id)).filter(
+        (step) => typeof step.uses === 'string' && step.uses.startsWith('aws-actions/configure-aws-credentials@')
+      );
+      expect(assumes.length).toBeGreaterThanOrEqual(3);
+      for (const step of assumes) {
+        expect(step.with).toMatchObject({
+          'role-to-assume': '${{ needs.resolve.outputs.deploy_role_arn }}',
+          'aws-region': '${{ needs.resolve.outputs.aws_region }}',
+          'allowed-account-ids': '${{ needs.resolve.outputs.aws_account_id }}'
+        });
+      }
     }
+  );
+
+  it('passes the digest the plan job built and the hashes of the plan it printed, as its only outputs', () => {
+    expect(plan.outputs).toEqual({
+      digest: '${{ steps.build.outputs.digest }}',
+      plan_hashes: '${{ steps.plan-hash.outputs.plan_hashes }}'
+    });
+  });
+});
+
+/** Every `secrets.<name>` and `vars.<name>` a job's text names, sorted, each once. */
+function settingsNamedBy(job: WorkflowJob): Array<string> {
+  return [...new Set(JSON.stringify(job).match(/\b(?:secrets|vars)\.[A-Za-z_][A-Za-z0-9_]*/g) ?? [])].sort();
+}
+
+/**
+ * The violations of the rule `no-environment` in a workflow text: a deployment whose entry names no GitHub Environment runs the same two jobs. Both gated jobs take the environment's name from the resolve job's output and name no literal one; no job but those two names an environment; no expression reads `environment.` or anything of the environment beyond its settings; the plan job reads no secret or variable the deploy job does not, so a repository that holds them as repository settings serves both; and the deploy job takes the plan job's digest and hashes through `needs.plan.outputs`, which no environment carries.
+ *
+ * @param source - A workflow text.
+ * @returns One message per violation, each beginning `no-environment: `; empty when the workflow holds the rule.
+ */
+function noEnvironmentViolations(source: string): Array<string> {
+  const parsed = parseWorkflow(source);
+  const violations: Array<string> = [];
+  const resolvedName = '${{ needs.resolve.outputs.github_environment }}';
+  for (const [jobId, job] of workflowJobs(parsed)) {
+    if (!('environment' in job)) continue;
+    if (!GATED_JOBS.includes(jobId)) violations.push(`no-environment: the job ${jobId} names an environment`);
+    const environment = job.environment as Record<string, unknown> | string;
+    const name = typeof environment === 'string' ? environment : environment?.name;
+    if (name !== resolvedName)
+      violations.push(`no-environment: the job ${jobId} names the environment ${JSON.stringify(name)}`);
+  }
+  for (const jobId of GATED_JOBS) {
+    if (!('environment' in jobOf(parsed, jobId)))
+      violations.push(`no-environment: the job ${jobId} names no environment`);
+  }
+  if (/\$\{\{[^}]*\benvironment\./.test(source)) violations.push('no-environment: an expression reads environment.');
+  const deploySettings = new Set(settingsNamedBy(jobOf(parsed, 'deploy')));
+  for (const setting of settingsNamedBy(jobOf(parsed, 'plan'))) {
+    if (!deploySettings.has(setting)) violations.push(`no-environment: the plan job alone reads ${setting}`);
+  }
+  const deploySteps = stepsOf(parsed, 'deploy');
+  const handoff = [
+    envOf(stepWithId(deploySteps, 'plan')).DIGEST,
+    envOf(stepWithId(deploySteps, 'plan-match')).SHOWN_PLAN_HASHES
+  ];
+  if (
+    JSON.stringify(handoff) !==
+    JSON.stringify(['${{ needs.plan.outputs.digest }}', '${{ needs.plan.outputs.plan_hashes }}'])
+  )
+    violations.push(`no-environment: the deploy job takes the plan job's results from ${JSON.stringify(handoff)}`);
+  return violations;
+}
+
+describe('the gated jobs for a deployment with no GitHub Environment', () => {
+  it('take the environment from the resolve job, name no literal one, and hand the plan over through job outputs only', () => {
+    expect(noEnvironmentViolations(text)).toEqual([]);
+  });
+
+  it('read in the plan job only settings the deploy job reads too', () => {
+    expect(settingsNamedBy(jobOf(doc, 'plan'))).toEqual([
+      'secrets.ALERT_EMAIL',
+      'vars.AWS_DEPLOY_ROLE_ARN',
+      'vars.DEPLOY_ENVIRONMENT'
+    ]);
+  });
+
+  it.each([
+    [
+      'the plan job names a literal environment',
+      (source: string) =>
+        mutateInJob(source, 'plan', 'name: ${{ needs.resolve.outputs.github_environment }}', 'name: staging')
+    ],
+    [
+      'the deploy job names a literal environment',
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'name: ${{ needs.resolve.outputs.github_environment }}', 'name: staging')
+    ],
+    [
+      'the plan job names the environment in the short form, literally',
+      (source: string) =>
+        mutateInJob(source, 'plan', /environment:\n {6}name: [^\n]*\n {6}url: [^\n]*/, 'environment: staging')
+    ],
+    [
+      'the plan job reads a secret the deploy job does not',
+      (source: string) =>
+        mutateInJob(
+          source,
+          'plan',
+          'TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}',
+          'TF_VAR_alert_email: ${{ secrets.PLAN_ALERT_EMAIL }}'
+        )
+    ],
+    [
+      'the deploy job reads its digest from the environment',
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'DIGEST: ${{ needs.plan.outputs.digest }}', 'DIGEST: ${{ vars.IMAGE_DIGEST }}')
+    ],
+    [
+      "a step reads the environment's url",
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'DOMAIN: ${{ needs.resolve.outputs.domain }}', 'DOMAIN: ${{ environment.url }}')
+    ]
+  ])('is red when %s', (_label, mutation) => {
+    expect(noEnvironmentViolations(mutation(text)).length).toBeGreaterThan(0);
   });
 });
 
@@ -393,23 +529,15 @@ const RESOLVED_SETTINGS_ENV = {
   DOMAIN: '${{ needs.resolve.outputs.domain }}'
 };
 
+/** The script the settings check runs, and its text. */
+const RESOLVED_SETTINGS_SCRIPT = 'infra/scripts/check-resolved-settings.sh';
+const RESOLVED_SETTINGS_SCRIPT_TEXT = readFileSync(join(REPO_ROOT, RESOLVED_SETTINGS_SCRIPT), 'utf8');
+
 /**
- * The violations of the rule `resolved-settings` in a workflow text: the deploy job checks, before its first assume of a role, that DEPLOY_ENVIRONMENT is set and equals the resolved key, that a configured role ARN equals the resolved one and that the resolved Supabase root's public_origin is https://<domain>, ending the step with status 1 on each.
+ * The violations of the rule `resolved-settings` by a settings-check script text: it fails, with status 1, when DEPLOY_ENVIRONMENT is unset or other than the resolved key, when a configured role ARN differs from the resolved one, and when the resolved Supabase root's public_origin is not https://<domain>.
  */
-function resolvedSettingsViolations(source: string): Array<string> {
-  const steps = stepsOf(parseWorkflow(source), 'deploy');
-  const index = steps.findIndex((step) => step.id === RESOLVED_SETTINGS);
-  if (index < 0) return ['resolved-settings: the deploy job has no settings check'];
+function resolvedSettingsScriptViolations(script: string): Array<string> {
   const violations: Array<string> = [];
-  const firstAssume = steps.findIndex(assumesRole);
-  if (firstAssume < 0 || index > firstAssume)
-    violations.push('resolved-settings: the check runs after a role is assumed');
-  const step = steps[index];
-  if (JSON.stringify(envOf(step)) !== JSON.stringify(RESOLVED_SETTINGS_ENV)) {
-    violations.push(`resolved-settings: the check has the env ${JSON.stringify(envOf(step))}`);
-  }
-  if ('if' in step || 'continue-on-error' in step) violations.push('resolved-settings: the check can be skipped');
-  const script = runOf(step);
   for (const [label, test] of [
     [
       'an unset DEPLOY_ENVIRONMENT',
@@ -433,13 +561,47 @@ function resolvedSettingsViolations(source: string): Array<string> {
   return violations;
 }
 
-describe('the settings check of the deploy job', () => {
-  it('runs before the first assume of the deploy role and fails on a missing or other environment or role', () => {
-    expect(resolvedSettingsViolations(text)).toEqual([]);
+/**
+ * The violations of the rule `resolved-settings` by a gated job of a workflow text, the plan job unless `jobId` names the other: the job runs the settings-check script, unskippable and with its exact environment, before its first assume of a role.
+ */
+function resolvedSettingsViolations(source: string, jobId: string = 'plan'): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const index = steps.findIndex((step) => step.id === RESOLVED_SETTINGS);
+  if (index < 0) return [`resolved-settings: the ${jobId} job has no settings check`];
+  const violations: Array<string> = [];
+  const firstAssume = steps.findIndex(assumesRole);
+  if (firstAssume < 0 || index > firstAssume)
+    violations.push('resolved-settings: the check runs after a role is assumed');
+  const step = steps[index];
+  if (JSON.stringify(envOf(step)) !== JSON.stringify(RESOLVED_SETTINGS_ENV)) {
+    violations.push(`resolved-settings: the check has the env ${JSON.stringify(envOf(step))}`);
+  }
+  if ('if' in step || 'continue-on-error' in step) violations.push('resolved-settings: the check can be skipped');
+  if (runOf(step).trim() !== RESOLVED_SETTINGS_SCRIPT)
+    violations.push(`resolved-settings: the check runs ${JSON.stringify(runOf(step))}`);
+  return violations;
+}
+
+describe('the settings check of the gated jobs', () => {
+  it.each(GATED_JOBS)(
+    'runs in the %s job before its first assume of the deploy role, through the settings-check script',
+    (jobId) => {
+      expect(resolvedSettingsViolations(text, jobId)).toEqual([]);
+    }
+  );
+
+  it('fails, in the script, on a missing or other environment or role and on another public_origin', () => {
+    expect(resolvedSettingsScriptViolations(RESOLVED_SETTINGS_SCRIPT_TEXT)).toEqual([]);
   });
 
-  it('is the only step that reads the configured role ARN', () => {
-    expect(text.split('vars.AWS_DEPLOY_ROLE_ARN')).toHaveLength(2);
+  it('is the only step of each gated job that reads the configured role ARN', () => {
+    expect(text.split('vars.AWS_DEPLOY_ROLE_ARN')).toHaveLength(GATED_JOBS.length + 1);
+    for (const jobId of GATED_JOBS) {
+      const readers = stepsOf(doc, jobId).filter((step) =>
+        JSON.stringify(step.env ?? {}).includes('vars.AWS_DEPLOY_ROLE_ARN')
+      );
+      expect(readers.map((step) => step.id)).toEqual([RESOLVED_SETTINGS]);
+    }
   });
 
   it.each([
@@ -453,6 +615,21 @@ describe('the settings check of the deploy job', () => {
           '$2$1'
         )
     ],
+    [
+      'running another script',
+      (source: string) =>
+        mutate(source, `run: ${RESOLVED_SETTINGS_SCRIPT}\n`, 'run: infra/scripts/resolve-deployment.sh\n')
+    ],
+    [
+      'given continue-on-error',
+      (source: string) =>
+        mutate(source, `id: ${RESOLVED_SETTINGS}\n`, `id: ${RESOLVED_SETTINGS}\n        continue-on-error: true\n`)
+    ]
+  ])('is red when the check is %s', (_label, mutation) => {
+    expect(resolvedSettingsViolations(mutation(text)).length).toBeGreaterThan(0);
+  });
+
+  it.each([
     [
       'without the key comparison',
       (source: string) => mutate(source, /^ *if \[ "\$DEPLOY_ENVIRONMENT" != "\$KEY" \]; then\n.*\n.*\n *fi\n/m, '')
@@ -472,42 +649,62 @@ describe('the settings check of the deploy job', () => {
     [
       'with an exit 0 for an unset environment',
       (source: string) => mutate(source, /(it must be \$KEY\."\n *)exit 1/, '$1exit 0')
-    ],
-    [
-      'given continue-on-error',
-      (source: string) =>
-        mutate(source, `id: ${RESOLVED_SETTINGS}\n`, `id: ${RESOLVED_SETTINGS}\n        continue-on-error: true\n`)
     ]
-  ])('is red when the check is %s', (_label, mutation) => {
-    expect(resolvedSettingsViolations(mutation(text)).length).toBeGreaterThan(0);
+  ])('is red when the script is %s', (_label, mutation) => {
+    expect(resolvedSettingsScriptViolations(mutation(RESOLVED_SETTINGS_SCRIPT_TEXT)).length).toBeGreaterThan(0);
   });
 });
 
-describe('the stages of the deploy job', () => {
+describe('the stages of the plan and deploy jobs', () => {
   const steps = stepsOf(doc, 'deploy');
+  const planSteps = stepsOf(doc, 'plan');
 
-  it('runs the stage steps in their fixed order, with the alert last', () => {
-    expect(stageIdsInOrder(steps, STAGE_ORDER)).toEqual(STAGE_ORDER);
-    expect(steps[steps.length - 1].id).toBe('alert');
+  it.each(GATED_JOBS)('runs the stage steps of the %s job in their fixed order, with the alert last', (jobId) => {
+    const jobStepList = stepsOf(doc, jobId);
+    expect(stageIdsInOrder(jobStepList, STAGE_ORDERS[jobId])).toEqual(STAGE_ORDERS[jobId]);
+    expect(jobStepList[jobStepList.length - 1].id).toBe('alert');
   });
 
-  it('builds before setup-yarn installs anything into the checkout, and accepts status 0 and 3', () => {
-    const build = steps.indexOf(stepWithId(steps, 'build'));
-    expect(build).toBeGreaterThanOrEqual(0);
-    expect(build).toBeLessThan(indexOfUses(steps, 'threeal/setup-yarn-action'));
-    const script = runOf(stepWithId(steps, 'build'));
+  it('builds in a job that installs nothing into the checkout, and accepts status 0 and 3', () => {
+    expect(planSteps.filter((step) => /^(node|yarn|install)$/.test(String(step.id)))).toEqual([]);
+    expect(planSteps.filter((step) => /\byarn\b|corepack/.test(runOf(step)))).toEqual([]);
+    expect(planSteps.filter((step) => String(step.uses ?? '').startsWith('actions/setup-node@'))).toEqual([]);
+    expect(planSteps.filter((step) => String(step.uses ?? '').startsWith('./'))).toEqual([]);
+    const script = runOf(stepWithId(planSteps, 'build'));
     expect(script).toContain('infra/scripts/build-push-image.sh --repository-url "$url"');
     expect(script).toContain('build_exit=$?');
     expect(script).toContain('[ "$build_exit" -ne 0 ] && [ "$build_exit" -ne 3 ]');
   });
 
-  it('plans with the built digest into a file under $RUNNER_TEMP and applies that file', () => {
-    const plan = stepWithId(steps, 'plan');
-    expect(runOf(plan)).toContain('-var "image_digest=$DIGEST"');
-    expect(runOf(plan)).toContain('-out="$RUNNER_TEMP/tfplan"');
-    expect(envOf(plan)).toEqual({
+  it("gives the build step the AWS root and the job's read token for origin, and keeps the checkouts without credentials", () => {
+    expect(envOf(stepWithId(planSteps, 'build'))).toEqual({
+      AWS_ROOT: RESOLVED_AWS_ROOT,
+      ORIGIN_READ_TOKEN: '${{ github.token }}'
+    });
+    for (const jobId of GATED_JOBS) {
+      expect(stepWithId(stepsOf(doc, jobId), 'checkout').with).toEqual({ 'persist-credentials': false });
+    }
+  });
+
+  it("names the job's own token in the build step alone", () => {
+    expect(jobTokenHolders(text)).toEqual(['plan/build']);
+    expect(text.split('\n').filter((line) => JOB_TOKEN.test(line))).toHaveLength(1);
+  });
+
+  it("plans with the built digest into a file under $RUNNER_TEMP in both jobs, the same way, and applies the deploy job's file", () => {
+    const planned = stepWithId(planSteps, 'plan');
+    const replanned = stepWithId(steps, 'plan');
+    expect(runOf(planned)).toContain('-var "image_digest=$DIGEST"');
+    expect(runOf(planned)).toContain('-out="$RUNNER_TEMP/tfplan"');
+    expect(runOf(replanned)).toBe(runOf(planned));
+    expect(envOf(planned)).toEqual({
       AWS_ROOT: RESOLVED_AWS_ROOT,
       DIGEST: '${{ steps.build.outputs.digest }}',
+      TF_VAR_alert_email: '${{ secrets.ALERT_EMAIL }}'
+    });
+    expect(envOf(replanned)).toEqual({
+      AWS_ROOT: RESOLVED_AWS_ROOT,
+      DIGEST: '${{ needs.plan.outputs.digest }}',
       TF_VAR_alert_email: '${{ secrets.ALERT_EMAIL }}'
     });
     expect(runOf(stepWithId(steps, 'apply'))).toContain(
@@ -515,12 +712,15 @@ describe('the stages of the deploy job', () => {
     );
   });
 
-  it('prints the saved plan with show -no-color to the log and the step summary, and no JSON plan', () => {
-    const show = steps.find((step) => runOf(step).includes('show -no-color "$RUNNER_TEMP/tfplan"'));
+  it("prints the plan job's saved plan with show -no-color to the log and the step summary", () => {
+    const show = planSteps.find((step) => runOf(step).includes('show -no-color "$RUNNER_TEMP/tfplan"'));
     expect(show).toBeDefined();
     expect(runOf(show as WorkflowStep)).toContain('>> "$GITHUB_STEP_SUMMARY"');
-    expect(steps.indexOf(show as WorkflowStep)).toBeGreaterThan(steps.indexOf(stepWithId(steps, 'plan')));
-    expect(text).not.toMatch(/show\s+-json/);
+    expect(planSteps.indexOf(show as WorkflowStep)).toBeGreaterThan(planSteps.indexOf(stepWithId(planSteps, 'plan')));
+  });
+
+  it('writes the JSON of a plan to a file under $RUNNER_TEMP only, and prints none of it', () => {
+    expect(planJsonViolations(text)).toEqual([]);
   });
 
   it('runs Terraform in the resolved AWS root only, bound in the env of every step that names it', () => {
@@ -540,7 +740,7 @@ describe('the stages of the deploy job', () => {
       .filter((line) => !/^\s*#/.test(line))
       .join('\n');
     expect(uncommented).not.toMatch(/infra\/envs\//);
-    expect(runOf(stepWithId(steps, 'build'))).toContain('"$AWS_ROOT/terraform.tfvars"');
+    expect(runOf(stepWithId(planSteps, 'build'))).toContain('"$AWS_ROOT/terraform.tfvars"');
     expect(runOf(stepWithId(steps, 'stable'))).toContain('"$AWS_ROOT/terraform.tfvars"');
     expect(runOf(stepWithId(steps, 'link'))).toContain('"$SUPABASE_ROOT/terraform.tfvars"');
     expect(envOf(stepWithId(steps, 'link')).SUPABASE_ROOT).toBe('${{ needs.resolve.outputs.supabase_root }}');
@@ -609,29 +809,38 @@ describe('the stages of the deploy job', () => {
     expect(script).toContain('[ "$served" != "$GITHUB_SHA" ]');
   });
 
-  it('removes the plan and the smoke output in a step that always runs, before the alert', () => {
-    const cleanup = steps.find((step) => runOf(step).includes('rm -rf'));
-    expect(cleanup?.if).toBe('always()');
-    const script = runOf(cleanup as WorkflowStep);
-    expect(script).toContain('"$RUNNER_TEMP/tfplan"');
-    expect(script).toContain('"$RUNNER_TEMP/smoke-output"');
-    expect(steps.indexOf(cleanup as WorkflowStep)).toBeLessThan(steps.indexOf(stepWithId(steps, 'alert')));
-  });
-
-  it('writes nothing to $GITHUB_ENV but the emptied credentials', () => {
-    const writers = steps.filter((step) => runOf(step).includes('GITHUB_ENV'));
-    expect(writers.map((step) => step.id)).toEqual([
-      'drop-build-credentials',
-      'drop-plan-credentials',
-      'drop-rollout-credentials'
-    ]);
-    for (const step of writers) {
-      expect(runOf(step).trim()).toBe(
-        '{\n  echo "AWS_ACCESS_KEY_ID="\n  echo "AWS_SECRET_ACCESS_KEY="\n  echo "AWS_SESSION_TOKEN="\n} >> "$GITHUB_ENV"'
-      );
-      expect('env' in step).toBe(false);
+  it.each([
+    ['plan', ['tfplan', 'tfplan.txt', 'tfplan.json', 'tfplan-normalized.json', 'build-push.txt']],
+    ['deploy', ['tfplan', 'tfplan.json', 'tfplan-normalized.json', 'smoke-output']]
+  ] as Array<[string, Array<string>]>)(
+    'removes the plan files of the %s job in a step that always runs, before the alert',
+    (jobId, files) => {
+      const jobStepList = stepsOf(doc, jobId);
+      const cleanup = stepWithId(jobStepList, 'cleanup');
+      expect(cleanup.if).toBe('always()');
+      const script = runOf(cleanup);
+      expect(script).toMatch(/^rm -rf /);
+      for (const file of files) expect(script).toContain(`"$RUNNER_TEMP/${file}"`);
+      expect(jobStepList.indexOf(cleanup)).toBeLessThan(jobStepList.indexOf(stepWithId(jobStepList, 'alert')));
     }
-  });
+  );
+
+  it.each([
+    ['plan', ['drop-build-credentials', 'drop-plan-credentials']],
+    ['deploy', ['drop-plan-credentials', 'drop-rollout-credentials']]
+  ] as Array<[string, Array<string>]>)(
+    'writes nothing to $GITHUB_ENV in the %s job but the emptied credentials',
+    (jobId, ids) => {
+      const writers = stepsOf(doc, jobId).filter((step) => runOf(step).includes('GITHUB_ENV'));
+      expect(writers.map((step) => step.id)).toEqual(ids);
+      for (const step of writers) {
+        expect(runOf(step).trim()).toBe(
+          '{\n  echo "AWS_ACCESS_KEY_ID="\n  echo "AWS_SECRET_ACCESS_KEY="\n  echo "AWS_SESSION_TOKEN="\n} >> "$GITHUB_ENV"'
+        );
+        expect('env' in step).toBe(false);
+      }
+    }
+  );
 });
 
 describe('the migrations and the functions of the deploy job', () => {
@@ -716,7 +925,9 @@ describe('the migrations and the functions of the deploy job', () => {
 
   it("deploys the functions from the linked work directory and reads them back with the conformance probe's two function checks", () => {
     const script = runOf(functions);
-    expect(script).toContain('node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR"');
+    expect(script).toContain(
+      'node_modules/.bin/supabase functions deploy --project-ref "$REF" --workdir "$WORKDIR" --yes --agent no'
+    );
     expect(script).toContain(
       'node infra/scripts/probe-hosted.mjs --root "$SUPABASE_ROOT" --check functions.deployed --check functions.verify-jwt || probe_exit=$?'
     );
@@ -746,6 +957,18 @@ describe('the migrations and the functions of the deploy job', () => {
     expect(mentions).toHaveLength(7);
     expect('env' in jobOf(doc, 'deploy')).toBe(false);
     expect('env' in doc).toBe(false);
+  });
+
+  it('gives the plan job no secret but the alert address its plan needs', () => {
+    const plan = jobOf(doc, 'plan');
+    expect('env' in plan).toBe(false);
+    const named = jobSteps(plan).flatMap((step) =>
+      Object.entries(envOf(step)).flatMap(([key, value]) =>
+        String(value).includes('secrets.') ? [`${String(step.id)}/${key}`] : []
+      )
+    );
+    expect(named).toEqual(['plan/TF_VAR_alert_email']);
+    expect(JSON.stringify(plan)).not.toMatch(/secrets\.(SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD)|PGPASSWORD/);
   });
 
   it('removes the work directory and the push logs in the cleanup step', () => {
@@ -782,11 +1005,11 @@ function idsHoldingCredentials(steps: Array<WorkflowStep>): Set<string> {
   return holding;
 }
 
-describe('the credentials of the deploy job', () => {
-  /** The steps that run code the job did not write: tool, package and browser installs and the Supabase CLI. */
+describe('the credentials of the gated jobs', () => {
+  /** The deploy job's steps that run code the job did not write: tool, package and browser installs and the Supabase CLI. */
   const WITHOUT = [
     'node',
-    'yarn',
+    'install',
     'psql',
     'terraform',
     'link',
@@ -796,26 +1019,282 @@ describe('the credentials of the deploy job', () => {
     'playwright',
     'smoke'
   ];
-  /** The steps that call AWS. */
-  const WITH = ['build', 'init', 'plan', 'apply', 'stable', 'alert'];
+  /** The deploy job's steps that call AWS, or read the saved plan beside the steps that do. */
+  const WITH = ['init', 'plan', 'plan-match', 'apply', 'stable', 'alert'];
+  /** The plan job's steps that call AWS, or read the saved plan beside the steps that do. */
+  const PLAN_WITH = ['build', 'init', 'plan', 'show', 'plan-hash', 'alert'];
 
-  it('holds the role only in the steps that call AWS', () => {
+  it('holds the role in the deploy job only in the steps that call AWS', () => {
     const holding = idsHoldingCredentials(stepsOf(doc, 'deploy'));
     for (const id of WITHOUT) expect(holding.has(id), `step ${id} runs with the role's credentials`).toBe(false);
     for (const id of WITH) expect(holding.has(id), `step ${id} runs without the role's credentials`).toBe(true);
   });
 
+  it('holds the role in the plan job only in the steps that call AWS', () => {
+    const holding = idsHoldingCredentials(stepsOf(doc, 'plan'));
+    expect(holding.has('terraform'), "the Terraform setup runs with the role's credentials").toBe(false);
+    for (const id of PLAN_WITH) expect(holding.has(id), `step ${id} runs without the role's credentials`).toBe(true);
+  });
+
   it('is red when the credentials are not dropped after the build', () => {
-    const steps = stepsOf(doc, 'deploy').filter((step) => step.id !== 'drop-build-credentials');
-    expect(idsHoldingCredentials(steps).has('yarn')).toBe(true);
+    const steps = stepsOf(doc, 'plan').filter((step) => step.id !== 'drop-build-credentials');
+    expect(idsHoldingCredentials(steps).has('terraform')).toBe(true);
+  });
+});
+
+/** The `uses:` value with which an installing job runs the local action that installs the dependencies. */
+const YARN_INSTALL_ACTION = './.github/actions/yarn-install';
+
+/** The metadata file of that action. */
+const YARN_INSTALL_ACTION_FILE = join(REPO_ROOT, '.github', 'actions', 'yarn-install', 'action.yml');
+
+const { text: actionText } = loadWorkflow(YARN_INSTALL_ACTION_FILE);
+
+/** The ids of the action's steps, in the order they run. */
+const ACTION_STEP_IDS = ['yarn', 'yarn-cache-restore', 'install', 'yarn-cache-save'];
+
+/** The ids of an installing job's Node setup and install, which run one right after the other. */
+const INSTALL_STEP_IDS = ['node', 'install'];
+
+/** The jobs of deploy.yml that install the dependencies. */
+const INSTALLING_JOBS = ['checks', 'deploy'];
+
+/** The cache action's restore and save, as `uses:` prefixes. */
+const CACHE_RESTORE = 'actions/cache/restore@';
+const CACHE_SAVE = 'actions/cache/save@';
+
+/** A third-party action that sets Yarn up, which neither the action nor an installing job uses. */
+const YARN_SETUP_ACTION = /setup-yarn/;
+
+/**
+ * The violations of the rule `yarn-install` by the text of the local action that installs the dependencies.
+ *
+ * The action is composite and takes no input. It retries the Yarn version fetch three times and writes Yarn's cache folder as a step output; restores the cache with the cache action, at the path of that output and under a key naming the runner's OS and architecture and the hash of `yarn.lock` and `.yarnrc.yml`; and saves the cache with the same action, at the same commit, path and key, only when the restore had no exact hit and the install succeeded. Its four steps run in that order, no step uses a Yarn setup action, and its text names no secret and no job token. The install's retries and the status reads of its scripts are run, not read, in `workflow-errexit.test.ts`.
+ *
+ * @param source - The text of the action's metadata file.
+ * @returns One message per violation, each beginning `yarn-install: `; empty when the action holds the rule.
+ */
+function yarnActionViolations(source: string): Array<string> {
+  const action = parseWorkflow(source);
+  const steps = actionSteps(action);
+  const violations: Array<string> = [];
+  function report(message: string): void {
+    violations.push(`yarn-install: the action ${message}`);
+  }
+  const runs = (typeof action.runs === 'object' && action.runs !== null ? action.runs : {}) as Record<string, unknown>;
+  if (runs.using !== 'composite') report(`runs ${JSON.stringify(runs.using)}, not composite`);
+  if ('inputs' in action) report('declares inputs');
+  if (/\bsecrets\./.test(source) || JOB_TOKEN.test(source)) report('names a secret or the job token');
+  const ids = steps.map((step) => step.id);
+  if (JSON.stringify(ids) !== JSON.stringify(ACTION_STEP_IDS)) {
+    report(`runs the steps ${JSON.stringify(ids)}, not ${ACTION_STEP_IDS.join(', ')}`);
+    return violations;
+  }
+  for (const step of steps) {
+    if (typeof step.uses === 'string' && YARN_SETUP_ACTION.test(step.uses)) report('uses a Yarn setup action');
+  }
+  const [yarn, restore, , save] = steps;
+
+  const enable = runOf(yarn);
+  if (!/for attempt in 1 2 3; do\n[\s\S]*?version=\$\(yarn --version\) \|\| version_exit=\$\?/.test(enable))
+    report('does not retry the Yarn version fetch three times');
+  if (!enable.includes('echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"')) report('writes no cache folder output');
+
+  const restoreUses = String(restore.uses ?? '');
+  const saveUses = String(save.uses ?? '');
+  if (!restoreUses.startsWith(CACHE_RESTORE)) report(`restores with ${restoreUses}`);
+  if (!saveUses.startsWith(CACHE_SAVE)) report(`saves with ${saveUses}`);
+  if (restoreUses.slice(CACHE_RESTORE.length) !== saveUses.slice(CACHE_SAVE.length))
+    report('restores and saves at different commits');
+  const restoreWith = (restore.with ?? {}) as Record<string, unknown>;
+  const saveWith = (save.with ?? {}) as Record<string, unknown>;
+  if (restoreWith.path !== '${{ steps.yarn.outputs.cache_folder }}')
+    report('restores another path than the cache folder');
+  if (saveWith.path !== restoreWith.path || saveWith.key !== restoreWith.key)
+    report('saves another path or key than it restores');
+  const key = String(restoreWith.key ?? '');
+  for (const part of ['${{ runner.os }}', '${{ runner.arch }}', "hashFiles('yarn.lock', '.yarnrc.yml')"]) {
+    if (!key.includes(part)) report(`keys the cache without ${part}`);
+  }
+  if (save.if !== "steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'")
+    report(`saves under the condition ${JSON.stringify(save.if)}`);
+  return violations;
+}
+
+/**
+ * The violations of the rule `install-step` by the job `jobId` of a workflow text.
+ *
+ * The job runs the action that installs the dependencies as the step `install`, right after its Node setup `node`, and gives that step no `with`, `env` or `if`, so the action takes nothing from the job but its checkout and Node. No other step of the job uses the cache action or a Yarn setup action, or runs Corepack or `yarn install` itself.
+ *
+ * @param source - A workflow text.
+ * @param jobId - The job's id.
+ * @returns One message per violation, each beginning `install-step: `; empty when the job holds the rule.
+ */
+function installStepViolations(source: string, jobId: string): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const violations: Array<string> = [];
+  function report(message: string): void {
+    violations.push(`install-step: ${jobId} ${message}`);
+  }
+  const [node, install] = INSTALL_STEP_IDS.map((id) => steps.findIndex((step) => step.id === id));
+  if (node < 0 || install < 0) {
+    report(`lacks a step of ${INSTALL_STEP_IDS.join(', ')}`);
+    return violations;
+  }
+  if (install !== node + 1) report('does not install right after the Node setup');
+  const installStep = steps[install];
+  if (installStep.uses !== YARN_INSTALL_ACTION) report(`installs with ${JSON.stringify(installStep.uses)}`);
+  for (const key of ['with', 'env', 'if']) {
+    if (key in installStep) report(`gives the install step ${key}`);
+  }
+  for (const [index, step] of steps.entries()) {
+    if (index === install) continue;
+    const uses = String(step.uses ?? '');
+    if (uses.startsWith(CACHE_RESTORE) || uses.startsWith(CACHE_SAVE) || YARN_SETUP_ACTION.test(uses))
+      report(`step ${String(step.id ?? index + 1)} uses ${uses} beside the action`);
+    if (/\bcorepack\b|\byarn install\b/.test(runOf(step)))
+      report(`step ${String(step.id ?? index + 1)} runs Corepack or yarn install itself`);
+  }
+  return violations;
+}
+
+describe('the Yarn install of deploy.yml', () => {
+  it('installs in the action from a restored cache, retrying a failed install', () => {
+    expect(yarnActionViolations(actionText)).toEqual([]);
+  });
+
+  it.each(INSTALLING_JOBS)(
+    'runs the action in the %s job right after its Node setup, with nothing passed in',
+    (jobId) => {
+      expect(installStepViolations(text, jobId)).toEqual([]);
+    }
+  );
+
+  it('pins the cache action in the action alone, by the full commit SHA of a release tag, with the tag in a comment', () => {
+    const lines = actionText.split('\n').filter((line) => /uses: actions\/cache\/(restore|save)@/.test(line));
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(line).toMatch(/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    expect(new Set(lines.map((line) => line.replace(/.*@/, '')))).toHaveProperty('size', 1);
+    expect(text.split('\n').filter((line) => line.includes('actions/cache/'))).toEqual([]);
+  });
+
+  it('runs the Node setup and the install of the deploy job before its first assume of the role, so neither holds a credential', () => {
+    const steps = stepsOf(doc, 'deploy');
+    const firstAssume = steps.findIndex(assumesRole);
+    expect(firstAssume).toBeGreaterThan(0);
+    for (const id of INSTALL_STEP_IDS) expect(steps.indexOf(stepWithId(steps, id)), id).toBeLessThan(firstAssume);
+  });
+
+  it.each([
+    [
+      'without the retry',
+      (source: string) =>
+        mutate(source, /for attempt in 1 2 3; do\n(\s+)version_exit=0\n/, 'for attempt in 1; do\n$1version_exit=0\n')
+    ],
+    ['with a cache key lacking the architecture', (source: string) => mutate(source, /-\$\{\{ runner\.arch \}\}/g, '')],
+    [
+      'with the save at another path',
+      (source: string) =>
+        mutate(
+          source,
+          /(id: yarn-cache-save\n[\s\S]*?path: )\$\{\{ steps\.yarn\.outputs\.cache_folder \}\}/,
+          '$1~/.yarn/berry/cache'
+        )
+    ],
+    [
+      'with the Yarn setup action back',
+      (source: string) =>
+        mutate(
+          source,
+          /( {4}- name: "Restore the Yarn cache"\n)/,
+          '    - name: "Setup Yarn"\n      uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0\n\n$1'
+        )
+    ],
+    [
+      'with an input',
+      (source: string) =>
+        mutate(source, /^runs:\n/m, 'inputs:\n  token:\n    description: "A token"\n    required: false\nruns:\n')
+    ]
+  ] as Array<[string, (source: string) => string]>)('is red for the action %s', (_label, mutation) => {
+    expect(yarnActionViolations(actionText)).toEqual([]);
+    expect(yarnActionViolations(mutation(actionText)).length).toBeGreaterThan(0);
+  });
+
+  it.each(
+    INSTALLING_JOBS.flatMap(
+      (jobId) =>
+        [
+          [
+            jobId,
+            'with the install from another local action',
+            (source: string) =>
+              mutateInJob(source, jobId, `uses: ${YARN_INSTALL_ACTION}\n`, 'uses: ./.github/actions/setup\n')
+          ],
+          [
+            jobId,
+            'with a secret passed to the install',
+            (source: string) =>
+              mutateInJob(
+                source,
+                jobId,
+                /( {8}id: install\n)/,
+                '$1        env:\n          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}\n'
+              )
+          ],
+          [
+            jobId,
+            'with a step between the Node setup and the install',
+            (source: string) =>
+              mutateInJob(
+                source,
+                jobId,
+                /( {6}- name: "Install the dependencies"\n)/,
+                '      - name: "List the checkout"\n        id: list\n        run: ls\n\n$1'
+              )
+          ],
+          [
+            jobId,
+            'with Corepack enabled again by a step of the job',
+            (source: string) =>
+              mutateInJob(
+                source,
+                jobId,
+                `uses: ${YARN_INSTALL_ACTION}\n`,
+                `uses: ${YARN_INSTALL_ACTION}\n\n      - name: "Enable Yarn"\n        id: yarn\n        run: corepack enable\n`
+              )
+          ]
+        ] as Array<[string, string, (source: string) => string]>
+    )
+  )('is red for the %s job %s', (jobId, _label, mutation) => {
+    expect(installStepViolations(text, jobId)).toEqual([]);
+    expect(installStepViolations(mutation(text), jobId).length).toBeGreaterThan(0);
+  });
+
+  it('is red when the deploy job assumes the role before its Node setup and install', () => {
+    const steps = stepsOf(doc, 'deploy');
+    const assume = stepWithId(steps, 'plan-credentials');
+    const moved = steps.filter((step) => step !== assume);
+    moved.splice(moved.indexOf(stepWithId(moved, 'node')), 0, assume);
+    for (const id of INSTALL_STEP_IDS) expect(idsHoldingCredentials(moved).has(id), id).toBe(true);
   });
 });
 
 /**
- * The violations of the rule `alert-target` in a workflow text: the alert publishes once, to the resolved topic, with a subject and a message that name the resolved key and no literal deployment.
+ * `source` with `pattern` replaced inside the block of the job `jobId` only, every match when `pattern` is global; fails when nothing in that block matched.
  */
-function alertViolations(source: string): Array<string> {
-  const alert = stepWithId(stepsOf(parseWorkflow(source), 'deploy'), 'alert');
+function mutateInJob(source: string, jobId: string, pattern: string | RegExp, replacement: string): string {
+  const start = source.indexOf(`\n  ${jobId}:\n`);
+  if (start < 0) throw new Error(`deploy.yml has no job ${jobId}`);
+  const next = source.slice(start + 1).search(/\n {2}[a-z][\w-]*:\n/);
+  const end = next < 0 ? source.length : start + 1 + next;
+  return source.slice(0, start) + mutate(source.slice(start, end), pattern, replacement) + source.slice(end);
+}
+
+/**
+ * The violations of the rule `alert-target` by a gated job of a workflow text, the deploy job unless `jobId` names the other: the alert publishes once, to the resolved topic, with a subject and a message that name the resolved key and no literal deployment.
+ */
+function alertViolations(source: string, jobId: string = 'deploy'): Array<string> {
+  const alert = stepWithId(stepsOf(parseWorkflow(source), jobId), 'alert');
   const env = envOf(alert);
   const script = runOf(alert);
   const violations: Array<string> = [];
@@ -834,101 +1313,155 @@ function alertViolations(source: string): Array<string> {
   return violations;
 }
 
-describe('the alert of the deploy job', () => {
-  const steps = stepsOf(doc, 'deploy');
-  const alert = stepWithId(steps, 'alert');
-  const script = runOf(alert);
+/**
+ * The ids of the steps whose outcome the alert of the job `jobId` of a workflow text reads, as `${{ steps.<id>.outcome }}` in its `env`, and that the job has no step for. Such an outcome reads as an empty string, never as a failure, so the alert would never name its stage.
+ */
+function alertStrayOutcomes(source: string, jobId: string): Array<string> {
+  const steps = stepsOf(parseWorkflow(source), jobId);
+  const ids = new Set(steps.flatMap((step) => (typeof step.id === 'string' ? [step.id] : [])));
+  return Object.values(envOf(stepWithId(steps, 'alert'))).flatMap((value) =>
+    [...String(value).matchAll(/steps\.([A-Za-z0-9_-]+)\.outcome/g)].map(([, id]) => id).filter((id) => !ids.has(id))
+  );
+}
 
-  it('runs on a failure or a cancel, after assuming the deploy role again under the same condition', () => {
-    expect(alert.if).toBe('failure() || cancelled()');
-    const before = steps[steps.indexOf(alert) - 1];
-    expect(String(before.uses)).toMatch(/^aws-actions\/configure-aws-credentials@/);
-    expect(before.if).toBe('failure() || cancelled()');
-  });
+describe('the alerts of the gated jobs', () => {
+  /** The alert step of the job `jobId`. */
+  function alertOf(jobId: string): WorkflowStep {
+    return stepWithId(stepsOf(doc, jobId), 'alert');
+  }
 
-  it('derives the stage from the outcomes of the stage steps', () => {
-    const env = envOf(alert);
+  /** The stage the alert of the job `jobId` names for a failure of the step `id`, or undefined when it names none. */
+  function stageOf(jobId: string, id: string): string | undefined {
+    return new RegExp(`"([a-z-]+):\\$${outcomeVariable(id)}"`).exec(runOf(alertOf(jobId)))?.[1];
+  }
+
+  it.each(GATED_JOBS)(
+    'runs in the %s job on a failure or a cancel, after assuming the deploy role again under the same condition',
+    (jobId) => {
+      const steps = stepsOf(doc, jobId);
+      const alert = alertOf(jobId);
+      expect(alert.if).toBe('failure() || cancelled()');
+      const before = steps[steps.indexOf(alert) - 1];
+      expect(String(before.uses)).toMatch(/^aws-actions\/configure-aws-credentials@/);
+      expect(before.if).toBe('failure() || cancelled()');
+    }
+  );
+
+  it.each(GATED_JOBS)('derives the stage of the %s job from the outcomes of its stage steps', (jobId) => {
+    const env = envOf(alertOf(jobId));
+    const script = runOf(alertOf(jobId));
     expect(env.JOB_STATUS).toBe('${{ job.status }}');
-    for (const id of STAGE_ORDER.filter((stage) => stage !== 'alert')) {
+    for (const id of STAGE_ORDERS[jobId].filter((stage) => stage !== 'alert')) {
       expect(Object.values(env)).toContain(`\${{ steps.${id}.outcome }}`);
     }
-    expect(script).toContain('"rollout:$APPLY_OUTCOME"');
-    expect(script).toContain('"smoke:$SERVED_BUILD_OUTCOME"');
     expect(script).toContain('stage=unknown');
     expect(script).toContain('stage=cancelled');
   });
 
-  /** The stage the alert names for a failure of the step `id`, or undefined when it names none. */
-  function stageOf(id: string): string | undefined {
-    return new RegExp(`"([a-z]+):\\$${outcomeVariable(id)}"`).exec(script)?.[1];
-  }
-
-  it('names a stage for every step before it, so that no failed step falls through to another stage', () => {
-    const env = envOf(alert);
-    const before = steps.slice(0, steps.indexOf(alert) - 1);
-    for (const [index, step] of before.entries()) {
-      expect(typeof step.id, `step ${index + 1} (${String(step.name)}) has no id`).toBe('string');
-      const id = String(step.id);
-      expect(env[outcomeVariable(id)], `the alert reads no outcome of step ${id}`).toBe(`\${{ steps.${id}.outcome }}`);
-      expect(stageOf(id), `the alert maps no stage to step ${id}`).toBeDefined();
+  it.each(GATED_JOBS)(
+    'names a stage for every step of the %s job before it, so that no failed step falls through to another stage',
+    (jobId) => {
+      const steps = stepsOf(doc, jobId);
+      const alert = alertOf(jobId);
+      const env = envOf(alert);
+      const before = steps.slice(0, steps.indexOf(alert) - 1);
+      for (const [index, step] of before.entries()) {
+        expect(typeof step.id, `step ${index + 1} (${String(step.name)}) has no id`).toBe('string');
+        const id = String(step.id);
+        expect(env[outcomeVariable(id)], `the alert reads no outcome of step ${id}`).toBe(
+          `\${{ steps.${id}.outcome }}`
+        );
+        expect(stageOf(jobId, id), `the alert maps no stage to step ${id}`).toBeDefined();
+      }
     }
+  );
+
+  it.each(GATED_JOBS)('reads in the %s job the outcome of no step the job lacks', (jobId) => {
+    expect(alertStrayOutcomes(text, jobId)).toEqual([]);
   });
 
-  it('names the stage of each step by what it follows, not by the first stage', () => {
-    expect(stageOf('checkout')).toBe('setup');
-    expect(stageOf('resolved-settings')).toBe('setup');
-    expect(stageOf('credentials')).toBe('setup');
-    expect(stageOf('init')).toBe('plan');
-    expect(stageOf('show')).toBe('plan');
-    expect(stageOf('psql')).toBe('plan');
-    expect(stageOf('drop-plan-credentials')).toBe('migrations');
-    expect(stageOf('settings')).toBe('settings');
-    expect(stageOf('reassume')).toBe('rollout');
-    expect(stageOf('playwright')).toBe('smoke');
+  it('is red when the alert of the deploy job reads the outcome of a step the job lacks', () => {
+    const mutated = mutateInJob(
+      text,
+      'deploy',
+      'INSTALL_OUTCOME: ${{ steps.install.outcome }}\n',
+      'INSTALL_OUTCOME: ${{ steps.install.outcome }}\n          YARN_OUTCOME: ${{ steps.yarn.outcome }}\n'
+    );
+    expect(alertStrayOutcomes(mutated, 'deploy')).toEqual(['yarn']);
   });
 
-  it("publishes one message naming the deployment, the stage, the commit, the trigger and the run to the deployment's topic", () => {
-    expect(alertViolations(text)).toEqual([]);
-    for (const name of [
-      '$GITHUB_SHA',
-      '$GITHUB_EVENT_NAME',
-      '$GITHUB_REF_NAME',
-      '$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID'
-    ]) {
-      expect(script).toContain(name);
+  it('names the stage of each step of the plan job by what it follows, not by the first stage', () => {
+    expect(stageOf('plan', 'checkout')).toBe('setup');
+    expect(stageOf('plan', 'resolved-settings')).toBe('setup');
+    expect(stageOf('plan', 'credentials')).toBe('setup');
+    expect(stageOf('plan', 'build')).toBe('build');
+    expect(stageOf('plan', 'drop-build-credentials')).toBe('plan');
+    expect(stageOf('plan', 'init')).toBe('plan');
+    expect(stageOf('plan', 'show')).toBe('plan');
+    expect(stageOf('plan', 'plan-hash')).toBe('plan');
+  });
+
+  it('names the stage of each step of the deploy job by what it follows, not by the first stage', () => {
+    expect(stageOf('deploy', 'checkout')).toBe('setup');
+    expect(stageOf('deploy', 'install')).toBe('setup');
+    expect(stageOf('deploy', 'psql')).toBe('setup');
+    expect(stageOf('deploy', 'init')).toBe('plan');
+    expect(stageOf('deploy', 'plan')).toBe('plan');
+    expect(stageOf('deploy', 'plan-match')).toBe('plan-match');
+    expect(stageOf('deploy', 'drop-plan-credentials')).toBe('migrations');
+    expect(stageOf('deploy', 'settings')).toBe('settings');
+    expect(stageOf('deploy', 'reassume')).toBe('rollout');
+    expect(stageOf('deploy', 'apply')).toBe('rollout');
+    expect(stageOf('deploy', 'playwright')).toBe('smoke');
+    expect(stageOf('deploy', 'served-build')).toBe('smoke');
+  });
+
+  it.each(GATED_JOBS)(
+    "publishes from the %s job one message naming the deployment, the stage, the commit, the trigger and the run to the deployment's topic",
+    (jobId) => {
+      expect(alertViolations(text, jobId)).toEqual([]);
+      const script = runOf(alertOf(jobId));
+      for (const name of [
+        '$GITHUB_SHA',
+        '$GITHUB_EVENT_NAME',
+        '$GITHUB_REF_NAME',
+        '$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID'
+      ]) {
+        expect(script).toContain(name);
+      }
     }
+  );
+
+  it.each(GATED_JOBS)("holds no secret in the environment of the %s job's alert", (jobId) => {
+    expect(Object.values(envOf(alertOf(jobId))).filter((value) => String(value).includes('secrets.'))).toEqual([]);
   });
 
-  it('holds no secret in its environment', () => {
-    expect(Object.values(envOf(alert)).filter((value) => String(value).includes('secrets.'))).toEqual([]);
-  });
-
-  it.each([
+  /** The alert's faults, each a label, the text it replaces and the replacement. */
+  const ALERT_FAULTS: Array<[string, string, string]> = [
     [
       'a literal topic',
-      (source: string) =>
-        mutate(
-          source,
-          '--topic-arn "$TOPIC_ARN"',
-          '--topic-arn arn:aws:sns:eu-north-1:471112560111:openvaa-staging-frontend-deployments'
-        )
+      '--topic-arn "$TOPIC_ARN"',
+      '--topic-arn arn:aws:sns:eu-north-1:471112560111:openvaa-staging-frontend-deployments'
     ],
     [
       'a literal staging in the subject',
-      (source: string) =>
-        mutate(source, '--subject "openvaa $DEPLOYMENT_KEY deploy', '--subject "openvaa staging deploy')
+      '--subject "openvaa $DEPLOYMENT_KEY deploy',
+      '--subject "openvaa staging deploy'
     ],
-    [
-      'a literal staging in the message',
-      (source: string) => mutate(source, "'The %s deploy failed", "'The staging deploy failed")
-    ],
+    ['a literal staging in the message', "'The %s deploy failed", "'The staging deploy failed"],
     [
       'the topic read from another output',
-      (source: string) =>
-        mutate(source, 'TOPIC_ARN: ${{ needs.resolve.outputs.topic_arn }}', 'TOPIC_ARN: ${{ vars.TOPIC_ARN }}')
+      'TOPIC_ARN: ${{ needs.resolve.outputs.topic_arn }}',
+      'TOPIC_ARN: ${{ vars.TOPIC_ARN }}'
     ]
-  ])('is red with %s', (_label, mutation) => {
-    expect(alertViolations(mutation(text)).length).toBeGreaterThan(0);
+  ];
+
+  it.each(
+    GATED_JOBS.flatMap((jobId) =>
+      ALERT_FAULTS.map(([label, pattern, replacement]) => [jobId, label, pattern, replacement])
+    )
+  )('is red in the %s job with %s', (jobId, _label, pattern, replacement) => {
+    expect(alertViolations(mutateInJob(text, jobId, pattern, replacement), jobId).length).toBeGreaterThan(0);
   });
 });
 
@@ -963,6 +1496,83 @@ describe('the deployment deploy.yml names', () => {
   });
 });
 
+/**
+ * The violations of the rule `plan-match` in a workflow text.
+ *
+ * The deploy job needs the plan job and plans with the digest the plan job built. Right after its plan, before the first step that holds a Supabase or database secret and before the apply, a step `plan-match`, which no `if:` or `continue-on-error` can skip, takes the plan job's `plan_hashes` output through `env`. Its script, which hashes the deploy job's own plan, compares the hashes and ends the step with status 1 on a difference, is run in `workflow-errexit.test.ts`.
+ *
+ * @param source - A workflow text.
+ * @returns One message per violation, each beginning `plan-match: `; empty when the workflow holds the rule.
+ */
+function planMatchViolations(source: string): Array<string> {
+  const parsed = parseWorkflow(source);
+  const steps = stepsOf(parsed, 'deploy');
+  const violations: Array<string> = [];
+  function report(message: string): void {
+    violations.push(`plan-match: ${message}`);
+  }
+  const needs = jobOf(parsed, 'deploy').needs;
+  if (!Array.isArray(needs) || !needs.includes('plan')) report('the deploy job does not need the plan job');
+  const planStep = steps.findIndex((step) => step.id === 'plan');
+  if (planStep < 0 || envOf(steps[planStep]).DIGEST !== '${{ needs.plan.outputs.digest }}')
+    report("the deploy job's plan does not take the plan job's digest");
+  const index = steps.findIndex((step) => step.id === 'plan-match');
+  if (index < 0) {
+    report('the deploy job has no step plan-match');
+    return violations;
+  }
+  const step = steps[index];
+  if (index !== planStep + 1) report('plan-match does not run right after the plan');
+  const holdsSecret = steps.findIndex((candidate) =>
+    Object.values(envOf(candidate)).some((value) =>
+      /secrets\.(SUPABASE_ACCESS_TOKEN|SUPABASE_DB_PASSWORD)\b/.test(String(value))
+    )
+  );
+  const apply = steps.findIndex((candidate) => candidate.id === 'apply');
+  if (holdsSecret >= 0 && index > holdsSecret) report('plan-match runs after a step that holds a Supabase secret');
+  if (apply >= 0 && index > apply) report('plan-match runs after the apply');
+  if ('if' in step || 'continue-on-error' in step) report('plan-match can be skipped');
+  if (envOf(step).SHOWN_PLAN_HASHES !== '${{ needs.plan.outputs.plan_hashes }}')
+    report("plan-match does not compare with the plan job's hashes");
+  return violations;
+}
+
+/** The files the JSON of a plan is written to. */
+const PLAN_JSON_FILES = ['"$RUNNER_TEMP/tfplan.json"', '"$RUNNER_TEMP/tfplan-normalized.json"'];
+
+/** The only lines of a script that may name one of `PLAN_JSON_FILES`: the JSON written to its file, and the hashing of it. */
+const PLAN_JSON_LINES = [
+  'terraform -chdir="$AWS_ROOT" show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json" || json_exit=$?',
+  'hashes=$(plan_section_hashes "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tfplan-normalized.json") || hash_exit=$?'
+];
+
+/**
+ * The violations of the rule `plan-json` in a workflow text: the JSON of a plan, which holds the prior state with its secrets, is written by `terraform show -json` to a file under `$RUNNER_TEMP` and read by `plan_section_hashes` alone. No other line of a `run:` script but an error line and the cleanup's `rm -rf` names those files or runs `show -json`, so nothing prints the JSON, writes it to the step summary or passes it on; the hashes job output is the only thing derived from it.
+ *
+ * @param source - A workflow text.
+ * @returns One message per violation, each beginning `plan-json: `; empty when the workflow holds the rule.
+ */
+function planJsonViolations(source: string): Array<string> {
+  const violations: Array<string> = [];
+  const writers: Array<string> = [];
+  for (const [jobId, job] of workflowJobs(parseWorkflow(source))) {
+    for (const step of jobSteps(job)) {
+      const lines = runOf(step)
+        .split('\n')
+        .map((line) => line.trim());
+      for (const line of lines.filter((candidate) => !/^(echo "::error::|rm -rf )/.test(candidate))) {
+        const names = PLAN_JSON_FILES.some((file) => line.includes(file)) || /show\s+-json/.test(line);
+        if (names && !PLAN_JSON_LINES.includes(line))
+          violations.push(`plan-json: ${jobId}/${String(step.id)} reads or writes the plan's JSON in: ${line}`);
+      }
+      if (lines.includes(PLAN_JSON_LINES[0])) writers.push(`${jobId}/${String(step.id)}`);
+    }
+  }
+  if (JSON.stringify(writers) !== JSON.stringify(['plan/plan-hash', 'deploy/plan-match']))
+    violations.push(`plan-json: the plan's JSON is written by ${JSON.stringify(writers)}`);
+  return violations;
+}
+
 describe('the deploy-specific guards are red on a faulty copy', () => {
   /** The settings check's `::error::` line and the `exit 1` after it; group 1 is the error line, group 2 the indentation of `exit 1`. */
   const SETTINGS_EXIT_LINE = /(echo "::error::check-deployment-settings\.sql exited \$settings_exit\."\n)( *)exit 1\n/;
@@ -974,7 +1584,8 @@ describe('the deploy-specific guards are red on a faulty copy', () => {
   }
 
   it('sees the apply moved before the plan', () => {
-    const swapped = mutate(mutate(text, 'id: plan\n', 'id: apply-swap\n'), 'id: apply\n', 'id: plan\n').replace(
+    const swapped = mutate(
+      mutate(mutateInJob(text, 'deploy', 'id: plan\n', 'id: apply-swap\n'), 'id: apply\n', 'id: plan\n'),
       'id: apply-swap\n',
       'id: apply\n'
     );
@@ -1127,6 +1738,89 @@ describe('the deploy-specific guards are red on a faulty copy', () => {
     expect(rolloutPoll(mutate(text, /^( *)polls=60$/m, '$1polls=200'))).toContain(
       "rollout-poll: the limit of 3000 s is above half the job's 60 minutes"
     );
+  });
+
+  it("sees the job's own token given to the plan step", () => {
+    const mutated = mutate(text, /(id: plan\n {8}env:\n)/, '$1          GH_TOKEN: ${{ github.token }}\n');
+    expect(jobTokenHolders(mutated)).toEqual(['plan/build', 'plan/plan']);
+  });
+
+  it.each([
+    ['removed', (source: string) => mutateInJob(source, 'deploy', 'id: plan-match\n', 'id: plan-checked\n')],
+    [
+      'moved after the migrations',
+      (source: string) =>
+        mutateInJob(
+          source,
+          'deploy',
+          /( {6}# The reviewer approved this job[\s\S]*?echo "plan_match=yes"\n\n)([\s\S]*?id: migrations\n[\s\S]*?\n\n)/,
+          '$2$1'
+        )
+    ],
+    [
+      'given another digest',
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'DIGEST: ${{ needs.plan.outputs.digest }}', 'DIGEST: ${{ vars.IMAGE_DIGEST }}')
+    ],
+    [
+      'compared with hashes the plan job did not pass',
+      (source: string) =>
+        mutateInJob(
+          source,
+          'deploy',
+          'SHOWN_PLAN_HASHES: ${{ needs.plan.outputs.plan_hashes }}',
+          'SHOWN_PLAN_HASHES: ${{ vars.PLAN_HASHES }}'
+        )
+    ],
+    [
+      'given continue-on-error',
+      (source: string) =>
+        mutateInJob(source, 'deploy', 'id: plan-match\n', 'id: plan-match\n        continue-on-error: true\n')
+    ]
+  ])('sees the plan check of the deploy job %s', (_label, mutation) => {
+    expect(planMatchViolations(text)).toEqual([]);
+    expect(planMatchViolations(mutation(text)).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [
+      'a plan-hash that prints the JSON',
+      (source: string) =>
+        mutateInJob(source, 'plan', /( {10}hash_exit=0\n)/, '          cat "$RUNNER_TEMP/tfplan.json"\n$1')
+    ],
+    [
+      'a plan-hash that writes the JSON to the step summary',
+      (source: string) =>
+        mutateInJob(
+          source,
+          'plan',
+          /( {10}hash_exit=0\n)/,
+          '          jq . "$RUNNER_TEMP/tfplan.json" >> "$GITHUB_STEP_SUMMARY"\n$1'
+        )
+    ],
+    [
+      'a plan-match that prints the JSON to the log',
+      (source: string) =>
+        mutateInJob(
+          source,
+          'deploy',
+          'show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"',
+          'show -json "$RUNNER_TEMP/tfplan" | tee "$RUNNER_TEMP/tfplan.json"'
+        )
+    ],
+    [
+      "a plan-hash that prints the hashed sections' values",
+      (source: string) =>
+        mutateInJob(
+          source,
+          'plan',
+          /( {10}hash_exit=0\n)/,
+          '          jq .variables "$RUNNER_TEMP/tfplan-normalized.json"\n$1'
+        )
+    ]
+  ])('sees %s', (_label, mutation) => {
+    expect(planJsonViolations(text)).toEqual([]);
+    expect(planJsonViolations(mutation(text)).length).toBeGreaterThan(0);
   });
 
   it('sees a pull-request trigger', () => {

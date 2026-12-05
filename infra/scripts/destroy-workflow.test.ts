@@ -1,14 +1,14 @@
 /**
  * Guards on `.github/workflows/destroy.yml`, the guarded destroy of the AWS stack of the deployment the resolve job picks.
  *
- * The workflow removes every resource of a deployment's AWS root, in two jobs that each wait for an approval of that deployment's destroy environment, and its log is public. Its triggers, its environments, the one root it may plan, the order of its steps and the absence of any secret are therefore checked here rather than by its first run. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file are shown red below on mutated copies of its text.
+ * The workflow removes every resource of a deployment's AWS root, in two jobs that each wait for an approval of that deployment's destroy environment, and its log is public. Its triggers, its environments, the one root it may plan, the order of its steps and the absence of any secret are therefore checked here rather than by its first run. The workflow rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file are shown red below on mutated copies of its text.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { jobSteps, loadWorkflow, parseWorkflow, sharedViolations, workflowJobs } from './workflowGuards';
+import { jobSteps, loadWorkflow, parseWorkflow, workflowJobs, workflowViolations } from './workflowGuards';
 import type { WorkflowDocument, WorkflowJob, WorkflowStep } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -186,9 +186,9 @@ function declaredBackendKey(mainTf: string): string | undefined {
   return declaredBackendKeyOf(readFileSync(mainTf, 'utf8'));
 }
 
-describe('destroy.yml and the shared rules', () => {
-  it('finds no violation of the shared rules', () => {
-    expect(sharedViolations(doc, text)).toEqual([]);
+describe('destroy.yml and the workflow rules', () => {
+  it('finds no violation of the workflow rules', () => {
+    expect(workflowViolations(doc, text)).toEqual([]);
   });
 
   it('names no secret and no setting at all', () => {

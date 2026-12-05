@@ -151,7 +151,7 @@ describe('resolve-deployment.sh on the repository map', () => {
   });
 
   it('owns nothing for another repository id', () => {
-    const result = spawnSync('bash', [SCRIPT, ...deploy('1468971368', 'deploy/nuorten-2027')], {
+    const result = spawnSync('bash', [SCRIPT, ...deploy('999999999', 'deploy/nuorten-2027')], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
       timeout: 30_000
