@@ -1,20 +1,28 @@
 {
-  "extends": ["@openvaa/shared-config/ts", "./.svelte-kit/tsconfig.json"],
+  "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "resolveJsonModule": true,
     "sourceMap": true,
     "preserveSymlinks": true,
-    "types": ["vitest/globals"]
+    "types": ["$app/types", "vitest/globals"]
   },
+  "include": ["src", "tests", "vite.config.ts"],
   "files": [
     "vite.projectIdEnv.ts",
     "vite.projectIdEnv.test.ts",
     "vite.restartOnRootEnv.ts",
     "vite.restartOnRootEnv.test.ts",
+    "vite.settingsTheme.ts",
+    "vite.settingsTheme.test.ts",
+    "kit.config.js",
+    "kit.config.test.ts",
+    "instanceAssets.js",
+    "instanceAssets.test.ts",
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
+    "scripts/i18n/instanceMessages.ts",
+    "scripts/i18n/instanceMessages.test.ts",
+    "scripts/i18n/messageCatalog.ts",
+    "scripts/i18n/messageCatalog.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [

@@ -14,32 +14,29 @@ export default defineConfig({
     conditions: ['browser'],
     alias: [
       // Paraglide generated output doesn't exist during tests.
-      // These must come before the $lib alias to prevent $lib from matching first.
+      // These must come before the #lib alias to prevent #lib from matching first.
       {
-        find: '$lib/paraglide/runtime',
+        find: '#lib/paraglide/runtime.js',
         replacement: path.resolve(here, 'src/lib/testing/__mocks__/paraglide-runtime.ts')
       },
       {
-        find: '$lib/paraglide/messages',
+        find: '#lib/paraglide/messages.js',
         replacement: path.resolve(here, 'src/lib/testing/__mocks__/paraglide-messages.ts')
       },
-      // SvelteKit built-in aliases (not available via @sveltejs/vite-plugin-svelte)
-      { find: '$lib', replacement: path.resolve(here, 'src/lib') },
-      { find: '$types', replacement: path.resolve(here, 'src/lib/types') },
-      { find: '$contestant', replacement: path.resolve(here, 'src/lib/contestant') },
-      { find: '$layouts', replacement: path.resolve(here, 'src/lib/layouts') },
-      // SvelteKit env modules stub
+      // The `#lib` subpath import of `package.json`, spelled out so the two stubs above are its only exceptions
+      { find: '#lib', replacement: path.resolve(here, 'src/lib') },
+      // SvelteKit env modules stub, before `$app/env`, which would otherwise match them as a prefix
       {
-        find: '$env/dynamic/public',
-        replacement: path.resolve(here, 'src/lib/testing/__mocks__/env-dynamic-public.ts')
+        find: '$app/env/public',
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-env-public.ts')
       },
       {
-        find: '$env/dynamic/private',
-        replacement: path.resolve(here, 'src/lib/testing/__mocks__/env-dynamic-private.ts')
+        find: '$app/env/private',
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-env-private.ts')
       },
       {
-        find: '$app/environment',
-        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-environment.ts')
+        find: '$app/env',
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-env.ts')
       },
       {
         find: '$app/paths',

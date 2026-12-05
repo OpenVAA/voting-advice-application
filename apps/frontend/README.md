@@ -1,12 +1,12 @@
 # @openvaa/frontend
 
-SvelteKit 2 frontend for OpenVAA Voting Advice Applications.
+SvelteKit 3 frontend for OpenVAA Voting Advice Applications.
 
 ## Dev workflow
 
 `yarn dev` (from repo root) starts three processes concurrently via `concurrently`:
 
-1. **Local Supabase** (`yarn db:start`) — Postgres, Auth, Storage, Edge Functions, Inbucket
+1. **Local Supabase** (`yarn db:start`) — Postgres, Auth, Storage, Edge Functions, Mailpit
 2. **Package watcher** (`yarn watch:shared`, which runs `turbo watch build --filter='./packages/*'`) — rebuilds shared `@openvaa/*` packages' `dist/` outputs whenever their source changes
 3. **Frontend dev server** (`yarn workspace @openvaa/frontend dev`, which runs `vite dev`) — serves the SvelteKit app with HMR
 
@@ -32,10 +32,12 @@ If you see stale module errors after a fresh clone or after a long-running dev s
 
 ### Path aliases
 
-- `$lib` → `apps/frontend/src/lib`
-- `$types` → `apps/frontend/src/lib/types`
-- `$contestant` → `apps/frontend/src/lib/contestant`
-- `$layouts` → `apps/frontend/src/lib/layouts`
+- `#lib/*` → `apps/frontend/src/lib`
+- `#types/*` → `apps/frontend/src/lib/types`
+- `#contestant/*` → `apps/frontend/src/lib/contestant`
+- `#layouts/*` → `apps/frontend/src/lib/layouts`
+
+They are Node subpath imports declared in the `imports` field of `apps/frontend/package.json`, and every specifier is written with its file's extension: `#lib/utils/constants.ts`, or `#layouts/main/index.ts` for a directory barrel.
 
 ## Build
 

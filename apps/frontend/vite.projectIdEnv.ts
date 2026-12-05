@@ -18,7 +18,7 @@ export type ResolveProjectIdEnvOptions = {
 /**
  * Copy the project-id keys from the repo-root env file into `target`.
  *
- * SvelteKit reads the repo-root `.env` itself (`kit.env.dir` in `svelte.config.js`), but its `loadEnv` lets any `process.env` entry override the file, an empty one included. This function runs first, in the Vite config, and writes the file's project ids into `process.env` wherever the shell left them unset, empty or whitespace-only, so SvelteKit then sees the file value and a non-blank shell value still wins.
+ * SvelteKit reads the repo-root `.env` itself (`env.dir` in `kit.config.js`), but its `loadEnv` lets any `process.env` entry override the file, an empty one included. This function runs first, in the Vite config, and writes the file's project ids into `process.env` wherever the shell left them unset, empty or whitespace-only, so SvelteKit then sees the file value and a non-blank shell value still wins.
  *
  * A key already carrying a non-blank value in `target` is left alone. A key present in neither source is left ABSENT: this function never invents a value, because a project id substituted here would be a silent fallback the adapter could not tell from a configured one.
  * @param options - The mode, the repo root to read from, and the record to write into.
