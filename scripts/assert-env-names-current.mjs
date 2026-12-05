@@ -11,7 +11,8 @@
  *
  *   PUBLIC_SUPABASE_ANON_KEY   → rename to PUBLIC_SUPABASE_PUBLISHABLE_KEY (the value may stay)
  *   SUPABASE_SERVICE_ROLE_KEY  → rename to SUPABASE_SECRET_KEY, set to the stack's secret key
- *   SUPABASE_ANON_KEY          → delete (the frontend and the tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+ *   SUPABASE_ANON_KEY          → delete (the frontend and the E2E tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ *                                the integration tests take SUPABASE_PUBLISHABLE_KEY from the shell)
  *
  * A SUPABASE_SECRET_KEY holding a JWT is the legacy service-role key. The Edge Functions accept it
  * only when the stack has no secret key, which a current stack always has, so `account-access`
@@ -55,7 +56,10 @@ const JWT_RE = /^eyJ[\w-]*\.[\w-]+\.[\w-]+$/;
 export const RETIRED_NAMES = new Map([
   ['PUBLIC_SUPABASE_ANON_KEY', 'rename it to PUBLIC_SUPABASE_PUBLISHABLE_KEY (the value may stay)'],
   ['SUPABASE_SERVICE_ROLE_KEY', `rename it to SUPABASE_SECRET_KEY and set it to ${SECRET_KEY_SOURCE}`],
-  ['SUPABASE_ANON_KEY', 'delete it (the frontend and the tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY)']
+  [
+    'SUPABASE_ANON_KEY',
+    'delete it (the frontend and the E2E tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY; the integration tests take SUPABASE_PUBLISHABLE_KEY from the shell)'
+  ]
 ]);
 
 /**
