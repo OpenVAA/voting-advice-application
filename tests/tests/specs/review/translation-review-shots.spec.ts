@@ -5,7 +5,7 @@
  *
  * Each screen `contestant-entry-phone.spec.ts` measures, at 390 pixels wide under the suite's phone emulation, in Finnish and in Swedish: the login screen, the sign-in screen, the registration screen with the email and with the code option open, the screens a valid and a used code lead to, the screen that says an email was sent, the forgot-password page, the identity provider's error screen in its no-retry class, the set-password view alone and with the error of a password that fails the rules, the password-reset page, the base candidate's profile alone and with a question's translations shown, the questions overview, the page of the question with the longest text, the preview and the nominations view. Each is reached through the same page-object steps and written as a full-page PNG named `<locale>/<nn>-<screen>.png` in the test's output directory, `nn` being the screen's place in the flow. The nomination editor's steps are captured by the `locales:` tests of `perm-contestant-nominations` in a run that sets the same variable.
  *
- * One more test, at 320 pixels wide, measures the boxes a word of a label must fit in, in both languages: the label of a full-width button with and without an icon, a tab of the preview, a radio option's label and a screen's `h1`, with the average glyph width of each one's font. It writes `label-widths.json` to its output directory in the shape `translation-review:export --widths` reads, taking the narrowest box of each kind.
+ * One more test, at 320 pixels wide, measures the boxes a word of a label must fit in, in both languages: the label of a full-width button with and without an icon, a tab of the preview, a radio option's label and a screen's `h1`, on the login, sign-in and registration screens, the preview, the questions overview and the nominations view, with the average glyph width of each one's font. It writes `label-widths.json` to its output directory in the shape `translation-review:export --widths` reads, taking the narrowest box of each kind.
  *
  * ## How to run it
  *
@@ -480,6 +480,13 @@ test.describe(`the label boxes, ${NARROW_PHONE.width}px wide`, () => {
         await registerPage.expectPanelOpen('email');
         measured.push(await measureLabelBoxes(page));
         await createContestantPreviewPage(signedInPage).open(locale);
+        measured.push(await measureLabelBoxes(signedInPage));
+        await createContestantQuestionsOverviewPage(signedInPage).goToPage(locale);
+        measured.push(await measureLabelBoxes(signedInPage));
+        await createContestantNominationsPage(signedInPage, new SupabaseAdminClient()).openInLocale(
+          { entityType: 'candidate', externalId: TEST_CANDIDATE_EXTERNAL_ID },
+          locale
+        );
         measured.push(await measureLabelBoxes(signedInPage));
       }
     } finally {
