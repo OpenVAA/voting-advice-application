@@ -9,7 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { flattenMessageKeys, isMessageBranch } from '../../src/lib/i18n/utils/messageCatalog.ts';
+import { flattenMessageKeys, isMessageBranch } from '../../scripts/i18n/messageCatalog.ts';
 
 console.info('Generating TranslationKey type...');
 

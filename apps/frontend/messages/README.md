@@ -57,8 +57,8 @@ A deployment overrides messages without editing these catalogues, in `instance/m
 at the repository root: one file per locale, holding only the keys it changes, nested as here
 (`{ "common": { "closeDialog": "…" } }` is the key `common.closeDialog`). The build validates every
 file before compiling and fails naming the file and the key when the locale is not one of
-`project.inlang` `locales`, a key is not in the base catalogue, or a message's `{placeholder}` set or
-HTML tag set differs from the base message's. Runtime `translationOverrides` from the backend still
+`project.inlang` `locales`, a key is not in the frontend catalogue, or a message's `{placeholder}`
+set or HTML tag set differs from the frontend message's. Runtime `translationOverrides` from the backend still
 win over both. See [`instance/README.md`](../../../instance/README.md).
 
 The same generated project carries an instance's default locale as its `baseLocale` when that

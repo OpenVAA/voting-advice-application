@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
 import { ORGANIZATION_MATCHING_METHODS } from '#lib/utils/organizationMatching.ts';
-import { readLocaleCatalog } from '../utils/messageCatalog';
+import { readLocaleCatalog } from '../../../../scripts/i18n/messageCatalog';
 
 /**
  * Calls every compiled Paraglide message in every locale and fails when one answers with its own key, which is what a compiled message returns when none of its variants matches its inputs.

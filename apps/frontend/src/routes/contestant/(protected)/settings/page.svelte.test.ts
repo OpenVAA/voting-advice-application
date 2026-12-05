@@ -444,7 +444,7 @@ describe('the settings page — a password change', () => {
     error: '[data-testid="settings-password-error"]',
     updated: '[data-testid="settings-password-updated"]'
   };
-  const CHANGE_FAILED = 'contestantApp.settings.error.changePassword';
+  const CHANGE_FAILED = 'common.account.setPassword.error';
   const UPDATED = 'contestantApp.settings.password.updated';
 
   /** Type a valid new password into both fields and let the rule list judge it. */

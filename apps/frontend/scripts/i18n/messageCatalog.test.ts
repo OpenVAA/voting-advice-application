@@ -12,7 +12,7 @@ import {
   readLocaleCatalog
 } from './messageCatalog';
 
-const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const inlangSettings = JSON.parse(fs.readFileSync(path.join(frontendDir, 'project.inlang', 'settings.json'), 'utf8'));
 const pathPatterns: Array<string> = inlangSettings['plugin.inlang.messageFormat'].pathPattern;
 const baseLocale: string = inlangSettings.baseLocale;

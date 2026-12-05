@@ -2,7 +2,7 @@ import fs from 'fs';
 import { readdir } from 'fs/promises';
 import path, { resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { isMessageBranch } from '../../src/lib/i18n/utils/messageCatalog.ts';
+import { isMessageBranch } from '../../scripts/i18n/messageCatalog.ts';
 
 /**
  * Export the Paraglide message catalogs (`apps/frontend/messages/{locale}/*.json`) to a TSV file where you can easily reorganise translations under new keys and into new files as well as edit translations for all locales. Import the TSV back to generate message files in the same format.

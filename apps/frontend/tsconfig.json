@@ -19,6 +19,10 @@
     "instanceAssets.test.ts",
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
+    "scripts/i18n/instanceMessages.ts",
+    "scripts/i18n/instanceMessages.test.ts",
+    "scripts/i18n/messageCatalog.ts",
+    "scripts/i18n/messageCatalog.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [

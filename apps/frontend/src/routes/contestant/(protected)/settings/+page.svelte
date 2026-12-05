@@ -228,7 +228,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
         <!-- The result of a password change. Both regions are always rendered, so that a message put into one is announced. -->
         <div role="alert" data-testid="settings-password-error">
           {#if status === 'error'}
-            <ErrorMessage inline message={t('contestantApp.settings.error.changePassword')} class="mb-lg mt-md" />
+            <ErrorMessage inline message={t('common.account.setPassword.error')} class="mb-lg mt-md" />
           {/if}
         </div>
         <div role="status" data-testid="settings-password-updated">

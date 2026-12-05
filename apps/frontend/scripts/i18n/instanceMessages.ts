@@ -13,11 +13,11 @@ import {
  */
 
 /**
- * The options of {@link instanceMessagesProject}.
+ * The options of {@link instanceInlangProject}.
  */
 export interface InstanceProjectOptions extends InstanceMessagesOptions {
-  /** The locale served without a prefix, the deployment's default locale. Omitted or equal to the base project's `baseLocale`, the base locale is kept. */
-  baseLocale?: string;
+  /** The locale served without a prefix, the deployment's default locale. Omitted or equal to the frontend project's `baseLocale`, that base locale is kept. */
+  defaultLocale?: string;
 }
 
 /**
@@ -31,27 +31,27 @@ export interface InstanceMessagesOptions {
 }
 
 /**
- * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `baseLocale` other than the base project's, writes `.instance/project.inlang/settings.json` under the frontend directory: the base settings with each `pathPattern` entry rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the base message of the same key, and `baseLocale` replaced when one is given.
+ * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `defaultLocale` other than the frontend project's `baseLocale`, writes `.instance/project.inlang/settings.json` under the frontend directory: the frontend settings with each `pathPattern` entry rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the frontend message of the same key, and `baseLocale` replaced by `defaultLocale` when that differs.
  *
- * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The base catalogue the instance messages are validated against stays the base project's `baseLocale`.
+ * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The frontend catalogue the instance messages are validated against stays the frontend project's `baseLocale`.
  * @param options - See {@link InstanceProjectOptions}.
- * @returns `'./project.inlang'` without instance messages and with the base project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
- * @throws As {@link validateInstanceMessages}, and when `baseLocale` is not a compiled locale.
+ * @returns `'./project.inlang'` without instance messages and with the frontend project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
+ * @throws As {@link validateInstanceMessages}, and when `defaultLocale` is not a compiled locale.
  */
-export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: InstanceProjectOptions): string {
+export function instanceInlangProject({ frontendDir, repoRoot, defaultLocale }: InstanceProjectOptions): string {
   const messageLocales = validateInstanceMessages({ frontendDir, repoRoot });
-  const baseSettings = readBaseSettings(frontendDir);
-  const rebasesLocale = baseLocale !== undefined && baseLocale !== baseSettings.baseLocale;
-  if (rebasesLocale && !baseSettings.locales.includes(baseLocale))
+  const frontendSettings = readFrontendSettings(frontendDir);
+  const rebasesLocale = defaultLocale !== undefined && defaultLocale !== frontendSettings.baseLocale;
+  if (rebasesLocale && !frontendSettings.locales.includes(defaultLocale))
     throw new Error(
-      `The default locale '${baseLocale}' is not a compiled locale, so it cannot be the base locale (compiled: ${baseSettings.locales.join(', ')}).`
+      `The default locale '${defaultLocale}' is not a compiled locale, so it cannot be the base locale (compiled: ${frontendSettings.locales.join(', ')}).`
     );
-  if (messageLocales.length === 0 && !rebasesLocale) return BASE_PROJECT;
+  if (messageLocales.length === 0 && !rebasesLocale) return FRONTEND_PROJECT;
   const generatedDir = path.join(frontendDir, INSTANCE_PROJECT);
   // inlang resolves pattern entries against the parent of the `.inlang` folder.
   const patternRoot = path.dirname(generatedDir);
-  const settings = structuredClone(baseSettings);
-  if (rebasesLocale) settings.baseLocale = baseLocale;
+  const settings = structuredClone(frontendSettings);
+  if (rebasesLocale) settings.baseLocale = defaultLocale;
   const format = settings['plugin.inlang.messageFormat'];
   format.pathPattern = [
     ...format.pathPattern.map((pattern) => relativePattern(patternRoot, path.resolve(frontendDir, pattern))),
@@ -65,7 +65,7 @@ export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: I
 }
 
 /**
- * Validates every `instance/messages/*.json` file against the base catalogue. A file name must be a locale of `project.inlang` `locales`, its content a JSON object whose top-level keys are namespaces, and every message it holds must override a message of the base locale with the same `{placeholder}` set and HTML tag set.
+ * Validates every `instance/messages/*.json` file against the frontend catalogue. A file name must be a locale of `project.inlang` `locales`, its content a JSON object whose top-level keys are namespaces, and every message it holds must override a message of the base locale with the same `{placeholder}` set and HTML tag set.
  * @param options - See {@link InstanceMessagesOptions}.
  * @returns The locales that have an instance file, empty when there is none.
  * @throws If a file or directory is a symbolic link, or a file breaks one of the rules above; the error names the file and the key.
@@ -73,8 +73,8 @@ export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: I
 export function validateInstanceMessages({ frontendDir, repoRoot }: InstanceMessagesOptions): Array<string> {
   const files = listInstanceMessageFiles(repoRoot);
   if (files.length === 0) return [];
-  const settings = readBaseSettings(frontendDir);
-  const baseCatalog = readLocaleCatalog({
+  const settings = readFrontendSettings(frontendDir);
+  const frontendCatalog = readLocaleCatalog({
     frontendDir,
     locale: settings.baseLocale,
     pathPatterns: settings['plugin.inlang.messageFormat'].pathPattern
@@ -88,17 +88,17 @@ export function validateInstanceMessages({ frontendDir, repoRoot }: InstanceMess
       );
     const content = parseObject(path.join(repoRoot, INSTANCE_MESSAGES_DIR, filename), label);
     for (const [key, override] of Object.entries(flattenMessageNodes(content))) {
-      if (!Object.hasOwn(baseCatalog, key))
-        throw new Error(`${label}: '${key}' is not a message of the base catalogue, so it cannot be overridden.`);
-      const base = describeSignature(baseCatalog[key]);
+      if (!Object.hasOwn(frontendCatalog, key))
+        throw new Error(`${label}: '${key}' is not a message of the frontend catalogue, so it cannot be overridden.`);
+      const frontend = describeSignature(frontendCatalog[key]);
       const instance = describeSignature(override);
-      if (base.placeholders !== instance.placeholders)
+      if (frontend.placeholders !== instance.placeholders)
         throw new Error(
-          `${label}: '${key}' must use the placeholders of the base message, ${base.placeholders}, but uses ${instance.placeholders}.`
+          `${label}: '${key}' must use the placeholders of the frontend message, ${frontend.placeholders}, but uses ${instance.placeholders}.`
         );
-      if (base.tags !== instance.tags)
+      if (frontend.tags !== instance.tags)
         throw new Error(
-          `${label}: '${key}' must use the HTML tags of the base message, ${base.tags}, but uses ${instance.tags}.`
+          `${label}: '${key}' must use the HTML tags of the frontend message, ${frontend.tags}, but uses ${instance.tags}.`
         );
     }
     return locale;
@@ -128,8 +128,8 @@ export function assertSupportedLocalesCompiled({ supportedLocales, compiledLocal
   );
 }
 
-/** The base inlang project, relative to the frontend directory. */
-const BASE_PROJECT = './project.inlang';
+/** The frontend's own inlang project, relative to the frontend directory. */
+const FRONTEND_PROJECT = './project.inlang';
 
 /** The generated inlang project, relative to the frontend directory. */
 const INSTANCE_PROJECT = './.instance/project.inlang';
@@ -145,8 +145,8 @@ interface InlangSettings {
   [key: string]: unknown;
 }
 
-function readBaseSettings(frontendDir: string): InlangSettings {
-  return JSON.parse(fs.readFileSync(path.join(frontendDir, BASE_PROJECT, 'settings.json'), 'utf8'));
+function readFrontendSettings(frontendDir: string): InlangSettings {
+  return JSON.parse(fs.readFileSync(path.join(frontendDir, FRONTEND_PROJECT, 'settings.json'), 'utf8'));
 }
 
 /**

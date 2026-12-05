@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { assertSupportedLocalesCompiled, instanceMessagesProject, validateInstanceMessages } from './instanceMessages';
+import { assertSupportedLocalesCompiled, instanceInlangProject, validateInstanceMessages } from './instanceMessages';
 
-const BASE_SETTINGS = {
+const FRONTEND_SETTINGS = {
   baseLocale: 'en',
   locales: ['en', 'fi'],
   modules: ['https://example.invalid/plugin.js'],
@@ -14,7 +14,7 @@ const BASE_SETTINGS = {
   }
 };
 
-const BASE_MESSAGES: Record<string, Record<string, unknown>> = {
+const FRONTEND_MESSAGES: Record<string, Record<string, unknown>> = {
   en: {
     about: { about: { title: 'About', body: '<p>Read <strong>this</strong></p>' } },
     common: {
@@ -44,8 +44,8 @@ beforeEach(() => {
   frontendDir = path.join(repoRoot, 'apps', 'frontend');
   instanceDir = path.join(repoRoot, 'instance', 'messages');
   fs.mkdirSync(path.join(frontendDir, 'project.inlang'), { recursive: true });
-  fs.writeFileSync(path.join(frontendDir, 'project.inlang', 'settings.json'), JSON.stringify(BASE_SETTINGS));
-  for (const [locale, files] of Object.entries(BASE_MESSAGES)) {
+  fs.writeFileSync(path.join(frontendDir, 'project.inlang', 'settings.json'), JSON.stringify(FRONTEND_SETTINGS));
+  for (const [locale, files] of Object.entries(FRONTEND_MESSAGES)) {
     fs.mkdirSync(path.join(frontendDir, 'messages', locale), { recursive: true });
     for (const [namespace, content] of Object.entries(files))
       fs.writeFileSync(path.join(frontendDir, 'messages', locale, `${namespace}.json`), JSON.stringify(content));
@@ -66,27 +66,27 @@ function generatedSettingsPath(): string {
   return path.join(frontendDir, '.instance', 'project.inlang', 'settings.json');
 }
 
-describe('instanceMessagesProject without instance messages', () => {
-  test('no instance/messages directory returns the base project and writes nothing', () => {
-    expect(instanceMessagesProject({ frontendDir, repoRoot })).toBe('./project.inlang');
+describe('instanceInlangProject without instance messages', () => {
+  test('no instance/messages directory returns the frontend project and writes nothing', () => {
+    expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./project.inlang');
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
   });
 
-  test('a directory holding no .json file returns the base project and writes nothing', () => {
+  test('a directory holding no .json file returns the frontend project and writes nothing', () => {
     writeInstanceFile('README.md', '# notes');
-    expect(instanceMessagesProject({ frontendDir, repoRoot })).toBe('./project.inlang');
+    expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./project.inlang');
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
   });
 });
 
-describe('instanceMessagesProject with instance messages', () => {
-  test('writes the base settings with the rebased patterns and the instance pattern last', () => {
+describe('instanceInlangProject with instance messages', () => {
+  test('writes the frontend settings with the rebased patterns and the instance pattern last', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
-    expect(instanceMessagesProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
+    expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
     const written = fs.readFileSync(generatedSettingsPath(), 'utf8');
     expect(written.endsWith('}\n')).toBe(true);
     expect(JSON.parse(written)).toEqual({
-      ...BASE_SETTINGS,
+      ...FRONTEND_SETTINGS,
       'plugin.inlang.messageFormat': {
         pathPattern: [
           '../messages/{locale}/about.json',
@@ -104,7 +104,7 @@ describe('instanceMessagesProject with instance messages', () => {
     expect(validateInstanceMessages({ frontendDir, repoRoot }).sort()).toEqual(['en', 'fi']);
   });
 
-  test('accepts nested and variant overrides that keep the base signature', () => {
+  test('accepts nested and variant overrides that keep the frontend signature', () => {
     writeInstanceFile('en.json', {
       about: { body: '<p>Please <strong>read</strong></p>' },
       common: { count: [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }] }
@@ -113,16 +113,16 @@ describe('instanceMessagesProject with instance messages', () => {
   });
 });
 
-describe('instanceMessagesProject with a base locale', () => {
-  test("the base project's own base locale returns the base project and writes nothing", () => {
-    expect(instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'en' })).toBe('./project.inlang');
+describe('instanceInlangProject with a default locale', () => {
+  test("the frontend project's own base locale returns the frontend project and writes nothing", () => {
+    expect(instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'en' })).toBe('./project.inlang');
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
   });
 
-  test('another compiled locale writes the base settings with that base locale and no instance pattern', () => {
-    expect(instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'fi' })).toBe('./.instance/project.inlang');
+  test('another compiled locale writes the frontend settings with that base locale and no instance pattern', () => {
+    expect(instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' })).toBe('./.instance/project.inlang');
     expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'))).toEqual({
-      ...BASE_SETTINGS,
+      ...FRONTEND_SETTINGS,
       baseLocale: 'fi',
       'plugin.inlang.messageFormat': {
         pathPattern: ['../messages/{locale}/about.json', '../messages/{locale}/common.json']
@@ -132,21 +132,21 @@ describe('instanceMessagesProject with a base locale', () => {
 
   test('with instance messages, sets the base locale and appends the instance pattern', () => {
     writeInstanceFile('en.json', { about: { title: 'About us' } });
-    expect(instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'fi' })).toBe('./.instance/project.inlang');
+    expect(instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' })).toBe('./.instance/project.inlang');
     const settings = JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'));
     expect(settings.baseLocale).toBe('fi');
     expect(settings['plugin.inlang.messageFormat'].pathPattern.at(-1)).toBe('../../../instance/messages/{locale}.json');
   });
 
-  test("instance messages are still validated against the base project's base locale", () => {
+  test("instance messages are still validated against the frontend project's base locale", () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {nimi}' } });
-    expect(() => instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'fi' })).toThrow(
-      "'common.hello' must use the placeholders of the base message, {name}, but uses {nimi}"
+    expect(() => instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' })).toThrow(
+      "'common.hello' must use the placeholders of the frontend message, {name}, but uses {nimi}"
     );
   });
 
   test('a locale that is not compiled fails, naming it and the compiled locales', () => {
-    expect(() => instanceMessagesProject({ frontendDir, repoRoot, baseLocale: 'sv' })).toThrow(
+    expect(() => instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'sv' })).toThrow(
       "The default locale 'sv' is not a compiled locale, so it cannot be the base locale (compiled: en, fi)."
     );
     expect(fs.existsSync(path.join(frontendDir, '.instance'))).toBe(false);
@@ -154,21 +154,21 @@ describe('instanceMessagesProject with a base locale', () => {
 });
 
 describe('validateInstanceMessages failures', () => {
-  test('a key that is not in the base catalogue', () => {
+  test('a key that is not in the frontend catalogue', () => {
     writeInstanceFile('fi.json', { common: { nope: 'x' } });
     expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*common\.nope/s
     );
   });
 
-  test('a placeholder set that differs from the base message', () => {
+  test('a placeholder set that differs from the frontend message', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {nimi}' } });
     expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*common\.hello.*\{name\}.*\{nimi\}/s
     );
   });
 
-  test('an HTML tag set that differs from the base message', () => {
+  test('an HTML tag set that differs from the frontend message', () => {
     writeInstanceFile('fi.json', { about: { title: '<script>x</script>' } });
     expect(() => validateInstanceMessages({ frontendDir, repoRoot })).toThrow(
       /instance\/messages\/fi\.json.*about\.title/s
@@ -213,7 +213,7 @@ describe('validateInstanceMessages failures', () => {
     fs.writeFileSync(path.join(target, 'fi.json'), JSON.stringify({ common: { hello: 'Moi {name}' } }));
     fs.mkdirSync(path.dirname(instanceDir), { recursive: true });
     fs.symlinkSync(target, instanceDir);
-    expect(() => instanceMessagesProject({ frontendDir, repoRoot })).toThrow(/instance\/messages.*symbolic link/s);
+    expect(() => instanceInlangProject({ frontendDir, repoRoot })).toThrow(/instance\/messages.*symbolic link/s);
   });
 });
 
