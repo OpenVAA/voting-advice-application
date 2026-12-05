@@ -3,51 +3,45 @@
  *
  * A workflow of this repository runs in public: its log is readable by anyone, a pull request's run takes its workflow file from the pull request, and the default token of the repository may write. The rules below keep a credential, a plan or an attacker's text out of reach of that surface. A local action runs inside the job that calls it, with that job's environment, so its steps are held to the same step and line rules. They are checked by unit tests rather than by a workflow's first run, because a first run is a public push and a mistake in it cannot be taken back.
  *
- * Each violation is one string, `<rule>: <where and what>`, the rule being one of {@link SHARED_RULES} or {@link ACTION_RULES}. A structural rule reads the parsed document; a text rule reads the file line by line, so that it also sees comments.
+ * Each violation is one string, `<rule>: <where and what>`, the rule being one of {@link WORKFLOW_RULES} or {@link ACTION_RULES}. A structural rule reads the parsed document; a text rule reads the file line by line, so that it also sees comments.
  */
 
 import { readFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 
-/** The identifiers of the shared rules, in the order {@link sharedViolations} checks them. */
-export const SHARED_RULES = [
-  'top-level-permissions-empty',
-  'job-permissions-explicit',
+/** The identifiers of the rules that read one step or one line, which a workflow and a local action both obey. */
+const STEP_AND_LINE_RULES = [
   'action-pinned-by-sha',
   'action-tag-comment',
-  'no-pull-request-target',
   'no-artifact-upload',
   'no-privileged-key-name',
   'no-expression-in-run',
-  'id-token-only-where-assumed',
   'checkout-no-persisted-credentials',
-  'runner-label',
   'plan-file-in-runner-temp',
   'status-read-after-or'
 ] as const;
 
-/** One of the shared rules. */
-export type SharedRule = (typeof SHARED_RULES)[number];
-
-/** The identifiers of the rules of a local action, in the order {@link actionViolations} checks them. */
-export const ACTION_RULES = [
-  'action-composite',
-  'action-run-shell',
-  'action-pinned-by-sha',
-  'no-artifact-upload',
-  'no-expression-in-run',
-  'status-read-after-or',
-  'checkout-no-persisted-credentials',
-  'action-tag-comment',
-  'no-privileged-key-name',
-  'plan-file-in-runner-temp'
+/** The identifiers of the rules every workflow obeys, which {@link workflowViolations} checks. */
+export const WORKFLOW_RULES = [
+  'top-level-permissions-empty',
+  'job-permissions-explicit',
+  'no-pull-request-target',
+  'id-token-only-where-assumed',
+  'runner-label',
+  ...STEP_AND_LINE_RULES
 ] as const;
+
+/** One of the workflow rules. */
+export type WorkflowRule = (typeof WORKFLOW_RULES)[number];
+
+/** The identifiers of the rules of a local action, which {@link actionViolations} checks. */
+export const ACTION_RULES = ['action-composite', 'action-run-shell', ...STEP_AND_LINE_RULES] as const;
 
 /** One of the rules of a local action. */
 export type ActionRule = (typeof ACTION_RULES)[number];
 
 /** A rule that reads one step or one line, which a workflow and a local action both obey. */
-type StepOrLineRule = Extract<SharedRule, ActionRule>;
+type StepOrLineRule = (typeof STEP_AND_LINE_RULES)[number];
 
 /** Records one violation of a step or line rule. */
 type Report = (rule: StepOrLineRule, message: string) => void;
@@ -165,7 +159,7 @@ export function triggerEvents(doc: WorkflowDocument): Array<string> {
 }
 
 /**
- * Every violation of the shared rules in one workflow.
+ * Every violation of the workflow rules in one workflow.
  *
  * The rules: the top-level `permissions` is an empty mapping; every job sets its own `permissions`; every action is pinned by a full commit SHA, and its `uses:` line carries the tag in a comment; no trigger is `pull_request_target`; no step uploads an artifact; the text names no service-role or secret key; no `run:` script holds a workflow expression, so secrets and event text reach scripts through `env`; `id-token: write` is granted only to a job that assumes a role, with the credentials action or a script reading the token request URL; every checkout sets `persist-credentials: false`; every job runs on one of {@link RUNNER_LABELS}; every Terraform `-out=` writes under `$RUNNER_TEMP`; and no `run:` script reads `$?` other than in an `||` list on its command's line, as `cmd || name=$?`, or turns errexit off with `set +e`, because a `run:` step that names no `shell:` runs under `bash -e`, which ends the step at a failing command before a status read on the next line runs.
  *
@@ -174,9 +168,9 @@ export function triggerEvents(doc: WorkflowDocument): Array<string> {
  * @returns One string per violation, each starting with the broken rule's identifier; an empty list when the workflow
  *   obeys every rule.
  */
-export function sharedViolations(doc: WorkflowDocument, text: string): Array<string> {
+export function workflowViolations(doc: WorkflowDocument, text: string): Array<string> {
   const violations: Array<string> = [];
-  function report(rule: SharedRule, message: string): void {
+  function report(rule: WorkflowRule, message: string): void {
     violations.push(`${rule}: ${message}`);
   }
 
@@ -222,7 +216,7 @@ export function sharedViolations(doc: WorkflowDocument, text: string): Array<str
 /**
  * Every violation of the rules of a local action, in the metadata file of one action under `.github/actions/`.
  *
- * The action is a composite one, `runs.using: composite` with a non-empty `runs.steps`, and every step with `run` names `shell: bash`, which a composite step must. Its steps and lines obey the shared rules that read a step or a line, because the action runs inside the job that calls it, with that job's environment: every action it uses is pinned by a full commit SHA with the tag in a comment; no step uploads an artifact; the text names no service-role or secret key; no `run` script holds a workflow expression; every checkout sets `persist-credentials: false`; every Terraform `-out=` writes under `$RUNNER_TEMP`; and no `run` script reads `$?` other than in an `||` list on its command's line, or turns errexit off, because `shell: bash` runs with errexit on.
+ * The action is a composite one, `runs.using: composite` with a non-empty `runs.steps`, and every step with `run` names `shell: bash`, which a composite step must. Its steps and lines obey the workflow rules that read a step or a line, because the action runs inside the job that calls it, with that job's environment: every action it uses is pinned by a full commit SHA with the tag in a comment; no step uploads an artifact; the text names no service-role or secret key; no `run` script holds a workflow expression; every checkout sets `persist-credentials: false`; every Terraform `-out=` writes under `$RUNNER_TEMP`; and no `run` script reads `$?` other than in an `||` list on its command's line, or turns errexit off, because `shell: bash` runs with errexit on.
  *
  * @param doc - The parsed action metadata.
  * @param text - The text the metadata was parsed from.

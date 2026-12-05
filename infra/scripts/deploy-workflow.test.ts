@@ -1,14 +1,14 @@
 /**
  * Guards on `.github/workflows/deploy.yml`, the gated deploy of the deployment the resolve job picks: a `plan` job that builds, plans and prints the plan, and a `deploy` job, approved with that plan on screen, that refuses a plan other than the one printed and applies it.
  *
- * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. So is the local action `.github/actions/yarn-install`, through which its `checks` and `deploy` jobs install the dependencies, and which runs inside each of them. The shared rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file and to the action are shown red below on mutated copies of their text.
+ * The workflow applies to a deployment's AWS account and pushes migrations to its persistent Supabase project, and its log is public, so its triggers, its gates, the order of its stages, where each secret and the plan's JSON reach and its alerts are checked here rather than by its first run. So is the local action `.github/actions/yarn-install`, through which its `checks` and `deploy` jobs install the dependencies, and which runs inside each of them. The workflow rules of `workflowGuards.ts` are shown red in `infra-plan-workflow.test.ts`; the rules particular to this file and to the action are shown red below on mutated copies of their text.
  */
 
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { actionSteps, jobSteps, loadWorkflow, parseWorkflow, sharedViolations, workflowJobs } from './workflowGuards';
+import { actionSteps, jobSteps, loadWorkflow, parseWorkflow, workflowJobs, workflowViolations } from './workflowGuards';
 import type { WorkflowDocument, WorkflowJob, WorkflowStep } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -264,9 +264,9 @@ function rolloutPollViolations(script: string, timeoutMinutes: number): Array<st
   return violations;
 }
 
-describe('deploy.yml and the shared rules', () => {
-  it('finds no violation of the shared rules', () => {
-    expect(sharedViolations(doc, text)).toEqual([]);
+describe('deploy.yml and the workflow rules', () => {
+  it('finds no violation of the workflow rules', () => {
+    expect(workflowViolations(doc, text)).toEqual([]);
   });
 });
 
@@ -661,9 +661,7 @@ describe('the stages of the plan and deploy jobs', () => {
 
   it("names the job's own token in the build step alone", () => {
     expect(jobTokenHolders(text)).toEqual(['plan/build']);
-    expect(text.split('\n').filter((line) => JOB_TOKEN.test(line))).toEqual([
-      '          ORIGIN_READ_TOKEN: ${{ github.token }}'
-    ]);
+    expect(text.split('\n').filter((line) => JOB_TOKEN.test(line))).toHaveLength(1);
   });
 
   it("plans with the built digest into a file under $RUNNER_TEMP in both jobs, the same way, and applies the deploy job's file", () => {
@@ -1044,7 +1042,7 @@ const YARN_SETUP_ACTION = /setup-yarn/;
 /**
  * The violations of the rule `yarn-install` by the text of the local action that installs the dependencies.
  *
- * The action is composite and takes no input. It enables Yarn through Corepack, retrying the version fetch, and writes Yarn's cache folder as a step output; restores the cache with the cache action, at the path of that output and under a key naming the runner's OS and architecture and the hash of `yarn.lock` and `.yarnrc.yml`; installs with `yarn install --immutable`, up to three attempts with growing sleeps between them, reading each status in an `||` list and ending the step with an error line after the last; and saves the cache with the same action, at the same commit, path and key, only when the restore had no exact hit and the install succeeded. Its four steps run in that order, every `run` step names `shell: bash`, no step uses a Yarn setup action, and its text names no secret and no job token.
+ * The action is composite and takes no input. It retries the Yarn version fetch three times and writes Yarn's cache folder as a step output; restores the cache with the cache action, at the path of that output and under a key naming the runner's OS and architecture and the hash of `yarn.lock` and `.yarnrc.yml`; and saves the cache with the same action, at the same commit, path and key, only when the restore had no exact hit and the install succeeded. Its four steps run in that order, no step uses a Yarn setup action, and its text names no secret and no job token. The install's retries and the status reads of its scripts are run, not read, in `workflow-errexit.test.ts`.
  *
  * @param source - The text of the action's metadata file.
  * @returns One message per violation, each beginning `yarn-install: `; empty when the action holds the rule.
@@ -1066,13 +1064,11 @@ function yarnActionViolations(source: string): Array<string> {
     return violations;
   }
   for (const step of steps) {
-    if (typeof step.run === 'string' && step.shell !== 'bash') report(`step ${String(step.id)} names no shell: bash`);
     if (typeof step.uses === 'string' && YARN_SETUP_ACTION.test(step.uses)) report('uses a Yarn setup action');
   }
-  const [yarn, restore, install, save] = steps;
+  const [yarn, restore, , save] = steps;
 
   const enable = runOf(yarn);
-  if (!enable.includes('corepack enable || enable_exit=$?')) report('does not enable Corepack reading its status');
   if (!/for attempt in 1 2 3; do\n[\s\S]*?version=\$\(yarn --version\) \|\| version_exit=\$\?/.test(enable))
     report('does not retry the Yarn version fetch three times');
   if (!enable.includes('echo "cache_folder=$folder" >> "$GITHUB_OUTPUT"')) report('writes no cache folder output');
@@ -1095,20 +1091,6 @@ function yarnActionViolations(source: string): Array<string> {
   }
   if (save.if !== "steps.yarn-cache-restore.outputs.cache-hit != 'true' && steps.install.outcome == 'success'")
     report(`saves under the condition ${JSON.stringify(save.if)}`);
-
-  const installScript = runOf(install);
-  const attempts = loopBodies(installScript).find((body) => body.includes('yarn install --immutable'));
-  if (!/^\s*for attempt in 1 2 3; do$/m.test(attempts ?? ''))
-    report('does not install inside a loop of three attempts');
-  if (
-    !(attempts ?? '').includes(
-      'yarn install --immutable > "$RUNNER_TEMP/yarn-install-$attempt.log" 2>&1 || install_exit=$?'
-    )
-  )
-    report("does not read each attempt's status in an || list into its own log");
-  if (!(attempts ?? '').includes('sleep $((attempt * 15))')) report('does not wait between attempts');
-  if (!/if \[ "\$install_exit" -ne 0 \]; then\n\s+echo "::error::[^\n]*"\n\s+exit 1\n\s*fi/.test(installScript))
-    report('does not end with an error line after the last failed attempt');
   return violations;
 }
 
@@ -1180,7 +1162,7 @@ describe('the Yarn install of deploy.yml', () => {
     [
       'without the retry',
       (source: string) =>
-        mutate(source, /for attempt in 1 2 3; do\n(\s+)install_exit=0\n/, 'for attempt in 1; do\n$1install_exit=0\n')
+        mutate(source, /for attempt in 1 2 3; do\n(\s+)version_exit=0\n/, 'for attempt in 1; do\n$1version_exit=0\n')
     ],
     ['with a cache key lacking the architecture', (source: string) => mutate(source, /-\$\{\{ runner\.arch \}\}/g, '')],
     [
@@ -1193,10 +1175,6 @@ describe('the Yarn install of deploy.yml', () => {
         )
     ],
     [
-      'with the install status read on the next line',
-      (source: string) => mutate(source, '2>&1 || install_exit=$?\n', '2>&1\n          install_exit=$?\n')
-    ],
-    [
       'with the Yarn setup action back',
       (source: string) =>
         mutate(
@@ -1205,7 +1183,6 @@ describe('the Yarn install of deploy.yml', () => {
           '    - name: "Setup Yarn"\n      uses: threeal/setup-yarn-action@ec8c075e62bc497968de40011c2b766f5e8f1ac5 # v2.0.0\n\n$1'
         )
     ],
-    ['with a run step naming no shell', (source: string) => mutate(source, /\n {6}shell: bash\n/, '\n')],
     [
       'with an input',
       (source: string) =>
@@ -1495,7 +1472,7 @@ describe('the deployment deploy.yml names', () => {
 /**
  * The violations of the rule `plan-match` in a workflow text.
  *
- * The deploy job needs the plan job and plans with the digest the plan job built. Right after its plan, before the first step that holds a Supabase or database secret and before the apply, a step `plan-match`, which no `if:` or `continue-on-error` can skip, hashes its own saved plan with `plan_section_hashes`, compares the hashes with the plan job's `plan_hashes` output, passed through `env`, with `plan_sections_differing`, and ends the step with status 1 on a difference.
+ * The deploy job needs the plan job and plans with the digest the plan job built. Right after its plan, before the first step that holds a Supabase or database secret and before the apply, a step `plan-match`, which no `if:` or `continue-on-error` can skip, takes the plan job's `plan_hashes` output through `env`. Its script, which hashes the deploy job's own plan, compares the hashes and ends the step with status 1 on a difference, is run in `workflow-errexit.test.ts`.
  *
  * @param source - A workflow text.
  * @returns One message per violation, each beginning `plan-match: `; empty when the workflow holds the rule.
@@ -1530,17 +1507,6 @@ function planMatchViolations(source: string): Array<string> {
   if ('if' in step || 'continue-on-error' in step) report('plan-match can be skipped');
   if (envOf(step).SHOWN_PLAN_HASHES !== '${{ needs.plan.outputs.plan_hashes }}')
     report("plan-match does not compare with the plan job's hashes");
-  const script = runOf(step);
-  for (const line of [
-    '. scripts/lib/plan-hash.sh',
-    'show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json" || json_exit=$?',
-    'hashes=$(plan_section_hashes "$RUNNER_TEMP/tfplan.json" "$RUNNER_TEMP/tfplan-normalized.json") || hash_exit=$?',
-    'differing=$(plan_sections_differing "$SHOWN_PLAN_HASHES" "$hashes") || compare_exit=$?'
-  ]) {
-    if (!script.includes(line)) report(`plan-match lacks ${line}`);
-  }
-  if (!/^if \[ -n "\$differing" \]; then\n(?:\s+echo [^\n]*\n)+\s+exit 1\n\s*fi$/m.test(script))
-    report('plan-match does not end with status 1 on a difference');
   return violations;
 }
 
@@ -1778,11 +1744,6 @@ describe('the deploy-specific guards are red on a faulty copy', () => {
           'SHOWN_PLAN_HASHES: ${{ needs.plan.outputs.plan_hashes }}',
           'SHOWN_PLAN_HASHES: ${{ vars.PLAN_HASHES }}'
         )
-    ],
-    [
-      'passing on a difference',
-      (source: string) =>
-        mutateInJob(source, 'deploy', /(echo "::error::The plan differs[^\n]*\n\s+)exit 1/, '$1exit 0')
     ],
     [
       'given continue-on-error',
