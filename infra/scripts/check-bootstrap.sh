@@ -42,13 +42,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
 # shellcheck source=../../apps/supabase/scripts/lib/cli.sh
 . "$REPO_ROOT/apps/supabase/scripts/lib/cli.sh"
-HARNESS="$REPO_ROOT/apps/supabase/scripts/isolated-instance.sh"
+# shellcheck source=../../apps/supabase/scripts/lib/isolated-client.sh
+. "$REPO_ROOT/apps/supabase/scripts/lib/isolated-client.sh"
 MIGRATIONS_DIR="$REPO_ROOT/apps/supabase/supabase/migrations"
 
 INSTANCE="bootstrap-check"
 PORT_BASE_BOOTSTRAP=55600
-# isolated-instance.sh names an instance's database container with this prefix and the instance's name.
-CONTAINER_PREFIX="supabase_db_openvaa-iso-"
 DB_ROLE="postgres"
 DB_NAME="postgres"
 # The account every project of a deployment belongs to; bootstrap.sql writes it under this id.
@@ -58,8 +57,6 @@ PASSED_VARIABLES="PUBLIC_PROJECT_ID BOOTSTRAP_STORAGE_URL SUPABASE_SECRET_KEY BO
 
 SCRIPT_UNDER_TEST="$REPO_ROOT/infra/scripts/bootstrap.sql"
 WORK_DIR=""
-CONTAINER=""
-OWNS_INSTANCE=0
 FAILED=0
 RUN_EXIT=0
 
@@ -89,8 +86,8 @@ main() {
   if [ ! -f "$SCRIPT_UNDER_TEST" ]; then
     fatal "the bootstrap script is not a file: $SCRIPT_UNDER_TEST" 2
   fi
-  if [ ! -f "$HARNESS" ]; then
-    fatal "the instance harness is not at $HARNESS" 2
+  if [ ! -f "$ISO_HARNESS" ]; then
+    fatal "the instance harness is not at $ISO_HARNESS" 2
   fi
   if ! command -v docker >/dev/null 2>&1; then
     fatal "docker is not on PATH" 2
@@ -102,7 +99,7 @@ main() {
   local tmp_base="${TMPDIR:-/tmp}"
   WORK_DIR="$(mktemp -d "${tmp_base%/}/openvaa-bootstrap-check.XXXXXX")" || fatal "could not create a working directory under $tmp_base" 2
 
-  start_instance
+  start_owned_instance "$INSTANCE" "$PORT_BASE_BOOTSTRAP" "$MIGRATIONS_DIR"
   check_runs
 
   echo "bootstrap_check_seconds=$SECONDS"
@@ -121,70 +118,14 @@ usage() {
 
 # --- the instance ------------------------------------------------------------------
 
-# Status 0 when the harness lists the instance, 1 when it does not, 2 when the harness could not say.
-instance_exists() {
-  local listed name
-  listed="$(bash "$HARNESS" list </dev/null)" || return 2
-  for name in $listed; do
-    if [ "$name" = "$INSTANCE" ]; then
-      return 0
-    fi
-  done
-  return 1
-}
-
-start_instance() {
-  local exists=0 status=0
-  instance_exists || exists=$?
-  if [ "$exists" -eq 0 ]; then
-    fatal "an instance named '$INSTANCE' already exists. Another run of this check may be in progress; if none is, run: bash $HARNESS stop --name $INSTANCE" 2
-  fi
-  if [ "$exists" -ne 1 ]; then
-    fatal "the harness could not list its instances" 2
-  fi
-  # Claimed before the start, so that a start cut short by a signal is torn down as well.
-  OWNS_INSTANCE=1
-  bash "$HARNESS" start --name "$INSTANCE" --port-base "$PORT_BASE_BOOTSTRAP" --migrations "$MIGRATIONS_DIR" </dev/null >&2 || status=$?
-  if [ "$status" -eq 4 ]; then
-    # The harness refused before it started anything, so nothing here is this run's to stop.
-    OWNS_INSTANCE=0
-  fi
-  if [ "$status" -eq 130 ]; then
-    exit 130
-  fi
-  if [ "$status" -ne 0 ]; then
-    fatal "the database could not be built from $MIGRATIONS_DIR: the harness exited $status and its output is above" 2
-  fi
-
-  # Only the container's name is taken from the harness's `env` output; the rest of it holds the local database password.
-  CONTAINER="$(bash "$HARNESS" env --name "$INSTANCE" </dev/null | sed -n 's/^ISO_DB_CONTAINER=//p')" || fatal "the harness could not describe the instance '$INSTANCE'" 2
-  if [ "$CONTAINER" != "$CONTAINER_PREFIX$INSTANCE" ]; then
-    fatal "the harness names the database container as '$CONTAINER', expected '$CONTAINER_PREFIX$INSTANCE'" 2
-  fi
-}
-
-# Stops the instance when it is listed. A start that failed has removed its own instance, and that is not an error here.
-stop_instance() {
-  local exists=0
-  instance_exists || exists=$?
-  case "$exists" in
-    0) ;;
-    1) return 0 ;;
-    *) return 1 ;;
-  esac
-  bash "$HARNESS" stop --name "$INSTANCE" </dev/null >&2
-}
-
 on_exit() {
   local status=$?
   trap - EXIT
   # A signal during the teardown must not leave the instance half removed. An ignored signal stays ignored in the harness too.
   trap '' INT TERM HUP
-  if [ "$OWNS_INSTANCE" -eq 1 ]; then
-    if stop_instance; then
-      OWNS_INSTANCE=0
-    else
-      echo "check-bootstrap.sh: FATAL -- the instance this run started could not be stopped. Run: bash $HARNESS stop --name $INSTANCE" >&2
+  if [ -n "$ISO_OWNED_INSTANCES" ]; then
+    if ! stop_instance "$INSTANCE"; then
+      echo "check-bootstrap.sh: FATAL -- the instance this run started could not be stopped. Run: bash $ISO_HARNESS stop --name $INSTANCE" >&2
       if [ "$status" -ne 130 ]; then
         status=2
       fi
@@ -208,7 +149,7 @@ on_interrupt() {
 # Runs the SQL on standard input in the instance and prints its rows, unaligned and without headers. A query that fails ends the check with status 2. Call it as a plain assignment, never in a condition or a `local` declaration, so that the failure is not masked.
 query() {
   local status=0
-  { printf '\\set ON_ERROR_STOP on\n'; cat; } | docker exec -i "$CONTAINER" psql -X -q -At -U "$DB_ROLE" -d "$DB_NAME" -f - 2>"$WORK_DIR/query.err" || status=$?
+  { printf '\\set ON_ERROR_STOP on\n'; cat; } | docker exec -i "$ISO_DB_CONTAINER" psql -X -q -At -U "$DB_ROLE" -d "$DB_NAME" -f - 2>"$WORK_DIR/query.err" || status=$?
   if [ "$status" -ne 0 ]; then
     cat "$WORK_DIR/query.err" >&2 || true
     fatal "a query in the instance exited $status" 2
@@ -258,7 +199,7 @@ run_bootstrap() {
     fi
   done
   RUN_EXIT=0
-  docker exec -i "${flags[@]}" "$CONTAINER" psql -X -q -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SCRIPT_UNDER_TEST" >"$WORK_DIR/$1.out" 2>"$WORK_DIR/$1.err" || RUN_EXIT=$?
+  docker exec -i "${flags[@]}" "$ISO_DB_CONTAINER" psql -X -q -U "$DB_ROLE" -d "$DB_NAME" -f - <"$SCRIPT_UNDER_TEST" >"$WORK_DIR/$1.out" 2>"$WORK_DIR/$1.err" || RUN_EXIT=$?
   if [ -s "$WORK_DIR/$1.err" ]; then
     sed "s/^/check-bootstrap.sh: run '$1': /" "$WORK_DIR/$1.err" >&2 || true
   fi
