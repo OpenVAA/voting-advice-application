@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { match } from './etPl';
 
 /**
- * Unit test for the `etPl` SvelteKit param matcher (short-name alias of `entityTypePlural`).
+ * Unit test for the `etPl` SvelteKit param matcher.
  *
  * Accept-set (American spelling):
  *   `candidates` | `organizations` | `alliances`

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { match } from './etSg';
 
 /**
- * Unit test for the `etSg` SvelteKit param matcher (short-name alias of `entityTypeSingular`).
+ * Unit test for the `etSg` SvelteKit param matcher.
  *
  * Accept-set (American spelling):
  *   `candidate` | `organization` | `alliance`

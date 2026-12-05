@@ -1,9 +1,9 @@
 /**
  * Where a JSONB value came from, carried into the parse-failure record so the report names the read rather than just its shape.
  *
- * Only a column name and a row id are ever carried. The offending value is deliberately absent: a `custom_data` or `answers` blob is author-supplied content, and copying it into a log record would move it into a sink that was never in scope for it (T-157-17).
+ * Only a column name and a row id are ever carried. The offending value is deliberately absent: a `custom_data` or `answers` blob is author-supplied content, and copying it into a log record would move it into a sink that was never in scope for it.
  *
- * Declared here rather than in `./parseJsonbColumn` on purpose: this module is the seam every read path depends on, so it depends on nothing inside the adapter itself. `157.1-04` converged the two names — `parseJsonbColumn`'s structurally identical `JsonbColumnSource` is gone and both parse helpers now take this type.
+ * Declared here rather than in `./parseJsonbColumn` on purpose: this module is the seam every read path depends on, so it depends on nothing inside the adapter itself. Both parse helpers take this type.
  */
 export type ParseSource = {
   /** The `table.column` the value was read from. */
@@ -15,7 +15,7 @@ export type ParseSource = {
 /**
  * One zod issue, reduced to what is safe to log: the dotted path, and — for an `unrecognized_keys` issue, whose path names the CONTAINING object rather than the offending key — the key names.
  *
- * The offending VALUE is never carried (T-157-17). `keys` is the field that closes the A2 hole: zod reports an unrecognised TOP-LEVEL key at the empty path, so the path names no member and only `keys` identifies what was refused.
+ * The offending VALUE is never carried. `keys` is needed because zod reports an unrecognised TOP-LEVEL key at the empty path, so the path names no member and only `keys` identifies what was refused.
  */
 export type ParseIssue = {
   /** The dotted path zod reported, `''` for an issue at the root. */
@@ -38,7 +38,7 @@ export type ParseIssue = {
  *
  * The `issues?: undefined` and `value?: undefined` members on the arms that do not carry them are deliberate: TypeScript allows a property access when every arm declares it, so `outcome.issues` is readable without narrowing. That is what keeps the ten `parseImageColumn` call sites from each needing a type guard just to compile.
  *
- * This is a plain object union, deliberately not a `class`. The value crosses SvelteKit's `devalue` load-data serialization boundary, where a constructed instance does not survive and a plain object does, and `CLAUDE.md` § "Instance Checks" records prior `instanceof` trouble in this repository (commit `87efe19a`). It is not a two-state `Result`-alike either: D8's entire content is that `absent` is a THIRD state and not an error.
+ * This is a plain object union, deliberately not a `class`. The value crosses SvelteKit's `devalue` load-data serialization boundary, where a constructed instance does not survive and a plain object does, and `CLAUDE.md` § "Instance Checks" records prior `instanceof` trouble in this repository (commit `87efe19a`). It is not a two-state `Result`-alike either: the point of the type is that `absent` is a THIRD state and not an error.
  */
 export type ParseOutcome<TValue> =
   | { status: 'ok'; value: TValue; issues?: undefined }

@@ -78,7 +78,7 @@ function isCommentLine(line: string): boolean {
 const ALL_FILES = collectSourceFiles(SRC_ROOT);
 const SCANNED_FILES = ALL_FILES.filter((file) => file !== SELF_PATH && !file.startsWith(BARREL_DIR));
 
-describe('no relative import of a relocated layout component (REVIEW-CMP-06)', () => {
+describe('no relative import of a relocated layout component', () => {
   it('scans a plausible slice of the frontend source tree', () => {
     expect(ALL_FILES.length).toBeGreaterThan(MINIMUM_PLAUSIBLE_FILE_COUNT);
     // The self-exclusion must actually exclude this file. If it ever moves out of SRC_ROOT the exclusion becomes a no-op, and the next author to write the forbidden shape into a doc comment here would see a green guard flag nothing.
@@ -111,7 +111,7 @@ describe('no relative import of a relocated layout component (REVIEW-CMP-06)', (
 
     expect(
       offenders,
-      `A relocated layout component is imported through a relative path at: ${offenders.join(', ')}. Those components live under #layouts/main and are reached through the alias, which resolves identically from any depth and in all three resolvers. Do not adjust the ../ depth — import from '#layouts/main/index.ts' instead.`
+      `A relocated layout component is imported through a relative path at: ${offenders.join(', ')}. Those components live under #layouts/main and are reached through the alias, which resolves identically from any depth through the \`imports\` field of the frontend's \`package.json\`. Do not adjust the ../ depth — import from '#layouts/main/index.ts' instead.`
     ).toEqual([]);
   });
 });
