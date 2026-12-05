@@ -156,12 +156,12 @@ const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 /**
  * Create the invitation flow.
  *
- * @param admin - The admin client the flow seeds, cleans up and reads witnesses with. It decides the project every step works in.
+ * @param admin - The admin client the flow seeds, cleans up and reads witnesses with. It decides the project every step works in. When omitted, the flow constructs one for the suite's project at its first step, so a spec that creates the flow at module scope still collects without the secret key.
  * @param options.addressPrefix - The local-part prefix of the addresses the composing spec invents, and the reach of its cleanup; the contract spec's by default. Two specs that run side by side take two prefixes.
  * @param options.dedicatedRows - The dataset rows the flow promises entity-scope grants on, each by its `external_id`; the contract spec's candidate and organization by default. When given, the flow has exactly the rows named: a step asked for the other kind fails, and the cleanup steps leave every other row alone.
  */
 export function createInvitationFlow(
-  admin: SupabaseAdminClient = new SupabaseAdminClient(),
+  admin?: SupabaseAdminClient,
   {
     addressPrefix = INVITATION_TEST_ADDRESS_PREFIX,
     dedicatedRows = CONTRACT_SPEC_ROWS
@@ -169,6 +169,13 @@ export function createInvitationFlow(
 ) {
   /** The project the suite seeds, which every request names. */
   const projectId = resolveE2eProjectId();
+
+  let resolvedAdmin: SupabaseAdminClient | undefined;
+
+  /** The flow's admin client: the one it was given, or one constructed at the first step that needs it. */
+  function adminClient(): SupabaseAdminClient {
+    return (resolvedAdmin ??= admin ?? new SupabaseAdminClient());
+  }
 
   /** Every answer the function gave in this flow, by operation, kept to search for a value that must never be answered. */
   const answers: Array<{ operation: string; text: string }> = [];
@@ -193,7 +200,7 @@ export function createInvitationFlow(
   /** One of the flow's reserved rows as the database holds it now. */
   async function readDedicatedRow(target: DedicatedTarget): Promise<DedicatedRow> {
     const { table, externalId } = dedicatedRowOf(target);
-    const found = await admin.findData(table, { external_id: { $eq: externalId } });
+    const found = await adminClient().findData(table, { external_id: { $eq: externalId } });
     const row = found.type === 'success' ? found.data?.[0] : undefined;
     if (typeof row?.id !== 'string' || typeof row.confirmed !== 'boolean') {
       throw new Error(
@@ -206,7 +213,7 @@ export function createInvitationFlow(
   /** The id of an entity of the suite's project, named as the dataset names it. */
   async function entityIdOf(entity: EntityGrantTarget): Promise<string> {
     const { table } = ENTITY_TABLES[entity.entityType];
-    const found = await admin.findData(table, { external_id: { $eq: entity.externalId } });
+    const found = await adminClient().findData(table, { external_id: { $eq: entity.externalId } });
     const id = found.type === 'success' ? found.data?.[0]?.id : undefined;
     if (typeof id !== 'string') {
       throw new Error(
@@ -218,7 +225,7 @@ export function createInvitationFlow(
 
   /** How many editor grants name an entity. Throws when the grants cannot be read. */
   async function editorCountOf(entity: EntityGrantTarget): Promise<number> {
-    const found = await admin.findData('grants', {
+    const found = await adminClient().findData('grants', {
       scope: { $eq: 'entity' },
       target_type: { $eq: entity.entityType },
       target_id: { $eq: await entityIdOf(entity) },
@@ -230,7 +237,7 @@ export function createInvitationFlow(
 
   /** The invitations of the suite's project addressed to an address under the spec's prefix. Throws when they cannot be read. */
   async function invitationsUnderPrefix(): Promise<Array<{ id: string; email: string }>> {
-    const found = await admin.findData('invitations', { email: { $like: `${addressPrefix}%` } });
+    const found = await adminClient().findData('invitations', { email: { $like: `${addressPrefix}%` } });
     if (found.type !== 'success') throw new Error(`invitationFlow: reading the invitations failed: ${found.cause}`);
     return (found.data ?? []).map((row) => ({ id: String(row.id), email: String(row.email) }));
   }
@@ -256,7 +263,7 @@ export function createInvitationFlow(
   ): Promise<void> {
     expect(outcome, 'the request finished without handing a mail over').toBe('not-sent');
     expect(await mailSubjects(address), 'mails the catcher holds for the address').toHaveLength(mails);
-    if (noAccount) expect(await admin.hasAuthUser(address), 'an account exists for the address').toBe(false);
+    if (noAccount) expect(await adminClient().hasAuthUser(address), 'an account exists for the address').toBe(false);
   }
 
   /** The subject of every mail the catcher holds for an address right now. Throws when the catcher cannot be read. */
@@ -298,7 +305,7 @@ export function createInvitationFlow(
      * For the moment between the seeding and the link request: the account comes into being when a link is asked for, and the grant when the invited user claims.
      */
     async expectSeedingAloneCreatedNothing(entity: EntityGrantTarget, email: string): Promise<void> {
-      expect(await admin.hasAuthUser(email), 'an account exists for the invited address').toBe(false);
+      expect(await adminClient().hasAuthUser(email), 'an account exists for the invited address').toBe(false);
       expect(await editorCountOf(entity), 'editor grants naming the invited entity').toBe(0);
     },
 
@@ -313,7 +320,7 @@ export function createInvitationFlow(
       email: string,
       { confirmEntity }: SeedingOptions
     ): Promise<SeededInvitation> {
-      const [seeded] = await admin.createInvitations(
+      const [seeded] = await adminClient().createInvitations(
         [{ target_type: target, external_id: dedicatedRowOf(target).externalId, email }],
         { confirmEntity }
       );
@@ -331,7 +338,7 @@ export function createInvitationFlow(
       email: string,
       { confirmEntity }: SeedingOptions
     ): Promise<SeededInvitation> {
-      const [seeded] = await admin.createInvitations([{ scope: 'project', role, email }], { confirmEntity });
+      const [seeded] = await adminClient().createInvitations([{ scope: 'project', role, email }], { confirmEntity });
       return seeded;
     },
 
@@ -344,7 +351,7 @@ export function createInvitationFlow(
       target: DedicatedTarget,
       { confirmEntity }: SeedingOptions
     ): Promise<{ invitation: SeededInvitation; code: string }> {
-      const [invitation] = await admin.createInvitations(
+      const [invitation] = await adminClient().createInvitations(
         [{ target_type: target, external_id: dedicatedRowOf(target).externalId }],
         { confirmEntity }
       );
@@ -367,7 +374,7 @@ export function createInvitationFlow(
       target: DedicatedTarget,
       { confirmEntity, acceptTermsOfUse = false }: SeedingOptions & { acceptTermsOfUse?: boolean }
     ): Promise<{ code: string; claimant: PasswordUser }> {
-      const [invitation] = await admin.createInvitations(
+      const [invitation] = await adminClient().createInvitations(
         [{ target_type: target, external_id: dedicatedRowOf(target).externalId }],
         { confirmEntity }
       );
@@ -375,9 +382,9 @@ export function createInvitationFlow(
       const code = invitation.code;
       const email = freshInvitationAddress(addressPrefix);
 
-      const witness = await admin.openLinkWitness();
+      const witness = await adminClient().openLinkWitness();
       await requestLink({ projectId, code, email, witness });
-      if ((await admin.awaitLinkWitness(witness)) !== 'sent') {
+      if ((await adminClient().awaitLinkWitness(witness)) !== 'sent') {
         throw new Error('invitationFlow: the link request made with the seeded code handed no mail over');
       }
 
@@ -393,8 +400,8 @@ export function createInvitationFlow(
 
       const password = freshPassword();
       await setPassword({ accessToken: session.accessToken, password });
-      if (acceptTermsOfUse) await admin.acceptTermsOfUse(email);
-      await admin.releaseLinkSlot(email);
+      if (acceptTermsOfUse) await adminClient().acceptTermsOfUse(email);
+      await adminClient().releaseLinkSlot(email);
 
       return { code, claimant: { email, password } };
     },
@@ -419,7 +426,7 @@ export function createInvitationFlow(
       target: DedicatedTarget
     ): Promise<Array<{ id: string; created_at: string; claimed: boolean }>> {
       const { id } = await readDedicatedRow(target);
-      const found = await admin.findData('invitations', { target_id: { $eq: id } });
+      const found = await adminClient().findData('invitations', { target_id: { $eq: id } });
       if (found.type !== 'success') throw new Error(`invitationFlow: reading the invitations failed: ${found.cause}`);
       return (found.data ?? []).map((row) => ({
         id: String(row.id),
@@ -439,7 +446,7 @@ export function createInvitationFlow(
       email: string,
       { confirmEntity, locale }: SeedingOptions & { locale?: string }
     ): Promise<SeededInvitation> {
-      return admin.inviteByEmail({
+      return adminClient().inviteByEmail({
         entityType: target,
         externalId: dedicatedRowOf(target).externalId,
         email,
@@ -473,9 +480,9 @@ export function createInvitationFlow(
       locale?: string;
       headers?: Record<string, string>;
     }): Promise<FinishedLinkRequest> {
-      const witness = await admin.openLinkWitness();
+      const witness = await adminClient().openLinkWitness();
       const answer = recorded('request-link', await requestLink({ projectId, ...fields, witness }));
-      const outcome = await admin.awaitLinkWitness(witness);
+      const outcome = await adminClient().awaitLinkWitness(witness);
       return { answer, outcome };
     },
 
@@ -487,9 +494,9 @@ export function createInvitationFlow(
      * @param fields.app - The app the request is made in, when it is not the Contestant App.
      */
     async askForRecovery(fields: { email: string; locale?: string; app?: 'admin' }): Promise<FinishedLinkRequest> {
-      const witness = await admin.openLinkWitness();
+      const witness = await adminClient().openLinkWitness();
       const answer = recorded('request-recovery', await requestRecovery({ projectId, ...fields, witness }));
-      const outcome = await admin.awaitLinkWitness(witness);
+      const outcome = await adminClient().awaitLinkWitness(witness);
       return { answer, outcome };
     },
 
@@ -514,7 +521,7 @@ export function createInvitationFlow(
      * @returns `sent` when the request's work handed a mail over, `not-sent` when it did not.
      */
     async witnessPageRequest(page: Page, action: () => Promise<void>): Promise<LinkWitnessOutcome> {
-      const witness = await admin.openLinkWitness();
+      const witness = await adminClient().openLinkWitness();
       let witnessed = 0;
       let unwitnessed = 0;
       const addWitness = async (route: Route): Promise<void> => {
@@ -538,7 +545,7 @@ export function createInvitationFlow(
       endWitnessing();
       expect(unwitnessed, 'further link requests of the page, which carried no witness').toBe(0);
 
-      return admin.awaitLinkWitness(witness);
+      return adminClient().awaitLinkWitness(witness);
     },
 
     /**
@@ -824,7 +831,7 @@ export function createInvitationFlow(
 
     /** The rows of `public.grants` a user holds, as a set of four-column tuples. */
     async grantRowsOf(email: string): Promise<Array<GrantClaim>> {
-      return asGrantSet(await admin.grantRowsForUser(email));
+      return asGrantSet(await adminClient().grantRowsForUser(email));
     },
 
     /**
@@ -833,7 +840,7 @@ export function createInvitationFlow(
      * @throws Error when the invitations cannot be read.
      */
     async invitationsAddressedTo(email: string): Promise<Array<InvitationState>> {
-      const found = await admin.findData('invitations', { email: { $eq: email.trim().toLowerCase() } });
+      const found = await adminClient().findData('invitations', { email: { $eq: email.trim().toLowerCase() } });
       if (found.type !== 'success') throw new Error(`invitationFlow: reading the invitations failed: ${found.cause}`);
       return (found.data ?? []).map((row) => ({
         id: String(row.id),
@@ -847,12 +854,12 @@ export function createInvitationFlow(
      * @returns How many invitations were withdrawn.
      */
     withdrawInvitationsOf(email: string): Promise<number> {
-      return admin.removeInvitations({ emails: [email] });
+      return adminClient().removeInvitations({ emails: [email] });
     },
 
     /** Whether an auth user holds an address. Throws when the users cannot be listed. */
     hasAccount(email: string): Promise<boolean> {
-      return admin.hasAuthUser(email);
+      return adminClient().hasAuthUser(email);
     },
 
     /**
@@ -871,7 +878,7 @@ export function createInvitationFlow(
         throw new Error(`invitationFlow: the address ${email} does not begin with ${addressPrefix}`);
       }
       const user = { email, password: freshPassword() };
-      await admin.forceRegisterUser(user.email, user.password, {
+      await adminClient().forceRegisterUser(user.email, user.password, {
         entityGrants: editorOf ? [{ entityType: editorOf, externalId: dedicatedRowOf(editorOf).externalId }] : [],
         acceptTermsOfUse
       });
@@ -880,7 +887,7 @@ export function createInvitationFlow(
 
     /** Give back the one-mail-per-address slot of an address, so the next request for it is not answered by the interval. */
     releaseLinkSlot(email: string): Promise<void> {
-      return admin.releaseLinkSlot(email);
+      return adminClient().releaseLinkSlot(email);
     },
 
     // -----------------------------------------------------------------------
@@ -893,10 +900,10 @@ export function createInvitationFlow(
      * Safe on a clean database and after an interrupted run alike.
      */
     async resetDedicatedRows(): Promise<void> {
-      await admin.removeUsersByEmailPrefix(addressPrefix);
+      await adminClient().removeUsersByEmailPrefix(addressPrefix);
       const rows = await readEveryDedicatedRow();
-      await admin.removeInvitations({ targetIds: rows.map((row) => row.id) });
-      for (const row of rows) await admin.update(row.table, row.id, { confirmed: false });
+      await adminClient().removeInvitations({ targetIds: rows.map((row) => row.id) });
+      for (const row of rows) await adminClient().update(row.table, row.id, { confirmed: false });
     },
 
     /** What a run left behind: invitations on the flow's reserved rows, and users whose address begins with the spec's prefix. */
@@ -904,11 +911,11 @@ export function createInvitationFlow(
       const rows = await readEveryDedicatedRow();
       let invitations = 0;
       if (rows.length > 0) {
-        const found = await admin.findData('invitations', { target_id: { $in: rows.map((row) => row.id) } });
+        const found = await adminClient().findData('invitations', { target_id: { $in: rows.map((row) => row.id) } });
         if (found.type !== 'success') throw new Error(`invitationFlow: reading the invitations failed: ${found.cause}`);
         invitations = (found.data ?? []).length;
       }
-      return { invitations, users: await admin.countUsersByEmailPrefix(addressPrefix) };
+      return { invitations, users: await adminClient().countUsersByEmailPrefix(addressPrefix) };
     },
 
     /**
@@ -917,16 +924,16 @@ export function createInvitationFlow(
      * For a spec that writes on no reserved row. Safe on a clean database and after an interrupted run alike.
      */
     async removeEverythingUnderPrefix(): Promise<void> {
-      await admin.removeUsersByEmailPrefix(addressPrefix);
+      await adminClient().removeUsersByEmailPrefix(addressPrefix);
       const emails = (await invitationsUnderPrefix()).map((invitation) => invitation.email);
-      await admin.removeInvitations({ emails });
+      await adminClient().removeInvitations({ emails });
     },
 
     /** What a run left behind under the spec's address prefix: invitations addressed to it, and users whose address begins with it. */
     async leftoversUnderPrefix(): Promise<{ invitations: number; users: number }> {
       return {
         invitations: (await invitationsUnderPrefix()).length,
-        users: await admin.countUsersByEmailPrefix(addressPrefix)
+        users: await adminClient().countUsersByEmailPrefix(addressPrefix)
       };
     }
   };
