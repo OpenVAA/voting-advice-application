@@ -114,7 +114,7 @@ variable "identity_callback_server_secret" {
 }
 
 variable "legacy_api_keys_enabled" {
-  description = "Whether the project's legacy anon and service_role JWT keys are enabled: false disables them and true enables them again. Null, the default, leaves the switch unmanaged, so the module writes nothing. Set it in terraform.tfvars only in the sitting that disables the keys, whose plan holds this one change."
+  description = "Whether the project's legacy anon and service_role JWT keys are enabled: false disables them and true enables them again. Null, the default, leaves the switch unmanaged, so the module writes nothing. A new deployment sets it to false in terraform.tfvars from its first apply, so its project runs on the publishable and secret keys alone. A deployment whose clients still use the legacy keys sets it to false in a sitting of its own, once they no longer do, whose plan holds this one change."
   type        = bool
   default     = null
 }
@@ -124,11 +124,6 @@ variable "functions_secret_key_name" {
   type        = string
   default     = "default"
   nullable    = false
-
-  validation {
-    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_secret_key_name))
-    error_message = "functions_secret_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
-  }
 }
 
 variable "functions_publishable_key_name" {
@@ -136,9 +131,4 @@ variable "functions_publishable_key_name" {
   type        = string
   default     = "default"
   nullable    = false
-
-  validation {
-    condition     = can(regex("^[a-z_][a-z0-9_]*$", var.functions_publishable_key_name))
-    error_message = "functions_publishable_key_name must be a key name the platform accepts: a lower-case letter or an underscore, followed by lower-case letters, digits and underscores (^[a-z_][a-z0-9_]*$)."
-  }
 }
