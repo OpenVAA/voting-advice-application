@@ -32,10 +32,12 @@ If you see stale module errors after a fresh clone or after a long-running dev s
 
 ### Path aliases
 
-- `#lib` → `apps/frontend/src/lib`
-- `$types` → `apps/frontend/src/lib/types`
-- `$contestant` → `apps/frontend/src/lib/contestant`
-- `$layouts` → `apps/frontend/src/lib/layouts`
+- `#lib/*` → `apps/frontend/src/lib`
+- `#types/*` → `apps/frontend/src/lib/types`
+- `#contestant/*` → `apps/frontend/src/lib/contestant`
+- `#layouts/*` → `apps/frontend/src/lib/layouts`
+
+They are Node subpath imports declared in the `imports` field of `apps/frontend/package.json`, and every specifier is written with its file's extension: `#lib/utils/constants.ts`, or `#layouts/main/index.ts` for a directory barrel.
 
 ## Build
 

@@ -135,7 +135,9 @@ The split is a dependency rule, not a filing convention: a base component that r
 
 8. **No hard-coded locale.** A default or fallback locale is `defaultLocale` from
    `apps/frontend/src/lib/i18n/init.ts` (the `isDefault` entry of `staticSettings.supportedLocales`),
-   never a literal `'en'`; see `.agents/code-review-checklist.md`.
+   never a literal `'en'`; code outside the frontend reads it with
+   `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
+   `.agents/code-review-checklist.md`.
 
 ## Context reactivity — read this before wiring any data into a component
 
