@@ -376,7 +376,7 @@ Plans:
 - [x] 209-06-PLAN.md — `EntityProfileFields` extracted from the contestant profile, DOM unchanged; perm-candidate-editing run (wave 1)
 - [x] 209-07-PLAN.md — app-shared schemas, admin/contestant writer methods, audit-action mirror with history labels (wave 4)
 - [x] 209-08-PLAN.md — Pending tasks page: route, navigation, URL query, columns, load and listing; covering run (wave 5)
-- [ ] 209-09-PLAN.md — queue selection, bulk Accept/Reject, `apply` action, per-row report, outcome mail (wave 6)
+- [x] 209-09-PLAN.md — queue selection, bulk Accept/Reject, `apply` action, per-row report, outcome mail (wave 6)
 - [ ] 209-10-PLAN.md — single-row resolve/link/create-party (with logo upload after create)/merge/confirm/delete/approve/reject dialogs (wave 7)
 - [ ] 209-11-PLAN.md — Nominations panel on the admin contestant page: symbol, confirm, Confirm all, Edit nominations (wave 8)
 - [ ] 209-12-PLAN.md — notices helper; contestant name-change request, pending state and outcome on the profile, act-as read-only; perm-candidate-editing run (wave 9)
