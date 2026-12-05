@@ -13,6 +13,30 @@
       "organization": "Täida oma erakonna põhiandmed ja soovi korral laadi üles logo."
     },
     "logoInfo": "Kõige paremini sobib ruudukujuline pilt: logo kuvatakse väikeses ruudus ja sellest välja jääv osa lõigatakse ära.",
+    "nameRequest": {
+      "approved": "Nimemuutus {names} kiideti heaks.",
+      "cancel": "Tühista",
+      "dismiss": "Peida",
+      "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",
+      "intro": {
+        "candidate": "Sinu nime ei saa siin enam muuta, sest sinu profiil on kinnitatud. Kirjuta soovitud nimi ja administraatorid vaatavad sinu taotluse läbi.",
+        "organization": "Sinu erakonna nime ei saa siin enam muuta, sest erakond on kinnitatud. Kirjuta soovitud nimi ja lühend igas keeles ning administraatorid vaatavad sinu taotluse läbi."
+      },
+      "loadFailed": "Nimemuutuse taotlusi ei õnnestunud laadida.",
+      "open": "Taotle nimemuutust",
+      "openReplace": "Muuda taotlust",
+      "pending": "Taotletud: {names}. Ootab administraatorite otsust.",
+      "reasonLabel": "Põhjendus",
+      "refused": {
+        "failure": "Taotlust ei õnnestunud saata. Proovi uuesti.",
+        "locked": "Nimemuutust ei saa praegu taotleda, sest muutmine on lukustatud.",
+        "notConfirmed": "Taotlust pole vaja: nime saab muuta otse sellel lehel."
+      },
+      "rejected": "Nimemuutust {names} ei kiidetud heaks.",
+      "replaceNote": "See taotlus asendab administraatorite otsust ootava taotluse.",
+      "submit": "Saada taotlus",
+      "title": "Taotle nimemuutust"
+    },
     "removeImage": {
       "candidate": "Eemalda portree",
       "organization": "Eemalda logo"

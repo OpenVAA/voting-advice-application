@@ -13,6 +13,30 @@
       "organization": "Udfyld dit partis grundlæggende oplysninger, og upload et logo, hvis du ønsker det."
     },
     "logoInfo": "Et kvadratisk billede fungerer bedst: logoet vises i et lille kvadrat, og alt uden for det beskæres.",
+    "nameRequest": {
+      "approved": "Navneændringen til {names} blev godkendt.",
+      "cancel": "Annuller",
+      "dismiss": "Skjul",
+      "dismissFailed": "Meddelelsen kunne ikke skjules. Prøv igen.",
+      "intro": {
+        "candidate": "Dit navn kan ikke længere ændres her, fordi din profil er blevet bekræftet. Skriv det navn, du ønsker, så behandler administratorerne din anmodning.",
+        "organization": "Dit partis navn kan ikke længere ændres her, fordi partiet er blevet bekræftet. Skriv det navn og den forkortelse, du ønsker, på hvert sprog, så behandler administratorerne din anmodning."
+      },
+      "loadFailed": "Anmodninger om navneændring kunne ikke indlæses.",
+      "open": "Anmod om navneændring",
+      "openReplace": "Ret anmodningen",
+      "pending": "Anmodet: {names}. Afventer administratorerne.",
+      "reasonLabel": "Begrundelse",
+      "refused": {
+        "failure": "Anmodningen kunne ikke sendes. Prøv igen.",
+        "locked": "Der kan ikke anmodes om navneændring nu, fordi redigering er låst.",
+        "notConfirmed": "Der er ikke brug for en anmodning: navnet kan redigeres direkte på denne side."
+      },
+      "rejected": "Navneændringen til {names} blev ikke godkendt.",
+      "replaceNote": "Denne anmodning erstatter den, der afventer administratorerne.",
+      "submit": "Send anmodning",
+      "title": "Anmod om navneændring"
+    },
     "removeImage": {
       "candidate": "Fjern portræt",
       "organization": "Fjern logo"
