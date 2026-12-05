@@ -27,3 +27,16 @@ Each entry: what was decided, the alternatives, why, and how to reverse it. Noth
 - the walk run on staging (needs hosted accounts and a hosted teardown, which the agent may not touch).
 
 **How to reverse:** change the `CANDIDATE` map in `tests/scripts/manual-walk-setup.ts` to other external ids (and, for walk-only rows, add them to `packages/dev-seed/src/templates/e2e/base.ts`), then update the table in `206-WALK.md` § Before the sitting. A walk left untorn-down makes the suite's specs on these rows fail ("a candidate admits one editor"): run `--teardown`, then `--check`.
+
+## OD-206-06-1: the 24 rows no screen shows stay in the sheets, marked as probably unused (plan 06)
+
+**Decided:** the 24 rows whose `where shown` reads "not found by the map" (5 `contestantApp.questions.*` in section 1, 12 Admin App drafts in section 3, 7 shared keys in section 5) stay in `206-review/fi.csv` and `sv.csv` as exported. The sheets are not edited by hand, so the JSON twins still match them; instead `206-review/README.md` lists the 24 keys and tells the reviewers they may skip them. No key is removed from the catalogues.
+
+**Why:** a text search of `apps/frontend/src` and `packages` finds none of the 24 outside comments and the generated `TranslationKey` union, so they are very probably dead. Removing catalogue keys is a code change outside a translation review (the apply step never removes a key), and hand-editing a `where shown` cell would make the sheet differ from its twin.
+
+**Alternatives:**
+- drop the rows from the sheets (the export would need a filter; a key used through a dynamic template the map misses would then go unreviewed);
+- delete the dead keys from every locale's catalogue now (a code change across seven locales, with `translations.test.ts` and the generated union to update);
+- hand-fill `where shown` with "unused" (the sheet and its twin would disagree).
+
+**How to reverse:** to remove the keys, delete them from `apps/frontend/messages/*/` and regenerate the `TranslationKey` union, then export again; to drop the README's advice, delete its "The 24 rows not found on any screen" section and the paragraph above "The rules".
