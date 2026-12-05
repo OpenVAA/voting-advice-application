@@ -135,7 +135,9 @@ describe('planBulk — accept', () => {
 
   it('approves a name change with both versions', () => {
     const plan = planBulk([nameChange('r1')], 'accept');
-    expect(plan.actions).toEqual([{ action: 'approve-name', request_id: 'r1', request_version: V1, entity_version: V2 }]);
+    expect(plan.actions).toEqual([
+      { action: 'approve-name', request_id: 'r1', request_version: V1, entity_version: V2 }
+    ]);
     expect(plan.counts.approve).toBe(1);
   });
 
@@ -185,7 +187,9 @@ describe('planBulk — reject', () => {
 
   it('rejects a name change with the reason', () => {
     const plan = planBulk([nameChange('r1')], 'reject', 'Offensive');
-    expect(plan.actions).toEqual([{ action: 'reject-name', request_id: 'r1', request_version: V1, reason: 'Offensive' }]);
+    expect(plan.actions).toEqual([
+      { action: 'reject-name', request_id: 'r1', request_version: V1, reason: 'Offensive' }
+    ]);
     expect(plan.counts.reject).toBe(1);
   });
 

@@ -123,7 +123,11 @@ describe('the pending-tasks load', () => {
   });
 });
 
-const CONFIRM = { action: 'confirm', id: '22222222-2222-4222-8222-222222222222', version: '2026-12-04T10:00:00.123456+00:00' };
+const CONFIRM = {
+  action: 'confirm',
+  id: '22222222-2222-4222-8222-222222222222',
+  version: '2026-12-04T10:00:00.123456+00:00'
+};
 const BATCH = '33333333-3333-4333-8333-333333333333';
 
 /** Post the `apply` action with the given `actions` field, recording when the form is read. */
