@@ -6,7 +6,7 @@
  *   1. Parse `--prefix` (alias `--external-id-prefix`, the spelling `seed` uses) / `--help` via `parseArgs` (node:util; keygen.ts precedent; NOT commander/yargs).
  *   2. `--help` short-circuit => print TEARDOWN_USAGE => exit 0.
  *   3. Prefix length guard — `--prefix ''` or a single char would `LIKE %` against effectively every external_id; refuse.
- *   4. Construct the client with {@link createTeardownClient}, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset variable falls through to the local defaults in supabaseAdminClient.ts; Writer's env enforcement is not replayed here since bulk_delete works against the local demo key too. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
+ *   4. Construct the client with {@link createTeardownClient}, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset `SUPABASE_URL` falls through to the local default in supabaseAdminClient.ts; an unset `SUPABASE_SECRET_KEY` throws, naming the variable. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
  *   5. `bulkDelete({ nominations, candidates, ... 10 tables }, { prefix })`.
  *      RPC enforces reverse-dependency order server-side.
  *   6. Storage Path 2 cleanup: list + remove portraits (authoritative — the pg_net trigger, Path 1, is async-racy).
@@ -41,9 +41,10 @@ if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
 /**
  * Build the teardown CLI's service-role client from the environment as it is when this is called.
  *
- * ESM evaluates `supabaseAdminClient.ts` before this module's body, so that module's own `SUPABASE_URL` and `SUPABASE_SECRET_KEY` fallbacks are captured before the repo-root `.env` above is loaded. Passing the values explicitly here is what lets a URL or key that only the `.env` sets reach the client. An unset variable passes `undefined`, which falls through to those local defaults.
+ * ESM evaluates `supabaseAdminClient.ts` before this module's body, so that module's own `SUPABASE_URL` fallback is captured before the repo-root `.env` above is loaded. Passing the URL explicitly here is what lets a URL that only the `.env` sets reach the client; an unset `SUPABASE_URL` passes `undefined`, which falls through to the local default. The secret key is read when the client is constructed, so a key the `.env` sets reaches it either way, and an unset key throws.
  *
  * @param options - locality guard options, passed to the {@link SupabaseAdminClient} constructor.
+ * @throws Error when `SUPABASE_SECRET_KEY` is unset or blank.
  * @throws Error when the resolved URL is not local and neither opt-out is set.
  */
 export function createTeardownClient(options: LocalityGuardOptions = {}): SupabaseAdminClient {

@@ -19,7 +19,7 @@ const TEARDOWN_CLI = resolve(PACKAGE_ROOT, 'src/cli/teardown.ts');
 const SEED_CLI = resolve(PACKAGE_ROOT, 'src/cli/seed.ts');
 const SIMULATE_ROOT_ENV = pathToFileURL(resolve(HERE, 'fixtures/simulateRootEnv.mjs')).href;
 
-const REFUSAL_MARKER = 'Refusing to use the service-role key against non-local Supabase host';
+const REFUSAL_MARKER = 'Refusing to use the secret key against non-local Supabase host';
 const DUMMY_KEY = 'not-a-real-key';
 
 // Non-local by the allowlist, yet nothing can answer on it, so the refusal and its opt-out need no network.

@@ -50,4 +50,8 @@ describe('USAGE (CLI-04)', () => {
     expect(USAGE).toContain('SUPABASE_URL');
     expect(USAGE).toContain('SUPABASE_SECRET_KEY');
   });
+
+  it('names the workspace command that prints the secret key, which runs from the repo root', () => {
+    expect(USAGE).toMatch(/`yarn workspace @openvaa\/supabase supabase\s+status -o env`/);
+  });
 });

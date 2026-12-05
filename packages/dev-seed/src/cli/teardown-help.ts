@@ -37,7 +37,8 @@ Environment:
                                     Falls back to PUBLIC_SUPABASE_URL when unset.
   SUPABASE_SECRET_KEY               Secret key; it acts as the service_role role,
                                     which bypasses RLS (the SECRET_KEY line of
-                                    \`supabase status -o env\`, never committed).
+                                    \`yarn workspace @openvaa/supabase supabase
+                                    status -o env\`, never committed).
   DEV_SEED_ALLOW_REMOTE             Set to 1 (or true) to permit a non-local host,
                                     like --allow-remote. Set it per invocation,
                                     never in the repo-root \`.env\`.
