@@ -34,9 +34,9 @@ export type BulkPlan = {
 /**
  * Plan a bulk accept or reject of the selected queue rows: exactly the actions the database will take, one per row, in the rows' order.
  *
- * Accept links a requested parent to the project's one party or alliance of that name, or creates it (D-65, D-66); the database decides which at the time of the call, and the counts follow the effect the queue foresaw. A name that matches more than one is skipped, for a single-row choice. A placeholder and an unconfirmed nomination are confirmed, and a name change approved with the versions both of the request and of the entity.
+ * Accept links a requested parent to the project's one party or alliance of that name, or creates it; the database decides which at the time of the call, and the counts follow the effect the queue foresaw. A name that matches more than one is skipped, for a single-row choice. A placeholder and an unconfirmed nomination are confirmed, and a name change approved with the versions both of the request and of the entity.
  *
- * Reject leaves a requested parent's nominations standing alone, deletes a placeholder (D-55) and rejects a name change, each with the one optional reason (D-62). Where the election requires a parent, neither a group nor a placeholder is rejected (D-49, D-70): the database would refuse it, and only a link or a merge can resolve the row. An unconfirmed nomination already stands unconfirmed, so a reject does not apply to it.
+ * Reject leaves a requested parent's nominations standing alone, deletes a placeholder and rejects a name change, each with the one optional reason. Where the election requires a parent, neither a group nor a placeholder is rejected: the database would refuse it, and only a link or a merge can resolve the row. An unconfirmed nomination already stands unconfirmed, so a reject does not apply to it.
  *
  * A group's members are sent with their versions exactly as the queue read them, so a nomination written since is refused as changed.
  * @param rows - The selected rows.
