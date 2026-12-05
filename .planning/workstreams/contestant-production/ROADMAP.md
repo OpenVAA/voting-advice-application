@@ -296,7 +296,7 @@ Plans:
 - [x] 206-02-PLAN.md — `localePath` and the locale on every entry, answer and preview page object; unconditional covering `perm-closed-project` run over every consumer (I18N-11) (wave 2)
 - [x] 206-03-PLAN.md — +39 fi/sv/en 320 px tests in `contestant-entry-phone` with the stored-language restore; red under the plant, fix list, layout-first fixes, the covering map (shared component, contestant screen, shortened string), green (I18N-11) (wave 3)
 - [x] 206-04-PLAN.md — CI1 views at 320 px in fi and sv in `contestant-identity-provider` (+4), red then green; fixes covered by plan 03's map (I18N-11) (wave 4)
-- [ ] 206-05-PLAN.md — Review tooling: CSV, key-to-screen map with use-based scope (every namespace in the Contestant App's import closure, root layout and error view included), fi/sv sheet export, text-only apply with refusals; input formats fixed (I18N-10) (wave 1)
+- [x] 206-05-PLAN.md — Review tooling: CSV, key-to-screen map with use-based scope (every namespace in the Contestant App's import closure, root layout and error view included), fi/sv sheet export, text-only apply with refusals; input formats fixed (I18N-10) (wave 1)
 - [ ] 206-06-PLAN.md — Opt-in screenshot project, measured width limits, the fi/sv sheets and reviewers' pack in `206-review/` (I18N-10) (wave 5)
 - [ ] 206-07-PLAN.md — Browser-suggested password shape harness with the sitting guard (browsers and the manager) (A11Y-13) (wave 1)
 - [ ] 206-08-PLAN.md — Walk script `206-WALK.md` (flow in fi/en, every carried row, two rulings, password form) and `manual-walk-setup.ts` (A11Y-08, A11Y-13) (wave 1)
