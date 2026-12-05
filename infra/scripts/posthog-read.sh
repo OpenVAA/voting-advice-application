@@ -22,6 +22,7 @@
 #     ph_pageview_session_id_present:  named `pageview` and with `$session_id`
 #     ph_other_events:                 not named `pageview`
 #     ph_other_session_id_present:     not named `pageview` and with `$session_id`
+#     ph_sensitive_session_id_present: named one of SENSITIVE_EVENT_NAMES, the events that reveal an answer or a political leaning, and with `$session_id`
 # Each query is a `HogQLQuery`. The window is [--since, --until), compared in UTC. The answer is parsed with `jq` into those lines only, and an answer of another shape prints `ph_result=unexpected_shape`.
 #
 # The property names and the HogQL of the three event modes, the `persons` link included, are checked against the project's SQL editor before first use: PostHog's naming of a property can differ from what this script assumes, and a query that errors there is fixed here before any capture is read with it.
@@ -73,7 +74,10 @@ EU_HOST="https://eu.posthog.com"
 # Set by the self-test only. Assigned here so that no value from the environment can widen the host allowlist.
 ST_LOOPBACK_ORIGIN=""
 
-PRIVACY_NAMES="ph_events ph_ip_present ph_geoip_present ph_user_agent_present ph_url_present ph_referrer_present ph_host_present ph_person_profile_events ph_persons ph_pageviews ph_pageview_session_id_present ph_other_events ph_other_session_id_present"
+PRIVACY_NAMES="ph_events ph_ip_present ph_geoip_present ph_user_agent_present ph_url_present ph_referrer_present ph_host_present ph_person_profile_events ph_persons ph_pageviews ph_pageview_session_id_present ph_other_events ph_other_session_id_present ph_sensitive_session_id_present"
+
+# The events that reveal a visitor's answer or political leaning: `SENSITIVE_EVENTS` of apps/frontend/src/lib/analytics/events.schema.ts, which posthog-read.test.ts holds this list equal to.
+SENSITIVE_EVENT_NAMES="answer answer_delete question_skip results_ranked_entity results_browse_entity filters_active"
 
 # ---------------------------------------------------------------------------------------------------
 # The read. Every step checks its own status: the self-test runs it in a subshell whose status is tested, where bash does not apply errexit.
@@ -98,10 +102,21 @@ window_clause() {
 
 APP_CLAUSE="properties['openvaa.app'] IS NOT NULL"
 
+# SENSITIVE_EVENT_NAMES as a HogQL list of string literals. The names are fixed in this file and hold no quote.
+sensitive_event_list() {
+  local name list="" separator=""
+  for name in $SENSITIVE_EVENT_NAMES; do
+    list="$list$separator'$name'"
+    separator=", "
+  done
+  printf '(%s)' "$list"
+}
+
 # The HogQL text of an event mode. Every value in it has passed a pattern that admits no quote.
 query_text() {
-  local window
+  local window sensitive
   window="$(window_clause)"
+  sensitive="$(sensitive_event_list)"
   case "$MODE" in
     probe-count)
       printf "SELECT count() FROM events WHERE %s AND properties.questionId = '%s'" "$window" "$PROBE"
@@ -122,7 +137,8 @@ countIf(ifNull(toString(properties.\$process_person_profile), '') != 'false'), \
 countIf(event = 'pageview'), \
 countIf(event = 'pageview' AND properties.\$session_id IS NOT NULL), \
 countIf(event != 'pageview'), \
-countIf(event != 'pageview' AND properties.\$session_id IS NOT NULL) \
+countIf(event != 'pageview' AND properties.\$session_id IS NOT NULL), \
+countIf(event IN $sensitive AND properties.\$session_id IS NOT NULL) \
 FROM events WHERE $window AND $APP_CLAUSE"
       ;;
   esac
@@ -216,7 +232,7 @@ run_read() {
 # Assembled from two parts so that no key-shaped literal appears in the source for a secret scanner to match.
 ST_FAKE_KEY="phx_""fake0000000000000000000000000000000000000000"
 
-# The stand-in. GET /api/projects/<id>/ answers the project with anonymize_ips true. POST /api/projects/<id>/query/ answers a HogQLQuery by its text: one count for the probe and window questions, thirteen for the privacy question. Project 401 answers 401 and project 402 a result of another shape. Every answer body carries the key it was sent and a marker, which the script must print neither of. Each request appends one line to the request log: method, kind, whether the Bearer key matched, whether the window and the probe are in the query text.
+# The stand-in. GET /api/projects/<id>/ answers the project with anonymize_ips true. POST /api/projects/<id>/query/ answers a HogQLQuery by its text: one count for the probe and window questions, fourteen for the privacy question. Project 401 answers 401 and project 402 a result of another shape. Every answer body carries the key it was sent and a marker, which the script must print neither of. Each request appends one line to the request log: method, kind, whether the Bearer key matched, whether the window, the probe and the sensitive event list are in the query text.
 ST_SERVER_JS='
 const http = require("node:http");
 const fs = require("node:fs");
@@ -248,12 +264,13 @@ const server = http.createServer((request, response) => {
     const text = String(body?.query?.query ?? "");
     const windowed = text.includes("2026-11-18 12:00:00") && text.includes("2026-11-18 12:30:00") ? "yes" : "no";
     const probed = text.includes("st-probe_1") ? "yes" : "no";
-    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed}\n`);
+    const sensitive = /event IN \(.*answer_delete.*filters_active/.test(text) ? "yes" : "no";
+    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed} sensitive=${sensitive}\n`);
     if (kind !== "HogQLQuery") return send(400, {});
     if (project === "402") return send(200, { results: [["body-that-must-not-be-recorded"]] });
     let row;
     if (text.includes("questionId")) row = [3];
-    else if (text.includes("$ip")) row = [5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 4];
+    else if (text.includes("$ip")) row = [5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 4, 2];
     else row = [7];
     return send(200, { results: [row], columns: [], hogql: echoed });
   });
@@ -314,13 +331,14 @@ self_test() {
   # shellcheck disable=SC2086
   st_run privacy --project 1 --mode privacy $window || status=$?
   expected_privacy="$(
-    set -- 5 0 0 0 0 0 0 0 0 1 0 4 4
+    set -- 5 0 0 0 0 0 0 0 0 1 0 4 4 2
     for name in $PRIVACY_NAMES; do
       echo "$name=$1"
       shift
     done
   )"
   st_expect "privacy-prints-every-line" st_equals "$status:$(cat "$ST/privacy.out")" "0:$expected_privacy"
+  st_expect "privacy-query-names-the-sensitive-events" grep -qF 'sensitive=yes' "$ST/requests.log"
 
   st_expect "every-mode-prints-named-lines-only" eval \
     'st_named_lines_only "$ST/settings.out" && st_named_lines_only "$ST/probe.out" && st_named_lines_only "$ST/window.out" && st_named_lines_only "$ST/privacy.out"'

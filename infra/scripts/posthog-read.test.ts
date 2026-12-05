@@ -1,11 +1,13 @@
 /**
- * The PostHog read, run through its own self-test: a loopback stand-in for the EU project and query endpoints, which the script reaches as a HogQLQuery POST with a Bearer personal key. Then the usage refusals: a missing key, a project that is not digits, an unknown mode, a host other than the EU app host and a missing window.
+ * The PostHog read, run through its own self-test: a loopback stand-in for the EU project and query endpoints, which the script reaches as a HogQLQuery POST with a Bearer personal key. Then the script's sensitive event list against the analytics vocabulary's. Then the usage refusals: a missing key, a project that is not digits, an unknown mode, a host other than the EU app host and a missing window.
  */
 
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { SENSITIVE_EVENTS } from '../../apps/frontend/src/lib/analytics/events.schema';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -44,6 +46,7 @@ describe('posthog-read.sh', () => {
       'probe-count-prints-count',
       'window-count-prints-count',
       'privacy-prints-every-line',
+      'privacy-query-names-the-sensitive-events',
       'every-mode-prints-named-lines-only',
       'every-query-is-a-hogql-post-with-the-bearer-key',
       'status-401-prints-the-status',
@@ -59,6 +62,14 @@ describe('posthog-read.sh', () => {
     expect(`${stdout}${stderr}`).not.toContain(FAKE_KEY);
     expect(status).toBe(0);
   }, 120_000);
+
+  it('counts the visit id on exactly the sensitive events of the analytics vocabulary', () => {
+    const line = /^SENSITIVE_EVENT_NAMES="([^"]*)"$/m.exec(readFileSync(SCRIPT, 'utf8'));
+    expect(line, 'SENSITIVE_EVENT_NAMES assignment').not.toBeNull();
+    const names = (line?.[1] ?? '').split(' ').filter(Boolean);
+    expect([...names].sort()).toEqual([...SENSITIVE_EVENTS].sort());
+    expect(new Set(names).size).toBe(names.length);
+  });
 
   it('exits 2 without POSTHOG_PERSONAL_API_KEY, naming the variable', () => {
     const { status, stderr } = run(['--project', '1', '--mode', 'settings']);
