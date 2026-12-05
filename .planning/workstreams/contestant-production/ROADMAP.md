@@ -379,7 +379,7 @@ Plans:
 - [x] 209-09-PLAN.md — queue selection, bulk Accept/Reject, `apply` action, per-row report, outcome mail (wave 6)
 - [x] 209-10-PLAN.md — single-row resolve/link/create-party (with logo upload after create)/merge/confirm/delete/approve/reject dialogs (wave 7)
 - [x] 209-11-PLAN.md — Nominations panel on the admin contestant page: symbol, confirm, Confirm all, Edit nominations (wave 8)
-- [ ] 209-12-PLAN.md — notices helper; contestant name-change request, pending state and outcome on the profile, act-as read-only; perm-candidate-editing run (wave 9)
+- [x] 209-12-PLAN.md — notices helper; contestant name-change request, pending state and outcome on the profile, act-as read-only; perm-candidate-editing run (wave 9)
 - [ ] 209-13-PLAN.md — parent-request outcome notices on the nominations page, act-as read-only; perm-candidate-editing run (wave 10)
 - [ ] 209-14-PLAN.md — E2E project `admin-nomination-review`: reserved rows, queue and dataset tests, eight scan pairs, red/green, covering run (wave 11)
 - [ ] 209-15-PLAN.md — E2E panel, conflict proof of SC2, name-change flow and six scan pairs, red/green (wave 12)
