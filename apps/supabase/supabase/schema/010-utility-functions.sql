@@ -6,7 +6,9 @@
 --------------------------------------------------------------------------------
 -- update_updated_at
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.update_updated_at () RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.update_updated_at () RETURNS TRIGGER
+SET
+  search_path = '' AS $$
 BEGIN
   NEW.updated_at = now();
   RETURN NEW;
@@ -28,7 +30,9 @@ CREATE OR REPLACE FUNCTION public.get_localized (
   p_val JSONB,
   p_locale TEXT,
   p_default_locale TEXT DEFAULT 'en'
-) RETURNS TEXT LANGUAGE plpgsql IMMUTABLE AS $$
+) RETURNS TEXT LANGUAGE plpgsql IMMUTABLE
+SET
+  search_path = '' AS $$
 BEGIN
   IF p_val IS NULL THEN
     RETURN NULL;

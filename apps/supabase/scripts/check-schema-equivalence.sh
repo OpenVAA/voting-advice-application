@@ -59,7 +59,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd -P)"
 # shellcheck source=lib/cli.sh
 . "$SCRIPT_DIR/lib/cli.sh"
-HARNESS="$SCRIPT_DIR/isolated-instance.sh"
+# shellcheck source=lib/isolated-client.sh
+. "$SCRIPT_DIR/lib/isolated-client.sh"
 
 SCHEMA_DIR="$(resolve_path apps/supabase/supabase/schema)"
 MIGRATIONS_DIR="$(resolve_path apps/supabase/supabase/migrations)"
@@ -73,8 +74,6 @@ INSTANCE_M="eq-m"
 INSTANCE_S="eq-s"
 PORT_BASE_M=55400
 PORT_BASE_S=55500
-# isolated-instance.sh names an instance's database container with this prefix and the instance's name.
-CONTAINER_PREFIX="supabase_db_openvaa-iso-"
 
 DUMP_ROLE="supabase_admin"
 DUMP_DATABASE="postgres"
@@ -89,8 +88,6 @@ RESTRICT_KEY="openvaaSchemaEquivalence0"
 QUERY_COUNT=4
 
 WORK_DIR=""
-OWNS_M=0
-OWNS_S=0
 
 main() {
   while [ $# -gt 0 ]; do
@@ -111,8 +108,8 @@ main() {
   if [ ! -d "$MIGRATIONS_DIR" ]; then
     fatal "the migrations directory is not a directory: $MIGRATIONS_DIR" 2
   fi
-  if [ ! -f "$HARNESS" ]; then
-    fatal "the instance harness is not at $HARNESS" 2
+  if [ ! -f "$ISO_HARNESS" ]; then
+    fatal "the instance harness is not at $ISO_HARNESS" 2
   fi
   if ! command -v docker >/dev/null 2>&1; then
     fatal "docker is not on PATH" 2
@@ -136,12 +133,12 @@ main() {
   mkdir "$WORK_DIR/schema-as-migration" || fatal "could not create a directory under $WORK_DIR" 2
   write_schema_migration "$SCHEMA_DIR" "$WORK_DIR/schema-as-migration/00001_schema.sql"
 
-  start_instance "$INSTANCE_M" "$PORT_BASE_M" "$MIGRATIONS_DIR" "$m_source"
+  start_owned_instance "$INSTANCE_M" "$PORT_BASE_M" "$MIGRATIONS_DIR"
   write_snapshot "$INSTANCE_M" "$m_snapshot" "$m_source"
   finish_instance "$INSTANCE_M"
   census_and_floor "$m_source" "$m_snapshot"
 
-  start_instance "$INSTANCE_S" "$PORT_BASE_S" "$WORK_DIR/schema-as-migration" "$s_source"
+  start_owned_instance "$INSTANCE_S" "$PORT_BASE_S" "$WORK_DIR/schema-as-migration"
   write_snapshot "$INSTANCE_S" "$s_snapshot" "$s_source"
   finish_instance "$INSTANCE_S"
   census_and_floor "$s_source" "$s_snapshot"
@@ -171,41 +168,14 @@ usage() {
 
 # --- instances ---------------------------------------------------------------------
 
-# Status 0 when the harness lists an instance named $1, 1 when it does not, 2 when the harness could not say.
-instance_exists() {
-  local listed name
-  listed="$(bash "$HARNESS" list </dev/null)" || return 2
-  for name in $listed; do
-    if [ "$name" = "$1" ]; then
-      return 0
-    fi
-  done
-  return 1
-}
-
-# $1 = instance name. Succeeds when no such instance is left. A start that failed has removed its own instance, and that is not an error here.
-stop_instance() {
-  local exists=0
-  instance_exists "$1" || exists=$?
-  case "$exists" in
-    0) ;;
-    1) return 0 ;;
-    *) return 1 ;;
-  esac
-  bash "$HARNESS" stop --name "$1" </dev/null >&2
-}
-
 # Stops what this run started and removes its working directory. Fails when an instance is left.
 cleanup() {
-  local failed=0
+  local failed=0 name
   # A signal during the teardown must not leave an instance half removed. An ignored signal stays ignored in the harness too.
   trap '' INT TERM HUP
-  if [ "$OWNS_M" -eq 1 ]; then
-    if stop_instance "$INSTANCE_M"; then OWNS_M=0; else failed=1; fi
-  fi
-  if [ "$OWNS_S" -eq 1 ]; then
-    if stop_instance "$INSTANCE_S"; then OWNS_S=0; else failed=1; fi
-  fi
+  for name in $ISO_OWNED_INSTANCES; do
+    stop_instance "$name" || failed=1
+  done
   if [ -n "$WORK_DIR" ]; then
     rm -rf -- "$WORK_DIR" || true
   fi
@@ -216,7 +186,7 @@ on_exit() {
   local status=$?
   trap - EXIT
   if ! cleanup; then
-    echo "check-schema-equivalence.sh: FATAL -- an instance this run started could not be stopped. Run: bash $HARNESS stop --name $INSTANCE_M (or $INSTANCE_S)" >&2
+    echo "check-schema-equivalence.sh: FATAL -- an instance this run started could not be stopped. Run: bash $ISO_HARNESS stop --name $INSTANCE_M (or $INSTANCE_S)" >&2
     if [ "$status" -ne 130 ]; then
       status=2
     fi
@@ -231,37 +201,11 @@ on_interrupt() {
   exit 130
 }
 
-# $1 = instance name, $2 = port base, $3 = migrations directory, $4 = what the side is built from, for messages.
-start_instance() {
-  local exists=0 status=0
-  instance_exists "$1" || exists=$?
-  if [ "$exists" -eq 0 ]; then
-    fatal "an instance named '$1' already exists. Another run of this check may be in progress; if none is, run: bash $HARNESS stop --name $1" 2
-  fi
-  if [ "$exists" -ne 1 ]; then
-    fatal "the harness could not list its instances" 2
-  fi
-  # Claimed before the start, so that a start cut short by a signal is torn down as well.
-  if [ "$1" = "$INSTANCE_M" ]; then OWNS_M=1; else OWNS_S=1; fi
-  bash "$HARNESS" start --name "$1" --port-base "$2" --migrations "$3" </dev/null >&2 || status=$?
-  if [ "$status" -eq 4 ]; then
-    # The harness refused before it started anything, so nothing here is this run's to stop.
-    if [ "$1" = "$INSTANCE_M" ]; then OWNS_M=0; else OWNS_S=0; fi
-  fi
-  if [ "$status" -eq 130 ]; then
-    exit 130
-  fi
-  if [ "$status" -ne 0 ]; then
-    fatal "the database of $4 could not be built: the harness exited $status and its output is above. A statement that does not apply is the usual cause." 2
-  fi
-}
-
 # $1 = instance name. Stops it now, so that the two sides never run together.
 finish_instance() {
   if ! stop_instance "$1"; then
     fatal "the instance '$1' could not be stopped" 2
   fi
-  if [ "$1" = "$INSTANCE_M" ]; then OWNS_M=0; else OWNS_S=0; fi
 }
 
 # --- the two sides -----------------------------------------------------------------
@@ -286,16 +230,10 @@ write_schema_migration() {
   fi
 }
 
-# Writes the snapshot of a running instance. $1 = instance name, $2 = the file to write, $3 = what the side is built from, for messages.
+# Writes the snapshot of the instance start_owned_instance last started, in the database container ISO_DB_CONTAINER. $1 = instance name, $2 = the file to write, $3 = what the side is built from, for messages.
 write_snapshot() {
-  local container status=0 headers=0 volatile=0
+  local container="$ISO_DB_CONTAINER" status=0 headers=0 volatile=0
   local dump="$WORK_DIR/$1.dump.sql" rows="$WORK_DIR/$1.rows.txt" errors="$WORK_DIR/$1.stderr"
-
-  # Only the container's name is taken from the harness's `env` output; the rest of it holds the local database password.
-  container="$(bash "$HARNESS" env --name "$1" </dev/null | sed -n 's/^ISO_DB_CONTAINER=//p')" || fatal "the harness could not describe the instance '$1'" 2
-  if [ "$container" != "$CONTAINER_PREFIX$1" ]; then
-    fatal "the harness names the database container of '$1' as '$container', expected '$CONTAINER_PREFIX$1'" 2
-  fi
 
   docker exec "$container" pg_dump -U "$DUMP_ROLE" -d "$DUMP_DATABASE" --schema-only --exclude-schema="$EXCLUDED_SCHEMA" --exclude-table="$VOLATILE_TABLES" --restrict-key="$RESTRICT_KEY" </dev/null >"$dump" 2>"$errors" || status=$?
   if [ "$status" -ne 0 ]; then

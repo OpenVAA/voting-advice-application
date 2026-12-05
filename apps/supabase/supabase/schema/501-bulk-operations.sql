@@ -24,7 +24,9 @@ CREATE OR REPLACE FUNCTION public.resolve_external_ref (
   p_ref jsonb,
   p_target_table text,
   p_project_id uuid
-) RETURNS uuid LANGUAGE plpgsql AS $$
+) RETURNS uuid LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
 DECLARE
   resolved_id uuid;
   ext_id text;
@@ -77,7 +79,9 @@ CREATE OR REPLACE FUNCTION public._bulk_upsert_record (
   p_table_name text,
   p_item jsonb,
   p_project_id uuid
-) RETURNS boolean LANGUAGE plpgsql AS $$
+) RETURNS boolean LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
 DECLARE
   -- Relationship mappings: json_key -> (fk_column, target_table)
   rel_fk_col text;
@@ -221,7 +225,9 @@ $$;
 --
 -- Returns: {"elections": {"created": N, "updated": M}, ...}
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.bulk_import (p_data jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.bulk_import (p_data jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 DECLARE
   collection_name text;
   collection_data jsonb;
@@ -375,7 +381,9 @@ $$;
 -- Processes in reverse dependency order to avoid FK violations.
 -- Returns: {"elections": {"deleted": N}, ...}
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.bulk_delete (p_data jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER AS $$
+CREATE OR REPLACE FUNCTION public.bulk_delete (p_data jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER
+SET
+  search_path = '' AS $$
 DECLARE
   p_project_id uuid;
   collections jsonb;

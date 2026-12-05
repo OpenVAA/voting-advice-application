@@ -535,35 +535,72 @@ describe('CORS_HEADERS', () => {
 });
 
 describe('admitWitness', () => {
-  /** A stand-in for the service role's key; the function compares it as an opaque string. */
-  const SERVICE_KEY = 'service-role-key-of-this-deployment';
+  /** Stand-ins for the deployment's keys, built by concatenation; the function compares them as opaque strings. */
+  const SECRET_KEY = 'sb_' + 'secret_' + 'defaultKeyOfThisDeployment0123';
+  const OTHER_SECRET_KEY = 'sb_' + 'secret_' + 'anotherKeyOfThisDeployment0123';
+  const LEGACY_SERVICE_KEY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'serviceRolePayload.serviceRoleSignature';
+  const PUBLISHABLE_KEY = 'sb_' + 'publishable_' + 'defaultKeyOfThisDeployment0123';
+  const LEGACY_ANON_KEY = 'eyJ' + 'hbGciOiJIUzI1NiJ9.' + 'anonPayload.anonSignature';
+  /** The secret key reader the function hands in. */
+  function readSecretKey(): string {
+    return SECRET_KEY;
+  }
   const LINK = parseAccountAccessRequest({ ...REQUEST_LINK, witness: WITNESS })!;
   const RECOVERY = parseAccountAccessRequest({ ...REQUEST_RECOVERY, witness: WITNESS })!;
+
+  /** The key with its last character changed. */
+  function offByOne(key: string): string {
+    return `${key.slice(0, -1)}${key.endsWith('x') ? 'y' : 'x'}`;
+  }
 
   it.each([
     ['a link request', LINK],
     ['a recovery request', RECOVERY]
-  ])('keeps the witness of %s whose bearer is the service role key', (_name, request) => {
-    expect(admitWitness(request, `Bearer ${SERVICE_KEY}`, SERVICE_KEY)).toEqual(request);
+  ])('keeps the witness of %s whose bearer is the secret key', (_name, request) => {
+    expect(admitWitness(request, `Bearer ${SECRET_KEY}`, readSecretKey)).toEqual(request);
   });
 
   it.each([
-    ['no Authorization', null, SERVICE_KEY],
-    ['another bearer, as the anon key is', 'Bearer some-other-key', SERVICE_KEY],
-    ['the key without the Bearer scheme', SERVICE_KEY, SERVICE_KEY],
-    ['the key with a suffix', `Bearer ${SERVICE_KEY}x`, SERVICE_KEY],
-    ['a key the deployment does not set', `Bearer ${SERVICE_KEY}`, undefined],
-    ['an empty key on both sides', 'Bearer ', '']
+    ['no Authorization', null],
+    ['a bearer differing in one character', `Bearer ${offByOne(SECRET_KEY)}`],
+    ['the key without the Bearer scheme', SECRET_KEY],
+    ['the key as bearer with a suffix', `Bearer ${SECRET_KEY}x`],
+    ['another secret key as bearer', `Bearer ${OTHER_SECRET_KEY}`],
+    ['the legacy service-role key as bearer', `Bearer ${LEGACY_SERVICE_KEY}`],
+    ['the publishable key as bearer', `Bearer ${PUBLISHABLE_KEY}`],
+    ['the legacy anon key as bearer', `Bearer ${LEGACY_ANON_KEY}`],
+    ['an empty bearer', 'Bearer ']
+  ])('drops the witness of a link and a recovery request with %s, and changes nothing else', (_name, authorization) => {
+    expect(admitWitness(LINK, authorization, readSecretKey)).toEqual({ ...LINK, witness: null });
+    expect(admitWitness(RECOVERY, authorization, readSecretKey)).toEqual({ ...RECOVERY, witness: null });
+  });
+
+  it('admits nothing when the secret key is empty', () => {
+    expect(admitWitness(LINK, 'Bearer ', () => '')).toEqual({ ...LINK, witness: null });
+  });
+
+  it('passes on what reading the secret key throws for a request with a witness', () => {
+    const failure = new Error('ERR_ENV_UNCONFIGURED');
+    expect(() =>
+      admitWitness(LINK, `Bearer ${SECRET_KEY}`, () => {
+        throw failure;
+      })
+    ).toThrow(failure);
+  });
+
+  it.each([
+    ['no Authorization', null],
+    ['the secret key as bearer', `Bearer ${SECRET_KEY}`],
+    ['the publishable key as bearer', `Bearer ${PUBLISHABLE_KEY}`]
   ])(
-    'drops the witness of a link and a recovery request with %s, and changes nothing else',
-    (_name, authorization, key) => {
-      expect(admitWitness(LINK, authorization, key)).toEqual({ ...LINK, witness: null });
-      expect(admitWitness(RECOVERY, authorization, key)).toEqual({ ...RECOVERY, witness: null });
+    'returns an operation that carries no witness as it is, without reading the key, with %s',
+    (_name, authorization) => {
+      const check = parseAccountAccessRequest(CHECK_CODE)!;
+      function unread(): string {
+        throw new Error('the key was read');
+      }
+      expect(admitWitness(check, authorization, unread)).toBe(check);
+      expect(admitWitness({ ...LINK, witness: null }, authorization, unread)).toEqual({ ...LINK, witness: null });
     }
   );
-
-  it('returns an operation that carries no witness as it is', () => {
-    const check = parseAccountAccessRequest(CHECK_CODE)!;
-    expect(admitWitness(check, null, SERVICE_KEY)).toBe(check);
-  });
 });

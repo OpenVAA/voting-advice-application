@@ -65,7 +65,9 @@ WHERE
 -- - value -> different value: blocked (raises an exception)
 -- - value -> NULL: blocked (raises an exception)
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_external_id_immutability () RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.enforce_external_id_immutability () RETURNS TRIGGER
+SET
+  search_path = '' AS $$
 BEGIN
   IF OLD.external_id IS NOT NULL AND OLD.external_id IS DISTINCT FROM NEW.external_id THEN
     RAISE EXCEPTION 'external_id cannot be changed once set (current: %, attempted: %)',

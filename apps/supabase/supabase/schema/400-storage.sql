@@ -10,7 +10,7 @@
 --
 -- Provides:
 -- - the pg_net extension, for async HTTP from triggers
--- - storage_config - the Storage API URL and service-role key the cleanup triggers use
+-- - storage_config - the Storage API URL and the secret key the cleanup triggers use
 -- - the storage.buckets row public-assets - the public bucket
 -- - the storage.buckets row private-assets - the private bucket
 -- - storage_path_can() - may this caller do this verb to this path; the storage layer's authority decision, delegated to user_can
@@ -31,7 +31,7 @@ WITH
 --------------------------------------------------------------------------------
 -- storage_config: configuration table for storage cleanup triggers
 --
--- One row per setting: `key` names it, `supabase_url` or `service_role_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API. seed.sql writes the local stack's two rows. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and service-role key.
+-- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.storage_config (key text PRIMARY KEY, value text NOT NULL);
 
@@ -628,24 +628,24 @@ CREATE POLICY "project_delete_private_assets" ON storage.objects FOR DELETE TO a
 --------------------------------------------------------------------------------
 -- delete_storage_object: delete one object via the Storage API
 --
--- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with only `Authorization: Bearer <service_role_key>`. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
+-- One object per call, through the single-object route: `DELETE <storage_config.supabase_url>/storage/v1/object/<bucket>/<path>`, sent by pg_net with one header carrying `storage_config.secret_key`: a value beginning `sb_`, a secret key, as `apikey: <value>`, since Storage refuses a key that is not a JWT as a Bearer; any other value, a legacy service-role JWT, as `Authorization: Bearer <value>`. The bulk route accepts only a DELETE with a JSON body, which pg_net's `http_delete` cannot send. Storage never expands a folder prefix, so a caller that means a folder enumerates its objects and calls this once per object.
 --
--- The path is untrusted and goes into a URL sent with the service-role key: a stored image path is written by the entity's own editor, and pg_net (libcurl) resolves `..` segments before sending and keeps a query string, so an unchecked path could reach any Storage route, or with enough `..` any Kong route, as a service-role request. So before any URL is built, the bucket must be `public-assets` or `private-assets` and the path must match the upload convention exactly: `<uuid>/<table>/<uuid>/<uuid>.<ext>`, every uuid canonical lowercase, `<table>` one of the ten tables that carry the cleanup triggers, and `<ext>` one of `jpg jpeg png webp gif avif` (the `ALLOWED_IMAGE_EXTENSIONS` set in `supabaseDataWriter.ts`). Anything else, including a folder prefix, a dev-seed name that is not a uuid, an uppercase uuid or a trailing slash, raises a WARNING and sends nothing. A legitimate object under another name is therefore never deleted: that leak is recoverable, where a forged delete is not.
+-- The path is untrusted and goes into a URL sent with the secret key: a stored image path is written by the entity's own editor, and pg_net (libcurl) resolves `..` segments before sending and keeps a query string, so an unchecked path could reach any Storage route, or with enough `..` any Kong route, as a service-role request. So before any URL is built, the bucket must be `public-assets` or `private-assets` and the path must match the upload convention exactly: `<uuid>/<table>/<uuid>/<uuid>.<ext>`, every uuid canonical lowercase, `<table>` one of the ten tables that carry the cleanup triggers, and `<ext>` one of `jpg jpeg png webp gif avif` (the `ALLOWED_IMAGE_EXTENSIONS` set in `supabaseDataWriter.ts`). Anything else, including a folder prefix, a dev-seed name that is not a uuid, an uppercase uuid or a trailing slash, raises a WARNING and sends nothing. A legitimate object under another name is therefore never deleted: that leak is recoverable, where a forged delete is not.
 --
--- Not callable by any API role. EXECUTE is revoked from PUBLIC, anon and authenticated below; otherwise the default privileges would publish it as `/rest/v1/rpc/delete_storage_object` and let any caller delete any object with the service-role key. Only the SECURITY DEFINER cleanup triggers call it, and they run as the owner.
+-- Not callable by any API role. EXECUTE is revoked from PUBLIC, anon and authenticated below; otherwise the default privileges would publish it as `/rest/v1/rpc/delete_storage_object` and let any caller delete any object with the secret key. Only the SECURITY DEFINER cleanup triggers call it, and they run as the owner.
 --
 -- Object names are random UUIDs (`supabaseDataWriter.#uploadCandidateFile`), and cleanup deletes the object a row stops referencing. A file that was public stays reachable by its URL after its entity is unpublished, because unpublishing cannot recall copies already taken; that is accepted.
 --
 -- The triggers act on row changes as they happen. No sweep removes objects orphaned without a triggering change.
 --
--- Degrades to a WARNING and no request when `storage_config` lacks `supabase_url` or `service_role_key`, and when pg_net raises.
+-- Degrades to a WARNING and no request when `storage_config` lacks `supabase_url` or `secret_key`, and when pg_net raises.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.delete_storage_object (p_bucket text, p_file_path text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 DECLARE
   base_url text;
-  service_key text;
+  secret_key text;
 BEGIN
   -- The whitelist runs before anything reads the config or builds a URL.
   IF p_bucket IS NULL
@@ -658,16 +658,19 @@ BEGIN
   END IF;
 
   SELECT value INTO base_url FROM public.storage_config WHERE key = 'supabase_url';
-  SELECT value INTO service_key FROM public.storage_config WHERE key = 'service_role_key';
+  SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
 
-  IF base_url IS NULL OR service_key IS NULL THEN
-    RAISE WARNING 'Storage cleanup skipped: missing supabase_url or service_role_key in storage_config';
+  IF base_url IS NULL OR secret_key IS NULL THEN
+    RAISE WARNING 'Storage cleanup skipped: missing supabase_url or secret_key in storage_config';
     RETURN;
   END IF;
 
   PERFORM net.http_delete(
     url := base_url || '/storage/v1/object/' || p_bucket || '/' || p_file_path,
-    headers := jsonb_build_object('Authorization', 'Bearer ' || service_key)
+    headers := CASE
+      WHEN left(secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', secret_key)
+      ELSE jsonb_build_object('Authorization', 'Bearer ' || secret_key)
+    END
   );
 EXCEPTION
   WHEN OTHERS THEN
@@ -797,6 +800,14 @@ CREATE TRIGGER cleanup_storage_on_delete
 AFTER DELETE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_entity_storage_files ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_entity_storage_files ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 -- =====================================================================
 -- Image column update cleanup trigger
 -- =====================================================================
@@ -805,7 +816,7 @@ EXECUTE FUNCTION public.cleanup_entity_storage_files ();
 --
 -- When an entity's `image` changes, deletes the old `path` and `pathDark` objects the NEW row does not use. It acts only when the image column changed.
 --
--- Own folder only. An old path is deleted only when it starts with the row's own folder `<OLD.project_id>/<TG_TABLE_NAME>/<OLD.id>/`. A stored path is written by the entity's editor, so without this a candidate could point its image at another candidate's, another table's or another project's public photo and then replace it, and the trigger would delete the victim's file with the service-role key. `delete_storage_object` then checks the exact upload convention on top.
+-- Own folder only. An old path is deleted only when it starts with the row's own folder `<OLD.project_id>/<TG_TABLE_NAME>/<OLD.id>/`. A stored path is written by the entity's editor, so without this a candidate could point its image at another candidate's, another table's or another project's public photo and then replace it, and the trigger would delete the victim's file with the secret key. `delete_storage_object` then checks the exact upload convention on top.
 --
 -- Never a path the NEW row still references. The NEW row's references come from `referenced_storage_paths (to_jsonb (NEW))`: its `image.path`, `image.pathDark` and every answer value's `path` and `pathDark`. So swapping `path` and `pathDark`, changing only `alt`, or moving the photo into an answer deletes nothing. It reads `to_jsonb (NEW)` rather than `NEW.answers` because this trigger is attached to ten tables and only two of them carry `answers`.
 --------------------------------------------------------------------------------
@@ -884,6 +895,14 @@ CREATE TRIGGER cleanup_image_on_update
 BEFORE UPDATE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_old_image_file ();
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_old_image_file ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 -- =====================================================================
 -- Answer photo cleanup trigger
 -- =====================================================================
@@ -935,4 +954,12 @@ CREATE TRIGGER cleanup_answer_files_on_update
 BEFORE UPDATE ON public.organizations FOR EACH ROW
 EXECUTE FUNCTION public.cleanup_old_answer_files ();
 
--- Note: the cleanup triggers need supabase_url and service_role_key in storage_config. seed.sql writes the local stack's values, and the bootstrap script `infra/scripts/bootstrap.sql` writes a deployment's.
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.cleanup_old_answer_files ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+-- Note: the cleanup triggers need supabase_url and secret_key in storage_config. seed.sql writes the local stack's values, and the bootstrap script `infra/scripts/bootstrap.sql` writes a deployment's.
