@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { StaticSettings } from '@openvaa/app-shared';
+import type { StaticSettings, ThemeColors } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
 
 /** The settings the theme transform reads. */
@@ -9,7 +9,7 @@ type ThemeSettings = Pick<StaticSettings, 'colors' | 'font'>;
 type ThemeName = keyof StaticSettings['colors'];
 
 /** A colour key of one theme in `StaticSettings.colors`. */
-type ColorKey = keyof StaticSettings['colors']['light'];
+type ColorKey = keyof ThemeColors;
 
 /**
  * The DaisyUI theme variables each colour key of `StaticSettings.colors` sets. Every variable listed here must occur exactly once in each `@plugin 'daisyui/theme'` block of `app.css`.
@@ -108,7 +108,7 @@ export function instanceTheme({ appCssPath, settings }: InstanceThemeOptions): P
  * @param colors - The colours of the theme.
  * @returns Pairs of a declaration name and its value.
  */
-function themeValues(colors: StaticSettings['colors'][ThemeName]): Array<[string, string | undefined]> {
+function themeValues(colors: ThemeColors): Array<[string, string | undefined]> {
   return (
     Object.entries(THEME_DECLARATIONS) as Array<[keyof typeof THEME_DECLARATIONS, ReadonlyArray<string>]>
   ).flatMap(([key, names]) => names.map((name): [string, string | undefined] => [name, colors[key]]));

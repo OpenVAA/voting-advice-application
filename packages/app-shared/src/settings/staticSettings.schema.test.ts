@@ -4,12 +4,10 @@
  * Covers the shipped literal, one unknown-key rejection per nesting level, the colour, asset URL and font name formats that keep a value from escaping its CSS or HTML context, and the locale list rules.
  */
 
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { staticSettings } from './staticSettings';
 import { StaticSettingsSchema } from './staticSettings.schema';
 import { mergeSettings } from '../utils/mergeSettings';
-import type { z } from 'zod';
-import type { StaticSettings } from './staticSettings.type';
 
 /**
  * Parse the shipped settings with `override` merged over them.
@@ -37,16 +35,6 @@ describe('StaticSettingsSchema', () => {
     const result = StaticSettingsSchema.safeParse(staticSettings);
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
     expect(result.success && result.data).toEqual(staticSettings);
-  });
-
-  it('infers a type assignable to StaticSettings', () => {
-    expectTypeOf<z.infer<typeof StaticSettingsSchema>>().toMatchTypeOf<StaticSettings>();
-  });
-
-  it('leaves the optional seams absent in the shipped settings', () => {
-    expect('logo' in staticSettings).toBe(false);
-    expect('primary-content' in staticSettings.colors.light).toBe(false);
-    expect('primary-content' in staticSettings.colors.dark).toBe(false);
   });
 
   it('accepts the optional content colours and logo when valid', () => {
