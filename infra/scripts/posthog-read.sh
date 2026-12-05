@@ -9,20 +9,20 @@
 #   probe-count:   POST /api/projects/<id>/query/   prints ph_probe_events=<n>: events whose `questionId` property equals the probe id, in the window
 #   window-count:  POST /api/projects/<id>/query/   prints ph_window_events=<n>: events carrying `openvaa.app`, in the window
 #   privacy:       POST /api/projects/<id>/query/   prints, over the events carrying `openvaa.app` in the window:
-#     ph_events:                       all of them
-#     ph_ip_present:                   with `$ip`
-#     ph_geoip_present:                with any of the `$geoip_` properties PostHog's GeoIP step sets
-#     ph_user_agent_present:           with `$user_agent` or `$raw_user_agent`
-#     ph_url_present:                  with `$current_url`, `$pathname` or `url`
-#     ph_referrer_present:             with `$referrer` or `$referring_domain`
-#     ph_host_present:                 with `$host` or `host`
-#     ph_person_profile_events:        whose `$process_person_profile` is not false
-#     ph_persons:                      persons linked to the window's distinct ids
-#     ph_pageviews:                    named `pageview`
-#     ph_pageview_session_id_present:  named `pageview` and with `$session_id`
-#     ph_other_events:                 not named `pageview`
-#     ph_other_session_id_present:     not named `pageview` and with `$session_id`
-#     ph_sensitive_session_id_present: named one of SENSITIVE_EVENT_NAMES, the events that reveal an answer or a political leaning, and with `$session_id`
+#     ph_events:                        all of them
+#     ph_ip_present:                    with `$ip`
+#     ph_geoip_present:                 with any of the `$geoip_` properties PostHog's GeoIP step sets
+#     ph_user_agent_present:            with `$user_agent` or `$raw_user_agent`
+#     ph_url_present:                   with `$current_url`, `$pathname` or `url`
+#     ph_referrer_present:              with `$referrer` or `$referring_domain`
+#     ph_host_present:                  with `$host` or `host`
+#     ph_person_profile_events:         whose `$process_person_profile` is not false
+#     ph_persons:                       persons linked to the window's distinct ids
+#     ph_pageviews:                     named `pageview`
+#     ph_pageview_session_id_present:   named `pageview` and with `$session_id`
+#     ph_other_events:                  not named `pageview`
+#     ph_other_session_id_present:      not named `pageview` and with `$session_id`
+#     ph_sensitive_session_id_present:  named one of SENSITIVE_EVENT_NAMES and with `$session_id`
 # Each query is a `HogQLQuery`. The window is [--since, --until), compared in UTC. The answer is parsed with `jq` into those lines only, and an answer of another shape prints `ph_result=unexpected_shape`.
 #
 # The property names and the HogQL of the three event modes, the `persons` link included, are checked against the project's SQL editor before first use: PostHog's naming of a property can differ from what this script assumes, and a query that errors there is fixed here before any capture is read with it.
