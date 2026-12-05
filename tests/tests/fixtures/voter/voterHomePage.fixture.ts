@@ -3,7 +3,7 @@
  *
  * Function-fixture for the voter app front page (`apps/frontend/src/routes/(voters)/+page.svelte`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)` paradigm.
  *
- * The page is always opened under its locale's own prefix, such as `/en/`. The app serves its default locale without a prefix and redirects a document request for the default locale's prefixed address there, so `/en/` serves English whichever locale is the default.
+ * The page is opened at `localePath`'s address: unprefixed in the instance's default locale and under `/<locale>/` in any other, so the fixture serves English whichever locale is the default.
  *
  * Load anchor: `testIds.voter.home.page` ('voter-home') — the always-rendered `MainContent` root content div (NOT `startButton`, which is hidden under the access.voterApp=false maintenance variant).
  *
