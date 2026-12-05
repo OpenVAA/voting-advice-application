@@ -3,7 +3,7 @@
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest. The environment is read by `apiKeys.ts`, which hands the values here.
  *
- * The platform injects each kind of key twice: as a JSON dictionary of named keys (`SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_SECRET_KEYS`) and under a legacy name (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Which entry of the dictionary is the project's key is configuration: the project's own variables `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME` name it, so a key can be rotated by creating one under a new name and pointing the variable at it. The named entry is read first. The legacy name is read only when the dictionary has no usable key under that name, which is the case on a runtime that does not inject the dictionary.
+ * The platform injects each kind of key twice: as a JSON dictionary of named keys (`SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_SECRET_KEYS`) and under a legacy name (`SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Which entry of the dictionary is the project's key is configuration: the project's own variables `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME` name it, so a key can be rotated by creating one under a new name and pointing the variable at it. The named entry is read first. The legacy name is read only when the dictionary holds no key at all, which is the case on a runtime that does not inject the dictionary. A dictionary that holds keys but none under the configured name is a misconfiguration, and reading a key then throws an error naming the name variable, the entry and the dictionary.
  */
 
 /** The two kinds of API key a function uses: the publishable key acts as the `anon` role, the secret key as the `service_role` role. */
@@ -13,10 +13,10 @@ export type ApiKeyKind = 'publishable' | 'secret';
 export interface ApiKeyVariableNames {
   /** The platform's JSON dictionary of named keys. */
   readonly dictionary: string;
-  /** The legacy variable, read only when the dictionary has no key under the configured name. */
+  /** The legacy variable, read only when the dictionary holds no key at all. */
   readonly legacy: string;
   /** The project's variable naming the dictionary entry that holds the key. */
-  readonly name: string;
+  readonly entry: string;
 }
 
 /** For each kind of key, the variables it is read from. */
@@ -24,12 +24,12 @@ export const API_KEY_VARIABLES: Readonly<Record<ApiKeyKind, ApiKeyVariableNames>
   publishable: Object.freeze({
     dictionary: 'SUPABASE_PUBLISHABLE_KEYS',
     legacy: 'SUPABASE_ANON_KEY',
-    name: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
+    entry: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
   }),
   secret: Object.freeze({
     dictionary: 'SUPABASE_SECRET_KEYS',
     legacy: 'SUPABASE_SERVICE_ROLE_KEY',
-    name: 'FUNCTIONS_SECRET_KEY_NAME'
+    entry: 'FUNCTIONS_SECRET_KEY_NAME'
   })
 });
 
@@ -75,37 +75,40 @@ function isKey(value: unknown): value is string {
 }
 
 /**
- * Resolve one kind of key: the dictionary's entry named by `values.entry` when it is a non-empty string, else the legacy variable when it is not empty.
+ * The entries of a key dictionary that hold a key: those whose value is a non-empty string.
  *
- * A dictionary that is absent, empty, not JSON, not an object, or whose named entry is missing, empty or not a string gives no key, so the legacy variable is read.
+ * @param raw - The dictionary variable's value
+ * @returns The dictionary's keys with their entry names, in their order
+ */
+function dictionaryKeys(raw: string | undefined): Array<[string, string]> {
+  return dictionaryEntries(raw).filter((pair): pair is [string, string] => isKey(pair[1]));
+}
+
+/**
+ * Resolve one kind of key: the dictionary's entry named by `values.entry`, else the legacy variable when the dictionary holds no key at all.
+ *
+ * An entry holds a key when its value is a non-empty string. A dictionary that is absent, empty, not JSON, not an object, or whose entries hold no key gives no key, so the legacy variable is read. A dictionary that holds keys but none under `values.entry` is a misconfiguration, and the legacy variable is not read.
  *
  * @param kind - The kind of key
  * @param values - The values of the kind's two key variables and the configured entry name
  * @returns The key, the name of the variable it came from and, for a dictionary, the entry
+ * @throws {Error} Naming the name variable, the entry and the dictionary, and no value, when the dictionary holds keys but none under the configured entry
  * @throws {Error} Naming the name variable, the entry, the dictionary and the legacy variable, and no value, when neither gives a key
  */
 export function resolveApiKey(kind: ApiKeyKind, values: ApiKeyValues): ResolvedApiKey {
   const names = API_KEY_VARIABLES[kind];
-  const fromDictionary = dictionaryEntries(values.dictionary).find(([entry]) => entry === values.entry)?.[1];
-  if (isKey(fromDictionary)) return { key: fromDictionary, variable: names.dictionary, entry: values.entry };
+  const keys = dictionaryKeys(values.dictionary);
+  if (keys.length > 0) {
+    const fromDictionary = keys.find(([entry]) => entry === values.entry)?.[1];
+    if (fromDictionary !== undefined) return { key: fromDictionary, variable: names.dictionary, entry: values.entry };
+    throw new Error(
+      `No ${kind} key is set: ${names.dictionary} holds keys, but none in the entry ${names.entry} names (${values.entry}).`
+    );
+  }
   if (isKey(values.legacy)) return { key: values.legacy, variable: names.legacy };
   throw new Error(
-    `No ${kind} key is set: ${names.dictionary} has no key in the entry ${names.name} names (${values.entry}), and ${names.legacy} is not set.`
+    `No ${kind} key is set: ${names.dictionary} has no key in the entry ${names.entry} names (${values.entry}), and ${names.legacy} is not set.`
   );
-}
-
-/**
- * Every key that acts as the `service_role` role: each non-empty string of the secret dictionary, under any name, each once. The legacy service-role key is listed only when the dictionary gives no key, the same fallback {@link resolveApiKey} applies, because the runtime keeps injecting it after the legacy keys are disabled.
- *
- * @param values - The values of the secret dictionary and the legacy service-role variable
- * @returns The dictionary's keys, else the legacy key alone; empty when neither variable gives one
- */
-export function privilegedKeyList(values: Pick<ApiKeyValues, 'dictionary' | 'legacy'>): Array<string> {
-  const keys = dictionaryEntries(values.dictionary)
-    .map(([, value]) => value)
-    .filter(isKey);
-  if (keys.length === 0 && isKey(values.legacy)) keys.push(values.legacy);
-  return [...new Set(keys)];
 }
 
 /**

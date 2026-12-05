@@ -34,7 +34,7 @@ export interface RequestLinkRequest {
   code: string | null;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
-  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request made with a key that acts as the service role (see {@link admitWitness}). */
+  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
 }
 
@@ -53,7 +53,7 @@ export interface RequestRecoveryRequest {
   email: string;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
-  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request made with a key that acts as the service role (see {@link admitWitness}). */
+  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
   /** The app the request was made in, one of {@link LINK_APPS}; a request that names none is the Contestant App's. It decides which app the mailed link lands in, and nothing else. */
   app: LinkApp;
@@ -283,36 +283,24 @@ export function isLinkApp(value: unknown): value is LinkApp {
   return typeof value === 'string' && (LINK_APPS as ReadonlyArray<string>).includes(value);
 }
 
-/** The two request headers a privileged key can arrive in. */
-export interface WitnessHeaders {
-  /** The request's `Authorization` header, or null. */
-  authorization: string | null;
-  /** The request's `apikey` header, or null. */
-  apikey: string | null;
-}
-
 /**
- * Keep a request's completion witness only when the request is made with a privileged key, and drop it otherwise.
+ * Keep a request's completion witness only when the request's bearer is the function's own secret key, and drop it otherwise.
  *
- * A witness is a test instrument: it names a completion record the service role opened, which the background work of a link or a recovery request completes. Only the service role opens such a record, so only a request made with a key acting as the service role may name one, and an anonymous request's witness is ignored. A request is made with a privileged key when its `apikey` header equals one, or its `Authorization` header equals `Bearer ` and one. Each comparison is of the whole value, in time that does not depend on where the values first differ.
+ * A witness is a test instrument: it names a completion record the service role opened, which the background work of a link or a recovery request completes. Only the service role opens such a record, so only a request made with the secret key the function runs with may name one, and any other request's witness is ignored. The key is read only when the request carries a witness, and the comparison is of the whole `Authorization` value with `Bearer ` and the key, in time that does not depend on where the values first differ.
  *
  * @param request - The parsed request.
- * @param headers - The request's `Authorization` and `apikey` headers.
- * @param privilegedKeys - Every key that acts as the service role: the secret keys, or the legacy service-role key where the runtime gives no secret key. An empty key admits nothing, and so does an empty list.
+ * @param authorization - The request's `Authorization` header, or null.
+ * @param readSecretKey - Reads the secret key the function runs with. An empty key admits nothing.
  * @returns The request unchanged when it carries no witness or its witness is admitted, and otherwise a copy whose witness is null.
+ * @throws Whatever `readSecretKey` throws, on a request that carries a witness.
  */
 export function admitWitness<TRequest extends AccountAccessRequest>(
   request: TRequest,
-  headers: WitnessHeaders,
-  privilegedKeys: ReadonlyArray<string>
+  authorization: string | null,
+  readSecretKey: () => string
 ): TRequest {
   if (!('witness' in request) || request.witness === null) return request;
-  const { authorization, apikey } = headers;
-  const admitted = privilegedKeys.some(
-    (key) =>
-      key !== '' &&
-      ((apikey !== null && constantTimeEqual(apikey, key)) ||
-        (authorization !== null && constantTimeEqual(authorization, `Bearer ${key}`)))
-  );
+  const key = readSecretKey();
+  const admitted = key !== '' && authorization !== null && constantTimeEqual(authorization, `Bearer ${key}`);
   return admitted ? request : { ...request, witness: null };
 }

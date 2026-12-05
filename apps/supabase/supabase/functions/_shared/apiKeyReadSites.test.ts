@@ -68,16 +68,6 @@ describe('apiKeys.ts read sites', () => {
     );
   });
 
-  it('privilegedKeys lists the keys of the secret dictionary and the legacy service-role key', () => {
-    const body = functionBody('privilegedKeys');
-
-    expect(body).toContain('privilegedKeyList(');
-    expect(body).toMatch(/dictionary: Deno\.env\.get\('SUPABASE_SECRET_KEYS'\)/);
-    expect(body).toMatch(/legacy: Deno\.env\.get\('SUPABASE_SERVICE_ROLE_KEY'\)/);
-    expect(body).not.toContain('entry:');
-    expect(body).not.toContain('requireEnv');
-  });
-
   it('keeps one reader for the module, so each kind of key is logged once per worker', () => {
     expect(CODE.split('apiKeyReader(').length - 1).toBe(1);
     expect(CODE).toMatch(/^const \w+ = apiKeyReader\(/m);

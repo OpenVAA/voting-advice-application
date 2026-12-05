@@ -11,7 +11,7 @@
  *
  * Before any work of the three operations a browser calls anonymously, `check-code`, `request-link` and `request-recovery`, the caller's address from `cf-connecting-ip` takes a slot of the per-caller limit, one bucket per caller per project across the three. A caller over the limit is answered HTTP 429 `{ error: 'too-many-requests' }` with `Retry-After`, the same for each of them, and a take that fails is answered 500 `{ error: 'internal' }`. The database trusts the address only on a deployment behind Cloudflare and otherwise admits every call. `code-sign-in` and `confirm-address` take no caller slot: the frontend server calls `code-sign-in`, so the address would be the server's, and `confirm-address` is answered only to a signed-in account.
  *
- * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request made with a privileged key, a secret key or, where the runtime gives no secret key, the legacy service-role key, as its `apikey` or its bearer. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
+ * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the function's own secret key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot. The function serves the deployment's one project, PUBLIC_PROJECT_ID, as send-email does: every link it mails lands on the one frontend SITE_URL names, which serves that project alone, so a request whose `project_id` names another project is refused with the bad-request answer before any operation is read. A request names no page, path or URL: every mailed link is built from SITE_URL, the locale and the token, and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
@@ -27,7 +27,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import nodemailer from 'npm:nodemailer@10.6.1';
 import { actionLinkToken } from '../_shared/actionLink.ts';
-import { privilegedKeys, publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
@@ -125,21 +125,27 @@ async function handleRequest(req: Request): Promise<Response> {
   }
   if (!served) return answer(BAD_REQUEST_BODY, 400);
   const authorization = req.headers.get('Authorization');
-  // A completion witness is a test instrument, kept only on a request made with a privileged key.
-  const request = admitWitness(parsed, { authorization, apikey: req.headers.get('apikey') }, privilegedKeys());
-
-  // The take comes before the work of every operation it limits, so that a refused caller causes no work and every one of them answers alike.
-  if (takesCallerSlot(request.operation)) {
-    const { data: retryAfter, error } = await createAdminClient().rpc('access_caller_take', {
-      p_project_id: request.projectId,
-      p_address: callerAddress(req.headers)
-    });
-    if (error) {
-      log('the caller limit could not be read', describeFailure(error));
-      return answer(INTERNAL_ERROR_BODY, 500);
+  let request: AccountAccessRequest;
+  // Reading the secret key throws on a deployment whose key is not configured; that is answered like a failed take.
+  try {
+    // A completion witness is a test instrument, kept only on a request whose bearer is the function's own secret key.
+    request = admitWitness(parsed, authorization, secretKey);
+    // The take comes before the work of every operation it limits, so that a refused caller causes no work and every one of them answers alike.
+    if (takesCallerSlot(request.operation)) {
+      const { data: retryAfter, error } = await createAdminClient().rpc('access_caller_take', {
+        p_project_id: request.projectId,
+        p_address: callerAddress(req.headers)
+      });
+      if (error) {
+        log('the caller limit could not be read', describeFailure(error));
+        return answer(INTERNAL_ERROR_BODY, 500);
+      }
+      const seconds = retryAfterSeconds(retryAfter);
+      if (seconds !== null) return tooManyRequests(seconds);
     }
-    const seconds = retryAfterSeconds(retryAfter);
-    if (seconds !== null) return tooManyRequests(seconds);
+  } catch (error) {
+    log('the caller limit could not be read', describeFailure(error));
+    return answer(INTERNAL_ERROR_BODY, 500);
   }
 
   if (request.operation === 'request-link') {

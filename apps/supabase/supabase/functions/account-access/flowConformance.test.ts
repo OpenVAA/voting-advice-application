@@ -154,9 +154,7 @@ describe('account-access flow conformance', () => {
     });
 
     it('verifies no token with the secret key: the effects of the address confirmation name neither the key nor an Authorization header', () => {
-      expect(functionBody('addressConfirmationDeps')).not.toMatch(
-        /SERVICE_ROLE|SECRET_KEYS|secretKey|privilegedKeys|Authorization/
-      );
+      expect(functionBody('addressConfirmationDeps')).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey|Authorization/);
     });
   });
 
@@ -215,14 +213,12 @@ describe('account-access flow conformance', () => {
       expect(CODE).not.toMatch(/['"`](origin|referer|host|x-forwarded-host|x-forwarded-for|x-real-ip)['"`]/i);
     });
 
-    it('reads no request header but Authorization and apikey, and no answer header but the Location of the redirect question', () => {
+    it('reads no request header but Authorization, and no answer header but the Location of the redirect question', () => {
       const headerReads = Array.from(CODE.matchAll(/(\w+)\.headers\.get\(\s*'([^']*)'\s*\)/g)).map(
         (match) => `${match[1]}:${match[2]}`
       );
-      expect(headerReads.sort()).toEqual(['req:Authorization', 'req:apikey', 'response:location']);
-      expect(CODE).toContain(
-        "admitWitness(parsed, { authorization, apikey: req.headers.get('apikey') }, privilegedKeys());"
-      );
+      expect(headerReads.sort()).toEqual(['req:Authorization', 'response:location']);
+      expect(CODE).toContain('admitWitness(parsed, authorization, secretKey);');
       expect(count(CODE, '.headers.get(')).toBe(headerReads.length);
       expect(CODE).not.toMatch(/\breq\s*\[/);
       expect(CODE).not.toMatch(/\brequest\.headers\b/);
@@ -234,7 +230,7 @@ describe('account-access flow conformance', () => {
     function takeBlock(): string {
       const start = CODE.indexOf('if (takesCallerSlot(request.operation)) {');
       expect(start, 'the block of the caller take was not found in the handler').toBeGreaterThan(-1);
-      const end = CODE.indexOf('\n  }\n', start);
+      const end = CODE.indexOf('\n    }\n', start);
       expect(end).toBeGreaterThan(start);
       return CODE.slice(start, end);
     }
@@ -293,6 +289,20 @@ describe('account-access flow conformance', () => {
       expect(failureArm).toMatch(/(?<![\w.])log\(/);
       expect(failureArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
       expect(count(failureArm, 'return ')).toBe(1);
+    });
+
+    it('fails closed on a throw: one try covers the witness admission and the take, and its catch logs and answers 500 internal', () => {
+      const handler = functionBody('handleRequest');
+      const tryStart = handler.indexOf('try {', handler.indexOf("req.headers.get('Authorization')"));
+      const catchStart = handler.indexOf('} catch (error) {', tryStart);
+      expect(tryStart, 'the try around the witness admission and the take was not found').toBeGreaterThan(-1);
+      const guarded = handler.slice(tryStart, catchStart);
+      expect(guarded).toContain('admitWitness(parsed,');
+      expect(guarded).toContain("'access_caller_take'");
+      const catchArm = handler.slice(catchStart, handler.indexOf('\n  }\n', catchStart));
+      expect(catchArm).toMatch(/(?<![\w.])log\(/);
+      expect(catchArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
+      expect(count(catchArm, 'return ')).toBe(1);
     });
 
     it('answers a refused caller with 429, its Retry-After and the one body, whatever the operation', () => {
@@ -392,7 +402,7 @@ describe('account-access flow conformance', () => {
     it('checks no password with the secret key, and never answers with the claimant', () => {
       const signIn = functionBody('codeSignIn');
       expect(signIn).toContain('signInWithPassword(');
-      expect(signIn).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey|privilegedKeys/);
+      expect(signIn).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey/);
       expect(signIn).not.toMatch(/answer\([^)]*claimant/);
     });
 
