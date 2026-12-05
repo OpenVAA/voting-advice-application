@@ -7,7 +7,7 @@
     "prepare": "husky",
     "watch:shared": "turbo watch build --filter='./packages/*'",
     "_dev:concurrent": "yarn dev:clean && concurrently -n watch,frontend -c blue,green --kill-others-on-fail \"yarn watch:shared\" \"yarn workspace @openvaa/frontend dev\"",
-    "dev": "yarn db:start && yarn _dev:concurrent",
+    "dev": "node scripts/assert-env-names-current.mjs .env && yarn db:start && yarn _dev:concurrent",
     "dev:clean": "yarn workspace @openvaa/frontend clean",
     "dev:reset": "yarn db:reset && yarn dev",
     "dev:reset-with-data": "yarn db:reset-with-data && yarn dev",
@@ -17,9 +17,9 @@
     "db:reset": "yarn db:start && yarn workspace @openvaa/supabase reset",
     "db:reset-with-data": "yarn db:reset && yarn db:seed:default",
     "db:reset-with-e2e-data": "yarn db:reset-with-data --template e2e/base",
-    "db:seed": "yarn workspace @openvaa/dev-seed seed",
+    "db:seed": "node scripts/assert-env-names-current.mjs .env && yarn workspace @openvaa/dev-seed seed",
     "db:seed:default": "yarn db:seed --template default",
-    "db:seed:teardown": "yarn workspace @openvaa/dev-seed seed:teardown",
+    "db:seed:teardown": "node scripts/assert-env-names-current.mjs .env && yarn workspace @openvaa/dev-seed seed:teardown",
     "db:types": "yarn workspace @openvaa/supabase-types generate",
     "db:lint:sql": "yarn workspace @openvaa/supabase lint:all",
     "assert:unit-coverage": "node scripts/assert-unit-test-coverage.mjs",
@@ -36,6 +36,7 @@
     "assert:declared-imports": "node scripts/assert-declared-imports.mjs",
     "assert:node-engine": "node scripts/assert-node-engine.mjs",
     "assert:env-pair-registry": "node scripts/assert-env-pair-registry.mjs",
+    "assert:env-names-current": "node scripts/assert-env-names-current.mjs .env.example apps/supabase/supabase/functions/.env.example",
     "assert:migrations-frozen": "node scripts/assert-migrations-frozen.mjs",
     "assert:adapter-casts": "node scripts/assert-adapter-casts.mjs",
     "audit:deps": "node scripts/assert-dependency-audit.mjs",
@@ -60,7 +61,7 @@
     "format": "turbo run build --filter=@openvaa/app-shared... && prettier --write . && yarn workspace @openvaa/docs format",
     "format:check": "turbo run build --filter=@openvaa/app-shared... && prettier --check . && yarn workspace @openvaa/docs format:check",
     "lint:fix": "turbo run lint -- --fix && eslint --fix tests",
-    "lint:check": "turbo run lint && eslint tests && yarn typecheck:tests && yarn typecheck && yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:comment-hygiene && yarn assert:no-candidate-app-names && yarn assert:edge-env-defaults && yarn assert:declared-binaries && yarn assert:declared-imports && yarn assert:node-engine && yarn assert:env-pair-registry && yarn assert:migrations-frozen && yarn assert:adapter-casts && yarn assert:cookie-names && yarn assert:no-session-in-loads && yarn assert:rpc-nullability && yarn assert:project-scoped-queries && yarn assert:grant-permission-enum && yarn assert:edge-function-env && yarn assert:auth-signup-closed && yarn assert:no-inline-iam-policies && yarn assert:hosted-settings-parity && yarn assert:test-keys-scope",
+    "lint:check": "turbo run lint && eslint tests && yarn typecheck:tests && yarn typecheck && yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:comment-hygiene && yarn assert:no-candidate-app-names && yarn assert:edge-env-defaults && yarn assert:declared-binaries && yarn assert:declared-imports && yarn assert:node-engine && yarn assert:env-pair-registry && yarn assert:migrations-frozen && yarn assert:adapter-casts && yarn assert:cookie-names && yarn assert:no-session-in-loads && yarn assert:rpc-nullability && yarn assert:project-scoped-queries && yarn assert:grant-permission-enum && yarn assert:edge-function-env && yarn assert:auth-signup-closed && yarn assert:no-inline-iam-policies && yarn assert:hosted-settings-parity && yarn assert:test-keys-scope && yarn assert:env-names-current",
     "lint:workflows": "node scripts/lint-workflows.mjs",
     "typecheck": "turbo run typecheck",
     "typecheck:tests": "node_modules/.bin/tsc -p tests/tsconfig.json --noEmit",
@@ -73,7 +74,7 @@
     "assert:auth-signup-closed": "node scripts/assert-auth-signup-closed.mjs",
     "assert:no-inline-iam-policies": "node scripts/assert-no-inline-iam-policies.mjs",
     "assert:hosted-settings-parity": "node scripts/assert-hosted-settings-parity.mjs",
-    "check:env-local": "yarn check:env-pairs-agree .env --deno-file apps/supabase/supabase/functions/.env --require-both && yarn assert:edge-function-env apps/supabase/supabase/functions/.env"
+    "check:env-local": "node scripts/assert-env-names-current.mjs .env apps/supabase/supabase/functions/.env && yarn check:env-pairs-agree .env --deno-file apps/supabase/supabase/functions/.env --require-both && yarn assert:edge-function-env apps/supabase/supabase/functions/.env"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
@@ -88,7 +89,7 @@
     "@supabase/supabase-js": "catalog:",
     "@types/node": "catalog:",
     "cheerio": "^1.0.0",
-    "concurrently": "^10.0.5",
+    "concurrently": "^10.0.7",
     "dotenv": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-playwright": "^2.9.0",
@@ -100,7 +101,7 @@
     "prettier": "catalog:",
     "tsup": "catalog:",
     "tsx": "catalog:",
-    "turbo": "^2.8.17",
+    "turbo": "^2.11.13",
     "vite": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
@@ -124,5 +125,8 @@
     "unrs-resolver": {
       "built": true
     }
+  },
+  "resolutions": {
+    "node-gyp/tar": "npm:8.0.5"
   }
 }
