@@ -81,6 +81,7 @@ function renderDialog(row: RequestGroupRow, parentsAvailable = true) {
     outcome: 'done'
   }));
   const onUploadImage = vi.fn(async () => true);
+  const onCreated = vi.fn();
   const target = document.body.appendChild(document.createElement('div'));
   const instance = mount(ResolveRequestDialog as Component<never, { open: (row: RequestGroupRow) => void }>, {
     target,
@@ -89,7 +90,8 @@ function renderDialog(row: RequestGroupRow, parentsAvailable = true) {
       defaultLocale: DEFAULT_LOCALE,
       onSubmit,
       onUploadImage,
-      partyHref: (id: string) => `/admin/contestants/organization/${id}`
+      partyHref: (id: string) => `/admin/contestants/organization/${id}`,
+      onCreated
     } as never
   });
   flushSync();
@@ -99,7 +101,7 @@ function renderDialog(row: RequestGroupRow, parentsAvailable = true) {
     unmount(instance);
     target.remove();
   });
-  return { target, onSubmit };
+  return { target, onSubmit, onCreated };
 }
 
 function memberBoxes(target: ParentNode): Array<HTMLInputElement> {
@@ -188,8 +190,8 @@ describe('ResolveRequestDialog', () => {
     expect(one(target, `${ID}-no-parents`).textContent).toContain('adminApp.pendingTasks.resolve.parentsFailed');
   });
 
-  it('opens the create dialog with the requested name under the default locale, and creates for the checked members', async () => {
-    const { target, onSubmit } = renderDialog(groupRow('g1'));
+  it('opens the create dialog with the requested name under the default locale, creates for the checked members and says so once the dialog has closed', async () => {
+    const { target, onSubmit, onCreated } = renderDialog(groupRow('g1'));
     memberBoxes(target)[0].click();
     flushSync();
     one(target, `${ID}-create`).click();
@@ -209,5 +211,7 @@ describe('ResolveRequestDialog', () => {
       members: [{ id: 'g1-n2', version: V2 }],
       entity: { name: { [DEFAULT_LOCALE]: 'Uusi Puolue' } }
     });
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(onCreated).toHaveBeenCalledOnce();
   });
 });

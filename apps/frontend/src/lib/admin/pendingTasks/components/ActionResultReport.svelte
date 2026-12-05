@@ -70,6 +70,11 @@ The report carries the test id `admin-pending-tasks-result`, its heading `-headi
   });
 
   onMount(() => heading?.focus());
+
+  /** Move focus to the report's heading, for a caller whose dialog took focus back on closing. */
+  export function focus(): void {
+    heading?.focus();
+  }
 </script>
 
 <section {...concatClass(restProps, 'gap-sm flex flex-col')} aria-labelledby={headingId} data-testid={TEST_ID}>

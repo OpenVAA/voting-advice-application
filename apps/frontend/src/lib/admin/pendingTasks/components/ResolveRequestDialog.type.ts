@@ -36,4 +36,8 @@ export type ResolveRequestDialogProps = {
    * The Admin App page of a party, by its id.
    */
   partyHref: (id: string) => string | undefined;
+  /**
+   * Called when the create dialog closes after the party was created, once focus has returned from it.
+   */
+  onCreated?: () => void;
 };

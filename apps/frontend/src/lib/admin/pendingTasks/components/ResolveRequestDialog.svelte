@@ -17,6 +17,7 @@ The dialog in which an administrator resolves one requested-parent group: links 
 - `onSubmit`: sends one action and answers its result.
 - `onUploadImage`: uploads a created party's logo.
 - `partyHref`: the Admin App page of a party.
+- `onCreated`: called when the create dialog closes after the party was created. @default undefined
 
 Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-resolve`, its parts `-member`, `-parent`, `-no-parents`, `-link`, `-create`, `-reason`, `-reject` and `-cancel`.
 
@@ -36,7 +37,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   import type { NominationAction } from '@openvaa/app-shared';
   import type { RequestGroupRow, ResolveRequestDialogProps } from './ResolveRequestDialog.type';
 
-  let { parents, defaultLocale, onSubmit, onUploadImage, partyHref }: ResolveRequestDialogProps = $props();
+  let { parents, defaultLocale, onSubmit, onUploadImage, partyHref, onCreated }: ResolveRequestDialogProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -226,5 +227,6 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
     {defaultLocale}
     {onSubmit}
     {onUploadImage}
-    {partyHref} />
+    {partyHref}
+    {onCreated} />
 {/if}

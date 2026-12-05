@@ -168,6 +168,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     results: Array<NominationActionResult>;
     noticeFailed: boolean;
   } | null>(null);
+  let reportRef = $state<ActionResultReport | undefined>();
   /** The latest refusal of a whole call, as the status line announces it. */
   let status = $state<TranslationKey | null>(null);
 
@@ -397,7 +398,9 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
     {#if report}
       {#key report.key}
+        <!-- bind: keep — reportRef is a $state single ref; focused after the create dialog closes -->
         <ActionResultReport
+          bind:this={reportRef}
           results={report.results}
           rowIdOfAction={report.plan.rowIdOfAction}
           skipped={report.plan.skipped}
@@ -418,7 +421,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         defaultLocale={queuePage?.default_locale ?? ''}
         onSubmit={applyResolve}
         onUploadImage={uploadPartyImage}
-        partyHref={(id) => contestantHref('organization', id)} />
+        partyHref={(id) => contestantHref('organization', id)}
+        onCreated={() => reportRef?.focus()} />
     {/if}
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
