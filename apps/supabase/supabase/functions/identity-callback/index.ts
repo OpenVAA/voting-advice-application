@@ -34,12 +34,12 @@
  * - IDENTITY_CALLBACK_SERVER_SECRET: The secret the frontend server sends in the credential header (required; checked only for a request that carries the header, and an unset value then throws)
  * - SUPABASE_URL: Supabase project URL (auto-set by Supabase)
  * - SUPABASE_SECRET_KEYS: the secret key for admin operations (auto-set by Supabase), read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_SERVICE_ROLE_KEY Supabase also sets
+ * - FUNCTIONS_SECRET_KEY_NAME: the entry of SUPABASE_SECRET_KEYS the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import * as jose from 'npm:jose@6.2.18';
 import { actionLinkToken } from '../_shared/actionLink.ts';
-import { secretKey } from '../_shared/apiKeys.ts';
+import { secretClient, type SupabaseClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
 import { placeholderEmailFor } from '../_shared/placeholderEmail.ts';
@@ -158,7 +158,7 @@ async function handleRequest(req: Request): Promise<Response> {
     }
     const { firstName, lastName, matchValue } = claims;
 
-    const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL')!, secretKey());
+    const supabaseAdmin = secretClient();
 
     // A sign-in leaves the steps below to a registration: see the module header.
     if (request.intent === IDENTITY_CALLBACK_INTENT.sign_in) {

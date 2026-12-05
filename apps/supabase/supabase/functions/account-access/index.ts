@@ -22,12 +22,13 @@
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - SUPABASE_URL: set by the platform
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which falls back to the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets
+ * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 
-import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import nodemailer from 'npm:nodemailer@10.6.1';
 import { actionLinkToken } from '../_shared/actionLink.ts';
 import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { publishableClient, secretClient, type SupabaseClient } from '../_shared/clients.ts';
 import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
@@ -132,7 +133,7 @@ async function handleRequest(req: Request): Promise<Response> {
     request = admitWitness(parsed, authorization, secretKey);
     // The take comes before the work of every operation it limits, so that a refused caller causes no work and every one of them answers alike.
     if (takesCallerSlot(request.operation)) {
-      const { data: retryAfter, error } = await createAdminClient().rpc('access_caller_take', {
+      const { data: retryAfter, error } = await secretClient().rpc('access_caller_take', {
         p_project_id: request.projectId,
         p_address: callerAddress(req.headers)
       });
@@ -222,7 +223,7 @@ async function issueRecoveryInBackground(request: RequestRecoveryRequest): Promi
  */
 async function codeSignIn(request: CodeSignInRequest): Promise<Response> {
   try {
-    const { data: claimant, error: lookupError } = await createAdminClient().rpc('invitation_code_claimant_email', {
+    const { data: claimant, error: lookupError } = await secretClient().rpc('invitation_code_claimant_email', {
       p_project_id: request.projectId,
       p_code: request.code
     });
@@ -233,9 +234,7 @@ async function codeSignIn(request: CodeSignInRequest): Promise<Response> {
     if (typeof claimant !== 'string' || claimant === '') return answer(INVALID_CREDENTIALS_BODY, 200);
 
     // A client of its own for this request, with the publishable key: the password is checked by the auth service as for any sign-in, and no session outlives the request inside the worker. The sign-in counts against the deployment-wide budget the function's header describes.
-    const visitor = createClient(Deno.env.get('SUPABASE_URL')!, publishableKey(), {
-      auth: { persistSession: false, autoRefreshToken: false }
-    });
+    const visitor = publishableClient();
     const { data: signedIn, error: signInError } = await visitor.auth.signInWithPassword({
       email: claimant,
       password: request.password
@@ -267,7 +266,7 @@ async function answerAddressConfirmation(
 
 /** The answer of a code check: one of the three words, or the internal error when the database cannot answer. */
 async function checkCode(request: CheckCodeRequest): Promise<Response> {
-  const { data, error } = await createAdminClient().rpc('invitation_code_status', {
+  const { data, error } = await secretClient().rpc('invitation_code_status', {
     p_project_id: request.projectId,
     p_code: request.code
   });
@@ -281,7 +280,7 @@ async function checkCode(request: CheckCodeRequest): Promise<Response> {
 /** The effects of one link issue, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(): LinkIssueDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const admin = createAdminClient();
+  const admin = secretClient();
 
   return {
     siteUrl: configuredSiteUrl(),
@@ -386,16 +385,14 @@ function linkIssueDeps(): LinkIssueDeps {
  */
 function addressConfirmationDeps(): AddressConfirmationDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  let adminClient: ReturnType<typeof createAdminClient> | null = null;
-  const admin = () => (adminClient ??= createAdminClient());
+  let adminClient: SupabaseClient | null = null;
+  const admin = () => (adminClient ??= secretClient());
 
   return {
     siteUrl: configuredSiteUrl(),
 
     async callerAccount(token) {
-      const visitor = createClient(supabaseUrl, publishableKey(), {
-        auth: { persistSession: false, autoRefreshToken: false }
-      });
+      const visitor = publishableClient();
       const { data, error } = await visitor.auth.getUser(token);
       if (error) {
         if (callerTokenRefused(error)) return null;
@@ -475,13 +472,6 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
 
     log
   };
-}
-
-/** A client holding the service role, made for one request and keeping no session. */
-function createAdminClient() {
-  return createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
 }
 
 /** The site origin every mailed link points at. It comes from configuration only: nothing a request carries reaches it. */

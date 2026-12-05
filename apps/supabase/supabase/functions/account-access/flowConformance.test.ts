@@ -1,7 +1,7 @@
 /**
  * Source-level conformance of the account-access handler: the hazards its source must not hold.
  *
- * `index.ts` imports `@supabase/supabase-js` and `nodemailer` through `npm:` specifiers and names the Deno global, so vitest cannot import it and none of these properties has a runtime to observe here. They are asserted against the module's source text, with comments removed wherever the assertion is about code.
+ * `index.ts` imports `nodemailer` through an `npm:` specifier, takes its clients from `_shared/clients.ts`, which imports `@supabase/supabase-js` the same way, and names the Deno global, so vitest cannot import it and none of these properties has a runtime to observe here. They are asserted against the module's source text, with comments removed wherever the assertion is about code.
  *
  * Each case forbids one named hazard: an `await` before the uniform answer, a user created by a direct call, an address confirmed on the service's word, a header a caller could steer a link with, a project other than the deployment's, state about a caller kept by a worker, a secret in a log line. A test that ran the handler against stubs would show what the stubs were handed, not what the source can do. Where a property is about every occurrence of something, two counts of the source are compared rather than a count and a constant.
  */
@@ -14,6 +14,7 @@ const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'
 const LINK_ISSUE_SOURCE = readFileSync(new URL('./linkIssue.ts', import.meta.url), 'utf8');
 const CONFIRMATION_SOURCE = readFileSync(new URL('./addressConfirmation.ts', import.meta.url), 'utf8');
 const SEND_EMAIL_SOURCE = readFileSync(new URL('../send-email/index.ts', import.meta.url), 'utf8');
+const CLIENTS_SOURCE = readFileSync(new URL('../_shared/clients.ts', import.meta.url), 'utf8');
 
 /** A source with its block comments and its whole-line comments removed. */
 function codeOf(source: string): string {
@@ -170,8 +171,8 @@ describe('account-access flow conformance', () => {
 
     it('makes no service-role client before the caller’s token is accepted: the client is made lazily, and every effect comes after the caller is read', () => {
       const deps = functionBody('addressConfirmationDeps');
-      expect(deps).toMatch(/\?\?=\s*createAdminClient\(\)/);
-      expect(deps).not.toMatch(/(?<!\?\?)=\s*createAdminClient\(\)/);
+      expect(deps).toMatch(/\?\?=\s*secretClient\(\)/);
+      expect(deps).not.toMatch(/(?<!\?\?)=\s*secretClient\(\)/);
       const read = CONFIRMATION_CODE.indexOf('deps.callerAccount(');
       expect(read).toBeGreaterThan(-1);
       for (const effect of [
@@ -218,7 +219,7 @@ describe('account-access flow conformance', () => {
         (match) => `${match[1]}:${match[2]}`
       );
       expect(headerReads.sort()).toEqual(['req:Authorization', 'response:location']);
-      expect(CODE).toContain('admitWitness(parsed, authorization, secretKey);');
+      expect(CODE).toMatch(/admitWitness\(\s*parsed,\s*authorization,\s*secretKey\s*\)/);
       expect(count(CODE, '.headers.get(')).toBe(headerReads.length);
       expect(CODE).not.toMatch(/\breq\s*\[/);
       expect(CODE).not.toMatch(/\brequest\.headers\b/);
@@ -256,7 +257,7 @@ describe('account-access flow conformance', () => {
 
     it('is taken for the operations takesCallerSlot names, each branch coming after it, and asked in no branch of code-sign-in or confirm-address', () => {
       const block = takeBlock();
-      expect(block).toContain("createAdminClient().rpc('access_caller_take', {");
+      expect(block).toMatch(/secretClient\(\s*\)\.rpc\(\s*'access_caller_take',/);
       expect(CODE).not.toContain('request.operation !== ');
       const blockStart = CODE.indexOf(block);
       for (const operation of ['request-link', 'request-recovery', 'confirm-address']) {
@@ -358,15 +359,16 @@ describe('account-access flow conformance', () => {
       ]);
     });
 
-    it('takes its keys from the shared key helper alone: the visitor clients the publishable key, the admin client the secret key', () => {
+    it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {
       expect(CODE).toMatch(/import \{[^}]*\bpublishableKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
       expect(CODE).toMatch(/import \{[^}]*\bsecretKey\b[^}]*\} from '\.\.\/_shared\/apiKeys\.ts';/);
-      expect(functionBody('createAdminClient')).toContain('secretKey()');
-      expect(functionBody('codeSignIn')).toContain('publishableKey()');
+      expect(CODE).toMatch(/import \{[^}]*\bpublishableClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
+      expect(CODE).toMatch(/import \{[^}]*\bsecretClient\b[^}]*\} from '\.\.\/_shared\/clients\.ts';/);
+      expect(functionBody('codeSignIn')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
+      expect(functionBody('addressConfirmationDeps')).toMatch(/\bvisitor\s*=\s*publishableClient\(/);
       for (const deps of ['linkIssueDeps', 'addressConfirmationDeps']) {
         expect(functionBody(deps), deps).toContain('apikey: publishableKey()');
       }
-      expect(CODE).not.toMatch(/\b(anonKey|serviceRoleKey)\b/);
     });
 
     it('serves the deployment’s project alone: the configured project is required, and compared with the parsed request before any operation is answered', () => {
@@ -391,18 +393,24 @@ describe('account-access flow conformance', () => {
   });
 
   describe('clients and sessions', () => {
-    it('keeps no session in a worker: every client is built with persistSession and autoRefreshToken off', () => {
+    it('keeps no session in a worker: every client comes from the shared factory, which builds each with persistSession and autoRefreshToken off', () => {
+      expect(CODE).not.toContain('createClient(');
+      expect(CODE).not.toContain('supabase-js');
+      const clients = codeOf(CLIENTS_SOURCE);
+      expect(clients).toMatch(/const SESSIONLESS = \{\s*persistSession:\s*false,\s*autoRefreshToken:\s*false\s*\}/);
       const sessionless = Array.from(
-        CODE.matchAll(/createClient\([^;]*?auth: \{ persistSession: false, autoRefreshToken: false \}/g)
+        clients.matchAll(
+          /createClient\([^;]*?auth:\s*(?:SESSIONLESS|\{\s*\.\.\.options\.auth,\s*\.\.\.SESSIONLESS\s*\})/g
+        )
       );
       expect(sessionless.length).toBeGreaterThan(0);
-      expect(sessionless).toHaveLength(count(CODE, 'createClient('));
+      expect(sessionless).toHaveLength(count(clients, 'createClient('));
     });
 
     it('checks no password with the secret key, and never answers with the claimant', () => {
       const signIn = functionBody('codeSignIn');
       expect(signIn).toContain('signInWithPassword(');
-      expect(signIn).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey/);
+      expect(signIn).not.toMatch(/SERVICE_ROLE|SECRET_KEYS|secretKey|secretClient\(\)\.auth/);
       expect(signIn).not.toMatch(/answer\([^)]*claimant/);
     });
 
