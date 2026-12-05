@@ -3,10 +3,11 @@
  *
  *   - `createReviewPersonas()` / `removeReviewPersonas()` — make or remove the spec's users: a project admin, a project editor, an admin of another project only, and the editor of each reserved candidate, whose language is stored as `EDITOR_LOCALES` names it.
  *   - `restoreReviewRows(personas?)` — put the reserved rows and their nominations back as the dataset seeds them, delete their outcome notices, the reserved party's nominations and every party a test created, and put the stored languages back.
- *   - `assertRowsRestored()` — no created party, logo, notice or added nomination is left, and every reserved nomination is as seeded; `assertNothingLeft()` — that, and no user of the spec is left.
+ *   - `assertRowsRestored()` — no created party, logo, notice or added nomination is left, and every reserved candidate's names and confirmation and every reserved nomination are as seeded; `assertNothingLeft()` — that, and no user of the spec is left.
  *   - `reviewRows`, `nominationOf`, `entityIdOf`, `createdParties`, `removeCreatedParties`, `insertPlaceholder` — the service-role steps of `utils/adminNominationReviewRows.ts`, re-exported.
  *   - `openQueue(page, query)` — open the Pending tasks page at a query and wait for its table.
- *   - `openNominationsAs(page, editor, key)` — sign an editor in to the Contestant App and open its candidate's nominations page.
+ *   - `signInAs(page, editor, key)` — sign an editor in to the Contestant App and wait for its candidate's home; answers the candidate's id.
+ *   - `openNominationsAs(page, editor, key)` — sign an editor in and open its candidate's nominations page.
  */
 
 import { expect } from '@playwright/test';
@@ -131,6 +132,11 @@ export async function assertRowsRestored(): Promise<void> {
   expect(await createdParties()).toEqual([]);
   expect(await leftoverLogos()).toEqual([]);
   const ids = await candidateIds();
+  for (const [index, key] of KEYS.entries()) {
+    const { firstName, lastName, confirmed } = REVIEW_CANDIDATES[key];
+    const [row] = await reviewRows('candidates', 'id', [ids[index]]);
+    expect(row, key).toMatchObject({ first_name: firstName, last_name: lastName, confirmed });
+  }
   expect(await reviewRows('contestant_requests', 'candidate_id', ids)).toEqual([]);
   expect(await reviewRows('nominations', 'organization_id', [await entityIdOf(REVIEW_PARTY.externalId)])).toEqual([]);
   expect(await reviewRows('nominations', 'candidate_id', ids)).toHaveLength(KEYS.length);
@@ -143,11 +149,15 @@ export async function openQueue(page: Page, query: Record<string, string> = {}):
   await expect(page.getByTestId(QUEUE_TEST_IDS.table)).toBeVisible({ timeout: TIMEOUTS.slowPage });
 }
 
-export async function openNominationsAs(page: Page, editor: Persona, key: ReviewCandidateKey): Promise<void> {
+export async function signInAs(page: Page, editor: Persona, key: ReviewCandidateKey): Promise<string> {
   const entityId = await entityIdOf(REVIEW_CANDIDATES[key].externalId);
   await createContestantLoginPage(page).signInFromCold(editor.email, editor.password);
   await expect(page).toHaveURL(new RegExp(`/candidate/${entityId}`), { timeout: TIMEOUTS.slowPage });
-  const params = { entityType: 'candidate', entityId };
+  return entityId;
+}
+
+export async function openNominationsAs(page: Page, editor: Persona, key: ReviewCandidateKey): Promise<void> {
+  const params = { entityType: 'candidate', entityId: await signInAs(page, editor, key) };
   await page.goto(buildRoute({ route: 'ContestantAppNominations', locale: 'en', params }));
   await expect(page.getByTestId(QUEUE_TEST_IDS.nominations)).toBeVisible({ timeout: TIMEOUTS.slowPage });
 }

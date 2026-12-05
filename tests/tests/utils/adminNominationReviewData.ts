@@ -174,6 +174,49 @@ export const QUEUE_TEST_IDS = Object.freeze({
   requestedParent: 'nomination-requested-parent'
 });
 
+/** The data-testids of the Nominations panel on the Admin App's contestant page, and of the page around it, that the spec reads. */
+export const PANEL_TEST_IDS = Object.freeze({
+  panel: 'admin-contestant-nominations',
+  readOnly: 'admin-contestant-nominations-read-only',
+  confirmAll: 'admin-contestant-nominations-confirm-all',
+  confirmAllBody: 'admin-contestant-nominations-confirm-all-body',
+  row: 'admin-contestant-nomination',
+  status: 'admin-contestant-nomination-status',
+  confirmed: 'admin-contestant-nomination-confirmed',
+  symbolInput: 'admin-contestant-nomination-symbol-input',
+  symbolSave: 'admin-contestant-nomination-symbol-save',
+  confirm: 'admin-contestant-nomination-confirm',
+  confirmPrompt: 'admin-contestant-nomination-confirm-prompt',
+  confirmConfirm: 'admin-contestant-nomination-confirm-confirm',
+  requested: 'admin-contestant-nomination-requested',
+  editNominations: 'admin-contestant-edit-nominations',
+  pageStatus: 'admin-contestant-status',
+  historyAction: 'admin-contestant-history-action'
+});
+
+/** The data-testids of the profile's name change request and of the queue's name-change row actions that the spec reads. */
+export const NAME_TEST_IDS = Object.freeze({
+  open: 'profile-name-request-open',
+  dialog: 'profile-name-request-dialog',
+  firstName: 'name-request-profile-first-name',
+  lastName: 'name-request-profile-last-name',
+  submit: 'profile-name-request-submit',
+  pending: 'profile-name-request-pending',
+  notice: 'profile-name-request-notice',
+  reason: 'profile-name-request-reason',
+  dismiss: 'profile-name-request-dismiss',
+  approve: 'admin-pending-tasks-row-approve',
+  approvePrompt: 'admin-pending-tasks-row-approve-prompt',
+  approveConfirm: 'admin-pending-tasks-row-approve-confirm',
+  reject: 'admin-pending-tasks-row-reject-name',
+  rejectPrompt: 'admin-pending-tasks-row-reject-name-prompt',
+  rejectReason: 'admin-pending-tasks-row-reject-name-reason',
+  rejectConfirm: 'admin-pending-tasks-row-reject-name-confirm'
+});
+
+/** The names the confirmed candidate's editor asks for. */
+export const REQUESTED_NAME = Object.freeze({ firstName: 'Revised', lastName: 'Renamed Golf' });
+
 /** The keys of every reserved candidate, in the dataset's order. */
 export const REVIEW_CANDIDATE_KEYS = Object.freeze(Object.keys(REVIEW_CANDIDATES) as Array<ReviewCandidateKey>);
 
