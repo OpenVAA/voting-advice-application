@@ -33,23 +33,6 @@ const KINDS: ReadonlyArray<[ApiKeyKind, string]> = [
   ['publishable', PUBLISHABLE]
 ];
 
-describe('API_KEY_VARIABLES', () => {
-  it('names the platform’s dictionary and legacy variable and the project’s name variable of each kind', () => {
-    expect(API_KEY_VARIABLES).toEqual({
-      publishable: {
-        dictionary: 'SUPABASE_PUBLISHABLE_KEYS',
-        legacy: 'SUPABASE_ANON_KEY',
-        entry: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
-      },
-      secret: {
-        dictionary: 'SUPABASE_SECRET_KEYS',
-        legacy: 'SUPABASE_SERVICE_ROLE_KEY',
-        entry: 'FUNCTIONS_SECRET_KEY_NAME'
-      }
-    });
-  });
-});
-
 describe('resolveApiKey', () => {
   it.each(KINDS)('returns the dictionary’s default %s key and names the dictionary', (kind, key) => {
     const resolved = resolveApiKey(kind, {

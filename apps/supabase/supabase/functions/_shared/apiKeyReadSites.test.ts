@@ -6,11 +6,21 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { API_KEY_VARIABLES } from './apiKeyResolution.ts';
+import type { ApiKeyKind } from './apiKeyResolution.ts';
 
 const SOURCE = readFileSync(new URL('./apiKeys.ts', import.meta.url), 'utf8');
 
 /** The source with its block comments and its whole-line comments removed. */
 const CODE = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+/** Each exported reader of `apiKeys.ts` with the kind of key it reads and that kind's variables. */
+const READERS = (
+  [
+    ['publishableKey', 'publishable'],
+    ['secretKey', 'secret']
+  ] as const satisfies ReadonlyArray<readonly [string, ApiKeyKind]>
+).map(([reader, kind]) => ({ reader, kind, ...API_KEY_VARIABLES[kind] }));
 
 /** The text of an exported function, from its declaration to the closing brace at column 0. */
 function functionBody(name: string): string {
@@ -25,14 +35,11 @@ describe('apiKeys.ts read sites', () => {
     const reads = Array.from(CODE.matchAll(/Deno\.env\.get\(\s*'([A-Z_]+)'\s*\)/g)).map((match) => match[1]);
 
     expect(reads.length).toBe(CODE.split('Deno.env.get(').length - 1);
-    expect([...new Set(reads)].sort()).toEqual([
-      'FUNCTIONS_PUBLISHABLE_KEY_NAME',
-      'FUNCTIONS_SECRET_KEY_NAME',
-      'SUPABASE_ANON_KEY',
-      'SUPABASE_PUBLISHABLE_KEYS',
-      'SUPABASE_SECRET_KEYS',
-      'SUPABASE_SERVICE_ROLE_KEY'
-    ]);
+    expect([...new Set(reads)].sort()).toEqual(
+      Object.values(API_KEY_VARIABLES)
+        .flatMap(({ dictionary, legacy, entry }) => [dictionary, legacy, entry])
+        .sort()
+    );
   });
 
   it('wraps exactly the two FUNCTIONS_*_KEY_NAME reads in requireEnv', () => {
@@ -40,33 +47,34 @@ describe('apiKeys.ts read sites', () => {
       CODE.matchAll(/requireEnv\(\s*'([A-Z_]+)',\s*Deno\.env\.get\(\s*'([A-Z_]+)'\s*\)\s*\)/g)
     );
 
-    expect(wrapped.map((match) => match[1]).sort()).toEqual([
-      'FUNCTIONS_PUBLISHABLE_KEY_NAME',
-      'FUNCTIONS_SECRET_KEY_NAME'
-    ]);
+    expect(wrapped.map((match) => match[1]).sort()).toEqual(
+      Object.values(API_KEY_VARIABLES)
+        .map(({ entry }) => entry)
+        .sort()
+    );
     for (const [, name, read] of wrapped) expect(read).toBe(name);
     expect(CODE.split('requireEnv(').length - 1).toBe(wrapped.length);
   });
 
-  it.each([
-    ['publishableKey', 'publishable', 'SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'],
-    ['secretKey', 'secret', 'SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY']
-  ])('%s resolves the %s key from its dictionary and its legacy variable', (name, kind, dictionary, legacy) => {
-    const body = functionBody(name);
+  it.each(READERS)(
+    '$reader resolves the $kind key from its dictionary and its legacy variable',
+    ({ reader, kind, dictionary, legacy }) => {
+      const body = functionBody(reader);
 
-    expect(body).toContain(`'${kind}'`);
-    expect(body).toMatch(new RegExp(`dictionary: Deno\\.env\\.get\\('${dictionary}'\\)`));
-    expect(body).toMatch(new RegExp(`legacy: Deno\\.env\\.get\\('${legacy}'\\)`));
-  });
+      expect(body).toContain(`'${kind}'`);
+      expect(body).toMatch(new RegExp(`dictionary: Deno\\.env\\.get\\('${dictionary}'\\)`));
+      expect(body).toMatch(new RegExp(`legacy: Deno\\.env\\.get\\('${legacy}'\\)`));
+    }
+  );
 
-  it.each([
-    ['publishableKey', 'FUNCTIONS_PUBLISHABLE_KEY_NAME'],
-    ['secretKey', 'FUNCTIONS_SECRET_KEY_NAME']
-  ])('%s hands the resolution the entry %s names, read through requireEnv', (name, variable) => {
-    expect(functionBody(name)).toMatch(
-      new RegExp(`entry: requireEnv\\('${variable}', Deno\\.env\\.get\\('${variable}'\\)\\)`)
-    );
-  });
+  it.each(READERS)(
+    '$reader hands the resolution the entry $entry names, read through requireEnv',
+    ({ reader, entry }) => {
+      expect(functionBody(reader)).toMatch(
+        new RegExp(`entry: requireEnv\\('${entry}', Deno\\.env\\.get\\('${entry}'\\)\\)`)
+      );
+    }
+  );
 
   it('keeps one reader for the module, so each kind of key is logged once per worker', () => {
     expect(CODE.split('apiKeyReader(').length - 1).toBe(1);

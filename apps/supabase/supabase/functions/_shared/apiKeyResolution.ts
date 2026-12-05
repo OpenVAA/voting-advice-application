@@ -9,30 +9,6 @@
 /** The two kinds of API key a function uses: the publishable key acts as the `anon` role, the secret key as the `service_role` role. */
 export type ApiKeyKind = 'publishable' | 'secret';
 
-/** The variables one kind of key is read from. */
-export interface ApiKeyVariableNames {
-  /** The platform's JSON dictionary of named keys. */
-  readonly dictionary: string;
-  /** The legacy variable, read only when the dictionary holds no key at all. */
-  readonly legacy: string;
-  /** The project's variable naming the dictionary entry that holds the key. */
-  readonly entry: string;
-}
-
-/** For each kind of key, the variables it is read from. */
-export const API_KEY_VARIABLES: Readonly<Record<ApiKeyKind, ApiKeyVariableNames>> = Object.freeze({
-  publishable: Object.freeze({
-    dictionary: 'SUPABASE_PUBLISHABLE_KEYS',
-    legacy: 'SUPABASE_ANON_KEY',
-    entry: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
-  }),
-  secret: Object.freeze({
-    dictionary: 'SUPABASE_SECRET_KEYS',
-    legacy: 'SUPABASE_SERVICE_ROLE_KEY',
-    entry: 'FUNCTIONS_SECRET_KEY_NAME'
-  })
-});
-
 /** The values of one kind's variables, as read from the environment. */
 export interface ApiKeyValues {
   /** The dictionary variable's value, or undefined when it is not set. */
@@ -52,36 +28,24 @@ export interface ResolvedApiKey {
 }
 
 /**
- * The entries of a key dictionary, or none when the value is absent or is not a JSON object.
+ * A key reader that logs, on the first successful read of each kind from each source, the name of the variable the key came from and, for a dictionary, the entry.
  *
- * @param raw - The dictionary variable's value
- * @returns The dictionary's entries, in their order
- */
-function dictionaryEntries(raw: string | undefined): Array<[string, unknown]> {
-  if (!raw) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return [];
-  return Object.entries(parsed);
-}
-
-/** Whether a value is a string that is not empty. */
-function isKey(value: unknown): value is string {
-  return typeof value === 'string' && value !== '';
-}
-
-/**
- * The entries of a key dictionary that hold a key: those whose value is a non-empty string.
+ * A source is a kind, a variable and an entry, so a change of the configured entry within a worker's life is logged again. The line names a variable and an entry and nothing else, so a deployment's logs tell which key a function runs on without showing a key, a part of one or its length.
  *
- * @param raw - The dictionary variable's value
- * @returns The dictionary's keys with their entry names, in their order
+ * @param log - Writes one log line
+ * @returns A function that resolves one kind of key, as {@link resolveApiKey} does, and returns the key
  */
-function dictionaryKeys(raw: string | undefined): Array<[string, string]> {
-  return dictionaryEntries(raw).filter((pair): pair is [string, string] => isKey(pair[1]));
+export function apiKeyReader(log: (line: string) => void): (kind: ApiKeyKind, values: ApiKeyValues) => string {
+  const logged = new Set<string>();
+  return (kind, values) => {
+    const { key, variable, entry } = resolveApiKey(kind, values);
+    const source = JSON.stringify([kind, variable, entry ?? null]);
+    if (!logged.has(source)) {
+      logged.add(source);
+      log(`[api-keys] the ${kind} key is read from ${variable}${entry === undefined ? '' : ` entry ${entry}`}`);
+    }
+    return key;
+  };
 }
 
 /**
@@ -111,23 +75,59 @@ export function resolveApiKey(kind: ApiKeyKind, values: ApiKeyValues): ResolvedA
   );
 }
 
+/** The variables one kind of key is read from. */
+export interface ApiKeyVariableNames {
+  /** The platform's JSON dictionary of named keys. */
+  readonly dictionary: string;
+  /** The legacy variable, read only when the dictionary holds no key at all. */
+  readonly legacy: string;
+  /** The project's variable naming the dictionary entry that holds the key. */
+  readonly entry: string;
+}
+
+/** For each kind of key, the variables it is read from. */
+export const API_KEY_VARIABLES: Readonly<Record<ApiKeyKind, ApiKeyVariableNames>> = Object.freeze({
+  publishable: Object.freeze({
+    dictionary: 'SUPABASE_PUBLISHABLE_KEYS',
+    legacy: 'SUPABASE_ANON_KEY',
+    entry: 'FUNCTIONS_PUBLISHABLE_KEY_NAME'
+  }),
+  secret: Object.freeze({
+    dictionary: 'SUPABASE_SECRET_KEYS',
+    legacy: 'SUPABASE_SERVICE_ROLE_KEY',
+    entry: 'FUNCTIONS_SECRET_KEY_NAME'
+  })
+});
+
 /**
- * A key reader that logs, on the first successful read of each kind from each source, the name of the variable the key came from and, for a dictionary, the entry.
+ * The entries of a key dictionary that hold a key: those whose value is a non-empty string.
  *
- * A source is a kind, a variable and an entry, so a change of the configured entry within a worker's life is logged again. The line names a variable and an entry and nothing else, so a deployment's logs tell which key a function runs on without showing a key, a part of one or its length.
- *
- * @param log - Writes one log line
- * @returns A function that resolves one kind of key, as {@link resolveApiKey} does, and returns the key
+ * @param raw - The dictionary variable's value
+ * @returns The dictionary's keys with their entry names, in their order
  */
-export function apiKeyReader(log: (line: string) => void): (kind: ApiKeyKind, values: ApiKeyValues) => string {
-  const logged = new Set<string>();
-  return (kind, values) => {
-    const { key, variable, entry } = resolveApiKey(kind, values);
-    const source = JSON.stringify([kind, variable, entry ?? null]);
-    if (!logged.has(source)) {
-      logged.add(source);
-      log(`[api-keys] the ${kind} key is read from ${variable}${entry === undefined ? '' : ` entry ${entry}`}`);
-    }
-    return key;
-  };
+function dictionaryKeys(raw: string | undefined): Array<[string, string]> {
+  return dictionaryEntries(raw).filter((pair): pair is [string, string] => isKey(pair[1]));
+}
+
+/**
+ * The entries of a key dictionary, or none when the value is absent or is not a JSON object.
+ *
+ * @param raw - The dictionary variable's value
+ * @returns The dictionary's entries, in their order
+ */
+function dictionaryEntries(raw: string | undefined): Array<[string, unknown]> {
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return [];
+  return Object.entries(parsed);
+}
+
+/** Whether a value is a string that is not empty. */
+function isKey(value: unknown): value is string {
+  return typeof value === 'string' && value !== '';
 }
