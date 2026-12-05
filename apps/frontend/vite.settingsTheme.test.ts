@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { mergeSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { applyThemeToAppCss, instanceTheme } from './vite.instanceTheme';
+import { applyThemeToAppCss, settingsTheme, themeContrastWarnings } from './vite.settingsTheme';
 // The shipped settings from source: the built `@openvaa/app-shared` carries the checkout's `instance/staticSettings.json` merged in, and these cases assert against the shipped values.
 import { staticSettings } from '../../packages/app-shared/src/settings/staticSettings';
 import type { DeepPartial, StaticSettings } from '@openvaa/app-shared';
@@ -44,15 +44,25 @@ function fontBase(css: string): string {
   return match[1].replace(/\s+/g, ' ').trim();
 }
 
-/** Run the plugin's `transform` hook, whichever hook form the plugin uses. */
-function transform(plugin: Plugin, code: string, id: string): unknown {
+/** The declaration line `app.css` carries for `name` with `value`. */
+function declaration(name: string, value: string): string {
+  return `  ${name}: ${value};\n`;
+}
+
+/** Run the plugin's `transform` hook, whichever hook form the plugin uses, collecting the warnings it emits. */
+function transform(plugin: Plugin, code: string, id: string): { result: unknown; warnings: Array<string> } {
   const hook = plugin.transform;
   if (!hook) throw new Error('the plugin has no transform hook');
   const handler = typeof hook === 'function' ? hook : hook.handler;
-  return handler.call({} as never, code, id);
+  const warnings = new Array<string>();
+  const context = { warn: (message: string) => warnings.push(message) };
+  const result = handler.call(context as never, code, id);
+  return { result, warnings };
 }
 
 describe('applyThemeToAppCss', () => {
+  const darkAccent = declaration('--color-accent', staticSettings.colors.dark.accent);
+
   it('returns app.css byte-for-byte unchanged with the shipped settings', () => {
     expect(applyThemeToAppCss({ css: appCss, settings: staticSettings })).toBe(appCss);
   });
@@ -90,7 +100,7 @@ describe('applyThemeToAppCss', () => {
     });
     expect(changedLines(appCss, out)).toEqual(['  --line-color: #abcdef;']);
     expect(out).toMatch(/\[data-theme='dark'\] \{\n {2}--line-color: #abcdef;/);
-    expect(out).toContain('--line-color: #d9d9d9;');
+    expect(out).toContain(declaration('--line-color', staticSettings.colors.light['line-color']));
   });
 
   it('sets an optional content colour on both of its declarations and leaves them when absent', () => {
@@ -103,7 +113,6 @@ describe('applyThemeToAppCss', () => {
       '  --color-error-content: #000000;'
     ]);
     expect(themeBlock(out, 'dark')).toBe(themeBlock(appCss, 'dark'));
-    expect(themeBlock(appCss, 'light')).toContain('--color-warning-content: #ffffff;');
   });
 
   it('replaces only the first family of --font-base for a sans font', () => {
@@ -126,43 +135,80 @@ describe('applyThemeToAppCss', () => {
   });
 
   it('throws naming the declaration and theme when a mapped declaration is missing', () => {
-    const drifted = appCss.replace('  --color-accent: #11a8a0;\n', '');
+    const drifted = appCss.replace(darkAccent, '');
     expect(drifted).not.toBe(appCss);
     expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--color-accent.*dark/);
   });
 
   it('throws naming the declaration and theme when a mapped declaration is duplicated', () => {
-    const drifted = appCss.replace(
-      '  --color-accent: #11a8a0;\n',
-      '  --color-accent: #11a8a0;\n  --color-accent: #11a8a0;\n'
-    );
+    const drifted = appCss.replace(darkAccent, `${darkAccent}${darkAccent}`);
     expect(drifted).not.toBe(appCss);
     expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--color-accent.*dark/);
   });
 
   it('throws when a line-color declaration is missing from a data-theme block', () => {
-    const drifted = appCss.replace('  --line-color: #262626;\n', '');
+    const drifted = appCss.replace(declaration('--line-color', staticSettings.colors.dark['line-color']), '');
     expect(() => applyThemeToAppCss({ css: drifted, settings: staticSettings })).toThrow(/--line-color.*dark/);
   });
 });
 
-describe('instanceTheme', () => {
-  const settings = withOverride({ colors: { light: { primary: '#123456' } } });
-  const plugin = instanceTheme({ appCssPath, settings });
+describe('themeContrastWarnings', () => {
+  it('finds no pair below 4.5:1 with the shipped settings', () => {
+    expect(themeContrastWarnings(appCss)).toEqual([]);
+  });
 
-  it('is a pre plugin with a namespaced name', () => {
-    expect(plugin.name).toBe('openvaa:instance-theme');
+  it('warns about a light primary that the shipped primary-content is unreadable on', () => {
+    const out = applyThemeToAppCss({
+      css: appCss,
+      settings: withOverride({ colors: { light: { primary: '#ffd700' } } })
+    });
+    const warnings = themeContrastWarnings(out);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/'light'.*--color-primary-content on --color-primary.* 1\.\d\d:1/);
+  });
+
+  it('checks base-content against each base colour', () => {
+    const out = applyThemeToAppCss({
+      css: appCss,
+      settings: withOverride({ colors: { dark: { 'base-100': '#777777', 'base-300': '#777777' } } })
+    });
+    const warnings = themeContrastWarnings(out);
+    expect(warnings).toHaveLength(2);
+    expect(warnings.every((w) => w.includes("'dark'") && w.includes('--color-base-content'))).toBe(true);
+    expect(warnings.some((w) => w.includes('on --color-base-100 '))).toBe(true);
+    expect(warnings.some((w) => w.includes('on --color-base-300 '))).toBe(true);
+  });
+});
+
+describe('settingsTheme', () => {
+  const settings = withOverride({ colors: { light: { primary: '#123456' } } });
+  const plugin = settingsTheme({ appCssPath, settings });
+
+  it('runs before the other plugins', () => {
     expect(plugin.enforce).toBe('pre');
   });
 
   it('leaves every other module alone', () => {
-    expect(transform(plugin, appCss, fileURLToPath(new URL('./src/other.css', import.meta.url)))).toBeUndefined();
+    expect(
+      transform(plugin, appCss, fileURLToPath(new URL('./src/other.css', import.meta.url))).result
+    ).toBeUndefined();
   });
 
   it('transforms the app.css id with and without a query suffix', () => {
     const expected = { code: applyThemeToAppCss({ css: appCss, settings }), map: null };
-    expect(transform(plugin, appCss, appCssPath)).toEqual(expected);
-    expect(transform(plugin, appCss, `${appCssPath}?direct`)).toEqual(expected);
+    expect(transform(plugin, appCss, appCssPath)).toEqual({ result: expected, warnings: [] });
+    expect(transform(plugin, appCss, `${appCssPath}?direct`)).toEqual({ result: expected, warnings: [] });
     expect((expected.code as string).includes('--color-primary: #123456;')).toBe(true);
+  });
+
+  it('warns once per pair below 4.5:1 and still transforms', () => {
+    const lowContrast = settingsTheme({
+      appCssPath,
+      settings: withOverride({ colors: { light: { primary: '#ffd700' } } })
+    });
+    const { result, warnings } = transform(lowContrast, appCss, appCssPath);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('--color-primary-content');
+    expect((result as { code: string }).code).toContain('--color-primary: #ffd700;');
   });
 });

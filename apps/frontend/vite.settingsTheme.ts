@@ -1,7 +1,9 @@
 import { resolve } from 'node:path';
+import { calcContrast } from './src/lib/utils/color/adjustContrast.ts';
+import { parseColorString } from './src/lib/utils/color/parseColorString.ts';
+import { escapeRegExp } from './src/lib/utils/regexp.ts';
 import type { StaticSettings, ThemeColors } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
-import { escapeRegExp } from './src/lib/utils/regexp.ts';
 
 /** The settings the theme transform reads. */
 type ThemeSettings = Pick<StaticSettings, 'colors' | 'font'>;
@@ -12,13 +14,16 @@ type ThemeName = keyof StaticSettings['colors'];
 /** A colour key of one theme in `StaticSettings.colors`. */
 type ColorKey = keyof ThemeColors;
 
+/** A colour key that sets DaisyUI theme variables, that is every key but `line-color`. */
+type ThemeColorKey = Exclude<ColorKey, 'line-color'>;
+
 /** A span of text in a string. */
 type Span = { start: number; end: number };
 
 /**
- * Options of {@link instanceTheme}.
+ * Options of {@link settingsTheme}.
  */
-export type InstanceThemeOptions = {
+export type SettingsThemeOptions = {
   /** The absolute path of `app.css`, the only module the plugin transforms. */
   appCssPath: string;
   /** The settings whose colours and font are written into `app.css`. */
@@ -26,18 +31,20 @@ export type InstanceThemeOptions = {
 };
 
 /**
- * A Vite plugin that writes the colours and font of the merged static settings into `app.css` with {@link applyThemeToAppCss}. It is `enforce: 'pre'` and must be listed before Tailwind, so that the DaisyUI themes are compiled from the transformed text.
+ * A Vite plugin that writes the colours and font of the merged static settings into `app.css` with {@link applyThemeToAppCss}. It is `enforce: 'pre'` and must be listed before Tailwind, so that the DaisyUI themes are compiled from the transformed text. It warns once for each colour pair of the result that {@link themeContrastWarnings} finds below the WCAG 2.1 AA ratio; it does not fail the build.
  * @param options - The path of `app.css` and the settings.
  * @returns The Vite plugin.
  */
-export function instanceTheme({ appCssPath, settings }: InstanceThemeOptions): Plugin {
+export function settingsTheme({ appCssPath, settings }: SettingsThemeOptions): Plugin {
   const target = resolve(appCssPath);
   return {
-    name: 'openvaa:instance-theme',
+    name: 'openvaa:settings-theme',
     enforce: 'pre',
     transform(code, id) {
       if (resolve(id.split('?')[0]) !== target) return undefined;
-      return { code: applyThemeToAppCss({ css: code, settings }), map: null };
+      const css = applyThemeToAppCss({ css: code, settings });
+      for (const warning of themeContrastWarnings(css)) this.warn(warning);
+      return { code: css, map: null };
     }
   };
 }
@@ -92,7 +99,7 @@ function themeValues(colors: ThemeColors): Array<[string, string | undefined]> {
 /**
  * The DaisyUI theme variables each colour key of `StaticSettings.colors` sets. Every variable listed here must occur exactly once in each `@plugin 'daisyui/theme'` block of `app.css`.
  */
-const THEME_DECLARATIONS: Readonly<Record<Exclude<ColorKey, 'line-color'>, ReadonlyArray<string>>> = {
+const THEME_DECLARATIONS: Readonly<Record<ThemeColorKey, ReadonlyArray<string>>> = {
   primary: ['--color-primary', '--color-success'],
   'primary-content': ['--color-primary-content', '--color-success-content'],
   secondary: ['--color-secondary'],
@@ -108,6 +115,59 @@ const THEME_DECLARATIONS: Readonly<Record<Exclude<ColorKey, 'line-color'>, Reado
   warning: ['--color-warning', '--color-error'],
   'warning-content': ['--color-warning-content', '--color-error-content']
 };
+
+/** The WCAG 2.1 AA contrast ratio for normal text. */
+const MIN_CONTRAST = 4.5;
+
+/**
+ * The colour pairs whose contrast is checked, each a background and the text colour drawn on it.
+ */
+const CONTRAST_PAIRS: ReadonlyArray<[background: ThemeColorKey, text: ThemeColorKey]> = [
+  ['primary', 'primary-content'],
+  ['secondary', 'secondary-content'],
+  ['accent', 'accent-content'],
+  ['neutral', 'neutral-content'],
+  ['warning', 'warning-content'],
+  ['base-100', 'base-content'],
+  ['base-200', 'base-content'],
+  ['base-300', 'base-content']
+];
+
+/**
+ * Check the contrast of the colours in both DaisyUI theme blocks of `app.css`, as they are after the transform, so that a colour left at its shipped value is checked against the one a deployment set. Each colour key is read from the first variable {@link THEME_DECLARATIONS} maps it to; the other variables carry the same value.
+ * @param css - The text of `app.css`.
+ * @returns One message for each pair below the WCAG 2.1 AA ratio, naming the theme, both variables and the ratio.
+ */
+export function themeContrastWarnings(css: string): Array<string> {
+  const warnings = new Array<string>();
+  for (const theme of ['light', 'dark'] as const) {
+    const { start, end } = findThemeBlock(css, theme);
+    const body = css.slice(start, end);
+    for (const [background, text] of CONTRAST_PAIRS) {
+      const backgroundVar = THEME_DECLARATIONS[background][0];
+      const textVar = THEME_DECLARATIONS[text][0];
+      const backgroundRgb = parseColorString(declarationValue(body, backgroundVar));
+      const textRgb = parseColorString(declarationValue(body, textVar));
+      if (!backgroundRgb || !textRgb) continue;
+      const { contrast } = calcContrast(textRgb, backgroundRgb);
+      if (contrast < MIN_CONTRAST)
+        warnings.push(
+          `The '${theme}' theme's ${textVar} on ${backgroundVar} has a contrast ratio of ${contrast.toFixed(2)}:1, below the ${MIN_CONTRAST}:1 WCAG 2.1 AA requires for text`
+        );
+    }
+  }
+  return warnings;
+}
+
+/**
+ * The value of a declaration in a block body, which {@link replaceInBlock} has already required to occur exactly once.
+ * @param body - The block body.
+ * @param name - The declaration name.
+ * @returns The trimmed value, or an empty string when the declaration is absent.
+ */
+function declarationValue(body: string, name: string): string {
+  return body.match(new RegExp(`(?<![\\w-])${escapeRegExp(name)}:\\s*([^;]*);`))?.[1].trim() ?? '';
+}
 
 /**
  * Find the body of the single `@plugin 'daisyui/theme'` block named `theme`.
@@ -169,7 +229,7 @@ function replaceInBlock({
     const matches = [...body.matchAll(new RegExp(`(?<![\\w-])${escapeRegExp(name)}:\\s*([^;]*);`, 'g'))];
     if (matches.length !== 1)
       throw new Error(
-        `app.css must declare ${name} exactly once in the '${theme}' theme, found ${matches.length}: the instance theme transform cannot set it`
+        `app.css must declare ${name} exactly once in the '${theme}' theme, found ${matches.length}: the settings theme transform cannot set it`
       );
     const [match] = matches;
     const { start: valueStart, end: valueEnd } = bodySpan(match);

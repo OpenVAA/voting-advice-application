@@ -100,8 +100,9 @@ user agent to that host on every page load, before any consent is asked. Prefer 
 `instance/static/`, served from the deployment's own origin.
 
 An unset `*-content` colour keeps the value the frontend ships. Whichever you set, checking that text
-on every colour meets the WCAG 2.1 AA contrast ratio is the deployment's responsibility: the build
-checks the format of a colour, not its contrast.
+on every colour meets the WCAG 2.1 AA contrast ratio is the deployment's responsibility. The build
+checks the format of a colour and warns, without failing, about each pair below 4.5:1 in either
+theme: a colour and its `*-content` colour, or `base-content` and one of the three base colours.
 
 ## What cannot be overlaid
 
