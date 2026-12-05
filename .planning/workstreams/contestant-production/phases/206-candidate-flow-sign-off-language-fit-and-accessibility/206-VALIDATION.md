@@ -2,7 +2,7 @@
 phase: 206
 slug: candidate-flow-sign-off-language-fit-and-accessibility
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-12-05
 ---
@@ -17,20 +17,20 @@ created: 2026-12-05
 
 | Property | Value |
 |----------|-------|
-| **Framework** | {pytest 7.x / jest 29.x / vitest / go test / other} |
-| **Config file** | {path or "none — Wave 0 installs"} |
-| **Quick run command** | `{quick command}` |
-| **Full suite command** | `{full command}` |
-| **Estimated runtime** | ~206 seconds |
+| **Framework** | vitest (frontend `test:unit`, tests workspace `test:unit:tests`, supabase `test:unit`), Playwright 1.63.0 (E2E through `tests/scripts/e2e-run.sh`; opt-in visual run through `tests/scripts/visual-container.sh`), the repository's `assert:*` scripts |
+| **Config file** | `apps/frontend/vitest.config.ts`, `tests/vitest.config.ts`, `tests/playwright.config.ts` |
+| **Quick run command** | `yarn workspace @openvaa/frontend vitest run <file>` / `yarn vitest run --config tests/vitest.config.ts <file>` / `yarn typecheck:tests` |
+| **Full suite command** | `yarn test:unit`; the full E2E only in the gap round's last plan: `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/206-full --no-db-reset --no-watch` |
+| **Estimated runtime** | unit files < 60 s; one-project E2E runs 5-25 min; full E2E about 60 min (not in these plans) |
 
 ---
 
 ## Sampling Rate
 
-- **After every task commit:** Run `{quick run command}`
-- **After every plan wave:** Run `{full suite command}`
-- **Before `/gsd:verify-work`:** Full suite must be green
-- **Max feedback latency:** 206 seconds
+- **After every task commit:** the touched unit files, `yarn typecheck:tests` for spec/fixture changes, eslint on touched files, `yarn assert:comment-hygiene`.
+- **After every plan:** each new or rewritten E2E test red (clip plant or planted break) then green in one-project runs; one targeted green run per affected project after the last code commit (ruling 2026-11-09); deltas and title pins against `209-full-2` (973).
+- **Before `/gsd:verify-work`:** the gap round's last plan makes the phase's one full-suite run, green, judged against `209-full-2` + 39 (`contestant-entry-phone`) + 4 (`contestant-identity-provider`) + the gap round's deltas.
+- **Max feedback latency:** 60 s for unit checks; E2E feedback per targeted run.
 
 ---
 
@@ -38,7 +38,29 @@ created: 2026-12-05
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 206-01-01 | 01 | 1 | REQ-{XX} | T-206-01 / — | {expected secure behavior or "N/A"} | unit | `{command}` | ✅ / ❌ W0 | ⬜ pending |
+| 206-01-01 | 01 | 1 | I18N-11 | T-206-01 | clip step cannot pass vacuously | static + list pin | `yarn typecheck:tests && yarn eslint <files> && yarn assert:comment-hygiene` | ✅ | ⬜ pending |
+| 206-01-02 | 01 | 1 | I18N-11 | T-206-01, T-206-02 | plant never left in tree | E2E red (plant) + green | `bash tests/e2e-runs/206-01-red.sh` (≠0); `e2e-run.sh --project perm-contestant-nominations` (164) | ❌ W0 (red script) | ⬜ pending |
+| 206-02-01 | 02 | 2 | I18N-11 | — | N/A | unit + typecheck | `yarn vitest run --config tests/vitest.config.ts tests/tests/utils/localePath.test.ts && yarn typecheck:tests` | ❌ W0 | ⬜ pending |
+| 206-02-02 | 02 | 2 | I18N-11 | T-206-03, T-206-04 | shared accounts' language restored | list pin | `npx playwright test -c tests/playwright.config.ts --list --project contestant-entry-phone` (67) | ✅ spec, ❌ new tests | ⬜ pending |
+| 206-02-03 | 02 | 2 | I18N-11 | T-206-01 | — | E2E red (plant) + unplanted run → fix list | `bash tests/e2e-runs/206-02-red.sh` (≠0); `e2e-run.sh --project contestant-entry-phone` | ❌ W0 | ⬜ pending |
+| 206-03-01 | 03 | 3 | I18N-11 | T-206-06, T-206-07, T-206-08 | text-only catalogue edits | unit (tdd, conditional `buttonWrap.test.ts`) + E2E fixcheck | `yarn workspace @openvaa/frontend test:unit` | ❌ W0 (conditional) | ⬜ pending |
+| 206-03-02 | 03 | 3 | I18N-11 | — | — | E2E red (plant) | `bash tests/e2e-runs/206-03-red.sh` (≠0) | ❌ W0 | ⬜ pending |
+| 206-03-03 | 03 | 3 | I18N-11 | T-206-06 | — | E2E green (targeted + covering if Button changed) | `e2e-run.sh --project contestant-entry-phone` (67); `--project contestant-identity-provider` (48); `--project perm-closed-project` if shared CSS changed | ✅ | ⬜ pending |
+| 206-04-01 | 04 | 1 | I18N-10 | T-206-12 | strict UTF-8, delimiter detection | unit (tdd) | `yarn workspace @openvaa/frontend vitest run scripts/translation-review/csv.test.ts scripts/translation-review/keyUsage.test.ts` | ❌ W0 | ⬜ pending |
+| 206-04-02 | 04 | 1 | I18N-10 | T-206-13 | no reviewer identity column | unit (tdd, incl. real-catalogue coverage) | `yarn workspace @openvaa/frontend vitest run scripts/translation-review/exportReviewSheets.test.ts` | ❌ W0 | ⬜ pending |
+| 206-04-03 | 04 | 1 | I18N-10 | T-206-09, T-206-10, T-206-11 | text only; tag/placeholder parity; staged write | unit (tdd) + svelte-check | `yarn workspace @openvaa/frontend vitest run scripts/translation-review && yarn workspace @openvaa/frontend check` | ❌ W0 | ⬜ pending |
+| 206-05-01 | 05 | 4 | I18N-10 | T-206-16 | opt-in capture inert by default | list pin + asserts | `PLAYWRIGHT_REVIEW_SHOTS=1 npx playwright test -c tests/playwright.config.ts --list --project translation-review-shots`; default total unchanged | ❌ W0 | ⬜ pending |
+| 206-05-02 | 05 | 4 | I18N-10 | T-206-14, T-206-15 | test data only in the pack | artefact check | BOM + header + PNG count checks (plan verify) | ❌ (produced) | ⬜ pending |
+| 206-05-03 | 05 | 4 | I18N-10 | T-206-16 | — | E2E green | `e2e-run.sh --project perm-contestant-nominations` (164, no review PNG) | ✅ | ⬜ pending |
+| 206-06-01 | 06 | 1 | A11Y-13 | T-206-17 | no stored password | unit (tdd) | `yarn workspace @openvaa/frontend vitest run src/lib/utils/password-validation` | ❌ W0 | ⬜ pending |
+| 206-06-02 | 06 | 1 | A11Y-13 | T-206-17, T-206-18 | sitting guard | unit (tdd) + mutation check | `yarn workspace @openvaa/frontend vitest run src/lib/utils/password-validation src/lib/components/passwordSetter` | ❌ W0 | ⬜ pending |
+| 206-07-01 | 07 | 1 | A11Y-08 | T-206-19, T-206-20, T-206-21 | prints no secret; local project only; teardown | script tried + typecheck | `yarn typecheck:tests`; `yarn tsx tests/scripts/manual-walk-setup.ts --check` (exit 0 after teardown) | ❌ W0 | ⬜ pending |
+| 206-07-02 | 07 | 1 | A11Y-08, A11Y-13 | T-206-22 | shapes and roles only | completeness grep | the source-id loop of the plan's verify | ❌ (produced) | ⬜ pending |
+| 206-08-01 | 08 | 4 | A11Y-08 | T-206-23, T-206-24 | image by digest; server stopped | container control | `tests/scripts/visual-container.sh --run-dir tests/e2e-runs/206-visual-egress --block-egress --egress-control-only` (0) | ✅ | ⬜ pending |
+| 206-08-02 | 08 | 4 | A11Y-08 | T-206-23 | — | opt-in visual E2E | `visual-container.sh --update-snapshots-all` then verify run (both 0) | ✅ script, stale images | ⬜ pending |
+| 206-09-01 | 09 | 5 | I18N-10 | — | — | diff check | `git diff --stat <export commit> HEAD -- apps/frontend/messages/{fi,sv} …/mailTemplates.ts` | ✅ | ⬜ pending |
+| 206-09-02 | 09 | 5 | I18N-10, A11Y-08, A11Y-13 | T-206-27 | — | **operator checkpoint** | returned files present (plan verify) | manual | ⬜ pending |
+| 206-09-03 | 09 | 5 | I18N-10, A11Y-08, A11Y-13 | T-206-25..28 | text-only apply; no names or passwords | unit + script + targeted E2E | `translations.test.ts`, `mailTemplates.test.ts`, `179.1-approved-strings.mjs`, password harness; one `e2e-run.sh --project <p>` per fi/sv-reading project | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -46,11 +68,14 @@ created: 2026-12-05
 
 ## Wave 0 Requirements
 
-- [ ] `{tests/test_file.py}` — stubs for REQ-{XX}
-- [ ] `{tests/conftest.py}` — shared fixtures
-- [ ] `{framework install}` — if no framework detected
-
-*If none: "Existing infrastructure covers all phase requirements."*
+- [ ] `pageGeometry.expectNothingClipped` and the clip plant red script (206-01)
+- [ ] `tests/tests/utils/localePath.ts` + `localePath.test.ts`; locale parameters on the entry-screen fixtures (206-02)
+- [ ] the 39 new `contestant-entry-phone` tests with the `preferred_locale` restore (206-02); the 4 CI1 tests (206-03)
+- [ ] `apps/frontend/scripts/translation-review/*` and their tests (206-04)
+- [ ] `passwordSuggestionShapes.ts` + `passwordSuggestions.test.ts` (206-06)
+- [ ] the opt-in `translation-review-shots` project (206-05)
+- [ ] `tests/scripts/manual-walk-setup.ts` (206-07)
+- No framework install needed.
 
 ---
 
@@ -58,19 +83,21 @@ created: 2026-12-05
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| {behavior} | REQ-{XX} | {reason} | {steps} |
-
-*If none: "All phase behaviors have automated verification."*
+| fi and sv strings read by native speakers and corrected | I18N-10 | language judgement by a native speaker | `206-review/README.md`; returned sheets applied by `translation-review:apply` (206-09) |
+| The entry flow by keyboard alone and with VoiceOver + Safari (NVDA + Firefox if Windows), fi and en | A11Y-08 | what a screen reader announces and how a person moves cannot be fully automated | `206-WALK.md` sections 1-11 and the carried rows; findings in `206-FINDINGS.md`, each pinned by a test or scan in the gap round |
+| Browser and manager password suggestions on set-password and reset | A11Y-13 | the generators live in the operator's browsers | `206-WALK.md` password table → `RECORDED_SHAPES` + `SITTING` (206-09); failing shapes fixed red-first in the gap round |
+| Control-edge visual sign-off; the four regenerated baselines | A11Y-08 (P200 carried) | visual judgement | `206-WALK.md` P200-a, P200-b |
+| PreventNavigation's native `window.confirm`; 201 stated limits | A11Y-08 (carried) | axe cannot reach a native dialog | `206-WALK.md` sections 8-9 and the stated-limits row |
 
 ---
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 206s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency within the targets above
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** {pending / approved YYYY-MM-DD}
+**Approval:** pending (the phase's validation closes with the gap round's full-suite run)
