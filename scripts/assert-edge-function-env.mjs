@@ -18,8 +18,9 @@
  * A transcribed list would be a second source of truth. Anchoring on the enforcement call picks up
  * a newly required variable as soon as it is wrapped, and drops one that stops being required. It
  * also leaves out what must be left out, without an allowlist: the platform injects
- * `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, so their reads are not wrapped, and a read quoted
- * in a comment is blanked before matching.
+ * `SUPABASE_URL`, the key dictionaries `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS`, and
+ * the legacy anon and service_role key names the functions read only as a fallback, so their reads
+ * are not wrapped, and a read quoted in a comment is blanked before matching.
  *
  * NON-DISCLOSURE. This checker reports variable NAMES and line numbers only. It never prints a
  * value, a prefix, a length or a hash, from the template or from an operator env file, because
@@ -47,13 +48,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  DENO_EXTENSIONS,
-  DENO_ROOT,
-  commentMapOf,
-  enumerateFiles,
-  parseEnvAssignments
-} from './assert-env-pair-registry.mjs';
+import { DENO_EXTENSIONS, DENO_ROOT, enumerateFiles, parseEnvAssignments } from './assert-env-pair-registry.mjs';
+import { commentMapOf } from './lib/comment-spans.mjs';
 
 const SELF = 'scripts/assert-edge-function-env.mjs';
 
@@ -285,7 +281,8 @@ function main() {
       `(${names.join(', ')}); template: ${TEMPLATE.split(path.sep).join('/')}` +
       (envFile ? `; env file '${envFile}': ${envChecked} checked, ${envMissing} missing` : '') +
       `; violations: ${violations}. Names only — no value, prefix, length or hash is ever printed. ` +
-      'Platform-injected reads (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) are deliberately outside ' +
+      'Platform-injected reads (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS, and the ' +
+      'legacy anon and service_role key names read only as a fallback) are deliberately outside ' +
       'this set: they are not wrapped in an enforcement call because the runtime supplies them.'
   );
 }

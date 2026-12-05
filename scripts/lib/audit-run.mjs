@@ -1,5 +1,6 @@
 /**
- * Classify one finished `yarn npm audit --json` run.
+ * Classify one finished `yarn npm audit --json` run, merge its findings with those of the Edge Functions' pins, and
+ * partition the merged findings against the accepted baseline.
  *
  * Node built-ins only, no build step: `scripts/assert-dependency-audit.mjs` imports it before anything is built,
  * and `packages/dev-seed/tests/auditBaselineShape.test.ts` unit-tests it.
@@ -25,4 +26,53 @@ export function classifyAuditRun({ status, stdout }) {
   if (lines.length > 0) return { kind: 'findings', lines };
   if (status === 0) return { kind: 'clean' };
   return { kind: 'did-not-run', status };
+}
+
+/**
+ * @typedef {{ id: number, package: string, severity: string, ghsa: string, issue: string, url: string, dependents: Array<string> }} Finding
+ * One advisory of either source, in the gate's shape. `dependents` names what pulls the package in: Yarn descriptors
+ * for the lockfile, `<file> (<name>@<version>)` for an Edge Function's npm release.
+ */
+
+/**
+ * Merge the Edge Function pins' findings into the lockfile audit's, one row per advisory id. An advisory both sources
+ * report keeps the lockfile row and gains the Edge Functions' dependents, so the baseline is never handed the same id twice.
+ *
+ * @param {Array<Finding>} lockfileFindings - From the `yarn npm audit` run.
+ * @param {Array<Finding>} denoFindings - From the Edge Functions' `npm:` pins.
+ * @returns {Array<Finding>}
+ */
+export function mergeFindings(lockfileFindings, denoFindings) {
+  const byId = new Map(lockfileFindings.map((finding) => [finding.id, { ...finding }]));
+  for (const finding of denoFindings) {
+    const known = byId.get(finding.id);
+    if (!known) {
+      byId.set(finding.id, { ...finding });
+      continue;
+    }
+    known.dependents = [...new Set([...known.dependents, ...finding.dependents])];
+  }
+  return [...byId.values()];
+}
+
+/**
+ * Split the merged findings against the baseline's accepted ids. Run over both sources at once, so an accepted id only
+ * the Edge Function pins report is accepted rather than stale.
+ *
+ * - `accepted` -- findings whose id the baseline accepts.
+ * - `fresh` -- findings whose id it does not: the gate's red.
+ * - `stale` -- accepted ids no finding carries, which a reviewed baseline update could drop.
+ *
+ * @template {{ id: number }} Finding
+ * @param {Set<number>} acceptedIds - The baseline's advisory ids.
+ * @param {Array<Finding>} findings - Both sources' findings, merged.
+ * @returns {{ accepted: Array<Finding>, fresh: Array<Finding>, stale: Array<number> }}
+ */
+export function partitionFindings(acceptedIds, findings) {
+  const found = new Set(findings.map((finding) => finding.id));
+  return {
+    accepted: findings.filter((finding) => acceptedIds.has(finding.id)),
+    fresh: findings.filter((finding) => !acceptedIds.has(finding.id)),
+    stale: [...acceptedIds].filter((id) => !found.has(id))
+  };
 }

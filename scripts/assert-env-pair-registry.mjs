@@ -13,37 +13,42 @@
  * calling it a drift guard would be a gate that examines nothing and reports green — the exact
  * shape this milestone kept finding. See `153-ENV-PAIRS.md` for what NEITHER can see.
  *
- * The incident this file exists for: four variables exist twice, once per runtime.
+ * The incident this file exists for: some variables exist twice, once per runtime. The tree
+ * derives three such PREFIXED pairs:
  *
  *   Deno Edge Function          Frontend
  *   SUPABASE_URL                PUBLIC_SUPABASE_URL
- *   SUPABASE_ANON_KEY           PUBLIC_SUPABASE_ANON_KEY
  *   IDENTITY_PROVIDER_CLIENT_ID PUBLIC_IDENTITY_PROVIDER_CLIENT_ID
  *   IDENTITY_PROVIDER_TYPE      PUBLIC_IDENTITY_PROVIDER_TYPE
  *
+ * There is no key pair. The functions read the API keys from the platform's key dictionaries,
+ * `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS`, which have no frontend twin; the injected
+ * legacy names they fall back to have none either, because the frontend reads
+ * `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, whose un-prefixed name no function reads.
+ *
  * Four more are read under ONE name by both the Edge Functions and the frontend SERVER, which takes
- * them from `$env/dynamic/private`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
+ * them from `#lib/server/privateEnv.ts`: IDENTITY_CALLBACK_SERVER_SECRET, IDENTITY_PROVIDER_DECRYPTION_JWKS,
  * IDENTITY_PROVIDER_ISSUER and IDENTITY_PROVIDER_JWKS_URI. Locally the frontend reads them from the
  * root `.env` and the functions from `apps/supabase/supabase/functions/.env`, so each is two values
- * that must agree, kept in two files. These are SAME-NAME pairs; the four above are PREFIXED pairs.
+ * that must agree, kept in two files. These are SAME-NAME pairs; the three above are PREFIXED pairs.
  *
  * The frontend and Deno copies of the identity-provider configuration have drifted apart TWICE,
  * both times undetected, caught once by a code review and once by a plan that happened to
  * re-measure. Phase 155's verifier recorded the missing drift guard as the residual risk that
  * survived that phase. A class that has reopened twice gets a standing check, not a third fix.
  *
- * THE PAIRS ARE DERIVED, NEVER ENUMERATED. There is deliberately no list of the four names in
+ * THE PAIRS ARE DERIVED, NEVER ENUMERATED. There is deliberately no list of the pairs in
  * this file — the table above is prose in a comment and is not read by anything. A hand-kept list
  * would rot in exactly the way the two configurations it guards already drifted twice, and the
- * fifth pair would be discovered the way the first four were. A PAIR is any `NAME` such that the
+ * next pair would be discovered the way the existing ones were. A PAIR is any `NAME` such that the
  * Deno side contains a `Deno.env.get('NAME')` read in CODE under `apps/supabase/supabase/functions`
  * and the frontend side, in CODE under `apps/frontend/src`, either contains the identifier
  * `PUBLIC_NAME` (a prefixed pair) or reads `NAME` as a member of the binding a file imports as
- * `env` from `$env/dynamic/private` (a same-name pair).
+ * `env` from `#lib/server/privateEnv.ts` (a same-name pair).
  *
  * WHY THE FRONTEND PREDICATE IS THE BARE IDENTIFIER RATHER THAN A READ SHAPE. Today every public
  * variable enters the frontend through one line of `apps/frontend/src/lib/utils/constants.ts`
- * (`env.PUBLIC_X` off `$env/dynamic/public`) and reaches its consumers as `constants.PUBLIC_X`.
+ * (`env.PUBLIC_X` off `#lib/utils/publicEnv.ts`) and reaches its consumers as `constants.PUBLIC_X`.
  * Matching only `env.PUBLIC_X` would make the guard evadable by anyone who reads the variable a
  * different way — `import.meta.env`, `process.env`, a `$env/static/public` named import, a
  * `vi.mock` fixture — and an evadable guard is the failure mode, not the false positive. The
@@ -52,7 +57,7 @@
  *
  * THE SAME-NAME PREDICATE IS A READ SHAPE, because a bare identifier cannot tell the frontend
  * server's read of `NAME` from any other use of the same word. It is the member access `X.NAME` on
- * the local binding `X` of `env` in an `import { env } from '$env/dynamic/private'` (renamed with
+ * the local binding `X` of `env` in an `import { env } from '#lib/server/privateEnv.ts'` (renamed with
  * `as` or not), in a file that holds that import. A `PUBLIC_` name is never a same-name pair: the
  * private module does not expose it.
  *
@@ -108,7 +113,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { commentSpans, familyFor, inSpans } from './lib/comment-spans.mjs';
+import { commentMapOf, familyFor, inSpans, lineNumberOf } from './lib/comment-spans.mjs';
 
 const SELF = 'scripts/assert-env-pair-registry.mjs';
 const REPO_ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -135,10 +140,10 @@ const ENV_FAMILY = { hash: true };
 const DENO_READ_RE = /Deno\.env\.get\(\s*['"`]([A-Za-z_][A-Za-z0-9_]*)['"`]\s*\)/g;
 
 /**
- * An import of `env` from `$env/dynamic/private`, capturing the braces' contents so the local name
+ * An import of `env` from `#lib/server/privateEnv.ts`, capturing the braces' contents so the local name
  * of `env` can be read from them.
  */
-const PRIVATE_ENV_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*['"]\$env\/dynamic\/private['"]/g;
+const PRIVATE_ENV_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*['"]#lib\/server\/privateEnv\.ts['"]/g;
 
 /** The `env` specifier inside the braces of an import, capturing the local name when it is renamed. */
 const ENV_SPECIFIER_RE = /(?:^|,)\s*env(?:\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*))?\s*(?=,|$)/;
@@ -215,43 +220,6 @@ function readSource(relPath) {
     );
     return null;
   }
-}
-
-/**
- * The absolute character ranges of `text` that are comment TEXT, plus each line's absolute start
- * offset so a match index can be turned back into a line number. The spans come from the shared
- * classifier, so a `//` inside a string literal and a `#` inside a quoted env value are correctly
- * NOT comments.
- */
-export function commentMapOf(text, family) {
-  const state = { inBlockC: false, inBlockHtml: false, inTemplate: false, lineIndex: 0 };
-  const lines = text.split('\n');
-  const spans = [];
-  const lineStarts = [];
-  let offset = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    lineStarts.push(offset);
-    state.lineIndex = i;
-    for (const [start, end] of commentSpans(lines[i], family, state)) {
-      spans.push([offset + start, offset + end]);
-    }
-    offset += lines[i].length + 1;
-  }
-
-  return { spans, lineStarts, lines };
-}
-
-/** The 1-based line number containing absolute character index `idx`. */
-function lineNumberOf(lineStarts, idx) {
-  let lo = 0;
-  let hi = lineStarts.length - 1;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (lineStarts[mid] <= idx) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo + 1;
 }
 
 /**
@@ -342,7 +310,7 @@ function escapeRegExp(text) {
 }
 
 /**
- * The names a frontend file reads from `$env/dynamic/private` as a member of its local binding of
+ * The names a frontend file reads from `#lib/server/privateEnv.ts` as a member of its local binding of
  * `env`, outside comments and in ascending index order, leaving out the `PUBLIC_` names.
  */
 function privateEnvReads(text, map) {
@@ -368,7 +336,7 @@ function privateEnvReads(text, map) {
  * The cross-runtime pairs, derived from source.
  *
  * Each pair has a `kind`: `prefixed` when the frontend reads `PUBLIC_NAME`, and `same-name` when the
- * frontend server reads `NAME` itself from `$env/dynamic/private`. In a same-name pair `deno` and
+ * frontend server reads `NAME` itself from `#lib/server/privateEnv.ts`. In a same-name pair `deno` and
  * `frontend` are the same name. A name that is both is reported once, as the prefixed pair.
  *
  * Exported so the runtime agreement checker consumes the SAME derivation rather than a second
@@ -555,7 +523,7 @@ function main() {
       `source scanned: ${census.denoFiles} Deno file(s) under ${DENO_ROOT.split(path.sep).join('/')}, ` +
       `${census.frontendFiles} frontend file(s) under ${FRONTEND_ROOT.split(path.sep).join('/')}; ` +
       `env reads found in code: ${census.denoReads} Deno, ${census.frontendReads} PUBLIC_, ` +
-      `${census.frontendPrivateReads} $env/dynamic/private; ` +
+      `${census.frontendPrivateReads} #lib/server/privateEnv.ts; ` +
       `pairs derived: ${pairs.length} (${pairs.map((pair) => `${pair.name} [${pair.kind}]`).join(', ') || 'none'}); ` +
       `${ENV_EXAMPLE} assignments: ${assignments.length}. ${violations} violation(s).`
   );

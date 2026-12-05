@@ -15,9 +15,11 @@ updates:
     # Create PRs for security updates only
     open-pull-requests-limit: 0
 
-  # Maintain dependencies for GitHub Actions
+  # Maintain the actions of the workflows and of the local actions under .github/actions
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "monthly"
     target-branch: "main"

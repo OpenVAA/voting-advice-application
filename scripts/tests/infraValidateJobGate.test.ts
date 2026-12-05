@@ -24,6 +24,8 @@ const JOB_HEADER = `  ${JOB_KEY}:`;
 /** The script that runs the job's validation and module tests. */
 const CHECKS_SCRIPT = 'infra/scripts/terraform-checks.sh';
 const CHECKS_TEXT = readFileSync(resolve(REPO_ROOT, CHECKS_SCRIPT), 'utf8');
+/** The Terraform version the workstation and every workflow use. */
+const TERRAFORM_VERSION_FILE = 'infra/.terraform-version';
 
 /** The roots the script must have validated for the validation step to pass, read from its `REQUIRED_ROOTS` array. */
 const REQUIRED_ROOTS = terraformChecksArray('REQUIRED_ROOTS');
@@ -205,8 +207,10 @@ describe('the infra-validate job is read whole', () => {
 });
 
 describe('the infra-validate job checks what it claims to check', () => {
-  it('sets up the pinned Terraform version without the wrapper that hides exit statuses', () => {
-    expect(JOB_BLOCK).toMatch(/terraform_version: \d+\.\d+\.\d+/);
+  it('sets up the Terraform version infra/.terraform-version pins, without the wrapper that hides exit statuses', () => {
+    const pinned = readFileSync(resolve(REPO_ROOT, TERRAFORM_VERSION_FILE), 'utf8').trim();
+    expect(pinned).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(JOB_BLOCK.split('\n').map((line) => line.trim())).toContain(`terraform_version: ${pinned}`);
     expect(JOB_BLOCK).toContain('terraform_wrapper: false');
   });
 
@@ -248,6 +252,46 @@ describe('the infra-validate job checks what it claims to check', () => {
     expect(REQUIRED_ROOTS).toContain('infra/bootstrap');
     expect(REQUIRED_ROOTS.length).toBeGreaterThan(1);
     for (const root of REQUIRED_ROOTS) expect(JOB_BLOCK).not.toContain(root);
+  });
+});
+
+/**
+ * The `hashicorp/setup-terraform` steps of a workflow, each as the `terraform_version:` value of its own block.
+ * @param text - The workflow file.
+ * @returns One entry per such step, its version or `(none)` when the step sets none.
+ */
+function setupTerraformVersions(text: string): Array<string> {
+  const lines = uncommented(text);
+  const starts = lines.flatMap((line, i) => (/^\s*-\s/.test(line) ? [i] : []));
+  return starts
+    .map((start, n) => lines.slice(start, starts[n + 1] ?? lines.length).join('\n'))
+    .filter((step) => /^\s*(-\s+)?uses:\s*hashicorp\/setup-terraform@/m.test(step))
+    .map((step) => /^\s*terraform_version:\s*(\S+)\s*$/m.exec(step)?.[1] ?? '(none)');
+}
+
+describe('every workflow sets up the Terraform version infra/.terraform-version pins', () => {
+  const pinned = readFileSync(resolve(REPO_ROOT, TERRAFORM_VERSION_FILE), 'utf8').trim();
+  const workflowsDir = resolve(REPO_ROOT, '.github/workflows');
+  const workflows = readdirSync(workflowsDir)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => ({ name, versions: setupTerraformVersions(readFileSync(resolve(workflowsDir, name), 'utf8')) }));
+
+  it('finds setup-terraform steps beyond the infra-validate one, so the check below cannot pass on too few', () => {
+    expect(workflows.flatMap(({ versions }) => versions).length).toBeGreaterThan(1);
+  });
+
+  it('gives every setup-terraform step the pinned version', () => {
+    for (const { name, versions } of workflows)
+      for (const version of versions) expect(version, `.github/workflows/${name}`).toBe(pinned);
+  });
+
+  it('reads a step whose version differs, or is missing, as such', () => {
+    // Red control on made-up workflow text.
+    const text =
+      'jobs:\n  a:\n    steps:\n      - name: "Setup Terraform"\n        uses: hashicorp/setup-terraform@0000000000000000000000000000000000000000\n' +
+      '        with:\n          terraform_version: 0.0.1\n      - uses: hashicorp/setup-terraform@0000000000000000000000000000000000000000\n' +
+      '      - run: echo "terraform_version: 1.0.0"\n';
+    expect(setupTerraformVersions(text)).toEqual(['0.0.1', '(none)']);
   });
 });
 
@@ -415,7 +459,7 @@ describe('the state keys of the Terraform roots stay apart', () => {
     }
   });
 
-  it("keeps the bootstrap root's pipeline state key of every deployment equal to the backend key of its pipeline root", () => {
+  it("keeps the bootstrap root's pipeline state key of every deployment whose pipeline root is in this tree equal to the backend key of that root", () => {
     const main = readFileSync(resolve(REPO_ROOT, 'infra/bootstrap/main.tf'), 'utf8');
     expect(main, 'infra/bootstrap/main.tf derives no pipeline state key from the deployment key').toMatch(
       /^\s*pipeline_state_keys\s*=\s*\{\s*for k in keys\(var\.deployments\)\s*:\s*k\s*=>\s*"pipeline\/\$\{k\}\/aws\/terraform\.tfstate"\s*\}$/m
@@ -427,7 +471,10 @@ describe('the state keys of the Terraform roots stay apart', () => {
     };
     const keys = Object.keys(map.deployments);
     expect(keys).toContain('staging');
-    for (const key of keys) {
+    // A downstream repository holds the roots of its own entries.
+    const rootKeys = keys.filter((key) => existsSync(resolve(REPO_ROOT, 'infra', 'envs', key, 'aws')));
+    expect(rootKeys).toContain('staging');
+    for (const key of rootKeys) {
       expect(backendKeys().find(({ root }) => root === `infra/envs/${key}/aws`)?.key, key).toBe(
         `pipeline/${key}/aws/terraform.tfstate`
       );

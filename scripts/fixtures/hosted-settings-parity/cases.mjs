@@ -49,7 +49,7 @@ token_verifications = 30
 web3 = 30
 
 [auth.email]
-enable_signup = true # the email provider
+enabled = true # the email provider
 double_confirm_changes = true
 enable_confirmations = true
 secure_password_change = false
@@ -58,7 +58,7 @@ otp_length = 6
 otp_expiry = 3600
 
 [auth.sms]
-enable_signup = false
+enabled = false
 enable_confirmations = false
 template = "Your code is {{ .Code }}"
 max_frequency = "5s"
@@ -144,6 +144,7 @@ const CORRECT_SETTINGS = {
     security_refresh_token_reuse_interval: 10,
     password_min_length: 8,
     password_required_characters: '',
+    password_hibp_enabled: true,
     mailer_secure_email_change_enabled: true,
     security_update_password_require_reauthentication: false,
     mailer_otp_length: 6,
@@ -486,6 +487,11 @@ export const CASES = [
     expected: ['api/schemas']
   },
   {
+    name: 'local schemas holding one schema twice, against a hosted set of the same length',
+    edit: editConfig('schemas = ["public", "graphql_public"]', 'schemas = ["public", "public"]'),
+    expected: ['api/schemas']
+  },
+  {
     name: 'hosted hook enabled as the string "true"',
     edit: editSettings((s) => (s.auth_hook.hook_custom_access_token_enabled = 'true')),
     expected: ['auth.hook.custom_access_token/enabled']
@@ -558,6 +564,11 @@ export const CASES = [
   {
     name: 'an origin on a loopback host',
     edit: editRoot(1, '"https://vaa.example.org"', '"https://127.0.0.1"'),
+    expected: ['auth/site_url']
+  },
+  {
+    name: 'an origin on the fully qualified loopback host localhost.',
+    edit: editRoot(1, '"https://vaa.example.org"', '"https://localhost."'),
     expected: ['auth/site_url']
   },
   {
@@ -787,6 +798,16 @@ export const CASES = [
     expected: ['config/table-header', 'unreadable-table-header/enabled']
   },
   {
+    name: 'the deprecated enable_signup written back into [auth.email] beside enabled',
+    edit: editConfig('enabled = true # the email provider\n', 'enabled = true # the email provider\nenable_signup = true\n'),
+    expected: ['auth.email/enable_signup']
+  },
+  {
+    name: 'the deprecated enable_signup written back into [auth.sms] beside enabled',
+    edit: editConfig('[auth.sms]\nenabled = false\n', '[auth.sms]\nenabled = false\nenable_signup = true\n'),
+    expected: ['auth.sms/enable_signup']
+  },
+  {
     name: 'a classified key removed',
     edit: editConfig('enable_manual_linking = false\n', ''),
     expected: ['auth/enable_manual_linking']
@@ -833,6 +854,16 @@ export const CASES = [
     name: 'a hosted key a row compares removed',
     edit: editSettings((s) => delete s.auth.mailer_otp_length),
     expected: ['auth.email/otp_length']
+  },
+  {
+    name: 'hosted password_hibp_enabled false (a hosted-only check switched off)',
+    edit: editSettings((s) => (s.auth.password_hibp_enabled = false)),
+    expected: ['hosted/auth.password_hibp_enabled']
+  },
+  {
+    name: 'hosted password_hibp_enabled removed',
+    edit: editSettings((s) => delete s.auth.password_hibp_enabled),
+    expected: ['hosted/auth.password_hibp_enabled']
   },
   { name: 'hosted settings that are not JSON', edit: (i) => (i.settings.text = '{ "api": '), expected: ['(channel)'] },
   // The JSON is sent.
@@ -976,6 +1007,15 @@ export const CASES = [
     edit: addWriter('.github/workflows/deploy.yaml', `${CORRECT_WORKFLOW}      - run: ${pushLine()}\n`),
     expected: ['writer/config-push'],
     files: ['.github/workflows/deploy.yaml']
+  },
+  {
+    name: 'a composite action holding the push command',
+    edit: addWriter(
+      '.github/actions/yarn-install/action.yml',
+      `name: "Install"\ndescription: "Installs"\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: ${pushLine()}\n`
+    ),
+    expected: ['writer/config-push'],
+    files: ['.github/actions/yarn-install/action.yml']
   },
   {
     name: 'a package.json script holding the push command',
