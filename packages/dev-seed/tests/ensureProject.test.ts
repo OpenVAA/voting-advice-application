@@ -6,7 +6,7 @@
  *   - PURE. The resolver's four behaviours (committed default, normalisation, the default-project collision, a malformed value). No network, always runs.
  *   - LIVE. `ensureProject()` against the local Supabase instance, because idempotency and the required `app_settings` row are database facts and a mocked client would only assert that the calls this file writes are the calls this file writes.
  *
- * The live tier gates on REACHABILITY, not on `SUPABASE_URL`. `SupabaseAdminClient` defaults to `http://localhost:54321` and reads its key from `SUPABASE_SECRET_KEY`, so a plain `yarn test:unit` beside a running `supabase start` exercises the tier with only that variable set — vitest does not load the repo-root `.env`, and gating on the variable would silently skip the tier on every developer machine. When nothing is listening the tier is skipped, and the skip is recorded by a named passing test rather than left as an absence.
+ * The live tier gates on REACHABILITY, not on `SUPABASE_URL`. `SupabaseAdminClient` defaults to `http://localhost:54321` and reads its key from `SUPABASE_SECRET_KEY`, so a plain `yarn test:unit` beside a running `supabase start` exercises the tier. Importing `../src` loads the repo-root `.env` (`src/cli/teardown.ts`), which supplies the key on a developer machine; gating on the variable would silently skip the tier wherever it comes only from that file. When nothing is listening the tier is skipped, and the skip is recorded by a named passing test rather than left as an absence.
  *
  * The live tier writes to a SCRATCH project id that is neither the default project nor the E2E project, and deletes only what it created. It also ensures the E2E project, as every E2E run's global setup does, to read back the account it is attached to; the E2E project row is never deleted by anything here.
  */
@@ -15,8 +15,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { E2E_PROJECT_ID, resolveE2eProjectId, SupabaseAdminClient, TEST_PROJECT_ID } from '../src';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { E2E_PROJECT_ID, resolveE2eProjectId, SupabaseAdminClient, supabaseSecretKey, TEST_PROJECT_ID } from '../src';
 import { E2E_ACCOUNT_ID } from '../src/supabaseAdminClient';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -53,10 +53,7 @@ class ProbeClient extends SupabaseAdminClient {
  */
 function makeReadClient(): SupabaseClient {
   const url = process.env.SUPABASE_URL ?? `http://127.0.0.1:${LOCAL_SUPABASE_API_PORT}`;
-  const key =
-    process.env.SUPABASE_SECRET_KEY ??
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU';
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  return createClient(url, supabaseSecretKey(), { auth: { autoRefreshToken: false, persistSession: false } });
 }
 
 async function localSupabaseIsReachable(): Promise<boolean> {
@@ -134,11 +131,11 @@ describe('resolveE2eProjectId', () => {
 
 describe('project-id defaults at the two construction sites', () => {
   it('the dev-seed base class still defaults to the default project', () => {
-    expect(new ProbeClient().configuredProjectId).toBe(TEST_PROJECT_ID);
+    expect(new ProbeClient(undefined, 'unit-test-key').configuredProjectId).toBe(TEST_PROJECT_ID);
   });
 
   it('an explicit project id is honoured by the base constructor', () => {
-    expect(new ProbeClient(undefined, undefined, resolveE2eProjectId()).configuredProjectId).toBe(E2E_PROJECT_ID);
+    expect(new ProbeClient(undefined, 'unit-test-key', resolveE2eProjectId()).configuredProjectId).toBe(E2E_PROJECT_ID);
   });
 
   /**
@@ -179,7 +176,11 @@ describe('the live ensureProject tier either RUNS or is provably unavailable', (
 });
 
 describe.skipIf(!supabaseReachable)('ensureProject against the live local database', () => {
-  const read = makeReadClient();
+  let read: SupabaseClient;
+
+  beforeAll(() => {
+    read = makeReadClient();
+  });
 
   beforeEach(async () => {
     await dropScratchProject(read);

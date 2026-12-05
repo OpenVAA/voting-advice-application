@@ -48,7 +48,7 @@ if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
  * @throws Error when the resolved URL is not local and neither opt-out is set.
  */
 export function createTeardownClient(options: LocalityGuardOptions = {}): SupabaseAdminClient {
-  return new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, undefined, options);
+  return new SupabaseAdminClient(process.env.SUPABASE_URL, undefined, undefined, options);
 }
 
 /**
