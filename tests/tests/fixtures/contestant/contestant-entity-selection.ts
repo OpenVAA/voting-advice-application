@@ -41,10 +41,9 @@ import {
 } from '../../utils/testCredentials';
 import { createHeaderLogout } from '../shared/headerLogout.fixture';
 import { createNavMenu } from '../shared/navMenu.fixture';
-import type { ServedEntityType } from '@openvaa/app-shared';
 import type { HeaderLogoutFixture } from '../shared/headerLogout.fixture';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
-import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixture';
+import type { ContestantEntityPagesFixture, ContestantEntityWithId } from './contestantEntityPages.fixture';
 import type { ContestantEntitySelectionPageFixture } from './contestantEntitySelectionPage.fixture';
 import type { ContestantHomePageFixture } from './contestantHomePage.fixture';
 import type { ContestantLoginPageFixture } from './contestantLoginPage.fixture';
@@ -56,11 +55,7 @@ import type { ContestantQuestionsOverviewPageFixture } from './contestantQuestio
 import type { ContestantSettingsPageFixture } from './contestantSettingsPage.fixture';
 
 /** An entity a contestant edits, as the spec addresses it. */
-export interface SelectionEntity {
-  /** The entity's type, as the entity segment of its URL spells it. */
-  entityType: ServedEntityType;
-  /** The row's id. */
-  id: string;
+export interface SelectionEntity extends ContestantEntityWithId {
   /** The entity's displayed name, as the base dataset seeds it. */
   name: string;
 }
@@ -214,8 +209,8 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
   contestantNothingToEditPage: async ({ page }, use) => {
     await use(createContestantNothingToEditPage(page));
   },
-  contestantEntityPages: async ({ page }, use) => {
-    await use(createContestantEntityPages(page));
+  contestantEntityPages: async ({ page, adminClient }, use) => {
+    await use(createContestantEntityPages(page, adminClient));
   },
   contestantHomePage: async ({ page }, use) => {
     await use(createContestantHomePage(page));

@@ -728,6 +728,7 @@ test.describe('contestant entity selection', () => {
       "the header's Log out on a question with an unsaved answer: a count left in a tab that closes ends the session at the browser's next request, on a login screen that says why, with no draft left",
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -760,7 +761,7 @@ test.describe('contestant entity selection', () => {
 
         await test.step("past the deadline, a new tab opening the entity's home ends on the login screen, which says why, signed out, with no draft left", async () => {
           const newTab = await page.context().newPage();
-          const newTabPages = createContestantEntityPages(newTab);
+          const newTabPages = createContestantEntityPages(newTab, adminClient);
           const newTabLogin = createContestantLoginPage(newTab);
           const newTabLogout = createHeaderLogout(newTab);
           await newTabPages.requestHome(candidateB);
@@ -777,6 +778,7 @@ test.describe('contestant entity selection', () => {
       "the header's Log out: once a count left in a closed tab has signed out a tab that was already open, a sign-in there keeps the session, with no draft and no deadline left",
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -786,7 +788,7 @@ test.describe('contestant entity selection', () => {
       }) => {
         const { candidateB, differingQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
-        const otherTabPages = createContestantEntityPages(otherTab);
+        const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabQuestion = createContestantQuestionPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
 
@@ -836,6 +838,7 @@ test.describe('contestant entity selection', () => {
       "the header's Log out on a question with an unsaved answer: a page opened in another tab during the count leaves it, and the count's tab, closed, still ends the session at the browser's next request",
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -846,7 +849,7 @@ test.describe('contestant entity selection', () => {
       }) => {
         const { candidateB, differingQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
-        const otherTabPages = createContestantEntityPages(otherTab);
+        const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
 
@@ -895,6 +898,7 @@ test.describe('contestant entity selection', () => {
       'a sign-out in another tab sends this tab at once to a login screen that says why, and its draft is not stored again',
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -904,7 +908,7 @@ test.describe('contestant entity selection', () => {
       }) => {
         const { candidateB, differingQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
-        const otherTabPages = createContestantEntityPages(otherTab);
+        const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabQuestion = createContestantQuestionPage(otherTab);
         const otherTabLogin = createContestantLoginPage(otherTab);
 
@@ -1132,6 +1136,7 @@ test.describe('contestant entity selection', () => {
       "the header's Log out on a question with an unsaved answer and nothing left to count: a Log out in another tab withdraws the count of a closed tab, so a sign-in after it keeps the session",
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -1142,7 +1147,7 @@ test.describe('contestant entity selection', () => {
       }) => {
         const { candidateB, differingQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
-        const otherTabPages = createContestantEntityPages(otherTab);
+        const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
         const otherTabSelection = createContestantEntitySelectionPage(otherTab);
@@ -1201,6 +1206,7 @@ test.describe('contestant entity selection', () => {
       "the header's Log out on a question with an unsaved answer and nothing left to count: once the session has ended with no Log out, a sign-in withdraws the count of a closed tab and keeps the session",
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -1211,7 +1217,7 @@ test.describe('contestant entity selection', () => {
       }) => {
         const { candidateB, differingQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
-        const otherTabPages = createContestantEntityPages(otherTab);
+        const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogin = createContestantLoginPage(otherTab);
         const otherTabLogout = createHeaderLogout(otherTab);
         const otherTabSelection = createContestantEntitySelectionPage(otherTab);
@@ -1273,6 +1279,7 @@ test.describe('contestant entity selection', () => {
       "the header's Log out on a question with an unsaved answer and nothing left to count: a sign-out the server makes removes the count of a closed tab at once",
       { tag: '@entity-selection' },
       async ({
+        adminClient,
         contestantEntityPages,
         contestantEntitySelectionPage,
         contestantLoginPage,
@@ -1283,7 +1290,7 @@ test.describe('contestant entity selection', () => {
       }) => {
         const { candidateB, differingQuestionId } = selectionEntities;
         const otherTab = await page.context().newPage();
-        const otherTabPages = createContestantEntityPages(otherTab);
+        const otherTabPages = createContestantEntityPages(otherTab, adminClient);
         const otherTabLogout = createHeaderLogout(otherTab);
 
         await test.step('a user with nothing to count signs in, opens a question and selects another answer', async () => {

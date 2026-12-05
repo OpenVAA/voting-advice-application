@@ -27,7 +27,7 @@
  *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
  *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
  *
- * An entity is given in one of two shapes: one that carries its row id (`ContestantEntityWithId`), or the `EntityGrantTarget` an editor grant names, whose id is read with the service role by its external id. A question is given by its row id or as `{ externalId }`, read the same way. A step that has to read an id throws when the fixture was created without a service-role client.
+ * An entity is given in one of two shapes: one that carries its row id (`ContestantEntityWithId`), or the `EntityGrantTarget` an editor grant names, whose id is read with the service role by its external id. A question is given by its row id or as `{ externalId }`, read the same way.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
@@ -38,6 +38,7 @@ import { PROFILE_SAVE_TIMEOUT, SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNaviga
 import { buildRoute } from '../../utils/buildRoute';
 import { DRAFT_KEY_STEM } from '../../utils/contestantDrafts';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
+import { questionId } from '../../utils/permStateSteps';
 import { testIds } from '../../utils/testIds';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { Page } from '@playwright/test';
@@ -72,27 +73,14 @@ const ROUTE_OF: Readonly<Record<ContestantEntityPage, Route>> = Object.freeze({
  * Create the fixture for the pages of one entity of the Contestant App.
  *
  * @param page - The page the fixture drives.
- * @param admin - A service-role client of the suite's project, used to read the id of an entity or a question given by its external id. Without it, only entities and questions given with their row id are accepted.
+ * @param admin - A service-role client of the suite's project, used to read the id of an entity or a question given by its external id.
  * @returns The fixture's steps, listed in the file's header.
  */
-export function createContestantEntityPages(page: Page, admin?: SupabaseAdminClient) {
-  /**
-   * The service-role client, for a step that reads an id by an external id.
-   * @throws If the fixture was created without one.
-   */
-  function requireAdmin(externalId: string): SupabaseAdminClient {
-    if (!admin) {
-      throw new Error(
-        `createContestantEntityPages: ${externalId} is given by its external id, and the fixture was created without a SupabaseAdminClient to read its id. Pass one as the second argument.`
-      );
-    }
-    return admin;
-  }
-
+export function createContestantEntityPages(page: Page, admin: SupabaseAdminClient) {
   /** The row id of `entity`. */
   async function entityIdOf(entity: ContestantEntity): Promise<string> {
     if ('id' in entity) return entity.id;
-    return requireAdmin(entity.externalId).entityId(entity);
+    return admin.entityId(entity);
   }
 
   /**
@@ -100,15 +88,9 @@ export function createContestantEntityPages(page: Page, admin?: SupabaseAdminCli
    * @throws If no question of the suite's project has the external id given.
    */
   async function questionIdOf(question: ContestantQuestion): Promise<string> {
-    if (typeof question === 'string') return question;
-    const found = await requireAdmin(question.externalId).findData('questions', {
-      external_id: { $eq: question.externalId }
-    });
-    const questionId = found.data?.[0]?.id;
-    if (found.type !== 'success' || typeof questionId !== 'string') {
-      throw new Error(`createContestantEntityPages: the question ${question.externalId} was not found`);
-    }
-    return questionId;
+    return typeof question === 'string'
+      ? question
+      : questionId(admin, 'createContestantEntityPages', question.externalId);
   }
 
   /** How an assertion message names `entity`. */
