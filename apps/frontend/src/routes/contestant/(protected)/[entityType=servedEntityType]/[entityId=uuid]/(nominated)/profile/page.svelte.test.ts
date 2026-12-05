@@ -17,6 +17,7 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { hasNomination, taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
@@ -209,6 +210,17 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 }));
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
+
+const { getNotices, requestNameChange, dismissNotice } = vi.hoisted(() => ({
+  getNotices: vi.fn(),
+  requestNameChange: vi.fn(),
+  dismissNotice: vi.fn()
+}));
+
+// The name request's notices and the request itself go through a writer of their own.
+vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({
+  prepareDataWriter: () => ({ getNotices, requestNameChange, dismissNotice })
+}));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
@@ -1579,5 +1591,117 @@ describe('profile page — long text saved as it is typed', () => {
     target.querySelector<HTMLButtonElement>('[data-testid="profile-cancel"]')!.click();
     flushSync();
     expect(resetUnsaved).toHaveBeenCalledWith({ keep: [BIO.id] });
+  });
+});
+
+describe('profile page — a name change request', () => {
+  const OPEN = '[data-testid="profile-name-request-open"]';
+  const PENDING = '[data-testid="profile-name-request-pending"]';
+  const NOTICE = '[data-testid="profile-name-request-notice"]';
+  const DISMISS = '[data-testid="profile-name-request-dismiss"]';
+  const DIALOG = '[data-testid="profile-name-request-dialog"]';
+  const REQUEST_LAST_NAME = '[data-testid="name-request-profile-last-name"]';
+  const REQUEST_SUBMIT = '[data-testid="profile-name-request-submit"]';
+  const REJECTED_NOTICE = {
+    kind: 'name',
+    id: 'notice-1',
+    status: 'rejected',
+    nomination_id: null,
+    details: { first_name: 'Ada', last_name: 'King' },
+    reason: 'Not a legal name',
+    decided_at: '2026-12-01T10:00:00Z'
+  };
+
+  let restoreDialogs: () => void;
+
+  beforeEach(() => {
+    restoreDialogs = polyfillDialogs();
+    getNotices.mockResolvedValue({ pending: null, notices: [] });
+    requestNameChange.mockResolvedValue({ type: 'ok', id: 'r1', version: 'v1' });
+    dismissNotice.mockResolvedValue({ type: 'ok' });
+  });
+
+  afterEach(() => restoreDialogs());
+
+  it('offers a request in the identity section of a confirmed candidate, and reads the notices as its editor', async () => {
+    const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
+    await settle();
+
+    expect(identityOf(target).querySelector(OPEN)).not.toBeNull();
+    expect(identityOf(target).querySelector(SUPPORT_BUTTON)).toBeNull();
+    expectLockedSentence(
+      identityOf(target).querySelector(NAME_NOTE),
+      'dynamic.contestantAppBasicInfo.identity.name.locked.candidate'
+    );
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID });
+  });
+
+  it.each([
+    ['an unconfirmed candidate', { selectedEntity: CANDIDATE }],
+    [
+      'a confirmed candidate while answers are locked',
+      { selectedEntity: { ...CANDIDATE, confirmed: true }, answersLocked: true }
+    ],
+    ['a selected entity that is not known', { selectedEntity: undefined }]
+  ] as const)('offers no request for %s', async (_, state) => {
+    const target = render({ ...state, current: candidateData() });
+    await settle();
+
+    expect(target.querySelector(OPEN)).toBeNull();
+  });
+
+  it('sends the request for the selected entity, apart from the page’s save', async () => {
+    const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
+    await settle();
+
+    target.querySelector<HTMLElement>(OPEN)!.click();
+    await settle();
+    expect(target.querySelector(DIALOG)?.hasAttribute('open')).toBe(true);
+    commit(inputOf(target, REQUEST_LAST_NAME), 'King');
+    target.querySelector<HTMLElement>(REQUEST_SUBMIT)!.click();
+    await settle();
+
+    expect(requestNameChange).toHaveBeenCalledWith({
+      type: 'candidate',
+      id: ENTITY_ID,
+      names: { first_name: 'Ada', last_name: 'King' }
+    });
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(getNotices).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the pending request and a decided notice with Dismiss to the entity’s editor', async () => {
+    getNotices.mockResolvedValue({
+      pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'Lovelace' } },
+      notices: [REJECTED_NOTICE]
+    });
+    const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
+    await settle();
+
+    expect(target.querySelector(PENDING)?.textContent).toContain('Ada Lovelace');
+    expect(target.querySelector(NOTICE)?.textContent).toContain('Not a legal name');
+    target.querySelector<HTMLElement>(DISMISS)!.click();
+    await settle();
+    expect(dismissNotice).toHaveBeenCalledWith('notice-1');
+  });
+
+  it('shows the pending request and the notice read-only to an administrator acting as the entity, read as one', async () => {
+    getNotices.mockResolvedValue({
+      pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'Lovelace' } },
+      notices: [REJECTED_NOTICE]
+    });
+    const target = render({
+      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+      selectedEntity: { ...CANDIDATE, confirmed: true },
+      current: candidateData()
+    });
+    await settle();
+
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID, asAdmin: true });
+    expect(target.querySelector(PENDING)).not.toBeNull();
+    expect(target.querySelector(NOTICE)).not.toBeNull();
+    expect(target.querySelector(OPEN)).toBeNull();
+    expect(target.querySelector(DISMISS)).toBeNull();
   });
 });
