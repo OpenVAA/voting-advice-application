@@ -27,10 +27,10 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 
 vi.mock('$app/forms', () => ({
   enhance: (form: HTMLFormElement, submit: (input: { action: URL; formData: FormData }) => void) => {
-    const handler = (event: Event) => {
+    function handler(event: Event): void {
       event.preventDefault();
       submit({ action: new URL(form.getAttribute('action') ?? '', 'http://localhost/'), formData: new FormData(form) });
-    };
+    }
     form.addEventListener('submit', handler);
     return { destroy: () => form.removeEventListener('submit', handler) };
   }

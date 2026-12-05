@@ -175,6 +175,60 @@
       "symbol": "N° {symbol}",
       "unconfirmed": "Candidature non confirmée"
     },
+    "nominations": {
+      "actions": {
+        "confirm": "Confirmer la candidature",
+        "confirmAll": "Confirmer toutes les candidatures",
+        "saveSymbol": "Enregistrer le numéro",
+        "unconfirm": "Retirer la confirmation de la candidature"
+      },
+      "changed": "Quelqu’un d’autre a modifié une candidature pendant que vous la modifiiez. Les candidatures affichent maintenant les valeurs actuelles : refaites votre modification.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que le candidat sera lui aussi confirmé.",
+          "bodyVisible": "Les électeurs verront {contestant} dans {election}, {constituency}, dès que la candidature sera confirmée.",
+          "title": "Confirmer cette candidature ?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans celles-ci dès que le candidat sera lui aussi confirmé. Une candidature avec une demande de parti en attente est laissée de côté.",
+          "bodyVisible": "Candidatures à confirmer : {count}. Les électeurs verront {contestant} dans chacune d’elles immédiatement. Une candidature avec une demande de parti en attente est laissée de côté.",
+          "title": "Confirmer toutes les candidatures"
+        },
+        "unconfirm": {
+          "body": "Les électeurs ne verront plus {contestant} dans {election}, {constituency}, tant que la candidature n’aura pas été confirmée à nouveau.",
+          "title": "Retirer la confirmation de cette candidature ?"
+        }
+      },
+      "editNominations": "Modifier les candidatures",
+      "empty": "Ce candidat n’a aucune candidature.",
+      "fields": {
+        "constituency": "Circonscription",
+        "election": "Élection",
+        "status": "Statut du rattachement",
+        "symbol": "Numéro"
+      },
+      "loadFailed": "Les candidatures n’ont pas pu être chargées. Veuillez réessayer.",
+      "noParent": "Aucun",
+      "noSymbol": "Pas de numéro",
+      "notices": {
+        "nominationConfirmed": "La candidature a été confirmée.",
+        "nominationUnconfirmed": "La confirmation de la candidature a été retirée.",
+        "nominationsConfirmed": "Les candidatures ont été confirmées.",
+        "symbolSaved": "Le numéro a été enregistré."
+      },
+      "openPendingTasks": "Ouvrir les tâches en attente",
+      "partial": "{done} candidatures sur {total} ont été confirmées. Les autres avaient changé ou n’ont pas pu être confirmées ; les candidatures affichent maintenant les valeurs actuelles.",
+      "readOnly": "Vous pouvez consulter ces candidatures, mais vous n’êtes pas autorisé à les confirmer ni à modifier leurs numéros.",
+      "refused": "La candidature n’a pas pu être modifiée. Elle a peut-être une demande de parti en attente, ou elle n’existe plus.",
+      "requestPending": "La demande de parti doit être traitée avant que cette candidature puisse être confirmée.",
+      "status": {
+        "linked": "Rattaché",
+        "none": "Aucun rattachement",
+        "placeholder": "Créé par le candidat, pas encore confirmé",
+        "requested": "Demandé, en attente d’examen"
+      },
+      "title": "Candidatures"
+    },
     "notices": {
       "addressChanged": "L’adresse a été changée et un avis a été envoyé aux deux adresses.",
       "addressChangedAuditFailed": "L’adresse a été changée, mais le changement n’a pas pu être enregistré dans l’historique.",

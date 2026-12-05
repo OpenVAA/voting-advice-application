@@ -175,6 +175,60 @@
       "symbol": "Nro {symbol}",
       "unconfirmed": "Asettamista ei ole vahvistettu"
     },
+    "nominations": {
+      "actions": {
+        "confirm": "Vahvista asettaminen",
+        "confirmAll": "Vahvista kaikki asettamiset",
+        "saveSymbol": "Tallenna numero",
+        "unconfirm": "Poista asettamisen vahvistus"
+      },
+      "changed": "Joku muu muutti asettamista muokkauksesi aikana. Asettamisissa näkyvät nyt nykyiset tiedot: tee muutoksesi uudelleen.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, kun myös ehdokas on vahvistettu.",
+          "bodyVisible": "Äänestäjät näkevät ehdokkaan {contestant} vaalissa {election}, {constituency}, heti kun asettaminen on vahvistettu.",
+          "title": "Vahvistetaanko tämä asettaminen?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} niissä, kun myös ehdokas on vahvistettu. Asettaminen, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+          "bodyVisible": "Vahvistettavia asettamisia: {count}. Äänestäjät näkevät ehdokkaan {contestant} jokaisessa niistä heti. Asettaminen, jonka puoluepyyntö odottaa käsittelyä, jätetään pois.",
+          "title": "Vahvista kaikki asettamiset"
+        },
+        "unconfirm": {
+          "body": "Äänestäjät eivät enää näe ehdokasta {contestant} vaalissa {election}, {constituency}, ennen kuin asettaminen vahvistetaan uudelleen.",
+          "title": "Poistetaanko tämän asettamisen vahvistus?"
+        }
+      },
+      "editNominations": "Muokkaa asettamisia",
+      "empty": "Tällä ehdokkaalla ei ole asettamisia.",
+      "fields": {
+        "constituency": "Vaalipiiri",
+        "election": "Vaali",
+        "status": "Taustayhteisön tila",
+        "symbol": "Numero"
+      },
+      "loadFailed": "Asettamisia ei voitu ladata. Yritä uudelleen.",
+      "noParent": "Ei mitään",
+      "noSymbol": "Ei numeroa",
+      "notices": {
+        "nominationConfirmed": "Asettaminen vahvistettiin.",
+        "nominationUnconfirmed": "Asettamisen vahvistus poistettiin.",
+        "nominationsConfirmed": "Asettamiset vahvistettiin.",
+        "symbolSaved": "Numero tallennettiin."
+      },
+      "openPendingTasks": "Avaa Odottavat tehtävät",
+      "partial": "{total} asettamisesta vahvistettiin {done}. Muut olivat muuttuneet tai niitä ei voitu vahvistaa; asettamisissa näkyvät nyt nykyiset tiedot.",
+      "readOnly": "Voit katsoa näitä asettamisia, mutta sinulla ei ole oikeutta vahvistaa niitä tai muuttaa niiden numeroita.",
+      "refused": "Asettamista ei voitu muuttaa. Siihen voi liittyä käsittelemätön puoluepyyntö, tai sitä ei ehkä enää ole.",
+      "requestPending": "Puoluepyyntö on käsiteltävä ennen kuin tämän asettamisen voi vahvistaa.",
+      "status": {
+        "linked": "Linkitetty",
+        "none": "Ei taustayhteisöä",
+        "placeholder": "Ehdokkaan luoma, ei vielä vahvistettu",
+        "requested": "Pyydetty, odottaa käsittelyä"
+      },
+      "title": "Asettamiset"
+    },
     "notices": {
       "addressChanged": "Osoite vaihdettiin ja ilmoitus lähetettiin molempiin osoitteisiin.",
       "addressChangedAuditFailed": "Osoite vaihdettiin, mutta muutosta ei voitu kirjata historiaan.",

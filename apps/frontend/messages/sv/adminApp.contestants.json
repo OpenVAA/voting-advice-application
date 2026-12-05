@@ -175,6 +175,60 @@
       "symbol": "Nr {symbol}",
       "unconfirmed": "Nomineringen är inte bekräftad"
     },
+    "nominations": {
+      "actions": {
+        "confirm": "Bekräfta nominering",
+        "confirmAll": "Bekräfta alla nomineringar",
+        "saveSymbol": "Spara nummer",
+        "unconfirm": "Ta bort nomineringens bekräftelse"
+      },
+      "changed": "Någon annan ändrade en nominering medan du redigerade. Nomineringarna visar nu de nuvarande uppgifterna: gör din ändring igen.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Väljarna ser {contestant} i {election}, {constituency}, när också kandidaten är bekräftad.",
+          "bodyVisible": "Väljarna ser {contestant} i {election}, {constituency}, så snart nomineringen är bekräftad.",
+          "title": "Bekräfta den här nomineringen?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i dem när också kandidaten är bekräftad. En nominering med en obehandlad partibegäran lämnas utanför.",
+          "bodyVisible": "Nomineringar att bekräfta: {count}. Väljarna ser {contestant} i var och en av dem genast. En nominering med en obehandlad partibegäran lämnas utanför.",
+          "title": "Bekräfta alla nomineringar"
+        },
+        "unconfirm": {
+          "body": "Väljarna ser inte längre {contestant} i {election}, {constituency}, förrän nomineringen bekräftas igen.",
+          "title": "Ta bort bekräftelsen av den här nomineringen?"
+        }
+      },
+      "editNominations": "Redigera nomineringar",
+      "empty": "Den här kandidaten har inga nomineringar.",
+      "fields": {
+        "constituency": "Valkrets",
+        "election": "Val",
+        "status": "Moderns status",
+        "symbol": "Nummer"
+      },
+      "loadFailed": "Nomineringarna kunde inte läsas in. Försök igen.",
+      "noParent": "Ingen",
+      "noSymbol": "Inget nummer",
+      "notices": {
+        "nominationConfirmed": "Nomineringen bekräftades.",
+        "nominationUnconfirmed": "Nomineringens bekräftelse togs bort.",
+        "nominationsConfirmed": "Nomineringarna bekräftades.",
+        "symbolSaved": "Numret sparades."
+      },
+      "openPendingTasks": "Öppna Väntande uppgifter",
+      "partial": "{done} av {total} nomineringar bekräftades. De övriga hade ändrats eller kunde inte bekräftas; nomineringarna visar nu de nuvarande uppgifterna.",
+      "readOnly": "Du kan se de här nomineringarna, men du får inte bekräfta dem eller ändra deras nummer.",
+      "refused": "Nomineringen kunde inte ändras. Den kan ha en obehandlad partibegäran, eller så finns den inte längre.",
+      "requestPending": "Partibegäran måste behandlas innan den här nomineringen kan bekräftas.",
+      "status": {
+        "linked": "Kopplad",
+        "none": "Ingen moder",
+        "placeholder": "Skapad av kandidaten, ännu inte bekräftad",
+        "requested": "Begärd, väntar på behandling"
+      },
+      "title": "Nomineringar"
+    },
     "notices": {
       "addressChanged": "Adressen byttes och ett meddelande skickades till båda adresserna.",
       "addressChangedAuditFailed": "Adressen byttes, men ändringen kunde inte registreras i historiken.",

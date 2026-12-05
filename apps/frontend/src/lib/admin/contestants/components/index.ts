@@ -7,3 +7,5 @@ export { default as CopyLinkDialog } from './CopyLinkDialog.svelte';
 export { default as EntityFieldsForm } from './EntityFieldsForm.svelte';
 export { default as InvitationList } from './InvitationList.svelte';
 export { default as NominationCell } from './NominationCell.svelte';
+export { default as NominationsPanel } from './NominationsPanel.svelte';
+export * from './NominationsPanel.type';

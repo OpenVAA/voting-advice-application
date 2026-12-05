@@ -175,6 +175,60 @@
       "symbol": "Nr. {symbol}",
       "unconfirmed": "Kandidatur net bestätegt"
     },
+    "nominations": {
+      "actions": {
+        "confirm": "Nominatioun confirméieren",
+        "confirmAll": "All Nominatiounen confirméieren",
+        "saveSymbol": "Nummer späicheren",
+        "unconfirm": "Confirmatioun vun der Nominatioun ewechhuelen"
+      },
+      "changed": "Een anere huet eng Nominatioun geännert, während Dir se beaarbecht hutt. D’Nominatioune weisen elo déi aktuell Wäerter: maacht Är Ännerung nach eng Kéier.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal och de Kandidat confirméiert ass.",
+          "bodyVisible": "D’Wieler gesinn {contestant} an {election}, {constituency}, soubal d’Nominatioun confirméiert ass.",
+          "title": "Dës Nominatioun confirméieren?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} an hinnen, soubal och de Kandidat confirméiert ass. Eng Nominatioun mat enger oppener Parteifro gëtt ausgelooss.",
+          "bodyVisible": "Nominatiounen ze confirméieren: {count}. D’Wieler gesinn {contestant} direkt an all eenzel dovun. Eng Nominatioun mat enger oppener Parteifro gëtt ausgelooss.",
+          "title": "All Nominatiounen confirméieren"
+        },
+        "unconfirm": {
+          "body": "D’Wieler gesinn {contestant} an {election}, {constituency}, net méi, bis d’Nominatioun nees confirméiert ass.",
+          "title": "D’Confirmatioun vun dëser Nominatioun ewechhuelen?"
+        }
+      },
+      "editNominations": "Nominatiounen änneren",
+      "empty": "Dëse Kandidat huet keng Nominatiounen.",
+      "fields": {
+        "constituency": "Wahlbezierk",
+        "election": "Wal",
+        "status": "Zoustand vun der Zougehéieregkeet",
+        "symbol": "Nummer"
+      },
+      "loadFailed": "D’Nominatioune konnten net geluede ginn. Probéiert w.e.g. nach eng Kéier.",
+      "noParent": "Keen",
+      "noSymbol": "Keng Nummer",
+      "notices": {
+        "nominationConfirmed": "D’Nominatioun gouf confirméiert.",
+        "nominationUnconfirmed": "D’Confirmatioun vun der Nominatioun gouf ewechgeholl.",
+        "nominationsConfirmed": "D’Nominatioune goufe confirméiert.",
+        "symbolSaved": "D’Nummer gouf gespäichert."
+      },
+      "openPendingTasks": "Oppe Aufgaben opmaachen",
+      "partial": "{done} vun {total} Nominatioune goufe confirméiert. Déi aner haten sech geännert oder konnten net confirméiert ginn; d’Nominatioune weisen elo déi aktuell Wäerter.",
+      "readOnly": "Dir kënnt dës Nominatiounen gesinn, mee Dir dierft se net confirméieren an hir Nummeren net änneren.",
+      "refused": "D’Nominatioun konnt net geännert ginn. Si huet vläicht eng oppen Parteifro, oder si gëtt et net méi.",
+      "requestPending": "D’Parteifro muss behandelt ginn, ier dës Nominatioun confirméiert ka ginn.",
+      "status": {
+        "linked": "Verlinkt",
+        "none": "Keng Zougehéieregkeet",
+        "placeholder": "Vum Kandidat ugeluecht, nach net confirméiert",
+        "requested": "Ugefrot, waart op Iwwerpréiwung"
+      },
+      "title": "Nominatiounen"
+    },
     "notices": {
       "addressChanged": "D'Adress gouf geännert an eng Notiz gouf un déi zwou Adresse geschéckt.",
       "addressChangedAuditFailed": "D'Adress gouf geännert, mä d'Ännerung konnt net an der Historique festgehale ginn.",

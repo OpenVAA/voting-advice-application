@@ -2,9 +2,10 @@
 
 # Admin contestant page
 
-One candidate or party, where an admin resolves a support case. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab.
+One candidate or party, where an admin resolves a support case. Open in Contestant App, beside the title, is a link to the entity's home in the Contestant App, where the admin acts as the entity in the same tab; Edit nominations beside it opens the entity's nominations there.
 
 - **Details**: the names, edited per locale for a localized name; the portrait; and whether the contestant is confirmed, set and cleared behind a dialog that says what voters will see. Every write carries the version the page was loaded with, and one over a newer row is refused: the page then says so and reloads, so every form shows the current row and carries its version.
+- **Nominations**: each nomination with its parent's status, symbol and confirmation. A holder of `nomination.confirm` saves a symbol, confirms or unconfirms one nomination, or confirms all that can be; a project editor sees them read-only. A write over a newer nomination is refused, and the panel says so and shows the nominations as they now are.
 - **Accounts**: each account with its support summary and its controls: reveal the identifier, change the address, send or copy a sign-in link, remove access. After access is removed, focus moves to the new-invitation address.
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
@@ -18,7 +19,8 @@ Every form is enhanced: its result is announced in the page's status line, and a
     AccountSummary,
     ContestantHistory,
     EntityFieldsForm,
-    InvitationList
+    InvitationList,
+    NominationsPanel
   } from '#lib/admin/contestants/components/index.ts';
   import { refusalKey } from '#lib/admin/contestants/labels.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
@@ -46,7 +48,11 @@ Every form is enhanced: its result is announced in the page's status line, and a
     addressChanged: 'adminApp.contestants.notices.addressChanged',
     addressChangedNoticeFailed: 'adminApp.contestants.notices.addressChangedNoticeFailed',
     addressChangedAuditFailed: 'adminApp.contestants.notices.addressChangedAuditFailed',
-    linkSent: 'adminApp.contestants.notices.linkSent'
+    linkSent: 'adminApp.contestants.notices.linkSent',
+    nominationConfirmed: 'adminApp.contestants.nominations.notices.nominationConfirmed',
+    nominationUnconfirmed: 'adminApp.contestants.nominations.notices.nominationUnconfirmed',
+    symbolSaved: 'adminApp.contestants.nominations.notices.symbolSaved',
+    nominationsConfirmed: 'adminApp.contestants.nominations.notices.nominationsConfirmed'
   } as const satisfies Record<string, TranslationKey>;
 
   const contestant = $derived(data.contestant);
@@ -64,6 +70,20 @@ Every form is enhanced: its result is announced in the page's status line, and a
   let revealed = $state<Record<string, string | null>>({});
   /** Whether the last fields save was refused because the entity had changed. */
   let fieldsChanged = $state(false);
+  /** Whether the last nomination write was refused because a nomination had changed. */
+  let nominationsChanged = $state(false);
+
+  /** The actions of the nominations panel. */
+  const NOMINATION_ACTIONS: ReadonlySet<string> = new Set([
+    'setNominationConfirmed',
+    'saveNominationSymbol',
+    'confirmAllNominations'
+  ]);
+
+  /** The versions the nominations were read at, so the panel is drawn afresh whenever one of them changes. */
+  const nominationVersions = $derived(
+    (data.nominations ?? []).map(({ id, updated_at }) => `${id}@${updated_at}`).join()
+  );
 
   let confirmForm = $state<HTMLFormElement | undefined>();
 
@@ -83,6 +103,7 @@ Every form is enhanced: its result is announced in the page's status line, and a
       }
       const body = result.data;
       if (result.type === 'success') {
+        if (NOMINATION_ACTIONS.has(name)) nominationsChanged = false;
         if (body?.type === 'saved') {
           fieldsChanged = false;
           announce('adminApp.contestants.notices.saved');
@@ -94,8 +115,14 @@ Every form is enhanced: its result is announced in the page's status line, and a
           if (notice) announce(NOTICE_KEYS[notice as keyof typeof NOTICE_KEYS]);
           if (typeof body.code === 'string')
             announce('adminApp.contestants.notices.codeShown', false, { code: body.code });
+        } else if (body?.type === 'partial' && Array.isArray(body.results)) {
+          const results: Array<{ outcome?: unknown }> = body.results;
+          announce('adminApp.contestants.nominations.partial', true, {
+            done: String(results.filter(({ outcome }) => outcome === 'done').length),
+            total: String(results.length)
+          });
         }
-        await update({ reset: name !== 'saveFields' });
+        await update({ reset: name !== 'saveFields' && name !== 'saveNominationSymbol' });
         if (body?.type === 'done' && body.notice === 'detached') document.getElementById(inviteInputId)?.focus();
         return;
       }
@@ -105,8 +132,14 @@ Every form is enhanced: its result is announced in the page's status line, and a
           await invalidateAll();
         } finally {
           fieldsChanged = name === 'saveFields';
-          announce('adminApp.contestants.changed', true);
+          nominationsChanged = NOMINATION_ACTIONS.has(name);
+          announce(
+            nominationsChanged ? 'adminApp.contestants.nominations.changed' : 'adminApp.contestants.changed',
+            true
+          );
         }
+      } else if (body?.type === 'nominationRefused') {
+        announce('adminApp.contestants.nominations.refused', true);
       } else if (body?.type === 'refused') {
         announce(refusalKey(body.reason), true);
       } else if (result.status === 401 || result.status === 403) {
@@ -124,8 +157,16 @@ Every form is enhanced: its result is announced in the page's status line, and a
   {#snippet heading()}
     <div class="gap-md flex w-full flex-wrap items-center justify-between">
       <h1 data-testid="admin-contestant-title">{contestant ? contestantName : t('adminApp.contestants.title')}</h1>
-      <div class="min-h-12 min-w-12" data-testid="admin-contestant-title-actions">
+      <div class="gap-sm flex min-h-12 min-w-12 flex-wrap" data-testid="admin-contestant-title-actions">
         {#if contestant}
+          <a
+            class="btn btn-outline"
+            href={getRoute.current({
+              route: 'ContestantAppNominations',
+              entityType: contestant.entity.entityType,
+              entityId: contestant.entity.id
+            })}
+            data-testid="admin-contestant-edit-nominations">{t('adminApp.contestants.nominations.editNominations')}</a>
           <a
             class="btn btn-primary"
             href={getRoute.current({
@@ -230,6 +271,18 @@ Every form is enhanced: its result is announced in the page's status line, and a
           </ButtonWithConfirmation>
         </div>
       </section>
+
+      {#key nominationVersions}
+        <NominationsPanel
+          nominations={data.nominations ?? null}
+          entityConfirmed={entity.confirmed}
+          mayConfirm={data.mayConfirm ?? false}
+          entityType={entity.entityType}
+          {contestantName}
+          pendingTasksHref={getRoute.current('AdminAppPendingTasks')}
+          changed={nominationsChanged}
+          {submit} />
+      {/key}
 
       <section aria-labelledby="{uid}-accounts" class="gap-md flex flex-col" data-testid="admin-contestant-accounts">
         <h2 id="{uid}-accounts">{t('adminApp.contestants.summary.accounts')}</h2>

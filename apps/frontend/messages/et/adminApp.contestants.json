@@ -175,6 +175,60 @@
       "symbol": "Nr {symbol}",
       "unconfirmed": "Kandideerimine on kinnitamata"
     },
+    "nominations": {
+      "actions": {
+        "confirm": "Kinnita kandideerimine",
+        "confirmAll": "Kinnita kõik kandideerimised",
+        "saveSymbol": "Salvesta number",
+        "unconfirm": "Eemalda kandideerimise kinnitus"
+      },
+      "changed": "Keegi teine muutis kandideerimist sinu muutmise ajal. Kandideerimised näitavad nüüd praeguseid väärtusi: tee oma muudatus uuesti.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kui ka kandidaat on kinnitatud.",
+          "bodyVisible": "Valijad näevad kandidaati {contestant} valimistel {election}, {constituency}, kohe kui kandideerimine on kinnitatud.",
+          "title": "Kas kinnitada see kandideerimine?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} neis, kui ka kandidaat on kinnitatud. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
+          "bodyVisible": "Kinnitatavaid kandideerimisi: {count}. Valijad näevad kandidaati {contestant} igaühes neist kohe. Menetlemata erakonnataotlusega kandideerimine jäetakse välja.",
+          "title": "Kinnita kõik kandideerimised"
+        },
+        "unconfirm": {
+          "body": "Valijad ei näe enam kandidaati {contestant} valimistel {election}, {constituency}, kuni kandideerimine uuesti kinnitatakse.",
+          "title": "Kas eemaldada selle kandideerimise kinnitus?"
+        }
+      },
+      "editNominations": "Muuda kandideerimisi",
+      "empty": "Sellel kandidaadil ei ole kandideerimisi.",
+      "fields": {
+        "constituency": "Valimisringkond",
+        "election": "Valimised",
+        "status": "Kuuluvuse olek",
+        "symbol": "Kandidaadinumber"
+      },
+      "loadFailed": "Kandideerimisi ei õnnestunud laadida. Proovi uuesti.",
+      "noParent": "Puudub",
+      "noSymbol": "Numbrit pole",
+      "notices": {
+        "nominationConfirmed": "Kandideerimine kinnitati.",
+        "nominationUnconfirmed": "Kandideerimise kinnitus eemaldati.",
+        "nominationsConfirmed": "Kandideerimised kinnitati.",
+        "symbolSaved": "Number salvestati."
+      },
+      "openPendingTasks": "Ava ootel ülesanded",
+      "partial": "{total} kandideerimisest kinnitati {done}. Ülejäänud olid muutunud või neid ei saanud kinnitada; kandideerimised näitavad nüüd praeguseid väärtusi.",
+      "readOnly": "Sa näed neid kandideerimisi, kuid sul ei ole õigust neid kinnitada ega nende numbreid muuta.",
+      "refused": "Kandideerimist ei õnnestunud muuta. Sellel võib olla menetlemata erakonnataotlus või seda ei pruugi enam olla.",
+      "requestPending": "Erakonnataotlus tuleb lahendada enne, kui selle kandideerimise saab kinnitada.",
+      "status": {
+        "linked": "Seotud",
+        "none": "Kuuluvus puudub",
+        "placeholder": "Kandidaadi loodud, veel kinnitamata",
+        "requested": "Taotletud, ootab menetlemist"
+      },
+      "title": "Kandideerimised"
+    },
     "notices": {
       "addressChanged": "Aadress muudeti ja teade saadeti mõlemale aadressile.",
       "addressChangedAuditFailed": "Aadress muudeti, kuid muudatust ei õnnestunud ajalukku kirja panna.",

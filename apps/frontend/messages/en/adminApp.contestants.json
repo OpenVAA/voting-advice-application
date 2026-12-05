@@ -175,6 +175,60 @@
       "symbol": "No. {symbol}",
       "unconfirmed": "Nomination not confirmed"
     },
+    "nominations": {
+      "actions": {
+        "confirm": "Confirm nomination",
+        "confirmAll": "Confirm all nominations",
+        "saveSymbol": "Save number",
+        "unconfirm": "Remove nomination confirmation"
+      },
+      "changed": "Someone else changed a nomination while you were editing. The nominations now show the current values: make your change again.",
+      "dialogs": {
+        "confirm": {
+          "bodyHidden": "Voters will see {contestant} in {election}, {constituency}, once the contestant is confirmed too.",
+          "bodyVisible": "Voters will see {contestant} in {election}, {constituency}, as soon as the nomination is confirmed.",
+          "title": "Confirm this nomination?"
+        },
+        "confirmAll": {
+          "bodyHidden": "Nominations to confirm: {count}. Voters will see {contestant} in them once the contestant is confirmed too. A nomination with a pending party request is left out.",
+          "bodyVisible": "Nominations to confirm: {count}. Voters will see {contestant} in each of them at once. A nomination with a pending party request is left out.",
+          "title": "Confirm all nominations"
+        },
+        "unconfirm": {
+          "body": "Voters will no longer see {contestant} in {election}, {constituency}, until the nomination is confirmed again.",
+          "title": "Remove the confirmation of this nomination?"
+        }
+      },
+      "editNominations": "Edit nominations",
+      "empty": "This contestant has no nominations.",
+      "fields": {
+        "constituency": "Constituency",
+        "election": "Election",
+        "status": "Parent status",
+        "symbol": "Number"
+      },
+      "loadFailed": "The nominations could not be loaded. Please try again.",
+      "noParent": "None",
+      "noSymbol": "No number",
+      "notices": {
+        "nominationConfirmed": "The nomination was confirmed.",
+        "nominationUnconfirmed": "The confirmation of the nomination was removed.",
+        "nominationsConfirmed": "The nominations were confirmed.",
+        "symbolSaved": "The number was saved."
+      },
+      "openPendingTasks": "Open Pending tasks",
+      "partial": "{done} of {total} nominations were confirmed. The others had changed or could not be confirmed; the nominations now show the current values.",
+      "readOnly": "You can view these nominations, but you are not allowed to confirm them or change their numbers.",
+      "refused": "The nomination could not be changed. It may have a pending party request, or it may no longer exist.",
+      "requestPending": "The party request must be resolved before this nomination can be confirmed.",
+      "status": {
+        "linked": "Linked",
+        "none": "No parent",
+        "placeholder": "Created by the contestant, not yet confirmed",
+        "requested": "Requested, awaiting review"
+      },
+      "title": "Nominations"
+    },
     "notices": {
       "addressChanged": "The address was changed and a notice was sent to both addresses.",
       "addressChangedAuditFailed": "The address was changed, but the change could not be recorded in the history.",
