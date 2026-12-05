@@ -53,7 +53,7 @@ FUNCTIONS_SECRET_KEY_NAME=default
 FUNCTIONS_PUBLISHABLE_KEY_NAME=default
 ```
 
-Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, `account-access` and `send-email` answer every request with an error.
+Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: all three without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
 
 Until you do, `yarn dev`, `yarn db:seed` (with its variants and `yarn db:seed:teardown`), `yarn check:env-local` and the E2E wrapper `tests/scripts/e2e-run.sh` stop before they start anything. Their first step, `scripts/assert-env-names-current.mjs`, prints one line for each retired name, and for a `SUPABASE_SECRET_KEY` that still holds the legacy JWT, with the file, the line number and what to do, and never a value. [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows the message. `yarn check:env-local` checks both files: it names each line still retired, in either file, and each variable the functions need that the functions' `.env` does not set.
 

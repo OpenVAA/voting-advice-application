@@ -22,7 +22,8 @@ The Edge runtime sets `SUPABASE_URL` and the project's API keys itself. The func
 
 | Variable                                                                                                                                               | Read by                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`                                                                                          | every function                               |
+| `FUNCTIONS_SECRET_KEY_NAME`                                                                                                                            | every function                               |
+| `FUNCTIONS_PUBLISHABLE_KEY_NAME`                                                                                                                       | `account-access`, `send-email`               |
 | `IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_ISSUER` | `identity-callback`                          |
 | `IDENTITY_CALLBACK_SERVER_SECRET`                                                                                                                      | `identity-callback`, and the frontend server |
 | `PUBLIC_PROJECT_ID`                                                                                                                                    | `send-email`, `account-access`               |
