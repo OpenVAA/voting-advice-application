@@ -180,7 +180,9 @@ describe('buildReviewRows', () => {
   it('notes a read-first row and a shortened string, and states a measured width limit', async () => {
     await sandbox();
     const fi = rows('fi', {
-      shortened: [{ key: 'contestantApp.login.submit', locale: 'fi', old: 'Jatka eteenpäin', new: 'Continue fi', why: 'fit' }],
+      shortened: [
+        { key: 'contestantApp.login.submit', locale: 'fi', old: 'Jatka eteenpäin', new: 'Continue fi', why: 'fit' }
+      ],
       widths: { viewportWidth: 320, measuredAt: '2026-12-05', kinds: { button: { boxPx: 240, avgGlyphPx: 8 } } }
     });
     const byKey = new Map(fi.map((row) => [row.key, row]));
@@ -203,16 +205,18 @@ describe('parseShortened and parseWidths', () => {
       )
     ).toEqual([{ key: 'common.login', locale: 'sv', old: 'Logga in | nu', new: 'Logga in', why: '320 px' }]);
     expect(() => parseShortened('| key | old | new |\n|---|---|---|\n')).toThrow(/key \| locale/);
-    expect(() => parseShortened('| key | locale | old | new | why |\n|---|---|---|---|---|\n| a | da | b | c | d |\n')).toThrow();
+    expect(() =>
+      parseShortened('| key | locale | old | new | why |\n|---|---|---|---|---|\n| a | da | b | c | d |\n')
+    ).toThrow();
   });
 
   it('reads the documented widths and refuses a file without kinds', () => {
     const widths = { viewportWidth: 320, measuredAt: '2026-12-05', kinds: { h1: { boxPx: 288, avgGlyphPx: 14.5 } } };
     expect(parseWidths(JSON.stringify(widths))).toEqual(widths);
     expect(() => parseWidths(JSON.stringify({ viewportWidth: 320, measuredAt: '2026-12-05' }))).toThrow(/kinds/);
-    expect(() =>
-      parseWidths(JSON.stringify({ ...widths, kinds: { link: { boxPx: 1, avgGlyphPx: 1 } } }))
-    ).toThrow(/link/);
+    expect(() => parseWidths(JSON.stringify({ ...widths, kinds: { link: { boxPx: 1, avgGlyphPx: 1 } } }))).toThrow(
+      /link/
+    );
   });
 });
 
@@ -246,7 +250,9 @@ describe('the real catalogues', () => {
   /** Every key literal of a file, checked against the catalogue. */
   function literalKeys(file: string, catalogueKeys: ReadonlySet<string>): Array<string> {
     const content = readFileSync(file, 'utf8');
-    return [...content.matchAll(/t\(\s*'([A-Za-z][\w.]*)'/g)].map((match) => match[1]).filter((key) => catalogueKeys.has(key));
+    return [...content.matchAll(/t\(\s*'([A-Za-z][\w.]*)'/g)]
+      .map((match) => match[1])
+      .filter((key) => catalogueKeys.has(key));
   }
 
   for (const locale of REVIEW_LOCALES) {
@@ -279,7 +285,12 @@ describe('the real catalogues', () => {
       expect(new Set(ids)).toEqual(expected);
 
       const keys = new Set(sheet.map((row) => row.key));
-      for (const key of ['error.wrongEmailOrPassword', 'error.default', 'error.general', 'privacy.trackingOptOut.label'])
+      for (const key of [
+        'error.wrongEmailOrPassword',
+        'error.default',
+        'error.general',
+        'privacy.trackingOptOut.label'
+      ])
         expect(keys.has(key), key).toBe(true);
       expect([...keys].some((key) => key.startsWith('privacy.usageData.'))).toBe(true);
       expect([...keys].some((key) => key.startsWith('entityDetails.'))).toBe(true);
