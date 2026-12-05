@@ -93,12 +93,14 @@ const CATALOGUE = {
 };
 
 /** Paths of the sandbox. */
-const paths = () => ({
-  messagesDir: path.join(root, 'messages'),
-  mailTemplatesPath: path.join(root, 'mailTemplates.ts'),
-  sheetPath: path.join(root, 'out', 'fi.csv'),
-  twinPath: path.join(root, 'out', 'fi.json')
-});
+function paths() {
+  return {
+    messagesDir: path.join(root, 'messages'),
+    mailTemplatesPath: path.join(root, 'mailTemplates.ts'),
+    sheetPath: path.join(root, 'out', 'fi.csv'),
+    twinPath: path.join(root, 'out', 'fi.json')
+  };
+}
 
 /** Write the sandbox catalogue and mail templates, export the fi sheet and return the bytes of every file before any apply. */
 async function sandbox(): Promise<Map<string, string>> {
@@ -142,18 +144,18 @@ async function snapshot(): Promise<Map<string, string>> {
 async function returnSheet(edits: Record<string, Record<string, string>>, delimiter = ','): Promise<void> {
   const { sheetPath } = paths();
   const [header, ...rows] = readCsv(new Uint8Array(await readFile(sheetPath)));
-  const column = (name: string) => header.indexOf(name);
   for (const [id, values] of Object.entries(edits)) {
-    let row = rows.find((cells) => cells[column('id')] === id);
+    let row = rows.find((cells) => cells[header.indexOf('id')] === id);
     if (!row) {
       row = header.map(() => '');
-      row[column('id')] = id;
+      row[header.indexOf('id')] = id;
       rows.push(row);
     }
-    for (const [name, value] of Object.entries(values)) row[column(name)] = value;
+    for (const [name, value] of Object.entries(values)) row[header.indexOf(name)] = value;
   }
   let bytes = writeCsv([header, ...rows]);
-  if (delimiter === ';') bytes = new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/gm, ';'));
+  if (delimiter === ';')
+    bytes = new TextEncoder().encode(new TextDecoder().decode(bytes).replace(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/gm, ';'));
   await writeFile(sheetPath, bytes);
 }
 
@@ -176,24 +178,32 @@ describe('applyReviewSheets', () => {
     expected.common.save = 'Tallenna muutokset';
     const after = await snapshot();
     expect(after.get(path.join(root, FI_COMMON))).toBe(JSON.stringify(expected, null, 2) + '\n');
-    for (const [file, text] of before) if (file !== path.join(root, FI_COMMON)) expect(after.get(file), file).toBe(text);
+    for (const [file, text] of before)
+      if (file !== path.join(root, FI_COMMON)) expect(after.get(file), file).toBe(text);
   });
 
   it('writes a corrected plural variant alone', async () => {
     await sandbox();
-    await returnSheet({ 'catalogue:fi/common.json#common.count#0/countPlural=one': { corrected: 'Yksi ainoa vastaus' } });
+    await returnSheet({
+      'catalogue:fi/common.json#common.count#0/countPlural=one': { corrected: 'Yksi ainoa vastaus' }
+    });
     expect((await apply()).refusals).toEqual([]);
     const tree = JSON.parse(await readFile(path.join(root, FI_COMMON), 'utf8'));
-    expect(tree.common.count[0].match).toEqual({ 'countPlural=one': 'Yksi ainoa vastaus', 'countPlural=*': '{count} vastausta' });
+    expect(tree.common.count[0].match).toEqual({
+      'countPlural=one': 'Yksi ainoa vastaus',
+      'countPlural=*': '{count} vastausta'
+    });
   });
 
   it('replaces a mail sentence where it occurs once, and refuses one that occurs twice', async () => {
     await sandbox();
-    await returnSheet({ 'mail:SIGN_IN_MAIL_TEMPLATES.fi.subject': { corrected: "{appName}: Kirjautumislinkki, joka on 'uusi'" } });
+    await returnSheet({
+      'mail:SIGN_IN_MAIL_TEMPLATES.fi.subject': { corrected: "{appName}: Kirjautumislinkki, joka on 'uusi'" }
+    });
     const result = await apply();
     expect(result.refusals).toEqual([]);
     const source = await readFile(paths().mailTemplatesPath, 'utf8');
-    expect(source).toContain(`"{appName}: Kirjautumislinkki, joka on 'uusi'"`);
+    expect(source).toContain('"{appName}: Kirjautumislinkki, joka on \'uusi\'"');
     expect(source).not.toContain("'{appName}: Kirjautumislinkki'");
 
     await returnSheet({ 'mail:SIGN_IN_MAIL_TEMPLATES.fi.intro': { corrected: 'Avaa linkki:' } });
@@ -229,7 +239,11 @@ describe('applyReviewSheets', () => {
   });
 
   const REFUSALS: Array<[string, Record<string, Record<string, string>>, RegExp, (() => Promise<void>)?]> = [
-    ['an unknown id', { 'catalogue:fi/common.json#common.renamed': { corrected: 'Uusi', current: 'Vanha' } }, /unknown/],
+    [
+      'an unknown id',
+      { 'catalogue:fi/common.json#common.renamed': { corrected: 'Uusi', current: 'Vanha' } },
+      /unknown/
+    ],
     [
       'a row whose current text the tree no longer holds',
       { 'catalogue:fi/common.json#common.save': { corrected: 'Tallenna nyt' } },
@@ -244,13 +258,21 @@ describe('applyReviewSheets', () => {
       { 'catalogue:fi/common.json#common.save': { current: 'Talleta', corrected: 'Tallenna nyt' } },
       /current/
     ],
-    ['a changed placeholder', { 'catalogue:fi/common.json#common.greeting': { corrected: 'Hei {nimi}' } }, /placeholder/],
+    [
+      'a changed placeholder',
+      { 'catalogue:fi/common.json#common.greeting': { corrected: 'Hei {nimi}' } },
+      /placeholder/
+    ],
     [
       'a changed tag',
       { 'catalogue:fi/common.json#common.sent': { corrected: 'Lähetetty osoitteeseen <em>{email}</em>' } },
       /tag/
     ],
-    ['a correction equal to English, unconfirmed', { 'catalogue:fi/common.json#common.save': { corrected: 'Save' } }, /English/],
+    [
+      'a correction equal to English, unconfirmed',
+      { 'catalogue:fi/common.json#common.save': { corrected: 'Save' } },
+      /English/
+    ],
     [
       'a stale mail sentence',
       { 'mail:RECOVERY_MAIL_TEMPLATES.fi.subject': { corrected: '{appName}: Uusi salasana' } },
@@ -266,7 +288,10 @@ describe('applyReviewSheets', () => {
     it(`refuses ${name} and writes nothing, not even the valid rows`, async () => {
       await sandbox();
       await change?.();
-      await returnSheet({ ...edits, 'catalogue:fi/common.json#common.count#0/countPlural=*': { corrected: '{count} vastausta yhteensä' } });
+      await returnSheet({
+        ...edits,
+        'catalogue:fi/common.json#common.count#0/countPlural=*': { corrected: '{count} vastausta yhteensä' }
+      });
       const before = await snapshot();
       const result = await apply();
       const [id] = Object.keys(edits);
@@ -288,9 +313,21 @@ describe('applyReviewSheets', () => {
   it('cannot decide on a sheet without its id or corrected column, or one that is not UTF-8', async () => {
     await sandbox();
     const { sheetPath } = paths();
-    await writeFile(sheetPath, writeCsv([['key', 'corrected'], ['common.save', 'Tallenna nyt']]));
+    await writeFile(
+      sheetPath,
+      writeCsv([
+        ['key', 'corrected'],
+        ['common.save', 'Tallenna nyt']
+      ])
+    );
     await expect(apply()).rejects.toThrow(CannotDecideError);
-    await writeFile(sheetPath, writeCsv([['id', 'current'], ['catalogue:fi/common.json#common.save', 'Tallenna']]));
+    await writeFile(
+      sheetPath,
+      writeCsv([
+        ['id', 'current'],
+        ['catalogue:fi/common.json#common.save', 'Tallenna']
+      ])
+    );
     await expect(apply()).rejects.toThrow(/corrected/);
     await writeFile(sheetPath, new Uint8Array([0x69, 0x64, 0x2c, 0xe4, 0x0a]));
     await expect(apply()).rejects.toThrow(/CSV UTF-8/);

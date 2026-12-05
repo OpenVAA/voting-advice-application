@@ -281,7 +281,7 @@ describe('the real catalogues', () => {
         }
       }
       for (const [constant, templates] of Object.entries(MAIL_TEMPLATES))
-        for (const part of Object.keys(templates[locale])) expected.add(`mail:${constant}.${locale}.${part}`);
+        for (const part of Object.keys(templates[locale] ?? {})) expected.add(`mail:${constant}.${locale}.${part}`);
       expect(new Set(ids)).toEqual(expected);
 
       const keys = new Set(sheet.map((row) => row.key));

@@ -5,7 +5,7 @@
     "preserveSymlinks": true,
     "types": ["$app/types", "vitest/globals"]
   },
-  "include": ["src", "tests", "vite.config.ts"],
+  "include": ["src", "tests", "scripts/translation-review", "vite.config.ts"],
   "files": [
     "vite.projectIdEnv.ts",
     "vite.projectIdEnv.test.ts",
@@ -19,6 +19,7 @@
     "instanceAssets.test.ts",
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
+    "../supabase/supabase/functions/_shared/mailTemplates.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [
