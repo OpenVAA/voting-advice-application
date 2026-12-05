@@ -292,11 +292,11 @@ Plans:
 **Plans**: 11 plans in 7 waves (wave 1: 01, 05, 07, 08; wave 2: 02; wave 3: 03; wave 4: 04; wave 5: 06, 09; wave 6: 10; wave 7: 11), then the gap round. Agent plans first, one operator checkpoint plan (10), the review apply (11), then the fixes as `/gsd-plan-phase 206 --gaps` (D-79). No plan closes red. No full run in plans 01-11: each ends with targeted or covering runs and deltas against `209-full-2` (973; +39 `contestant-entry-phone`, +4 `contestant-identity-provider`). **The phase closes only after the gap round's last plan makes the one full-suite run; the gap round runs even with zero findings.**
 
 Plans:
-- [ ] 206-01-PLAN.md — Shared clipped-text step `pageGeometry.expectNothingClipped`, editor delegate, en nominations phone tests; red under the clip plant, `perm-contestant-nominations` green (I18N-11) (wave 1)
+- [ ] 206-01-PLAN.md — Shared clipped-text step `pageGeometry.expectNothingClipped`, editor delegate, en nominations phone tests, the run-record checker every later verify reads (no verify reruns E2E); red under the clip plant, `perm-contestant-nominations` green (I18N-11) (wave 1)
 - [ ] 206-02-PLAN.md — `localePath` and the locale on every entry, answer and preview page object; unconditional covering `perm-closed-project` run over every consumer (I18N-11) (wave 2)
-- [ ] 206-03-PLAN.md — +39 fi/sv/en 320 px tests in `contestant-entry-phone` with the stored-language restore; red under the plant, fix list, layout-first fixes, green (I18N-11) (wave 3)
-- [ ] 206-04-PLAN.md — CI1 views at 320 px in fi and sv in `contestant-identity-provider` (+4), red then green (I18N-11) (wave 4)
-- [ ] 206-05-PLAN.md — Review tooling: CSV, key-to-screen map with use-based scope, fi/sv sheet export, text-only apply with refusals; input formats fixed (I18N-10) (wave 1)
+- [ ] 206-03-PLAN.md — +39 fi/sv/en 320 px tests in `contestant-entry-phone` with the stored-language restore; red under the plant, fix list, layout-first fixes, the covering map (shared component, contestant screen, shortened string), green (I18N-11) (wave 3)
+- [ ] 206-04-PLAN.md — CI1 views at 320 px in fi and sv in `contestant-identity-provider` (+4), red then green; fixes covered by plan 03's map (I18N-11) (wave 4)
+- [ ] 206-05-PLAN.md — Review tooling: CSV, key-to-screen map with use-based scope (every namespace in the Contestant App's import closure, root layout and error view included), fi/sv sheet export, text-only apply with refusals; input formats fixed (I18N-10) (wave 1)
 - [ ] 206-06-PLAN.md — Opt-in screenshot project, measured width limits, the fi/sv sheets and reviewers' pack in `206-review/` (I18N-10) (wave 5)
 - [ ] 206-07-PLAN.md — Browser-suggested password shape harness with the sitting guard (browsers and the manager) (A11Y-13) (wave 1)
 - [ ] 206-08-PLAN.md — Walk script `206-WALK.md` (flow in fi/en, every carried row, two rulings, password form) and `manual-walk-setup.ts` (A11Y-08, A11Y-13) (wave 1)

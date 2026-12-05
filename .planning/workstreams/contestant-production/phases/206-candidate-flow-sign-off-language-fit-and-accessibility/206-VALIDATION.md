@@ -28,7 +28,7 @@ created: 2026-12-05
 ## Sampling Rate
 
 - **After every task commit:** the touched unit files, `yarn typecheck:tests` for spec/fixture changes, eslint on touched files, `yarn assert:comment-hygiene`.
-- **After every plan:** each new or rewritten E2E test red (clip plant or planted break) then green in one-project runs; one targeted green run per affected project after the last code commit (ruling 2026-11-09); deltas and title pins against `209-full-2` (973).
+- **After every plan:** each new or rewritten E2E test red (clip plant or planted break) then green in one-project runs, each run made once in the task's action and checked by its verify through `evidence/206-run-check.py` (a verify never reruns E2E); one targeted green run per affected project after the last code commit (ruling 2026-11-09); deltas and title pins against `209-full-2` (973).
 - **Before `/gsd:verify-work`:** the gap round's last plan makes the phase's one full-suite run, green, judged against `209-full-2` + 39 (`contestant-entry-phone`) + 4 (`contestant-identity-provider`) + the gap round's deltas.
 - **Max feedback latency:** 60 s for unit checks; E2E feedback per targeted run.
 
@@ -39,21 +39,21 @@ created: 2026-12-05
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
 | 206-01-01 | 01 | 1 | I18N-11 | T-206-01 | clip step cannot pass vacuously | static + list pin | `yarn typecheck:tests && yarn eslint <files> && yarn assert:comment-hygiene` | ✅ | ⬜ pending |
-| 206-01-02 | 01 | 1 | I18N-11 | T-206-01, T-206-02 | plant never left in tree | E2E red (plant) + green | `bash tests/e2e-runs/206-01-red.sh` (≠0); `e2e-run.sh --project perm-contestant-nominations` (164) | ❌ W0 (red script) | ⬜ pending |
+| 206-01-02 | 01 | 1 | I18N-11 | T-206-01, T-206-02 | plant never left in tree | E2E red (plant) + green | action runs the red script and the green run once; verify: `206-run-check.py` `206-01-runs.md red --red`, `green --green --project perm-contestant-nominations=164` | ❌ W0 (red script, checker) | ⬜ pending |
 | 206-02-01 | 02 | 2 | I18N-11 | T-206-03a | en callers unchanged | unit + typecheck + eslint | `yarn vitest run --config tests/vitest.config.ts tests/tests/utils/localePath.test.ts && yarn typecheck:tests` | ❌ W0 | ⬜ pending |
 | 206-02-02 | 02 | 2 | I18N-11 | T-206-03a | — | typecheck + eslint | `yarn typecheck:tests && yarn eslint <fixtures>` | ✅ | ⬜ pending |
-| 206-02-03 | 02 | 2 | I18N-11 | T-206-03a, T-206-03b | every fixture consumer green | E2E covering | `e2e-run.sh --project perm-closed-project` (counts = `209-full-2`) | ✅ | ⬜ pending |
+| 206-02-03 | 02 | 2 | I18N-11 | T-206-03a, T-206-03b | every fixture consumer green | E2E covering | action runs `--project perm-closed-project` once; verify: `206-run-check.py` `206-02-runs.md covering --green` (counts = `209-full-2`) and every `green-*` line | ✅ | ⬜ pending |
 | 206-03-01 | 03 | 3 | I18N-11 | T-206-04a, T-206-04b | stored language never left fi/sv | list pin + eslint | `npx playwright test -c tests/playwright.config.ts --list --project contestant-entry-phone` (67) | ✅ spec, ❌ new tests | ⬜ pending |
-| 206-03-02 | 03 | 3 | I18N-11 | T-206-01 | — | E2E red (plant, all 65 run) + unplanted run → fix list | `bash tests/e2e-runs/206-03-red.sh` (≠0) | ❌ W0 | ⬜ pending |
-| 206-03-03 | 03 | 3 | I18N-11 | T-206-06, T-206-07, T-206-08 | text-only catalogue edits | unit (tdd, conditional `buttonWrap.test.ts`) + E2E green (+ covering if shared CSS changed) | `yarn workspace @openvaa/frontend test:unit`; `e2e-run.sh --project contestant-entry-phone` (67); `--project perm-closed-project` if Button/app.css changed | ❌ W0 (conditional) | ⬜ pending |
-| 206-04-01 | 04 | 4 | I18N-11 | T-206-05a, T-206-05b | — | E2E red (plant) | `bash tests/e2e-runs/206-04-red.sh` (≠0) | ❌ W0 | ⬜ pending |
-| 206-04-02 | 04 | 4 | I18N-11 | T-206-05a | — | E2E green | `e2e-run.sh --project contestant-identity-provider` (48) | ✅ | ⬜ pending |
+| 206-03-02 | 03 | 3 | I18N-11 | T-206-01 | — | E2E red (plant, all 65 run) + unplanted run → fix list | action runs the red script once; verify: `206-run-check.py` `206-03-runs.md red --red --project contestant-entry-phone=67`, `unplanted` line present | ❌ W0 | ⬜ pending |
+| 206-03-03 | 03 | 3 | I18N-11 | T-206-06, T-206-07, T-206-08 | text-only catalogue edits | unit (tdd, conditional `buttonWrap.test.ts`) + E2E green (+ covering if shared CSS changed) | `yarn workspace @openvaa/frontend test:unit`, `translations.test.ts`; `206-run-check.py` `206-03-runs.md green --green --project contestant-entry-phone=67` and every `covering`/`green-*` line (covering map: shared component or `app.css` → `perm-closed-project`; contestant screen → its projects + scans; shortened string, en included → every project referencing key or en text + scans) | ❌ W0 (conditional) | ⬜ pending |
+| 206-04-01 | 04 | 4 | I18N-11 | T-206-05a, T-206-05b | — | E2E red (plant) | `--list` 48; action runs the red script once; verify: `206-run-check.py` `206-04-runs.md red --red --project contestant-identity-provider=4` | ❌ W0 | ⬜ pending |
+| 206-04-02 | 04 | 4 | I18N-11 | T-206-05a | — | E2E green | `206-run-check.py` `206-04-runs.md green --green --project contestant-identity-provider=48` and every covering-map line (03's map); `206-03-shortened.md` format | ✅ | ⬜ pending |
 | 206-05-01 | 05 | 1 | I18N-10 | T-206-12 | strict UTF-8, delimiter detection | unit (tdd) | `yarn workspace @openvaa/frontend vitest run scripts/translation-review/csv.test.ts scripts/translation-review/keyUsage.test.ts` | ❌ W0 | ⬜ pending |
-| 206-05-02 | 05 | 1 | I18N-10 | T-206-13 | no reviewer identity column | unit (tdd, real-catalogue + use-scope coverage) | `yarn workspace @openvaa/frontend vitest run scripts/translation-review/exportReviewSheets.test.ts` | ❌ W0 | ⬜ pending |
+| 206-05-02 | 05 | 1 | I18N-10 | T-206-13 | no reviewer identity column | unit (tdd, real-catalogue + use-scope coverage) | `yarn workspace @openvaa/frontend vitest run scripts/translation-review/exportReviewSheets.test.ts` (scope: every namespace in the Contestant App's import closure, incl. ancestor `+layout`/`+error` and `#layouts/main`) | ❌ W0 | ⬜ pending |
 | 206-05-03 | 05 | 1 | I18N-10 | T-206-09, T-206-10, T-206-11 | text only; tag/placeholder parity; staged write | unit (tdd) + svelte-check | `yarn workspace @openvaa/frontend vitest run scripts/translation-review && yarn workspace @openvaa/frontend check` | ❌ W0 | ⬜ pending |
 | 206-06-01 | 06 | 5 | I18N-10 | T-206-16 | opt-in capture inert by default | list pin + asserts | `PLAYWRIGHT_REVIEW_SHOTS=1 npx playwright test -c tests/playwright.config.ts --list --project translation-review-shots`; default total unchanged | ❌ W0 | ⬜ pending |
-| 206-06-02 | 06 | 5 | I18N-10 | T-206-14, T-206-15 | test data only in the pack | artefact check | BOM + header + PNG count checks (plan verify) | ❌ (produced) | ⬜ pending |
-| 206-06-03 | 06 | 5 | I18N-10 | T-206-16 | — | E2E green | `e2e-run.sh --project perm-contestant-nominations` (164, no review PNG) | ✅ | ⬜ pending |
+| 206-06-02 | 06 | 5 | I18N-10 | T-206-14, T-206-15 | test data only in the pack | artefact check | BOM + header + PNG count checks; `206-run-check.py` `206-06-runs.md green-shots`, `green-editor-shots` | ❌ (produced) | ⬜ pending |
+| 206-06-03 | 06 | 5 | I18N-10 | T-206-16 | — | E2E green | `206-run-check.py` `206-06-runs.md green --green --project perm-contestant-nominations=164`; no review PNG in that run dir | ✅ | ⬜ pending |
 | 206-07-01 | 07 | 1 | A11Y-13 | T-206-17 | no stored password | unit (tdd) | `yarn workspace @openvaa/frontend vitest run src/lib/utils/password-validation` | ❌ W0 | ⬜ pending |
 | 206-07-02 | 07 | 1 | A11Y-13 | T-206-17, T-206-18 | sitting guard incl. the password manager | unit (tdd) + mutation check | `yarn workspace @openvaa/frontend vitest run src/lib/utils/password-validation src/lib/components/passwordSetter` | ❌ W0 | ⬜ pending |
 | 206-08-01 | 08 | 1 | A11Y-08 | T-206-19, T-206-20, T-206-21 | prints no secret; local project only; teardown | script tried + typecheck + eslint | `yarn typecheck:tests`; `yarn tsx tests/scripts/manual-walk-setup.ts --check` (0 after teardown) | ❌ W0 | ⬜ pending |
@@ -64,7 +64,7 @@ created: 2026-12-05
 | 206-10-02 | 10 | 6 | I18N-10, A11Y-08, A11Y-13 | T-206-27 | — | **operator checkpoint** | returned files present (plan verify) | manual | ⬜ pending |
 | 206-10-03 | 10 | 6 | A11Y-08, A11Y-13 | T-206-27, T-206-28, T-206-29 | no names or passwords; gap round required | unit + record | password harness; `grep "Phase 206 open: gap round required."` | ✅ | ⬜ pending |
 | 206-11-01 | 11 | 7 | I18N-10 | T-206-25, T-206-26, T-206-30 | text-only apply | unit + script | `translations.test.ts`, `mailTemplates.test.ts`, `179.1-approved-strings.mjs`, prettier, svelte-check | ✅ | ⬜ pending |
-| 206-11-02 | 11 | 7 | I18N-10 | T-206-30 | — | targeted E2E | one `e2e-run.sh --project <p>` per fi/sv-reading project | ✅ | ⬜ pending |
+| 206-11-02 | 11 | 7 | I18N-10 | T-206-30 | — | targeted E2E | action: one `e2e-run.sh --project <p>` per fi/sv-reading project; verify: `206-run-check.py` `206-11-apply.md <green-p> --green` for every recorded line, or "no corrections: no run" | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -72,7 +72,7 @@ created: 2026-12-05
 
 ## Wave 0 Requirements
 
-- [ ] `pageGeometry.expectNothingClipped` and the clip plant red script (206-01)
+- [ ] `pageGeometry.expectNothingClipped`, the clip plant red script and `evidence/206-run-check.py` (206-01)
 - [ ] `tests/tests/utils/localePath.ts` + `localePath.test.ts`; locale parameters on the entry-screen fixtures (206-02)
 - [ ] the 39 new `contestant-entry-phone` tests with the `preferred_locale` restore (206-03); the 4 CI1 tests (206-04)
 - [ ] `apps/frontend/scripts/translation-review/*` and their tests (206-05)
