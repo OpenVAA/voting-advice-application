@@ -32,9 +32,13 @@ Two groups of values matter for a first run:
   yarn workspace @openvaa/supabase supabase status -o env
   ```
 
-  Copy `ANON_KEY` into both `PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_ANON_KEY`, and `SERVICE_ROLE_KEY` into `SUPABASE_SERVICE_ROLE_KEY`. The service-role key bypasses row-level security. Only local tooling such as the seed command reads it; the frontend never does.
+  Copy the `PUBLISHABLE_KEY` line's value into `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the `SECRET_KEY` line's value into `SUPABASE_SECRET_KEY`. Don't use the legacy `SERVICE_ROLE_KEY` JWT as `SUPABASE_SECRET_KEY`: the Edge Functions ignore it while the stack has a secret key, and the commands below refuse it. The secret key bypasses row-level security. Only local tooling such as the seed command reads it; the frontend never does.
 
 The identity-provider and Edge Function variables can keep their template values for now. They matter only for bank authentication and email.
+
+### A `.env` from before the key rename
+
+An older `.env` is refused by `scripts/assert-env-names-current.mjs`, and [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read) shows how to fix it.
 
 ## 3. Start the app
 
@@ -42,7 +46,7 @@ The identity-provider and Edge Function variables can keep their template values
 yarn dev
 ```
 
-`yarn dev` first runs `yarn db:start`. It then clears the frontend's build caches (`.svelte-kit` and the Vite cache) and starts two processes side by side: a watcher that rebuilds the shared packages, and the frontend dev server.
+`yarn dev` first checks the root `.env` for a retired key name, then runs `yarn db:start`. It then clears the frontend's build caches (`.svelte-kit` and the Vite cache) and starts two processes side by side: a watcher that rebuilds the shared packages, and the frontend dev server.
 
 The app is at <http://localhost:5173>. The port comes from `FRONTEND_PORT` in `.env`. The dev server uses `strictPort`, so if the port is taken, `yarn dev` fails instead of moving to another port.
 
@@ -54,7 +58,7 @@ The default project exists and is open for voters, but it has no elections or qu
 yarn db:seed:default
 ```
 
-To start from a clean database instead, `yarn db:reset-with-data` resets the database (which runs `seed.sql` again) and then loads the same template. Both commands need `SUPABASE_SERVICE_ROLE_KEY`. [Seed data](/developers-guide/development/seed-data) covers the templates, the other options and the two test users.
+To start from a clean database instead, `yarn db:reset-with-data` resets the database (which runs `seed.sql` again) and then loads the same template. Both commands need `SUPABASE_SECRET_KEY`. [Seed data](/developers-guide/development/seed-data) covers the templates, the other options and the two test users.
 
 ## 5. Where to look next
 

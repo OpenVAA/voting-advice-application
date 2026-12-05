@@ -3,9 +3,10 @@ import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import { defineConfig } from 'vitest/config';
+import kitConfig from './kit.config.js';
 
 export default defineConfig({
-  plugins: [tailwindcss(), sveltekit(), devtoolsJson()],
+  plugins: [tailwindcss(), sveltekit(kitConfig), devtoolsJson()],
   server: { port: 5174 },
   test: {
     expect: { requireAssertions: true },

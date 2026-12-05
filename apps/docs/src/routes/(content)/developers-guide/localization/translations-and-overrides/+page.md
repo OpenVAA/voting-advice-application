@@ -1,6 +1,6 @@
 # Translations and overrides
 
-Every message the app shows comes through `t()` in [`$lib/i18n`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/i18n). It looks a key up in two places, in this order:
+Every message the app shows comes through `t()` in [`#lib/i18n/index.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/i18n/index.ts). It looks a key up in two places, in this order:
 
 1. **Runtime overrides** for the current locale, loaded from the deployment's app customization.
 2. **The compiled message** from the Paraglide catalogue.
@@ -35,7 +35,7 @@ const { t } = getAppContext();
 t('results.candidate.numShown', { numShown: 5 });
 ```
 
-`t` accepts only members of the generated `TranslationKey` union, so a misspelt key is a type error. For a key built at run time, such as `` `lang.${loc}` ``, wrap it in `assertTranslationKey` from `$lib/i18n/utils/assertTranslationKey`. It only widens the type; a wrong key still renders as the raw key.
+`t` accepts only members of the generated `TranslationKey` union, so a misspelt key is a type error. For a key built at run time, such as `` `lang.${loc}` ``, wrap it in `assertTranslationKey` from `#lib/i18n/utils/assertTranslationKey.ts`. It only widens the type; a wrong key still renders as the raw key.
 
 The locale does not change while a page is shown, because switching it reloads the page (see [Locale resolution](/developers-guide/localization/locale-resolution)). A value computed with `t()` when a component is initialised therefore stays correct. Data read through the Data API is already in the current locale.
 

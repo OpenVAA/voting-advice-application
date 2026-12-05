@@ -2,6 +2,10 @@
 
 This page assumes you have the [requirements](/developers-guide/development/requirements) installed, have run `yarn install` and have a root `.env`, as in the [Quick start](/developers-guide/quick-start).
 
+## The Supabase keys in the root `.env`
+
+The root `.env` takes two Supabase keys from the local stack's settings, which `yarn workspace @openvaa/supabase supabase status -o env` prints: the `PUBLISHABLE_KEY` line's value as `PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the `SECRET_KEY` line's value, never the legacy `SERVICE_ROLE_KEY` JWT, as `SUPABASE_SECRET_KEY`; [Environment variables § The Supabase keys](/developers-guide/configuration/environmental-variables#the-supabase-keys) describes both.
+
 ## Two families of scripts
 
 The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/blob/main/package.json) has two families of scripts for local development. Run them from the repository root.
@@ -15,7 +19,7 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `yarn db:start`               | Starts the local Supabase stack (`supabase start` in `@openvaa/supabase`).                                                                     |
 | `yarn db:stop`                | Stops it.                                                                                                                                      |
-| `yarn db:status`              | Prints the running stack's URLs and keys. Keep this output to yourself: it includes the service-role key.                                      |
+| `yarn db:status`              | Prints the running stack's URLs and keys. Keep this output to yourself: it includes the secret key.                                            |
 | `yarn db:reset`               | Starts the stack, then recreates the database from the migrations and runs `seed.sql`. **All data is lost.**                                   |
 | `yarn db:seed`                | Runs the `@openvaa/dev-seed` CLI. Pass `--template <name>` to choose a template.                                                               |
 | `yarn db:seed:default`        | Seeds the `default` demo template.                                                                                                             |
@@ -25,6 +29,8 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 | `yarn db:types`               | Regenerates `@openvaa/supabase-types` from the local database (see [Generated types](/developers-guide/backend/generated-types)).              |
 
 [Seed data](/developers-guide/development/seed-data) covers the seed commands and their options.
+
+`yarn db:status`, and `yarn db:start` or `yarn db:reset` on a stack that is already running, print a line such as `Stopped services: [supabase_pooler_openvaa-local]` on standard error. It names the services that `apps/supabase/supabase/config.toml` disables, here the connection pooler (`[db.pooler] enabled = false`). This is expected and not an error: the stack runs without them.
 
 ### Whole-environment scripts
 
@@ -37,9 +43,10 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 
 ## What `yarn dev` does
 
-1. It runs `yarn db:start`, which starts the local Supabase services as containers.
-2. It runs `yarn dev:clean`.
-3. It starts two processes side by side with `concurrently`, labelled `watch` and `frontend`:
+1. It runs `scripts/assert-env-names-current.mjs`, which stops it if the root `.env` still assigns a retired key name (see [Troubleshooting](/developers-guide/troubleshooting#a-env-line-is-no-longer-read)).
+2. It runs `yarn db:start`, which starts the local Supabase services as containers.
+3. It runs `yarn dev:clean`.
+4. It starts two processes side by side with `concurrently`, labelled `watch` and `frontend`:
    - `watch` is `yarn watch:shared`, which runs `turbo watch build` over the packages in `packages/` and rebuilds them when their sources change.
    - `frontend` is `yarn workspace @openvaa/frontend dev`, the Vite dev server.
 

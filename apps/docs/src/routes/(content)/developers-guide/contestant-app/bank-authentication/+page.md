@@ -69,7 +69,7 @@ The Idura provider module also extracts the token's personal identity code and b
 
 ## What `identity-callback` does
 
-[`identity-callback/index.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/identity-callback/index.ts) runs with the service-role key. It answers the frontend server alone, and otherwise trusts only the token it verifies.
+[`identity-callback/index.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/identity-callback/index.ts) runs with the secret key, as the `service_role` role. It answers the frontend server alone, and otherwise trusts only the token it verifies.
 
 The function verifies the ID token, then asks the database which entity types the identity provider may register in the project and takes the requested type from that answer, so the matrix described under [What lists a registration mode](/developers-guide/contestant-app/registration#what-lists-a-registration-mode) decides here too. It finds the contestant's account by the token's subject identifier, or creates one on a placeholder address, and finds or creates the contestant's own candidate or party with its editor grant in one transaction, so a failed write leaves nothing behind. It then answers with a sign-in token, and the session the callback establishes already carries the grant. The steps, in order, are under [`identity-callback`](/developers-guide/backend/edge-functions#identity-callback).
 

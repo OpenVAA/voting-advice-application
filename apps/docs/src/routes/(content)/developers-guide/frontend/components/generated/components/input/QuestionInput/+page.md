@@ -2,7 +2,7 @@
 
 A convenience wrapper for `Input` which fills in the necessary properties based on the info `Question` and possible `Answer` passed.
 
-NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `$lib/components/questions`.
+NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#lib/components/questions/index.ts`.
 
 ### Properties
 
