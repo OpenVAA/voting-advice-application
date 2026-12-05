@@ -90,7 +90,7 @@ export function createPageGeometry(page: Page) {
     },
 
     /**
-     * Assert that no visible text of the page is clipped. The region measured is the open dialog when one is shown, else `main`, else the body. Its headings, paragraphs, legends, labels, list items, terms, summaries, buttons, links and the label of each `.btn` are read, but those not rendered, those hidden visually (the `sr-only` pattern) and those holding no text. An element is clipped when its content is wider than its own box, or when a line of its own text reaches beyond the viewport's left or right edge or beyond the left or right edge of its nearest ancestor that does not let content overflow horizontally. The first first-level heading of the region must also end within the viewport. A failure names each clipped element and its text.
+     * Assert that no visible text of the page is clipped. The region measured is the open dialog when one is shown, else `main`, else the body. Its headings, paragraphs, legends, labels, list items, terms, summaries, buttons, links and the label of each `.btn` are read, but those not rendered, those hidden visually (the `sr-only` pattern) and those holding no text a sighted user sees, such as a button whose only text is for screen readers. An element is clipped when its content is wider than its own box, or when a line of its own text reaches beyond the viewport's left or right edge or beyond the left or right edge of its nearest ancestor that does not let content overflow horizontally. The first first-level heading of the region must also end within the viewport. A failure names each clipped element and its text.
      *
      * The page-width step does not see text that an `overflow-hidden` frame cuts: the frame keeps the document no wider than the viewport. This step does.
      */
@@ -159,12 +159,22 @@ export function createPageGeometry(page: Page) {
                 return null;
               };
 
+              /** The element holds text a sighted user sees: a text node that is neither empty nor inside a visually hidden element. An element whose only text is for screen readers shows none to clip. */
+              const showsText = (element: HTMLElement): boolean => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                  const parent = node.parentElement;
+                  if ((node.textContent ?? '').trim() && parent && !isVisuallyHidden(parent)) return true;
+                }
+                return false;
+              };
+
               const clipped: Array<string> = [];
               const elements = scope.querySelectorAll<HTMLElement>(
                 'h1, h2, h3, p, legend, label, li, dt, dd, summary, button, a, [role=button], .btn > div'
               );
               for (const element of elements) {
-                if (!isRendered(element) || !(element.textContent ?? '').trim() || isVisuallyHidden(element)) continue;
+                if (!isRendered(element) || isVisuallyHidden(element) || !showsText(element)) continue;
                 if (element.scrollWidth > element.clientWidth + TOLERANCE)
                   clipped.push(describe(element, 'wider than its box'));
                 else {
