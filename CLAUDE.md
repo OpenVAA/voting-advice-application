@@ -90,7 +90,7 @@ yarn workspace @openvaa/frontend dev
 
 ```bash
 # --- Database only (Supabase + dev-seed; never touches the vite cache or frontend) ---
-yarn db:start                 # Start local Supabase (Postgres, Auth, Storage, Edge Functions, Inbucket)
+yarn db:start                 # Start local Supabase (Postgres, Auth, Storage, Edge Functions, Mailpit)
 yarn db:stop                  # Stop local Supabase
 yarn db:status                # Show Supabase service status
 yarn db:reset                 # Reset the DB only: ensure Supabase is up, then `supabase db reset` (migrations + seed.sql)
@@ -193,18 +193,18 @@ When adding interdependencies:
 
 **Settings Architecture**:
 
-- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts` (colors, locales, fonts, admin email). Edit these to customize your VAA instance
+- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts` (colors, locales, fonts, admin email): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
 - `DynamicSettings` - loaded from the backend (election data, feature flags)
 
 ## Development Environment
 
 The development stack uses Supabase CLI for backend services:
 
-1. `supabase start` - Launches local Supabase (Postgres, Auth, Storage, Edge Functions, Inbucket email)
+1. `supabase start` - Launches local Supabase (Postgres, Auth, Storage, Edge Functions, Mailpit email)
 2. `yarn dev` - Starts Vite dev server for the frontend (port 5173)
 
 **Supabase Dashboard**: http://127.0.0.1:54323 (local admin UI)
-**Inbucket**: http://127.0.0.1:54324 (email testing)
+**Mailpit**: http://127.0.0.1:54324 (email testing; the `[local_smtp]` section of `config.toml`)
 **Supabase API**: http://127.0.0.1:54321
 
 **Docker Compose** (`docker-compose.dev.yml`) is only used for production build testing, not development.
@@ -219,22 +219,22 @@ The development stack uses Supabase CLI for backend services:
 
 ## Frontend (SvelteKit)
 
-**Framework**: SvelteKit 2 with adapter-node for production. Svelte 5 runes are forced on for every file outside `node_modules` (`apps/frontend/svelte.config.js`).
+**Framework**: SvelteKit 3 with adapter-node for production. SvelteKit's options are the `sveltekit()` Vite plugin's, kept in `apps/frontend/kit.config.js`; there is no `svelte.config.js`. Svelte 5 runes are forced on for every file outside `node_modules` there. The environment variables the app reads are declared in `apps/frontend/src/env.ts` and read through `#lib/server/privateEnv.ts` and `#lib/utils/publicEnv.ts`.
 
 **Routing**:
 
 - No locale route param: locale is resolved by Paraglide's `url` strategy (`strategy: ['url', 'cookie', 'baseLocale']`), so no `ROUTE` constant carries a locale segment
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
-- Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `$lib/routes`
+- Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
-**Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`.
+**Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`.
 
-**Path aliases** — all three declared in `apps/frontend/svelte.config.js`, and there are only three; everything else under `apps/frontend/src/lib/` is reached through SvelteKit's built-in `$lib`:
+**Path aliases** — subpath imports declared in the `imports` field of `apps/frontend/package.json`, four in all, each written with the file's extension (`#lib/utils/constants.ts`, `#layouts/main/index.ts`); `#lib` reaches everything under `apps/frontend/src/lib/`, and the other three are:
 
-- `$types` -> `apps/frontend/src/lib/types`
-- `$contestant` -> `apps/frontend/src/lib/contestant`
-- `$layouts` -> `apps/frontend/src/lib/layouts`
+- `#types/*` -> `apps/frontend/src/lib/types`
+- `#contestant/*` -> `apps/frontend/src/lib/contestant`
+- `#layouts/*` -> `apps/frontend/src/lib/layouts`
 
 **Key directories**:
 
@@ -243,8 +243,8 @@ The development stack uses Supabase CLI for backend services:
 - `apps/frontend/src/lib/dynamic-components/` - Data-aware components, reading `@openvaa/data` objects and the contexts
 - `apps/frontend/src/lib/contestant/` - Contestant-app code, including its own component library
 - `apps/frontend/src/lib/contexts/` - Svelte context providers (app, voter, contestant, data, filter, layout, i18n)
-- `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `$layouts`
-- `apps/frontend/src/lib/routes/` - Route constants, route building and app gates, imported as `$lib/routes`
+- `apps/frontend/src/lib/layouts/` - Route-root layout components, imported as `#layouts`
+- `apps/frontend/src/lib/routes/` - Route constants, route building and app gates, imported as `#lib/routes/index.ts`
 - `apps/frontend/src/lib/server/` - Server-only code (admin, server-side API adapters, LLM)
 - `apps/frontend/src/lib/i18n/` - The `t()` wrapper over Paraglide messages, plus runtime translation overrides
 - `apps/frontend/src/lib/utils/` - Helper functions
@@ -344,7 +344,7 @@ The frontend ships as a Docker container to AWS: an ECS service behind CloudFron
 - **Database issues**: `yarn db:reset` resets the database only; `yarn dev:reset` resets it and relaunches the full stack.
 - **Port conflicts**: 54321 (Supabase API), 54323 (Supabase Studio) and the frontend port (5173 by default) must be free. `yarn dev` uses `strictPort` and fails loudly rather than silently moving to the next port.
 - **TypeScript errors in the IDE**: `yarn build` to rebuild all packages.
-- **Frontend can't reach the backend**: verify `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `PUBLIC_PROJECT_ID` in `.env`.
+- **Frontend can't reach the backend**: verify `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `PUBLIC_PROJECT_ID` in `.env`.
 
 ## Code Review
 

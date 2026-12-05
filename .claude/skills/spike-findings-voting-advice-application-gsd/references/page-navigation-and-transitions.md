@@ -33,9 +33,9 @@ Non-negotiable constraints surfaced during spiking.
   with `preventScroll: true` to a `[data-focus-on-nav]` target.
 - **`focus({ preventScroll: true })` is mandatory.** Without
   `preventScroll`, the focus call triggers scroll-into-view that fights
-  the existing `goto({ noScroll: true })` guard at
-  `[questionId]/+page.svelte:159`, producing unpredictable scroll
-  behavior.
+  the `goto(..., { reset: false })` navigation between questions in
+  `apps/frontend/src/routes/(voters)/(located)/questions/+layout.svelte`,
+  producing unpredictable scroll behavior.
 - **Route-change announcement uses `aria-live="polite"` route announcer,
   NOT `<svelte:head><title>` updates.** Title-change SPA announcement
   support is inconsistent (VoiceOver announces; NVDA + JAWS often
@@ -156,7 +156,7 @@ in the chrome):
 ```svelte
 <script lang="ts">
   import { page } from '$app/state';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
 
   const announcement = $derived.by(() => {
     // Per-field reads (CONVENTIONS.md §9).
@@ -256,8 +256,8 @@ Things that look right but aren't. Catalogued during spiking.
   selector, not the other way around. (Spike 015 iteration 2.)
 
 - **Do NOT call `target.focus()` without `preventScroll: true`.** It
-  triggers scroll-into-view that fights `goto({ noScroll: true })`
-  patterns. Result: unpredictable scroll position. (Spike 016
+  triggers scroll-into-view that fights `goto(..., { reset: false })`
+  navigations. Result: unpredictable scroll position. (Spike 016
   iteration 5.)
 
 - **Do NOT rely on `<svelte:head><title>` updates for screen-reader

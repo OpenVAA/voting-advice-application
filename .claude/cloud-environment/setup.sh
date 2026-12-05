@@ -2,7 +2,7 @@
 # OpenVAA cloud setup: Node 24, Supabase CLI, deps + build, GSD, and an `openvaa-stack-up` helper.
 set -euo pipefail
 NODE_VER=24.21.0
-SB_VER=2.118.0
+SB_VER=3.3.0
 GSD_VER=1.42.3
 
 # Node 24 (repo engines >=24.15.0) beside the image's Node 22; first on PATH for every shell.
@@ -53,11 +53,25 @@ V=$(docker volume inspect -f '{{.Mountpoint}}' "$C")
   ../../../../node_modules/.bin/deno cache --config deno.json ./*/index.ts >/dev/null)
 docker restart "$C" >/dev/null
 [ -f .env ] || cp .env.example .env
+# The two key names of .env.example, filled from the status's PUBLISHABLE_KEY and SECRET_KEY lines.
 S=$(cd apps/supabase && supabase status -o env)
-A=$(printf '%s\n' "$S" | grep '^ANON_KEY=' | cut -d= -f2- | tr -d '"')
-R=$(printf '%s\n' "$S" | grep '^SERVICE_ROLE_KEY=' | cut -d= -f2- | tr -d '"')
-sed -i -e "s|^PUBLIC_SUPABASE_ANON_KEY=.*|PUBLIC_SUPABASE_ANON_KEY=$A|" -e "s|^SUPABASE_ANON_KEY=.*|SUPABASE_ANON_KEY=$A|" \
-  -e "s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=$R|" .env
+P=$(printf '%s\n' "$S" | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '"' || true)
+K=$(printf '%s\n' "$S" | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '"' || true)
+[ -n "$P" ] || { echo "openvaa-stack-up: PUBLISHABLE_KEY missing from supabase status" >&2; exit 1; }
+[ -n "$K" ] || { echo "openvaa-stack-up: SECRET_KEY missing from supabase status" >&2; exit 1; }
+# node reads the keys from its environment, so neither reaches a command line.
+PK="$P" SK="$K" node -e '
+const fs = require("fs");
+const text = fs
+  .readFileSync(".env", "utf8")
+  .replace(/^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*$/m, () => "PUBLIC_SUPABASE_PUBLISHABLE_KEY=" + process.env.PK)
+  .replace(/^SUPABASE_SECRET_KEY=.*$/m, () => "SUPABASE_SECRET_KEY=" + process.env.SK);
+fs.writeFileSync(".env", text);
+'
+[ "$(grep -c -E '^(PUBLIC_SUPABASE_PUBLISHABLE_KEY|SUPABASE_SECRET_KEY)=[^<]' .env)" = 2 ] || {
+  echo "openvaa-stack-up: .env lacks a PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY line; copy both from .env.example" >&2
+  exit 1
+}
 for f in account-access identity-callback send-email; do
   for _ in $(seq 30); do
     c=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "http://127.0.0.1:54321/functions/v1/$f" || true)

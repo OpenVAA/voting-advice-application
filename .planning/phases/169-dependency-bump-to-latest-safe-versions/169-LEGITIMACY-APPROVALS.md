@@ -56,3 +56,8 @@ repeats this question with the exact version, so ticking here is optional.
 - [x] **Approved in advance:** 169-12 may run `sv` (a version at least 7 days old) if Kit 3 lands.
 
 _Ticked by the orchestrator on the operator's explicit approval of A, B and C (AskUserQuestion, 2026-10-03)._
+
+**NOTE (2026-12-01, phase 190.1 plan 13):** the operator chose `land-with-sv` at 190.1-13's decision checkpoint
+(attempt `20261201T065737Z.8ebe49984`), which approves `sv@1.7.0` under this box, and approved one package name new to
+`yarn.lock` that adapter-node 6.0.5 brings, `@sveltejs/adapter-server@0.1.0` (github.com/sveltejs/kit). The record is
+`190.1-13-kit3.md` in that phase's evidence.
