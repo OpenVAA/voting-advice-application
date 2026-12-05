@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 209-10-PLAN.md
-last_updated: "2026-12-05T02:14:05.368Z"
+stopped_at: Completed 209-11-PLAN.md
+last_updated: "2026-12-05T02:33:53.134Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 16
   completed_phases: 12
   total_plans: 86
-  completed_plans: 80
+  completed_plans: 81
   percent: 75
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
-Plan: 11 of 16
+Plan: 12 of 16
 Status: Ready to execute
 Last activity: 2026-12-05
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 94%
 
 ## Progress
 
@@ -190,6 +190,9 @@ Progress: [█████████░] 93%
 - [Phase 209]: 209-09: the queue selection is a SvelteSet cleared on a query change and after done; the bulk bar, checkboxes and apply form render only under mayResolve
 - [Phase 209]: 209-10: the resolve dialog is hosted by the page (RowActions.onResolve) so the logo-failure message outlives the queue reload
 - [Phase 209]: 209-10: a created party's logo is posted with fetch + deserialize to ?/uploadPartyImage (requireAdminAction first, type fixed to organization), after the create, to its id and version
+- [Phase 209]: 209-11: per-row nomination Confirm / Remove confirmation ask inline beside the row; Confirm all asks in a modal
+- [Phase 209]: 209-11: Edit nominations sits in the contestant page heading beside Open in Contestant App
+- [Phase 209]: 209-11: a refused nomination write answers 422 nominationRefused; a mixed Confirm all answers partial; all-changed is 409
 
 ### Carried to later phases
 
@@ -251,6 +254,7 @@ Progress: [█████████░] 93%
 | Phase 209 P08 | 75min | 2 tasks | 23 files |
 | Phase 209 P09 | 70min | 2 tasks | 23 files |
 | Phase 209 P10 | 70min | 2 tasks | 23 files |
+| Phase 209 P11 | 20min | 2 tasks | 15 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -274,6 +278,6 @@ Progress: [█████████░] 93%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-10-PLAN.md
+**Stopped At:** Completed 209-11-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
