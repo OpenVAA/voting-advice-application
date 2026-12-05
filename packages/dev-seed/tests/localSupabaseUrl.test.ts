@@ -18,7 +18,7 @@ vi.mock('@supabase/supabase-js', () => ({ createClient: createClientMock }));
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../..');
 
-const REFUSAL_MARKER = 'Refusing to use the service-role key against non-local Supabase host';
+const REFUSAL_MARKER = 'Refusing to use the secret key against non-local Supabase host';
 const REMOTE_URL = 'https://abcdefghijklmnop.supabase.co';
 
 let savedOptOut: string | undefined;
@@ -31,6 +31,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   if (savedOptOut === undefined) delete process.env[ALLOW_REMOTE_SUPABASE_ENV];
   else process.env[ALLOW_REMOTE_SUPABASE_ENV] = savedOptOut;
 });
@@ -206,9 +207,20 @@ describe('SupabaseAdminClient constructor', () => {
     expect(createClientMock).toHaveBeenCalledTimes(1);
   });
 
-  it('constructs with the module defaults', () => {
+  it('constructs with the module defaults, reading SUPABASE_SECRET_KEY when it runs', () => {
+    vi.stubEnv('SUPABASE_SECRET_KEY', ' svc-key-from-env ');
     expect(() => new SupabaseAdminClient()).not.toThrow();
     expect(createClientMock).toHaveBeenCalledTimes(1);
+    expect(createClientMock.mock.calls[0]?.[1]).toBe('svc-key-from-env');
+  });
+
+  it.each([
+    ['unset', undefined],
+    ['blank', '   ']
+  ])('throws naming SUPABASE_SECRET_KEY when no key is passed and the variable is %s', (_case, value) => {
+    vi.stubEnv('SUPABASE_SECRET_KEY', value);
+    expect(() => new SupabaseAdminClient()).toThrow(/SUPABASE_SECRET_KEY is required but not set/);
+    expect(createClientMock).not.toHaveBeenCalled();
   });
 });
 

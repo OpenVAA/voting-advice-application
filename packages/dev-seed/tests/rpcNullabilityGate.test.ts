@@ -92,7 +92,7 @@ describe('the supabase-types regeneration-drift gate is wired so it can actually
 
   it('starts Supabase itself and stops it unconditionally', () => {
     const block = withoutComments(jobBlock(DRIFT_JOB));
-    // `yarn db:types` runs `supabase gen types typescript --local` and does NOT start the stack, unlike `db:reset` which prefixes `yarn db:start`. Without this step the job fails for the wrong reason.
+    // `yarn db:types` runs `supabase gen types typescript` and does NOT start the stack, unlike `db:reset` which prefixes `yarn db:start`. Without this step the job fails for the wrong reason.
     expect(block).toContain('run: supabase start');
     expect(block).toContain('run: supabase stop');
     expect(block).toContain('if: always()');

@@ -35,6 +35,7 @@ const mockState = vi.hoisted(() => {
 
 vi.mock('../src/supabaseAdminClient', () => ({
   TEST_PROJECT_ID: '00000000-0000-0000-0000-000000000001',
+  supabaseSecretKey: () => 'test-secret-key',
   // A `function` implementation, not an arrow: Writer calls this with `new`, and an arrow function cannot be constructed.
   SupabaseAdminClient: vi.fn().mockImplementation(function () {
     const instance = {
@@ -86,7 +87,7 @@ describe('Writer validates app_settings with StoredSettingsSchema before it writ
 
   beforeEach(() => {
     process.env.SUPABASE_URL = 'http://127.0.0.1:54321';
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+    process.env.SUPABASE_SECRET_KEY = 'test-secret-key';
     mockState.questionIds = new Map();
     vi.clearAllMocks();
   });

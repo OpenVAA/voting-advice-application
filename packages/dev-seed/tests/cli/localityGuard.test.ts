@@ -1,7 +1,9 @@
 /**
  * The service-role locality guard as seen through the seed and teardown CLIs.
  *
- * Each case runs the real CLI in a subprocess. SUPABASE_URL, PUBLIC_SUPABASE_URL, the key and the opt-out are all preset in the child's environment, so the repo-root `.env` the CLI loads cannot change them.
+ * Each CLI case runs the real CLI in a subprocess. SUPABASE_URL, PUBLIC_SUPABASE_URL, the key and the opt-out are all preset in the child's environment, so the repo-root `.env` the CLI loads cannot change them.
+ *
+ * The `createTeardownClient` case calls the factory in process. Importing it loads the repo-root `.env` into this worker, and the subprocesses inherit the worker's environment, but every subprocess case sets or removes each variable it asserts on.
  *
  * The `.env` load-order cases instead export none of them and simulate the repo-root `.env` through the `fixtures/simulateRootEnv.mjs` preload, which also disables the network, so the real `.env` is neither read nor written and no database is contacted.
  */
@@ -9,8 +11,9 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { USAGE } from '../../src/cli/help';
+import { createTeardownClient } from '../../src/cli/teardown';
 import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +22,7 @@ const TEARDOWN_CLI = resolve(PACKAGE_ROOT, 'src/cli/teardown.ts');
 const SEED_CLI = resolve(PACKAGE_ROOT, 'src/cli/seed.ts');
 const SIMULATE_ROOT_ENV = pathToFileURL(resolve(HERE, 'fixtures/simulateRootEnv.mjs')).href;
 
-const REFUSAL_MARKER = 'Refusing to use the service-role key against non-local Supabase host';
+const REFUSAL_MARKER = 'Refusing to use the secret key against non-local Supabase host';
 const DUMMY_KEY = 'not-a-real-key';
 
 // Non-local by the allowlist, yet nothing can answer on it, so the refusal and its opt-out need no network.
@@ -45,7 +48,7 @@ function runCli(cli: string, cliArgs: Array<string>, supabaseUrl: string, allowR
       ...process.env,
       SUPABASE_URL: supabaseUrl,
       PUBLIC_SUPABASE_URL: supabaseUrl,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY,
+      SUPABASE_SECRET_KEY: DUMMY_KEY,
       DEV_SEED_ALLOW_REMOTE: allowRemoteEnv
     }
   });
@@ -91,6 +94,20 @@ describe('teardown CLI locality guard', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('Cannot reach Supabase');
     expect(run.stderr).not.toContain(REFUSAL_MARKER);
+  });
+});
+
+describe('createTeardownClient', () => {
+  const originalKey = process.env.SUPABASE_SECRET_KEY;
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = originalKey;
+  });
+
+  it('throws the named-variable error for a blank SUPABASE_SECRET_KEY', () => {
+    process.env.SUPABASE_SECRET_KEY = '  ';
+    expect(() => createTeardownClient()).toThrow(/SUPABASE_SECRET_KEY is required but not set/);
   });
 });
 
@@ -191,7 +208,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
     const env: NodeJS.ProcessEnv = { ...process.env, SIMULATED_ROOT_ENV: JSON.stringify(rootEnv) };
     delete env.SUPABASE_URL;
     delete env.PUBLIC_SUPABASE_URL;
-    delete env.SUPABASE_SERVICE_ROLE_KEY;
+    delete env.SUPABASE_SECRET_KEY;
     delete env.DEV_SEED_ALLOW_REMOTE;
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--import', SIMULATE_ROOT_ENV, cli, ...cliArgs], {
       cwd: PACKAGE_ROOT,
@@ -205,7 +222,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   it('teardown refuses a non-local SUPABASE_URL that only the .env sets', () => {
     const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_'], {
       SUPABASE_URL: REMOTE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY
+      SUPABASE_SECRET_KEY: DUMMY_KEY
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
@@ -217,7 +234,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   it('teardown refuses a non-local PUBLIC_SUPABASE_URL that only the .env sets', () => {
     const run = runWithRootEnv(TEARDOWN_CLI, ['--prefix', 'guardprobe_'], {
       PUBLIC_SUPABASE_URL: REMOTE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY
+      SUPABASE_SECRET_KEY: DUMMY_KEY
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
@@ -229,7 +246,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
     // A control: the seed CLI's Writer reads the environment when it is constructed, after the `.env` load.
     const run = runWithRootEnv(SEED_CLI, ['--template', 'e2e/base', '--project-id', PROBE_PROJECT_ID], {
       SUPABASE_URL: REMOTE_URL,
-      SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY
+      SUPABASE_SECRET_KEY: DUMMY_KEY
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(REFUSAL_MARKER);
@@ -238,7 +255,7 @@ describe('the CLIs read the Supabase URL and key after loading the repo-root .en
   });
 
   it('seed reports a missing SUPABASE_URL rather than --project-id', () => {
-    const run = runWithRootEnv(SEED_CLI, ['--template', 'e2e/base'], { SUPABASE_SERVICE_ROLE_KEY: DUMMY_KEY });
+    const run = runWithRootEnv(SEED_CLI, ['--template', 'e2e/base'], { SUPABASE_SECRET_KEY: DUMMY_KEY });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('SUPABASE_URL env var is required');
     expect(run.stderr).not.toContain('requires --project-id');

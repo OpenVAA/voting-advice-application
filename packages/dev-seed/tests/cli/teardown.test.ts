@@ -456,9 +456,9 @@ describe('TEARDOWN_USAGE (CLI-04)', () => {
     expect(TEARDOWN_USAGE).toMatch(/-h, --help/);
   });
 
-  it('documents SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY env vars', () => {
+  it('documents SUPABASE_URL + SUPABASE_SECRET_KEY env vars', () => {
     expect(TEARDOWN_USAGE).toContain('SUPABASE_URL');
-    expect(TEARDOWN_USAGE).toContain('SUPABASE_SERVICE_ROLE_KEY');
+    expect(TEARDOWN_USAGE).toContain('SUPABASE_SECRET_KEY');
   });
 
   it('mentions the default seed_ prefix', () => {
