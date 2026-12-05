@@ -3,7 +3,7 @@
  *
  * SvelteKit serves, lists and copies exactly one assets directory (`kit.files.assets`). To let an instance replace single files of the frontend's own `static/` (a favicon, a hero image, a font stylesheet, a logo), this module builds a merged copy under `apps/frontend/.instance/`: the frontend's `static/` first, then every file of `instance/static/` laid over it by relative path, so an instance file wins over the base file of the same path and base-only files stay. The merged copies are generated and gitignored.
  *
- * Each merged copy lives in its own directory, `static-<fingerprint prefix>`, named after the inputs it was built from. A finished directory is never changed, replaced or renamed, so a path handed to one loader stays readable while another loader builds a copy from newer inputs. Copies built from other inputs, and leftover temporary directories, are removed once they are more than a day old. A running dev server keeps the copy it serves from ageing past that by refreshing its modification time every hour (`keepAssetsDirFresh`).
+ * Each merged copy lives in its own directory, `static-<fingerprint>`, named after the inputs it was built from. A finished directory is never changed, replaced or renamed, so a path handed to one loader stays readable while another loader builds a copy from newer inputs. Copies built from other inputs, and leftover temporary directories, are removed once they are more than a day old. A running dev server keeps the copy it serves from ageing past that by refreshing its modification time every hour (`keepAssetsDirFresh`).
  *
  * The layer is present only when `instance/static/` holds at least one regular file; the tracked `instance/README.md` alone does not make it present.
  */
@@ -16,25 +16,17 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   renameSync,
   rmSync,
-  utimesSync,
-  writeFileSync
+  utimesSync
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
-
-/** The name of the file in a merged dir that records the full fingerprint of the inputs it was built from. A dot-file, so it is served as an asset nobody requests. */
-const FINGERPRINT_FILE = '.instance-fingerprint';
-
-/** How many hex characters of the fingerprint name a merged dir. */
-const FINGERPRINT_PREFIX_LENGTH = 16;
 
 /** How old, by modification time, a merged dir from other inputs or a leftover temporary dir must be before it is removed. */
 const PRUNE_AGE_MS = 24 * 60 * 60 * 1000;
 
-/** The entries of `.instance/` that pruning considers: `static-<hex>` merged dirs, `static.tmp-*` temporary builds, and `static` and `static.old-*` dirs. */
-const OWNED_ENTRY = /^static(?:$|-[0-9a-f]+$|\.tmp-|\.old-)/;
+/** The entries of `.instance/` that pruning considers: the `static-<hex>` merged dirs and the `static.tmp-*` temporary builds. */
+const OWNED_ENTRY = /^static(?:-[0-9a-f]+$|\.tmp-)/;
 
 /** The name of a merged dir. */
 const MERGED_DIR = /^static-[0-9a-f]+$/;
@@ -50,11 +42,11 @@ const MERGED_DIR = /^static-[0-9a-f]+$/;
 /**
  * Resolve the assets directory SvelteKit should use.
  *
- * Returns `'static'`, SvelteKit's default, when `instance/static/` holds no regular file. Otherwise returns the absolute path of the merged dir `<frontendDir>/.instance/static-<fingerprint prefix>`, where the fingerprint hashes the path, size and modification time of every file of both layers. The dir carries a `.instance-fingerprint` dot-file recording the full fingerprint, which is compared before a dir is reused.
+ * Returns `'static'`, SvelteKit's default, when `instance/static/` holds no regular file. Otherwise returns the absolute path of the merged dir `<frontendDir>/.instance/static-<fingerprint>`, where the fingerprint is the sha256 hex digest of the path, size and modification time of every file of both layers, so a dir's name alone proves which inputs it was built from.
  *
  * Every entry of `instance/static/` is checked before anything is written: a symbolic link, or anything that is neither a regular file nor a directory, throws an error naming its path, so no file from outside `instance/static/` can reach the public build.
  *
- * A dir that already exists for the fingerprint is reused untouched apart from its own modification time, which is refreshed so that pruning counts it as recently handed out. Otherwise the merged copy is built in a fresh temporary sibling and renamed to the fingerprint path; when a loader running at the same time (`svelte-kit sync`, vite, svelte-check) placed the same dir first, that one is kept and the temporary build removed. Either way no loader ever sees a partly copied dir, and no dir a loader received is replaced. Finally, the other merged dirs and temporary leftovers in `.instance/` are removed when they are more than a day old.
+ * A dir that already exists for the fingerprint is reused untouched apart from its own modification time, which is refreshed so that pruning counts it as recently handed out. Otherwise the merged copy is built in a fresh temporary sibling and renamed to the fingerprint path; when a loader running at the same time (`svelte-kit sync`, vite, svelte-check) placed the dir first, that one is kept and the temporary build removed. Either way no loader ever sees a partly copied dir, and no dir a loader received is replaced. Finally, the other merged dirs and temporary leftovers in `.instance/` are removed when they are more than a day old.
  *
  * @param {{ repoRoot: string, frontendDir: string }} options The repository root holding `instance/`, and the frontend workspace holding `static/`.
  * @returns {string} `'static'`, or the absolute path of the merged dir.
@@ -70,13 +62,12 @@ export function instanceAssetsDir({ repoRoot, frontendDir }) {
 
   const instanceOut = join(frontendDir, '.instance');
   const now = Date.now();
-  const dest = resolve(instanceOut, `static-${fingerprint.slice(0, FINGERPRINT_PREFIX_LENGTH)}`);
+  const dest = resolve(instanceOut, `static-${fingerprint}`);
   if (existsSync(dest)) {
-    assertBuiltFrom(dest, fingerprint);
     const seconds = now / 1000;
     utimesSync(dest, seconds, seconds);
   } else {
-    build({ baseStatic, instanceFiles, instanceOut, dest, fingerprint });
+    build({ baseStatic, instanceFiles, instanceOut, dest });
   }
   prune({ instanceOut, keep: dest, now });
   return dest;
@@ -170,28 +161,14 @@ function fingerprintOf(baseFiles, instanceFiles) {
 }
 
 /**
- * Read the fingerprint a merged dir was built from.
- *
- * @param {string} dir The merged dir.
- * @returns {string | undefined} The fingerprint, or `undefined` when the dir or its fingerprint file is absent.
- */
-function fingerprintIn(dir) {
-  try {
-    return readFileSync(join(dir, FINGERPRINT_FILE), 'utf8');
-  } catch {
-    return undefined;
-  }
-}
-
-/**
  * Build the merged copy in a temporary sibling of `dest` and rename it to `dest`.
  *
- * When another loader placed `dest` first, its dir is kept, provided it was built from the same inputs, and the temporary build is removed.
+ * When another loader placed `dest` first, its dir is kept and the temporary build is removed: the fingerprint in the dir's name means it was built from the same inputs.
  *
- * @param {{ baseStatic: string, instanceFiles: Array<FileEntry>, instanceOut: string, dest: string, fingerprint: string }} options The frontend's `static/`, the files of `instance/static/`, the dir holding the merged dirs, the merged dir's path and the build's fingerprint.
+ * @param {{ baseStatic: string, instanceFiles: Array<FileEntry>, instanceOut: string, dest: string }} options The frontend's `static/`, the files of `instance/static/`, the dir holding the merged dirs, and the merged dir's path.
  * @returns {void}
  */
-function build({ baseStatic, instanceFiles, instanceOut, dest, fingerprint }) {
+function build({ baseStatic, instanceFiles, instanceOut, dest }) {
   mkdirSync(instanceOut, { recursive: true });
   const tmp = mkdtempSync(join(instanceOut, 'static.tmp-'));
   try {
@@ -201,31 +178,15 @@ function build({ baseStatic, instanceFiles, instanceOut, dest, fingerprint }) {
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(file.abs, target);
     }
-    writeFileSync(join(tmp, FINGERPRINT_FILE), fingerprint, 'utf8');
     try {
       renameSync(tmp, dest);
     } catch (error) {
       const code = errorCode(error);
       if (code !== 'ENOTEMPTY' && code !== 'EEXIST') throw error;
-      assertBuiltFrom(dest, fingerprint);
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
-}
-
-/**
- * Throw unless the merged dir at `dir` records `fingerprint`.
- *
- * A finished dir is never replaced, so a dir at the fingerprint path that records other inputs, or none, is left for the operator to remove.
- *
- * @param {string} dir The merged dir.
- * @param {string} fingerprint The fingerprint it must record.
- * @returns {void}
- */
-function assertBuiltFrom(dir, fingerprint) {
-  if (fingerprintIn(dir) !== fingerprint)
-    throw new Error(`${dir} exists but was not built from the current instance assets; remove it and load again`);
 }
 
 /**

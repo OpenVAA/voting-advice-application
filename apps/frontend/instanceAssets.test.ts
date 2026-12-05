@@ -53,13 +53,8 @@ describe('instanceAssetsDir', () => {
       .sort();
   }
 
-  /** The dir name a merged dir gets: `static-` and a 16-hex-character fingerprint prefix. */
-  const MERGED_DIR = /^static-[0-9a-f]{16}$/;
-
-  /** The full fingerprint a merged dir records. */
-  function fingerprintIn(dir: string): string {
-    return readFileSync(join(dir, '.instance-fingerprint'), 'utf8');
-  }
+  /** The dir name a merged dir gets: `static-` and the sha256 hex digest of its inputs. */
+  const MERGED_DIR = /^static-[0-9a-f]{64}$/;
 
   /** Set the modification time of `path` to `days` days ago. */
   function ageBy(path: string, days: number): void {
@@ -99,8 +94,6 @@ describe('instanceAssetsDir', () => {
     const dir = instanceAssetsDir({ repoRoot, frontendDir });
     expect(dirname(dir)).toBe(resolve(frontendDir, '.instance'));
     expect(relative(dirname(dir), dir)).toMatch(MERGED_DIR);
-    expect(fingerprintIn(dir)).toMatch(/^[0-9a-f]{64}$/);
-    expect(dir.endsWith(fingerprintIn(dir).slice(0, 16))).toBe(true);
     expect(readFileSync(join(dir, 'favicon.png'), 'utf8')).toBe('INSTANCE');
     expect(readFileSync(join(dir, 'fonts', 'inter.css'), 'utf8')).toBe('BASE-FONT');
     expect(readFileSync(join(frontendDir, 'static', 'favicon.png'), 'utf8')).toBe('BASE');
@@ -114,9 +107,7 @@ describe('instanceAssetsDir', () => {
     expect(readFileSync(join(dir, 'images', 'hero.png'), 'utf8')).toBe('INSTANCE-HERO');
     expect(readFileSync(join(dir, 'images', 'logo.svg'), 'utf8')).toBe('INSTANCE-LOGO');
     expect(readFileSync(join(dir, 'favicon.png'), 'utf8')).toBe('BASE');
-    expect(listFiles(dir)).toEqual(
-      ['.instance-fingerprint', 'favicon.png', 'fonts/inter.css', 'images/hero.png', 'images/logo.svg'].sort()
-    );
+    expect(listFiles(dir)).toEqual(['favicon.png', 'fonts/inter.css', 'images/hero.png', 'images/logo.svg']);
   });
 
   it('builds a new dir when the inputs change and leaves the earlier dir readable and unchanged', () => {
@@ -124,7 +115,6 @@ describe('instanceAssetsDir', () => {
     writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
     writeFile(join(repoRoot, 'instance', 'static', 'extra.txt'), 'EXTRA');
     const first = instanceAssetsDir({ repoRoot, frontendDir });
-    const firstFingerprint = fingerprintIn(first);
     const firstFiles = listFiles(first);
     const firstIno = statSync(first).ino;
 
@@ -135,11 +125,9 @@ describe('instanceAssetsDir', () => {
     expect(relative(dirname(second), second)).toMatch(MERGED_DIR);
     expect(existsSync(join(second, 'extra.txt'))).toBe(false);
     expect(readFileSync(join(second, 'favicon.png'), 'utf8')).toBe('INSTANCE');
-    expect(fingerprintIn(second)).not.toBe(firstFingerprint);
 
     expect(statSync(first).ino).toBe(firstIno);
     expect(listFiles(first)).toEqual(firstFiles);
-    expect(fingerprintIn(first)).toBe(firstFingerprint);
     expect(readFileSync(join(first, 'extra.txt'), 'utf8')).toBe('EXTRA');
   });
 
@@ -148,11 +136,11 @@ describe('instanceAssetsDir', () => {
     writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
     const dir = instanceAssetsDir({ repoRoot, frontendDir });
     const before = statSync(dir);
-    const markerBefore = statSync(join(dir, '.instance-fingerprint'));
+    const fileBefore = statSync(join(dir, 'favicon.png'));
     expect(instanceAssetsDir({ repoRoot, frontendDir })).toBe(dir);
     const after = statSync(dir);
     expect(after.ino).toBe(before.ino);
-    expect(statSync(join(dir, '.instance-fingerprint')).mtimeMs).toBe(markerBefore.mtimeMs);
+    expect(statSync(join(dir, 'favicon.png')).mtimeMs).toBe(fileBefore.mtimeMs);
     expect(readdirSync(join(frontendDir, '.instance'))).toEqual([relative(dirname(dir), dir)]);
   });
 
@@ -183,9 +171,7 @@ process.stdout.write(instanceAssetsDir({ repoRoot: ${JSON.stringify(repoRoot)}, 
       expect(result.code).toBe(0);
       expect(result.out).toBe(expected);
     }
-    expect(listFiles(expected)).toEqual(
-      ['.instance-fingerprint', 'favicon.png', 'fonts/inter.css', 'images/hero.png', 'images/logo.svg'].sort()
-    );
+    expect(listFiles(expected)).toEqual(['favicon.png', 'fonts/inter.css', 'images/hero.png', 'images/logo.svg']);
     expect(readdirSync(join(frontendDir, '.instance'))).toEqual([relative(dirname(expected), expected)]);
   });
 
@@ -203,24 +189,13 @@ process.stdout.write(instanceAssetsDir({ repoRoot: ${JSON.stringify(repoRoot)}, 
     expect(readdirSync(join(frontendDir, '.instance'))).toEqual([relative(dirname(dir), dir)]);
   });
 
-  it('refuses to replace a dir at the fingerprint path that records other inputs', () => {
-    const { repoRoot, frontendDir } = makeTree();
-    writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
-    const dir = instanceAssetsDir({ repoRoot, frontendDir });
-    writeFileSync(join(dir, '.instance-fingerprint'), 'other', 'utf8');
-    expect(() => instanceAssetsDir({ repoRoot, frontendDir })).toThrow(
-      `${dir} exists but was not built from the current instance assets`
-    );
-    expect(readFileSync(join(dir, 'favicon.png'), 'utf8')).toBe('INSTANCE');
-  });
-
   it('prunes only the other dirs and leftovers that are more than a day old', () => {
     const { repoRoot, frontendDir } = makeTree();
     const instanceOut = join(frontendDir, '.instance');
-    for (const name of ['static', 'static-00000000000000aa', 'static.tmp-old', 'static.old-1-2-0-x', 'project.inlang'])
+    for (const name of ['static', 'static-00000000000000aa', 'static.tmp-old', 'project.inlang'])
       writeFile(join(instanceOut, name, 'file.txt'), name);
     writeFile(join(instanceOut, 'static-00000000000000bb', 'file.txt'), 'young');
-    for (const name of ['static', 'static-00000000000000aa', 'static.tmp-old', 'static.old-1-2-0-x', 'project.inlang'])
+    for (const name of ['static', 'static-00000000000000aa', 'static.tmp-old', 'project.inlang'])
       ageBy(join(instanceOut, name), 2);
     ageBy(join(instanceOut, 'static-00000000000000bb'), 0.5);
 
@@ -228,7 +203,7 @@ process.stdout.write(instanceAssetsDir({ repoRoot: ${JSON.stringify(repoRoot)}, 
     const dir = instanceAssetsDir({ repoRoot, frontendDir });
 
     expect(readdirSync(instanceOut).sort()).toEqual(
-      ['project.inlang', 'static-00000000000000bb', relative(instanceOut, dir)].sort()
+      ['project.inlang', 'static', 'static-00000000000000bb', relative(instanceOut, dir)].sort()
     );
   });
 
