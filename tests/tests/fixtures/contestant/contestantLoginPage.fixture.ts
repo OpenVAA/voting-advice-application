@@ -108,6 +108,16 @@ const PASSWORD_SAMPLE_TEXT = 'sample text';
 /** How many times `signInFromCold` opens the sign-in screen before it gives up. */
 const COLD_SIGN_IN_ATTEMPTS = 3;
 
+/**
+ * The address of a contestant route in a locale. The locale is always named in the path, since the route holds no locale segment: the app serves its default locale without a prefix and redirects a document request for the default locale's prefixed address there, so `/en/...` serves English whichever locale is the default.
+ * @param locale - The locale to name.
+ * @param path - The route's path, from `buildRoute`.
+ * @returns The path under `/<locale>`.
+ */
+function localePath(locale: string, path: string): string {
+  return `/${locale}${path}`;
+}
+
 /** How long `signInFromCold` waits for the sign-in form after each opening, in milliseconds. */
 const COLD_SIGN_IN_FORM_WAIT_MS = 10_000;
 
@@ -119,7 +129,7 @@ export function createContestantLoginPage(page: Page) {
      * Open the sign-in screen and wait for its form.
      */
     async goToPage(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
+      await page.goto(localePath('en', buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' })));
       await expect(page.getByTestId(ids.signInPage)).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByTestId(ids.email)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },
@@ -136,7 +146,7 @@ export function createContestantLoginPage(page: Page) {
      * @throws Error if the form has not appeared after the third opening.
      */
     async signInFromCold(email: string, password: string): Promise<void> {
-      const signIn = buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' });
+      const signIn = localePath('en', buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
       let formShown = false;
       for (let attempt = 1; attempt <= COLD_SIGN_IN_ATTEMPTS && !formShown; attempt++) {
         await page.goto(signIn, { waitUntil: 'domcontentloaded' });
@@ -196,7 +206,7 @@ export function createContestantLoginPage(page: Page) {
      * The step waits for nothing: a signed-in user is not shown the screen, so the caller asserts where they end.
      */
     async openEntryDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppLogin', locale: 'en' }));
+      await page.goto(localePath('en', buildRoute({ route: 'ContestantAppLogin', locale: 'en' })));
     },
 
     /**
@@ -341,7 +351,7 @@ export function createContestantLoginPage(page: Page) {
      * The page is shown to a signed-in user alone, so the step waits for nothing: the caller asserts where a visitor with no session ends.
      */
     async openSettingsWithNoSession(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppSettings', locale: 'en' }));
+      await page.goto(localePath('en', buildRoute({ route: 'ContestantAppSettings', locale: 'en' })));
     },
 
     /**
@@ -371,8 +381,7 @@ export function createContestantLoginPage(page: Page) {
      * @param options.locale - The locale of the screen, English by default.
      */
     async openSignIn({ redirectTo, locale = 'en' }: { redirectTo?: string; locale?: string } = {}): Promise<void> {
-      // The route holds no locale segment: the base locale `en` is served with no prefix, any other under `/<locale>`.
-      const address = (locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'ContestantAppLoginEmail', locale });
+      const address = localePath(locale, buildRoute({ route: 'ContestantAppLoginEmail', locale }));
       const search = redirectTo === undefined ? '' : `?${new URLSearchParams({ redirectTo })}`;
       await page.goto(`${address}${search}`);
       await expect(page.getByTestId(ids.signInPage)).toBeVisible({ timeout: TIMEOUTS.slowPage });
@@ -384,7 +393,7 @@ export function createContestantLoginPage(page: Page) {
      * The step waits for nothing: a signed-in user is not shown the screen, so the caller asserts where they end.
      */
     async openSignInDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
+      await page.goto(localePath('en', buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' })));
     },
 
     /**
@@ -563,7 +572,9 @@ export function createContestantLoginPage(page: Page) {
      * Assert that the HTML the server sends for the sign-in screen holds the password control masked, whatever a script does afterwards.
      */
     async expectPasswordServedMasked(): Promise<void> {
-      const response = await page.request.get(buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
+      const response = await page.request.get(
+        localePath('en', buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }))
+      );
       expect(response.ok()).toBe(true);
       const tags = (await response.text()).match(/<input\b[^>]*>/g) ?? [];
       const control = tags.filter((tag) => tag.includes(`data-testid="${testIds.shared.account.password.field}"`));

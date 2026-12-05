@@ -3,8 +3,7 @@
  *
  * Function-fixture for the voter app front page (`apps/frontend/src/routes/(voters)/+page.svelte`), carrying the canonical `goToPage(locale?)` + `expectPageVisible(visible?)` paradigm.
  *
- * The route is locale-aware via `buildRoute({ route: 'Home', locale })`.
- * Note: `ROUTE.Home` resolves to just the locale segment, so `buildRoute` returns the bare locale (e.g. `'en'`); prepend `/` to form `/en`.
+ * The page is always opened under its locale's own prefix, such as `/en/`. The app serves its default locale without a prefix and redirects a document request for the default locale's prefixed address there, so `/en/` serves English whichever locale is the default.
  *
  * Load anchor: `testIds.voter.home.page` ('voter-home') — the always-rendered `MainContent` root content div (NOT `startButton`, which is hidden under the access.voterApp=false maintenance variant).
  *
@@ -31,8 +30,8 @@ export function createVoterHomePage(page: Page) {
      * Navigate to the voter home page (locale-aware) and assert it loaded.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // buildRoute({route:'Home'}) returns '' (voter ROUTE values carry no [[lang=locale]] token, and the route-group-only Home path collapses to empty). Base locale 'en' is served from '/' (Paraglide); non-base locales are prefixed '/<locale>' (e.g. '/fi').
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'Home', locale }) || '/');
+      // The locale is always named in the path; `buildRoute` returns '' for the route-group-only Home route.
+      await page.goto(`/${locale}` + (buildRoute({ route: 'Home', locale }) || '/'));
       await expectPageVisible(true);
     },
 

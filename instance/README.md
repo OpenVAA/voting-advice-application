@@ -75,7 +75,7 @@ themselves.
 | What             | Wins first                                            | Then                                              | Then                   |
 | ---------------- | ----------------------------------------------------- | ------------------------------------------------- | ---------------------- |
 | A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json`                 | the frontend catalogue |
-| The logo         | the publisher logo uploaded in the Admin App          | `publisherLogo` in `instance/staticSettings.json` | the OpenVAA logo       |
+| The logo         | the publisher logo of the backend's app customization | `publisherLogo` in `instance/staticSettings.json` | the OpenVAA logo       |
 | A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                               |                        |
 | A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`                     |                        |
 
@@ -111,7 +111,10 @@ theme: a colour and its `*-content` colour, or `base-content` and one of the thr
 - **Dynamic settings.** These are the database's `app_settings`, edited in the Admin App, not files.
 - **The texts of the mails the Edge Functions send.** They live in
   `apps/supabase/supabase/functions/account-access/mailTemplates.ts` and are deployed with the
-  functions, not with the frontend.
+  functions, not with the frontend. The recovery mail names the login pages'
+  `common.account.forgotPassword` label as the base catalogue spells it, so overriding that key, in
+  `instance/messages/<locale>.json` or in the backend's `translationOverrides`, makes the mail name a
+  control the pages no longer show.
 
 ## Working with the overlay
 
@@ -132,7 +135,6 @@ theme: a colour and its `*-content` colour, or `base-content` and one of the thr
 
 ## Running the upstream suites
 
-The upstream unit and E2E suites assert the shipped settings, assets and texts, and the E2E suite
-assumes that `en` is served at `/`. Run them with the
+The upstream unit and E2E suites assert the shipped settings, assets and texts. Run them with the
 overlay files removed, leaving this README, then restore the overlay for the deployment's own
 checks.
