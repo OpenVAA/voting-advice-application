@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
 import { ORGANIZATION_MATCHING_METHODS } from '#lib/utils/organizationMatching.ts';
+import { readLocaleCatalog } from '../utils/messageCatalog';
 
 /**
  * Calls every compiled Paraglide message in every locale and fails when one answers with its own key, which is what a compiled message returns when none of its variants matches its inputs.
@@ -22,7 +23,6 @@ const DATE = '2026-01-15T12:00:00.000Z';
 const TEXT = 'text';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
-const messagesDir = path.join(frontendRoot, 'messages');
 const compiledIndexPath = path.join(frontendRoot, 'src', 'lib', 'paraglide', 'messages', '_index.js');
 const inlangSettings = JSON.parse(fs.readFileSync(path.join(frontendRoot, 'project.inlang', 'settings.json'), 'utf8'));
 const baseLocale: string = inlangSettings.baseLocale;
@@ -39,38 +39,6 @@ interface Variant {
   declarations?: Array<string>;
   selectors?: Array<string>;
   match?: Record<string, string>;
-}
-
-function isMessageLeaf(value: unknown): boolean {
-  return (
-    typeof value === 'string' ||
-    Array.isArray(value) ||
-    (typeof value === 'object' &&
-      value !== null &&
-      ('declarations' in value || 'selectors' in value || 'match' in value))
-  );
-}
-
-/**
- * Every message of one locale, keyed by its full translation key: each file's single top-level key is its namespace.
- */
-function readCatalogue(locale: string): Map<string, unknown> {
-  const messages = new Map<string, unknown>();
-  function walk(tree: unknown, prefix: string): void {
-    if (isMessageLeaf(tree)) {
-      messages.set(prefix, tree);
-      return;
-    }
-    if (typeof tree !== 'object' || tree === null) return;
-    for (const [key, value] of Object.entries(tree)) walk(value, `${prefix}.${key}`);
-  }
-  for (const pattern of pathPatterns) {
-    const filename = path.basename(pattern.split('{locale}').join(locale));
-    const namespace = filename.replace(/\.json$/, '');
-    const content = JSON.parse(fs.readFileSync(path.join(messagesDir, locale, filename), 'utf8'));
-    walk(content[namespace], namespace);
-  }
-  return messages;
 }
 
 /**
@@ -128,7 +96,12 @@ function combinations(values: Record<string, ReadonlyArray<unknown>>): Array<Rec
   );
 }
 
-const catalogues = new Map(locales.map((locale) => [locale, readCatalogue(locale)]));
+const catalogues = new Map(
+  locales.map((locale) => [
+    locale,
+    new Map(Object.entries(readLocaleCatalog({ frontendDir: frontendRoot, locale, pathPatterns })))
+  ])
+);
 const baseKeys = [...catalogues.get(baseLocale)!.keys()].sort();
 
 test('the compiled message index exists', () => {

@@ -15,6 +15,7 @@ import {
 const frontendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const inlangSettings = JSON.parse(fs.readFileSync(path.join(frontendDir, 'project.inlang', 'settings.json'), 'utf8'));
 const pathPatterns: Array<string> = inlangSettings['plugin.inlang.messageFormat'].pathPattern;
+const baseLocale: string = inlangSettings.baseLocale;
 
 describe('flattenMessageKeys', () => {
   test('flattens branches with dots and keeps a variant message as one leaf', () => {
@@ -66,8 +67,8 @@ describe('isVariantMessage and collectStrings', () => {
 });
 
 describe('readLocaleCatalog', () => {
-  test('the en catalogue holds exactly the keys of the generated TranslationKey union', () => {
-    const catalog = readLocaleCatalog({ frontendDir, locale: 'en', pathPatterns });
+  test('the base-locale catalogue holds exactly the keys of the generated TranslationKey union', () => {
+    const catalog = readLocaleCatalog({ frontendDir, locale: baseLocale, pathPatterns });
     const unionKeys = fs
       .readFileSync(path.join(frontendDir, 'src', 'lib', 'types', 'generated', 'translationKey.ts'), 'utf8')
       .split('\n')
@@ -77,14 +78,14 @@ describe('readLocaleCatalog', () => {
   });
 
   test('a variant message is a single entry holding the variant node', () => {
-    const catalog = readLocaleCatalog({ frontendDir, locale: 'en', pathPatterns });
+    const catalog = readLocaleCatalog({ frontendDir, locale: baseLocale, pathPatterns });
     const variants = Object.values(catalog).filter((node) => Array.isArray(node) || isVariantMessage(node));
     expect(variants.length).toBeGreaterThan(0);
   });
 
   test('a missing pattern file throws naming it', () => {
     expect(() =>
-      readLocaleCatalog({ frontendDir, locale: 'en', pathPatterns: ['./messages/{locale}/doesNotExist.json'] })
+      readLocaleCatalog({ frontendDir, locale: baseLocale, pathPatterns: ['./messages/{locale}/doesNotExist.json'] })
     ).toThrow(/doesNotExist\.json/);
   });
 });

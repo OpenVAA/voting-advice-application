@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { flattenMessageKeys, isMessageBranch } from '../../src/lib/i18n/utils/messageCatalog.ts';
 
 console.info('Generating TranslationKey type...');
 
@@ -20,8 +21,6 @@ type InlangSettings = {
   baseLocale?: unknown;
   'plugin.inlang.messageFormat'?: { pathPattern?: unknown };
 };
-
-type MessageTree = { [key: string]: unknown };
 
 const settings: InlangSettings = JSON.parse(fs.readFileSync(settingsPath, 'utf-8'));
 const baseLocale = settings.baseLocale;
@@ -63,7 +62,7 @@ fs.writeFileSync(outputPath, output);
 function getMessageKeys(filePath: string): Array<string> {
   const namespace = path.basename(filePath, '.json');
   const content: unknown = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  if (!isPlainObject(content))
+  if (!isMessageBranch(content))
     throw new Error(`Message file ${filePath} must hold a JSON object wrapped in '${namespace}'`);
   const topKeys = Object.keys(content);
   if (topKeys.length !== 1 || topKeys[0] !== namespace)
@@ -71,31 +70,7 @@ function getMessageKeys(filePath: string): Array<string> {
       `Message file ${filePath} must have exactly one top-level key '${namespace}', found: ${topKeys.join(', ')}`
     );
   const wrapped = content[namespace];
-  if (!isPlainObject(wrapped) || isVariantObject(wrapped))
+  if (!isMessageBranch(wrapped))
     throw new Error(`The '${namespace}' value in ${filePath} must be an object of messages`);
-  return flattenKeys(wrapped, namespace);
-}
-
-/**
- * Flattens a message tree into dot-separated key paths. For example `{a: 'abc', b: {c: 'def'}}` with prefix `p` yields `['p.a', 'p.b.c']`.
- */
-function flattenKeys(tree: MessageTree, prefix: string): Array<string> {
-  const keys = new Array<string>();
-  for (const [key, value] of Object.entries(tree)) {
-    const fullKey = `${prefix}.${key}`;
-    if (isPlainObject(value) && !isVariantObject(value)) keys.push(...flattenKeys(value, fullKey));
-    else keys.push(fullKey);
-  }
-  return keys;
-}
-
-function isPlainObject(value: unknown): value is MessageTree {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/**
- * A bare inlang variant object is a single message, not a namespace to recurse into.
- */
-function isVariantObject(value: MessageTree): boolean {
-  return 'declarations' in value || 'selectors' in value || 'match' in value;
+  return flattenMessageKeys(wrapped, namespace);
 }

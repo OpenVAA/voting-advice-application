@@ -12,14 +12,13 @@ import {
  * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, and makes the deployment's default locale Paraglide's base locale. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
  */
 
-/** The base inlang project, relative to the frontend directory. */
-const BASE_PROJECT = './project.inlang';
-
-/** The generated inlang project, relative to the frontend directory. */
-const INSTANCE_PROJECT = './.instance/project.inlang';
-
-/** The directory of the instance message files, relative to the repository root. */
-const INSTANCE_MESSAGES_DIR = 'instance/messages';
+/**
+ * The options of {@link instanceMessagesProject}.
+ */
+export interface InstanceProjectOptions extends InstanceMessagesOptions {
+  /** The locale served without a prefix, the deployment's default locale. Omitted or equal to the base project's `baseLocale`, the base locale is kept. */
+  baseLocale?: string;
+}
 
 /**
  * Where the frontend and the instance overlay live.
@@ -31,12 +30,38 @@ export interface InstanceMessagesOptions {
   repoRoot: string;
 }
 
-/** The fields of `project.inlang/settings.json` read here; the rest is copied unchanged. */
-interface InlangSettings {
-  baseLocale: string;
-  locales: Array<string>;
-  'plugin.inlang.messageFormat': { pathPattern: Array<string> };
-  [key: string]: unknown;
+/**
+ * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `baseLocale` other than the base project's, writes `.instance/project.inlang/settings.json` under the frontend directory: the base settings with each `pathPattern` entry rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the base message of the same key, and `baseLocale` replaced when one is given.
+ *
+ * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The base catalogue the instance messages are validated against stays the base project's `baseLocale`.
+ * @param options - See {@link InstanceProjectOptions}.
+ * @returns `'./project.inlang'` without instance messages and with the base project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
+ * @throws As {@link validateInstanceMessages}, and when `baseLocale` is not a compiled locale.
+ */
+export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: InstanceProjectOptions): string {
+  const messageLocales = validateInstanceMessages({ frontendDir, repoRoot });
+  const baseSettings = readBaseSettings(frontendDir);
+  const rebasesLocale = baseLocale !== undefined && baseLocale !== baseSettings.baseLocale;
+  if (rebasesLocale && !baseSettings.locales.includes(baseLocale))
+    throw new Error(
+      `The default locale '${baseLocale}' is not a compiled locale, so it cannot be the base locale (compiled: ${baseSettings.locales.join(', ')}).`
+    );
+  if (messageLocales.length === 0 && !rebasesLocale) return BASE_PROJECT;
+  const generatedDir = path.join(frontendDir, INSTANCE_PROJECT);
+  // inlang resolves pattern entries against the parent of the `.inlang` folder.
+  const patternRoot = path.dirname(generatedDir);
+  const settings = structuredClone(baseSettings);
+  if (rebasesLocale) settings.baseLocale = baseLocale;
+  const format = settings['plugin.inlang.messageFormat'];
+  format.pathPattern = [
+    ...format.pathPattern.map((pattern) => relativePattern(patternRoot, path.resolve(frontendDir, pattern))),
+    ...(messageLocales.length === 0
+      ? []
+      : [relativePattern(patternRoot, path.join(repoRoot, INSTANCE_MESSAGES_DIR, '{locale}.json'))])
+  ];
+  fs.mkdirSync(generatedDir, { recursive: true });
+  fs.writeFileSync(path.join(generatedDir, 'settings.json'), `${JSON.stringify(settings, null, 2)}\n`);
+  return INSTANCE_PROJECT;
 }
 
 /**
@@ -81,48 +106,6 @@ export function validateInstanceMessages({ frontendDir, repoRoot }: InstanceMess
 }
 
 /**
- * The options of {@link instanceMessagesProject}.
- */
-export interface InstanceProjectOptions extends InstanceMessagesOptions {
-  /** The locale served without a prefix, the deployment's default locale. Omitted or equal to the base project's `baseLocale`, the base locale is kept. */
-  baseLocale?: string;
-}
-
-/**
- * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `baseLocale` other than the base project's, writes `.instance/project.inlang/settings.json` under the frontend directory: the base settings with each `pathPattern` entry rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the base message of the same key, and `baseLocale` replaced when one is given.
- *
- * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The base catalogue the instance messages are validated against stays the base project's `baseLocale`.
- * @param options - See {@link InstanceProjectOptions}.
- * @returns `'./project.inlang'` without instance messages and with the base project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
- * @throws As {@link validateInstanceMessages}, and when `baseLocale` is not a compiled locale.
- */
-export function instanceMessagesProject({ frontendDir, repoRoot, baseLocale }: InstanceProjectOptions): string {
-  const messageLocales = validateInstanceMessages({ frontendDir, repoRoot });
-  const baseSettings = readBaseSettings(frontendDir);
-  const rebasesLocale = baseLocale !== undefined && baseLocale !== baseSettings.baseLocale;
-  if (rebasesLocale && !baseSettings.locales.includes(baseLocale))
-    throw new Error(
-      `The default locale '${baseLocale}' is not a compiled locale, so it cannot be the base locale (compiled: ${baseSettings.locales.join(', ')}).`
-    );
-  if (messageLocales.length === 0 && !rebasesLocale) return BASE_PROJECT;
-  const generatedDir = path.join(frontendDir, INSTANCE_PROJECT);
-  // inlang resolves pattern entries against the parent of the `.inlang` folder.
-  const patternRoot = path.dirname(generatedDir);
-  const settings = structuredClone(baseSettings);
-  if (rebasesLocale) settings.baseLocale = baseLocale;
-  const format = settings['plugin.inlang.messageFormat'];
-  format.pathPattern = [
-    ...format.pathPattern.map((pattern) => relativePattern(patternRoot, path.resolve(frontendDir, pattern))),
-    ...(messageLocales.length === 0
-      ? []
-      : [relativePattern(patternRoot, path.join(repoRoot, INSTANCE_MESSAGES_DIR, '{locale}.json'))])
-  ];
-  fs.mkdirSync(generatedDir, { recursive: true });
-  fs.writeFileSync(path.join(generatedDir, 'settings.json'), `${JSON.stringify(settings, null, 2)}\n`);
-  return INSTANCE_PROJECT;
-}
-
-/**
  * Options for {@link assertSupportedLocalesCompiled}.
  */
 export interface SupportedLocalesOptions {
@@ -143,6 +126,35 @@ export function assertSupportedLocalesCompiled({ supportedLocales, compiledLocal
   throw new Error(
     `staticSettings.supportedLocales offers ${missing.map((code) => `'${code}'`).join(', ')}, which has no compiled message catalogue (compiled: ${compiledLocales.join(', ')}). A locale needs a full catalogue under apps/frontend/messages/ and an entry in apps/frontend/project.inlang/settings.json locales before an instance can offer it.`
   );
+}
+
+/** The base inlang project, relative to the frontend directory. */
+const BASE_PROJECT = './project.inlang';
+
+/** The generated inlang project, relative to the frontend directory. */
+const INSTANCE_PROJECT = './.instance/project.inlang';
+
+/** The directory of the instance message files, relative to the repository root. */
+const INSTANCE_MESSAGES_DIR = 'instance/messages';
+
+/** The fields of `project.inlang/settings.json` read here; the rest is copied unchanged. */
+interface InlangSettings {
+  baseLocale: string;
+  locales: Array<string>;
+  'plugin.inlang.messageFormat': { pathPattern: Array<string> };
+  [key: string]: unknown;
+}
+
+function readBaseSettings(frontendDir: string): InlangSettings {
+  return JSON.parse(fs.readFileSync(path.join(frontendDir, BASE_PROJECT, 'settings.json'), 'utf8'));
+}
+
+/**
+ * A pattern path relative to `from`, with posix separators and a leading `./` or `../`.
+ */
+function relativePattern(from: string, to: string): string {
+  const relative = path.relative(from, to).split(path.sep).join('/');
+  return relative === '..' || relative.startsWith('../') ? relative : `./${relative}`;
 }
 
 /**
@@ -176,10 +188,6 @@ function isSymbolicLink(file: string): boolean {
   }
 }
 
-function readBaseSettings(frontendDir: string): InlangSettings {
-  return JSON.parse(fs.readFileSync(path.join(frontendDir, BASE_PROJECT, 'settings.json'), 'utf8'));
-}
-
 /**
  * Reads a JSON file that must hold an object at its top level.
  */
@@ -210,12 +218,4 @@ function describeSignature(message: unknown): { placeholders: string; tags: stri
     placeholders: `{${placeholders.join('}, {')}}`.replace(/^\{\}$/, 'none'),
     tags: tags.length ? tags.map((tag) => `<${tag}>`).join(', ') : 'none'
   };
-}
-
-/**
- * A pattern path relative to `from`, with posix separators and a leading `./` or `../`.
- */
-function relativePattern(from: string, to: string): string {
-  const relative = path.relative(from, to).split(path.sep).join('/');
-  return relative === '..' || relative.startsWith('../') ? relative : `./${relative}`;
 }
