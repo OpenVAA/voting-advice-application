@@ -1,5 +1,5 @@
 /**
- * The server load of an entity's preview, driven directly with a fake request context. The helper that answers whether the preview is open is replaced, so each case sets its answer; the helper's own cases are in `$lib/server/contestant/previewOpen.test.ts`.
+ * The server load of an entity's preview, driven directly with a fake request context. The helper that answers whether the preview is open is replaced, so each case sets its answer; the helper's own cases are in `#lib/server/contestant/previewOpen.test.ts`.
  *
  * What this file holds:
  *
@@ -25,13 +25,13 @@ const { createDataProvider, getLocale, isPreviewOpen, localizeHref } = vi.hoiste
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getLocale,
   localizeHref
 }));
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider }));
-vi.mock('$lib/server/contestant/previewOpen', () => ({ isPreviewOpen }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
+vi.mock('#lib/server/contestant/previewOpen.ts', () => ({ isPreviewOpen }));
 
 /** The generated event type names this route's own id; the erased signature below is the surface the load touches, with the locals it must leave alone. */
 type FakeEvent = {

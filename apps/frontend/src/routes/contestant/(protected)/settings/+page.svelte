@@ -21,18 +21,18 @@ The signed-in user's own settings page: the account's address, which cannot be e
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
-  import { invalidateAll } from '$app/navigation';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { EmailEntry } from '$lib/components/emailEntry';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Input } from '$lib/components/input';
-  import { PasswordSetter } from '$lib/components/passwordSetter';
-  import SuccessMessage from '$lib/components/successMessage/SuccessMessage.svelte';
-  import { PendingAddressPanel } from '$lib/contestant/components/pendingAddressPanel';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getUUID } from '$lib/utils/components';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailEntry } from '#lib/components/emailEntry/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Input } from '#lib/components/input/index.ts';
+  import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
+  import SuccessMessage from '#lib/components/successMessage/SuccessMessage.svelte';
+  import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
+  import { refreshAll } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -112,7 +112,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
     const result = await registerIdentityProviderAccount({ intent: 'save', email: newEmail });
     if (result === 'saved') {
       try {
-        await invalidateAll();
+        await refreshAll();
       } catch (error) {
         log.error('Failed to rerun the loads after the address was saved', { err: error });
       }
@@ -228,7 +228,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
         <!-- The result of a password change. Both regions are always rendered, so that a message put into one is announced. -->
         <div role="alert" data-testid="settings-password-error">
           {#if status === 'error'}
-            <ErrorMessage inline message={t('contestantApp.settings.error.changePassword')} class="mb-lg mt-md" />
+            <ErrorMessage inline message={t('common.account.setPassword.error')} class="mb-lg mt-md" />
           {/if}
         </div>
         <div role="status" data-testid="settings-password-updated">

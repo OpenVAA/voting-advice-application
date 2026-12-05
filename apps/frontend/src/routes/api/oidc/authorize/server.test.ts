@@ -3,7 +3,7 @@
  *
  * Tests the POST handler that starts the identity provider's flow: it checks the entity type the body names against the project's registration matrix, builds the redirect from its own origin, builds the authorization URL through the active identity provider, and sets the flow's cookies — the provider's own bindings and the type cookie.
  *
- * `$lib/api/dataProvider` is replaced, so no Supabase client is built: `createDataProvider` answers a provider whose `getAppSettings` each case controls. The matrix functions are the real ones, and the function the registration screen reads its types from is wrapped in a spy that calls through, so a case can show the endpoint asks that same function.
+ * `#lib/api/dataProvider` is replaced, so no Supabase client is built: `createDataProvider` answers a provider whose `getAppSettings` each case controls. The matrix functions are the real ones, and the function the registration screen reads its types from is wrapped in a spy that calls through, so a case can show the endpoint asks that same function.
  *
  * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key. For Signicat: verifies the server generates the PKCE pair and keeps the verifier in an httpOnly cookie.
  *
@@ -13,11 +13,11 @@
 import { log } from '@openvaa/app-shared';
 import * as jose from 'jose';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { identityProviderEntityType } from '$lib/contestant/utils/registrationOffer';
-import { COOKIE } from '$lib/cookies';
+import { identityProviderEntityType } from '#lib/contestant/utils/registrationOffer.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
 import { POST } from './+server';
 import type { RegistrationMode } from '@openvaa/app-shared';
-import type * as RegistrationOfferModule from '$lib/contestant/utils/registrationOffer';
+import type * as RegistrationOfferModule from '#lib/contestant/utils/registrationOffer.ts';
 
 // Use vi.hoisted for dynamic mock state (signing keys injected in beforeAll)
 const { mockServerConstants, mockPublicConstants, createDataProvider, createSupabaseAnonClient, getAppSettings } =
@@ -40,7 +40,7 @@ const { mockServerConstants, mockPublicConstants, createDataProvider, createSupa
       PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
       PUBLIC_DEBUG: false,
       PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-      PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
     },
     createDataProvider: vi.fn(),
     createSupabaseAnonClient: vi.fn(),
@@ -48,25 +48,25 @@ const { mockServerConstants, mockPublicConstants, createDataProvider, createSupa
   }));
 
 // Mock env modules before importing modules that depend on them
-vi.mock('$env/dynamic/public', () => ({ env: {} }));
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
+vi.mock('#lib/utils/publicEnv.ts', () => ({ env: {} }));
+vi.mock('#lib/server/privateEnv.ts', () => ({ env: {} }));
 
 // Mock constants modules directly for dynamic value injection
-vi.mock('$lib/server/constants', () => ({
+vi.mock('#lib/server/constants.ts', () => ({
   get constants() {
     return mockServerConstants;
   }
 }));
 
-vi.mock('$lib/utils/constants', () => ({
+vi.mock('#lib/utils/constants.ts', () => ({
   get constants() {
     return mockPublicConstants;
   }
 }));
 
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider, createSupabaseAnonClient }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
 
-vi.mock('$lib/contestant/utils/registrationOffer', async (importOriginal) => {
+vi.mock('#lib/contestant/utils/registrationOffer.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof RegistrationOfferModule>();
   return { ...actual, identityProviderEntityType: vi.fn(actual.identityProviderEntityType) };
 });

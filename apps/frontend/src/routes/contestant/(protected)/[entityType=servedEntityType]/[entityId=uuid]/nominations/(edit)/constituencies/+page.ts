@@ -1,7 +1,7 @@
 /**
  * Decide what the address of the nomination editor's constituency step leads to (universal).
  *
- * The rows are decided by `constituenciesStepOutcome` of `$lib/routes`, the shared module for the order of the selection, which `constituenciesAddressForward` asks the Contestant App's way and maps to the editor's addresses: the step is shown when a chosen election has several constituencies, or when a constituency group is chosen first. Otherwise the address forwards in one redirect: to the editor's entry when no election is chosen or implied, and to the details step when every chosen election has a single constituency. A redirect names its target by route key and passes the selection on in the editor's own search params.
+ * The rows are decided by `constituenciesStepOutcome` of `#lib/routes`, the shared module for the order of the selection, which `constituenciesAddressForward` asks the Contestant App's way and maps to the editor's addresses: the step is shown when a chosen election has several constituencies, or when a constituency group is chosen first. Otherwise the address forwards in one redirect: to the editor's entry when no election is chosen or implied, and to the details step when every chosen election has a single constituency. A redirect names its target by route key and passes the selection on in the editor's own search params.
  *
  * Which of the chosen elections the question is asked about is decided by `constituencyChoiceOf` over the entity's writable nominations, which the two functions called here ask: an election in which the entity holds several nominations has no constituency to choose, unless the entity chooses several constituencies in one election, as an organization does. When no chosen election is left to choose for, the address forwards to the details step with the chosen elections.
  *
@@ -13,7 +13,7 @@
  */
 
 import { redirect } from '@sveltejs/kit';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import {
   constituenciesAddressForward,
   constituenciesStepChoice,

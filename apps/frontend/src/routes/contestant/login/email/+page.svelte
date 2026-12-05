@@ -22,19 +22,19 @@ Signs a user in with an email address and a password, and leads a user who has n
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { PasswordSignIn } from '#contestant/components/passwordSignIn/index.ts';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { signInLinkOffered } from '#contestant/utils/registrationOffer.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EmailField } from '#lib/components/emailField/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { page } from '$app/state';
-  import { PasswordSignIn } from '$contestant/components/passwordSignIn';
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { signInLinkOffered } from '$contestant/utils/registrationOffer';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { EmailField } from '$lib/components/emailField';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { getUUID } from '$lib/utils/components';
-  import type { SubmitFunction } from '@sveltejs/kit';
+  import type { SubmitFunction } from '$app/forms';
   import type { ActionData } from './$types';
 
   let { form }: { form: ActionData } = $props();

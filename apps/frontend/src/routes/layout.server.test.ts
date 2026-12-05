@@ -7,7 +7,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INACTIVE_PROJECTION } from '$lib/analytics/modes';
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 
 /** A key value planted to prove it never reaches the hydration payload. */
 const PLANTED_KEY = 'phc_planted_zz9';
@@ -20,8 +20,8 @@ const PLANTED_KEY = 'phc_planted_zz9';
  */
 async function runLoad(privateEnv: Record<string, string>) {
   vi.resetModules();
-  vi.doMock('$env/dynamic/private', () => ({ env: privateEnv }));
-  vi.doMock('$lib/api/dataProvider', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
+  vi.doMock('#lib/server/privateEnv.ts', () => ({ env: privateEnv }));
+  vi.doMock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
   const { load } = await import('./+layout.server');
   return load({
     cookies: {
@@ -34,8 +34,8 @@ async function runLoad(privateEnv: Record<string, string>) {
 }
 
 afterEach(() => {
-  vi.doUnmock('$env/dynamic/private');
-  vi.doUnmock('$lib/api/dataProvider');
+  vi.doUnmock('#lib/server/privateEnv.ts');
+  vi.doUnmock('#lib/api/dataProvider.ts');
 });
 
 describe('root server load', () => {

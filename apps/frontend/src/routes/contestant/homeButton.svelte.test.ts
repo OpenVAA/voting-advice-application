@@ -14,7 +14,7 @@ import type { Component } from 'svelte';
 
 const { authBox } = vi.hoisted(() => ({ authBox: { auth: { isAuthenticated: false } } }));
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({
   getContestantContext: () => ({
     t: (key: string) => key,
     getRoute: { current: (route: string) => `/route/${route}` },
@@ -36,7 +36,7 @@ vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
     t: (key: string) => key,
@@ -54,15 +54,15 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 
-// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is loaded. The pages reach it through the `$layouts/main` barrel.
+// jsdom ships no `window.matchMedia`, and `svelte/motion` reads it when it is loaded. The pages reach it through the `#layouts/main` barrel.
 if (typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

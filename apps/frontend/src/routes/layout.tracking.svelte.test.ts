@@ -3,7 +3,7 @@
  *
  * The layout starts a view in `afterNavigate` and flushes it in `onNavigate` and when the page becomes hidden. The cases hand the layout's `afterNavigate` callbacks the navigation SvelteKit hands them:
  *
- * - **The enter navigation**, the one a document's hydration makes. SvelteKit 2.70.3 builds its `to` from the router's state before it has stored the state of the page, so `to.route.id` is `null` and `to.params` is `undefined`; only `to.url` is the page's. `page` from `$app/state` is already the page's own.
+ * - **The enter navigation**, the one a document's hydration makes, handed with only `to.url` set: `to.route.id` is `null` and `to.params` is `undefined`, so the cases show that the layout takes the view from `page` from `$app/state`, which is already the page's own, and never from `to`.
  * - **A client navigation**, whose `to` carries the route id and the parameters of the page it lands on.
  *
  * What this file holds:
@@ -12,15 +12,14 @@
  * 2. The pageview of that first page goes out at the flush of the client navigation that leaves it.
  * 3. A client navigation starts the view of the page it lands on, with the parameters the pageview list allows.
  */
-
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RELAY_PATH } from '$lib/analytics/constants';
-import { ROUTE } from '$lib/routes/route';
-import type { AfterNavigate, OnNavigate } from '@sveltejs/kit';
+import { RELAY_PATH } from '#lib/analytics/constants.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 import type { Mock } from 'vitest';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { UserPreferences } from '$lib/contexts/app/userPreferences.type';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { UserPreferences } from '#lib/contexts/app/userPreferences.type.ts';
+import type { AfterNavigate, OnNavigate } from '$app/navigation';
 
 const { afterNavigateCallbacks, onNavigateCallbacks, page, appContextHolder } = vi.hoisted(() => ({
   /** The callbacks the layout registers with `afterNavigate`, in registration order. */
@@ -49,21 +48,21 @@ vi.mock('$app/navigation', () => ({
 }));
 vi.mock('$app/state', () => ({ page, updated: { current: false } }));
 
-vi.mock('$lib/contexts/app', () => ({ initAppContext: () => appContextHolder.current }));
-vi.mock('$lib/contexts/auth', () => ({ initAuthContext: () => ({}) }));
-vi.mock('$lib/contexts/component', () => ({ initComponentContext: () => ({}) }));
-vi.mock('$lib/contexts/data', () => ({ initDataContext: () => ({}) }));
-vi.mock('$lib/contexts/i18n', () => ({ initI18nContext: () => ({}) }));
-vi.mock('$lib/contexts/layout', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ initAppContext: () => appContextHolder.current }));
+vi.mock('#lib/contexts/auth/index.ts', () => ({ initAuthContext: () => ({}) }));
+vi.mock('#lib/contexts/component/index.ts', () => ({ initComponentContext: () => ({}) }));
+vi.mock('#lib/contexts/data/index.ts', () => ({ initDataContext: () => ({}) }));
+vi.mock('#lib/contexts/i18n/index.ts', () => ({ initI18nContext: () => ({}) }));
+vi.mock('#lib/contexts/layout/index.ts', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
 
 // The components the layout renders around its page, none of which these cases look at. Each stand-in renders nothing.
-vi.mock('$layouts/main', () => ({ MaintenancePage: () => undefined }));
-vi.mock('$lib/components/errorMessage', () => ({ ErrorMessage: () => undefined }));
-vi.mock('$lib/components/loading', () => ({ Loading: () => undefined }));
-vi.mock('$lib/dynamic-components/feedback/modal', () => ({ FeedbackModal: () => undefined }));
-vi.mock('$lib/utils/focusNavigationTarget', () => ({ focusNavigationTarget: () => () => undefined }));
+vi.mock('#layouts/main/index.ts', () => ({ MaintenancePage: () => undefined }));
+vi.mock('#lib/components/errorMessage/index.ts', () => ({ ErrorMessage: () => undefined }));
+vi.mock('#lib/components/loading/index.ts', () => ({ Loading: () => undefined }));
+vi.mock('#lib/dynamic-components/feedback/modal/index.ts', () => ({ FeedbackModal: () => undefined }));
+vi.mock('#lib/utils/focusNavigationTarget.ts', () => ({ focusNavigationTarget: () => () => undefined }));
 
-const { trackingService } = await import('$lib/contexts/app/tracking');
+const { trackingService } = await import('#lib/contexts/app/tracking/index.ts');
 const RootLayout = (await import('./+layout.svelte')).default;
 
 /** The loader data of a project with no elections, which the layout accepts because the fake settings close the voter app. */
@@ -107,7 +106,7 @@ function setPage(routeId: string, params: Record<string, string>, url: string): 
   page.url = new URL(url, 'http://localhost');
 }
 
-/** Call the layout's `afterNavigate` callbacks with the enter navigation of a document, in the shape SvelteKit 2.70.3 builds it: the page's url, no route id and no parameters. */
+/** Call the layout's `afterNavigate` callbacks with the enter navigation of a document, carrying the page's url and no route id or parameters. */
 function enter(): void {
   const navigation = {
     from: null,

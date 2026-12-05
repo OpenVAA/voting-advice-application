@@ -1,7 +1,7 @@
 /**
  * The server load of the identity provider's error screen, driven directly with a fake request context.
  *
- * `$lib/api/dataProvider` is replaced, so no Supabase client is built: `createSupabaseAnonClient` answers a marker object and `createDataProvider` answers a provider whose `getAppSettings` each case controls. The class table, the registration guard it asks and the list of offered modes are the real ones.
+ * `#lib/api/dataProvider` is replaced, so no Supabase client is built: `createSupabaseAnonClient` answers a marker object and `createDataProvider` answers a provider whose `getAppSettings` each case controls. The class table, the registration guard it asks and the list of offered modes are the real ones.
  *
  * What this file holds:
  *
@@ -23,7 +23,7 @@ const { ANON_CLIENT, createDataProvider, createSupabaseAnonClient, getAppSetting
 }));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider, createSupabaseAnonClient }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseAnonClient }));
 
 const fakeFetch = vi.fn() as unknown as typeof fetch;
 

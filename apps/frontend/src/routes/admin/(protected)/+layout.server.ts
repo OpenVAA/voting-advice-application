@@ -15,13 +15,19 @@
 
 import { log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
-import { ADMIN_GATES } from '$lib/admin/gates/adminGates';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { ADMIN_GRANTS, hasAnyGrant, isContestantOnly, isContestantOnlyInProject, readSessionGrants } from '$lib/auth';
-import { firstNeededGate } from '$lib/auth/gates';
-import { t } from '$lib/i18n';
-import { getLocale } from '$lib/paraglide/runtime';
-import { buildRoute } from '$lib/routes';
+import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { firstNeededGate } from '#lib/auth/gates/index.ts';
+import {
+  ADMIN_GRANTS,
+  hasAnyGrant,
+  isContestantOnly,
+  isContestantOnlyInProject,
+  readSessionGrants
+} from '#lib/auth/index.ts';
+import { t } from '#lib/i18n/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { buildRoute } from '#lib/routes/index.ts';
 
 export async function load({ fetch, locals }) {
   const lang = getLocale();
@@ -71,6 +77,6 @@ export async function load({ fetch, locals }) {
   async function readFailed(): Promise<never> {
     if (await dataWriter.isSessionGone())
       redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang, errorMessage: 'loginFailed' }));
-    error(503, { message: t('error.default') });
+    error(503, t('error.default'));
   }
 }

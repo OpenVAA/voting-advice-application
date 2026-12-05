@@ -11,10 +11,10 @@ Shown after the forgot-password page asked for a link. It renders the shared `Em
 -->
 
 <script lang="ts">
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { EmailSentScreen } from '#lib/dynamic-components/accountScreens/index.ts';
   import { goto } from '$app/navigation';
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { EmailSentScreen } from '$lib/dynamic-components/accountScreens';
 
   // Stable references are destructured. `entryFlow` is a reactive accessor, read as `ctx.entryFlow` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const ctx = getAdminContext();
@@ -22,7 +22,7 @@ Shown after the forgot-password page asked for a link. It renders the shared `Em
   const { pageStyles } = getLayoutContext();
 
   $effect(() => {
-    if (!ctx.entryFlow?.request) void goto(getRoute.current('AdminAppLogin'), { replaceState: true });
+    if (!ctx.entryFlow?.request) void goto(getRoute.current('AdminAppLogin'), { replace: true });
   });
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });

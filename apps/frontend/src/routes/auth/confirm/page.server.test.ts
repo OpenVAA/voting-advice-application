@@ -14,20 +14,20 @@
 import { configureLogger, log } from '@openvaa/app-shared';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readGrants } from '$lib/auth/roles';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute } from '$lib/routes';
+import { readGrants } from '#lib/auth/roles.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
 import { actions, load } from './+page.server';
-import type { InvitationClaimResult } from '$lib/api/base/dataWriter.type';
+import type { InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 
 const writerMocks = vi.hoisted(() => ({ createDataWriter: vi.fn() }));
-vi.mock('$lib/api/dataWriter', () => ({ createDataWriter: writerMocks.createDataWriter }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter: writerMocks.createDataWriter }));
 
 const { withdrawLogoutDeadline } = vi.hoisted(() => ({ withdrawLogoutDeadline: vi.fn() }));
-vi.mock('$lib/server/auth/logoutDeadline', () => ({ withdrawLogoutDeadline }));
+vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
 
 // The shared runtime stub returns every path unlocalized. Here the locale is made visible as a prefix, so a redirect that dropped the request's locale is seen.
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   localizeHref: (href: string, options?: { locale?: string }) => (options?.locale ? `/${options.locale}${href}` : href)
 }));
@@ -632,7 +632,7 @@ describe('the logout count', () => {
 
       expect(isRedirect(failed)).toBe(false);
       expect(isHttpError(failed, 503)).toBe(true);
-      expect((failed as unknown as { body: unknown }).body).toEqual({ message: 'error.default' });
+      expect((failed as unknown as { body: unknown }).body).toEqual({ status: 503, message: 'error.default' });
       expect(calls).toEqual(['signOut']);
       expect(withdrawLogoutDeadline).not.toHaveBeenCalled();
       expect(cookieWrites).toEqual([]);
