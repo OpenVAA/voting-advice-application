@@ -43,7 +43,7 @@ A root `.env` from before the move to publishable and secret keys can still assi
 ```text
 PUBLIC_SUPABASE_ANON_KEY is no longer read: rename it to PUBLIC_SUPABASE_PUBLISHABLE_KEY (the value may stay)
 SUPABASE_SERVICE_ROLE_KEY is no longer read: rename it to SUPABASE_SECRET_KEY and set it to the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`
-SUPABASE_ANON_KEY is no longer read: delete it (the frontend and the tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+SUPABASE_ANON_KEY is no longer read: delete it (the frontend and the E2E tests read PUBLIC_SUPABASE_PUBLISHABLE_KEY; the integration tests take SUPABASE_PUBLISHABLE_KEY from the shell)
 SUPABASE_SECRET_KEY holds a legacy JWT, which the Edge Functions do not accept: set it to the SECRET_KEY line of `yarn workspace @openvaa/supabase supabase status -o env`
 ```
 

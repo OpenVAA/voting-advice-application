@@ -38,8 +38,10 @@ Your root `.env` predates the move to publishable and secret keys. The guard `sc
 
 - `PUBLIC_SUPABASE_ANON_KEY`: rename it to `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The value may stay.
 - `SUPABASE_SERVICE_ROLE_KEY`: rename it to `SUPABASE_SECRET_KEY` and set it to the `SECRET_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env`. The old value is the legacy service-role JWT, which the next item refuses.
-- `SUPABASE_ANON_KEY`: delete it. The frontend and the tests read `PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- `SUPABASE_ANON_KEY`: delete it. The frontend and the E2E tests read `PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the integration tests take `SUPABASE_PUBLISHABLE_KEY` from the shell.
 - `SUPABASE_SECRET_KEY holds a legacy JWT`: replace the value with the `SECRET_KEY` line of the same command. The Edge Functions accept the service-role JWT only when the stack has no secret key, so with it `account-access` sends no completion witness and the E2E specs that wait for one fail.
+
+The E2E wrapper exits with status 10 in this case, and writes the same lines to `env-names.log` in its run directory.
 
 The Edge Functions' own `apps/supabase/supabase/functions/.env` takes the same renames, and `yarn check:env-local` refuses it on the same lines. No function reads a key from that file, because the runtime injects the keys, so there you may delete any of the three lines instead. That file also needs the two lines that name which key entry the functions read, with the values `apps/supabase/supabase/functions/.env.example` gives them:
 
@@ -50,15 +52,13 @@ FUNCTIONS_PUBLISHABLE_KEY_NAME=default
 
 Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: all three without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
 
-The E2E wrapper exits with status 10 in this case, and writes the same lines to `env-names.log` in its run directory.
-
 ## `PUBLIC_SUPABASE_PUBLISHABLE_KEY is required but not set`
 
 The frontend throws this when it creates a Supabase client and the root `.env` has no publishable key. Set `PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the `PUBLISHABLE_KEY` line of `yarn workspace @openvaa/supabase supabase status -o env`, as in the [Quick start](/developers-guide/quick-start). A `.env` that still names the key `PUBLIC_SUPABASE_ANON_KEY` is stopped earlier, by the guard above.
 
 ## `SUPABASE_SECRET_KEY is required but not set`
 
-`yarn db:seed` needs the local stack's secret key in the root `.env`. Print the keys with `yarn workspace @openvaa/supabase supabase status -o env` and copy the `SECRET_KEY` line's value into `SUPABASE_SECRET_KEY`, as in the [Quick start](/developers-guide/quick-start). The message also says that `SUPABASE_SERVICE_ROLE_KEY` is no longer read: rename that line if you have it.
+`yarn db:seed`, `yarn db:seed:teardown` and the E2E suite (and the dev-seed unit tests' live tier) need the local stack's secret key in the root `.env`. Print the keys with `yarn workspace @openvaa/supabase supabase status -o env` and copy the `SECRET_KEY` line's value into `SUPABASE_SECRET_KEY`, as in the [Quick start](/developers-guide/quick-start). The message also says that `SUPABASE_SERVICE_ROLE_KEY` is no longer read: rename that line if you have it.
 
 ## An Edge Function answers `{"error":"Internal server error"}`
 
