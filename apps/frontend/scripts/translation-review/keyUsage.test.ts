@@ -82,9 +82,7 @@ describe('buildKeyUsage', () => {
     });
     const usage = build();
     expect(usage.usageOf('contestantApp.login.title').whereShown).toBe('contestant/login');
-    expect(usage.usageOf('contestantApp.home.details').whereShown).toBe(
-      'contestant/[entityType]/nominations/details'
-    );
+    expect(usage.usageOf('contestantApp.home.details').whereShown).toBe('contestant/[entityType]/nominations/details');
     expect(usage.usageOf('contestantApp.home.setPassword').whereShown).toBe('gate: set-password');
     expect(usage.usageOf('common.fromComponent').whereShown).toBe('component X (used on: contestant/settings)');
     expect(usage.usageOf('authConfirm.title').whereShown).toBe('confirm page');
@@ -128,10 +126,10 @@ describe('buildKeyUsage', () => {
     await tree({
       ...catalogue(),
       'src/routes/contestant/login/+page.svelte': [
-        "<Button variant=\"main\" text={t('contestantApp.login.submit')} />",
+        '<Button variant="main" text={t(\'contestantApp.login.submit\')} />',
         "<Tabs tabs={[{ id: 'a', label: t('contestantApp.login.tab') }]} />",
-        "<Radio name=\"mode\" value=\"a\" label={t('contestantApp.login.radio')} />",
-        "<h1 tabindex=\"-1\">{t('contestantApp.login.title')}</h1>",
+        '<Radio name="mode" value="a" label={t(\'contestantApp.login.radio\')} />',
+        '<h1 tabindex="-1">{t(\'contestantApp.login.title\')}</h1>',
         "<p>{t('contestantApp.login.body')}</p>"
       ].join('\n')
     });
@@ -146,7 +144,8 @@ describe('buildKeyUsage', () => {
   it("marks a key the Contestant App reaches through its import graph, and not one only the voters' app uses", async () => {
     await tree({
       ...catalogue(),
-      'src/routes/contestant/x/+page.svelte': "<script>import A from '../../../lib/dynamic-components/A/A.svelte';</script>",
+      'src/routes/contestant/x/+page.svelte':
+        "<script>import A from '../../../lib/dynamic-components/A/A.svelte';</script>",
       'src/lib/dynamic-components/A/A.svelte': "<script>import B from '$lib/components/B/B.svelte';</script>",
       'src/lib/components/B/B.svelte': "<p>{t('components.deep')}</p>",
       'src/routes/(voters)/results/+page.svelte': "<p>{t('results.voterOnly')}</p>"
@@ -177,9 +176,18 @@ describe('buildKeyUsage', () => {
         "<script>import type { Info } from '#types/info.ts';</script><p>{t('feedback.send')} {t('about.title')} {t('info.title')}</p>"
     });
     const usage = build();
-    for (const key of ['maintenance.title', 'error.heading', 'feedback.send', 'help.title', 'about.title', 'info.title'])
+    for (const key of [
+      'maintenance.title',
+      'error.heading',
+      'feedback.send',
+      'help.title',
+      'about.title',
+      'info.title'
+    ])
       expect(usage.usageOf(key).contestantApp, key).toBe(true);
     expect(usage.usageOf('error.heading').whereShown).toBe('error view');
-    expect(usage.usageOf('maintenance.title').whereShown).toBe('component MaintenancePage (used on: every page (root layout))');
+    expect(usage.usageOf('maintenance.title').whereShown).toBe(
+      'component MaintenancePage (used on: every page (root layout))'
+    );
   });
 });
