@@ -194,7 +194,6 @@
 
     <div class="mt-lg">
       {#if appSettings.access.voterApp}
-        <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
         <Button
           onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')} />
