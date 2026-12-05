@@ -268,7 +268,7 @@ export default [
       // Flat config REPLACES this array too — it does not merge it. The two inherited entries of shared-config/eslint.config.mjs, the TS-enum ban and the dynamic subpath-import extension ban, are therefore re-included VERBATIM below, selector and message byte-identical.
       // Dropping either would silently delete that ban for every file under
       // `apps/frontend/src/**` AND produce zero errors, because the frontend
-      // contains no enums and no extensionless dynamic subpath import today — so no gate in this repository would catch it.
+      // contains no enums and no extensionless dynamic subpath import today — so only the standing regressions in `eslint-adapter-singleton-guard.test.ts` would catch it.
       'no-restricted-syntax': [
         'error',
         {
@@ -373,7 +373,7 @@ export default [
   // WHAT IS BANNED IS THE SHAPE, NOT A LIBRARY CALL. Banning a call would miss a NEW schema; banning strictness would miss a permissive schema carrying the same degrade branch. No boundary schema carries such a branch today, but that leaves the CLASS open — one new helper written in that shape undoes all of it. These five entries are what mechanically says no.
   //
   // ⚠ FLAT-CONFIG REPLACE, measured rather than reasoned — the same trap the two blocks above document, and the reason the first three entries below look like duplication. Without the three entries below, the per-file replacement drops the enum, dynamic store-import and dynamic subpath-import extension bans for every adapter file silently. The entries are therefore re-included BYTE-IDENTICALLY from their sources — `TSEnumDeclaration` and the subpath-import extension `ImportExpression` from `packages/shared-config/eslint.config.mjs`, the dynamic `svelte/store` `ImportExpression` from the `src/**` store-guard block above — selector and message text alike.
-  // A future editor who tidies this duplication away reopens the hole. Do not. The detectors are the standing regressions in `src/lib/_guards/eslint-parse-posture-guard.test.ts` for the enum and `svelte/store` entries, and the dynamic subpath-import case in `src/lib/_guards/eslint-adapter-boundary-guard.test.ts`, which lints at an adapter-tree path among others.
+  // A future editor who tidies this duplication away reopens the hole. Do not. The detectors are the standing regressions in `src/lib/_guards/eslint-parse-posture-guard.test.ts` for the enum and `svelte/store` entries, and zone C of the standing regressions in `src/lib/_guards/eslint-adapter-singleton-guard.test.ts`, which probe all three, the dynamic subpath-import entry among them.
   //
   // ⚠ The sibling IMPORT-restriction rule that the `svelte/store` guard above pairs with its syntax ban is DELIBERATELY NOT SET in this object. Leaving a rule entirely unset means no replacement occurs for it and its inherited array survives untouched for adapter files; setting it to an empty array is NOT the same thing and would delete those bans.
   //

@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
  *
  * The guard is ONE ban expressed as a PAIR of rules, and this spec proves BOTH halves fire. `no-restricted-imports` inspects `ImportDeclaration` nodes only. Measured against the real tree, that half alone catches 3 of the 8 leaking route files and 0 of their 13 actual Supabase calls, because the leakage is `event.locals.supabase` — a `MemberExpression` the import rule cannot see, in files five of which have no Supabase import at all. A spec that exercised only the import half would report a working guard that misses the entire measured leak.
  *
- * Matrix axes and the deliberate trim. The full matrix would be six guarded directories x two extensions x four violation fixtures x three assertions, which is roughly 150 assertions, too many to read. The trim taken here is THREE guarded directories — one server-route tree, one API-route tree and one component tree — which are the three structurally distinct loci the boundary can be crossed from. The dropped directories differ from a kept one only in their path text, and the `files` glob is measured by the kept probes rather than quoted. 3 dirs x 2 ext x 4 fixtures x 3 assertions = 72 matrix assertions, plus 4 clean-code silence probes, 4 allowed-locus silence probes, 2 shrinking-allowlist probes and 8 inherited-ban standing regressions.
+ * Matrix axes and the deliberate trim. The full matrix would be six guarded directories x two extensions x four violation fixtures x three assertions, which is roughly 150 assertions, too many to read. The trim taken here is THREE guarded directories — one server-route tree, one API-route tree and one component tree — which are the three structurally distinct loci the boundary can be crossed from. The dropped directories differ from a kept one only in their path text, and the `files` glob is measured by the kept probes rather than quoted. 3 dirs x 2 ext x 4 fixtures x 3 assertions = 72 matrix assertions, plus 4 clean-code silence probes, 4 allowed-locus silence probes, 2 shrinking-allowlist probes and 6 inherited-ban standing regressions.
  *
  * Stable anchor, deliberately NOT a line citation: the guard lives in `apps/frontend/eslint.config.mjs`, in the config object whose `ignores` is `ADAPTER_BOUNDARY_ALLOWLIST`. Line ranges move on every edit; rule keys and the allowlist identifier do not.
  *
@@ -17,7 +17,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * 2. `new ESLint()` is constructed WITHOUT a config option. ESLint resolves the configuration nearest each linted file, and for every probe path below that is the real `apps/frontend/eslint.config.mjs` — the same file `apps/frontend/package.json`'s lint script resolves. That lookup is how the frontend config, and so the rules under test, reach this spec. Passing `overrideConfigFile`, `overrideConfig` or `baseConfig` here would replace or extend that resolution, and this spec would then measure a different config than the gate does.
  * 3. Assert on `ruleId`, never on a bare problem count. A violating fixture also trips unrelated rules — `unused-imports/no-unused-imports` is an ERROR in shared-config — so a count assertion would pass for the wrong reason.
  * 4. FIVE bans share `ruleId === 'no-restricted-syntax'` and FIVE share `ruleId === 'no-restricted-imports'`. Assertions therefore disambiguate on the MESSAGE SUBSTRING and NEVER on line or column. Line and column move with any edit; the messages are the contract.
- * 5. The flat-config REPLACE trap gets a standing regression case PER INHERITED BAN, not just for the enum one. Flat config REPLACES the inherited option arrays per file for both rules, and these eight cases, one per inherited ban with the dynamic subpath-import one probed in each of the three blocks that set `no-restricted-syntax`, are what keeps that answer true after a future editor restructures the blocks. Dropping an inherited entry produces ZERO errors on the real tree, so no other gate in this repository would catch it.
+ * 5. The flat-config REPLACE trap gets a standing regression case PER INHERITED BAN, not just for the enum one. Flat config REPLACES the inherited option arrays per file for both rules, and these six cases, one per inherited ban, are what keeps that answer true for the boundary block after a future editor restructures the blocks. Dropping an inherited entry produces ZERO errors on the real tree, so lint alone would not report it; `eslint-adapter-singleton-guard.test.ts` probes the same inherited `no-restricted-syntax` entries in every block that sets that rule.
  */
 
 // Invariant 2: no config option, so ESLint resolves the real apps/frontend/eslint.config.mjs for each probe path.
@@ -217,7 +217,7 @@ describe('adapter-boundary ESLint guard', () => {
     });
   });
 
-  // Standing regressions for the flat-config REPLACE trap, one per inherited ban (invariant 5). The guard block sets BOTH restricted rules for every guarded file, so BOTH inherited option arrays are replaced wholesale rather than merged. The probes run at a GUARDED path on purpose: that is where the replacement happens, and therefore where a dropped entry would vanish. The dynamic subpath-import ban is probed in all three blocks that set `no-restricted-syntax`, since each replaces the inherited array.
+  // Standing regressions for the flat-config REPLACE trap, one per inherited ban (invariant 5). The guard block sets BOTH restricted rules for every guarded file, so BOTH inherited option arrays are replaced wholesale rather than merged. The probes run at a GUARDED path on purpose: that is where the replacement happens, and therefore where a dropped entry would vanish.
   describe('inherited bans survive the flat-config REPLACE (standing regressions)', () => {
     const guardedPath = path.join(SRC, 'lib/components', '__adapter_guard_probe__.ts');
 
@@ -275,14 +275,9 @@ describe('adapter-boundary ESLint guard', () => {
       expect(hits.length).toBeGreaterThan(0);
     });
 
-    // One path per block that sets `no-restricted-syntax`: the boundary block, the `src/**` store-guard block (an allowlisted file) and the adapter-tree block.
-    it.each([
-      ['lib/components/__adapter_guard_probe__.ts'],
-      ['hooks.server.ts'],
-      ['lib/api/adapters/supabase/__adapter_guard_probe__.ts']
-    ])('still enforces the inherited dynamic subpath-import extension ban at src/%s', async (relativePath) => {
+    it('still enforces the inherited dynamic subpath-import extension ban', async () => {
       const [result] = await eslint.lintText("export const load = () => import('#lib/utils/thing');\n", {
-        filePath: path.join(SRC, relativePath)
+        filePath: guardedPath
       });
       const hits = result.messages.filter(
         (m) => m.ruleId === 'no-restricted-syntax' && m.message.includes('Write a subpath import with its file')

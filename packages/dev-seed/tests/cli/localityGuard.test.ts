@@ -1,7 +1,9 @@
 /**
  * The service-role locality guard as seen through the seed and teardown CLIs.
  *
- * Each case runs the real CLI in a subprocess. SUPABASE_URL, PUBLIC_SUPABASE_URL, the key and the opt-out are all preset in the child's environment, so the repo-root `.env` the CLI loads cannot change them.
+ * Each CLI case runs the real CLI in a subprocess. SUPABASE_URL, PUBLIC_SUPABASE_URL, the key and the opt-out are all preset in the child's environment, so the repo-root `.env` the CLI loads cannot change them.
+ *
+ * The `createTeardownClient` case calls the factory in process. Importing it loads the repo-root `.env` into this worker, and the subprocesses inherit the worker's environment, but every subprocess case sets or removes each variable it asserts on.
  *
  * The `.env` load-order cases instead export none of them and simulate the repo-root `.env` through the `fixtures/simulateRootEnv.mjs` preload, which also disables the network, so the real `.env` is neither read nor written and no database is contacted.
  */

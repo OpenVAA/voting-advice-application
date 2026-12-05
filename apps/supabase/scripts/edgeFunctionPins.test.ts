@@ -1,5 +1,5 @@
 /**
- * The Edge Functions import their npm packages as `npm:<name>@<version>` literals, which Deno resolves when a function boots, outside `yarn.lock` and outside the dependency audit. These cases read every npm release each function's module graph loads, as `deno info` resolves it, and hold the releases to each other and, for a package a function imports and this workspace also installs, to the installed version, so a lockfile refresh that moves the installed package cannot leave a function on another version unnoticed.
+ * The Edge Functions import their npm packages as `npm:<name>@<version>` literals, which Deno resolves when a function boots, outside `yarn.lock`. These cases read every npm release each function's module graph loads, as `deno info` resolves it, and hold the releases to each other and, for a package a function imports and this workspace also installs, to the installed version, so a lockfile refresh that moves the installed package cannot leave a function on another version unnoticed.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
