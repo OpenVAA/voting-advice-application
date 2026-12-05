@@ -14,14 +14,14 @@ Displays a warning if the selected constituency does not have nominations in all
 
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { isValidResult } from '#lib/api/utils/isValidResult.js';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { sanitizeHtml } from '#lib/utils/sanitize.js';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { goto } from '$app/navigation';
   import type { Snippet } from 'svelte';
   import type { DPDataType } from '#lib/api/base/dataTypes.ts';

@@ -28,7 +28,7 @@
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
   import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
-  import { VoterNav } from '#lib/dynamic-components/navigation/voter//index.ts';
+  import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';
   import type { Snippet } from 'svelte';
 
   ////////////////////////////////////////////////////////////////////

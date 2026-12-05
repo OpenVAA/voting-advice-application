@@ -141,6 +141,11 @@ export default [
               regex: '^(\\.\\./){2,}lib(/|$)',
               message:
                 'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
+            },
+            {
+              regex: '^#(lib|types|contestant|layouts)/(?!paraglide/)(?!(?:[^/]+/)*[^/]+\\.(?:ts|svelte)$)',
+              message:
+                "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
             }
           ]
         }

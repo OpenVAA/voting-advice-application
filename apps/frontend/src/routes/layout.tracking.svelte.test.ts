@@ -53,7 +53,7 @@ vi.mock('#lib/contexts/auth/index.ts', () => ({ initAuthContext: () => ({}) }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ initComponentContext: () => ({}) }));
 vi.mock('#lib/contexts/data/index.ts', () => ({ initDataContext: () => ({}) }));
 vi.mock('#lib/contexts/i18n/index.ts', () => ({ initI18nContext: () => ({}) }));
-vi.mock('#lib/contexts/layout', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
+vi.mock('#lib/contexts/layout/index.ts', () => ({ initLayoutContext: () => ({ routeTitle: { current: '' } }) }));
 
 // The components the layout renders around its page, none of which these cases look at. Each stand-in renders nothing.
 vi.mock('#layouts/main/index.ts', () => ({ MaintenancePage: () => undefined }));

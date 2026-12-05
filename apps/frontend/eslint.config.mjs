@@ -236,7 +236,7 @@ export default [
   // Ban `svelte/store` so any reintroduction of the store seam fails
   // `yarn lint:check`. The glob spans the whole `src/**` tree at five extensions —
   // `.ts`, `.js`, `.mjs`, `.cjs` and `.svelte`. Narrowing either the tree or the extension list reopens the hole: a live static store import in a `.js` file under `src/lib/components` passes an otherwise-identical gate untouched.
-  // Flat config REPLACES (does not merge) the `no-restricted-imports` array for in-scope files, so the inherited deep-relative-`lib` `patterns` ban (shared-config/eslint.config.mjs:147-152) is re-included VERBATIM here. Omitting it would silently drop that ban for these files, because the replacement is total rather than additive.
+  // Flat config REPLACES (does not merge) the `no-restricted-imports` array for in-scope files, so the two inherited `patterns` bans of shared-config/eslint.config.mjs, deep-relative `lib` and the subpath-import extension, are re-included VERBATIM here. Omitting either would silently drop that ban for these files, because the replacement is total rather than additive.
   {
     files: ['src/**/*.{ts,js,mjs,cjs,svelte}'],
     rules: {
@@ -255,6 +255,11 @@ export default [
               regex: '^(\\.\\./){2,}lib(/|$)',
               message:
                 'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
+            },
+            {
+              regex: '^#(lib|types|contestant|layouts)/(?!paraglide/)(?!(?:[^/]+/)*[^/]+\\.(?:ts|svelte)$)',
+              message:
+                "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
             }
           ]
         }
@@ -284,7 +289,7 @@ export default [
   //
   // This block is ONE ban expressed as a PAIR of rules, exactly as the `svelte/store` guard above is, and for the same structural reason. `no-restricted-imports` inspects `ImportDeclaration` nodes only, so the import half alone misses most leaks: the leakage is `event.locals.supabase` — a `MemberExpression`, which that rule cannot see — and a file that reads it need not import Supabase at all. Edit both rules together or neither.
   //
-  // FLAT-CONFIG REPLACE, measured rather than reasoned, for BOTH `no-restricted-imports` and `no-restricted-syntax`: when two config objects match the same file and both set a rule, the LATER object's options array replaces the earlier one's ENTIRELY, and the replacement is per-file rather than global. A strict-subset glob does not let both configs apply. Therefore all FOUR entries inherited from the block above are re-included here BYTE-IDENTICALLY: the `svelte/store` `paths` entry, the deep-relative-`lib` `patterns` entry, the `TSEnumDeclaration` selector and the `ImportExpression` selector. Dropping any of them would delete that ban for every guarded file WHILE PRODUCING ZERO ERRORS, which is why `eslint-adapter-boundary-guard.test.ts` carries a standing regression case per inherited entry.
+  // FLAT-CONFIG REPLACE, measured rather than reasoned, for BOTH `no-restricted-imports` and `no-restricted-syntax`: when two config objects match the same file and both set a rule, the LATER object's options array replaces the earlier one's ENTIRELY, and the replacement is per-file rather than global. A strict-subset glob does not let both configs apply. Therefore all FIVE entries inherited from the block above are re-included here BYTE-IDENTICALLY: the `svelte/store` `paths` entry, the deep-relative-`lib` and subpath-import-extension `patterns` entries, the `TSEnumDeclaration` selector and the `ImportExpression` selector. Dropping any of them would delete that ban for every guarded file WHILE PRODUCING ZERO ERRORS, which is why `eslint-adapter-boundary-guard.test.ts` carries a standing regression case per inherited entry.
   //
   // SCOPE. The `files` glob is the same `src/**` tree as the block above, minus `ADAPTER_BOUNDARY_ALLOWLIST`. Scoping is the whole mitigation for the member-expression selector, which fires on ANY `.supabase` access — including `this.supabase` inside the adapter, which is what the adapter is FOR. The allowlist is declared and annotated at the top of this file.
   {
@@ -308,14 +313,19 @@ export default [
                 'Use the #lib alias instead of deep relative imports. Example: import X from "#lib/components/Foo.ts".'
             },
             {
+              regex: '^#(lib|types|contestant|layouts)/(?!paraglide/)(?!(?:[^/]+/)*[^/]+\\.(?:ts|svelte)$)',
+              message:
+                "Write a subpath import with its file's extension: #lib/utils/foo.ts, #lib/components/foo/index.ts or #lib/components/foo/Foo.svelte."
+            },
+            {
               regex: '^@supabase/',
               message:
-                'Supabase packages are banned outside the adapter. Call through the `#lib/api/dataProvider` or `#lib/api/dataWriter` interface instead.'
+                'Supabase packages are banned outside the adapter. Call through the `#lib/api/dataProvider.ts` or `#lib/api/dataWriter.ts` interface instead.'
             },
             {
               regex: '^#lib/(supabase|api/adapters)(/|$)',
               message:
-                'The Supabase adapter and its client factories must not be imported directly. Use the `#lib/api/{dataProvider,dataWriter,feedbackWriter}` selectors instead.'
+                'The Supabase adapter and its client factories must not be imported directly. Use the `#lib/api/{dataProvider,dataWriter,feedbackWriter}.ts` selectors instead.'
             }
           ]
         }

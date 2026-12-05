@@ -15,7 +15,7 @@
 
 <script lang="ts">
   import { isEmoji, isImage } from '@openvaa/app-shared';
-  import { Image } from '#lib/components/image//index.ts';
+  import { Image } from '#lib/components/image/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';
   import { HeroEmoji } from '../heroEmoji';

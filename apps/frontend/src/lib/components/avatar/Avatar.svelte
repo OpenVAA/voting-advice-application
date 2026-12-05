@@ -16,7 +16,7 @@
 -->
 
 <script lang="ts">
-  import { Image } from '#lib/components/image//index.ts';
+  import { Image } from '#lib/components/image/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';

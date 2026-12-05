@@ -3,7 +3,7 @@ import { LocalServerDataProvider } from './localServerDataProvider';
 import type { ReadPath } from '../localPaths';
 
 // The file paths derive from a private env variable that the test environment does not provide; `read` is stubbed below, so the paths are never used.
-vi.mock('#lib/server/constants', () => ({ constants: { LOCAL_DATA_DIR: '' } }));
+vi.mock('#lib/server/constants.ts', () => ({ constants: { LOCAL_DATA_DIR: '' } }));
 
 /**
  * The local files the provider reads, keyed by endpoint. Each filter axis has a row that lists the filtered value, one that lists another value, one that omits the list and one whose list is empty, because `get_questions` treats the last two alike.
