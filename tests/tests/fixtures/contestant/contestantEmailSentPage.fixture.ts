@@ -8,13 +8,13 @@
  * **The wait is never waited out.** The screen counts the wait on the page's own clock, and the server sends one mail to an address in a minute. So a test puts the page's clock under its control with `installClock()` before the navigation that leads to the screen, moves it past the wait with `advancePastTheWait()` — by the application's own constant, imported and not copied — and presses through `pressResend()`, which first gives the address's slot on the server back through the admin client.
  *
  * Surface:
- *  - openDirectly()                — go to the screen's address, as a visitor who made no request in this tab does. It waits for nothing.
+ *  - openDirectly(locale?)         — go to the screen's address, in English or in the locale given, as a visitor who made no request in this tab does. It waits for nothing but the locale.
  *  - installClock()                — put the page's clock under the test's control. Call it before the navigation that leads to the screen.
  *  - holdClockStill()              — make the page's clock show one moment throughout, so that the count stays where it began. Call it before the navigation that leads to the screen.
  *  - reload()                      — load the page again at its own address.
  *  - expectShown({ wording, address }) — the screen is shown in this wording, with this address or with none.
  *  - expectAddressInFirstSentence(address, wording) — the first sentence names the address in bold, and no list shows it apart.
- *  - expectSupportThenResendInBody() — below the sentences, the body holds the sentence whose words lead to support, then "Send again", and the actions hold neither.
+ *  - expectSupportThenResendInBody(locale?) — below the sentences, the body holds the sentence whose words lead to support, then "Send again", and the actions hold neither.
  *  - expectAskedAgain(shown)       — the sentence for a request made again too soon is there or is not.
  *  - shape(address)                — what the screen shows, as data to compare with another visit to it.
  *  - expectResendWaiting()         — the control is unavailable, can still be focused, and carries the count of the wait in its label and its accessible name alone.
@@ -34,7 +34,9 @@ import { expect } from '@playwright/test';
 import { RESEND_WAIT_SECONDS } from '../../../../apps/frontend/src/lib/auth/entryFlow/entryFlow';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
-import { messagesOf } from '../../utils/messages';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { localePath } from '../../utils/localePath';
+import { messageOf, messagesOf } from '../../utils/messages';
 import { expectCountInName } from '../../utils/resendCountdown';
 import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
@@ -48,14 +50,17 @@ import type { ScreenShape } from '../shared/screenShape.fixture';
 /** What the screen's status region can say: that a new email was requested, or that another can now be asked for. */
 export type ContestantEmailSentStatus = 'requested' | 'ready';
 
+/**
+ * The messages of the screen in a locale, read from the message source rather than copied.
+ *
+ * @param locale - The locale whose catalogue is read.
+ */
+function emailSentMessagesOf(locale: string): Record<string, unknown> {
+  return (messagesOf('common', locale).account as Record<string, Record<string, unknown>>).emailSent;
+}
+
 /** The messages of the screen, read from the English message source rather than copied. */
-const EMAIL_SENT_MESSAGES = (messagesOf('common').account as Record<string, Record<string, unknown>>).emailSent;
-
-/** The messages shared by the screens of the app, read from the English message source rather than copied. */
-const COMMON_MESSAGES = messagesOf('common');
-
-/** The messages shared by the screens of the Contestant App, read from the English message source rather than copied. */
-const CONTESTANT_COMMON_MESSAGES = messagesOf('contestantApp.common');
+const EMAIL_SENT_MESSAGES = emailSentMessagesOf('en');
 
 /** The first sentence of each wording that names the address, with the address's place marked by `{email}` inside `<strong>`. */
 const INTRO_WITH_ADDRESS: Readonly<Record<'signIn' | 'recovery', string>> = Object.freeze({
@@ -98,10 +103,13 @@ export function createContestantEmailSentPage(
     /**
      * Go to the screen's address, as a visitor who made no request in this tab does: by a link kept from before, a reload or a typed address.
      *
-     * The step waits for nothing. The screen is not shown to such a visitor, so the caller asserts where they end.
+     * The step waits for nothing but the document's locale. The screen is not shown to such a visitor, so the caller asserts where they end.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route, locale: 'en' }));
+    async openDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route, locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -177,8 +185,11 @@ export function createContestantEmailSentPage(
      * Assert the end of the screen's body, below its sentences: the sentence whose own words lead to support, then "Send again".
      *
      * The support sentence is the message source's, its one link has the link words and leads to the support section of the Help page, and the screen holds no Contact support button. "Send again" stands in the body below that sentence, and the screen's actions hold neither.
+     *
+     * @param locale - The locale the screen is shown in, English by default.
      */
-    async expectSupportThenResendInBody(): Promise<void> {
+    async expectSupportThenResendInBody(locale = 'en'): Promise<void> {
+      const emailSentMessages = emailSentMessagesOf(locale);
       const panel = page.getByTestId(ids.panel);
       const intro = panel.getByTestId(ids.intro);
       const sentence = panel.getByTestId(ids.support);
@@ -186,13 +197,13 @@ export function createContestantEmailSentPage(
       await expect(sentence, 'the support sentence, in the body').toBeVisible();
       await expect(resend, '"Send again", in the body').toBeVisible();
 
-      const words = String(CONTESTANT_COMMON_MESSAGES.contactSupportLink);
-      await expect(sentence).toHaveText(String(EMAIL_SENT_MESSAGES.support).replace('{contactSupportLink}', words));
+      const words = messageOf('contestantApp.common', 'contactSupportLink', locale);
+      await expect(sentence).toHaveText(String(emailSentMessages.support).replace('{contactSupportLink}', words));
       const link = sentence.getByRole('link');
       await expect(link).toHaveCount(1);
       await expect(link).toHaveText(words);
       const target = new URL((await link.getAttribute('href')) ?? '', page.url());
-      expect(target.pathname).toBe(buildRoute({ route: 'ContestantAppHelp', locale: 'en' }));
+      expect(target.pathname).toBe(localePath(locale) + buildRoute({ route: 'ContestantAppHelp', locale }));
       expect(target.hash).toBe(SUPPORT_SECTION);
       await expect(page.getByTestId(testIds.contestant.common.contactSupport)).toHaveCount(0);
 
@@ -212,7 +223,7 @@ export function createContestantEmailSentPage(
         sentenceBox!.y + sentenceBox!.height - EDGE_TOLERANCE
       );
 
-      const actions = page.getByRole('region', { name: String(COMMON_MESSAGES.primaryActions) });
+      const actions = page.getByRole('region', { name: messageOf('common', 'primaryActions', locale) });
       await expect(actions, "the screen's actions").toBeVisible();
       await expect(actions.getByTestId(ids.resend), '"Send again" among the actions').toHaveCount(0);
       await expect(actions.getByTestId(ids.support), 'the support sentence among the actions').toHaveCount(0);

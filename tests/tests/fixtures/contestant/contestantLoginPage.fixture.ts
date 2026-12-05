@@ -4,8 +4,8 @@
  * Function-fixture for the two screens a contestant signs in through: the login screen, which offers the app's entries, and the sign-in screen, which holds the email and password form. Sibling to other candidate-fixtures; composed in `contestant-journey.ts` and `contestant-registration.ts`.
  *
  * Surface:
- *  - goToPage()                    — open the sign-in screen and wait for its form.
- *  - signInFromCold(email, password) — open the sign-in screen, again if its form does not appear, and sign in. For a setup that may be the first to ask the backend for anything.
+ *  - goToPage(locale?)             — open the sign-in screen, in English or in the locale given, and wait for its form.
+ *  - signInFromCold(email, password, locale?) — open the sign-in screen, in English or in the locale given, again if its form does not appear, and sign in. For a setup that may be the first to ask the backend for anything.
  *  - enterEmail(email)             — fill the login-email field.
  *  - enterPassword(password)       — fill the password-field input.
  *  - submit()                      — click the login-submit button.
@@ -13,7 +13,7 @@
  *  - expectErrorMessage(text?)     — assert the login-errorMessage testid is visible; optional `text` matches content.
  *
  * The login screen:
- *  - openEntryDirectly()           — go to the login screen's address and wait for nothing.
+ *  - openEntryDirectly(locale?)    — go to the login screen's address, in English or in the locale given, and wait for nothing but the locale.
  *  - expectEntryShown()            — the login screen is shown.
  *  - expectEntryNotShown()         — the login screen is not rendered.
  *  - expectRegisterOffered(offered) — the screen says whether registration is offered, and its Register entry is there or is not.
@@ -25,22 +25,22 @@
  *  - expectNotice(reason)          — the notice under the title is shown, with the sentence of its reason: a user who was signed out, a link that could not be used, a link whose address another account took, a logout count that ran out, or a logout in another tab or window.
  *  - expectHeadingDescribedByNotice(reason) — the screen's heading has focus, and its accessible description is the sentence of the notice's reason.
  *  - expectNoNotice()              — the screen shows no notice.
- *  - expectEndedOnEntry()          — the visitor has ended on the login screen, at its bare address and with nothing said about how they got there.
- *  - expectOnEntry()               — the visitor is on the login screen, at its address with any query, as where the gate sends a request with no session.
- *  - openSettingsWithNoSession()   — go to the address of the settings page, which only a signed-in user is shown, and wait for nothing.
- *  - expectLedToSettings()         — the visitor is on the settings page, at its address.
+ *  - expectEndedOnEntry(locale?)   — the visitor has ended on the login screen, at its bare address and with nothing said about how they got there.
+ *  - expectOnEntry(locale?)        — the visitor is on the login screen, at its address with any query, as where the gate sends a request with no session.
+ *  - openSettingsWithNoSession(locale?) — go to the address of the settings page, which only a signed-in user is shown, and wait for nothing.
+ *  - expectLedToSettings(locale?)  — the visitor is on the settings page, at its address.
  *
  * The sign-in screen:
  *  - openSignIn({ redirectTo, locale }) — open the sign-in screen by its address, in English or in the locale given, with the redirect target when one is given, and wait for it.
- *  - openSignInDirectly()          — go to the sign-in screen's address and wait for nothing.
+ *  - openSignInDirectly(locale?)   — go to the sign-in screen's address, in English or in the locale given, and wait for nothing but the locale.
  *  - expectSignInShown()           — the sign-in screen is shown.
  *  - expectSignInNotShown()        — the sign-in screen is not rendered.
  *  - expectSignInAnswersLocked()   — the sign-in screen shows the sentence that says answers are locked.
  *  - signInScriptLoaded()          — wait until the sign-in screen's script has loaded.
  *  - expectNoPasswordYetLink(offered) — the link for a user without a password is there or is not.
  *  - typeEmail(address)            — type an address into the email field.
- *  - followForgotPassword()        — press the link that leads to the forgot-password page, and wait for that page's address.
- *  - followNoPasswordYet()         — press the link for a user without a password, which leads to the forgot-password page, and wait for that page's address.
+ *  - followForgotPassword(locale?) — press the link that leads to the forgot-password page, and wait for that page's address.
+ *  - followNoPasswordYet(locale?)  — press the link for a user without a password, which leads to the forgot-password page, and wait for that page's address.
  *  - expectEmailError()            — the email field shows its error, is marked invalid and has focus.
  *  - expectFailure(status)         — the message of a refused sign-in is shown, for the status the server answered with.
  *  - expectWrongCredentials()      — the refusal shown is the one for an address and a password that do not sign in: its status and its sentence.
@@ -52,7 +52,7 @@
  *  - expectTypedTextAtTheBodySize() — the email and password controls and the sign-in button set their text at the body's size.
  *  - getEmailField()               — the email control, for a step that measures it.
  *  - getPasswordField()            — the password control, for a step that measures it.
- *  - expectPasswordServedMasked()  — the HTML the server sends holds the password control masked.
+ *  - expectPasswordServedMasked(locale?) — the HTML the server sends holds the password control masked.
  *  - expectPasswordTogglePair()    — the toggle shows what was typed, and a second press masks it again.
  *  - expectPasswordToggleFromTheKeyboard() — the toggle, reached by Tab and pressed with Space and then Enter, shows and masks what was typed, keeps the focus, says whether it is pressed and keeps its name.
  *
@@ -69,7 +69,9 @@ import {
   waitForNavigationFocusReset
 } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectDocumentLocale } from '../../utils/documentLocale';
 import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
+import { localePath } from '../../utils/localePath';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import { readScreenShape } from '../shared/screenShape.fixture';
@@ -119,11 +121,14 @@ export function createContestantLoginPage(page: Page) {
   return {
     /**
      * Open the sign-in screen and wait for its form.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async goToPage(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
+    async goToPage(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppLoginEmail', locale }));
       await expect(page.getByTestId(ids.signInPage)).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByTestId(ids.email)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -135,10 +140,11 @@ export function createContestantLoginPage(page: Page) {
      *
      * @param email - The address to sign in with.
      * @param password - The password to sign in with.
+     * @param locale - The locale to open the screen in, English by default.
      * @throws Error if the form has not appeared after the third opening.
      */
-    async signInFromCold(email: string, password: string): Promise<void> {
-      const signIn = buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' });
+    async signInFromCold(email: string, password: string, locale = 'en'): Promise<void> {
+      const signIn = localePath(locale) + buildRoute({ route: 'ContestantAppLoginEmail', locale });
       let formShown = false;
       for (let attempt = 1; attempt <= COLD_SIGN_IN_ATTEMPTS && !formShown; attempt++) {
         await page.goto(signIn, { waitUntil: 'domcontentloaded' });
@@ -201,10 +207,13 @@ export function createContestantLoginPage(page: Page) {
     /**
      * Go to the login screen's address, as a visitor does by a link kept from before or a typed address.
      *
-     * The step waits for nothing: a signed-in user is not shown the screen, so the caller asserts where they end.
+     * The step waits for nothing but the document's locale: a signed-in user is not shown the screen, so the caller asserts where they end.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openEntryDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppLogin', locale: 'en' }));
+    async openEntryDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppLogin', locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -319,9 +328,11 @@ export function createContestantLoginPage(page: Page) {
      * Assert that the visitor has ended on the login screen with nothing said about how they got there: the address is the login screen's own with no search parameter, the screen and its entry that leads to the sign-in screen are shown, and neither a notice nor a refused sign-in's message is rendered.
      *
      * For a visitor a screen of the entry flow turned away, as after a reload, and for a user who has logged out. The step opens nothing.
+     *
+     * @param locale - The locale whose address is expected, English by default.
      */
-    async expectEndedOnEntry(): Promise<void> {
-      const entryPath = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
+    async expectEndedOnEntry(locale = 'en'): Promise<void> {
+      const entryPath = localePath(locale) + buildRoute({ route: 'ContestantAppLogin', locale });
       await expect(page).toHaveURL((url) => url.pathname === entryPath && url.search === '', {
         timeout: SIGN_OUT_TIMEOUT
       });
@@ -335,9 +346,11 @@ export function createContestantLoginPage(page: Page) {
      * Assert that the visitor is on the login screen, whatever its address's query says: the path is the login screen's own, and the screen is shown.
      *
      * For a visitor the gate sent here from a page that needs a session, whose address carries the page asked for as its redirect target. The step opens nothing.
+     *
+     * @param locale - The locale whose address is expected, English by default.
      */
-    async expectOnEntry(): Promise<void> {
-      const entryPath = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
+    async expectOnEntry(locale = 'en'): Promise<void> {
+      const entryPath = localePath(locale) + buildRoute({ route: 'ContestantAppLogin', locale });
       // A sign-out, or a page's data answered with a redirect, is followed by the login page's data: two answers.
       await expect(page).toHaveURL((url) => url.pathname === entryPath, { timeout: SIGN_OUT_TIMEOUT });
       await expect(page.getByTestId(ids.page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
@@ -346,19 +359,24 @@ export function createContestantLoginPage(page: Page) {
     /**
      * Go to the address of the settings page, as a visitor does by a link kept from before.
      *
-     * The page is shown to a signed-in user alone, so the step waits for nothing: the caller asserts where a visitor with no session ends.
+     * The page is shown to a signed-in user alone, so the step waits for nothing but the document's locale: the caller asserts where a visitor with no session ends.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openSettingsWithNoSession(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppSettings', locale: 'en' }));
+    async openSettingsWithNoSession(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppSettings', locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
      * Assert that the visitor is on the settings page: the address is that page's own, at the app's root, and the page's button that saves a new password is shown.
      *
      * For the page a sign-in has led to. A visitor led to the app's home instead fails the address. The sign-in's redirect names the locale in the path, which the route builder leaves out for the base locale, so the path is compared with that prefix removed.
+     *
+     * @param locale - The locale whose address is expected, English by default.
      */
-    async expectLedToSettings(): Promise<void> {
-      const settings = buildRoute({ route: 'ContestantAppSettings', locale: 'en' });
+    async expectLedToSettings(locale = 'en'): Promise<void> {
+      const settings = localePath(locale) + buildRoute({ route: 'ContestantAppSettings', locale });
       // A sign-in that carries the settings as its redirect target reaches them after the form's post and the settings' data: two answers.
       await expect(page).toHaveURL((url) => url.pathname.replace(/^\/en(?=\/)/, '') === settings, {
         timeout: SIGN_IN_TO_TARGET_TIMEOUT
@@ -379,20 +397,23 @@ export function createContestantLoginPage(page: Page) {
      * @param options.locale - The locale of the screen, English by default.
      */
     async openSignIn({ redirectTo, locale = 'en' }: { redirectTo?: string; locale?: string } = {}): Promise<void> {
-      // The route holds no locale segment: the base locale `en` is served with no prefix, any other under `/<locale>`.
-      const address = (locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'ContestantAppLoginEmail', locale });
+      const address = localePath(locale) + buildRoute({ route: 'ContestantAppLoginEmail', locale });
       const search = redirectTo === undefined ? '' : `?${new URLSearchParams({ redirectTo })}`;
       await page.goto(`${address}${search}`);
       await expect(page.getByTestId(ids.signInPage)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expectDocumentLocale(page, locale);
     },
 
     /**
      * Go to the sign-in screen's address, as a visitor does by a link kept from before or a typed address.
      *
-     * The step waits for nothing: a signed-in user is not shown the screen, so the caller asserts where they end.
+     * The step waits for nothing but the document's locale: a signed-in user is not shown the screen, so the caller asserts where they end.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async openSignInDirectly(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
+    async openSignInDirectly(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppLoginEmail', locale }));
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -450,21 +471,25 @@ export function createContestantLoginPage(page: Page) {
 
     /**
      * Press the sign-in screen's link to the forgot-password page, and wait until the visitor is at that page's address.
+     *
+     * @param locale - The locale the sign-in screen was opened in, English by default.
      */
-    async followForgotPassword(): Promise<void> {
+    async followForgotPassword(locale = 'en'): Promise<void> {
       await page.getByTestId(ids.forgotPasswordLink).click();
-      const forgotPasswordPath = buildRoute({ route: 'ContestantAppForgotPassword', locale: 'en' });
+      const forgotPasswordPath = localePath(locale) + buildRoute({ route: 'ContestantAppForgotPassword', locale });
       await expect(page).toHaveURL((url) => url.pathname === forgotPasswordPath, { timeout: TIMEOUTS.slowPage });
     },
 
     /**
      * Press the sign-in screen's link for a user without a password, once it is shown, and wait until the visitor is at the forgot-password page's address.
+     *
+     * @param locale - The locale the sign-in screen was opened in, English by default.
      */
-    async followNoPasswordYet(): Promise<void> {
+    async followNoPasswordYet(locale = 'en'): Promise<void> {
       const link = page.getByTestId(ids.noPasswordYetLink);
       await expect(link).toBeVisible();
       await link.click();
-      const forgotPasswordPath = buildRoute({ route: 'ContestantAppForgotPassword', locale: 'en' });
+      const forgotPasswordPath = localePath(locale) + buildRoute({ route: 'ContestantAppForgotPassword', locale });
       await expect(page).toHaveURL((url) => url.pathname === forgotPasswordPath, { timeout: TIMEOUTS.slowPage });
     },
 
@@ -583,9 +608,13 @@ export function createContestantLoginPage(page: Page) {
 
     /**
      * Assert that the HTML the server sends for the sign-in screen holds the password control masked, whatever a script does afterwards.
+     *
+     * @param locale - The locale whose screen is asked for, English by default.
      */
-    async expectPasswordServedMasked(): Promise<void> {
-      const response = await page.request.get(buildRoute({ route: 'ContestantAppLoginEmail', locale: 'en' }));
+    async expectPasswordServedMasked(locale = 'en'): Promise<void> {
+      const response = await page.request.get(
+        localePath(locale) + buildRoute({ route: 'ContestantAppLoginEmail', locale })
+      );
       expect(response.ok()).toBe(true);
       const tags = (await response.text()).match(/<input\b[^>]*>/g) ?? [];
       const control = tags.filter((tag) => tag.includes(`data-testid="${testIds.shared.account.password.field}"`));
