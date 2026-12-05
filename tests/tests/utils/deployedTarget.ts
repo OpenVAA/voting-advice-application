@@ -91,7 +91,7 @@ export function evaluateGate({
   const target = readTarget(baseURL);
   const targetPage = fromTarget(page, target);
   return [
-    secretKeyCheck(env),
+    privilegedCredentialsCheck(env),
     originCheck(target, health, page),
     shaCheck(env, fromTarget(health, target)),
     refCheck(targetPage, dedicated),
@@ -99,10 +99,10 @@ export function evaluateGate({
   ];
 }
 
-function secretKeyCheck(env: GateEnv): GateCheck {
-  const set = FORBIDDEN_KEY_VARIABLES.filter((name) => (env[name] ?? '').trim() !== '');
+function privilegedCredentialsCheck(env: GateEnv): GateCheck {
+  const set = FORBIDDEN_CREDENTIAL_VARIABLES.filter((name) => (env[name] ?? '').trim() !== '');
   return {
-    name: 'secret-key-absent',
+    name: 'privileged-credentials-absent',
     pass: set.length === 0,
     observed: set.length === 0 ? 'unset' : set.map((name) => `${name} is set (value withheld)`).join(', '),
     expected: 'unset'
@@ -192,7 +192,7 @@ export function gateFailureMessage(result: GateResult): string {
 }
 
 /** The gate's checks, in the order they are evaluated and reported. */
-export const GATE_CHECK_ORDER = ['secret-key-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
+export const GATE_CHECK_ORDER = ['privileged-credentials-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
 
 /** The environment the gate reads, passed in by the caller. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;
@@ -221,7 +221,7 @@ export type FetchedDocument = { status: number; body: string; url: string } | { 
 export const DEPLOYED_GATE_HEADLINE = 'DEPLOYED SMOKE GATE FAILED';
 
 /** Environment variables whose non-blank value fails the gate: a smoke run holds no privileged key, no Management API token and no database password. */
-export const FORBIDDEN_KEY_VARIABLES = [
+export const FORBIDDEN_CREDENTIAL_VARIABLES = [
   'SUPABASE_SERVICE_ROLE_KEY',
   'SUPABASE_SECRET_KEY',
   'SUPABASE_ACCESS_TOKEN',

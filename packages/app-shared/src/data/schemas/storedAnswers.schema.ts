@@ -76,7 +76,7 @@ const StoredAnswerSchema = z.strictObject({
 export const StoredAnswersSchema = z.record(z.string(), StoredAnswerSchema.nullable());
 
 /**
- * The stored shape of an `answers` JSONB value. Mirrors `LocalizedAnswers`, which the frontend declares in `$lib/api/base/dataWriter.type`.
+ * The stored shape of an `answers` JSONB value. Mirrors `LocalizedAnswers`, which the frontend declares in `#lib/api/base/dataWriter.type.ts`.
  */
 export type StoredAnswers = z.infer<typeof StoredAnswersSchema>;
 

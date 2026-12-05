@@ -424,7 +424,7 @@ the host all the `https://${IDURA_DOMAIN}/...` URLs resolve to:
 | `IDENTITY_PROVIDER_ISSUER`           | `https://127.0.0.1:9443`                                       | `decryptAndVerifyIdToken.ts` `jwtVerify`              | `MOCK_ISSUER`: the `iss` every token the mock mints carries                                     |
 | `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` | `test-client-id`                                               | `idura.ts` + `decryptAndVerifyIdToken.ts` `jwtVerify` | `MOCK_AUDIENCE`: the `aud` every token the mock mints carries                                   |
 | `NODE_EXTRA_CA_CERTS`                | `tests/tests/support/mock-oidc-cert.pem`                       | Node, at process start                                | trusts the mock's certificate for the token and JWKS fetches                                    |
-| `IDENTITY_CALLBACK_SERVER_SECRET`    | `<generated for the run>`                                      | `$lib/server/constants` → `/api/oidc/callback`        | sent to `identity-callback` in `x-identity-callback-secret`; the Edge file holds the same value |
+| `IDENTITY_CALLBACK_SERVER_SECRET`    | `<generated for the run>`                                      | `#lib/server/constants.ts` → `/api/oidc/callback`     | sent to `identity-callback` in `x-identity-callback-secret`; the Edge file holds the same value |
 
 > **iss/aud alignment:** the mock issuer stamps its own constants `MOCK_ISSUER` and
 > `MOCK_AUDIENCE` onto every id_token it mints; it reads no environment for them. The wrapper

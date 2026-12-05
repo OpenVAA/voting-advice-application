@@ -20,7 +20,7 @@ import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * Dismiss the open popup-info overlay so it stops intercepting pointer events on the page-level controls (the `question-next` button sits behind the modal scrim while it is open). The overlay is the voter app's drawer host (`$lib/components/modal/drawerHost`): Escape is caught by the host's document-level key handler, which runs the payload's dismissal and then holds the payload mounted for the length of the out-animation before `dialog.close()`. The generous waiting timeout below is what absorbs that animation — a one-shot visibility read here would race it, and this project treats an intermittent failure as a real defect rather than as flakiness.
+ * Dismiss the open popup-info overlay so it stops intercepting pointer events on the page-level controls (the `question-next` button sits behind the modal scrim while it is open). The overlay is the voter app's drawer host (`#lib/components/modal/drawerHost/index.ts`): Escape is caught by the host's document-level key handler, which runs the payload's dismissal and then holds the payload mounted for the length of the out-animation before `dialog.close()`. The generous waiting timeout below is what absorbs that animation — a one-shot visibility read here would race it, and this project treats an intermittent failure as a real defect rather than as flakiness.
  */
 async function dismissInfoModal(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
