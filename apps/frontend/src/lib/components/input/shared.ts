@@ -12,9 +12,10 @@ export const outsideLabelClass = 'font-bold text-secondary mx-md mb-8 mt-lg';
 export const inputContainerClass =
   'flex min-h-touch items-center justify-between gap-2 overflow-hidden rounded-lg bg-[var(--inputBgColor)] vaa-control-edge';
 /**
- * The label rendered inside an input row, in small caps. A row has to hold a label of any length beside its control, so the label wraps between words, as every `.label` does by the project's rule in `app.css`. The row gives the label the width of its text on one line whenever the control keeps its minimum width beside it (see {@link inputAndIconContainerClass}); only a longer label wraps. A single word is never broken: the label keeps a minimum width, and a one-word label would otherwise lose its last letter to a second line when the control is at its narrowest.
+ * The label rendered inside an input row, in small caps. A row has to hold a label of any length beside its control, so the label wraps between words, as every `.label` does by the project's rule in `app.css`. The row gives the label the width of its text on one line whenever the control keeps its minimum width beside it (see {@link inputAndIconContainerClass}); only a longer label wraps. A word that fits on a line of its own is never broken: the label keeps a minimum width, and a one-word label would otherwise lose its last letter to a second line when the control is at its narrowest. A word wider than the whole label, such as a long compound beside a control at its minimum on a phone, breaks where it reaches the label's edge (`wrap-break-word`), so that it stays inside the label's box instead of running over the control.
  */
-export const inputLabelClass = 'label-sm label pointer-events-none min-w-[4rem] mx-md my-2 px-0 text-secondary';
+export const inputLabelClass =
+  'label-sm label pointer-events-none min-w-[4rem] mx-md my-2 px-0 text-secondary wrap-break-word';
 /**
  * The wrapper holding the input element itself and any trailing badges or buttons. It asks for no width of its own and takes whatever the label leaves, down to the minimum width of what it holds: the label is given its one-line width first, and shrinks only once the control is at that minimum. A wrapper that asked for its contents' width would have an input's default width, with any button beside it, squeeze a label that fits onto a second line.
  */
