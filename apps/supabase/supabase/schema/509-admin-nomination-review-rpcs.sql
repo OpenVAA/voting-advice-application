@@ -127,7 +127,7 @@ FROM
 --------------------------------------------------------------------------------
 -- request_entity_name_change: an entity's own editor asks for a change of the entity's names
 --
--- Arguments: the project, the entity's type and id, and p_names, the names asked for. A candidate's p_names is exactly `{ first_name, last_name }`, each a non-blank string of at most 200 characters. An organization's is `{ name, short_name? }`, each a localized string object whose values are at most 200 characters, `name` holding a non-blank entry in the project's default locale. The names are stored trimmed. Only candidates and organizations are served, though the table names all four entity types.
+-- Arguments: the project, the entity's type and id, and p_names, the names asked for. A candidate's p_names is exactly `{ first_name, last_name }`, each a non-blank string of at most 200 characters. An organization's is `{ name, short_name? }`, each a localized string object whose values are at most 200 characters, `name` holding a non-blank entry in the project's default locale; `short_name` may instead be a JSON null, which asks for the short name to be cleared and is stored as a JSON null. The names are stored trimmed. Only candidates and organizations are served, though the table names all four entity types.
 --
 -- The request replaces the entity's pending one, if any, so one request is pending per entity, and dismisses the entity's undismissed decided name notices. No entity or nomination row is written, so no version changes.
 --
@@ -205,7 +205,11 @@ BEGIN
     IF NOT v_keys <@ ARRAY['name', 'short_name']
        OR NOT public.is_localized_string(p_names -> 'name')
        OR COALESCE(btrim(p_names -> 'name' ->> v_locale), '') = ''
-       OR (p_names ? 'short_name' AND NOT public.is_localized_string(p_names -> 'short_name'))
+       OR (
+         p_names ? 'short_name'
+         AND jsonb_typeof(p_names -> 'short_name') <> 'null'
+         AND NOT public.is_localized_string(p_names -> 'short_name')
+       )
        OR EXISTS (
          SELECT 1
          FROM jsonb_each_text(p_names -> 'name') v
@@ -213,17 +217,19 @@ BEGIN
        )
        OR EXISTS (
          SELECT 1
-         FROM jsonb_each_text(CASE WHEN p_names ? 'short_name' THEN p_names -> 'short_name' ELSE '{}'::jsonb END) v
+         FROM jsonb_each_text(CASE WHEN jsonb_typeof(p_names -> 'short_name') = 'object' THEN p_names -> 'short_name' ELSE '{}'::jsonb END) v
          WHERE char_length(btrim(v.value)) > 200
        ) THEN
-      RAISE EXCEPTION 'request_entity_name_change: an organization asks for a localized name with an entry in the project default locale, and optionally a localized short_name, each value at most 200 characters'
+      RAISE EXCEPTION 'request_entity_name_change: an organization asks for a localized name with an entry in the project default locale, and optionally a localized short_name or null, each value at most 200 characters'
         USING ERRCODE = '22023';
     END IF;
 
     v_details := jsonb_build_object(
       'name', (SELECT jsonb_object_agg(v.key, btrim(v.value)) FROM jsonb_each_text(p_names -> 'name') v));
 
-    IF p_names ? 'short_name' THEN
+    IF jsonb_typeof(p_names -> 'short_name') = 'null' THEN
+      v_details := v_details || jsonb_build_object('short_name', 'null'::jsonb);
+    ELSIF p_names ? 'short_name' THEN
       v_details := v_details || jsonb_build_object(
         'short_name', (SELECT jsonb_object_agg(v.key, btrim(v.value)) FROM jsonb_each_text(p_names -> 'short_name') v));
     END IF;

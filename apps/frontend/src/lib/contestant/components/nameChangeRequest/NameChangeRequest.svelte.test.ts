@@ -273,6 +273,42 @@ describe('NameChangeRequest — the dialog', () => {
 
     expect(requestNameChange).toHaveBeenCalledWith({ name: { en: 'Renamed Party' }, short_name: { en: 'EP' } });
   });
+
+  it('asks for the held short name to be cleared when its field is emptied', async () => {
+    const { target, requestNameChange } = render({
+      type: 'organization',
+      currentNames: PARTY_NAMES,
+      notices: fakeNotices(NO_NOTICES).state
+    });
+    const dialog = await openDialog(target);
+
+    const shortField = one(dialog, 'name-request-profile-short-name').querySelector<HTMLInputElement>(
+      'input[type="text"]'
+    )!;
+    expect(shortField.value).toBe('EP');
+    commit(shortField, ' ');
+    expect(submitOf(target).disabled).toBe(false);
+    submitOf(target).click();
+    await settle();
+
+    expect(requestNameChange).toHaveBeenCalledWith({ name: { en: 'Example Party' }, short_name: null });
+  });
+
+  it('sends no short name for an organization that holds none and asks for none', async () => {
+    const { target, requestNameChange } = render({
+      type: 'organization',
+      currentNames: { text: {}, byLocale: { name: { en: 'Example Party' } } },
+      notices: fakeNotices(NO_NOTICES).state
+    });
+    const dialog = await openDialog(target);
+
+    const nameField = one(dialog, 'name-request-profile-name').querySelector<HTMLInputElement>('input[type="text"]')!;
+    commit(nameField, 'Renamed Party');
+    submitOf(target).click();
+    await settle();
+
+    expect(requestNameChange).toHaveBeenCalledWith({ name: { en: 'Renamed Party' } });
+  });
 });
 
 describe('NameChangeRequest — a pending request', () => {

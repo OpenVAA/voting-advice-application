@@ -867,8 +867,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       confirmation rule. `07-rpc-security.test.sql` lists the two DEFINER readers in its census.
 
 12. **Admin nomination review: requests and notices in one table, one admin write RPC, one queue
-    read.** Migrations `00021_contestant_requests.sql`, `00022_admin_nomination_actions.sql` and
-    `00023_admin_pending_tasks.sql`; the schema in `111-contestant-requests.sql`, the policies in
+    read.** Migrations `00021_contestant_requests.sql`, `00022_admin_nomination_actions.sql`,
+    `00023_admin_pending_tasks.sql`, `00024_own_nomination_not_placeholder.sql` and
+    `00025_name_request_clear_short_name.sql`; the schema in `111-contestant-requests.sql`, the policies in
     `302-rls.sql`, the functions in `509-admin-nomination-review-rpcs.sql` and the claim in `508`:
     - **`public.contestant_requests`** holds a contestant's pending name-change request (`kind 'name'`,
       `status 'pending'`) and the decided notices (`approved`, `rejected`, and for a parent `removed`),
@@ -888,7 +889,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       and `accept` all use it, so they agree.
     - **The contestant's side.** `request_entity_name_change(p_project_id, p_entity_type,
       p_entity_id, p_names)` (DEFINER; 42501 without an editor grant on the entity, `OV002` under
-      `'locked'`, `OV009` for an unconfirmed entity, 22023 on the shape; replaces the pending request
+      `'locked'`, `OV009` for an unconfirmed entity, 22023 on the shape, an organization's
+      `short_name` null asking for it to be cleared; replaces the pending request
       and dismisses decided name notices; writes no entity row). `dismiss_contestant_notice(p_project_id,
       p_request_id)` (DEFINER; 42501 outside the entity's editors, 22023 for a pending row; no lock).
       `get_entity_notices` (own editor grant, not `user_can`, so a parent organization's editor does not

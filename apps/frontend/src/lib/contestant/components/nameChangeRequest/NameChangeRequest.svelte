@@ -107,14 +107,16 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
   const canSend = $derived(!sending && !nameMissing && !unchanged);
 
   /**
-   * The names a request carries for the values of the fields: a candidate's trimmed first and last name, an organization's name and short name by locale with blank entries left out.
+   * The names a request carries for the values of the fields: a candidate's trimmed first and last name, an organization's name and short name by locale with blank entries left out. A blank short name is `null`, asking for it to be cleared, when the organization holds one, and is left out otherwise.
    */
   function namesOf(fields: EntityProfileFieldValues): EntityNames {
     if (type === 'candidate') {
       return { first_name: fields.text.firstName?.trim() ?? '', last_name: fields.text.lastName?.trim() ?? '' };
     }
+    const name = normalizeLocalizedName(fields.byLocale.name) ?? {};
     const shortName = normalizeLocalizedName(fields.byLocale.shortName);
-    return { name: normalizeLocalizedName(fields.byLocale.name) ?? {}, ...(shortName && { short_name: shortName }) };
+    if (shortName) return { name, short_name: shortName };
+    return normalizeLocalizedName(currentNames.byLocale.shortName) ? { name, short_name: null } : { name };
   }
 
   function sameNames(a: EntityNames, b: EntityNames): boolean {
@@ -128,7 +130,10 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
   function valuesOf(names: EntityNames): EntityProfileFieldValues {
     if ('first_name' in names)
       return { text: { firstName: names.first_name, lastName: names.last_name }, byLocale: {} };
-    return { text: {}, byLocale: { name: { ...names.name }, shortName: names.short_name && { ...names.short_name } } };
+    return {
+      text: {},
+      byLocale: { name: { ...names.name }, shortName: names.short_name ? { ...names.short_name } : undefined }
+    };
   }
 
   /** Names as one line of text: a candidate's first and last name, an organization's name in the UI locale with its short name. */

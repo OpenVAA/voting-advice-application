@@ -269,6 +269,15 @@ describe('EntityNoticesSchema', () => {
     ).toBe(true);
   });
 
+  it('accepts a pending request that asks for the short name to be cleared', () => {
+    expect(
+      EntityNoticesSchema.safeParse({
+        pending: { id: 'r4', updated_at: VERSION, requested: { name: { en: 'New' }, short_name: null } },
+        notices: []
+      }).success
+    ).toBe(true);
+  });
+
   it('refuses an extra key, a missing key and an unknown status', () => {
     expect(EntityNoticesSchema.safeParse({ pending: null, notices: [], x: 1 }).success).toBe(false);
     expect(EntityNoticesSchema.safeParse({ notices: [] }).success).toBe(false);

@@ -196,7 +196,7 @@ export interface DataWriter<TType extends AdapterType = 'universal'> {
    * Ask an administrator to change the names of a confirmed entity the signed-in user edits, in the project this adapter serves. The request replaces the entity's pending one and writes no entity row.
    * @param type - The type of the entity, a candidate or an organization.
    * @param id - The id of the entity.
-   * @param names - A candidate's `{ first_name, last_name }`, an organization's localized `{ name, short_name? }`.
+   * @param names - A candidate's `{ first_name, last_name }`, an organization's localized `{ name, short_name? }`, `short_name` null to ask for it to be cleared.
    * @returns A `Promise` resolving to `ok` with the request's id and version; `locked` while the project's contestant editing is locked; `not-confirmed` for an entity whose names its editor changes directly; `forbidden` for a caller who does not edit the entity; or a failure. Or a `Response` containing it.
    */
   requestNameChange: (opts: RequestNameChangeOptions) => DWReturnType<RequestNameChangeResult, TType>;

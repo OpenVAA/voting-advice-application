@@ -51,10 +51,10 @@ const ContestantNameSchema = z.union([z.string(), LocalizedTextSchema]).nullable
 /** The names a candidate asks for or holds. */
 const CandidateNamesSchema = z.strictObject({ first_name: z.string(), last_name: z.string() });
 
-/** The names an organization asks for or holds. `short_name` is absent when it holds none. */
+/** The names an organization asks for or holds. `short_name` is absent when it holds none or a request leaves it as it is, and null in a request that asks for it to be cleared. */
 const OrganizationNamesSchema = z.strictObject({
   name: LocalizedTextSchema,
-  short_name: LocalizedTextSchema.optional()
+  short_name: LocalizedTextSchema.nullable().optional()
 });
 
 /** An entity's names, of a candidate or of an organization. */

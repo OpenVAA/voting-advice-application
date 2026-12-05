@@ -100,6 +100,10 @@
     {
       "file": "00024_own_nomination_not_placeholder.sql",
       "sha256": "ff6e90be42510fa97ec255493cb598650fa02c41a06bf2e26f0f8a3b9d8282d7"
+    },
+    {
+      "file": "00025_name_request_clear_short_name.sql",
+      "sha256": "165f7dc1286ba30e74d93d9b897b28c5fd25bed6484fdb5566a8ef29301b49f7"
     }
   ]
 }
