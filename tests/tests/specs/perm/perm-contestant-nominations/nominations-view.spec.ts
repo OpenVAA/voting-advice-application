@@ -320,7 +320,6 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
         await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
 
         await contestantEntityPages.openHome(EDIT_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(EDIT_CANDIDATE_EDITOR.grant);
         await contestantHomePage.expectTaskList({
           nomination: 'complete',
           profile: 'incomplete',
@@ -355,11 +354,10 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
         try {
           // The one full page load of the test. Nominated in both elections, the candidate is asked all three questions and has answered them.
           await contestantEntityPages.openHome(EDIT_CANDIDATE_EDITOR.grant);
-          await contestantEntityPages.expectOnHome(EDIT_CANDIDATE_EDITOR.grant);
           await contestantNominationEditor.markDocument();
           await contestantHomePage.expectTaskList(everyTaskComplete);
           await contestantHomePage.clickTask('opinions');
-          await contestantEntityPages.expectOnQuestions(EDIT_CANDIDATE_EDITOR.grant);
+          await contestantEntityPages.expectOnQuestionsIntro(EDIT_CANDIDATE_EDITOR.grant);
           await contestantQuestionsOverviewPage.expectQuestionsListed([
             SHARED_OPINION_QUESTION_LABEL,
             LIST_OPINION_QUESTION_LABEL,
@@ -401,7 +399,7 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
           await contestantHomePage.expectTaskCount('questions', null);
           expect(await nominationsOf(EDIT_CANDIDATE_EDITOR.grant)).toEqual([EDIT_CANDIDATE_SEEDED_NOMINATION]);
           await contestantHomePage.clickTask('opinions');
-          await contestantEntityPages.expectOnQuestions(EDIT_CANDIDATE_EDITOR.grant);
+          await contestantEntityPages.expectOnQuestionsIntro(EDIT_CANDIDATE_EDITOR.grant);
           await contestantQuestionsOverviewPage.expectQuestionsListed([
             SHARED_OPINION_QUESTION_LABEL,
             LIST_OPINION_QUESTION_LABEL
@@ -441,7 +439,7 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
           await contestantHomePage.expectTaskList(everyTaskComplete);
           await contestantHomePage.expectTaskCount('questions', null);
           await contestantHomePage.clickTask('opinions');
-          await contestantEntityPages.expectOnQuestions(EDIT_CANDIDATE_EDITOR.grant);
+          await contestantEntityPages.expectOnQuestionsIntro(EDIT_CANDIDATE_EDITOR.grant);
           await contestantQuestionsOverviewPage.expectQuestionsListed([
             SHARED_OPINION_QUESTION_LABEL,
             LIST_OPINION_QUESTION_LABEL,
@@ -538,7 +536,6 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
 
         // The home says what it said of an entity with no nomination, and its main action leads to the election step with nothing chosen.
         await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
         await contestantHomePage.expectTaskList(noNomination);
         await contestantHomePage.expectNextStep('nomination');
         await contestantHomePage.expectPreview('closed');
@@ -549,7 +546,6 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
 
         // The nomination row of the task list, from the home as a new document, leads to the same step.
         await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-        await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
         await contestantHomePage.expectTaskList(noNomination);
         expect(await contestantEntityHomePage.followNominationTask()).toBe('nominationElections');
         await contestantNominationEditor.expectStep('elections');
@@ -567,7 +563,6 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
           // The home as a new document after the nominations lock came on.
           await setContestantEditing('nominationsLocked');
           await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-          await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
           await contestantHomePage.expectNextStep('nomination');
           expect(await contestantEntityHomePage.followMainAction()).toBe('nominations');
           await contestantNominationsPage.expectShown(NEW_CANDIDATE_EDITOR.grant);
@@ -575,7 +570,6 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
           // The home as a new document after the nominations lock went off and the answers lock came on.
           await setContestantEditing('locked');
           await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-          await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
           await contestantHomePage.expectNextStep('nomination');
           expect(await contestantEntityHomePage.followMainAction()).toBe('nominations');
           await contestantNominationsPage.expectShown(NEW_CANDIDATE_EDITOR.grant);
@@ -602,7 +596,6 @@ test.describe('contestant-nominations: the nominations view, the way into the ed
         try {
           // The one full page load of the test: the home, whose main action leads into the editor.
           await contestantEntityPages.openHome(NEW_CANDIDATE_EDITOR.grant);
-          await contestantEntityPages.expectOnHome(NEW_CANDIDATE_EDITOR.grant);
           await contestantNominationEditor.markDocument();
           await contestantHomePage.expectTaskList({
             nomination: 'incomplete',

@@ -3,11 +3,11 @@
  *
  * Function-fixture for the pages of one entity of the Contestant App: its home, its profile, its questions list, the page of one of its questions and its preview, reached by their URL under the entity or in the form that names no entity, and the entity's draft in browser storage.
  *
- * `open`, `openWithoutEntity` and `requestHome` load a new document and assert nothing, so the server decides what the browser is shown from the rows it reads in that request and the caller asserts where it ended. `openHome` and `openQuestion` load a new document and wait for that page. A step that asserts where the browser ended names the entity: two entities of one type differ in the URL by their id alone, so the address is matched as the exact path of that page of that entity.
+ * Every request* step (`request`, `requestWithoutEntity`, `requestHome`) loads a new document and asserts nothing, so the server decides what the browser is shown from the rows it reads in that request and the caller asserts where it ended. Every open* step (`openHome`, `openQuestion`) loads a new document and waits for that page. A step that asserts where the browser ended names the entity: two entities of one type differ in the URL by their id alone, so the address is matched as the exact path of that page of that entity.
  *
  * Surface:
- *  - open(entity, entityPage)       — load the URL of that page under the entity.
- *  - openWithoutEntity(entityPage)  — load the URL of that page in the form that names no entity.
+ *  - request(entity, entityPage)    — load the URL of that page under the entity and assert nothing.
+ *  - requestWithoutEntity(entityPage) — load the URL of that page in the form that names no entity and assert nothing.
  *  - homePath(entity)               — the path of the entity's home.
  *  - requestHome(entity)            — load the entity's home and assert nothing.
  *  - openHome(entity)               — load the entity's home and wait for it.
@@ -19,8 +19,8 @@
  *  - expectHomeHeadingNames(entity) — the home's first-level heading names the entity.
  *  - expectHomeHeadingFocused()     — the first-level heading has focus.
  *  - expectOnProfile(entity)        — the URL is that entity's profile and its identity section is shown.
- *  - expectOnQuestions(entity)      — the URL is that entity's questions list and the list's intro is shown.
- *  - expectOnQuestionsOverview(entity) — the URL is that entity's questions list and its list of questions is shown.
+ *  - expectOnQuestionsIntro(entity) — the URL is that entity's questions list and the list's intro is shown.
+ *  - expectOnQuestionsList(entity)  — the URL is that entity's questions list and its list of questions is shown.
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
@@ -34,7 +34,13 @@
 
 import { expect } from '@playwright/test';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
-import { PROFILE_SAVE_TIMEOUT, SIGN_IN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import {
+  followLinkInsideTheApp,
+  PROFILE_SAVE_TIMEOUT,
+  SIGN_IN_REDIRECT_TIMEOUT,
+  TIMEOUTS,
+  waitForNavigationFocusReset
+} from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { DRAFT_KEY_STEM } from '../../utils/contestantDrafts';
 import { buildEntityLessRoute } from '../../utils/contestantEntityUrl';
@@ -130,16 +136,16 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     homePath,
 
     /**
-     * Load the URL of `entityPage` under `entity`, as a new document.
+     * Load the URL of `entityPage` under `entity`, as a new document, and assert nothing.
      */
-    async open(entity: ContestantEntity, entityPage: ContestantEntityPage): Promise<void> {
+    async request(entity: ContestantEntity, entityPage: ContestantEntityPage): Promise<void> {
       await page.goto(await pathOf(entity, ROUTE_OF[entityPage]));
     },
 
     /**
-     * Load the URL of `entityPage` in the form that names no entity, as a new document. The application resolves it to the one entity the session's user edits.
+     * Load the URL of `entityPage` in the form that names no entity, as a new document. The application resolves it to the one entity the session's user edits. Asserts nothing.
      */
-    async openWithoutEntity(entityPage: ContestantEntityPage): Promise<void> {
+    async requestWithoutEntity(entityPage: ContestantEntityPage): Promise<void> {
       await page.goto(buildEntityLessRoute({ route: ROUTE_OF[entityPage], locale: 'en' }));
     },
 
@@ -179,13 +185,7 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
      * @param address - The address the link leads to.
      */
     async followLinkInsideTheApp(address: string): Promise<void> {
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        document.body.append(link);
-        link.click();
-        link.remove();
-      }, address);
+      await followLinkInsideTheApp(page, address);
     },
 
     /**
@@ -238,7 +238,7 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     /**
      * Assert that the browser ended on the questions list of `entity`: the path is exactly that entity's questions list, and the list's intro is shown. The list may be reached by a profile save, so the address has the save's budget.
      */
-    async expectOnQuestions(entity: ContestantEntity): Promise<void> {
+    async expectOnQuestionsIntro(entity: ContestantEntity): Promise<void> {
       await expectPath(
         await pathOf(entity, ROUTE_OF.questions),
         `questions list of the ${nameOf(entity)}`,
@@ -252,7 +252,7 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     /**
      * Assert that the browser ended on the questions list of `entity` with its list of questions shown, which it is once the entity has answered a question: the path is exactly that entity's questions list.
      */
-    async expectOnQuestionsOverview(entity: ContestantEntity): Promise<void> {
+    async expectOnQuestionsList(entity: ContestantEntity): Promise<void> {
       await expectPath(await pathOf(entity, ROUTE_OF.questions), `questions list of the ${nameOf(entity)}`);
       await expect(page.getByTestId(testIds.contestant.questions.list)).toBeVisible({ timeout: TIMEOUTS.slowPage });
     },

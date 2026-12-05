@@ -43,7 +43,12 @@
 import { randomBytes } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { COOKIE } from '../../../../apps/frontend/src/lib/cookies/index';
-import { ADMIN_LOGIN_REDIRECT_TIMEOUT, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
+import {
+  ADMIN_LOGIN_REDIRECT_TIMEOUT,
+  followLinkInsideTheApp,
+  TIMEOUTS,
+  waitForNavigationFocusReset
+} from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
@@ -414,13 +419,7 @@ export function createAdminLoginPage(page: Page) {
      * @param address - The address the link leads to.
      */
     async followLinkInsideTheApp(address: string): Promise<void> {
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        document.body.append(link);
-        link.click();
-        link.remove();
-      }, address);
+      await followLinkInsideTheApp(page, address);
     }
   };
 }

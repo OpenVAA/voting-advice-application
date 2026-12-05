@@ -163,7 +163,7 @@ test.describe('contestant entity selection', () => {
         await contestantQuestionPage.expectContinueEnabled();
         nativeDialogs.clear();
         await contestantQuestionPage.clickContinue();
-        await contestantEntityPages.expectOnQuestionsOverview(candidateA);
+        await contestantEntityPages.expectOnQuestionsList(candidateA);
         expect(nativeDialogs.types()).toEqual([]);
 
         expect(await selectionEntities.savedAnswerValue(candidateA, differingQuestionId)).toBe(SAVED_ANSWER);
@@ -215,7 +215,7 @@ test.describe('contestant entity selection', () => {
 
         // Reached by links inside the application, so the store that held the first candidate and then the organization is the one that must now hold the second candidate.
         await contestantHomePage.clickTask('opinions');
-        await contestantEntityPages.expectOnQuestionsOverview(candidateB);
+        await contestantEntityPages.expectOnQuestionsList(candidateB);
         await contestantQuestionsOverviewPage.goToQuestion(differingQuestionLabel);
         await contestantEntityPages.expectOnQuestion(candidateB, differingQuestionId);
         await contestantQuestionPage.expectSelectedChoice(SEEDED_CHOICE_INDEX_B);
@@ -272,7 +272,7 @@ test.describe('contestant entity selection', () => {
       await test.step("the page's own Cancel discards the edit without a prompt", async () => {
         nativeDialogs.clear();
         await contestantQuestionPage.clickCancel();
-        await contestantEntityPages.expectOnQuestionsOverview(candidateA);
+        await contestantEntityPages.expectOnQuestionsList(candidateA);
         expect(nativeDialogs.types()).toEqual([]);
         expect(await contestantEntityPages.draftQuestionIds(candidateA)).toEqual([]);
       });
@@ -966,7 +966,7 @@ test.describe('contestant entity selection', () => {
           });
           await headerLogout.installClock();
           await contestantHomePage.clickTask('opinions');
-          await contestantEntityPages.expectOnQuestionsOverview(candidateB);
+          await contestantEntityPages.expectOnQuestionsList(candidateB);
           await contestantQuestionsOverviewPage.goToQuestion(differingQuestionLabel);
           await contestantEntityPages.expectOnQuestion(candidateB, differingQuestionId);
           await contestantQuestionPage.selectChoice(UNSAVED_CHOICE_INDEX);
@@ -977,13 +977,13 @@ test.describe('contestant entity selection', () => {
           await headerLogout.pressExpectingDialog();
           nativeDialogs.answerConfirmWith('accept');
           await headerLogout.goBack();
-          await contestantEntityPages.expectOnQuestionsOverview(candidateB);
+          await contestantEntityPages.expectOnQuestionsList(candidateB);
           await headerLogout.expectDialogClosed();
         });
 
         await test.step('past the count, the user is still signed in on the list', async () => {
           await headerLogout.advancePastModalCount();
-          await contestantEntityPages.expectOnQuestionsOverview(candidateB);
+          await contestantEntityPages.expectOnQuestionsList(candidateB);
           await headerLogout.expectShown();
           await headerLogout.expectStillSignedIn();
           await headerLogout.expectNoSignOutRequest();
