@@ -30,10 +30,10 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
 -->
 
 <script lang="ts">
+  import { MAX_ACTION_MEMBERS } from '@openvaa/app-shared';
   import { Button } from '#lib/components/button/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { MAX_ACTION_MEMBERS } from '@openvaa/app-shared';
   import CreatePartyDialog from './CreatePartyDialog.svelte';
   import { nameText } from '../subject';
   import type { NominationAction } from '@openvaa/app-shared';
