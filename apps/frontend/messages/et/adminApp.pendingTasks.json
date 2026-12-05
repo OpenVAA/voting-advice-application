@@ -160,6 +160,7 @@
       "choose": "Vali…",
       "createAlliance": "Loo uus valimisliit…",
       "createParty": "Loo uus erakond…",
+      "limit": "Korraga saab lahendada kuni {max} kandideerimist. Lahenda ülejäänud rühm hiljem.",
       "link": "Seo",
       "members": "Kandideerimised",
       "noneSelected": "Vali vähemalt üks kandideerimine.",

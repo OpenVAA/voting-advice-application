@@ -143,6 +143,38 @@ describe('ResolveRequestDialog', () => {
     });
   });
 
+  it('checks at most one action’s members of a larger group, says so, and sends no more than that', async () => {
+    const members = Array.from({ length: 1001 }, (_, i) => ({
+      ...groupRow('big').members[0],
+      nomination_id: `big-n${i}`,
+      entity_id: `c-${i}`
+    }));
+    const { target, onSubmit } = renderDialog(groupRow('big', { members }));
+    const boxes = memberBoxes(target);
+    expect(boxes.filter((box) => box.checked).length).toBe(1000);
+    expect(boxes[1000].checked).toBe(false);
+    expect(one(target, `${ID}-limit`).textContent).toBe('adminApp.pendingTasks.resolve.limit{"max":1000}');
+
+    chooseParent(target, 'p1');
+    boxes[1000].click();
+    flushSync();
+    for (const part of ['link', 'create', 'reject'])
+      expect((one(target, `${ID}-${part}`) as HTMLButtonElement).disabled).toBe(true);
+
+    boxes[1000].click();
+    flushSync();
+    one(target, `${ID}-link`).click();
+    await settle();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent.action === 'link' && sent.members.length).toBe(1000);
+  });
+
+  it('says nothing of a limit for a group within it', () => {
+    const { target } = renderDialog(groupRow('g1'));
+    expect(target.querySelector(`[data-testid="${ID}-limit"]`)).toBeNull();
+  });
+
   it('names the parties in the current locale', () => {
     const { target } = renderDialog(groupRow('g1'));
     const options = [...(one(target, `${ID}-parent`) as HTMLSelectElement).options].map((option) => option.text);

@@ -160,6 +160,7 @@
       "choose": "Choose…",
       "createAlliance": "Create a new alliance…",
       "createParty": "Create a new party…",
+      "limit": "At most {max} nominations can be resolved at a time. Resolve the rest of this group afterwards.",
       "link": "Link",
       "members": "Nominations",
       "noneSelected": "Select at least one nomination.",

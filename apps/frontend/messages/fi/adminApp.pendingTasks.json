@@ -160,6 +160,7 @@
       "choose": "Valitse…",
       "createAlliance": "Luo uusi vaaliliitto…",
       "createParty": "Luo uusi puolue…",
+      "limit": "Kerralla voi käsitellä enintään {max} ehdokasasettelua. Käsittele ryhmän loput sen jälkeen.",
       "link": "Liitä",
       "members": "Ehdokasasettelut",
       "noneSelected": "Valitse vähintään yksi ehdokasasettelu.",

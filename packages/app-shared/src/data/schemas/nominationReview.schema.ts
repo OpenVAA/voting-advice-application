@@ -153,11 +153,14 @@ export const PendingTasksPageSchema = z.strictObject({
 /** A nomination named with the version it was read at. */
 const VersionedIdSchema = z.strictObject({ id: z.string(), version: VersionSchema });
 
-/** The 1 to 1000 distinct nominations a group action acts on. */
+/** The most nominations one group action acts on, as `admin_nomination_actions` takes them. */
+export const MAX_ACTION_MEMBERS = 1000;
+
+/** The 1 to {@link MAX_ACTION_MEMBERS} distinct nominations a group action acts on. */
 const MembersSchema = z
   .array(VersionedIdSchema)
   .min(1)
-  .max(1000)
+  .max(MAX_ACTION_MEMBERS)
   .refine((members) => new Set(members.map(({ id }) => id.toLowerCase())).size === members.length, {
     message: 'Members must be distinct'
   });

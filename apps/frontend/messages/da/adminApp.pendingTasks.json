@@ -160,6 +160,7 @@
       "choose": "Vælg…",
       "createAlliance": "Opret en ny valgalliance…",
       "createParty": "Opret et nyt parti…",
+      "limit": "Højst {max} nomineringer kan behandles ad gangen. Behandl resten af gruppen bagefter.",
       "link": "Tilknyt",
       "members": "Nomineringer",
       "noneSelected": "Vælg mindst én nominering.",

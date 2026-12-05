@@ -1,3 +1,4 @@
+import { MAX_ACTION_MEMBERS } from '@openvaa/app-shared';
 import type { NominationAction, QueueRow } from '@openvaa/app-shared';
 
 /** The two bulk actions of the queue. */
@@ -12,7 +13,7 @@ export type BulkIntent = 'accept' | 'reject';
  */
 export type BulkSkipReason = 'needs-choice' | 'parent-required' | 'not-applicable';
 
-/** How many actions of each effect a plan sends, one per row. */
+/** How many rows of each effect a plan acts on. */
 export type BulkCounts = {
   link: number;
   create: number;
@@ -22,7 +23,7 @@ export type BulkCounts = {
   delete: number;
 };
 
-/** The actions a bulk accept or reject sends for the selected rows, the row each action is for, the rows it skips and why, and its counts. */
+/** The actions a bulk accept or reject sends for the selected rows, the row each action is for, the rows it skips and why, and its counts by row. */
 export type BulkPlan = {
   actions: Array<NominationAction>;
   /** The id of the row of each action, by the action's index. */
@@ -32,7 +33,7 @@ export type BulkPlan = {
 };
 
 /**
- * Plan a bulk accept or reject of the selected queue rows: exactly the actions the database will take, one per row, in the rows' order.
+ * Plan a bulk accept or reject of the selected queue rows: exactly the actions the database will take, in the rows' order. Each row gets one action, except a group with more members than one action takes, which gets consecutive actions of at most {@link MAX_ACTION_MEMBERS} members each, all mapped to its row and counted once. Each of them lands or is refused on its own; a later accept of the same group finds the party an earlier one created by its name and links to it.
  *
  * Accept links a requested parent to the project's one party or alliance of that name, or creates it; the database decides which at the time of the call, and the counts follow the effect the queue foresaw. A name that matches more than one is skipped, for a single-row choice. A placeholder and an unconfirmed nomination are confirmed, and a name change approved with the versions both of the request and of the entity.
  *
@@ -59,34 +60,41 @@ export function planBulk(rows: ReadonlyArray<QueueRow>, intent: BulkIntent, reas
     if ('why' in step) {
       plan.skipped.push({ rowId: row.id, why: step.why });
     } else {
-      plan.actions.push(step.action);
-      plan.rowIdOfAction.push(row.id);
+      for (const action of step.actions) {
+        plan.actions.push(action);
+        plan.rowIdOfAction.push(row.id);
+      }
       plan.counts[step.counted] += 1;
     }
   }
   return plan;
 }
 
-/** One row's action and the count it adds to, or why it has none. */
-type Step = { action: NominationAction; counted: keyof BulkCounts } | { why: BulkSkipReason };
+/** One row's actions and the count it adds to, or why it has none. */
+type Step = { actions: Array<NominationAction>; counted: keyof BulkCounts } | { why: BulkSkipReason };
 
 function acceptStep(row: QueueRow): Step {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':
       if (row.accept_effect.type === 'ambiguous') return { why: 'needs-choice' };
-      return { action: { action: 'accept', members: membersOf(row) }, counted: row.accept_effect.type };
+      return {
+        actions: memberChunksOf(row).map((members) => ({ action: 'accept', members })),
+        counted: row.accept_effect.type
+      };
     case 'placeholder':
     case 'unconfirmed':
-      return { action: { action: 'confirm', id: row.nomination_id, version: row.version }, counted: 'confirm' };
+      return { actions: [{ action: 'confirm', id: row.nomination_id, version: row.version }], counted: 'confirm' };
     case 'name-change':
       return {
-        action: {
-          action: 'approve-name',
-          request_id: row.request_id,
-          request_version: row.request_version,
-          entity_version: row.entity_version
-        },
+        actions: [
+          {
+            action: 'approve-name',
+            request_id: row.request_id,
+            request_version: row.request_version,
+            entity_version: row.entity_version
+          }
+        ],
         counted: 'approve'
       };
   }
@@ -97,29 +105,38 @@ function rejectStep(row: QueueRow, reasonField: { reason?: string }): Step {
     case 'requested-party':
     case 'requested-alliance':
       if (row.parent_required) return { why: 'parent-required' };
-      return { action: { action: 'reject', members: membersOf(row), ...reasonField }, counted: 'reject' };
+      return {
+        actions: memberChunksOf(row).map((members) => ({ action: 'reject', members, ...reasonField })),
+        counted: 'reject'
+      };
     case 'placeholder':
       if (row.parent_required) return { why: 'parent-required' };
       return {
-        action: { action: 'delete', id: row.nomination_id, version: row.version, ...reasonField },
+        actions: [{ action: 'delete', id: row.nomination_id, version: row.version, ...reasonField }],
         counted: 'delete'
       };
     case 'unconfirmed':
       return { why: 'not-applicable' };
     case 'name-change':
       return {
-        action: {
-          action: 'reject-name',
-          request_id: row.request_id,
-          request_version: row.request_version,
-          ...reasonField
-        },
+        actions: [
+          {
+            action: 'reject-name',
+            request_id: row.request_id,
+            request_version: row.request_version,
+            ...reasonField
+          }
+        ],
         counted: 'reject'
       };
   }
 }
 
-/** A group's nominations as an action names them, each with the version the queue read. */
-function membersOf(row: Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>) {
-  return row.members.map(({ nomination_id, version }) => ({ id: nomination_id, version }));
+/** A group's nominations as actions name them, each with the version the queue read, in consecutive chunks of at most {@link MAX_ACTION_MEMBERS}. */
+function memberChunksOf(row: Extract<QueueRow, { kind: 'requested-party' | 'requested-alliance' }>) {
+  const members = row.members.map(({ nomination_id, version }) => ({ id: nomination_id, version }));
+  const chunks: Array<typeof members> = [];
+  for (let start = 0; start < members.length; start += MAX_ACTION_MEMBERS)
+    chunks.push(members.slice(start, start + MAX_ACTION_MEMBERS));
+  return chunks;
 }

@@ -160,6 +160,7 @@
       "choose": "Choisir…",
       "createAlliance": "Créer une nouvelle alliance…",
       "createParty": "Créer un nouveau parti…",
+      "limit": "Au plus {max} candidatures peuvent être traitées à la fois. Traitez le reste du groupe ensuite.",
       "link": "Rattacher",
       "members": "Candidatures",
       "noneSelected": "Sélectionnez au moins une candidature.",

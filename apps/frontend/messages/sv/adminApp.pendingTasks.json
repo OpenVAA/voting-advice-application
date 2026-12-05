@@ -160,6 +160,7 @@
       "choose": "Välj…",
       "createAlliance": "Skapa en ny valallians…",
       "createParty": "Skapa ett nytt parti…",
+      "limit": "Högst {max} nomineringar kan hanteras åt gången. Hantera resten av gruppen efteråt.",
       "link": "Koppla",
       "members": "Nomineringar",
       "noneSelected": "Välj minst en nominering.",

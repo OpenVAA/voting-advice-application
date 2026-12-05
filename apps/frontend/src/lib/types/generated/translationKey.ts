@@ -395,6 +395,7 @@ export type TranslationKey =
   | 'adminApp.pendingTasks.resolve.choose'
   | 'adminApp.pendingTasks.resolve.createAlliance'
   | 'adminApp.pendingTasks.resolve.createParty'
+  | 'adminApp.pendingTasks.resolve.limit'
   | 'adminApp.pendingTasks.resolve.link'
   | 'adminApp.pendingTasks.resolve.members'
   | 'adminApp.pendingTasks.resolve.noneSelected'

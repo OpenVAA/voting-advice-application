@@ -214,6 +214,38 @@ describe('planBulk — the plan as a whole', () => {
     expect(planBulk(rows, 'reject').rowIdOfAction).toEqual(['g1', 'p1', 'r1']);
   });
 
+  it('splits a group larger than one action takes into actions of at most 1000 members, counted once, beside the other rows', () => {
+    const members = Array.from({ length: 2500 }, (_, i) => ({
+      nomination_id: `big-n${i}`,
+      version: V1,
+      entity_type: 'candidate' as const,
+      entity_id: `c-${i}`,
+      contestant_name: `Member ${i}`,
+      constituency: CONSTITUENCY
+    }));
+    const rows = [group('big', { members }), unconfirmed('u1')];
+
+    const accept = planBulk(rows, 'accept');
+    expect(accept.actions.map((action) => ('members' in action ? action.members.length : 1))).toEqual([
+      1000, 1000, 500, 1
+    ]);
+    expect(accept.actions.slice(0, 3).every(({ action }) => action === 'accept')).toBe(true);
+    expect(accept.actions.flatMap((action) => ('members' in action ? action.members.map(({ id }) => id) : []))).toEqual(
+      members.map(({ nomination_id }) => nomination_id)
+    );
+    expect(accept.rowIdOfAction).toEqual(['big', 'big', 'big', 'u1']);
+    expect(accept.counts).toEqual({ link: 0, create: 1, confirm: 1, approve: 0, reject: 0, delete: 0 });
+    expect(NominationActionsSchema.safeParse(accept.actions).success).toBe(true);
+
+    const reject = planBulk(rows, 'reject', 'No');
+    expect(reject.actions.map((action) => ('members' in action ? action.members.length : 1))).toEqual([
+      1000, 1000, 500
+    ]);
+    expect(reject.actions.every((action) => action.action === 'reject' && action.reason === 'No')).toBe(true);
+    expect(reject.counts.reject).toBe(1);
+    expect(NominationActionsSchema.safeParse(reject.actions).success).toBe(true);
+  });
+
   it('answers an empty plan for no rows', () => {
     expect(planBulk([], 'accept')).toEqual({
       actions: [],

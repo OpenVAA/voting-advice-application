@@ -5,6 +5,7 @@
 The dialog in which an administrator resolves one requested-parent group: links its nominations to a party of the project, creates the party, or rejects the request.
 
 - Every nomination of the group is listed with a checkbox, checked, labelled by its contestant and constituency. Only the checked ones are sent, and with none checked nothing can be submitted.
+- One action takes at most `MAX_ACTION_MEMBERS` nominations. For a larger group only that many are checked when it opens, a line says the rest are resolved afterwards, and with more checked nothing can be submitted.
 - Link chooses from the project's parties, or from its alliances for parties' request, named in the current locale. When the list could not be read, the dialog says so and offers no link.
 - Create opens the create dialog for the checked nominations, with the requested name prefilled under the project's default locale.
 - Reject, with an optional reason shown to the contestants, is offered only when the election does not require a party: a nomination there must be given another one.
@@ -19,7 +20,7 @@ The dialog in which an administrator resolves one requested-parent group: links 
 - `partyHref`: the Admin App page of a party.
 - `onCreated`: called when the create dialog closes after the party was created. @default undefined
 
-Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-resolve`, its parts `-member`, `-parent`, `-no-parents`, `-link`, `-create`, `-reason`, `-reject` and `-cancel`.
+Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-resolve`, its parts `-member`, `-limit`, `-parent`, `-no-parents`, `-link`, `-create`, `-reason`, `-reject` and `-cancel`.
 
 ### Usage
 
@@ -32,6 +33,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   import { Button } from '#lib/components/button/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { MAX_ACTION_MEMBERS } from '@openvaa/app-shared';
   import CreatePartyDialog from './CreatePartyDialog.svelte';
   import { nameText } from '../subject';
   import type { NominationAction } from '@openvaa/app-shared';
@@ -68,14 +70,17 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
       .map(({ nomination_id, version }) => ({ id: nomination_id, version }))
   );
   const none = $derived(members.length === 0);
+  const tooMany = $derived(members.length > MAX_ACTION_MEMBERS);
+  /** Whether nothing can be submitted for the checked members: none, or more than one action takes. */
+  const blocked = $derived(none || tooMany);
 
   /**
-   * Open the dialog for a group, every nomination checked.
+   * Open the dialog for a group, every nomination checked up to the most one action takes.
    * @param next - The group.
    */
   export function open(next: RequestGroupRow): void {
     row = next;
-    checked = next.members.map(({ nomination_id }) => nomination_id);
+    checked = next.members.slice(0, MAX_ACTION_MEMBERS).map(({ nomination_id }) => nomination_id);
     parentChoice = '';
     reason = '';
     modalRef?.openModal();
@@ -93,18 +98,18 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   }
 
   function link(): void {
-    if (none || !parentChoice) return;
+    if (blocked || !parentChoice) return;
     send({ action: 'link', members, parent_entity_id: parentChoice });
   }
 
   function reject(): void {
-    if (none || row?.parent_required) return;
+    if (blocked || row?.parent_required) return;
     const trimmed = reason.trim();
     send({ action: 'reject', members, ...(trimmed ? { reason: trimmed } : {}) });
   }
 
   function create(): void {
-    if (none) return;
+    if (blocked) return;
     modalRef?.closeModal();
     createRef?.open();
   }
@@ -139,6 +144,11 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
         {/each}
         {#if none}
           <p class="text-warning">{t('adminApp.pendingTasks.resolve.noneSelected')}</p>
+        {/if}
+        {#if row.members.length > MAX_ACTION_MEMBERS}
+          <p class="text-warning" data-testid="{TEST_ID}-limit">
+            {t('adminApp.pendingTasks.resolve.limit', { max: MAX_ACTION_MEMBERS })}
+          </p>
         {/if}
       </fieldset>
 
@@ -187,7 +197,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
           type="button"
           variant="main"
           text={t('adminApp.pendingTasks.resolve.link')}
-          disabled={pending || none || !parentChoice}
+          disabled={pending || blocked || !parentChoice}
           onclick={link}
           data-testid="{TEST_ID}-link" />
       {/if}
@@ -196,7 +206,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
         text={t(
           isAlliance ? 'adminApp.pendingTasks.resolve.createAlliance' : 'adminApp.pendingTasks.resolve.createParty'
         )}
-        disabled={pending || none}
+        disabled={pending || blocked}
         onclick={create}
         data-testid="{TEST_ID}-create" />
       {#if row && !row.parent_required}
@@ -204,7 +214,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
           type="button"
           color="warning"
           text={t('adminApp.pendingTasks.resolve.reject')}
-          disabled={pending || none}
+          disabled={pending || blocked}
           onclick={reject}
           data-testid="{TEST_ID}-reject" />
       {/if}
