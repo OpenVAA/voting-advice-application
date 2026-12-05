@@ -109,6 +109,32 @@
       },
       "unlisted": "Ei enää valittavissa. Voit säilyttää sen tai valita toisen."
     },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Pyytämäsi puolue {requested} hyväksyttiin.",
+        "organization": "Pyytämäsi vaaliliitto {requested} hyväksyttiin."
+      },
+      "created": {
+        "candidate": "Pyytämäsi puolue lisättiin nimellä {party}.",
+        "organization": "Pyytämäsi vaaliliitto lisättiin nimellä {party}."
+      },
+      "dismiss": "Piilota",
+      "dismissFailed": "Ilmoitusta ei voitu piilottaa. Yritä uudelleen.",
+      "linked": {
+        "candidate": "Pyytämäsi puolue yhdistettiin puolueeseen {party}.",
+        "organization": "Pyytämäsi vaaliliitto yhdistettiin vaaliliittoon {party}."
+      },
+      "loadFailed": "Pyytämiesi puolueiden ja vaaliliittojen käsittelyn tuloksia ei voitu ladata.",
+      "reasonLabel": "Perustelu",
+      "rejected": {
+        "candidate": "Pyytämääsi puoluetta {requested} ei hyväksytty.",
+        "organization": "Pyytämääsi vaaliliittoa {requested} ei hyväksytty."
+      },
+      "removed": {
+        "candidate": "Puolue, jonka alla tämä ehdokkuus oli, poistettiin. Tällä ehdokkuudella ei nyt ole puoluetta.",
+        "organization": "Vaaliliitto, jonka alla tämä ehdokkuus oli, poistettiin. Tällä ehdokkuudella ei nyt ole vaaliliittoa."
+      }
+    },
     "requestedParent": "Sinun pyytämäsi. Sitä ei ole vielä sovelluksessa; ylläpitäjä tarkistaa sen.",
     "state": {
       "label": "Tila",

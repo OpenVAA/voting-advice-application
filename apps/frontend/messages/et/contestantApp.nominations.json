@@ -109,6 +109,32 @@
       },
       "unlisted": "Ei ole enam valitav. Saad selle alles jätta või valida teise."
     },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Sinu soovitud erakond {requested} kiideti heaks.",
+        "organization": "Sinu soovitud valimisliit {requested} kiideti heaks."
+      },
+      "created": {
+        "candidate": "Sinu soovitud erakond lisati nimega {party}.",
+        "organization": "Sinu soovitud valimisliit lisati nimega {party}."
+      },
+      "dismiss": "Peida",
+      "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",
+      "linked": {
+        "candidate": "Sinu soovitud erakond seoti erakonnaga {party}.",
+        "organization": "Sinu soovitud valimisliit seoti valimisliiduga {party}."
+      },
+      "loadFailed": "Sinu soovitud erakondade ja valimisliitude otsuseid ei õnnestunud laadida.",
+      "reasonLabel": "Põhjendus",
+      "rejected": {
+        "candidate": "Sinu soovitud erakonda {requested} ei kiidetud heaks.",
+        "organization": "Sinu soovitud valimisliitu {requested} ei kiidetud heaks."
+      },
+      "removed": {
+        "candidate": "Erakond, mille all see kandidatuur oli, eemaldati. Sellel kandidatuuril ei ole nüüd erakonda.",
+        "organization": "Valimisliit, mille all see kandidatuur oli, eemaldati. Sellel kandidatuuril ei ole nüüd valimisliitu."
+      }
+    },
     "requestedParent": "Sinu soovitud. Seda ei ole veel rakenduses; administraator kontrollib selle üle.",
     "state": {
       "label": "Olek",

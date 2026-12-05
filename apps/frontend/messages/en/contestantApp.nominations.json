@@ -109,6 +109,32 @@
       },
       "unlisted": "No longer available for selection. You can keep it or choose another."
     },
+    "parentNotice": {
+      "accepted": {
+        "candidate": "Your requested party {requested} was accepted.",
+        "organization": "Your requested alliance {requested} was accepted."
+      },
+      "created": {
+        "candidate": "Your requested party was added as {party}.",
+        "organization": "Your requested alliance was added as {party}."
+      },
+      "dismiss": "Dismiss",
+      "dismissFailed": "The notice could not be dismissed. Please try again.",
+      "linked": {
+        "candidate": "Your requested party was linked to {party}.",
+        "organization": "Your requested alliance was linked to {party}."
+      },
+      "loadFailed": "What came of your requested parties and alliances could not be loaded.",
+      "reasonLabel": "Reason",
+      "rejected": {
+        "candidate": "Your requested party {requested} was not accepted.",
+        "organization": "Your requested alliance {requested} was not accepted."
+      },
+      "removed": {
+        "candidate": "The party this nomination stood under was removed. This nomination has no party now.",
+        "organization": "The alliance this nomination stood under was removed. This nomination has no alliance now."
+      }
+    },
     "requestedParent": "Requested by you. It is not in the application yet; an administrator will check it.",
     "state": {
       "label": "Status",

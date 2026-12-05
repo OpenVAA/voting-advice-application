@@ -21,6 +21,10 @@ The page holds no link to the editor beside its main button, disabled or not: fo
 
 One card per nomination, in the order they were read. A card is headed by the election's name and lists the constituency, what the nomination stands under when it stands under something, the election symbol when it has one, and whether an administrator has confirmed it. A nomination stored with the name of a party or an alliance its editor typed shows that name on the same row, as text, with a line saying that it was requested and is not in the application yet. An unconfirmed card adds a line saying that voters do not see it yet. The page is shaded while it lists cards.
 
+### What came of a requested parent
+
+A card whose nomination has a decided parent notice that has not been dismissed shows it under its rows: that the requested party or alliance was linked to the one named, added as the one named, or not accepted, or that the one the nomination stood under was removed. A rejection's reason follows as text. Dismiss hides the notice for good and reads the page's data again; a dismissal writes no nomination, so it unconfirms nothing. A failed dismissal keeps the notice and says so on the card. While an administrator acts as the entity the notices are read as an administrator and shown without Dismiss. A notice also ends when the nomination's parent is changed. Notices that could not be read are said to be so above the cards.
+
 ### Edit, Delete and Add
 
 A card of a nomination the editor manages offers Edit and Delete while an entry to the editor is offered and neither lock is on; any other card holds no control.
@@ -54,6 +58,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
 - A label and its value are a `<dt>` and `<dd>` pair, the label above the value at every width, and a long value wraps at any character.
 - The note precedes the page title in reading order.
 - Pressing Delete moves focus to the card's Confirm, which the question describes; Cancel moves it back to the card's Delete. After a confirmed delete focus moves to the main button. The message of a refused delete is an alert, and the line that one was deleted a status message; both regions are always rendered.
+- After a notice is dismissed focus moves to its card, which can take focus but is not a tab stop. A failed dismissal is an alert.
 - Return is named by its text and is the tab stop after the main button. Nothing on the page is announced as unavailable.
 -->
 
@@ -66,9 +71,15 @@ Return follows it and leads to the entity's home wherever the main button leads 
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { NOMINATION_REFUSAL_MESSAGE, refusalOf, typedParentNameOf } from '#lib/contestant/nominations/index.ts';
+  import {
+    NOMINATION_REFUSAL_MESSAGE,
+    parentNoticeSentence,
+    refusalOf,
+    typedParentNameOf
+  } from '#lib/contestant/nominations/index.ts';
   import { nominationsViewTarget } from '#lib/contestant/tasks/index.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { createEntityNotices, parentNoticeOf } from '#lib/contestant/utils/entityNotices.svelte.ts';
   import { rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -76,7 +87,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
   import { managedNominationsOf, selectionOfContests, selectionSearch } from './(edit)/stepSelection';
   import type { NominationCardRow } from '#contestant/components/nominationCard/index.ts';
   import type { DesiredNomination, EntityNomination } from '#lib/api/base/dataWriter.type.ts';
-  import type { NominationRefusal } from '#lib/contestant/nominations/index.ts';
+  import type { NominationRefusal, ParentNotice } from '#lib/contestant/nominations/index.ts';
   import type { NominationsViewTarget } from '#lib/contestant/tasks/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { PageData } from './$types';
@@ -87,10 +98,13 @@ Return follows it and leads to the entity's home wherever the main button leads 
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // nominations, nominationsLocked, answersLocked, taskState and selectedEntity are reactive accessors: read via contestantCtx.X inside the tracking scope, never destructured.
+  // nominations, nominationsLocked, answersLocked, taskState, selectedEntity and actAs are reactive accessors: read via contestantCtx.X inside the tracking scope, never destructured.
   const contestantCtx = getContestantContext();
   const { getRoute, t } = contestantCtx;
   const { pageStyles } = getLayoutContext();
+
+  /** The label the page's logged failures start with. */
+  const LOG_LABEL = '[Contestant app nominations]';
 
   ////////////////////////////////////////////////////////////////////
   // What the view shows
@@ -227,11 +241,11 @@ Return follows it and leads to the entity's home wherever the main button leads 
     const result = await Promise.resolve()
       .then(() => contestantCtx.setEntityNominations(desired, readFrom))
       .catch((e) => {
-        log.error(`[Contestant app nominations] Error deleting a nomination: ${e?.message}`);
+        log.error(`${LOG_LABEL} Error deleting a nomination: ${e?.message}`);
         return undefined;
       });
     // The page's loads are run again whatever the outcome, so that the nominations, the settings and the entity's tasks are those the database holds.
-    await rereadPageData('[Contestant app nominations]');
+    await rereadPageData(LOG_LABEL);
     deleting = false;
     confirming = undefined;
     deleteOutcome = refusalOf(result) ?? 'deleted';
@@ -276,6 +290,38 @@ Return follows it and leads to the entity's home wherever the main button leads 
       testId: 'nomination-state'
     });
     return rows;
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // What came of a requested parent
+  ////////////////////////////////////////////////////////////////////
+
+  /** The entity's decided notices, read as its editor or, in act-as, as an administrator. */
+  const notices = createEntityNotices(() => {
+    const entity = contestantCtx.selectedEntity;
+    return entity && { type: entity.type, id: entity.id, asAdmin: !!contestantCtx.actAs };
+  });
+
+  // Read again whenever the selected entity or the act-as state changes.
+  $effect(() => {
+    notices.load();
+  });
+
+  /** The id of the notice whose dismissal failed last, so that the failure is said on its own card. */
+  let dismissFailedId = $state<string | undefined>();
+
+  /**
+   * Dismiss a notice. Once it is dismissed, the page's data is read again and focus moves to the card it was on, as its Dismiss is gone.
+   */
+  async function dismissNotice(nominationId: string, notice: ParentNotice): Promise<void> {
+    dismissFailedId = undefined;
+    if (!(await notices.dismiss(notice.id))) {
+      dismissFailedId = notice.id;
+      return;
+    }
+    await rereadPageData(LOG_LABEL);
+    await tick();
+    cardList?.querySelector<HTMLElement>(`[data-nomination-id="${CSS.escape(nominationId)}"]`)?.focus();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -331,6 +377,11 @@ Return follows it and leads to the entity's home wherever the main button leads 
   </div>
 
   {#if viewState === 'listed' && nominations}
+    {#if notices.failed === 'load'}
+      <p class="mb-lg text-warning text-center" data-testid="contestant-nominations-notices-load-failed">
+        {t('contestantApp.nominations.parentNotice.loadFailed')}
+      </p>
+    {/if}
     <p class="text-center">
       {t(
         entryOffered
@@ -344,6 +395,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
       bind:this={cardList}
       data-testid="contestant-nominations-list">
       {#each nominations as nomination (nomination.id)}
+        {@const parentNotice = parentNoticeOf(notices.current, nomination.id)}
         <li>
           <NominationCard
             title={nomination.electionName}
@@ -351,7 +403,39 @@ Return follows it and leads to the entity's home wherever the main button leads 
             rows={rowsOf(nomination)}
             data-testid="contestant-nomination"
             data-nomination-id={nomination.id}
-            data-confirmed={nomination.confirmed ? 'true' : 'false'}>
+            data-confirmed={nomination.confirmed ? 'true' : 'false'}
+            tabindex={-1}>
+            {#if parentNotice}
+              {@const sentence = parentNoticeSentence(parentNotice, nomination, textType)}
+              <div
+                class="bg-base-200 p-md mt-md gap-sm flex flex-col rounded-md"
+                data-testid="nomination-parent-notice">
+                <p>{t(sentence.key, sentence.values)}</p>
+                {#if parentNotice.reason}
+                  <dl>
+                    <dt class="font-bold">{t('contestantApp.nominations.parentNotice.reasonLabel')}</dt>
+                    <dd class="wrap-anywhere whitespace-pre-line" data-testid="nomination-parent-notice-reason">
+                      {parentNotice.reason}
+                    </dd>
+                  </dl>
+                {/if}
+                {#if !contestantCtx.actAs}
+                  <Button
+                    type="button"
+                    text={t('contestantApp.nominations.parentNotice.dismiss')}
+                    disabled={!!notices.dismissing}
+                    loading={notices.dismissing === parentNotice.id}
+                    onclick={() => dismissNotice(nomination.id, parentNotice)}
+                    class="self-end"
+                    data-testid="nomination-parent-notice-dismiss" />
+                {/if}
+                {#if dismissFailedId === parentNotice.id}
+                  <p role="alert" class="text-error" data-testid="nomination-parent-notice-dismiss-failed">
+                    {t('contestantApp.nominations.parentNotice.dismissFailed')}
+                  </p>
+                {/if}
+              </div>
+            {/if}
             {#if !nomination.confirmed}
               <p class="small-info mt-md" data-testid="nomination-pending-note">
                 {t('contestantApp.nominations.state.pendingInfo')}
