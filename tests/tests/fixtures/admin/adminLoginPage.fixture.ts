@@ -52,6 +52,7 @@ import {
 import { buildRoute } from '../../utils/buildRoute';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
+import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
@@ -101,8 +102,7 @@ export function createAdminLoginPage(page: Page) {
      * @param locale - The locale of the page.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // The route holds no locale segment: the base locale `en` is served with no prefix, any other under `/<locale>`.
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'AdminAppLogin', locale }), {
+      await page.goto(localePath(locale, buildRoute({ route: 'AdminAppLogin', locale }) || '/'), {
         waitUntil: 'domcontentloaded'
       });
       await expect(emailInput).toBeVisible({ timeout: TIMEOUTS.slowPage });

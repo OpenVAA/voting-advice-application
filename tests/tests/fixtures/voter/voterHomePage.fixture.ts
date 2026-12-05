@@ -14,6 +14,7 @@
 
 import { expect } from '@playwright/test';
 import { buildRoute } from '../../utils/buildRoute';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 
@@ -30,8 +31,8 @@ export function createVoterHomePage(page: Page) {
      * Navigate to the voter home page (locale-aware) and assert it loaded.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // The locale is always named in the path; `buildRoute` returns '' for the route-group-only Home route.
-      await page.goto(`/${locale}` + (buildRoute({ route: 'Home', locale }) || '/'));
+      // `buildRoute` returns '' for the route-group-only Home route.
+      await page.goto(localePath(locale, buildRoute({ route: 'Home', locale }) || '/'));
       await expectPageVisible(true);
     },
 

@@ -15,6 +15,7 @@
 
 import { expect } from '@playwright/test';
 import { buildRoute } from '../../utils/buildRoute';
+import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import { resolveVoterStage } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
@@ -32,8 +33,7 @@ export function createVoterQuestionsPage(page: Page) {
      * Navigate to the voter questions page (locale-aware) and assert it loaded. Requires an already-located voter session.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      // buildRoute already returns a leading-slash path (e.g. '/questions') with NO locale segment (voter ROUTE values carry no [[lang=locale]] token). Base locale 'en' is served from '/' (Paraglide); non-base locales are prefixed '/<locale>'.
-      await page.goto((locale === 'en' ? '' : `/${locale}`) + buildRoute({ route: 'Questions', locale }) || '/');
+      await page.goto(localePath(locale, buildRoute({ route: 'Questions', locale }) || '/'));
       await expectPageVisible(true);
     },
 

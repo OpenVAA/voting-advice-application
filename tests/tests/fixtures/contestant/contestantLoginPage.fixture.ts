@@ -68,6 +68,7 @@ import {
 } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
+import { localePath } from '../../utils/localePath';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import { readScreenShape } from '../shared/screenShape.fixture';
@@ -107,16 +108,6 @@ const PASSWORD_SAMPLE_TEXT = 'sample text';
 
 /** How many times `signInFromCold` opens the sign-in screen before it gives up. */
 const COLD_SIGN_IN_ATTEMPTS = 3;
-
-/**
- * The address of a contestant route in a locale. The locale is always named in the path, since the route holds no locale segment: the app serves its default locale without a prefix and redirects a document request for the default locale's prefixed address there, so `/en/...` serves English whichever locale is the default.
- * @param locale - The locale to name.
- * @param path - The route's path, from `buildRoute`.
- * @returns The path under `/<locale>`.
- */
-function localePath(locale: string, path: string): string {
-  return `/${locale}${path}`;
-}
 
 /** How long `signInFromCold` waits for the sign-in form after each opening, in milliseconds. */
 const COLD_SIGN_IN_FORM_WAIT_MS = 10_000;
