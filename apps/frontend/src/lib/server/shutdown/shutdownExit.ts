@@ -1,7 +1,7 @@
 /**
  * The bounded exit of a production server after its drain.
  *
- * adapter-node never exits the process itself. Once its drain is over, which closes every connection at `SHUTDOWN_TIMEOUT` at the latest, it emits `sveltekit:shutdown` and relies on the event loop running empty. A process whose loop empties exits by itself. One held by work that outlived the drain, such as a render still waiting on the database, would otherwise run until its container is killed, losing the analytics shutdown drain with it.
+ * adapter-node never exits the process itself. Once its drain is over, which closes every connection at `SHUTDOWN_TIMEOUT` at the latest, it emits `sveltekit:shutdown` and relies on the event loop running empty. A process whose loop empties exits by itself. One held by work that outlived the drain, such as a render still waiting on the database, would otherwise run until its container is killed, losing the analytics shutdown flush with it.
  */
 import { setTimeout as nodeSetTimeout } from 'node:timers';
 import { log } from '@openvaa/app-shared';
@@ -10,7 +10,7 @@ import { FORWARD_TIMEOUT_MS } from '../analytics/providers/posthog';
 import type { SignalTarget } from './shutdownLog';
 
 /**
- * How long a process may stay alive after its drain before it is exited: the analytics forward timeout plus one second, so the analytics shutdown drain, which forwards everything still queued in one request, completes or times out first. It stays under the 15 seconds the frontend service's stop timeout keeps after `SHUTDOWN_TIMEOUT`.
+ * How long a process may stay alive after its drain before it is exited: the analytics forward timeout plus one second, so the analytics shutdown flush, which forwards everything still queued in one request, completes or times out first. It stays under the 15 seconds the frontend service's stop timeout keeps after `SHUTDOWN_TIMEOUT`.
  */
 export const SHUTDOWN_EXIT_GRACE_MS = FORWARD_TIMEOUT_MS + 1000;
 

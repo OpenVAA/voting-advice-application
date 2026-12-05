@@ -1,5 +1,5 @@
 /**
- * The bounded event queue: its cap, its flush in slices, its timer, which skips a tick while its flush is in flight, and its one unsliced drain at shutdown, driven with recording and hanging stand-in providers.
+ * The bounded event queue: its cap, its flush in slices, its timer, which skips a tick while its flush is in flight, and its one unsliced flush of the whole queue at shutdown, driven with recording and hanging stand-in providers.
  *
  * @vitest-environment node
  */
@@ -211,22 +211,22 @@ describe('createQueue', () => {
     queue.stop();
   });
 
-  it('drains every queued event in one capture call, whatever the batch size, and reports drops', async () => {
+  it('flushAll sends every queued event in one capture call, whatever the batch size, and reports drops', async () => {
     const { provider, batches } = recordingProvider();
     const queue = createQueue({ provider, maxSize: 300, batchSize: 100, flushIntervalMs: 2_000 });
     queue.enqueue(events(301));
-    await queue.drain();
+    await queue.flushAll();
     expect(batches).toHaveLength(1);
     expect(indices(batches)[0]).toEqual(Array.from({ length: 300 }, (_, i) => i));
     expect(queue.size()).toBe(0);
     expect(warn).toHaveBeenCalledWith(expect.any(String), { dropped: 1 });
 
-    await queue.drain();
+    await queue.flushAll();
     expect(provider.capture).toHaveBeenCalledTimes(1);
     queue.stop();
   });
 
-  it('leaves the slices a hanging timer flush has not yet sent in the queue, for a drain to take', async () => {
+  it('leaves the slices a hanging timer flush has not yet sent in the queue, for a flushAll to take', async () => {
     vi.useFakeTimers();
     const { provider, batches, release } = hangingProvider();
     const queue = createQueue({ provider, batchSize: 2, flushIntervalMs: 2_000 });
@@ -235,7 +235,7 @@ describe('createQueue', () => {
     expect(indices(batches)).toEqual([[0, 1]]);
     expect(queue.size()).toBe(3);
 
-    void queue.drain();
+    void queue.flushAll();
     expect(indices(batches)).toEqual([
       [0, 1],
       [2, 3, 4]
@@ -270,7 +270,7 @@ describe('createQueue', () => {
 });
 
 describe('registerShutdownFlush', () => {
-  it('drains once when the shutdown event is emitted, and does nothing on a second emission', async () => {
+  it('flushes the whole queue once when the shutdown event is emitted, and does nothing on a second emission', async () => {
     const { provider, batches } = recordingProvider();
     const queue = createQueue({ provider, flushIntervalMs: 2_000 });
     const emitter = new EventEmitter();
@@ -301,7 +301,7 @@ describe('registerShutdownFlush', () => {
     expect(queue.size()).toBe(0);
   });
 
-  it('still drains at shutdown while a timer flush hangs', async () => {
+  it('still flushes the whole queue at shutdown while a timer flush hangs', async () => {
     vi.useFakeTimers();
     const { provider, batches } = hangingProvider();
     const queue = createQueue({ provider, flushIntervalMs: 2_000 });
