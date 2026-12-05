@@ -12,14 +12,14 @@ targets:
 ## Library Purpose
 
 Three component libraries, all Svelte 5 with `runes: true` forced in
-`apps/frontend/svelte.config.js` for everything outside `node_modules`:
+`apps/frontend/kit.config.js` for everything outside `node_modules`:
 
 - `apps/frontend/src/lib/components` — base components. Presentational, data-model-agnostic, no
-  context reads beyond the component context. Imported as `$lib/components/<dir>`.
+  context reads beyond the component context. Imported as `#lib/components/<dir>/index.ts`.
 - `apps/frontend/src/lib/dynamic-components` — data-aware components. These read `@openvaa/data`
-  objects and the voter/candidate contexts. Imported as `$lib/dynamic-components/<dir>`.
+  objects and the voter/candidate contexts. Imported as `#lib/dynamic-components/<dir>/index.ts`.
 - `apps/frontend/src/lib/contestant/components` — contestant-app-only components. Imported as
-  `$contestant/components/<dir>`.
+  `#contestant/components/<dir>/index.ts`.
 
 The split is a dependency rule, not a filing convention: a base component that reaches for a
 `DataRoot` belongs in `dynamic-components`.
@@ -62,7 +62,7 @@ The split is a dependency rule, not a filing convention: a base component that r
    and must be updated alongside it; it lives in one commented place in `components.ts`.
 
 4. **Every component directory exports through an `index.ts` barrel.** Import
-   `$lib/components/button`, never `$lib/components/button/Button.svelte`. Intra-directory imports
+   `#lib/components/button/index.ts`, never `#lib/components/button/Button.svelte`. Intra-directory imports
    use relative paths (`../loading`).
 
 5. **Every component carries an `@component` docstring, and it is load-bearing.** The block is
@@ -135,7 +135,9 @@ The split is a dependency rule, not a filing convention: a base component that r
 
 8. **No hard-coded locale.** A default or fallback locale is `defaultLocale` from
    `apps/frontend/src/lib/i18n/init.ts` (the `isDefault` entry of `staticSettings.supportedLocales`),
-   never a literal `'en'`; see `.agents/code-review-checklist.md`.
+   never a literal `'en'`; code outside the frontend reads it with
+   `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
+   `.agents/code-review-checklist.md`.
 
 ## Context reactivity — read this before wiring any data into a component
 
@@ -165,7 +167,7 @@ For the full rule, read `.claude/skills/components/context-reactivity.md`.
 
 **Fake the contestant context with `fakeContestantContext`** in a component test
 (`apps/frontend/src/lib/contexts/contestant/contestantContext.testUtils.svelte.ts`, handed to a
-`vi.mock('$lib/contexts/contestant')`). Its members are getters over one `$state.raw` box, replaced
+`vi.mock('#lib/contexts/contestant/index.ts')`). Its members are getters over one `$state.raw` box, replaced
 whole by `box.set(changes)`, so the test reads them as the component reads the real reactive
 accessors and a destructured accessor fails the test instead of passing on a static value. `t`
 answers the key, `getRoute` answers `/route/<name>`, and nothing is derived from the box: a test that

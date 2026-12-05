@@ -55,7 +55,7 @@ Follow these steps in order. Each step names the file to create or modify.
    - Pattern: follow existing COLUMN_MAP entries (e.g., sort_order -> 'order', custom_data -> 'customData')
 
 9. **Regenerate database types** `packages/supabase-types/src/database.ts` (repo root relative)
-   - Run: `cd apps/supabase && npx supabase gen types typescript --local > ../../packages/supabase-types/src/database.ts`
+   - Run: `cd apps/supabase && npx supabase gen types typescript > ../../packages/supabase-types/src/database.ts`
 
 10. **Add test data** `tests/database/00-helpers.test.sql`
     - Add a `test_id` entry for the new entity in the predictable UUID constants section
@@ -190,9 +190,9 @@ After completing any extension, verify:
 
 1. `cd apps/supabase && supabase db reset` -- schema loads without errors
 2. `cd apps/supabase && supabase test db` -- all pgTAP tests pass (existing + new)
-3. `cd apps/supabase && npx supabase gen types typescript --local` -- types regenerate without errors
+3. `cd apps/supabase && npx supabase gen types typescript` -- types regenerate without errors
 4. Check that all content table policies follow the naming convention: `{role}_{operation}_{table}`
 5. Check that new indexes follow the naming convention: `idx_{table}_{column}`
 6. If bulk operations updated: test bulk_import with the new table's data structure
 7. Re-check this skill's own files -- `.claude/skills/database/extension-patterns.md`, `.claude/skills/database/rls-policy-map.md`, `.claude/skills/database/schema-reference.md` and `.claude/skills/database/SKILL.md` -- and update whatever the extension invalidated, in the same commit. They carry listings: enumerations of source files, type names, directory paths and counts, none of which any build step keeps true.
-   - The cost is measured, not asserted. Re-derived 2026-09-13: `.claude/skills/database/schema-reference.md` opens by calling itself a complete column listing for 17 tables drawn from 18 SQL files, while `apps/supabase/supabase/schema/` declares 20 tables across 25 files -- three tables (feedback, feedback_rate_limits, admin_jobs) absent from a listing that announces itself complete. Nothing caught it, because nothing re-checked the skill after the schema grew.
+   - The cost is measured, not asserted. Re-derived 2026-09-13: `.claude/skills/database/schema-reference.md` opens by calling itself a complete column listing for 17 tables drawn from 18 SQL files, while `apps/supabase/supabase/schema/` declares 20 tables across 25 files -- three tables (feedback, admin_jobs and the private table the feedback rate limit then kept) absent from a listing that announces itself complete. Nothing caught it, because nothing re-checked the skill after the schema grew.

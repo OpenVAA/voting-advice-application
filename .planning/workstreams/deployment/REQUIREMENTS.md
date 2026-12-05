@@ -119,6 +119,11 @@ is verified on the stack, phase 188). Phases 181 and 182 need neither.
       staging in the same deploy as the functions that call `access_caller_take`, after staging's database is
       rebuilt from the restacked migrations; the observed run applies it with no drift, and the per-caller
       limit is seen in force afterwards (D-14c, D-16, D-17). [189.1.1]
+- [x] **FUT-02**: The deployment runs on Supabase publishable and secret keys. Every name the project owns that
+      said anon key or service-role key is renamed for them, with the platform's injected names read only as a
+      fallback; a developer's stale local environment is refused by name, with the replacement; and staging
+      works with its legacy keys disabled by Terraform, the legacy anon key refused and the publishable key
+      served (D-01 to D-05). [189.1.2]
 
 ### PIPE — Deploy pipeline
 
@@ -267,6 +272,48 @@ Each is run on a real project, recorded with its date, and acted on.
       it goes, how it is anonymised, the consent flow and retention, and asks the six readings of the operator's
       notes as questions; the review stays an external blocker on the production launch (D-13). [189.1.1]
 
+### SEC — Security and dependency hygiene
+
+- [x] **SEC-01**: Each Edge Function reads each kind of API key from the entry of `SUPABASE_SECRET_KEYS` /
+      `SUPABASE_PUBLISHABLE_KEYS` named by the function secret `FUNCTIONS_SECRET_KEY_NAME` /
+      `FUNCTIONS_PUBLISHABLE_KEY_NAME`. Terraform writes both secrets from Supabase-root variables that default
+      to `default`. A missing entry falls back to the legacy variable as before, and otherwise errors naming the
+      name variable, the entry and the dictionary. `privilegedKeyList` is unchanged, and the first-read log line
+      names the variable and the entry, never the key (D-04). [190.1]
+- [x] **SEC-02**: Both kinds of staging API key, the keys named `default` included, are rotated in one
+      unattended sitting script: create, switch every consumer, check, delete. It checks each step's precondition
+      and stops with the old key in place when any post-apply check fails. A 1 Hz poll of a voter read, an
+      `account-access` call and the storage cleanup records the window. The operations page then states the
+      procedure as observed (D-05, D-06). [190.1]
+- [x] **SEC-03**: During the sitting, the deployed functions' key source (variable and entry name) is read from
+      the function logs through `GET /v1/projects/{ref}/analytics/endpoints/logs`; if that route cannot be read,
+      it is read from the dashboard by hand, and the record says so (D-07). [190.1]
+- [x] **SEC-04**: Each of the 15 accepted advisory rows is cleared by upgrading its direct dependent, with
+      `resolutions` only where no fixed parent exists, and is accounted for row by row.
+      `security/audit-baseline.json` ends `accepted: []`, or names each leftover with a dated re-check and a
+      rationale that cites this phase. `yarn audit:deps` exits 0, and CI `dependency-audit` concludes `success` on
+      the phase-end `ci-evidence/**` push (D-09, D-11). [190.1]
+- [x] **SEC-05**: `yarn audit:deps` audits every `npm:<pkg>@<version>` import under
+      `apps/supabase/supabase/functions` against the GitHub Advisory Database, through the npm bulk advisory
+      endpoint. It fails at high or above unless the advisory id is accepted in the baseline, fails as
+      could-not-run (never as clean) when it cannot query, is proven red once by a planted vulnerable nodemailer
+      pin, and states the floating-transitives limit in its header (D-10). [190.1]
+- [x] **SEC-06**: The hosted Security Advisor (`GET /v1/projects/{ref}/advisors/security`) is read once on
+      staging. Each ERROR or WARN is fixed (an appended migration, or Terraform hosted settings for an auth lint)
+      or accepted with a written reason, and INFO is recorded (D-02). [190.1]
+- [x] **SEC-07**: The local stack moves to Supabase CLI 3.x under the age rule: the catalog, the six
+      `setup-cli` pins and the cloud setup pin. `[inbucket]` becomes `[local_smtp]` with the same ports, and every
+      reader moves from `INBUCKET_URL` to `MAILPIT_URL`. Every hosted-mutating CLI call carries v3's `--yes`.
+      "Stopped services: …" is recorded as expected in the developer docs (D-01). [190.1]
+- [x] **SEC-08**: Every release held since phase 169 is re-probed and taken under the age rule: SvelteKit 3
+      with adapter-node 6 and adapter-static 4 (behind the operator's checkpoint), dotenv 18,
+      intl-messageformat 12, the 7-day holds, and the Deno pins. TypeScript 7 stays held on its re-measured
+      peers, and `@types/node` stays on 24.x (D-01, D-15, D-16). [190.1]
+- [x] **SEC-09**: The 189.1.2 key-hygiene leftovers are closed. No secret key reaches a process command line in
+      `e2e-run.sh`, `ci-write-local-keys.sh` or the cloud setup script (IN-02). The baseline rows' wording is
+      fixed (IN-04). A developer's `functions/.env` gets the 189.1.2 renames and the two new names, with the
+      documentation and the guards naming each one (D-08). [190.1]
+
 ## Future Requirements
 
 Recorded, not in this roadmap.
@@ -275,8 +322,7 @@ Recorded, not in this roadmap.
   Note, 2026-11-20: ruling D1's "staging runs one task" is superseded by phase 185's scaling. Staging runs up
   to two tasks (`task_floor = 1`, `task_ceiling = 2`), so the limit applies to staging too; it is documented
   on the operations page (`developers-guide/deployment/operations`, § "Admin jobs and more than one task").
-- **FUT-02**: The deployment moves to Supabase publishable keys. Queued for right after v2.16 and v2.17 merge
-  (C5; todo filed).
+- **FUT-02**: Promoted into this milestone on 2026-11-25, as phase 189.1.2; listed under SUPA.
 - **FUT-03**: Answer events gain differential privacy, or masking of timestamp and insert order, so that they
   cannot be matched to access logs (B2; todo filed).
 - **FUT-04**: A setting for an event allowlist and denylist (B3; todo filed).
@@ -357,6 +403,7 @@ closes; those are not listed against the earlier phase here.
 | SUPA-13 | Phase 184 | Complete |
 | SUPA-14 | Phase 184 | Complete |
 | SUPA-15 | Phase 189.1.1 | Complete |
+| FUT-02 | Phase 189.1.2 | Complete |
 | PIPE-01 | Phase 187 | Complete |
 | PIPE-02 | Phase 187 | Complete |
 | PIPE-03 | Phase 187 | Complete |
@@ -416,12 +463,21 @@ closes; those are not listed against the earlier phase here.
 | DOCS-07 | Phase 189 | Complete |
 | DOCS-08 | Phase 189 | Complete |
 | DOCS-09 | Phase 189.1.1 | Complete |
+| SEC-01 | Phase 190.1 | Complete |
+| SEC-02 | Phase 190.1 | Complete |
+| SEC-03 | Phase 190.1 | Complete |
+| SEC-04 | Phase 190.1 | Complete |
+| SEC-05 | Phase 190.1 | Complete |
+| SEC-06 | Phase 190.1 | Complete |
+| SEC-07 | Phase 190.1 | Complete |
+| SEC-08 | Phase 190.1 | Complete |
+| SEC-09 | Phase 190.1 | Complete |
 
 **Coverage:**
-- v1 requirements: 98 total (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9)
-- Mapped to phases: 98
+- v1 requirements: 108 total (INFRA 24, SUPA 15, PIPE 14, OBS 13, RELAY 23, DOCS 9, SEC 9, FUT 1)
+- Mapped to phases: 108
 - Unmapped: 0
-- Per phase: 181: 1, 182: 19, 183: 4, 184: 14, 185: 19, 186: 1, 187: 13, 188: 4, 189: 8, 189.1: 3, 189.1.1: 6, 190: 6
+- Per phase: 181: 1, 182: 19, 183: 4, 184: 14, 185: 19, 186: 1, 187: 13, 188: 4, 189: 8, 189.1: 3, 189.1.1: 6, 189.1.2: 1, 190: 6, 190.1: 9
 
 Count corrected on 2026-10-11: this line said 81 when the requirements were defined. The six group counts sum to
 83, and a count of the ids in this file gives 83.
@@ -435,6 +491,15 @@ Added on 2026-11-24: phase 189.1.1 adds INFRA-20, SUPA-15, PIPE-12, RELAY-22, RE
 Added on 2026-11-24: phase 190 adds INFRA-21 to INFRA-24, PIPE-13 and PIPE-14, the multi-deployment bootstrap,
 which brings the count to 98. Phase 190 numbered them INFRA-20 to INFRA-23, PIPE-12 and PIPE-13 when both
 phases were planned on separate branches; they were renumbered when phase 190 was rebased onto 189.1.1.
+
+Added on 2026-11-28: phase 189.1.2 promotes FUT-02 from the future requirements, the move to Supabase
+publishable and secret keys pulled forward by the operator on 2026-11-25, which brings the count to 99. It keeps
+its id and is listed under SUPA; the group count names it as FUT 1.
+
+Added on 2026-11-30: phase 190.1 adds SEC-01 to SEC-09 under a new SEC group (decision D-03 of its CONTEXT), from
+items 2 and 3 of the tech debt in `v2.17-MILESTONE-AUDIT.md` and the dependency pass the operator folded in: key
+rotation, the security advisories and the Deno audit, and the Supabase CLI 3 and held-release pass. This brings
+the count to 108.
 
 ---
 *Requirements defined: 2026-10-11*

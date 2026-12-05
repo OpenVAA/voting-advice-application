@@ -23,7 +23,7 @@ Converted from GitHub issue [#844 feat: dynamic color and font settings](https:/
 
 ## Problem
 
-Theme colors (light and dark) and the font are defined in `StaticSettings` (`packages/app-shared/src/settings/staticSettings.ts`), so rebranding an instance requires a code change and rebuild. They feed `apps/frontend/src/lib/utils/color/ensureColors.ts` (contrast adjustment) and the DaisyUI theme / root layout (`apps/frontend/src/routes/+layout.svelte`).
+Theme colors (light and dark) and the font are defined in `StaticSettings` (`packages/app-shared/src/settings/staticSettings.ts`), so rebranding an instance requires a code change and rebuild. The DaisyUI themes themselves are hard-coded in `apps/frontend/src/app.css` (the `--color-*` variables of the light and dark themes); `StaticSettings.colors` carries the same values but feeds only the `theme-color` meta tags in the root layout (`apps/frontend/src/routes/+layout.svelte`) and the contrast background in `apps/frontend/src/lib/utils/color/ensureColors.ts`. The two copies must be unified as part of this work.
 
 ## Solution
 

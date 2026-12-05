@@ -16,7 +16,7 @@ When performing code review, double check all of the items below:
 - [ ] Check that parts of the application that share dependencies with the PR but are not included in it are not unduly affected.
 - [ ] The changes pass the [WCAG A and AA requirements for accessibility](https://usability.yale.edu/web-accessibility/articles/wcag2-checklist).
 - [ ] The changed parts of the app are fully usable with keyboard navigation and screen-reading.
-- [ ] Nothing hard-codes a default or fallback locale (such as `'en'`): it comes from `staticSettings.supportedLocales` (the `isDefault` entry), so a deployment whose default is another language behaves the same.
+- [ ] Nothing hard-codes a default or fallback locale (such as `'en'`): it comes from `defaultLocaleCode(staticSettings.supportedLocales)` of `@openvaa/app-shared` (the `isDefault` entry, otherwise the first), never from a read of `isDefault` of its own, so a deployment whose default is another language behaves the same.
 - [ ] Tests assert behaviour, not incidentals: no exact counts that grow with the codebase (use a ceiling or derive the expected set from its source), no exact versions a declared range allows, and no assertions on the wording of docstrings or comments.
 - [ ] Documentation is added wherever necessary. This includes updating the possibly affected entries in the [Developers’](<apps/docs/src/routes/(content)/developers-guide>) and [Publishers’ Guides](<apps/docs/src/routes/(content)/publishers-guide>).
 - [ ] Every comment the PR adds or changes follows [Comment Hygiene](/CLAUDE.md#comment-hygiene): no historical narrative, no planning references beyond a bare `see phase N` / `see spike N`, no notes addressed to the reviewer (or, if unavoidable, tagged `[PR review]` and removed before merge), and present only where the code cannot explain itself.
@@ -66,5 +66,5 @@ _Apply when changes touch `apps/frontend/src/lib/api/adapters/supabase/`._
 _Apply when changes touch `apps/supabase/supabase/functions/`._
 
 - [ ] Edge Functions decide authority by asking `user_can` through the caller's own token (the shared `callerMayOnProject` helper in `callerAuthority.ts`), never by reading the grants claim in TypeScript, and refuse before any service-role client exists.
-- [ ] Edge Functions use `createClient()` with `service_role` key for privileged database operations.
+- [ ] Edge Functions create their privileged database client with the project's secret key, read through `apps/supabase/supabase/functions/_shared/apiKeys.ts`, never from a variable of their own.
 - [ ] Error responses include appropriate HTTP status codes and descriptive error messages.
