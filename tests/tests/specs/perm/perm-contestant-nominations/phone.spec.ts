@@ -224,7 +224,7 @@ for (const viewport of PHONE_VIEWPORTS) {
       test(
         `phone ${viewport.width}: the nominations view with "Define your nomination" fits the viewport`,
         { tag: '@nomination-definition' },
-        async ({ contestantNominationsPage }) => {
+        async ({ contestantNominationsPage, pageGeometry }) => {
           await startFrom(NEW_CANDIDATE_EDITOR.grant, 'none');
           await contestantNominationsPage.open(NEW_CANDIDATE_EDITOR.grant);
           await contestantNominationsPage.expectState({ state: 'empty', locked: false, editable: true });
@@ -232,6 +232,7 @@ for (const viewport of PHONE_VIEWPORTS) {
           await contestantNominationsPage.expectButton('define');
           await contestantNominationsPage.expectButtonText(DEFINE_NOMINATION_LABEL);
           await contestantNominationsPage.expectFitsViewport();
+          await pageGeometry.expectNothingClipped();
         }
       );
 
@@ -299,6 +300,7 @@ for (const viewport of PHONE_VIEWPORTS) {
             });
             await contestantNominationsPage.expectCardValuesInsideCard(0);
             await contestantNominationsPage.expectFitsViewport();
+            await pageGeometry.expectNothingClipped();
             await contestantNominationEditor.expectNoDialog();
           } finally {
             await clearWrittenNominations();
@@ -372,7 +374,7 @@ for (const viewport of PHONE_VIEWPORTS) {
       test(
         `phone ${viewport.width}: the nominations view with Return fits the viewport`,
         { tag: '@nomination-definition' },
-        async ({ contestantNominationsPage }) => {
+        async ({ contestantNominationsPage, pageGeometry }) => {
           await startFrom(EDIT_ORGANIZATION_EDITOR.grant, 'seeded');
           await setAnswers(EDIT_ORGANIZATION_EDITOR.grant, NOTHING_ANSWERED);
           await contestantNominationsPage.open(EDIT_ORGANIZATION_EDITOR.grant);
@@ -383,13 +385,14 @@ for (const viewport of PHONE_VIEWPORTS) {
           await contestantNominationsPage.expectCardValuesInsideCard(0);
           await contestantNominationsPage.expectCardValuesInsideCard(1);
           await contestantNominationsPage.expectFitsViewport();
+          await pageGeometry.expectNothingClipped();
         }
       );
 
       test(
         `phone ${viewport.width}: nominations listed while no election admits a party fit the viewport`,
         { tag: '@nomination-definition' },
-        async ({ contestantNominationsPage }) => {
+        async ({ contestantNominationsPage, pageGeometry }) => {
           await startFrom(EDIT_ORGANIZATION_EDITOR.grant, 'seeded');
           try {
             for (const election of ELECTIONS_THAT_ADMIT_A_PARTY) await setNominationShape(election, 'candidate_only');
@@ -401,6 +404,7 @@ for (const viewport of PHONE_VIEWPORTS) {
             await contestantNominationsPage.expectCardCount(2);
             await contestantNominationsPage.expectNoEditAction();
             await contestantNominationsPage.expectFitsViewport();
+            await pageGeometry.expectNothingClipped();
           } finally {
             for (const election of ELECTIONS_THAT_ADMIT_A_PARTY)
               await setNominationShape(election, SEEDED_NOMINATION_SHAPES[election]);
@@ -415,7 +419,7 @@ for (const viewport of PHONE_VIEWPORTS) {
       test(
         `phone ${viewport.width}: the nominations view under the answers lock fits the viewport, and its note holds the support button`,
         { tag: '@nomination-definition' },
-        async ({ contestantNominationsPage, notEditableNote }) => {
+        async ({ contestantNominationsPage, notEditableNote, pageGeometry }) => {
           await startFrom(EDIT_CANDIDATE_EDITOR.grant, 'seeded');
           try {
             await setContestantEditing('locked');
@@ -428,6 +432,7 @@ for (const viewport of PHONE_VIEWPORTS) {
             await contestantNominationsPage.expectCardValuesInsideCard(0);
             await notEditableNote.expectSupportButtonInsideNote();
             await contestantNominationsPage.expectFitsViewport();
+            await pageGeometry.expectNothingClipped();
           } finally {
             await setContestantEditing('open');
           }
@@ -545,7 +550,7 @@ for (const viewport of PHONE_VIEWPORTS) {
       test(
         `phone ${viewport.width}: the nominations view with no election to stand in fits the viewport`,
         { tag: '@nomination-definition' },
-        async ({ contestantNominationsPage }) => {
+        async ({ contestantNominationsPage, pageGeometry }) => {
           await startFrom(NEW_ORGANIZATION_EDITOR.grant, 'none');
           try {
             for (const election of ELECTIONS_THAT_ADMIT_A_PARTY) await setNominationShape(election, 'candidate_only');
@@ -559,6 +564,7 @@ for (const viewport of PHONE_VIEWPORTS) {
             );
             await contestantNominationsPage.expectSupportButtons(1);
             await contestantNominationsPage.expectFitsViewport();
+            await pageGeometry.expectNothingClipped();
           } finally {
             for (const election of ELECTIONS_THAT_ADMIT_A_PARTY)
               await setNominationShape(election, SEEDED_NOMINATION_SHAPES[election]);
