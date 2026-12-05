@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 6
+current_plan: 206-06 (206-01, 206-02, 206-03, 206-04, 206-05, 206-07 done)
 status: executing
-stopped_at: Completed 206-05-PLAN.md (translation review export/apply tooling; 36 unit tests green)
-last_updated: "2026-12-05T22:26:41.583Z"
-last_activity: 2026-12-05 -- 206-05 complete (translation review export and apply tooling)
+stopped_at: Completed 206-07-PLAN.md (browser-suggested password shape harness; 132 unit tests added)
+last_updated: "2026-12-05T22:32:44.115Z"
+last_activity: 2026-12-05 -- 206-07 complete (browser-suggested password shape harness)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 91
-  percent: 86
+  completed_plans: 92
+  percent: 87
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 206
-Plan: 6 of 11 (5 done: 206-01, 206-02, 206-03, 206-04, 206-05)
+Plan: 6 of 11 (6 done: 206-01, 206-02, 206-03, 206-04, 206-05, 206-07)
 Status: Executing (phases 206 and 207 interleaved, one plan at a time)
-Last activity: 2026-12-05 -- 206-05 complete (translation review export and apply tooling)
+Last activity: 2026-12-05 -- 206-07 complete (browser-suggested password shape harness)
 
-Progress: [█████████░] 86%
+Progress: [█████████░] 87%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 206-06 (206-01, 206-02, 206-03, 206-04, 206-05 done)
+**Current Plan:** 206-06 (206-01, 206-02, 206-03, 206-04, 206-05, 206-07 done)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -216,6 +216,7 @@ Progress: [█████████░] 86%
 - [Phase 206]: 206-05: sheet sections 1 Contestant App (flow order), 2 Mails, 3 Admin App drafts, 4 sv voter strings, 5 also used elsewhere; a row lands in the first section it qualifies for; fi 1030 / sv 1033 rows at fa6f705cc
 - [Phase 206]: 206-05: the Contestant App closure starts at routes/contestant/**, lib/contestant/**, the root layout/error files and routes/auth/confirm/**; comments, lib/types/generated and tests are not uses
 - [Phase 206]: 206-05: apply refuses unknown id, stale or edited current, placeholder/tag change, unconfirmed same-as-en, non-unique mail literal, key-set change; one refusal cancels the write; exit 0/1/2
+- [Phase 206]: 206-07: witnessOf refuses a symbol-only shape with a single symbol character; the sitting guard matches Chrome/Firefox/Safari by the start of source and needs every named manager on both surfaces
 
 ### Carried to later phases
 
@@ -288,6 +289,7 @@ Progress: [█████████░] 86%
 | Phase 206 P03 | 130 min | 3 tasks | 13 files |
 | Phase 206 P04 | 170 min | 2 tasks | 6 files |
 | Phase 206 P05 | 20 min | 3 tasks | 11 files |
+| Phase 206 P07 | 15 min | 2 tasks | 2 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -311,6 +313,6 @@ Progress: [█████████░] 86%
 
 ## Session Continuity
 
-**Stopped At:** Completed 206-05-PLAN.md (translation review export/apply tooling; 36 unit tests green)
+**Stopped At:** Completed 206-07-PLAN.md (browser-suggested password shape harness; 132 unit tests added)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
