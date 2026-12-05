@@ -534,11 +534,11 @@ const passwordrules = [`minlength: ${minPasswordLength}`, ...Object.keys(validat
 
 ## Open Questions (RESOLVED where a default applies)
 
-1. **Does `common.json`/`components.json` go in whole?** RESOLVED (default): yes, whole, with non-Contestant rows sorted last and labelled. The planner may filter them instead if the operator prefers a shorter sheet.
-2. **Is `visual-container.sh` healthy since project scoping?** Unknown: no recorded run in `tests/e2e-runs/`. Recommendation: the baseline plan starts with the `--egress-control-only` or a `--list` control and allows one repair commit to the script's header prerequisites (comment-only) if step 2 or 3 is stale.
-3. **CI1 (identity-provider registration) at 320 px in fi/sv:** the base dataset cannot show the selector's IdP panel. `contestant-identity-provider` measures the pending-address view and the home at both phone widths in en (under the wrapper's IdP environment). Recommendation: add fi and sv @320 for the pending-address view there (small delta, and that project already owns the state). Otherwise record it explicitly as a walk row (179 UAT 2 already walks CI1).
-4. **A passwordless project-scope user for the walk (178 UAT 9):** the sitting needs one prepared on the local stack (or staging). Recommendation: the walk-script plan writes a short `dev-seed` or admin-client recipe into 206-WALK.md and does not commit credentials.
-5. **Which reviewer roles and dates?** Filled at the checkpoint; the record names roles only.
+1. **Does `common.json`/`components.json` go in whole?** RESOLVED (plan 05; default): yes, whole, with non-Contestant rows sorted last and labelled. The planner may filter them instead if the operator prefers a shorter sheet.
+2. **Is `visual-container.sh` healthy since project scoping?** RESOLVED (plan 09: one repair of the script allowed if it fails under project scoping). Was unknown: no recorded run in `tests/e2e-runs/`. Recommendation: the baseline plan starts with the `--egress-control-only` or a `--list` control and allows one repair commit to the script's header prerequisites (comment-only) if step 2 or 3 is stale.
+3. **CI1 (identity-provider registration) at 320 px in fi/sv:** RESOLVED (plan 04: fi and sv 320 px tests in `contestant-identity-provider`). the base dataset cannot show the selector's IdP panel. `contestant-identity-provider` measures the pending-address view and the home at both phone widths in en (under the wrapper's IdP environment). Recommendation: add fi and sv @320 for the pending-address view there (small delta, and that project already owns the state). Otherwise record it explicitly as a walk row (179 UAT 2 already walks CI1).
+4. **A passwordless project-scope user for the walk (178 UAT 9):** RESOLVED (plan 08: `tests/scripts/manual-walk-setup.ts`, documented in `206-WALK.md`). the sitting needs one prepared on the local stack (or staging). Recommendation: the walk-script plan writes a short `dev-seed` or admin-client recipe into 206-WALK.md and does not commit credentials.
+5. **Which reviewer roles and dates?** RESOLVED (plan 10: filled at the checkpoint); the record names roles only.
 
 ## Environment Availability
 
