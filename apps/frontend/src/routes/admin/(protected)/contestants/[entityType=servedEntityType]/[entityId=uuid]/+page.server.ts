@@ -1,12 +1,14 @@
 /**
- * Load one contestant for the Admin App's contestant page, and the page's ten form actions.
+ * Load one contestant for the Admin App's contestant page, and the page's thirteen form actions.
  *
- * The load reads the entity through the admin's own row-level security and the support summary through the `contestant-admin` Edge Function. An entity this project does not have, or that the admin cannot see, is a 404. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
+ * The load reads the entity through the admin's own row-level security, the support summary through the `contestant-admin` Edge Function, and the nominations panel with whether the caller holds `nomination.confirm`. An entity this project does not have, or that the admin cannot see, is a 404. Nominations that could not be read are null and the page still renders. A user the protected layout did not admit is answered with nothing and no call is made. The load never returns any part of the session.
  *
  * Every action opens with the admin gate, before the form is read and before a writer is built. The form is then parsed with explicit checks, and the writer's outcome is mapped to one of these answers:
  *
  * - `{ type: 'saved', version }` for an entity write, `{ type: 'done', … }` for the other writes, `{ type: 'link', link }` for a copied link and `{ type: 'revealed', userId, value }` for a revealed identifier;
- * - `fail(409, { type: 'changed', current })` when the entity was written since the page read it, with the entity as it now is;
+ * - for a nomination write, `{ type: 'done', notice, nominations }` or, for a Confirm all of which only some landed, `{ type: 'partial', results, nominations }`, with the nominations read afresh;
+ * - `fail(409, { type: 'changed', current })` when the entity was written since the page read it, with the entity as it now is, and `fail(409, { type: 'changed', nominations })` when a nomination was;
+ * - `fail(422, { type: 'nominationRefused', outcome, nominations })` for a nomination write the database refused for another reason;
  * - `fail(422, { type: 'refused', reason })` for a refusal the page explains;
  * - `fail(400 | 401 | 403 | 500, { type: 'error', error })` with a fixed text otherwise.
  *
@@ -21,7 +23,7 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import type { ContestantAdminRefusal, LocalizedText, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantAdminRefusal, LocalizedText, NominationAction, ServedEntityType } from '@openvaa/app-shared';
 import type { Actions, RequestEvent } from './$types';
 
 /** The prefix of every record this page logs. */
@@ -39,6 +41,15 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** The portrait types the upload accepts. */
 const IMAGE_TYPES: ReadonlySet<string> = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 
+/** The longest election symbol the database accepts. */
+const MAX_SYMBOL_LENGTH = 50;
+
+/** The most nominations one Confirm all sends, as the action RPC bounds a call. */
+const MAX_CONFIRM_ALL = 1000;
+
+/** The longest `nominations` field of a Confirm all, checked before it is parsed. */
+const MAX_CONFIRM_ALL_LENGTH = 256 * 1024;
+
 /** The locales a localized name is edited in. */
 const LOCALES: ReadonlyArray<string> = staticSettings.supportedLocales.map(({ code }) => code);
 
@@ -48,6 +59,7 @@ type AdminContestantEntity = Extract<Awaited<ReturnType<AdminWriter['getContesta
 type AdminEntityChanges = Parameters<AdminWriter['updateEntity']>[2];
 type AdminEntityUpdateOutcome = Awaited<ReturnType<AdminWriter['updateEntity']>>;
 type ContestantLinkTarget = Parameters<AdminWriter['sendSignInLink']>[2];
+type AdminNominationsOutcome = Awaited<ReturnType<AdminWriter['nominationActions']>>;
 type FunctionRefusal = { type: 'refused'; reason: ContestantAdminRefusal } | { type: 'failure'; status?: number };
 
 /** Why a write was refused, as the page explains it: a refusal of the Edge Function or of an admin write RPC. */
@@ -59,9 +71,11 @@ export async function load({ fetch, locals, params, parent }) {
 
   const type = entityTypeOf(params.entityType);
   const writer = createAdminWriter({ fetch, locals });
-  const [entity, account] = await Promise.all([
+  const [entity, account, nominations, mayConfirm] = await Promise.all([
     writer.getContestantEntity(type, params.entityId),
-    writer.getContestantAccount(type, params.entityId, getLocale())
+    writer.getContestantAccount(type, params.entityId, getLocale()),
+    readNominations(writer, type, params.entityId),
+    writer.callerMayOnProject('nomination.confirm')
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
     error(404, 'Not found');
@@ -71,6 +85,8 @@ export async function load({ fetch, locals, params, parent }) {
   }
   return {
     contestant: { type, entity: entity.entity, summary: account.summary },
+    nominations,
+    mayConfirm,
     locales: staticSettings.supportedLocales.map(({ code, name }) => ({ code, name }))
   };
 }
@@ -213,6 +229,54 @@ export const actions = {
     const outcome = await writer.revealIdentifier(type, id, userId);
     if (outcome.type !== 'ok') return functionRefusal(outcome, 'reveal');
     return { type: 'revealed' as const, userId, value: outcome.value };
+  },
+
+  setNominationConfirmed: async (event) => {
+    const denied = await requireAdminAction(event);
+    if (denied) return denied;
+    const form = await event.request.formData();
+    const { type, id, writer } = target(event);
+    const nominationId = uuidOf(form.get('nominationId'));
+    const version = versionOf(form, 'version');
+    const confirmed = booleanOf(form.get('confirmed'));
+    if (!nominationId || !version || confirmed === null) return badInput();
+    const action: NominationAction = { action: confirmed ? 'confirm' : 'unconfirm', id: nominationId, version };
+    return nominationWriteAnswer(
+      await writer.nominationActions([action]),
+      writer,
+      type,
+      id,
+      confirmed ? 'nominationConfirmed' : 'nominationUnconfirmed'
+    );
+  },
+
+  saveNominationSymbol: async (event) => {
+    const denied = await requireAdminAction(event);
+    if (denied) return denied;
+    const form = await event.request.formData();
+    const { type, id, writer } = target(event);
+    const nominationId = uuidOf(form.get('nominationId'));
+    const version = versionOf(form, 'version');
+    const symbol = symbolOf(form.get('symbol'));
+    if (!nominationId || !version || symbol === undefined) return badInput();
+    return nominationWriteAnswer(
+      await writer.nominationActions([{ action: 'symbol', id: nominationId, version, symbol }]),
+      writer,
+      type,
+      id,
+      'symbolSaved'
+    );
+  },
+
+  confirmAllNominations: async (event) => {
+    const denied = await requireAdminAction(event);
+    if (denied) return denied;
+    const form = await event.request.formData();
+    const { type, id, writer } = target(event);
+    const entries = confirmAllEntriesOf(form.get('nominations'));
+    if (!entries) return badInput();
+    const confirms: Array<NominationAction> = entries.map((entry) => ({ action: 'confirm', ...entry }));
+    return nominationWriteAnswer(await writer.nominationActions(confirms), writer, type, id, 'nominationsConfirmed');
   }
 } satisfies Actions;
 
@@ -253,6 +317,55 @@ async function entityWriteAnswer(
   }
 }
 
+/** The nominations of the entity for the panel, or null when they could not be read. */
+async function readNominations(writer: AdminWriter, type: ServedEntityType, id: string) {
+  const panel = await writer.getNominationPanel(type, id);
+  return panel.type === 'ok' ? panel.nominations : null;
+}
+
+/**
+ * The answer to a nomination write, with the nominations read afresh.
+ *
+ * Every row landed: `done` with the notice. Every row had changed: 409 `changed`. One row refused for another reason: 403 for `forbidden`, otherwise 422 with its outcome. Several rows, some of which landed or were refused differently: `partial` with every result.
+ *
+ * A call that recorded notices has them mailed; whether the mail goes out does not change the answer.
+ */
+async function nominationWriteAnswer(
+  outcome: AdminNominationsOutcome,
+  writer: AdminWriter,
+  type: ServedEntityType,
+  id: string,
+  notice: 'nominationConfirmed' | 'nominationUnconfirmed' | 'symbolSaved' | 'nominationsConfirmed'
+) {
+  if (outcome.type === 'forbidden') return forbidden();
+  if (outcome.type === 'bad-input') return badInput();
+  if (outcome.type === 'failure') return internalError('nominationActions');
+
+  if (outcome.batchId !== null) await mailOutcome(writer, outcome.batchId);
+  const { results } = outcome;
+  const nominations = await readNominations(writer, type, id);
+  if (results.every(({ outcome }) => outcome === 'done')) return { type: 'done' as const, notice, nominations };
+  if (results.every(({ outcome }) => outcome === 'changed'))
+    return fail(409, { type: 'changed' as const, nominations });
+  if (results.length === 1) {
+    const [{ outcome: refusal }] = results;
+    if (refusal === 'forbidden') return forbidden();
+    return fail(422, { type: 'nominationRefused' as const, outcome: refusal, nominations });
+  }
+  return { type: 'partial' as const, results, nominations };
+}
+
+/** Mail the notices a nomination write recorded. A failed mail is logged and leaves the write standing. */
+async function mailOutcome(writer: AdminWriter, batchId: string): Promise<void> {
+  try {
+    const sent = await writer.notifyOutcome(batchId);
+    if (sent.type !== 'sent' || sent.failed > 0)
+      log.error(`${LOG_PREFIX} An outcome notice was not sent.`, { batchId });
+  } catch {
+    log.error(`${LOG_PREFIX} An outcome notice was not sent.`, { batchId });
+  }
+}
+
 /** The answer to a `contestant-admin` operation that did not succeed. A 403 from the function is a refusal for the caller. */
 function functionRefusal(outcome: FunctionRefusal, call: string) {
   if (outcome.type === 'refused') return refused(outcome.reason);
@@ -290,9 +403,9 @@ function entityTypeOf(param: string): ServedEntityType {
   return param;
 }
 
-/** The version the form was loaded with, or null when absent or blank. */
-function versionOf(form: FormData): string | null {
-  const value = form.get('expectedVersion');
+/** The version the form was loaded with, as received, or null when absent or blank. */
+function versionOf(form: FormData, field = 'expectedVersion'): string | null {
+  const value = form.get(field);
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
@@ -331,6 +444,43 @@ function linkTargetOf(form: FormData): ContestantLinkTarget | null {
     return id ? { invitationId: id } : null;
   }
   return null;
+}
+
+/** An election symbol, trimmed; a blank one is null, which clears it. `undefined` when absent or longer than the database accepts. */
+function symbolOf(value: FormDataEntryValue | null): string | null | undefined {
+  if (typeof value !== 'string') return undefined;
+  const symbol = value.trim();
+  if (symbol.length > MAX_SYMBOL_LENGTH) return undefined;
+  return symbol === '' ? null : symbol;
+}
+
+/**
+ * The nominations a Confirm all names: a JSON list of 1 to 1000 distinct `{ id, version }`, each id a canonical uuid and each version a non-blank text passed as received.
+ * @returns The entries, or null for anything else.
+ */
+function confirmAllEntriesOf(value: FormDataEntryValue | null): Array<{ id: string; version: string }> | null {
+  if (typeof value !== 'string' || value.length > MAX_CONFIRM_ALL_LENGTH) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > MAX_CONFIRM_ALL) return null;
+  const entries: Array<{ id: string; version: string }> = [];
+  const seen = new Set<string>();
+  for (const entry of parsed) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return null;
+    const keys = Object.keys(entry);
+    if (keys.length !== 2 || !keys.includes('id') || !keys.includes('version')) return null;
+    const { id, version } = entry as Record<string, unknown>;
+    if (!isCanonicalUuid(id) || typeof version !== 'string' || version.trim() === '') return null;
+    const key = id.toLowerCase();
+    if (seen.has(key)) return null;
+    seen.add(key);
+    entries.push({ id, version });
+  }
+  return entries;
 }
 
 function isAcceptedImage(value: FormDataEntryValue | null): value is File {
