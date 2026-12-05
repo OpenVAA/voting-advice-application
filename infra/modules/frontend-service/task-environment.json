@@ -7,10 +7,10 @@
       "description": "The origin of the Supabase API the application queries, the project's API URL as the Supabase dashboard shows it."
     },
     {
-      "name": "PUBLIC_SUPABASE_ANON_KEY",
+      "name": "PUBLIC_SUPABASE_PUBLISHABLE_KEY",
       "source": "parameter",
       "required": true,
-      "description": "The Supabase project's anon key. It is public by design and reaches every browser, but it is kept in the parameter store because it is a signed token, which secret scanners and the repository's reply screen refuse to see in a tracked file."
+      "description": "The Supabase project's publishable key, sb_publishable_ followed by its token. It is public by design and reaches every browser, but it is kept in the parameter store so an operator sets and rotates it without a commit, and so no key of any kind is a tracked value."
     },
     {
       "name": "PUBLIC_PROJECT_ID",

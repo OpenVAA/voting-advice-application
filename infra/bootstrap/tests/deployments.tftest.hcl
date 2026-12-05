@@ -111,8 +111,21 @@ run "staging_names" {
   }
 
   assert {
-    condition     = keys(output.deployments) == ["staging"]
-    error_message = "The committed map must hold staging as its only deployment."
+    condition     = tolist(local.plan_subjects["nuorten-2027"]) == tolist(["repo:OpenVAA@115159211/deploy-nuortenvaalikone@1468971368:pull_request"])
+    error_message = "nuorten-2027's plan role must trust its repository's pull requests and nothing else."
+  }
+
+  assert {
+    condition = tolist(local.deploy_subjects["nuorten-2027"]) == tolist([
+      "repo:OpenVAA@115159211/deploy-nuortenvaalikone@1468971368:ref:refs/heads/deploy/nuorten-2027",
+      "repo:OpenVAA@115159211/deploy-nuortenvaalikone@1468971368:ref:refs/heads/deploy-evidence/destroy-nuorten-2027",
+    ])
+    error_message = "nuorten-2027 names no GitHub Environment, so its deploy role must trust its deploy branch and its destroy branch by ref and nothing else."
+  }
+
+  assert {
+    condition     = keys(output.deployments) == ["nuorten-2027", "staging"]
+    error_message = "The committed map must hold nuorten-2027 and staging."
   }
 }
 

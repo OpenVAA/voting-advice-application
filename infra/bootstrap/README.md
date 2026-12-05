@@ -26,7 +26,8 @@ Step 5  policy simulator: the plan role's deny, the pipeline allow, every call t
    |
 Step 6  the state lock, seen with two terminals; the spend the budget computed
    |
-Step 7  the budget alert: a test amount that can fire, the wait for the mail, the raise to 100 USD
+Step 7  the budget alert: a test amount that can fire, the wait for the mail, the raise to the
+        standing limit, budget_limit_usd of terraform.tfvars (200 USD)
 
 Step 8  the frontend execution role: one additive apply, once the frontend's parameters exist
 
@@ -81,15 +82,14 @@ item before you leave the terminal.
   MFA and managed policies only. A "force MFA" policy written inline has to become a customer-managed
   policy first, because no IAM user in the account may carry an inline policy, the applying one
   included.
-- **Terraform 1.16.5**, the version in `infra/.terraform-version`, built for your workstation's own
+- **Terraform 1.17.2**, the version in `infra/.terraform-version`, built for your workstation's own
   platform (`darwin_arm64` on Apple silicon), for example from `brew install hashicorp/tap/terraform`.
   Another version is not the one the locks and the offline checks were made with, and an `amd64` build
   run under Rosetta on Apple silicon can fail to start the AWS provider with
   `timeout while waiting for plugin to start`. Step 1 checks it and the other tools.
 - **`TF_VAR_alert_email`**, the address the budget alerts go to. Type it in the terminal of each
-  sitting, as `export TF_VAR_alert_email='<your-address>'`, and put it in no file. If you choose
-  instead to track it, write `alert_email = "<your-address>"` into `terraform.tfvars` and commit that
-  file yourself; the address is then public, and the export is left out everywhere below.
+  sitting, as `export TF_VAR_alert_email='<your-address>'`, and put it in no file: the repository is
+  public, and the tracked `terraform.tfvars` holds no personal address.
 
 **The lines that begin each sitting.** A step is often resumed in a new terminal, so no command below
 relies on an earlier sitting. Run these first, from the repository root, signed in, and again in any
@@ -114,7 +114,7 @@ is, run `aws iam list-users --query 'Users[].UserName'` on your own machine and 
 
 1. Say which identity applies Terraform by hand, `identity-center` or `iam-user`, and name its
    managed policies, each on the `answer_` line you were given for it.
-2. Install Terraform 1.16.5, then check every tool a later step calls, so that a missing one is found
+2. Install Terraform 1.17.2, then check every tool a later step calls, so that a missing one is found
    before anything is applied and not in the middle of a state migration. Each line must carry a
    version; if one prints nothing after the `=`, install that tool and run its line again.
 
@@ -187,10 +187,9 @@ is, run `aws iam list-users --query 'Users[].UserName'` on your own machine and 
    that public DNS does not serve, which a lookup would miss.
 7. Answer, one `answer_` line each: whether the AWS account runs on credits (`yes`, `no` or
    `unknown`); whether the GitHub organisation has opted in to immutable OIDC subjects (`yes`, `no`
-   or `unknown`); whether a rename or a transfer of the repository is planned (`yes` or `no`); whether
-   the alert address stays per session or is tracked (`per-session` or `tracked`).
-8. Only if you chose to track the alert address: write the line into `terraform.tfvars` and commit that
-   one file yourself, as "Before you start" says, so that the address passes through no reply.
+   or `unknown`); whether a rename or a transfer of the repository is planned (`yes` or `no`).
+8. Give no `answer_` line for the alert address: it is typed in the terminal of each sitting, as
+   "Before you start" says, so that it passes through no reply and into no file.
 9. Last item, also when you stop early:
 
    ```bash
@@ -244,8 +243,7 @@ by hand. Run it in one terminal, signed in with the identity of Step 1.
    cd infra/bootstrap
    ```
 
-2. The lines that begin the sitting. Type your address in the terminal; leave the last line out if
-   you chose to track the address.
+2. The lines that begin the sitting. Type your address in the terminal.
 
    ```bash
    export LC_ALL=C
@@ -326,9 +324,9 @@ by hand. Run it in one terminal, signed in with the identity of Step 1.
     ```
 
 > **Give `-var budget_limit_usd=1` to every plan and apply of this root until Step 7 raises the
-> budget.** The tracked `terraform.tfvars` says 100. Without the argument, the second plan of Step 3
-> shows the limit changing to 100 and exits 2 instead of 0. If Step 7 sets another test amount, that
-> amount takes the place of 1 from then on.
+> budget.** The tracked `terraform.tfvars` sets the standing limit, `budget_limit_usd = 200`.
+> Without the argument, the second plan of Step 3 shows the limit changing to 200 and exits 2
+> instead of 0. If Step 7 sets another test amount, that amount takes the place of 1 from then on.
 
 Return: the `s3_`, `s5_`, `s6_`, `s7_`, `s9_`, `s10_` and `s11_` lines, and `answer_fallback=`.
 
@@ -337,8 +335,7 @@ Return: the `s3_`, `s5_`, `s6_`, `s7_`, `s9_`, `s10_` and `s11_` lines, and `ans
 ← guide: [Deployment § The account-level root](https://openvaa.org/developers-guide/deployment#the-account-level-root)
 
 Steps 3 to 6 run in one sitting. The local state files of Step 2 are in `infra/bootstrap` and do not
-depend on the terminal. Begin with these lines, from the repository root, signed in; leave the export
-of the address out if you track it.
+depend on the terminal. Begin with these lines, from the repository root, signed in.
 
 ```bash
 cd infra/bootstrap
@@ -535,7 +532,7 @@ Step 6.
    Terminal 2 is a new terminal and has none of terminal 1's variables. Without them its plan would
    stop on a missing variable before it reached the lock, and that would read as a lock that was not
    seen. So run these there first, signed in, from the repository root; they give terminal 2 a log
-   directory of its own. Leave the export of the address out if you track it.
+   directory of its own.
 
    ```bash
    cd infra/bootstrap
@@ -591,11 +588,12 @@ AWS documents that budget information is updated up to three times a day, that a
 once per budget period when the budget first reaches its threshold, and that a forecast alert is not
 triggered until about five weeks of usage data exist. So this step reads the spend the budget computed,
 sets a test amount whose 80 percent lies below that spend, waits for the actual alert's mail, and then
-replaces the budget at its standing 100 USD. The budget excludes credits and refunds, so usage should
-show as spend even on an account that runs on credits. The step can take a day or more.
+replaces the budget at its standing limit, the `budget_limit_usd` value of `terraform.tfvars`
+(200 USD). The budget excludes credits and refunds, so usage should show as spend even on an
+account that runs on credits. The step can take a day or more.
 
 Begin each sitting with these lines, from the repository root, signed in. Expect to run them more than
-once. Leave the export of the address out if you track it.
+once.
 
 ```bash
 cd infra/bootstrap
@@ -685,9 +683,9 @@ export TF_VAR_alert_email='<your-address>'
    aws budgets describe-notifications-for-budget --account-id 471112560111 --budget-name openvaa-monthly --query 'Notifications[].[NotificationType,ComparisonOperator,Threshold,ThresholdType]' --output text | tr '\t' ',' | sed 's/^/s5_notification=/'
    ```
 
-   Expected: `s5_budget=100.0,USD,COST,MONTHLY` or the same with another number of zeros, and two
-   notification lines, `ACTUAL` at 80 and `FORECASTED` at 100, both `GREATER_THAN` and `PERCENTAGE`.
-   On 2026-10-25 the last field of both notification lines read `None` instead of `PERCENTAGE`,
+   Expected: `s5_budget=200.0,USD,COST,MONTHLY`, the `budget_limit_usd` of `terraform.tfvars`, or
+   the same with another number of zeros, and two notification lines, `ACTUAL` at 80 and
+   `FORECASTED` at 100, both `GREATER_THAN` and `PERCENTAGE`. On 2026-10-25 the last field of both notification lines read `None` instead of `PERCENTAGE`,
    while the configuration sets `PERCENTAGE` and the plan of item 6 showed no change. Read `None`
    there as the same result, provided item 6 exits 0.
 
@@ -707,7 +705,7 @@ export TF_VAR_alert_email='<your-address>'
 **The outcomes that are not `fired`.** In both, do not run items 4 to 6 and do not raise the budget:
 it stays at the test amount, so that the alert can still fire. Keep giving
 `-var budget_limit_usd=<the test amount>` to every plan and apply of this root; without it a plan
-shows the limit changing to 100, because the tracked `terraform.tfvars` says 100 while the account
+shows the limit changing to 200, because the tracked `terraform.tfvars` says 200 while the account
 holds the test amount. For `no-alert-can-fire` there is nothing else to do until spend appears; then
 run this step again. For `no-mail`, check the address you exported, your spam folder, and whether the
 spend is of a kind the budget counts; then run this step again. The AWS Budgets console shows whether
@@ -742,7 +740,7 @@ the plan of item 2 fails on reading that key.
 
 Run the step in one sitting. Every named line it prints begins `s8_`. Begin with these lines, from the
 repository root, signed in. Leave the export of the address out if your shell profile already exports
-`TF_VAR_alert_email`, or if you track the address.
+`TF_VAR_alert_email`.
 
 ```bash
 cd infra/bootstrap
@@ -834,7 +832,7 @@ beginning `s9a_` to `s9e_`, one letter per item. The blocks run in zsh as well a
 variable directly before a colon is written in braces, as in `${A}:role`, because zsh reads `$A:r`
 as `$A` with its `:r` modifier and drops the colon and the letter after it. Sign in first with
 `aws sso login --profile openvaa-admin`. In item 1, leave the export of the address out if your
-shell profile already exports `TF_VAR_alert_email`, or if you track the address.
+shell profile already exports `TF_VAR_alert_email`.
 
 1. The opening lines, the account check and the alert address:
 
@@ -1372,8 +1370,9 @@ ids, the prefix the plan and deploy subjects derive from, the deploy branches, t
 the domain of a deployment, its GitHub Environments and the name of its registry are attributes of
 its entry, and the
 key of the entry names its pipeline state key `pipeline/<key>/aws/terraform.tfstate`, its parameter
-path `/openvaa/<key>/` and its `Environment` tag. The account-wide values, the alert address, the
-budget and the name prefix, stay in [`terraform.tfvars`](terraform.tfvars). The OIDC provider is the
+path `/openvaa/<key>/` and its `Environment` tag. The account-wide values, the budget and the name
+prefix, stay in [`terraform.tfvars`](terraform.tfvars), and the alert address is given per session as
+`TF_VAR_alert_email`. The OIDC provider is the
 account's one, in the module `github_oidc_provider`, and each deployment's plan and deploy roles are
 in the module `pipeline_roles`.
 
@@ -1409,7 +1408,7 @@ addresses moves them onto the map's keys once, with the `moved` blocks of [`move
 move creates, changes and destroys nothing. Run it in one sitting, with the opening lines of Step 9's
 item 1; its named lines begin `s11_`. `BASE` is the commit before the map, `MOVE` the commit that
 brings it, and both are checked out in worktrees outside your working copy. Before the first plan,
-`terraform version | head -2` must print `Terraform v1.16.5` and `on <os>_<arch>` naming your
+`terraform version | head -2` must print `Terraform v1.17.2` and `on <os>_<arch>` naming your
 workstation's own platform; with any other version or architecture, install the pinned build first.
 
 1. The precondition: a plan of the tree before the map reads no change, so the state matches the tree the
@@ -1630,3 +1629,4 @@ hand apply of this root that creates resources under the new key only.
 | 2026-11-17 | The same run 44104573552: its `Assume the read-only plan role` step printed `Assuming role with OIDC` and `Authenticated as assumedRoleId …:pr-plan-44104573552`, the session name the workflow gives the plan role on a pull request. So a workflow can assume the plan role.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 2026-11-18 | The deploy role's policies held every call a pipeline plan, apply, destroy and create of the AWS root made, with the policies of Step 9: the deploy workflow's run 44270824581 (plan and apply of the task definition's replacement and the rollout), the destroy workflow's run 44285713407, attempt 2 (a plan and an apply destroying all 40 resources), and attempt 2 of the deploy workflow's run 44276384977 (a plan and an apply creating all 40 again from an empty state, `Apply complete! Resources: 40 added, 0 changed, 0 destroyed.`). Each assumed `openvaa-staging-deploy`, each job concluded `success`, and no log holds a refused call.                          |
 | 2026-11-18 | Attempt 2 of the deploy workflow's run 44276384977, the first pipeline deploy from nothing after the real destroy: the deploy role created the CloudFront distribution and both ACM certificates carrying the root's tags (`Project=openvaa`, `Root=aws`, `Environment=staging`, `ManagedBy=terraform`), with their tags, and the apply succeeded. So a distribution and a certificate created with the root's tags pass the edge tag calls' `aws:ResourceTag` test.                                                                                                                                                                                                              |
+| 2026-12-02 | Step 7's alert mail, observed outside Terraform (recorded in `190.1.1-23-observations.md`): a temporary budget, `openvaa-alert-observation-20261202`, with `openvaa-monthly`'s actual alert (above 80 percent) and its mail subscriber and a 7.45 USD limit, which the month's 5.97 USD of spend passed, was created with the AWS CLI at 10:19:11Z. Its alert read `ALARM`, and the operator received the alert mail at 10:19Z, within 48 seconds of the budget's creation. The budget was then deleted and `openvaa-monthly` read back unchanged; the root's configuration and state were not touched.                                                                           |

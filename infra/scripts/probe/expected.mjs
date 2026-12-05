@@ -16,6 +16,7 @@
  *   publicProjectId:    `public_project_id` of the root's `terraform.tfvars`, a lower-case canonical uuid, or null when the root sets none: the project whose rows the public read asks for
  *   projectUrl:         `https://<ref>.supabase.co`, the project's own API
  *   buckets:            `[{ id, public }]`, sorted by id: one entry per `[storage.buckets.<id>]` table of config.toml
+ *   storagePolicies:    the names of the `storage.objects` policies the `apps/supabase/supabase/schema/*.sql` files create, sorted
  *   anonTimeout:        the `statement_timeout` of the last `ALTER ROLE anon SET statement_timeout` among `apps/supabase/supabase/migrations/*.sql`, in filename order
  *   postgresMajor:      `major_version` of the `[db]` table of config.toml
  *   hookFunctions:      the signatures `<schema>.<name>(jsonb)` of the functions the JSON's two hook URIs name, the access-token hook first
@@ -38,6 +39,7 @@ export const EXPECTED_PATHS = {
   config: 'apps/supabase/supabase/config.toml',
   functions: 'apps/supabase/supabase/functions',
   migrations: 'apps/supabase/supabase/migrations',
+  schema: 'apps/supabase/supabase/schema',
   settings: 'infra/modules/supabase/hosted-settings.json',
   staticSettings: 'packages/app-shared/src/settings/staticSettings.ts'
 };
@@ -48,7 +50,7 @@ export const EXPECTED_PATHS = {
  * @param options.repoRoot - The repository root the tracked files are read from. Defaults to this checkout's.
  * @param options.root - The absolute path of the target Terraform root, which holds its `terraform.tfvars`.
  * @returns `{ ref, publicOrigin, hooks, smtp, maxRows, auth, authHook, authSendEmailHook, redirectPaths, api,
- *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, postgresMajor, hookFunctions }`.
+ *   oauthServer, functions, publicProjectId, projectUrl, buckets, anonTimeout, storagePolicies, postgresMajor, hookFunctions }`.
  * @throws ProbeInputError naming the file and the value when an input cannot be read.
  */
 export function readExpected({ repoRoot = REPO_ROOT, root }) {
@@ -94,6 +96,7 @@ export function readExpected({ repoRoot = REPO_ROOT, root }) {
     projectUrl: `https://${ref}.supabase.co`,
     buckets: readBuckets(config.file, config.text),
     anonTimeout: readAnonTimeout(repoRoot),
+    storagePolicies: readStoragePolicies(repoRoot),
     postgresMajor: readPostgresMajor(config.file, config.text),
     hookFunctions: [
       hookSignature(settings.file, 'hook_custom_access_token_uri', groups.authHook.hook_custom_access_token_uri),
@@ -365,15 +368,14 @@ export function readBuckets(file, text) {
   });
 }
 
-const ANON_TIMEOUT = /ALTER ROLE anon SET statement_timeout (?:=|TO) '([^']*)'/gi;
-
 /**
- * The `statement_timeout` the migrations set for `anon`: the value of the last `ALTER ROLE anon SET statement_timeout = '<value>'` among the migrations, read in filename order with whitespace collapsed, so that a statement written over several lines is found.
+ * The text of each `.sql` file of a tracked directory, in filename order.
  *
- * @throws ProbeInputError when the directory cannot be read or no migration sets it.
+ * @param directory - The directory, relative to the repository root.
+ * @throws ProbeInputError when the directory or a file of it cannot be read.
  */
-export function readAnonTimeout(repoRoot) {
-  const dir = path.join(repoRoot, EXPECTED_PATHS.migrations);
+function readSqlFiles(repoRoot, directory) {
+  const dir = path.join(repoRoot, directory);
   let files;
   try {
     files = readdirSync(dir)
@@ -382,14 +384,52 @@ export function readAnonTimeout(repoRoot) {
   } catch (error) {
     throw new ProbeInputError(display(repoRoot, dir), `could not be read (${error.code ?? error.name})`);
   }
+  return {
+    file: display(repoRoot, dir),
+    texts: files.map((name) => readText(repoRoot, path.join(dir, name)).text)
+  };
+}
+
+const ANON_TIMEOUT = /ALTER ROLE anon SET statement_timeout (?:=|TO) '([^']*)'/gi;
+
+/**
+ * The `statement_timeout` the migrations set for `anon`: the value of the last `ALTER ROLE anon SET statement_timeout = '<value>'` among the migrations, read in filename order with whitespace collapsed, so that a statement written over several lines is found.
+ *
+ * @throws ProbeInputError when the directory cannot be read or no migration sets it.
+ */
+export function readAnonTimeout(repoRoot) {
+  const migrations = readSqlFiles(repoRoot, EXPECTED_PATHS.migrations);
   let value = null;
-  for (const name of files) {
-    const text = readText(repoRoot, path.join(dir, name)).text.replace(/\s+/g, ' ');
-    for (const match of text.matchAll(ANON_TIMEOUT)) value = match[1];
-  }
+  for (const text of migrations.texts) for (const match of collapse(text).matchAll(ANON_TIMEOUT)) value = match[1];
   if (value === null)
-    throw new ProbeInputError(display(repoRoot, dir), 'no migration sets ALTER ROLE anon SET statement_timeout');
+    throw new ProbeInputError(migrations.file, 'no migration sets ALTER ROLE anon SET statement_timeout');
   return value;
+}
+
+const POLICY_NAME = String.raw`(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))`;
+const CREATE_STORAGE_POLICY = new RegExp(
+  String.raw`\bCREATE POLICY ${POLICY_NAME} ON "?storage"?\."?objects"?\b`,
+  'gi'
+);
+
+function collapse(text) {
+  return text.replace(/\s+/g, ' ');
+}
+
+/**
+ * The policies on `storage.objects` the declarative schema creates: each `CREATE POLICY "<name>" ON storage.objects` of the `apps/supabase/supabase/schema/*.sql` files, read in filename order with `--` comments removed and whitespace collapsed. An unquoted name is folded to lower case, as Postgres folds it.
+ *
+ * @returns The policy names, sorted.
+ * @throws ProbeInputError when the directory cannot be read or no schema file creates a policy on `storage.objects`.
+ */
+export function readStoragePolicies(repoRoot) {
+  const schema = readSqlFiles(repoRoot, EXPECTED_PATHS.schema);
+  const names = new Set();
+  for (const text of schema.texts)
+    for (const [, quoted, plain] of collapse(text.replace(/--[^\n]*/g, '')).matchAll(CREATE_STORAGE_POLICY))
+      names.add(quoted ?? plain.toLowerCase());
+  if (names.size === 0) throw new ProbeInputError(schema.file, 'no schema file creates a policy on storage.objects');
+  return [...names].sort();
 }
 
 /**

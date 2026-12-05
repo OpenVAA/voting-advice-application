@@ -1,6 +1,6 @@
 # Tracked on purpose: the public record of this root's inputs, with stand-in values. Nothing secret belongs here.
 #
-# The values the task reads from the parameter store, the Supabase anon key, the PostHog key and, with bank authentication on, its secrets, are named in the module's task-environment.json and created under parameter_path in the parameter store, never here. environment_overrides, omit_environment and debug_ingress_cidrs are given on the command line for one observation and never in this file. alert_email is given as TF_VAR_alert_email from the shell that runs the apply. The image's digest is given per plan as -var image_digest= and is never written here.
+# The values the task reads from the parameter store, the Supabase publishable key, the PostHog key and, with bank authentication on, its secrets, are named in the module's task-environment.json and created under parameter_path in the parameter store, never here. environment_overrides, omit_environment and debug_ingress_cidrs are given on the command line for one observation and never in this file. alert_email is given as TF_VAR_alert_email from the shell that runs the apply. The image's digest is given per plan as -var image_digest= and is never written here.
 
 # A stand-in. The provider refuses credentials for any account other than this one, so the root cannot be applied until this value is replaced with your own account id.
 aws_account_id = "000000000000"
@@ -27,7 +27,7 @@ task_floor         = 2
 task_ceiling       = 4
 log_retention_days = 90
 
-# SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the shutdown flush of one slice of the queue to reach a responsive PostHog. The flush sends its slices one after another, so a full queue against an unresponsive PostHog can still be cut off at the kill.
+# SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
 # Bank authentication is off while identity_provider_type is unset. To turn it on, set it to signicat-ftn or idura-ftn, uncomment the lines below that name your provider, and create the parameters it adds (IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET, and IDENTITY_PROVIDER_CLIENT_SECRET for Signicat or IDURA_SIGNING_JWKS for Idura) under parameter_path before the apply. The Supabase root of the same deployment sets identity_provider with the same values.

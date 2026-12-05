@@ -1,14 +1,14 @@
 # Non-secret inputs of the throwaway project's root. This file is tracked and public.
 #
-# The values name the last throwaway project, which no longer exists; a plan against them fails at its import, and the next rehearsal replaces all four. Take the organisation, the name and the region from what the provider reads at import: it refuses a changed organisation or region at apply. The organisation id it reads equals the slug in the dashboard's address. The last throwaway was in eu-west-1, while the persistent project is in eu-north-1.
+# The values name the latest throwaway project. Once it is deleted, a plan against them fails at its import, and the next rehearsal replaces all four. Take the organisation, the name and the region from what the provider reads at import: it refuses a changed organisation or region at apply. The organisation id it reads equals the slug in the dashboard's address.
 #
 # The access token (SUPABASE_ACCESS_TOKEN), the database password (TF_VAR_database_password), the SMTP user name (TF_VAR_smtp_user) and the SMTP password (TF_VAR_smtp_password) are given as environment variables in the operator's shell and are never written to this file. Because this file sets smtp, a plan without TF_VAR_smtp_user and TF_VAR_smtp_password fails.
 
 # The ref of the throwaway project. The root imports the project by this ref, so a plan never creates one.
-project_ref     = "begckvkapaopoztbreqc"
+project_ref     = "vvywyfweebqtsraustdg"
 organization_id = "gulgrbzofwnwepdnrgrl"
-project_name    = "openvaa-scratch"
-region          = "eu-west-1"
+project_name    = "openvaa-scratch-drill-restored-20261203"
+region          = "eu-north-1"
 
 public_origin            = "https://staging.openvaa.org"
 enable_access_token_hook = true

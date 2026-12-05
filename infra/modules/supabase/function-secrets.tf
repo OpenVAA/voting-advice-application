@@ -1,11 +1,13 @@
 # The Edge Functions' secrets. This resource is the only writer of them: on apply the provider deletes a remote secret that is in its state but no longer listed here, and leaves alone one it never managed, so a secret set by any other means is neither tracked nor removed.
 #
+# FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME, from the `functions_secret_key_name` and `functions_publishable_key_name` variables, name the entry of the SUPABASE_SECRET_KEYS and SUPABASE_PUBLISHABLE_KEYS dictionaries each function reads; both are always sent, with the value `default` unless a rotation has set another name.
+#
 # The functions' SMTP host, port and sender come from the `smtp` object, and their user name and password from the `smtp_user` and `smtp_password` variables. They are sent whenever `smtp` is set, whichever way the send-email hook is switched: with the hook on, the `send-email` function sends every mail and these are its only SMTP settings; the auth service's own SMTP settings are then not sent (see settings.tf). The six secrets `identity-callback` reads come from the `identity_provider` object and the `identity_provider_decryption_jwks` and `identity_callback_server_secret` variables, and are sent only when `identity_provider` is set; with it null, as by default, no identity-provider secret is sent and the function refuses every call. IDENTITY_CALLBACK_SERVER_SECRET must equal the frontend task's parameter of that name: the operator generates it once and gives it to both roots, neither of which reads the other. The values are stored in state in plain text, which is why the persistent root keeps its state in the encrypted bucket.
 
 locals {
   # The names only, built from literals and the same condition as the secrets, so they carry no sensitive mark and can be output.
   function_secret_names = concat(
-    ["PUBLIC_PROJECT_ID", "SITE_URL"],
+    ["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"],
     var.smtp == null ? [] : ["SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"],
     var.identity_provider == null ? [] : ["IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"],
   )
@@ -17,6 +19,8 @@ resource "supabase_edge_function_secrets" "this" {
     [
       { name = "PUBLIC_PROJECT_ID", value = var.public_project_id },
       { name = "SITE_URL", value = var.public_origin },
+      { name = "FUNCTIONS_SECRET_KEY_NAME", value = var.functions_secret_key_name },
+      { name = "FUNCTIONS_PUBLISHABLE_KEY_NAME", value = var.functions_publishable_key_name },
     ],
     var.smtp == null ? [] : [
       { name = "SMTP_HOST", value = var.smtp.host },
