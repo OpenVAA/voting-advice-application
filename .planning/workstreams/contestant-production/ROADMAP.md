@@ -294,7 +294,7 @@ Plans:
 Plans:
 - [x] 206-01-PLAN.md — Shared clipped-text step `pageGeometry.expectNothingClipped`, editor delegate, en nominations phone tests, the run-record checker every later verify reads (no verify reruns E2E); red under the clip plant, `perm-contestant-nominations` green (I18N-11) (wave 1)
 - [x] 206-02-PLAN.md — `localePath` and the locale on every entry, answer and preview page object; unconditional covering `perm-closed-project` run over every consumer (I18N-11) (wave 2)
-- [ ] 206-03-PLAN.md — +39 fi/sv/en 320 px tests in `contestant-entry-phone` with the stored-language restore; red under the plant, fix list, layout-first fixes, the covering map (shared component, contestant screen, shortened string), green (I18N-11) (wave 3)
+- [x] 206-03-PLAN.md — +39 fi/sv/en 320 px tests in `contestant-entry-phone` with the stored-language restore; red under the plant, fix list, layout-first fixes, the covering map (shared component, contestant screen, shortened string), green (I18N-11) (wave 3)
 - [ ] 206-04-PLAN.md — CI1 views at 320 px in fi and sv in `contestant-identity-provider` (+4), red then green; fixes covered by plan 03's map (I18N-11) (wave 4)
 - [ ] 206-05-PLAN.md — Review tooling: CSV, key-to-screen map with use-based scope (every namespace in the Contestant App's import closure, root layout and error view included), fi/sv sheet export, text-only apply with refusals; input formats fixed (I18N-10) (wave 1)
 - [ ] 206-06-PLAN.md — Opt-in screenshot project, measured width limits, the fi/sv sheets and reviewers' pack in `206-review/` (I18N-10) (wave 5)
@@ -483,7 +483,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 204. Client Error Reporting | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872; frame fix `waveB-204-frames-green`) | 2026-12-02 |
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
-| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 1/11 | In progress | - |
+| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 3/11 | In progress | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
