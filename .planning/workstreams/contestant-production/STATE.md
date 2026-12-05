@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_plan: 16
-status: executing
-stopped_at: Completed 209-15-PLAN.md
-last_updated: "2026-12-05T07:02:02.940Z"
+status: verifying
+stopped_at: Completed 209-16-PLAN.md (phase 209 plans all done; full run 209-full 973/973 green)
+last_updated: "2026-12-05T08:18:33.762Z"
 last_activity: 2026-12-05
 progress:
   total_phases: 16
-  completed_phases: 12
+  completed_phases: 13
   total_plans: 86
-  completed_plans: 85
-  percent: 75
+  completed_plans: 86
+  percent: 81
 ---
 
 # Project State
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
 Plan: 16 of 16
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-05
 
-Progress: [██████████] 99%
+Progress: [██████████] 100%
 
 ## Progress
 
@@ -202,6 +202,7 @@ Progress: [██████████] 99%
 - [Phase 209]: 209-15: the first panel test links A through admin_nomination_actions; the queue UI link is proven by the third conflict test
 - [Phase 209]: 209-15: every panel write in the E2E waits for the panel to be drawn afresh (writeInPanel), because the page re-keys it on each version change after announcing the result
 - [Phase 209]: 209-15: a pending name request beside a decided notice is made by un-dismissing the rejected request with the service role
+- [Phase 209]: 209-16: fillNameRequest keeps its unbounded click; the Pending tasks search placeholder's constituency promise is deferred (deferred-items.md)
 
 ### Carried to later phases
 
@@ -268,6 +269,7 @@ Progress: [██████████] 99%
 | Phase 209 P13 | 70min | 2 tasks | 13 files |
 | Phase 209 P14 | ~5h | 3 tasks | 13 files |
 | Phase 209 P15 | ~1.5h | 2 tasks | 3 files |
+| Phase 209 P16 | ~1.6h | 2 tasks | 9 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -291,6 +293,6 @@ Progress: [██████████] 99%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-15-PLAN.md
+**Stopped At:** Completed 209-16-PLAN.md (phase 209 plans all done; full run 209-full 973/973 green)
 **Resume File:** None
 **Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
