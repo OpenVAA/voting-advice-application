@@ -1,6 +1,6 @@
 # Schema Reference
 
-Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 21 tables and the `private` schema 4 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`, measured 2026-10-07; on 2026-11-20 the schema files hold 25 `CREATE TABLE` statements, 21 in `public` and 4 in `private`). 19 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; of the `private` ones `deployment_settings`, `access_throttle` and `identity_registrations` are listed and `feedback_rate_limits` is not. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (29 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
+Column listing for the OpenVAA Supabase schema. The applied `public` schema holds 21 tables and the `private` schema 3 (`select table_schema, count(*) from information_schema.tables where table_schema in ('public','private') and table_type = 'BASE TABLE' group by 1`; the schema files hold 24 `CREATE TABLE` statements, 21 in `public` and 3 in `private`). 19 of the `public` tables are listed below, `admin_jobs` and `feedback` are not; all three `private` ones, `deployment_settings`, `access_throttle` and `identity_registrations`, are listed. The test-only `private.invitation_link_witness`, which no schema file creates, is listed after them. Source: `apps/supabase/supabase/schema/` (29 SQL files, `git ls-files apps/supabase/supabase/schema | wc -l`).
 
 ## Table Reference
 
@@ -350,7 +350,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 **access_throttle** (506-invitation-rpcs.sql)
 
 - Schema `private`
-- key: text PK -- one of seven forms: `link:<project id>:<sha256 hex of the address>` (sign-in and
+- key: text PK -- one of eight forms: `link:<project id>:<sha256 hex of the address>` (sign-in and
   recovery mails to one address in one project, one a minute), `link-address:<sha256 hex of the
   address>` (the same mails to one address in every project, twenty a day), `code-bind:<invitation
   id>` (the addresses one open code row is bound to, five a day), `code:<project id>:<code hash>`
@@ -358,15 +358,19 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
   they name), `confirm-address:<sha256 hex of the address>` (address-confirmation mails to one
   address, whatever project) and `caller:<project id>:<address, or the /64 of an IPv6 address>`
   (the anonymous account-access operations from one caller in one project, `deployment_settings.access_caller_max`
-  per ten minutes, taken by `access_caller_take` from the address the Edge Function passes). No key holds an email address in
-  clear (every email address enters through `private.email_hash`). Only a `caller:` key holds a network
-  address, and only while its window runs, because each take deletes the `caller:` rows whose window
-  has ended; it is the one key derived from a request header, `cf-connecting-ip`, trusted only when
-  `deployment_settings.behind_cloudflare` is true
+  per ten minutes, taken by `access_caller_take` from the address the Edge Function passes) and
+  `feedback:<client address>` (feedback inserts from one client, five per five minutes, taken by the
+  trigger `check_feedback_rate_limit` from the address `private.feedback_client_ip` reads from the
+  request headers). No key holds an email address in clear (every email address enters through
+  `private.email_hash`). Only `caller:` and `feedback:` keys hold a network address, and only until
+  the next take of the same form after their window has ended, because each such take deletes the
+  ended rows of its form through `private.access_throttle_sweep`; `cf-connecting-ip` is trusted for
+  either only when `deployment_settings.behind_cloudflare` is true
 - count: integer NOT NULL DEFAULT 1 -- takes in the current window
 - window_start: timestamptz NOT NULL DEFAULT now()
 - RLS enabled with no policy; REVOKE ALL from public, anon, authenticated, service_role. Only the
-  SECURITY DEFINER functions of the file read or write it, through `private.access_throttle_take`
+  SECURITY DEFINER functions of the file and `check_feedback_rate_limit` (107-feedback.sql) read or
+  write it, through `private.access_throttle_take` and `private.access_throttle_sweep`
 
 **identity_registrations** (506-invitation-rpcs.sql)
 
@@ -519,14 +523,15 @@ Derived from `pg_proc` on the applied database on 2026-10-07, and every row read
 | identity_account_find(p_match_value text, p_placeholder_email text) -> jsonb | 506 | SECURITY DEFINER, STABLE | service_role only | `{id, email, raw_app_meta_data}` of the `auth.users` row whose `identity_match_value` equals the match value, else of the row whose lower-cased address equals the placeholder lower-cased, the oldest where several match; SQL null for none. Writes nothing. Asked by `identity-callback` before the invite and after a failed one |
 | email_invitation_hold(p_project_id uuid, p_email text) -> text | 506 | SECURITY DEFINER, STABLE | service_role only | Which hold an open invitation (`private.invitation_is_open`) of the project has on the address, trimmed and lower-cased, as its `email` or `pending_email`: `allowed` when one such row is honoured (`private.invitation_mode_allowed`), `held` when such rows exist and none is, `none` otherwise and for a null or blank argument. Called by `account-access`'s `confirm-address`, which answers `invited` for `allowed` and `in-use` for `held` |
 | invitation_code_claimant_email(p_project_id uuid, p_code text) -> text | 506 | SECURITY DEFINER | service_role only | The claimant's address for a used code, or NULL; NULL from the eleventh answer inside fifteen minutes |
-| access_caller_take(p_project_id uuid, p_address text) -> integer | 506 | SECURITY DEFINER | service_role only | 0 when admitted or not trusted; else seconds until the caller's window ends. `deployment_settings.access_caller_max` (30 by default) takes per caller per project per ten minutes under `caller:<project id>:<IPv4 host, IPv4 host of an IPv4-mapped address, or IPv6 /64>`; an untrusted, absent or unparseable address and an unknown project write no row; after its own take, each take deletes the other `caller:` rows whose window has ended, skipping locked rows |
+| access_caller_take(p_project_id uuid, p_address text) -> integer | 506 | SECURITY DEFINER | service_role only | 0 when admitted or not trusted; else seconds until the caller's window ends. `deployment_settings.access_caller_max` (30 by default) takes per caller per project per ten minutes under `caller:<project id>:<IPv4 host, IPv4 host of an IPv4-mapped address, or IPv6 /64>`; an untrusted, absent or unparseable address and an unknown project write no row; after its own take, each take deletes the other `caller:` rows whose window has ended through `private.access_throttle_sweep` |
 | invitation_link_witness_open() -> uuid | test fixture | SECURITY DEFINER | service_role only | Opens a witness record; deletes records opened more than a day ago |
 | invitation_link_witness(p_id uuid, p_outcome text DEFAULT NULL) -> text | test fixture | SECURITY DEFINER | service_role only | Reads a record's outcome (`sent`, `not-sent`, NULL while open); with `p_outcome` first completes an open record by UPDATE |
 | private.invitation_mode_allowed(p_invitation public.invitations) -> boolean | 506 | invoker, STABLE | no API role | The registration-mode condition: true for a project-scope row; false for every entity-scope row while `private.project_contestant_app_closed` holds; otherwise true for a faction or an alliance row, else `private.registration_mode_allowed` for the row's project, target type and mode. Asked by `invitation_code_status`, `invitation_link_request`, `recovery_link_request` (through `email_holds_allowed_invitation`), `email_invitation_hold` and `claim_invitations` of open rows |
 | private.email_holds_grant_in_project(p_project_id uuid, p_email text) -> boolean | 506 | invoker, STABLE | no API role | Whether a user with that confirmed address holds a project-scope grant on the project, an entity-scope grant on one of its entities, any global-scope grant, or an account-scope grant on the project's account, whatever the role; shared by the two link functions, `invitation_link_request` and `recovery_link_request` |
 | private.invitation_is_open(p_invitation public.invitations) -> boolean | 506 | invoker, STABLE | no API role | `claimed_at IS NULL` and no `expires_at` or one in the future; asked by `invitation_link_release`, `email_holds_allowed_invitation`, `email_invitation_hold` and `claim_invitations` |
 | private.email_holds_allowed_invitation(p_project_id uuid, p_email text) -> boolean | 506 | invoker, STABLE | no API role | An open invitation of the project addressed to the address as its `email` (not its `pending_email`) whose mode is allowed (`invitation_mode_allowed`); asked by `invitation_link_request` and `recovery_link_request` |
-| private.access_throttle_take(p_key text, p_max integer, p_window interval) -> boolean | 506 | SECURITY DEFINER | no API role | Counts one take against a throttle key under an advisory lock on the key; only the definer functions above call it |
+| private.access_throttle_take(p_key text, p_max integer, p_window interval) -> boolean | 506 | SECURITY DEFINER | no API role | Counts one take against a throttle key under an advisory lock on the key; only the definer functions above and `check_feedback_rate_limit` call it |
+| private.access_throttle_sweep(p_prefix text, p_keep text, p_window interval) -> void | 506 | SECURITY DEFINER | no API role | Deletes the rows whose key begins with `p_prefix` and whose window of `p_window` has ended, except `p_keep`, skipping locked rows (`FOR UPDATE SKIP LOCKED`); called by `access_caller_take` for `caller:` and `check_feedback_rate_limit` for `feedback:` |
 | private.email_hash(p_email text) -> text | 506 | invoker, IMMUTABLE | no API role | Hex sha256 of the address trimmed and lower-cased, the form an address enters a throttle key in; NULL for NULL |
 | private.email_link_slot_key(p_project_id uuid, p_email text) -> text | 506 | invoker, IMMUTABLE | no API role | The `link:<project id>:<email_hash>` key |
 | private.email_link_slots_take(p_project_id uuid, p_email text) -> boolean | 506 | invoker | no API role | Takes the address's minute slot in the project and then its day slot (`link-address:`); true when both were taken. Asked by the two link requests |

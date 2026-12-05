@@ -381,7 +381,7 @@ Voter feedback is limited to five submissions per five minutes per client. A Pos
 - When the setting is `true`, the bucket is keyed on `cf-connecting-ip`, which Cloudflare sets to the connecting client.
 - When it is `false`, a client-sent `cf-connecting-ip` is ignored and the bucket is keyed on the last `x-forwarded-for` hop, which the gateway appends from the connection's peer.
 
-Each feedback insert also deletes the rate-limit rows of other clients whose five-minute window has ended, so a client's address stays in `private.feedback_rate_limits` no longer than its window plus the time until the next feedback from anyone; on a quiet deployment the last senders' addresses stay until then.
+Each feedback insert also deletes the rate-limit rows of other clients whose five-minute window has ended, so a client's address stays in `private.access_throttle`, in the key `feedback:<address>`, no longer than its window plus the time until the next feedback from anyone; on a quiet deployment the last senders' addresses stay until then.
 
 The migration ships the setting as `false`, and the bootstrap writes it. `infra/scripts/bootstrap.sql` requires `BOOTSTRAP_BEHIND_CLOUDFLARE`, refuses to run without it and writes its value on every run, so the bootstrap of [The Supabase project](#the-supabase-project) passes `BOOTSTRAP_BEHIND_CLOUDFLARE=true`. A later run with another value changes the setting.
 

@@ -723,9 +723,12 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       takes for the address the Edge Function read from `cf-connecting-ip`: `deployment_settings.access_caller_max`
       (30 by default) anonymous account-access operations per caller per project per ten minutes, trusted only when `deployment_settings.behind_cloudflare`
       is true, no row for an untrusted, absent or unparseable address or an unknown project, and each
-      take, after its own slot, deletes the other `caller:` rows whose window has ended, skipping rows
-      another transaction has locked (`FOR UPDATE SKIP LOCKED`), so two takes never wait on each other.
-      Service role only; `59-access-caller-limit.test.sql` pins it. No key holds an email address in
+      take, after its own slot, deletes the other `caller:` rows whose window has ended through
+      `private.access_throttle_sweep`, which skips rows another transaction has locked (`FOR UPDATE SKIP
+      LOCKED`), so two takes never wait on each other. Service role only; `59-access-caller-limit.test.sql`
+      pins it. The feedback trigger `check_feedback_rate_limit` (107-feedback.sql) keeps its limit in
+      the same table: five takes of `feedback:<client address>` per five minutes, then a sweep of the
+      ended `feedback:` keys; `35-feedback-rate-limit-key.test.sql` pins it. No key holds an email address in
       clear: every email address enters a key through `private.email_hash` (sha256 hex of the address trimmed
       and lower-cased), and the `link:` key is stated once by `private.email_link_slot_key`. Deleting an
       invitation deletes its `link:`, `code-bind:` and `code:` keys (trigger `cleanup_access_throttle`,
@@ -1492,9 +1495,9 @@ the same names. Measured on this date:
 | pgTAP files | 64, 63 of them with a plan | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| wc -l`; `git grep -L -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'` |
 | planned pgTAP assertions | 2940 | `git grep -h -E "^  plan \(" -- 'apps/supabase/supabase/tests/database/*.test.sql'`, summed |
 | lines of the pgTAP files | 62,480 | `git ls-files 'apps/supabase/supabase/tests/database/*.test.sql' \| xargs cat \| wc -l` |
-| tables the schema creates in `public` and `private` | 21 and 4 (`access_throttle`, `deployment_settings`, `feedback_rate_limits`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
+| tables the schema creates in `public` and `private` | 21 and 3 (`access_throttle`, `deployment_settings`, `identity_registrations`) | `git grep -h -E "^CREATE TABLE" -- apps/supabase/supabase/schema` |
 | policies the schema creates | 108 | `git grep -h -E '^CREATE POLICY' -- apps/supabase/supabase/schema \| wc -l` |
-| functions the schema creates in `private` | 40 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
+| functions the schema creates in `private` | 44 | `git grep -h -E '^CREATE (OR REPLACE )?FUNCTION private\.' -- apps/supabase/supabase/schema \| wc -l` |
 | schema files, migration files, manifest entries | 29, 1, 1 | `git ls-files apps/supabase/supabase/schema \| wc -l`; the same over `migrations`; `migrations.length` of the manifest |
 | the definer censuses (anon / authenticated / service role) and the policy-only helper census | 6 / 11 / 15; `10/0/10` | the literal lists of § 8c and § 8d of `07-rpc-security.test.sql` |
 | files in `functions/_shared/` | 12: six modules and their tests | `git ls-files apps/supabase/supabase/functions/_shared` |
