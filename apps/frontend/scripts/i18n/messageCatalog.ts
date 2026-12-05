@@ -60,7 +60,7 @@ function collectMessageNodes(tree: unknown, prefix: string, catalog: Record<stri
 }
 
 /**
- * Flattens a message tree into dot-separated key paths. Inlang variant arrays and bare variant objects (carrying `declarations`, `selectors` or `match`) are single leaves, as in the `TranslationKey` generator.
+ * Flattens a message tree into dot-separated key paths. Inlang variant arrays and bare variant objects (carrying `declarations`, `selectors` or `match`) are single leaves.
  * @param tree - The message tree, or a single message.
  * @param prefix - The key path of `tree`.
  * @returns The key paths of every message in `tree`.

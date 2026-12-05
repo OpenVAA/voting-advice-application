@@ -18,7 +18,7 @@ import type { LayoutLoad } from './$types';
  *    AVAILABLE array): strip-and-redirect 307 to `/results` with `url.search` preserved. The AVAILABLE-array surface carries through so the picker can render. This catches stale deeplinks after the voter changes their `/elections` selection.
  *
  * 2. **Absent `params.electionTab` AND exactly 1 AVAILABLE election**:
- *    auto-canonicalize 307 to `/results/{availableArray[0]}` with `url.search` preserved. so a voter with one election never sees the picker. The URL carries NO `entityTab` segment — `voterContext.currentResultsEntityType` implies the active tab; the layout renders the entity-type selector only when 2+ types are available for the election.
+ *    auto-canonicalize 307 to `/results/{availableArray[0]}` with `url.search` preserved, so a voter with one election never sees the picker. The URL carries NO `entityTab` segment — `voterContext.currentResultsEntityType` implies the active tab; the layout renders the entity-type selector only when 2+ types are available for the election.
  *
  * 3. **Absent `params.electionTab` AND 2+ AVAILABLE elections**: render
  *    the existing election-picker shape — fall through to the layout's normal render. The picker UI lives in `+layout.svelte` (the `AccordionSelect` block).

@@ -207,7 +207,7 @@
         // Othwerwise, just go to the new question
       } else {
         url = getRoute.current({ route: 'Question', questionId: newQuestion.id });
-        // A question-to-question jump keeps the scroll position and focus
+        // A question-to-question jump keeps the scroll position; the root layout still moves focus to the new question's heading
         reset = false;
       }
     }
