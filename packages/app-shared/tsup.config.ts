@@ -3,8 +3,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'tsup';
 import { resolveStaticSettings } from './src/settings/resolveStaticSettings';
-import { staticSettings } from './src/settings/staticSettings';
 import type { Options } from 'tsup';
+
+export default defineConfig({
+  entry: ['src/index.ts'],
+  format: ['esm'],
+  outDir: 'dist',
+  clean: true,
+  sourcemap: true,
+  esbuildPlugins: [
+    instanceStaticSettings({
+      overlayPath: fileURLToPath(new URL('../../instance/staticSettings.json', import.meta.url)),
+      staticSettingsPath: fileURLToPath(new URL('./src/settings/staticSettings.ts', import.meta.url))
+    })
+  ]
+});
 
 /**
  * An esbuild plugin as tsup accepts it.
@@ -49,7 +62,7 @@ export function instanceStaticSettings({
         const message = error instanceof Error ? error.message : String(error);
         throw new Error(`instance/staticSettings.json is not valid JSON: ${message}`, { cause: error });
       }
-      const merged = resolveStaticSettings({ base: staticSettings, overlay, source: 'instance/staticSettings.json' });
+      const merged = resolveStaticSettings(overlay);
       const contents = [
         "import type { StaticSettings } from './staticSettings.type';",
         '',
@@ -64,17 +77,3 @@ export function instanceStaticSettings({
     }
   };
 }
-
-export default defineConfig({
-  entry: ['src/index.ts'],
-  format: ['esm'],
-  outDir: 'dist',
-  clean: true,
-  sourcemap: true,
-  esbuildPlugins: [
-    instanceStaticSettings({
-      overlayPath: fileURLToPath(new URL('../../instance/staticSettings.json', import.meta.url)),
-      staticSettingsPath: fileURLToPath(new URL('./src/settings/staticSettings.ts', import.meta.url))
-    })
-  ]
-});
