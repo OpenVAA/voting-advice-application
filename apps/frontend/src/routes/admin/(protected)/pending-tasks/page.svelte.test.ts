@@ -180,6 +180,44 @@ describe('the pending-tasks page', () => {
     );
   });
 
+  it('posts nothing for a second action while one is being sent, and reports the first', async () => {
+    const target = render(true);
+    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
+    if (!form) throw new Error('No apply form');
+    const posts: Array<string> = [];
+    form.requestSubmit = () => {
+      posts.push((form.querySelector('input[name="actions"]') as HTMLInputElement).value);
+    };
+    const [, placeholder, unconfirmed] = [
+      ...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')
+    ];
+    for (const row of [unconfirmed, placeholder]) {
+      row.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm"]')?.click();
+      flushSync();
+      await tick();
+      row.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm-confirm"]')?.click();
+      flushSync();
+    }
+    await tick();
+    await tick();
+    expect(posts.map((post) => JSON.parse(post))).toEqual([
+      [{ action: 'confirm', id: 'u1', version: UNCONFIRMED.version }]
+    ]);
+
+    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
+    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
+    await callback({
+      result: {
+        type: 'success',
+        status: 200,
+        data: { type: 'done', results: [{ index: 0, outcome: 'done' }], noticeFailed: false }
+      }
+    });
+    flushSync();
+    await tick();
+    expect(byTestId(target, 'admin-pending-tasks-result')?.textContent).toContain('Carl C');
+  });
+
   it('posts the action of a single row through the apply form and reports that row', async () => {
     const target = render(true);
     const form = target.querySelector<HTMLFormElement>('form[method="POST"]');

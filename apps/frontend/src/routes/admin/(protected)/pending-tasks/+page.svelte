@@ -153,12 +153,14 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   let applyForm = $state<HTMLFormElement | undefined>();
   /** The `actions` field of the next post. */
   let applyField = $state('');
-  /** The plan being applied, the rows it was made from, which name the rows of its report, and who waits for its results. */
-  let sending: {
+  /** A plan being applied, the rows it was made from, which name the rows of its report, and who waits for its results. */
+  type Sending = {
     plan: BulkPlan;
     rows: ReadonlyArray<QueueRow>;
     settle: (results: Array<NominationActionResult> | undefined) => void;
-  } | null = null;
+  };
+  /** The plan being applied. */
+  let sending: Sending | null = null;
   let applying = $state(false);
   /** The latest report; `key` remounts it, so each new one takes focus. */
   let report = $state<{
@@ -172,16 +174,28 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   /** The latest refusal of a whole call, as the status line announces it. */
   let status = $state<TranslationKey | null>(null);
 
-  /** Post a plan through the apply form. Answers its results, or `undefined` when the call as a whole did not land. */
+  /**
+   * Post a plan through the apply form. Answers its results, or `undefined` when the call as a whole did not land.
+   *
+   * One plan is sent at a time: `sending` is claimed synchronously, before the post, so a plan applied while another is still being sent posts nothing and is answered `undefined` at once.
+   */
   async function apply(plan: BulkPlan): Promise<Array<NominationActionResult> | undefined> {
-    if (applying || !applyForm) return undefined;
+    if (applying || sending || !applyForm) return undefined;
     const form = applyForm;
-    const results = new Promise<Array<NominationActionResult> | undefined>((settle) => {
-      sending = { plan, rows: queuePage?.rows ?? [], settle };
+    let resolveResults: Sending['settle'] | undefined;
+    const results = new Promise<Array<NominationActionResult> | undefined>((resolve) => {
+      resolveResults = resolve;
     });
-    applyField = JSON.stringify(plan.actions);
-    await tick();
-    form.requestSubmit();
+    const claim: Sending = { plan, rows: queuePage?.rows ?? [], settle: (answer) => resolveResults?.(answer) };
+    sending = claim;
+    try {
+      applyField = JSON.stringify(plan.actions);
+      await tick();
+      form.requestSubmit();
+    } catch {
+      if (sending === claim) sending = null;
+      claim.settle(undefined);
+    }
     return results;
   }
 
