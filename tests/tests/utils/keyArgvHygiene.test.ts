@@ -16,12 +16,34 @@ const SCRIPTS = [
   '.claude/cloud-environment/setup.sh'
 ];
 
-/** The shell variables that hold a key, or the `supabase status` output that holds both, in those scripts. */
-const KEY_VARIABLES = ['SECRET_KEY', 'PUBLISHABLE_KEY', 'PK', 'SK', 'P', 'K', 'S'];
+/** An assignment `NAME=` at the start of a command, and the rest of its logical line. */
+const ASSIGNMENT = /(?:^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?=([^\n]*))/gm;
 
-const KEY_REFERENCE = new RegExp(
-  `\\$(?:\\{(?:${KEY_VARIABLES.join('|')})(?:[:#%/^,][^}]*)?\\}|(?:${KEY_VARIABLES.join('|')})(?![A-Za-z0-9_]))`
-);
+/** A value that reads the keys: the `supabase status` output, or a `_KEY` variable or line such as `SUPABASE_SECRET_KEY` or `SECRET_KEY=`. */
+const KEY_SOURCE = /supabase status|[A-Z0-9]_KEY(?![A-Za-z0-9_])/;
+
+/** A reference to any of the shell variables `names`, plain or braced. */
+function referencePattern(names: Iterable<string>): RegExp {
+  const alternatives = [...names].join('|');
+  return new RegExp(`\\$(?:\\{(?:${alternatives})(?:[:#%/^,][^}]*)?\\}|(?:${alternatives})(?![A-Za-z0-9_]))`);
+}
+
+/**
+ * The shell variables of a script's code that hold a key: every variable assigned a value that reads the keys, or that names a variable already found, collected until the set stops growing.
+ */
+function keyVariablesOf(code: string): Set<string> {
+  const assignments = [...code.replace(/\\\n/g, ' ').matchAll(ASSIGNMENT)].map(([, name, value]) => ({ name, value }));
+  const found = new Set<string>();
+  let size = -1;
+  while (found.size !== size) {
+    size = found.size;
+    const reference = found.size > 0 ? referencePattern(found) : undefined;
+    for (const { name, value } of assignments) {
+      if (KEY_SOURCE.test(value) || reference?.test(value)) found.add(name);
+    }
+  }
+  return found;
+}
 
 /** The commands whose arguments must never carry a key. */
 const COMMAND_WORD = /(^|[\s;|&(`])(curl|sed)(?=[\s\\])/gm;
@@ -91,11 +113,14 @@ function argumentText(code: string, start: number): string {
 /** Each `curl` or `sed` command of a script's text whose arguments name a key variable, as `<command>: <first line of its arguments>`. */
 function keysOnArgv(text: string): Array<string> {
   const code = stripComments(text);
+  const keyVariables = keyVariablesOf(code);
+  if (keyVariables.size === 0) return [];
+  const keyReference = referencePattern(keyVariables);
   const found: Array<string> = [];
   for (const match of code.matchAll(COMMAND_WORD)) {
     const start = (match.index ?? 0) + match[1].length;
     const args = argumentText(code, start);
-    if (KEY_REFERENCE.test(args)) found.push(`${match[2]}: ${args.split('\n')[0].trim()}`);
+    if (keyReference.test(args)) found.push(`${match[2]}: ${args.split('\n')[0].trim()}`);
   }
   return found;
 }
@@ -111,18 +136,25 @@ describe('no key on a curl or sed command line', () => {
   it.each([
     [
       'curl -H with the secret key',
-      'buckets="$(curl -s -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" \\\n  "$SUPABASE_URL/storage/v1/bucket" || true)"\n'
+      'SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"\nbuckets="$(curl -s -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" \\\n  "$SUPABASE_URL/storage/v1/bucket" || true)"\n'
     ],
     [
       'sed -i -e with both keys',
-      'sed -i \\\n  -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY|" \\\n  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$SECRET_KEY|" \\\n  "$ENV_FILE"\n'
+      'S=$(supabase status -o env)\nPUBLISHABLE_KEY="$(printf \'%s\\n\' "$S" | grep \'^PUBLISHABLE_KEY=\' | cut -d= -f2-)"\nSECRET_KEY="$(printf \'%s\\n\' "$S" | grep \'^SECRET_KEY=\' | cut -d= -f2-)"\nsed -i \\\n  -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY|" \\\n  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$SECRET_KEY|" \\\n  "$ENV_FILE"\n'
     ],
     [
       'sed -e with the short names',
-      'sed -i -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$P|" \\\n  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$K|" .env\n'
+      'S=$(supabase status -o env)\nP=$(printf \'%s\\n\' "$S" | grep \'^PUBLISHABLE_KEY=\' | cut -d= -f2-)\nK=$(printf \'%s\\n\' "$S" | grep \'^SECRET_KEY=\' | cut -d= -f2-)\nsed -i -e "s|^PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|PUBLIC_SUPABASE_PUBLISHABLE_KEY=$P|" \\\n  -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$K|" .env\n'
     ],
-    ['a braced variable', 'curl -s --header "apikey: ${SECRET_KEY}" "$URL"\n'],
-    ['a pipeline into curl', 'printf x | curl -s -H "Authorization: Bearer $SK" "$URL"\n']
+    [
+      'a braced variable',
+      'SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"\ncurl -s --header "apikey: ${SECRET_KEY}" "$URL"\n'
+    ],
+    ['a pipeline into curl', 'SK="$SUPABASE_SECRET_KEY"\nprintf x | curl -s -H "Authorization: Bearer $SK" "$URL"\n'],
+    [
+      'a key read into a name of its own',
+      'S=$(supabase status -o env)\nR=$(printf \'%s\\n\' "$S" | grep \'^SECRET_KEY=\' | cut -d= -f2-)\nsed -i -e "s|x|$R|" .env\n'
+    ]
   ])('the guard finds %s', (_name, sample) => {
     expect(keysOnArgv(sample)).toHaveLength(1);
   });
@@ -130,15 +162,18 @@ describe('no key on a curl or sed command line', () => {
   it.each([
     [
       'curl --config on a process substitution',
-      'buckets="$(curl -s --config <(printf \'header = "apikey: %s"\\nheader = "Authorization: Bearer %s"\\n\' "$SECRET_KEY" "$SECRET_KEY") \\\n  "$SUPABASE_URL/storage/v1/bucket" || true)"\n'
+      'SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"\nbuckets="$(curl -s --config <(printf \'header = "apikey: %s"\\nheader = "Authorization: Bearer %s"\\n\' "$SECRET_KEY" "$SECRET_KEY") \\\n  "$SUPABASE_URL/storage/v1/bucket" || true)"\n'
     ],
     [
       'node reading the keys from its environment',
-      'PK="$PUBLISHABLE_KEY" SK="$SECRET_KEY" node -e \'process.env.PK\' "$ENV_FILE"\n'
+      'SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"\nPUBLISHABLE_KEY="$(read_env_var PUBLIC_SUPABASE_PUBLISHABLE_KEY)"\nPK="$PUBLISHABLE_KEY" SK="$SECRET_KEY" node -e \'process.env.PK\' "$ENV_FILE"\n'
     ],
-    ['a key piped into sed', "printf '%s\\n' \"$S\" | sed -n 's/^SECRET_KEY=//p'\n"],
-    ['a variable whose name only begins like a key', 'curl -s -H "x: $SUPABASE_URL" "$SUPABASE_URL/rest/v1/"\n'],
-    ['a key in a comment', '# curl -H "apikey: $SECRET_KEY"\n']
+    ['a key piped into sed', "S=$(supabase status -o env)\nprintf '%s\\n' \"$S\" | sed -n 's/^SECRET_KEY=//p'\n"],
+    [
+      'a variable whose name only begins like a key',
+      'S=$(supabase status -o env)\ncurl -s -H "x: $SUPABASE_URL" "$SUPABASE_URL/rest/v1/"\n'
+    ],
+    ['a key in a comment', 'SECRET_KEY="$(read_env_var SUPABASE_SECRET_KEY)"\n# curl -H "apikey: $SECRET_KEY"\n']
   ])('the guard passes %s', (_name, sample) => {
     expect(keysOnArgv(sample)).toEqual([]);
   });
