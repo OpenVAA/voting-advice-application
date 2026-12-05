@@ -1,7 +1,7 @@
 import { navigation } from '../navigation.config';
-import type { NavigationItem, NavigationSection } from '$lib/navigation.type';
+import type { NavigationItem, NavigationSection } from '#lib/navigation.type.ts';
 
-export function findActiveSection(url: URL): NavigationSection | null {
+export function findActiveSection(url: Pick<URL, 'pathname'>): NavigationSection | null {
   for (const section of navigation) {
     if (url.pathname.startsWith(section.route)) {
       return section;
@@ -10,7 +10,7 @@ export function findActiveSection(url: URL): NavigationSection | null {
   return null;
 }
 
-export function isActive(route: string, url: URL): boolean {
+export function isActive(route: string, url: Pick<URL, 'pathname'>): boolean {
   return url.pathname === route || url.pathname.startsWith(route + '/');
 }
 
@@ -19,7 +19,10 @@ export function isActive(route: string, url: URL): boolean {
  *
  * A leaf's route can be a prefix of another leaf's, as a subsection's Overview item is of its siblings, so the first active leaf is not enough.
  */
-function findCurrentLeaf(items: Array<NavigationSection | NavigationItem>, url: URL): NavigationItem | null {
+function findCurrentLeaf(
+  items: Array<NavigationSection | NavigationItem>,
+  url: Pick<URL, 'pathname'>
+): NavigationItem | null {
   let current: NavigationItem | null = null;
   for (const item of flattenNavigation(items)) {
     if (isActive(item.route, url) && (!current || item.route.length > current.route.length)) current = item;
@@ -30,7 +33,7 @@ function findCurrentLeaf(items: Array<NavigationSection | NavigationItem>, url: 
 /**
  * Whether a leaf item of the menu stands for the current page. Only one leaf of the whole menu does.
  */
-export function isCurrentLeaf(item: NavigationItem, url: URL): boolean {
+export function isCurrentLeaf(item: NavigationItem, url: Pick<URL, 'pathname'>): boolean {
   return findCurrentLeaf(navigation, url)?.route === item.route;
 }
 
@@ -60,7 +63,7 @@ function flattenNavigation(items: Array<NavigationSection | NavigationItem>): Ar
 /**
  * Returns the previous and next navigation items relative to the current URL
  */
-export function getPeerNavigation(url: URL): {
+export function getPeerNavigation(url: Pick<URL, 'pathname'>): {
   prev: NavigationItem | null;
   next: NavigationItem | null;
 } {

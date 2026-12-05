@@ -1,16 +1,8 @@
 {
-  "extends": ["@openvaa/shared-config/ts", "./.svelte-kit/tsconfig.json"],
+  "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
   "compilerOptions": {
-    "rewriteRelativeImportExtensions": true,
-    "allowJs": true,
-    "checkJs": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "sourceMap": true,
-    "strict": true,
-    "moduleResolution": "bundler"
+    "sourceMap": true
   },
+  "include": ["src", "vite.config.ts", "kit.config.js", "mdsvex.config.js"],
   "references": [{ "path": "../../packages/app-shared/tsconfig.json" }]
 }

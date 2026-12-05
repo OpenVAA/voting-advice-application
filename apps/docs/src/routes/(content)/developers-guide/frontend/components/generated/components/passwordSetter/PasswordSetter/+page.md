@@ -8,7 +8,7 @@ With `username` the form's first control is a read-only field holding the accoun
 
 ### Dynamic component
 
-Contains the dynamic `PasswordValidator` component, and judges a password with `validatePasswordDetails` of `$lib/utils/password-validation/passwordValidation`.
+Contains the dynamic `PasswordValidator` component, and judges a password with `validatePasswordDetails` of `#lib/utils/password-validation/passwordValidation.ts`.
 
 ### Properties
 

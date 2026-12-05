@@ -35,7 +35,7 @@ describe('generateComponentDocs', () => {
     await expect(
       generateComponentDocs({
         outputDir: out,
-        componentDirs: [{ dir: empty, name: 'Empty', importPrefix: '$lib/components' }],
+        componentDirs: [{ dir: empty, name: 'Empty', importPrefix: '#lib/components' }],
         libRoot: root
       })
     ).rejects.toThrow(/no component/i);
@@ -51,7 +51,7 @@ describe('generateComponentDocs', () => {
 
     await generateComponentDocs({
       outputDir: out,
-      componentDirs: [{ dir: components, name: 'Static', importPrefix: '$lib/components' }],
+      componentDirs: [{ dir: components, name: 'Static', importPrefix: '#lib/components' }],
       libRoot: root
     });
 
@@ -59,21 +59,24 @@ describe('generateComponentDocs', () => {
     expect(await readdir(path.join(out, 'components'))).toEqual(['Alpha']);
   });
 
-  it('links each component in the table of contents to the page it writes', async () => {
+  it('links each component in the table of contents to the page it writes, with its import from the barrel that exports it', async () => {
     const statics = path.join(root, 'components');
     const contestant = path.join(root, 'contestant', 'components');
     const out = path.join(root, 'out');
     await writeComponent(path.join(statics, 'button'), 'Button');
+    await writeFile(path.join(statics, 'button', 'index.ts'), "export { default as Button } from './Button.svelte';\n");
+    await writeComponent(path.join(statics, 'part'), 'Part');
+    await writeFile(path.join(statics, 'part', 'index.ts'), "export { default as Whole } from './Whole.svelte';\n");
     await writeComponent(path.join(contestant, 'card'), 'Card');
 
     await generateComponentDocs({
       outputDir: out,
       componentDirs: [
-        { dir: statics, name: 'Static', importPrefix: '$lib/components' },
+        { dir: statics, name: 'Static', importPrefix: '#lib/components' },
         {
           dir: contestant,
           name: 'Contestant',
-          importPrefix: '$contestant/components'
+          importPrefix: '#contestant/components'
         }
       ],
       libRoot: root
@@ -83,10 +86,13 @@ describe('generateComponentDocs', () => {
     const linked = [...toc.matchAll(/\]\(\/developers-guide\/frontend\/components\/generated\/([^)]+)\)/g)].map(
       (m) => m[1]
     );
-    expect(linked).toEqual(['components/button/Button', 'contestant/components/card/Card']);
+    expect(linked).toEqual(['components/button/Button', 'components/part/Part', 'contestant/components/card/Card']);
     for (const page of linked) {
       await expect(readFile(path.join(out, page, '+page.md'), 'utf-8')).resolves.toContain('# ');
     }
+    expect(toc).toContain("import { Button } from '#lib/components/button/index.ts';");
+    expect(toc).not.toMatch(/import \{ (Part|Card) \}/);
+    expect(toc.match(/Internal: not exported from a barrel\./g)).toHaveLength(2);
   });
 });
 

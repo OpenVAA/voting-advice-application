@@ -39,7 +39,7 @@ Accesses the component context for its translations, and nothing of any app's co
   title={t('common.account.setPassword.title')}
   {email}
   {setPassword}
-  afterSave={invalidateAll}
+  afterSave={refreshAll}
   testId="contestant-set-password-gate"
   emailTestId="set-password-email"
   errorTestId="set-password-error"

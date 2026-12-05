@@ -19,7 +19,7 @@ Therefore, the validity should be also checked on form submit as well and on the
 
 ### Dynamic component
 
-Accesses validation functions from `$lib/utils/password-validation/passwordValidation`.
+Accesses validation functions from `#lib/utils/password-validation/passwordValidation.ts`.
 
 ### Properties
 

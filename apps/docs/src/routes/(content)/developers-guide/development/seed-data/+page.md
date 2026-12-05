@@ -21,7 +21,7 @@ It creates:
   | `admin@openvaa.test`     | project `admin` on the default project                              | signing in to the Admin App      |
   | `candidate@openvaa.test` | entity `editor` on the seeded, confirmed candidate "Test Candidate" | signing in to the Contestant App |
 
-- local settings: the Storage API address and the local stack's demo service-role key for the storage cleanup triggers (the same for every local Supabase stack), and `behind_cloudflare = true` in `private.deployment_settings`, so that the E2E suite can give each feedback request its own rate-limit bucket.
+- local settings: the Storage API address and, as the `secret_key` row the storage cleanup triggers send as a bearer token, the local stack's demo legacy service-role JWT, and `behind_cloudflare = true` in `private.deployment_settings`, so that the E2E suite can give each feedback request its own rate-limit bucket. The demo JWT is the same for every local Supabase stack, and so are the local Supabase CLI's default `sb_publishable_` and `sb_secret_` keys: `yarn check:seed` reports any of them it finds in a deployed database as a demo key.
 
 The baseline holds no elections or questions; those come from dev-seed.
 
@@ -54,7 +54,7 @@ The `seed` command takes these options:
 | `--allow-remote`                  | permits a Supabase URL that is not local; without it the command refuses any host but `localhost`, `127.0.0.0/8` and the local stack's own names; requires `--project-id` |
 | `-h`, `--help`                    | prints the usage, including the built-in templates                                                                                                                        |
 
-The command loads the repo-root `.env` itself. It needs `SUPABASE_URL`, or `PUBLIC_SUPABASE_URL` when that is unset, and `SUPABASE_SERVICE_ROLE_KEY`, and it writes with a service-role client through the [`bulk_import`](/developers-guide/backend/data-import-and-deletion) database function into the template's project, or the one `--project-id` names.
+The command loads the repo-root `.env` itself. It needs `SUPABASE_URL`, or `PUBLIC_SUPABASE_URL` when that is unset, and `SUPABASE_SECRET_KEY`, and it writes with a client acting as the `service_role` role through the [`bulk_import`](/developers-guide/backend/data-import-and-deletion) database function into the template's project, or the one `--project-id` names.
 
 ### Built-in templates
 

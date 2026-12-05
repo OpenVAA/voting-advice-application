@@ -8,11 +8,11 @@ In general, Prettier formats the code on the surface in a nice way, but there ar
 
 Check that no code is repeated if the same functionality is already implemented elsewhere. Be careful to check at least the following paths and modules for possible general use components, classes and utilities:
 
-- `$lib/api`
-- `$lib/components`
-- `$lib/dynamic-components`
-- `$lib/contexts`
-- `$lib/utils`
+- `#lib/api`
+- `#lib/components`
+- `#lib/dynamic-components`
+- `#lib/contexts`
+- `#lib/utils`
 - `@openvaa/app-shared`
 - `@openvaa/core`
 - `@openvaa/data`
@@ -135,11 +135,11 @@ See the [frontend styling guide](/developers-guide/frontend/styling) for informa
 
 ### Svelte components
 
-The frontend uses Svelte 5 with runes: `apps/frontend/svelte.config.js` turns runes mode on for every file outside `node_modules`. Components take their properties with `$props()`, keep state in `$state` and `$derived`, and receive content as snippets. Do not use the pre-runes syntax for properties, slots or reactive statements. Do not import `svelte/store` in `apps/frontend/src` either; ESLint rejects it there.
+The frontend uses Svelte 5 with runes: `apps/frontend/kit.config.js` turns runes mode on for every file outside `node_modules`. Components take their properties with `$props()`, keep state in `$state` and `$derived`, and receive content as snippets. Do not use the pre-runes syntax for properties, slots or reactive statements. Do not import `svelte/store` in `apps/frontend/src` either; ESLint rejects it there.
 
 #### File structure
 
-Put each component in its own folder in `$lib/components`, in `$lib/dynamic-components` for [dynamic components](/developers-guide/frontend/components), or in `$contestant/components` for components used only by the Contestant App. Multiple components that are integrally tied together may be included in the same folder (but see the note below on exports). Put the property type in a `.type.ts` file next to the component and provide an `index.ts` for easy imports. Thus, the `$lib/components/myComponent` folder would have the files:
+Put each component in its own folder in `#lib/components`, in `#lib/dynamic-components` for [dynamic components](/developers-guide/frontend/components), or in `#contestant/components` for components used only by the Contestant App. Multiple components that are integrally tied together may be included in the same folder (but see the note below on exports). Put the property type in a `.type.ts` file next to the component and provide an `index.ts` for easy imports. Thus, the `#lib/components/myComponent` folder would have the files:
 
 - `MyComponent.svelte`: the component itself
 - `MyComponent.type.ts`: the type of the component's properties
@@ -172,7 +172,7 @@ export type HeroEmojiProps = SvelteHTMLElements['div'] & {
 ```svelte
 <!-- HeroEmoji.svelte -->
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { HeroEmojiProps } from './HeroEmoji.type';
 
   let { emoji, ...restProps }: HeroEmojiProps = $props();
@@ -204,7 +204,7 @@ Default values for attributes that are passed in the rest properties, such as `a
 <div aria-label="Default label" {...restProps}>...</div>
 ```
 
-To combine the component's own classes with a `class` the caller passes, spread the rest properties through the `concatClass` helper in [`$lib/utils/components`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/components.ts) instead of setting `class` yourself:
+To combine the component's own classes with a `class` the caller passes, spread the rest properties through the `concatClass` helper in [`#lib/utils/components.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/components.ts) instead of setting `class` yourself:
 
 ```svelte
 <div {...concatClass(restProps, 'default-class')}>...</div>

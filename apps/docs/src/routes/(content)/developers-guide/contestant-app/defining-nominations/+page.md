@@ -33,7 +33,7 @@ The nominations view reads the same `nominationScope` to decide whether it offer
 
 Neither load reads a `url` property or `route`. A layout load that read the address tracked would run again on every navigation between two steps, and the steps keep a draft. The elections and constituencies an address names are therefore read by each step's own page load.
 
-Four predicates in [`$lib/contestant/nominations`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/nominations/editorFacts.ts) state the conditions once:
+Four predicates in [`#lib/contestant/nominations/index.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/nominations/editorFacts.ts) state the conditions once:
 
 - `nominationsEditableOf(locks)`: `access.contestantEditing` is `'open'`.
 - `admissibleElectionsOf(elections, entityType)`: the elections whose nomination shape admits the entity's type, asked of `isNominableInShape` of `@openvaa/data`.
@@ -44,7 +44,7 @@ No page, load or component writes one of these conditions out.
 
 ## The order of the steps
 
-Which step an address leads to is decided by the shared ordering module [`selectionOrder.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/selectionOrder.ts) of `$lib/routes`. The Voter App's election and constituency pages ask the same functions, `electionsStepOutcome` and `constituenciesStepOutcome`. The two apps differ only in what they hand over:
+Which step an address leads to is decided by the shared ordering module [`selectionOrder.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/selectionOrder.ts) of `#lib/routes/index.ts`. The Voter App's election and constituency pages ask the same functions, `electionsStepOutcome` and `constituenciesStepOutcome`. The two apps differ only in what they hand over:
 
 | Rule                                                                                                        | Voter App      | Nomination editor                          |
 | ----------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------ |
@@ -63,7 +63,7 @@ For an entity that already has nominations the steps start from them:
 
 How many constituencies an entity chooses in one election depends on its type, as `choosesSeveralConstituenciesOf` of [`editorFacts.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/nominations/editorFacts.ts) answers, and the facts carry the answer as `nominationScope.severalConstituencies`:
 
-- **An organization** chooses several, as a party standing in many constituencies of one election does. The constituency step shows each election's constituencies with a checkbox (`MultiConstituencySelector` of `$lib/components/constituencySelector`), checks every constituency the organization is nominated in, and passes each checked one on in `nominationConstituencyId`. A constituency that two chosen elections share is checked for both. The details step has a card for each chosen election and constituency (`contestsOf`, with `Election.getApplicableConstituencies`), and another nomination can be added while an election that admits the organization has a constituency it holds no nomination in.
+- **An organization** chooses several, as a party standing in many constituencies of one election does. The constituency step shows each election's constituencies with a checkbox (`MultiConstituencySelector` of `#lib/components/constituencySelector/index.ts`), checks every constituency the organization is nominated in, and passes each checked one on in `nominationConstituencyId`. A constituency that two chosen elections share is checked for both. The details step has a card for each chosen election and constituency (`contestsOf`, with `Election.getApplicableConstituencies`), and another nomination can be added while an election that admits the organization has a constituency it holds no nomination in.
 - **A candidate** chooses one constituency in each election, with one picker per election (`ConstituencySelector`). An election in which it already holds several nominations has no constituency to choose (`constituencyChoiceOf`): those nominations are kept as they are stored, each with a card on the details step. Another nomination can be added while an election that admits the candidate holds none of its nominations.
 
 Under `elections.startFromConstituencyGroup` the constituency picked from the group is resolved, for each election, to the constituency that election is held in (`constituenciesStoodFor`).
@@ -105,7 +105,7 @@ A press runs in this order:
 1. **Check.** Every card that is not about to be removed is checked. An unfinished card stops the save, each unfinished control shows its error, and focus moves to the first.
 2. **Nothing to write.** A draft that equals what is stored writes nothing and leads to the nominations view.
 3. **One write.** `contestantCtx.setEntityNominations(desiredSetOf(cards, listed), builtOn)` hands over the whole set of the entity's nominations and the nominations the cards were built on. The data writer calls the database function `set_entity_nominations` once, with each of those nominations' ids and `updatedAt`, and either all of the set is stored or none of it.
-4. **The re-read.** `invalidateAll()` runs the page's loads again whatever the write answered, so the settings, the entity's nominations, its tasks and its question lists are those the database holds. The entity-level load has no dependency key; `invalidateAll()` is what reruns it.
+4. **The re-read.** `refreshAll()` runs the page's loads again whatever the write answered, so the settings, the entity's nominations, its tasks and its question lists are those the database holds. The entity-level load has no dependency key; `refreshAll()` is what reruns it.
 5. **The target.** After a stored save the user is taken to the nominations view, which lists what was stored; its main button then leads on to the entity's next task, or back to its home, as `nominationsViewTarget` decides of the state the save and the re-read left. When the re-read has led out of the editor, to the nominations view because the nominations can no longer be edited, the user stays there.
 
 The main button's label is asked of `nominationsSaveAction(contestantCtx.taskState, draftFactsOf(…))`: "Continue" or "Return" with nothing to write, "Save and Continue" or "Save and Return" otherwise. The page builds no task state of its own.
@@ -143,7 +143,7 @@ The pages are guidance; the policies, the triggers and `set_entity_nominations` 
 
 1. **One write.** The editor calls `setEntityNominations` once per save, with the whole set. A stored nomination the set leaves out is removed, so a set built from a partial list deletes nominations.
 2. **The layout loads read no URL.** The facts load and the guard read `parent` and the entity params. A tracked read of the address reruns them between steps.
-3. **The entity-level load is not given a dependency key.** A changed nomination reaches the view, the task state and the guard when `invalidateAll()` reruns it.
+3. **The entity-level load is not given a dependency key.** A changed nomination reaches the view, the task state and the guard when `refreshAll()` reruns it.
 4. **No rule is written twice.** "Editable", "admissible", "writable" and "entry offered" are the four predicates above; which entity may be nominated and which parent it may name are `isNominableInShape` and `allowedParentTypes`; the order of the steps is the shared ordering module.
 5. **No page branches on the entity's type.** What differs between a candidate and a party is read from the descriptor of the entity's type.
 6. **The target is read after the save**, from the state as it stands then.
