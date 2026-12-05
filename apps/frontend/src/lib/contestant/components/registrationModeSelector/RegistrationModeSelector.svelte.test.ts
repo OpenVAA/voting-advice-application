@@ -18,13 +18,13 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RegistrationMode } from '@openvaa/app-shared';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => ({ track }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ track }) }));
 
 /** The props each `RadioGroup` of the input library was rendered with, read when it was rendered. */
 const { groupsRendered } = vi.hoisted(() => ({
@@ -32,7 +32,7 @@ const { groupsRendered } = vi.hoisted(() => ({
 }));
 
 // The library's `RadioGroup` is wrapped so that a case can tell which component rendered the group. The wrapper renders the real one.
-vi.mock('$lib/components/input', async (importOriginal) => {
+vi.mock('#lib/components/input/index.ts', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const render = actual.RadioGroup as unknown as (anchor: unknown, props: Record<string, unknown>) => unknown;
   return {

@@ -38,7 +38,7 @@ Accesses the component context for its translations, and nothing of any app's co
   title={t('common.account.setPassword.title')}
   {email}
   {setPassword}
-  afterSave={invalidateAll}
+  afterSave={refreshAll}
   testId="contestant-set-password-gate"
   emailTestId="set-password-email"
   errorTestId="set-password-error"
@@ -54,13 +54,13 @@ Accesses the component context for its translations, and nothing of any app's co
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onMount, tick } from 'svelte';
-  import { MainContent } from '$layouts/main';
-  import { AccountAddress } from '$lib/components/accountAddress';
-  import { Button } from '$lib/components/button';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { PasswordSetter } from '$lib/components/passwordSetter';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getUUID } from '$lib/utils/components';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { AccountAddress } from '#lib/components/accountAddress/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import type { PasswordSaveFormProps } from './PasswordSaveForm.type';
 
   let {

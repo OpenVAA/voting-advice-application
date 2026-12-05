@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
+import { resolvePublishableKey } from './publishableKey';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * Create a Supabase client authorised as the admin who started a long-running job, holding that authority for the whole run and taking no part in the request's browser session.
@@ -29,7 +30,7 @@ export function createSupabaseJobClient({
       'createSupabaseJobClient: no access token supplied. A job runs as the admin who started it, and an anonymous client is not the fallback for one that named nobody.'
     );
 
-  return createClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, constants.PUBLIC_SUPABASE_ANON_KEY, {
+  return createClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });

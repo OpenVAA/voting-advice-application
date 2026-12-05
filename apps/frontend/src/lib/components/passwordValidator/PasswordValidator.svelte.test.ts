@@ -42,7 +42,7 @@ vi.mock('svelte/motion', () => ({
   }
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

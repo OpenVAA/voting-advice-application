@@ -29,11 +29,11 @@
 -->
 
 <script lang="ts">
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';
   import { goto } from '$app/navigation';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
-  import { PasswordSaveForm } from '$lib/dynamic-components/passwordSaveForm';
   import type { PasswordResetScreenProps } from './PasswordResetScreen.type';
 
   let { appName, email, setPassword, homeHref, testId }: PasswordResetScreenProps = $props();
@@ -42,7 +42,7 @@
 
   // The session is the one the password was saved on, and the loads of the page it leads to are run again over it.
   function afterSave(): Promise<void> {
-    return goto(homeHref, { invalidateAll: true });
+    return goto(homeHref, { refreshAll: true });
   }
 </script>
 

@@ -3,13 +3,13 @@
  *
  * What this file holds: the context's `logout` rejects with a sign-out's failure and does nothing after it, and after a sign-out that worked goes to the login page, carrying the reason it was given, by a full load when the navigation does not move the page. `logoutFailed` and `clearLogoutFailure` are the auth context's, read live. The entry flow of the forgot-password page asks for a recovery link made for the Admin App, in the context's locale, and a Log out that worked lets the flow go. A sign-out that works, here or in another tab, removes the Contestant App's drafts from `localStorage`; one that fails leaves them. A sign-out in another tab sends a page that reads as signed in to the login page, which says why only when another tab announced its Log out.
  *
- * `$app/environment` answers that the cases run in the browser, where the drafts are stored.
+ * `$app/env` answers that the cases run in the browser, where the drafts are stored.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { leaveByFullLoad } from '$lib/components/preventNavigation/navigationGuards';
+import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { AdminContextProvider } from './adminContext.svelte';
-import type { SignOutOrigin } from '$lib/api/base/dataWriter.type';
+import type { SignOutOrigin } from '#lib/api/base/dataWriter.type.ts';
 
 const authLogout = vi.fn(async (): Promise<void> => undefined);
 
@@ -20,7 +20,7 @@ const { auth, mounted, signOutHandlers } = vi.hoisted(() => ({
   signOutHandlers: new Array<(origin: SignOutOrigin) => void>()
 }));
 
-vi.mock('$app/environment', () => ({ browser: true, dev: true, building: false, version: 'test' }));
+vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
 vi.mock('../app', () => ({
   getAppContext: () => ({
@@ -93,7 +93,7 @@ vi.mock('svelte', (importOriginal) =>
 );
 
 // A real full load never settles, and the bare test document has nowhere to go.
-vi.mock('$lib/components/preventNavigation/fullLoad', () => ({
+vi.mock('#lib/components/preventNavigation/fullLoad.ts', () => ({
   leaveByFullLoad: vi.fn(async () => undefined)
 }));
 
@@ -101,7 +101,7 @@ vi.mock('$lib/components/preventNavigation/fullLoad', () => ({
 const { announcementBox } = vi.hoisted(() => ({
   announcementBox: { heard: false, listen: vi.fn(() => () => undefined) }
 }));
-vi.mock('$lib/auth/logoutAnnouncement', () => ({
+vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({
   heardLogoutAnnouncement: () => announcementBox.heard,
   listenForLogoutAnnouncements: () => announcementBox.listen()
 }));
@@ -253,7 +253,7 @@ describe('the admin context’s logout', () => {
     await provider.logout();
 
     expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN, { refreshAll: true });
     expect(leaveByFullLoad).not.toHaveBeenCalled();
   });
 
@@ -263,7 +263,7 @@ describe('the admin context’s logout', () => {
     await provider.logout({ reason: 'loggedOutAutomatically' });
 
     expect(navigationBox.goto).toHaveBeenCalledWith(`${LOGIN}?errorMessage=loggedOutAutomatically`, {
-      invalidateAll: true
+      refreshAll: true
     });
   });
 
@@ -376,7 +376,7 @@ describe('a sign-out made in another tab', () => {
     announce('elsewhere');
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_SAYING_WHY, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_SAYING_WHY, { refreshAll: true });
     expect(leaveByFullLoad).not.toHaveBeenCalled();
   });
 
@@ -407,7 +407,7 @@ describe('a sign-out made in another tab', () => {
     announce('elsewhere');
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
-    expect(navigationBox.goto).toHaveBeenCalledWith('/route/AdminAppLogin', { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith('/route/AdminAppLogin', { refreshAll: true });
     expect(leaveByFullLoad).not.toHaveBeenCalled();
   });
 

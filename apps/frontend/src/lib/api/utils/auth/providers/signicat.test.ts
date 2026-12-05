@@ -3,7 +3,7 @@
  *
  * Verifies that the Signicat provider produces the OUTPUT its interface promises: client-side PKCE authorize URLs, a `client_secret` token-exchange request body, the configured `authConfig` claim mapping applied to a real decrypted ID token, and each of the three discriminating failure codes.
  *
- * The `$lib/server/constants` module mock is the only seam that can inject generated keys: `constants.ts` is an eager object literal evaluated once at import, so mutating a `$env/dynamic/private` mock after import is invisible. Dependency injection through the `IdentityProvider` interface is deliberately NOT used -- it would open a seam production callers could misuse; this mock is test-only.
+ * The `#lib/server/constants` module mock is the only seam that can inject generated keys: `constants.ts` is an eager object literal evaluated once at import, so mutating a `#lib/server/privateEnv.ts` mock after import is invisible. Dependency injection through the `IdentityProvider` interface is deliberately NOT used -- it would open a seam production callers could misuse; this mock is test-only.
  *
  * @vitest-environment node
  */
@@ -39,23 +39,23 @@ const { mockConstants, localJwksState } = vi.hoisted(() => ({
 
 // Mock env modules BEFORE importing any modules that depend on them.
 // This follows the established pattern from supabaseDataWriter.test.ts.
-vi.mock('$env/dynamic/public', () => ({
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-signicat-client',
     PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: 'https://signicat.example/authorize',
     PUBLIC_IDENTITY_PROVIDER_TYPE: 'signicat-ftn',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
-vi.mock('$env/dynamic/private', () => ({
+vi.mock('#lib/server/privateEnv.ts', () => ({
   env: {}
 }));
 
-// Mock $lib/server/constants directly to use dynamic values from mockConstants.
+// Mock #lib/server/constants directly to use dynamic values from mockConstants.
 // This is necessary because constants.ts reads env at import time, but we need to inject the decryption keys generated in beforeAll.
-vi.mock('$lib/server/constants', () => ({
+vi.mock('#lib/server/constants.ts', () => ({
   get constants() {
     return mockConstants;
   }

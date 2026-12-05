@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { buildBatch } from './batchBuilder';
 import { sendBatch } from './relayTransport';
 import {
@@ -10,7 +10,7 @@ import {
 } from './sendPolicy';
 import { createViewTracker } from './viewTracker';
 import { getVisitId } from './visitId';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { ReactiveHandle } from '../../utils/reactiveHandle.type';
 import type { UserPreferences } from '../userPreferences.type';
 import type { BufferedEvent } from './batchBuilder';

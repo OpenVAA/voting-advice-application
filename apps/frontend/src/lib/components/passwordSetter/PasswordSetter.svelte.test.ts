@@ -18,9 +18,9 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { minPasswordLength } from '$lib/utils/password-validation/passwordValidation';
+import { minPasswordLength } from '#lib/utils/password-validation/passwordValidation.ts';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

@@ -8,7 +8,7 @@ import type { Image as ImageObject } from '@openvaa/data';
 
 const scheme = vi.hoisted(() => ({ dark: false, listeners: new Set<() => void>() }));
 
-vi.mock('$lib/contexts/component', async () => {
+vi.mock('#lib/contexts/component/index.ts', async () => {
   const { createSubscriber } = await import('svelte/reactivity');
   const subscribe = createSubscriber((update) => {
     scheme.listeners.add(update);

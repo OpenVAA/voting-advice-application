@@ -45,23 +45,23 @@ const { localJwksState, mockConstants, mockPublicConstants } = vi.hoisted(() => 
     PUBLIC_IDENTITY_PROVIDER_TYPE: 'signicat-ftn',
     PUBLIC_DEBUG: false,
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
-vi.mock('$lib/server/constants', () => ({ constants: mockConstants }));
-vi.mock('$lib/utils/constants', () => ({ constants: mockPublicConstants }));
+vi.mock('#lib/server/constants.ts', () => ({ constants: mockConstants }));
+vi.mock('#lib/utils/constants.ts', () => ({ constants: mockPublicConstants }));
 
 // Mock env modules before importing the module under test.
-vi.mock('$env/dynamic/public', () => ({
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
-vi.mock('$env/dynamic/private', () => ({
+vi.mock('#lib/server/privateEnv.ts', () => ({
   env: {
     IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
     IDENTITY_PROVIDER_JWKS_URI: 'https://test.example/.well-known/jwks',
@@ -313,7 +313,7 @@ describe('decryptAndVerifyIdToken', () => {
       ).rejects.toMatchObject({ code: 'ERR_ISSUER_UNCONFIGURED' });
     });
 
-    // The signature key set URI gets the same call-path guard as its two siblings above. `$lib/server/constants` flattens the value with `?? ''`, so an unset variable is an empty string, and a `!` non-null assertion would hide exactly that case.
+    // The signature key set URI gets the same call-path guard as its two siblings above. `#lib/server/constants` flattens the value with `?? ''`, so an unset variable is an empty string, and a `!` non-null assertion would hide exactly that case.
     //
     // The consequence would not be a bypass but an ILLEGIBLE failure. A blank value reaches `new URL('')`, which throws Node's `TypeError` with `code: 'ERR_INVALID_URL'` -- a code naming neither this variable nor the fact that it is a configuration fault, and indistinguishable at the callback's log from any other malformed url in the process. Delete the guard and these go green while a misconfigured deployment reports `ERR_INVALID_URL` instead of `ERR_JWKS_URI_UNCONFIGURED`.
     //

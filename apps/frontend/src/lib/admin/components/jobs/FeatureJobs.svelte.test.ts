@@ -8,9 +8,9 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ADMIN_FEATURES } from '$lib/admin/features';
-import type { AdminFeature } from '$lib/admin/features';
-import type { JobInfo } from '$lib/server/admin/jobs/jobStore.type';
+import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
 
 const FEATURE: AdminFeature = 'ArgumentCondensation';
 
@@ -80,7 +80,7 @@ let jobs!: FakeJobStates;
 const abortJob = vi.fn(async () => undefined);
 const abortAllJobs = vi.fn(async () => undefined);
 
-vi.mock('$lib/contexts/admin', () => ({
+vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
     t: (key: string) => key,
     getRoute: { current: () => '/admin/argument-condensation' },
@@ -91,7 +91,7 @@ vi.mock('$lib/contexts/admin', () => ({
 }));
 
 // `Button`, rendered once the past-jobs section has content, reads the component context for its own `t`.
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

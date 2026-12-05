@@ -24,7 +24,7 @@ dataRoot.provideEntityData([
   { type: 'candidate', id: 'candidate-1', firstName: 'Ada', lastName: 'Alpha' }
 ]);
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
     getRoute: { current: () => '/results/somewhere' },
@@ -47,11 +47,11 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/voter', () => ({
+vi.mock('#lib/contexts/voter/index.ts', () => ({
   getVoterContext: () => undefined
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 

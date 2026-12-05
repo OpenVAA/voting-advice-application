@@ -1,14 +1,14 @@
 import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { error } from '@sveltejs/kit';
 import { getContext, hasContext, setContext } from 'svelte';
-import { browser } from '$app/environment';
+import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
+import { createFeedbackWriter } from '#lib/api/feedbackWriter.ts';
+import { FeedbackPopup } from '#lib/dynamic-components/feedback/popup/index.ts';
+import { SurveyPopup } from '#lib/dynamic-components/survey/popup/index.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { mergeInitialAppSettings } from '#lib/utils/settings.ts';
+import { browser } from '$app/env';
 import { page } from '$app/state';
-import { INACTIVE_PROJECTION } from '$lib/analytics/modes';
-import { createFeedbackWriter } from '$lib/api/feedbackWriter';
-import { FeedbackPopup } from '$lib/dynamic-components/feedback/popup';
-import { SurveyPopup } from '$lib/dynamic-components/survey/popup';
-import { getLocale } from '$lib/paraglide/runtime';
-import { mergeInitialAppSettings } from '$lib/utils/settings';
 import { createGetRoute } from './getRoute.svelte';
 import { popupState } from './popup';
 import { surveyLink } from './survey.svelte';
@@ -19,9 +19,9 @@ import { getDataContext } from '../data';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
-import type { FeedbackData } from '$lib/api/base/feedbackWriter.type';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
 import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
@@ -101,6 +101,7 @@ export class AppContextProvider implements AppContext {
   // Track the previous `data` reference to skip merges when SvelteKit hands us the same loader result on a URL change — without the guard the merge over-fires. Initialized to the init-time DB value so the first post-init run does not re-merge the identical payload already folded into `$state` above.
   #prevAppSettingsData: DynamicSettings | Error | undefined = page.data?.appSettingsData as
     DynamicSettings | Error | undefined;
+
   #prevAppCustomizationData: AppCustomization | Error | undefined = page.data?.appCustomizationData as
     AppCustomization | Error | undefined;
 

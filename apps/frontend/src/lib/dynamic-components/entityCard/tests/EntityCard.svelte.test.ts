@@ -8,7 +8,7 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as EntityCards from '$lib/utils/entityCards';
+import type * as EntityCards from '#lib/utils/entityCards.ts';
 
 /** The settings and data root the faked app context answers with; replaced per test. */
 const fake = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const fake = vi.hoisted(() => ({
   dataRoot: {} as Record<string, unknown>
 }));
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
     getRoute: { current: () => '/results/candidate/c1' },
@@ -31,25 +31,25 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/voter', () => ({
+vi.mock('#lib/contexts/voter/index.ts', () => ({
   getVoterContext: () => undefined
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 
-vi.mock('$lib/utils/entityCards', async (importOriginal) => {
+vi.mock('#lib/utils/entityCards.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof EntityCards>();
   return { ...actual, getCardQuestions: vi.fn(actual.getCardQuestions) };
 });
 
-const { getCardQuestions } = await import('$lib/utils/entityCards');
+const { getCardQuestions } = await import('#lib/utils/entityCards.ts');
 const { default: EntityCard } = await import('../EntityCard.svelte');
 
 const ACTION = '[data-testid="entity-card-action"]';
 const TYPE_LABEL = '[data-testid="entity-card-type"]';
-const NOSCROLL = 'data-sveltekit-noscroll';
+const RESET = 'data-sveltekit-reset';
 
 /** A question the faked data root knows. */
 const QUESTION = { id: 'q1', shortName: 'Featured question', type: 'text', formatAnswer: () => 'An answer' };
@@ -116,7 +116,7 @@ describe('EntityCard with none of the three props', () => {
     const link = target.querySelector<HTMLAnchorElement>(`a${ACTION}`);
     expect(link, 'a URL action should render a link').not.toBeNull();
     expect(link!.getAttribute('href')).toBe('/results/candidate/c1');
-    expect(link!.hasAttribute(NOSCROLL)).toBe(true);
+    expect(link!.getAttribute(RESET)).toBe('false');
     expect(target.querySelector(TYPE_LABEL)).toBeNull();
 
     expect(getCardQuestions).toHaveBeenCalled();
@@ -179,13 +179,13 @@ describe('EntityCard keepScroll', () => {
 
     const link = target.querySelector<HTMLAnchorElement>(`a${ACTION}`);
     expect(link).not.toBeNull();
-    expect(link!.hasAttribute(NOSCROLL)).toBe(false);
+    expect(link!.hasAttribute(RESET)).toBe(false);
   });
 
   it('keeps the attribute when true', () => {
     const target = render({ entity: CANDIDATE, action: '/somewhere', keepScroll: true });
 
-    expect(target.querySelector(`a${ACTION}`)!.hasAttribute(NOSCROLL)).toBe(true);
+    expect(target.querySelector(`a${ACTION}`)!.getAttribute(RESET)).toBe('false');
   });
 
   it('leaves a handler action a button without the attribute', () => {
@@ -193,7 +193,7 @@ describe('EntityCard keepScroll', () => {
 
     const button = target.querySelector<HTMLButtonElement>(`button${ACTION}`);
     expect(button, 'a handler action should render a button').not.toBeNull();
-    expect(button!.hasAttribute(NOSCROLL)).toBe(false);
+    expect(button!.hasAttribute(RESET)).toBe(false);
     expect(target.querySelector('a')).toBeNull();
   });
 });
@@ -214,7 +214,7 @@ describe('EntityCard with the three props together', () => {
     expect(links).toHaveLength(1);
     const link = links[0];
     expect(link.getAttribute('href')).toBe('/contestant/organization/o1');
-    expect(link.hasAttribute(NOSCROLL)).toBe(false);
+    expect(link.hasAttribute(RESET)).toBe(false);
     expect(link.textContent).toContain(ORGANIZATION.name);
     expect(link.textContent).toContain('common.organization.singular');
     expect(target.querySelectorAll('button')).toHaveLength(0);

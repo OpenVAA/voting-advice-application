@@ -1,17 +1,17 @@
-import { createSupabaseBrowserClient } from '$lib/supabase/browser';
+import { createSupabaseBrowserClient } from '#lib/supabase/browser.ts';
 import { SupabaseDataProvider } from './adapters/supabase/dataProvider/supabaseDataProvider';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig, SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
 
-// Routes may not import `$lib/supabase/universal` (the adapter-boundary lint rule bans it outside its allowlist), so the root `+layout.server.ts` and `+layout.ts` reach the cookie prefix and the universal client factory through these re-exports.
-export type { UniversalCookie } from '$lib/supabase/universal';
-export { createSupabaseUniversalClient, SUPABASE_COOKIE_PREFIX } from '$lib/supabase/universal';
+// Routes may not import `#lib/supabase/universal` (the adapter-boundary lint rule bans it outside its allowlist), so the root `+layout.server.ts` and `+layout.ts` reach the cookie prefix and the universal client factory through these re-exports.
+export type { UniversalCookie } from '#lib/supabase/universal.ts';
+export { createSupabaseUniversalClient, SUPABASE_COOKIE_PREFIX } from '#lib/supabase/universal.ts';
 
 // The code that deliberately runs without a session — the registration guard, the identity provider's endpoints and its error screen's load — reaches the named anonymous client through this re-export for the same reason. `grep -rn 'createSupabaseAnonClient'` lists every site that runs without a session.
-export { createSupabaseAnonClient } from '$lib/supabase/anon';
+export { createSupabaseAnonClient } from '#lib/supabase/anon.ts';
 
 // The admin job features reach the job client through this re-export for the same reason. `grep -rn 'createSupabaseJobClient'` lists every site that runs under a job's own credential rather than the request's.
-export { createSupabaseJobClient } from '$lib/supabase/job';
+export { createSupabaseJobClient } from '#lib/supabase/job.ts';
 
 /**
  * The places an adapter's Supabase client can come from, one arm per runtime that reaches an adapter.
@@ -20,7 +20,7 @@ export { createSupabaseJobClient } from '$lib/supabase/job';
  *
  * - **`locals`**: a server load, form action or endpoint. `hooks.server.ts` builds one cookie-bearing client per request on `event.locals`, and this arm reads it. The read happens here rather than in the route because the adapter-boundary lint rule bans `locals.supabase` outside its allowlist, and the selector modules are on it.
  * - **`client`**: a caller that holds a finished client. A universal load has no `event`, so it receives one from `await parent()`, built per pass with `createSupabaseUniversalClient`. A long-running admin job builds its own with `createSupabaseJobClient`, because the request's client stops being the right authority once the job outlives the response. The arms name where a client came from, not how long it lives, so a job needs no arm of its own.
- * - **`browser`**: a browser-only context. The client is the tab's singleton from `$lib/supabase/browser`: one client per tab means one auth listener and one cookie sync, while the adapters around it stay per call. The browser arm of `createSupabaseUniversalClient` returns the same singleton.
+ * - **`browser`**: a browser-only context. The client is the tab's singleton from `#lib/supabase/browser`: one client per tab means one auth listener and one cookie sync, while the adapters around it stay per call. The browser arm of `createSupabaseUniversalClient` returns the same singleton.
  */
 export type AdapterSource =
   | ({ fetch: Fetch; locals: { supabase: SupabaseClient<SupabaseDatabase> } } & AdapterLocales)

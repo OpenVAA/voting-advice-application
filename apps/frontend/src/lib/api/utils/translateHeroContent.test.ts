@@ -4,7 +4,7 @@ import type { Emoji, LocalizedHeroContent } from '@openvaa/app-shared';
 import type { Image } from '@openvaa/data';
 
 // Mock the i18n module
-vi.mock('$lib/i18n', () => ({
+vi.mock('#lib/i18n/index.ts', () => ({
   translateObject: vi.fn((obj, locale) => {
     // Simple mock that returns the value for the locale key or first available value
     if (obj && typeof obj === 'object' && locale && locale in obj) {

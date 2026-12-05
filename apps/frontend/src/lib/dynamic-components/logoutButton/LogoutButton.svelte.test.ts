@@ -13,13 +13,13 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cookieValues } from '$lib/auth/logoutDeadline';
-import { isNavigationHeld, registerNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
-import { contestantLogoutWarning } from '$lib/contestant/utils/logoutWarning';
-import { COOKIE } from '$lib/cookies';
+import { cookieValues } from '#lib/auth/logoutDeadline.ts';
+import { isNavigationHeld, registerNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { contestantLogoutWarning } from '#lib/contestant/utils/logoutWarning.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
 import type { Mock } from 'vitest';
-import type { Task } from '$lib/contestant/tasks/taskState';
-import type { ContestantLogoutWarningSource } from '$lib/contestant/utils/logoutWarning';
+import type { Task } from '#lib/contestant/tasks/taskState.ts';
+import type { ContestantLogoutWarningSource } from '#lib/contestant/utils/logoutWarning.ts';
 
 /** What the button registers with `onNavigate` and with `afterNavigate`, the fake `goto` and the fake page it moves. */
 const { afterNavigateCallbacks, fakePage, goto, onNavigateCallbacks } = vi.hoisted(() => {
@@ -38,7 +38,7 @@ vi.mock('$app/state', () => ({ page: fakePage }));
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => ({ track }) }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => ({ track }) }));
 
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -125,7 +125,7 @@ function contestantProps(props: Record<string, unknown> = {}): Record<string, un
   };
 }
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string, parameters?: Record<string, unknown>) =>
       tShowsParameters && parameters ? saidWith(key, parameters) : key,

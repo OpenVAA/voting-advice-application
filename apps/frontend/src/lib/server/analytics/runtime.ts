@@ -7,13 +7,13 @@ import { analyticsConfig } from './env';
 import { createProvider } from './providers';
 import { createQueue, registerShutdownFlush } from './queue';
 import { relay } from './relay';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 
 /** Puts events in the queue without waiting and returns how many were kept. */
 type Enqueue = (events: ReadonlyArray<AnalyticsEvent>) => number;
 
 /**
- * Build the process's provider and queue, and attach the queue's flush to the server's shutdown.
+ * Build the process's provider and queue, and attach the queue's shutdown flush to the server's shutdown.
  *
  * @returns The queue's `enqueue`, or one that keeps nothing when the provider is `none`.
  */

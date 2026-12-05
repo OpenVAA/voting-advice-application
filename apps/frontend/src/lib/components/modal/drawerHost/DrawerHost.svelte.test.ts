@@ -4,14 +4,14 @@
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Button } from '$lib/components/button';
-import { DELAY } from '$lib/utils/timing';
+import { Button } from '#lib/components/button/index.ts';
+import { DELAY } from '#lib/utils/timing.ts';
 import { drawerHost } from './drawerHostState.svelte';
 import { polyfillDialogs, pressEscape as pressPlatformEscape } from '../dialogPlatform.testUtils';
 
-vi.mock('$app/environment', () => ({ browser: true, dev: true, building: false, version: 'test' }));
+vi.mock('$app/env', () => ({ browser: true, dev: true, building: false, version: 'test' }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 

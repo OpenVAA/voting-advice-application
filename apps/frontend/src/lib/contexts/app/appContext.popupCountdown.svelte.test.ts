@@ -109,7 +109,7 @@ vi.mock('$app/state', () => ({
   }
 }));
 
-vi.mock('$app/environment', () => ({ browser: false }));
+vi.mock('$app/env', () => ({ browser: false }));
 
 // Upstream contexts (absent headlessly) — return own-enumerable stubs.
 vi.mock('../component', () => ({ getComponentContext: () => stubs.component }));

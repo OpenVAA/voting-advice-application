@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { UniversalAdapter } from './universalAdapter';
 import type { DataApiActionResult } from './actionResult.type';
 import type { FeedbackData, FeedbackWriter } from './feedbackWriter.type';
