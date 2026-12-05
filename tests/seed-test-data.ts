@@ -6,7 +6,7 @@
  *
  * Usage:   cd tests && npx tsx seed-test-data.ts
  * Prereqs: Supabase running (`yarn db:start`); env vars SUPABASE_URL +
- *          SUPABASE_SERVICE_ROLE_KEY set (via root .env).
+ *          SUPABASE_SECRET_KEY set (via root .env).
  */
 
 import { BUILT_IN_OVERRIDES, BUILT_IN_TEMPLATES, fanOutLocales, runPipeline, Writer } from '@openvaa/dev-seed';

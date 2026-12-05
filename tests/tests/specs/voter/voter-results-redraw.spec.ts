@@ -109,7 +109,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
       await awaitAnimationsSettled(page);
       await scrollDown(page);
 
-      // A MID-LIST card, chosen by a caller-supplied indexer so the seed's card names stay out of this lookup. It is far enough down that the explicit scroll-into-view below is doing real work rather than resolving to a no-op — and deliberately NOT the last card, which sits at the document's MAXIMUM scroll offset. At maximum scroll any shrink of the document clamps `scrollY` under the test's feet, and the list container carries `content-visibility: auto`, whose contents the browser is entitled to skip once a modal dialog makes the rest of the document inert, so from a last-card start the offset clamps (e.g. 1464 → 1187). That clamp is a property of the browser's layout under a modal, not of the application's `noScroll` handling, so it is not asserted here; the mid-list start is what keeps this case measuring the thing it names.
+      // A MID-LIST card, chosen by a caller-supplied indexer so the seed's card names stay out of this lookup. It is far enough down that the explicit scroll-into-view below is doing real work rather than resolving to a no-op — and deliberately NOT the last card, which sits at the document's MAXIMUM scroll offset. At maximum scroll any shrink of the document clamps `scrollY` under the test's feet, and the list container carries `content-visibility: auto`, whose contents the browser is entitled to skip once a modal dialog makes the rest of the document inert, so from a last-card start the offset clamps (e.g. 1464 → 1187). That clamp is a property of the browser's layout under a modal, not of the application's `reset: false` navigation, so it is not asserted here; the mid-list start is what keeps this case measuring the thing it names.
       const card = await resultsPage.getEntityCard((count) => Math.floor(count / 2));
       // For a card with NO subcards the `entity-card-action` anchor WRAPS the `entity-card` article rather than sitting inside it, so a descendant lookup for the action off the card finds nothing and times out. The card title is inside the article and inside the anchor, so clicking it navigates through the wrapping link, and it is a small, wholly-visible target whose scroll-into-view cannot be nudged again by the click.
       const target = card.getByTestId(testIds.voter.results.cardTitle).first();
@@ -181,7 +181,7 @@ test.describe('voter-results-redraw — scroll survival and node identity', () =
       const afterSwitch = await readScroll(page);
       expect(
         afterSwitch.y,
-        `the page scrolled when the entity tab changed — \`noScroll\` did not hold (document height ${before.height} -> ${afterSwitch.height})`
+        `the page scrolled when the entity tab changed — \`reset: false\` did not hold (document height ${before.height} -> ${afterSwitch.height})`
       ).toBe(before.y);
       expect(
         await page.evaluate((el) => document.contains(el), containerNode),

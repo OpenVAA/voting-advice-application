@@ -200,7 +200,7 @@ yarn dev                       # Supabase + frontend on :5173
 6. Enter the address you will sign in with and press Continue → the terms of use and
    the entity's home, with no password asked. The home shows the address as awaiting
    confirmation.
-7. Open the confirmation mail in Inbucket (`http://127.0.0.1:54324`) and its link → the
+7. Open the confirmation mail in Mailpit (`http://127.0.0.1:54324`) and its link → the
    address becomes the account's, and the next protected page asks for a password.
    Until then, sign in with Bank ID again.
 
@@ -279,7 +279,7 @@ kid: …`).
   `IDENTITY_CALLBACK_SERVER_SECRET`: give the root `.env` and the function's environment the
   same value (Steps 2 and 3).
 - **Edge Function 401 on standalone serve** → keep `--no-verify-jwt` (the
-  frontend invoke passes the anon key, but standalone serving defaults to
+  frontend invoke passes the publishable key, but standalone serving defaults to
   requiring a JWT).
 - **Secure cookies on `http://localhost`** → fine (localhost is a secure
   context); a custom `*.local` host would not be.
@@ -424,7 +424,7 @@ the host all the `https://${IDURA_DOMAIN}/...` URLs resolve to:
 | `IDENTITY_PROVIDER_ISSUER`           | `https://127.0.0.1:9443`                                       | `decryptAndVerifyIdToken.ts` `jwtVerify`              | `MOCK_ISSUER`: the `iss` every token the mock mints carries                                     |
 | `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` | `test-client-id`                                               | `idura.ts` + `decryptAndVerifyIdToken.ts` `jwtVerify` | `MOCK_AUDIENCE`: the `aud` every token the mock mints carries                                   |
 | `NODE_EXTRA_CA_CERTS`                | `tests/tests/support/mock-oidc-cert.pem`                       | Node, at process start                                | trusts the mock's certificate for the token and JWKS fetches                                    |
-| `IDENTITY_CALLBACK_SERVER_SECRET`    | `<generated for the run>`                                      | `$lib/server/constants` → `/api/oidc/callback`        | sent to `identity-callback` in `x-identity-callback-secret`; the Edge file holds the same value |
+| `IDENTITY_CALLBACK_SERVER_SECRET`    | `<generated for the run>`                                      | `#lib/server/constants.ts` → `/api/oidc/callback`     | sent to `identity-callback` in `x-identity-callback-secret`; the Edge file holds the same value |
 
 > **iss/aud alignment:** the mock issuer stamps its own constants `MOCK_ISSUER` and
 > `MOCK_AUDIENCE` onto every id_token it mints; it reads no environment for them. The wrapper

@@ -91,7 +91,7 @@ export function evaluateGate({
   const target = readTarget(baseURL);
   const targetPage = fromTarget(page, target);
   return [
-    serviceRoleKeyCheck(env),
+    privilegedCredentialsCheck(env),
     originCheck(target, health, page),
     shaCheck(env, fromTarget(health, target)),
     refCheck(targetPage, dedicated),
@@ -99,10 +99,10 @@ export function evaluateGate({
   ];
 }
 
-function serviceRoleKeyCheck(env: GateEnv): GateCheck {
-  const set = FORBIDDEN_KEY_VARIABLES.filter((name) => (env[name] ?? '').trim() !== '');
+function privilegedCredentialsCheck(env: GateEnv): GateCheck {
+  const set = FORBIDDEN_CREDENTIAL_VARIABLES.filter((name) => (env[name] ?? '').trim() !== '');
   return {
-    name: 'service-role-key-absent',
+    name: 'privileged-credentials-absent',
     pass: set.length === 0,
     observed: set.length === 0 ? 'unset' : set.map((name) => `${name} is set (value withheld)`).join(', '),
     expected: 'unset'
@@ -192,7 +192,7 @@ export function gateFailureMessage(result: GateResult): string {
 }
 
 /** The gate's checks, in the order they are evaluated and reported. */
-export const GATE_CHECK_ORDER = ['service-role-key-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
+export const GATE_CHECK_ORDER = ['privileged-credentials-absent', 'origin', 'sha', 'ref', 'project-id'] as const;
 
 /** The environment the gate reads, passed in by the caller. */
 export type GateEnv = Readonly<Record<string, string | undefined>>;
@@ -221,7 +221,7 @@ export type FetchedDocument = { status: number; body: string; url: string } | { 
 export const DEPLOYED_GATE_HEADLINE = 'DEPLOYED SMOKE GATE FAILED';
 
 /** Environment variables whose non-blank value fails the gate: a smoke run holds no privileged key, no Management API token and no database password. */
-export const FORBIDDEN_KEY_VARIABLES = [
+export const FORBIDDEN_CREDENTIAL_VARIABLES = [
   'SUPABASE_SERVICE_ROLE_KEY',
   'SUPABASE_SECRET_KEY',
   'SUPABASE_ACCESS_TOKEN',
@@ -318,21 +318,36 @@ export function readPublicOrigin(tfvarsText: string, tfvarsPath: string): string
 /**
  * Extracts the public environment SvelteKit serves inline with a page.
  *
+ * SvelteKit writes the `env:` property of its boot script with devalue's `uneval`: a JavaScript object literal whose identifier keys are bare and whose `undefined` values are `void 0`. The literal is read as data and never evaluated, so only the shapes `uneval` writes for a flat environment are accepted, a JSON object among them.
+ *
  * @param html - The served document.
- * @returns The parsed `env` object, or `null` when the document has no `env:` line, the line is `env: null`, its value is not JSON or is not a plain object.
+ * @returns The parsed `env` object, or `null` when the document has no `env:` line, the line is `env: null`, or its value is anything but a flat object of string, `void 0`, `null`, `true` and `false` values under distinct keys, each a bare identifier or a double-quoted string.
  */
 export function extractServedEnv(html: string): Record<string, unknown> | null {
   const match = ENV_LINE_PATTERN.exec(html);
-  if (!match) return null;
-  let parsed: unknown;
+  return match ? parseEnvLiteral(match[1]) : null;
+}
+
+function parseEnvLiteral(literal: string): Record<string, unknown> | null {
+  if (EMPTY_OBJECT_PATTERN.test(literal)) return {};
+  if (!literal.startsWith('{')) return null;
+  const entries = new Map<string, unknown>();
+  ENV_ENTRY_PATTERN.lastIndex = 1;
   try {
-    parsed = JSON.parse(match[1]);
+    for (;;) {
+      const entry = ENV_ENTRY_PATTERN.exec(literal);
+      if (!entry) return null;
+      const [, keyLiteral, valueLiteral, terminator] = entry;
+      const key: string = keyLiteral.startsWith('"') ? JSON.parse(keyLiteral) : keyLiteral;
+      if (key === '__proto__' || entries.has(key)) return null;
+      entries.set(key, valueLiteral.startsWith('"') ? JSON.parse(valueLiteral) : ENV_KEYWORD_VALUES.get(valueLiteral));
+      if (terminator === '}') {
+        return ENV_ENTRY_PATTERN.lastIndex === literal.length ? Object.fromEntries(entries) : null;
+      }
+    }
   } catch {
     return null;
   }
-  return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-    ? (parsed as Record<string, unknown>)
-    : null;
 }
 
 /**
@@ -342,7 +357,7 @@ export function extractServedEnv(html: string): Record<string, unknown> | null {
  * @returns `ref`, non-null only when `PUBLIC_SUPABASE_URL` is exactly `https://<one label>.supabase.co` with an empty or `/` path, and `observed`, the URL as read or a parenthesised reason it could not be.
  */
 export function servedSupabaseRef(env: Record<string, unknown> | null): { ref: string | null; observed: string } {
-  if (env === null) return { ref: null, observed: '(no env block in the served document)' };
+  if (env === null) return { ref: null, observed: '(no readable env block in the served document)' };
   if (!('PUBLIC_SUPABASE_URL' in env))
     return { ref: null, observed: '(PUBLIC_SUPABASE_URL absent from the env block)' };
   const value = env.PUBLIC_SUPABASE_URL;
@@ -581,6 +596,18 @@ const CANONICAL_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}
 const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 const SUPABASE_HOST_SUFFIX = '.supabase.co';
 const ENV_LINE_PATTERN = /^[ \t]*env: (.*\})[ \t]*,?[ \t\r]*$/m;
+const EMPTY_OBJECT_PATTERN = /^\{\s*\}$/;
+const JSON_STRING_SOURCE = /"(?:[^"\\]|\\.)*"/.source;
+const ENV_ENTRY_PATTERN = new RegExp(
+  `\\s*([_$a-zA-Z][_$a-zA-Z0-9]*|${JSON_STRING_SOURCE})\\s*:\\s*(${JSON_STRING_SOURCE}|void 0|null|true|false)\\s*(,|\\})`,
+  'y'
+);
+const ENV_KEYWORD_VALUES = new Map<string, unknown>([
+  ['void 0', undefined],
+  ['null', null],
+  ['true', true],
+  ['false', false]
+]);
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const PUBLIC_ORIGIN_PATTERN = /^https:\/\/[^/?#\s]+$/;
 const ORIGIN_EXPECTED =

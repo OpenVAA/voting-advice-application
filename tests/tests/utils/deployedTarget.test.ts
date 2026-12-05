@@ -46,7 +46,7 @@ const DEDICATED_URL = `https://${DEDICATED.projectRef}.supabase.co`;
 const OTHER_TFVARS = 'infra/envs/other/supabase/terraform.tfvars';
 const SHA = '712947a1bd44a735f66ee8f51610f4748d76cd30';
 const OTHER_SHA = 'ffffffffffffffffffffffffffffffffffffffff';
-const MADE_UP_KEY_VALUE = 'made-up-service-role-value';
+const MADE_UP_KEY_VALUE = 'made-up-secret-key-value';
 
 /**
  * Builds an `https://` URL that carries user info, joining the user info and the rest of the URL at the `@`.
@@ -64,6 +64,25 @@ type StubAnswer = { status: number; body: string } | 'hang';
 
 let server: Server | null = null;
 
+/**
+ * Writes a flat environment the way SvelteKit 3 inlines it, through devalue's `uneval`: identifier keys bare, strings double-quoted with `<` escaped, `undefined` as `void 0`.
+ *
+ * @param env - The environment to write.
+ * @returns The object literal.
+ */
+function kitEnvLiteral(env: Record<string, unknown>): string {
+  const entries = Object.entries(env).map(([key, value]) => {
+    const literal =
+      typeof value === 'string'
+        ? JSON.stringify(value).replaceAll('<', '\\u003C')
+        : value === undefined
+          ? 'void 0'
+          : String(value);
+    return `${/^[_$a-zA-Z][_$a-zA-Z0-9]*$/.test(key) ? key : JSON.stringify(key)}:${literal}`;
+  });
+  return `{${entries.join(',')}}`;
+}
+
 /** The document SvelteKit renders, with the env line written the way its renderer writes it. */
 function servedPage({
   projectId = DEDICATED.publicProjectId,
@@ -75,11 +94,12 @@ function servedPage({
   envLine?: string;
 } = {}): string {
   const env = {
-    PUBLIC_PROJECT_ID: projectId,
-    PUBLIC_SUPABASE_ANON_KEY: 'not-a-key',
+    PUBLIC_DEBUG: undefined,
+    PUBLIC_PROJECT_ID: projectId ?? undefined,
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'not-a-key',
     PUBLIC_SUPABASE_URL: supabaseUrl
   };
-  const line = envLine ?? `\t\t\t\t\t\tenv: ${JSON.stringify(env)},`;
+  const line = envLine ?? `\t\t\t\t\t\tenv: ${kitEnvLiteral(env)}`;
   const attribute = projectId === null ? '' : ` data-project-id="${projectId}"`;
   return [
     '<!doctype html>',
@@ -199,9 +219,9 @@ describe('runDeployedGate against a stub target', () => {
   it('passes all five checks, in order, against the dedicated identity', async () => {
     const result = await gate(await startStub());
     expect(result.checks.map((check) => check.name)).toEqual([...GATE_CHECK_ORDER]);
-    expect(GATE_CHECK_ORDER).toEqual(['service-role-key-absent', 'origin', 'sha', 'ref', 'project-id']);
+    expect(GATE_CHECK_ORDER).toEqual(['privileged-credentials-absent', 'origin', 'sha', 'ref', 'project-id']);
     expect(result.lines).toEqual([
-      'PASS service-role-key-absent',
+      'PASS privileged-credentials-absent',
       'PASS origin',
       'PASS sha',
       'PASS ref',
@@ -217,7 +237,7 @@ describe('runDeployedGate against a stub target', () => {
     expect(failedNames(result)).toEqual(['sha']);
     expect(lineOf(result, 'sha').startsWith(`FAIL sha: observed ${SHA}, expected ${OTHER_SHA}`)).toBe(true);
     expect(result.lines.filter((line) => line.startsWith('PASS '))).toEqual([
-      'PASS service-role-key-absent',
+      'PASS privileged-credentials-absent',
       'PASS origin',
       'PASS ref',
       'PASS project-id'
@@ -238,14 +258,14 @@ describe('runDeployedGate against a stub target', () => {
     expect(result.failed).toBe(1);
   });
 
-  it('fails only the service-role-key-absent check when the key is set, naming the variable and not its value', async () => {
+  it('fails only the privileged-credentials-absent check when the secret key is set, naming the variable and not its value', async () => {
     const result = await gate(await startStub(), {
       SMOKE_EXPECTED_SHA: SHA,
-      SUPABASE_SERVICE_ROLE_KEY: MADE_UP_KEY_VALUE
+      SUPABASE_SECRET_KEY: MADE_UP_KEY_VALUE
     });
-    expect(failedNames(result)).toEqual(['service-role-key-absent']);
-    expect(lineOf(result, 'service-role-key-absent')).toContain('SUPABASE_SERVICE_ROLE_KEY');
-    expect(lineOf(result, 'service-role-key-absent')).not.toContain(MADE_UP_KEY_VALUE);
+    expect(failedNames(result)).toEqual(['privileged-credentials-absent']);
+    expect(lineOf(result, 'privileged-credentials-absent')).toContain('SUPABASE_SECRET_KEY');
+    expect(lineOf(result, 'privileged-credentials-absent')).not.toContain(MADE_UP_KEY_VALUE);
   });
 });
 
@@ -289,7 +309,12 @@ describe('the ref check fails closed', () => {
     [
       'an env object without PUBLIC_SUPABASE_URL',
       `\t\t\t\t\t\tenv: ${JSON.stringify({ PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001' })},`
-    ]
+    ],
+    [
+      'a SvelteKit 3 env object without PUBLIC_SUPABASE_URL',
+      `\t\t\t\t\t\tenv: ${kitEnvLiteral({ PUBLIC_PROJECT_ID: DEDICATED.publicProjectId })}`
+    ],
+    ['PUBLIC_SUPABASE_URL served as undefined', `\t\t\t\t\t\tenv: ${kitEnvLiteral({ PUBLIC_SUPABASE_URL: undefined })}`]
   ])('refuses %s', async (_label, envLine) => {
     const page = { status: 200, body: servedPage({ envLine }) };
     const result = await gate(await startStub({ page }));
@@ -303,7 +328,7 @@ describe('the ref check fails closed', () => {
   });
 
   it.each([
-    ['no env block', null, '(no env block in the served document)'],
+    ['no env block', null, '(no readable env block in the served document)'],
     ['no URL in the block', {}, '(PUBLIC_SUPABASE_URL absent from the env block)'],
     ['a numeric URL', { PUBLIC_SUPABASE_URL: 1 }, '(PUBLIC_SUPABASE_URL is not a string)'],
     ['an unparsable URL', { PUBLIC_SUPABASE_URL: 'not a url' }, '(unparsable URL: not a url)'],
@@ -322,6 +347,74 @@ describe('the ref check fails closed', () => {
     expect(extractServedEnv(`\tenv: ${JSON.stringify({ PUBLIC_SUPABASE_URL: DEDICATED_URL })}`)).toEqual({
       PUBLIC_SUPABASE_URL: DEDICATED_URL
     });
+  });
+});
+
+describe('the env line as SvelteKit 3 serves it', () => {
+  /** The line as staging serves it from SvelteKit 3.4, with a made-up publishable key. */
+  const stagingLine = [
+    '\t\t\t\t\t\tenv: {PUBLIC_DEBUG:void 0,PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT:void 0,',
+    'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID:"urn:my:application:identifier:498295",PUBLIC_IDENTITY_PROVIDER_TYPE:"idura-ftn",',
+    `PUBLIC_LOG_LEVEL:"warn",PUBLIC_PROJECT_ID:"${DEDICATED.publicProjectId}",`,
+    `PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_made-up",PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"}`
+  ].join('');
+
+  it('reads the staging line', () => {
+    expect(extractServedEnv(`<script>\n${stagingLine}\n</script>`)).toEqual({
+      PUBLIC_DEBUG: undefined,
+      PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: undefined,
+      PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'urn:my:application:identifier:498295',
+      PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
+      PUBLIC_LOG_LEVEL: 'warn',
+      PUBLIC_PROJECT_ID: DEDICATED.publicProjectId,
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_made-up',
+      PUBLIC_SUPABASE_URL: DEDICATED_URL
+    });
+  });
+
+  it('passes the gate on the staging line', async () => {
+    const page = { status: 200, body: servedPage({ envLine: stagingLine }) };
+    const result = await gate(await startStub({ page }));
+    expect(result.failed).toBe(0);
+    expect(lineOf(result, 'ref')).toBe('PASS ref');
+  });
+
+  it('fails only the ref check when the staging line names another project', async () => {
+    const page = {
+      status: 200,
+      body: servedPage({ envLine: stagingLine.replace(DEDICATED_URL, 'https://aaaaaaaaaaaaaaaaaaaa.supabase.co') })
+    };
+    const result = await gate(await startStub({ page }));
+    expect(failedNames(result)).toEqual(['ref']);
+  });
+
+  it('reads quoted keys, escaped strings, null and booleans', () => {
+    expect(
+      extractServedEnv('\tenv: {"PUBLIC-X":"a\\u003Cb\\"c\\\\d\\n",PUBLIC_A:null,PUBLIC_B:true,PUBLIC_C:false}')
+    ).toEqual({ 'PUBLIC-X': 'a<b"c\\d\n', PUBLIC_A: null, PUBLIC_B: true, PUBLIC_C: false });
+    expect(extractServedEnv('\tenv: {}')).toEqual({});
+  });
+
+  it.each([
+    ['a bare identifier as a value', '{PUBLIC_SUPABASE_URL:nope}'],
+    ['a call as a value', `{PUBLIC_SUPABASE_URL:(()=>"${DEDICATED_URL}")()}`],
+    ['a template literal', `{PUBLIC_SUPABASE_URL:\`${DEDICATED_URL}\`}`],
+    ['a single-quoted string', `{PUBLIC_SUPABASE_URL:'${DEDICATED_URL}'}`],
+    ['a concatenation', `{PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"+""}`],
+    ['a key given twice', `{PUBLIC_SUPABASE_URL:"${DEDICATED_URL}",PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"}`],
+    ['a __proto__ key', `{__proto__:null,PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"}`],
+    ['a trailing comma', `{PUBLIC_SUPABASE_URL:"${DEDICATED_URL}",}`],
+    ['a missing comma', `{PUBLIC_A:"x" PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"}`],
+    ['text after the object', `{PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"};alert(1);{}`],
+    ['a raw tab in a string', `{PUBLIC_SUPABASE_URL:"${DEDICATED_URL}\t"}`]
+  ])('reads no env from %s', (_label, literal) => {
+    expect(extractServedEnv(`\t\t\t\t\t\tenv: ${literal}`)).toBeNull();
+  });
+
+  it('names the unreadable block when the ref check reads none', async () => {
+    const page = { status: 200, body: servedPage({ envLine: '\t\t\t\t\t\tenv: {PUBLIC_SUPABASE_URL:nope}' }) };
+    const result = await gate(await startStub({ page }));
+    expect(lineOf(result, 'ref')).toContain('(no readable env block in the served document)');
   });
 });
 
@@ -411,7 +504,7 @@ describe('the sha check', () => {
   });
 });
 
-describe('the service-role-key-absent check', () => {
+describe('the privileged-credentials-absent check', () => {
   it.each([
     [{ SUPABASE_SERVICE_ROLE_KEY: MADE_UP_KEY_VALUE }, 'SUPABASE_SERVICE_ROLE_KEY is set (value withheld)'],
     [{ SUPABASE_SECRET_KEY: MADE_UP_KEY_VALUE }, 'SUPABASE_SECRET_KEY is set (value withheld)'],
@@ -425,9 +518,9 @@ describe('the service-role-key-absent check', () => {
     ]
   ])('refuses %o without printing the value', async (keys, observed) => {
     const result = await gate(await startStub(), { SMOKE_EXPECTED_SHA: SHA, ...keys });
-    expect(failedNames(result)).toEqual(['service-role-key-absent']);
-    expect(lineOf(result, 'service-role-key-absent')).toBe(
-      `FAIL service-role-key-absent: observed ${observed}, expected unset`
+    expect(failedNames(result)).toEqual(['privileged-credentials-absent']);
+    expect(lineOf(result, 'privileged-credentials-absent')).toBe(
+      `FAIL privileged-credentials-absent: observed ${observed}, expected unset`
     );
     expect(JSON.stringify(result)).not.toContain(MADE_UP_KEY_VALUE);
     expect(gateFailureMessage(result)).not.toContain(MADE_UP_KEY_VALUE);
@@ -457,7 +550,7 @@ describe('every check is evaluated', () => {
     const result = await gate(await startStub({ page }), { SUPABASE_SERVICE_ROLE_KEY: MADE_UP_KEY_VALUE });
     expect(result.failed).toBe(4);
     expect(result.lines.map((line) => line.split(':')[0])).toEqual([
-      'FAIL service-role-key-absent',
+      'FAIL privileged-credentials-absent',
       'PASS origin',
       'FAIL sha',
       'FAIL ref',

@@ -7,7 +7,6 @@ import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ChildProcess } from 'child_process';
 import type { Server } from 'http';
-import type { AddressInfo } from 'net';
 
 /**
  * Regression tests for `tests/scripts/tcp-forward.mjs`'s upstream-dial contract.
@@ -55,13 +54,38 @@ afterEach(async () => {
   for (const server of servers.splice(0)) await new Promise((resolve) => server.close(() => resolve(null)));
 });
 
-/** Reserve a currently-free loopback port. */
-async function freePort(): Promise<number> {
+/**
+ * Ports `freePort` draws from: above the registered services most hosts run, and below every kernel's ephemeral range (Linux 32768-60999, macOS and the BSDs 49152-65535), so no other process's `listen(0)` or outgoing connection can be handed the same port between the draw and the bind that follows it.
+ */
+const FREE_PORT_FIRST = 20_000;
+const FREE_PORT_LAST = 32_767;
+
+/** Whether `port` can be listened on at `host`, `undefined` meaning the relay's own dual-stack wildcard. */
+async function canListen(port: number, host?: string): Promise<boolean> {
   const probe = net.createServer();
-  await new Promise((resolve) => probe.listen(0, '127.0.0.1', () => resolve(null)));
-  const { port } = probe.address() as AddressInfo;
-  await new Promise((resolve) => probe.close(() => resolve(null)));
-  return port;
+  const listening = await new Promise<boolean>((resolve) => {
+    probe.once('error', () => resolve(false));
+    probe.listen(port, host, () => resolve(true));
+  });
+  if (listening) await new Promise((resolve) => probe.close(() => resolve(null)));
+  return listening;
+}
+
+/** Every port `freePort` has returned. A caller draws all its ports before binding any, so a port is handed out once only, or two of its listeners could be given the same one. */
+const issuedPorts = new Set<number>();
+
+/**
+ * A loopback port no listener holds, on 127.0.0.1 or on the dual-stack wildcard the relay binds, and that `freePort` has not returned before. Both addresses are checked: on macOS a listener on 127.0.0.1 does not stop the relay from binding the wildcard, and would then take every connection to 127.0.0.1 from it.
+ */
+async function freePort(): Promise<number> {
+  for (;;) {
+    const port = FREE_PORT_FIRST + crypto.randomInt(FREE_PORT_LAST - FREE_PORT_FIRST + 1);
+    if (issuedPorts.has(port)) continue;
+    if ((await canListen(port, '127.0.0.1')) && (await canListen(port))) {
+      issuedPorts.add(port);
+      return port;
+    }
+  }
 }
 
 /** An echo server that returns the exact request body it was sent. */
@@ -136,6 +160,19 @@ async function startRelay(routes: Array<string>): Promise<{ output: () => string
   return { output: () => output, child };
 }
 
+/**
+ * Resolve the first match of `pattern` in the relay's output, waiting for it: the relay's log reaches the test over a pipe, independently of the socket events the test observes, so a line written before a socket event can arrive after it.
+ */
+async function waitForOutput(output: () => string, pattern: RegExp, timeoutMs = 5_000): Promise<RegExpMatchArray> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const match = output().match(pattern);
+    if (match) return match;
+    if (Date.now() > deadline) throw new Error(`no ${pattern} in relay output:\n${output()}`);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
 /** POST `body` through the relay on `port`, resolving the echoed bytes. */
 function postThroughRelay(port: number, body: Buffer, timeoutMs = 15_000): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -198,21 +235,31 @@ describe('tcp-forward.mjs — upstream dial contract (answer-surface-wait-timeou
     expect(relay.output()).toMatch(/re-dialling|dial \d+\/\d+/);
   });
 
-  it('gives up on an unreachable upstream in BOUNDED time rather than hanging', async () => {
-    // Without the deadline this dial sits in Linux SYN backoff for minutes — the defect.
+  // Two upstream shapes, because a host decides which one a loopback black hole produces: a dial that hangs until its deadline (dropped SYN), or a dial that fails at once (refused). The relay must give up after the full ladder in both.
+  it.each([
+    { label: 'an unreachable', startUpstream: startBlackhole },
+    { label: 'a refusing', startUpstream: freePort }
+  ])('gives up on $label upstream in BOUNDED time rather than hanging', async ({ startUpstream }) => {
+    // Without the deadline a dropped-SYN dial sits in Linux SYN backoff for minutes — the defect.
     // With it, the ladder is attempts x timeout and then the downstream is destroyed.
-    const blackholePort = await startBlackhole();
+    const upstreamPort = await startUpstream();
     const relayPort = await freePort();
-    await startRelay([`${relayPort}:127.0.0.1:${blackholePort}`]);
+    const relay = await startRelay([`${relayPort}:127.0.0.1:${upstreamPort}`]);
 
     const startedAt = Date.now();
     await expect(postThroughRelay(relayPort, Buffer.from('x'), 30_000)).rejects.toThrow();
     const elapsed = Date.now() - startedAt;
 
-    const bound = TEST_CONNECT_ATTEMPTS * TEST_CONNECT_TIMEOUT_MS;
-    expect(elapsed).toBeGreaterThanOrEqual(bound - 50);
-    // Generous slack for process scheduling, but far below the multi-second first backoff bucket (1 s) the unbounded dial would have reached, and orders below its 36 s one.
-    expect(elapsed).toBeLessThan(bound + 2_000);
+    // The relay ran the whole ladder: every dial but the last re-dialled, and the last one gave up.
+    const giveUp = await waitForOutput(relay.output, /upstream connect to \S+ failed \((.*?)\) while relaying/);
+    expect(relay.output().match(/-- re-dialling\./g) ?? [], relay.output()).toHaveLength(TEST_CONNECT_ATTEMPTS - 1);
+
+    // Each re-dial starts no sooner than the end of its predecessor's window, so the ladder lasts at least (attempts - 1) windows; the last dial adds a full window only when it expired on its deadline rather than failing at once.
+    const lastDialExpired = giveUp[1].startsWith('no connection after');
+    const floor = (lastDialExpired ? TEST_CONNECT_ATTEMPTS : TEST_CONNECT_ATTEMPTS - 1) * TEST_CONNECT_TIMEOUT_MS;
+    expect(elapsed).toBeGreaterThanOrEqual(floor - 50);
+    // Bounded by the ladder, not by SYN backoff, whose sums run from 3 s to 36 s and beyond. The 2 s over attempts x timeout is slack for scheduling: on a host saturated well past its core count the ladder overruns its windows by tens of milliseconds.
+    expect(elapsed).toBeLessThan(TEST_CONNECT_ATTEMPTS * TEST_CONNECT_TIMEOUT_MS + 2_000);
   });
 
   it('reports dial statistics on shutdown so a run log carries the evidence', async () => {

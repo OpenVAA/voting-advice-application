@@ -197,11 +197,9 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
       },
       'the failure-path submission must be REFUSED by the action, not succeed — a success here means the ' +
         'unresolvable question id resolved and the write below would be measuring something else. ' +
-        'MEASURED: the transport is 200 BY DESIGN. A SvelteKit action answered with `x-sveltekit-action` ' +
-        'returns 200 and carries its own status inside the envelope, so an assertion on the HTTP status ' +
-        'alone asserts the transport rather than the action — it read 200 against an expected 500 on a ' +
-        'run where the action had in fact refused correctly and written its row.'
-    ).toEqual({ transport: 200, type: 'failure', status: 500, generic: true });
+        'A SvelteKit action answered with `x-sveltekit-action` carries its status both on the transport and ' +
+        'inside the envelope, and the envelope alone says the action failed rather than errored, so both are asserted.'
+    ).toEqual({ transport: 500, type: 'failure', status: 500, generic: true });
 
     // Read the row back. The response alone proves nothing: both vacuous branches also answer without writing, and one of them answers with success.
     const { data: jobRows, error: jobError } = await client
