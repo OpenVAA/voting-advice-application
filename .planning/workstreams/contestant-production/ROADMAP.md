@@ -292,7 +292,7 @@ Plans:
 **Plans**: 11 plans in 7 waves (wave 1: 01, 05, 07, 08; wave 2: 02; wave 3: 03; wave 4: 04; wave 5: 06, 09; wave 6: 10; wave 7: 11), then the gap round. Agent plans first, one operator checkpoint plan (10), the review apply (11), then the fixes as `/gsd-plan-phase 206 --gaps` (D-79). No plan closes red. No full run in plans 01-11: each ends with targeted or covering runs and deltas against `209-full-2` (973; +39 `contestant-entry-phone`, +4 `contestant-identity-provider`). **The phase closes only after the gap round's last plan makes the one full-suite run; the gap round runs even with zero findings.**
 
 Plans:
-- [ ] 206-01-PLAN.md — Shared clipped-text step `pageGeometry.expectNothingClipped`, editor delegate, en nominations phone tests, the run-record checker every later verify reads (no verify reruns E2E); red under the clip plant, `perm-contestant-nominations` green (I18N-11) (wave 1)
+- [x] 206-01-PLAN.md — Shared clipped-text step `pageGeometry.expectNothingClipped`, editor delegate, en nominations phone tests, the run-record checker every later verify reads (no verify reruns E2E); red under the clip plant, `perm-contestant-nominations` green (I18N-11) (wave 1)
 - [ ] 206-02-PLAN.md — `localePath` and the locale on every entry, answer and preview page object; unconditional covering `perm-closed-project` run over every consumer (I18N-11) (wave 2)
 - [ ] 206-03-PLAN.md — +39 fi/sv/en 320 px tests in `contestant-entry-phone` with the stored-language restore; red under the plant, fix list, layout-first fixes, the covering map (shared component, contestant screen, shortened string), green (I18N-11) (wave 3)
 - [ ] 206-04-PLAN.md — CI1 views at 320 px in fi and sv in `contestant-identity-provider` (+4), red then green; fixes covered by plan 03's map (I18N-11) (wave 4)
@@ -483,7 +483,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 204. Client Error Reporting | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872; frame fix `waveB-204-frames-green`) | 2026-12-02 |
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
-| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 0/0 | Not started | - |
+| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 1/11 | In progress | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |

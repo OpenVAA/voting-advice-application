@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: Not started
-status: ready_to_execute
-stopped_at: Phases 206 (11 plans) and 207 (9 plans) planned and checked; ready to execute
-last_updated: "2026-12-05T12:18:46.639Z"
-last_activity: 2026-12-05 -- Phase 207 planning complete
+current_plan: 2
+status: executing
+stopped_at: Completed 206-01-PLAN.md (shared clipped-text step; perm-contestant-nominations 164 green)
+last_updated: "2026-12-05T16:19:32.733Z"
+last_activity: 2026-12-05 -- 206-01 complete (shared clipped-text step)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 86
-  percent: 81
+  completed_plans: 87
+  percent: 82
 ---
 
 # Project State
@@ -26,17 +26,17 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 210
-Plan: 16 of 16
-Status: Ready to execute
-Last activity: 2026-12-05 -- Phase 207 planning complete
+Phase: 206
+Plan: 2 of 11 (1 done: 206-01)
+Status: Executing (phases 206 and 207 interleaved, one plan at a time)
+Last activity: 2026-12-05 -- 206-01 complete (shared clipped-text step)
 
-Progress: [██████████] 100%
+Progress: [████████░░] 82%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** Not started
+**Current Plan:** 206-02 (206-01 done)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -203,6 +203,8 @@ Progress: [██████████] 100%
 - [Phase 209]: 209-15: every panel write in the E2E waits for the panel to be drawn afresh (writeInPanel), because the page re-keys it on each version change after announcing the result
 - [Phase 209]: 209-15: a pending name request beside a decided notice is made by un-dismissing the rejected request with the service role
 - [Phase 209]: 209-16: fillNameRequest keeps its unbounded click; the Pending tasks search placeholder's constituency promise is deferred (deferred-items.md)
+- [Phase 206]: 206-01: the shared clip step (pageGeometry.expectNothingClipped) judges text lines against the viewport and the nearest overflow-x clipping ancestor, horizontally only; viewport = min(innerWidth, documentElement.clientWidth)
+- [Phase 206]: 206-01: a fit test that measures through a page fixture's own fit step (contestantNominationsPage.expectFitsViewport) needs its own pageGeometry.expectNothingClipped call; targeted run 206-01-perm-contestant-nominations 741/741, perm-contestant-nominations 164 (delta 0)
 
 ### Carried to later phases
 
@@ -270,6 +272,7 @@ Progress: [██████████] 100%
 | Phase 209 P14 | ~5h | 3 tasks | 13 files |
 | Phase 209 P15 | ~1.5h | 2 tasks | 3 files |
 | Phase 209 P16 | ~1.6h | 2 tasks | 9 files |
+| Phase 206 P01 | 2h25m | 2 tasks | 6 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -293,6 +296,6 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-**Stopped At:** Completed 209-16-PLAN.md (phase 209 plans all done; full run 209-full 973/973 green)
+**Stopped At:** Completed 206-01-PLAN.md (shared clipped-text step; perm-contestant-nominations 164 green)
 **Resume File:** None
-**Next:** `/gsd-plan-phase 209 --ws contestant-production` (context in 209-CONTEXT.md, D-48..D-63; ADMIN-08 added).
+**Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
