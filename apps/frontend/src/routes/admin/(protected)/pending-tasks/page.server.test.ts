@@ -1,5 +1,5 @@
 /**
- * The pending-tasks load: admission, the parsed query passed to the writer, a failed read and `mayResolve` from the database's answer.
+ * The pending-tasks load: admission, the parsed query passed to the writer, a failed read, `mayResolve` from the database's answer and the parent lists read only for a user who may resolve. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices.
  *
  * @vitest-environment node
  */
@@ -8,12 +8,24 @@ import type { PendingTasksPage } from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
   const listPendingTasks = vi.fn();
-  return { listPendingTasks, createAdminWriter: vi.fn(() => ({ listPendingTasks })) };
+  const listParentEntities = vi.fn();
+  const nominationActions = vi.fn();
+  const notifyOutcome = vi.fn();
+  const requireAdminAction = vi.fn();
+  return {
+    listPendingTasks,
+    listParentEntities,
+    nominationActions,
+    notifyOutcome,
+    requireAdminAction,
+    createAdminWriter: vi.fn(() => ({ listPendingTasks, listParentEntities, nominationActions, notifyOutcome }))
+  };
 });
 
 vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
+vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
 
-const { load } = await import('./+page.server');
+const { actions, load } = await import('./+page.server');
 
 const ELECTION = '11111111-1111-4111-8111-111111111111';
 
@@ -30,9 +42,20 @@ function run(search: string, admitted: boolean) {
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
+const PARTIES = [{ id: 'p1', name: { en: 'Party' } }];
+const ALLIANCES = [{ id: 'a1', name: null }];
+
 beforeEach(() => {
   mocks.listPendingTasks.mockReset();
+  mocks.listParentEntities.mockReset();
+  mocks.nominationActions.mockReset();
+  mocks.notifyOutcome.mockReset();
+  mocks.requireAdminAction.mockReset();
   mocks.createAdminWriter.mockClear();
+  mocks.listParentEntities.mockImplementation(async (kind: string) => ({
+    type: 'ok',
+    entities: kind === 'organization' ? PARTIES : ALLIANCES
+  }));
 });
 
 describe('the pending-tasks load', () => {
@@ -41,6 +64,7 @@ describe('the pending-tasks load', () => {
       query: { kind: 'placeholder', page: 1 },
       page: null,
       mayResolve: false,
+      parents: null,
       error: false
     });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
@@ -59,13 +83,26 @@ describe('the pending-tasks load', () => {
       query: { kind: 'name-change', election: ELECTION, q: 'Uusi', page: 2 },
       page: { ...PAGE, may_resolve: false },
       mayResolve: false,
+      parents: null,
       error: false
     });
+    expect(mocks.listParentEntities).not.toHaveBeenCalled();
   });
 
-  it('answers mayResolve true when the database does', async () => {
+  it('answers mayResolve true when the database does, with the parties and alliances to link or merge to', async () => {
     mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
-    expect((await run('', true)).mayResolve).toBe(true);
+    const data = await run('', true);
+    expect(data.mayResolve).toBe(true);
+    expect(data.parents).toEqual({ organization: PARTIES, alliance: ALLIANCES });
+  });
+
+  it('answers no parent lists when either could not be read, and the page still', async () => {
+    mocks.listPendingTasks.mockResolvedValue({ type: 'ok', page: PAGE });
+    mocks.listParentEntities.mockResolvedValueOnce({ type: 'ok', entities: PARTIES });
+    mocks.listParentEntities.mockResolvedValueOnce({ type: 'failure' });
+    const data = await run('', true);
+    expect(data.page).toEqual(PAGE);
+    expect(data.parents).toBeNull();
   });
 
   it('never lets an unknown or hostile parameter reach the writer', async () => {
@@ -76,6 +113,115 @@ describe('the pending-tasks load', () => {
 
   it('answers a failed read with no page and error', async () => {
     mocks.listPendingTasks.mockResolvedValue({ type: 'failure' });
-    expect(await run('', true)).toEqual({ query: { page: 1 }, page: null, mayResolve: false, error: true });
+    expect(await run('', true)).toEqual({
+      query: { page: 1 },
+      page: null,
+      mayResolve: false,
+      parents: null,
+      error: true
+    });
+  });
+});
+
+const CONFIRM = { action: 'confirm', id: '22222222-2222-4222-8222-222222222222', version: '2026-12-04T10:00:00.123456+00:00' };
+const BATCH = '33333333-3333-4333-8333-333333333333';
+
+/** Post the `apply` action with the given `actions` field, recording when the form is read. */
+async function apply(field: string | null, order: Array<string> = []) {
+  const form = new FormData();
+  if (field !== null) form.set('actions', field);
+  const event = {
+    fetch,
+    locals: {},
+    request: {
+      formData: async () => {
+        order.push('formData');
+        return form;
+      }
+    }
+  };
+  return actions.apply(event as unknown as Parameters<typeof actions.apply>[0]);
+}
+
+describe('the apply action', () => {
+  beforeEach(() => {
+    mocks.requireAdminAction.mockResolvedValue(undefined);
+  });
+
+  it('runs the admin gate before the form is read, and answers its refusal without reading it', async () => {
+    const order: Array<string> = [];
+    const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
+    mocks.requireAdminAction.mockImplementation(async () => {
+      order.push('gate');
+      return denial;
+    });
+    expect(await apply(JSON.stringify([CONFIRM]), order)).toBe(denial);
+    expect(order).toEqual(['gate']);
+    expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a missing field', null],
+    ['text that is not JSON', '[{'],
+    ['no actions', '[]'],
+    ['an object instead of a list', JSON.stringify(CONFIRM)],
+    ['an action of an unknown kind', JSON.stringify([{ ...CONFIRM, action: 'erase' }])],
+    ['an action with a key it does not take', JSON.stringify([{ ...CONFIRM, project_id: 'other' }])],
+    ['more than 1000 actions', JSON.stringify(Array.from({ length: 1001 }, () => CONFIRM))],
+    [
+      'a reason over 1000 characters',
+      JSON.stringify([{ action: 'delete', id: CONFIRM.id, version: CONFIRM.version, reason: 'x'.repeat(1001) }])
+    ]
+  ])('answers 400 for %s and makes no call', async (_, field) => {
+    const result = await apply(field);
+    expect(result).toMatchObject({ status: 400, data: { type: 'error' } });
+    expect(mocks.nominationActions).not.toHaveBeenCalled();
+  });
+
+  it('answers 403 when the writer is refused', async () => {
+    mocks.nominationActions.mockResolvedValue({ type: 'forbidden' });
+    expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 403, data: { type: 'error' } });
+    expect(mocks.notifyOutcome).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for an argument the database refuses and 500 for a failure', async () => {
+    mocks.nominationActions.mockResolvedValueOnce({ type: 'bad-input' });
+    expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 400 });
+    mocks.nominationActions.mockResolvedValueOnce({ type: 'failure' });
+    expect(await apply(JSON.stringify([CONFIRM]))).toMatchObject({ status: 500 });
+  });
+
+  it('applies the actions as posted and answers done without mailing when no notice was recorded', async () => {
+    const results = [{ index: 0, outcome: 'done' }];
+    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: null, results });
+    expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: false });
+    expect(mocks.nominationActions).toHaveBeenCalledWith([CONFIRM]);
+    expect(mocks.notifyOutcome).not.toHaveBeenCalled();
+  });
+
+  it('mails the batch once after a call that recorded notices', async () => {
+    const results = [{ index: 0, outcome: 'done' }];
+    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.notifyOutcome.mockResolvedValue({ type: 'sent', mailed: 1, failed: 0 });
+    expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: false });
+    expect(mocks.notifyOutcome).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyOutcome).toHaveBeenCalledWith(BATCH);
+  });
+
+  it.each([
+    ['the mail call failed', { type: 'failure' }],
+    ['a mail was not accepted', { type: 'sent', mailed: 1, failed: 1 }]
+  ])('answers done with noticeFailed when %s, and the resolution stands', async (_, notify) => {
+    const results = [{ index: 0, outcome: 'done' }];
+    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.notifyOutcome.mockResolvedValue(notify);
+    expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
+  });
+
+  it('answers done with noticeFailed when the mail call throws', async () => {
+    const results = [{ index: 0, outcome: 'done' }];
+    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
+    mocks.notifyOutcome.mockRejectedValue(new Error('network'));
+    expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
   });
 });
