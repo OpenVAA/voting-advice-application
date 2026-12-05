@@ -116,59 +116,6 @@ const THEME_DECLARATIONS: Readonly<Record<ThemeColorKey, ReadonlyArray<string>>>
   'warning-content': ['--color-warning-content', '--color-error-content']
 };
 
-/** The WCAG 2.1 AA contrast ratio for normal text. */
-const MIN_CONTRAST = 4.5;
-
-/**
- * The colour pairs whose contrast is checked, each a background and the text colour drawn on it.
- */
-const CONTRAST_PAIRS: ReadonlyArray<[background: ThemeColorKey, text: ThemeColorKey]> = [
-  ['primary', 'primary-content'],
-  ['secondary', 'secondary-content'],
-  ['accent', 'accent-content'],
-  ['neutral', 'neutral-content'],
-  ['warning', 'warning-content'],
-  ['base-100', 'base-content'],
-  ['base-200', 'base-content'],
-  ['base-300', 'base-content']
-];
-
-/**
- * Check the contrast of the colours in both DaisyUI theme blocks of `app.css`, as they are after the transform, so that a colour left at its shipped value is checked against the one a deployment set. Each colour key is read from the first variable {@link THEME_DECLARATIONS} maps it to; the other variables carry the same value.
- * @param css - The text of `app.css`.
- * @returns One message for each pair below the WCAG 2.1 AA ratio, naming the theme, both variables and the ratio.
- */
-export function themeContrastWarnings(css: string): Array<string> {
-  const warnings = new Array<string>();
-  for (const theme of ['light', 'dark'] as const) {
-    const { start, end } = findThemeBlock(css, theme);
-    const body = css.slice(start, end);
-    for (const [background, text] of CONTRAST_PAIRS) {
-      const backgroundVar = THEME_DECLARATIONS[background][0];
-      const textVar = THEME_DECLARATIONS[text][0];
-      const backgroundRgb = parseColorString(declarationValue(body, backgroundVar));
-      const textRgb = parseColorString(declarationValue(body, textVar));
-      if (!backgroundRgb || !textRgb) continue;
-      const { contrast } = calcContrast(textRgb, backgroundRgb);
-      if (contrast < MIN_CONTRAST)
-        warnings.push(
-          `The '${theme}' theme's ${textVar} on ${backgroundVar} has a contrast ratio of ${contrast.toFixed(2)}:1, below the ${MIN_CONTRAST}:1 WCAG 2.1 AA requires for text`
-        );
-    }
-  }
-  return warnings;
-}
-
-/**
- * The value of a declaration in a block body, which {@link replaceInBlock} has already required to occur exactly once.
- * @param body - The block body.
- * @param name - The declaration name.
- * @returns The trimmed value, or an empty string when the declaration is absent.
- */
-function declarationValue(body: string, name: string): string {
-  return body.match(new RegExp(`(?<![\\w-])${escapeRegExp(name)}:\\s*([^;]*);`))?.[1].trim() ?? '';
-}
-
 /**
  * Find the body of the single `@plugin 'daisyui/theme'` block named `theme`.
  * @param css - The CSS to search.
@@ -226,7 +173,7 @@ function replaceInBlock({
 }): string {
   let body = css.slice(block.start, block.end);
   for (const [name, value] of values) {
-    const matches = [...body.matchAll(new RegExp(`(?<![\\w-])${escapeRegExp(name)}:\\s*([^;]*);`, 'g'))];
+    const matches = [...body.matchAll(declarationPattern(name, 'g'))];
     if (matches.length !== 1)
       throw new Error(
         `app.css must declare ${name} exactly once in the '${theme}' theme, found ${matches.length}: the settings theme transform cannot set it`
@@ -272,3 +219,66 @@ const SERIF_FALLBACK = "ui-serif, Georgia, Cambria, 'Times New Roman', Times, se
 
 /** The first emoji family of `--font-base`, where its fallback list ends. */
 const FIRST_EMOJI_FAMILY = "'Apple Color Emoji'";
+
+/**
+ * Check the contrast of the colours in both DaisyUI theme blocks of `app.css`, as they are after the transform, so that a colour left at its shipped value is checked against the one a deployment set. Each colour key is read from the first variable {@link THEME_DECLARATIONS} maps it to; the other variables carry the same value.
+ * @param css - The text of `app.css`.
+ * @returns One message for each pair below the WCAG 2.1 AA ratio, naming the theme, both variables and the ratio.
+ */
+export function themeContrastWarnings(css: string): Array<string> {
+  const warnings = new Array<string>();
+  for (const theme of ['light', 'dark'] as const) {
+    const { start, end } = findThemeBlock(css, theme);
+    const body = css.slice(start, end);
+    for (const [background, text] of CONTRAST_PAIRS) {
+      const backgroundVar = THEME_DECLARATIONS[background][0];
+      const textVar = THEME_DECLARATIONS[text][0];
+      const backgroundRgb = parseColorString(declarationValue(body, backgroundVar));
+      const textRgb = parseColorString(declarationValue(body, textVar));
+      if (!backgroundRgb || !textRgb) continue;
+      const { contrast } = calcContrast(textRgb, backgroundRgb);
+      if (contrast < MIN_CONTRAST)
+        warnings.push(
+          `The '${theme}' theme's ${textVar} on ${backgroundVar} has a contrast ratio of ${contrast.toFixed(2)}:1, below the ${MIN_CONTRAST}:1 WCAG 2.1 AA requires for text`
+        );
+    }
+  }
+  return warnings;
+}
+
+/**
+ * The value of a declaration in a block body, which {@link replaceInBlock} has already required to occur exactly once.
+ * @param body - The block body.
+ * @param name - The declaration name.
+ * @returns The trimmed value, or an empty string when the declaration is absent.
+ */
+function declarationValue(body: string, name: string): string {
+  return body.match(declarationPattern(name))?.[1].trim() ?? '';
+}
+
+/**
+ * The pattern of one declaration, `name: value;`, not matching a longer name that ends with `name`.
+ * @param name - The declaration name.
+ * @param flags - The regular expression flags.
+ * @returns A pattern whose first group is the value.
+ */
+function declarationPattern(name: string, flags?: string): RegExp {
+  return new RegExp(`(?<![\\w-])${escapeRegExp(name)}:\\s*([^;]*);`, flags);
+}
+
+/** The WCAG 2.1 AA contrast ratio for normal text. */
+const MIN_CONTRAST = 4.5;
+
+/**
+ * The colour pairs whose contrast is checked, each a background and the text colour drawn on it.
+ */
+const CONTRAST_PAIRS: ReadonlyArray<[background: ThemeColorKey, text: ThemeColorKey]> = [
+  ['primary', 'primary-content'],
+  ['secondary', 'secondary-content'],
+  ['accent', 'accent-content'],
+  ['neutral', 'neutral-content'],
+  ['warning', 'warning-content'],
+  ['base-100', 'base-content'],
+  ['base-200', 'base-content'],
+  ['base-300', 'base-content']
+];
