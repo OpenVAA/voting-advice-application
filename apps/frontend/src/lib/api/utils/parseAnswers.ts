@@ -1,9 +1,9 @@
 import { isLocalizedString } from '@openvaa/app-shared';
-import { formatId } from '$lib/api/utils/formatId';
-import { translate } from '$lib/i18n';
+import { formatId } from '#lib/api/utils/formatId.ts';
+import { translate } from '#lib/i18n/index.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { Answers } from '@openvaa/data';
-import type { LocalizedAnswers } from '$lib/api/base/dataWriter.type';
+import type { LocalizedAnswers } from '#lib/api/base/dataWriter.type.ts';
 
 /**
  * Whether `value` is a collection of localized strings — the shape a multilingual `multipleText` answer is stored in, one localized string per row.

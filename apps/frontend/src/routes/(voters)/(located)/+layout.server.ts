@@ -12,8 +12,8 @@
  * The shape and the security contract are identical to `routes/+layout.server.ts`, deliberately: same `SUPABASE_COOKIE_PREFIX`, same name/value projection, same exclusion of this application's genuinely `httpOnly` cookies. Duplicating the FILTER while sharing the CONSTANT is the point — a future `cookieOptions.name` change moves one name and both arrays follow it, instead of one array silently emptying and leaving an anonymous client that raises no error.
  */
 
-import { SUPABASE_COOKIE_PREFIX } from '$lib/api/dataProvider';
-import type { UniversalCookie } from '$lib/api/dataProvider';
+import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
+import type { UniversalCookie } from '#lib/api/dataProvider.ts';
 
 export async function load({ cookies }) {
   // ⚠ THE FILTER BELOW IS A DATA-PROTECTION BOUNDARY, NOT A TIDINESS MEASURE, and the reasoning is the same one written out at `routes/+layout.server.ts`. Everything a server load returns is serialised into the HTML and is readable by client JavaScript. The unfiltered read on the next line also yields the OIDC `oidc_state` and `oidc_nonce` replay/CSRF guards, the `oidc_code_verifier` PKCE companion, the `oidc_entity_type` selector, the `oidc_locale` flow locale and the `identity_provider_arrival` marker — all set `httpOnly: true` — and serialising any of them would defeat that flag outright. `requestCookies` is a LOCAL and never a return value; only `supabaseCookies` leaves this function.

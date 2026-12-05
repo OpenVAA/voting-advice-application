@@ -14,15 +14,15 @@ import {
   MAX_VISIT_ID_SKEW_MS,
   PAGEVIEW_DURATION_ROUNDING_MS,
   RELAY_PATH
-} from '$lib/analytics/constants';
-import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '$lib/analytics/events.fixtures';
-import { isSensitiveEvent } from '$lib/analytics/events.schema';
-import { uuidv7 } from '$lib/analytics/uuidv7';
-import { ROUTE } from '$lib/routes/route';
+} from '#lib/analytics/constants.ts';
+import { SAMPLE_ID, SAMPLE_OTHER_ID, VALID_EVENTS } from '#lib/analytics/events.fixtures.ts';
+import { isSensitiveEvent } from '#lib/analytics/events.schema.ts';
+import { uuidv7 } from '#lib/analytics/uuidv7.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 import { createQueue } from './queue';
 import { relay } from './relay';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
-import type { EventName } from '$lib/analytics/events.schema';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { EventName } from '#lib/analytics/events.schema.ts';
 import type { AnalyticsConfig } from './config';
 import type { AnalyticsProvider } from './providers';
 import type { RelayDeps, RelayInput, RelayStatus } from './relay';

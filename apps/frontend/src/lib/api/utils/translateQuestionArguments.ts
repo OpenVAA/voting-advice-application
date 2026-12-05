@@ -1,4 +1,4 @@
-import { translate } from '$lib/i18n';
+import { translate } from '#lib/i18n/index.ts';
 import type { LocalizedQuestionArguments, QuestionArguments } from '@openvaa/app-shared';
 
 export function translateQuestionArguments(

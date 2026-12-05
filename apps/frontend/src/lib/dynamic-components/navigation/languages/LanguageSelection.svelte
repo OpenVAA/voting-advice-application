@@ -13,12 +13,12 @@
 -->
 
 <script lang="ts">
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { NavGroup, NavItem } from '#lib/dynamic-components/navigation/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/assertTranslationKey.ts';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { page } from '$app/state';
-  import { getAppContext } from '$lib/contexts/app';
-  import { NavGroup, NavItem } from '$lib/dynamic-components/navigation';
-  import { assertTranslationKey } from '$lib/i18n/utils/assertTranslationKey';
-  import { localizeHref } from '$lib/paraglide/runtime';
-  import type { locales as paraglideLocales } from '$lib/paraglide/runtime';
+  import type { locales as paraglideLocales } from '#lib/paraglide/runtime.js';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

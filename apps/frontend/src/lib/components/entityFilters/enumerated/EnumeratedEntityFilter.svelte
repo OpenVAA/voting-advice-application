@@ -18,9 +18,9 @@
   import { log } from '@openvaa/app-shared';
   import { isMissing, MISSING_VALUE } from '@openvaa/filters';
   import { onDestroy } from 'svelte';
-  import { Icon } from '$lib/components/icon';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { concatProps, getUUID } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatProps, getUUID } from '#lib/utils/components.ts';
   import type { AnyChoice, AnyEntityVariant } from '@openvaa/data';
   import type { MaybeMissing } from '@openvaa/filters';
   import type { EnumeratedEntityFilterProps } from './EnumeratedEntityFilter.type';

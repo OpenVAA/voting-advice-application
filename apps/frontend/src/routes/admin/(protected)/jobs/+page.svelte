@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { MainContent } from '$layouts/main';
-  import { FeatureJobs } from '$lib/admin/components/jobs';
-  import { ADMIN_FEATURES } from '$lib/admin/features';
-  import { ButtonWithConfirmation } from '$lib/components/buttonWithConfirmation';
-  import { getAdminContext } from '$lib/contexts/admin';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
+  import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
 
   // TODO: add error handling & info updates if polling service refresh, abortAllJobs or abortJob fails
 

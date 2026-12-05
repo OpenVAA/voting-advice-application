@@ -21,14 +21,14 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Layout, MaintenancePage } from '$layouts/main';
-  import { DrawerHost } from '$lib/components/modal/drawerHost';
-  import { Notification } from '$lib/components/notification';
-  import { shouldShowVoterPrompt } from '$lib/contexts/app/tracking/sendPolicy';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { initVoterContext } from '$lib/contexts/voter';
-  import { DataConsentPopup } from '$lib/dynamic-components/dataConsent/popup';
-  import { VoterNav } from '$lib/dynamic-components/navigation/voter/';
+  import { Layout, MaintenancePage } from '#layouts/main/index.ts';
+  import { DrawerHost } from '#lib/components/modal/drawerHost/index.ts';
+  import { Notification } from '#lib/components/notification/index.ts';
+  import { shouldShowVoterPrompt } from '#lib/contexts/app/tracking/sendPolicy.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { initVoterContext } from '#lib/contexts/voter/index.ts';
+  import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
+  import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';
   import type { Snippet } from 'svelte';
 
   ////////////////////////////////////////////////////////////////////

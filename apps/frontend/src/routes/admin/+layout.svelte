@@ -8,13 +8,13 @@
 -->
 
 <script lang="ts">
+  import { Layout, MaintenancePage } from '#layouts/main/index.ts';
+  import { Alert } from '#lib/components/alert/index.ts';
+  import { initAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { AdminNav } from '#lib/dynamic-components/navigation/admin/index.ts';
+  import { isEntryRoute } from '#lib/routes/index.ts';
   import { page } from '$app/state';
-  import { Layout, MaintenancePage } from '$layouts/main';
-  import { Alert } from '$lib/components/alert';
-  import { initAdminContext } from '$lib/contexts/admin';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { AdminNav } from '$lib/dynamic-components/navigation/admin';
-  import { isEntryRoute } from '$lib/routes';
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ResearchQuote from '$lib/components/ResearchQuote.svelte';
+  import ResearchQuote from '#lib/components/ResearchQuote.svelte';
 </script>
 
 # What other information is collected from candidates and parties?

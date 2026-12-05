@@ -8,7 +8,7 @@ import { DataRoot } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { nominationScopeOf } from './nominationScope';
 import type { ElectionData } from '@openvaa/data';
-import type { EntityNomination } from '$lib/api/base/dataWriter.type';
+import type { EntityNomination } from '#lib/api/base/dataWriter.type.ts';
 
 /** A closed-list election held in two regions, an election held in the whole country, and one that admits parties alone. */
 const ELECTION_DATA: Array<ElectionData> = [

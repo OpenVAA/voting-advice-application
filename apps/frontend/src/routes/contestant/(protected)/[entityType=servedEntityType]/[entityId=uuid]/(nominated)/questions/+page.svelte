@@ -12,19 +12,19 @@ Shows the opinion questions the entity the user edits is asked, for answering.
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/data';
-  import { NotEditableNote } from '$contestant/components/notEditableNote';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import ElectionTag from '$lib/components/electionTag/ElectionTag.svelte';
-  import { Expander } from '$lib/components/expander';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { Icon } from '$lib/components/icon';
-  import { OpinionQuestionInput, QuestionOpenAnswer } from '$lib/components/questions';
-  import { SuccessMessage } from '$lib/components/successMessage';
-  import { questionsResumeRoute } from '$lib/contestant/tasks';
-  import { isHiddenIfMissingAnswers } from '$lib/contestant/utils/hideIfMissingAnswers';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getElectionsToShow } from '$lib/utils/questions';
+  import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import ElectionTag from '#lib/components/electionTag/ElectionTag.svelte';
+  import { Expander } from '#lib/components/expander/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { OpinionQuestionInput, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
+  import { SuccessMessage } from '#lib/components/successMessage/index.ts';
+  import { questionsResumeRoute } from '#lib/contestant/tasks/index.ts';
+  import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getElectionsToShow } from '#lib/utils/questions/index.ts';
   import type { Answer, AnyQuestionVariant } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////

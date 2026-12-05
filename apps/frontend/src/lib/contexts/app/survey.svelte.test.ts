@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { surveyLink } from './survey.svelte';
 import { trackingService } from './tracking';
 import { getVisitId } from './tracking/visitId';
-import type { VisitIdMode } from '$lib/analytics/modes';
+import type { VisitIdMode } from '#lib/analytics/modes.ts';
 import type { UserPreferences } from './userPreferences.type';
 
 /**

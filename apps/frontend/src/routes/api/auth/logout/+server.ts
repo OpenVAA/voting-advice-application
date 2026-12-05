@@ -1,8 +1,8 @@
 import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
-import { withdrawLogoutDeadline } from '$lib/server/auth/logoutDeadline';
+import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 
 /**
  * Server-side logout endpoint for Supabase auth.

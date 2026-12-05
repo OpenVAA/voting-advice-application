@@ -11,18 +11,18 @@ Shows the entity the user edits a preview of its own profile, using the `EntityD
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
+  import { SingleCardContent } from '#layouts/main/index.ts';
+  import { translateLocalizedEntity } from '#lib/api/utils/translateLocalizedEntity.ts';
+  import { EntityTag } from '#lib/components/entityTag/index.ts';
+  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { Loading } from '#lib/components/loading/index.ts';
+  import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { EntityDetails } from '#lib/dynamic-components/entityDetails/index.ts';
+  import { ensureColors } from '#lib/utils/color/ensureColors.ts';
   import { goto } from '$app/navigation';
-  import { SingleCardContent } from '$layouts/main';
-  import { translateLocalizedEntity } from '$lib/api/utils/translateLocalizedEntity';
-  import { EntityTag } from '$lib/components/entityTag';
-  import { ErrorMessage } from '$lib/components/errorMessage';
-  import { Icon } from '$lib/components/icon';
-  import { Loading } from '$lib/components/loading';
-  import { entityDescriptorOf, servedEntityTypeOf } from '$lib/contestant/utils/entityDescriptor';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { EntityDetails } from '$lib/dynamic-components/entityDetails';
-  import { ensureColors } from '$lib/utils/color/ensureColors';
   import type { AnyEntityVariant } from '@openvaa/data';
 
   ////////////////////////////////////////////////////////////////////

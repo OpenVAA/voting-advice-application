@@ -20,10 +20,10 @@ Takes an email address and asks for a mail with which to set a new password, thr
 -->
 
 <script lang="ts">
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { ForgotPasswordScreen } from '$lib/dynamic-components/accountScreens';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ForgotPasswordScreen } from '#lib/dynamic-components/accountScreens/index.ts';
 
   // Stable references are destructured. `appSettings` is a reactive accessor, read as `contestantCtx.appSettings` inside its tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();

@@ -1,9 +1,9 @@
 import { DataRoot } from '@openvaa/data';
-import { createDataProvider } from '$lib/api/dataProvider';
-import { isValidResult } from '$lib/api/utils/isValidResult';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
+import { isValidResult } from '#lib/api/utils/isValidResult.ts';
 import type { Id } from '@openvaa/core';
-import type { DPDataType } from '$lib/api/base/dataTypes';
-import type { AdapterSource } from '$lib/api/dataProvider';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
+import type { AdapterSource } from '#lib/api/dataProvider.ts';
 
 /**
  * Loads election-related data for admin features like argument condensation and question info generation.

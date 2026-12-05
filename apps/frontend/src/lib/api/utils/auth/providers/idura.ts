@@ -11,8 +11,8 @@
  */
 
 import * as jose from 'jose';
-import { constants } from '$lib/server/constants';
-import { constants as publicConstants } from '$lib/utils/constants';
+import { constants } from '#lib/server/constants.ts';
+import { constants as publicConstants } from '#lib/utils/constants.ts';
 import { requireConfigured } from './requireConfigured';
 import { uiLocalesFor } from './uiLocales';
 import { decryptAndVerifyIdToken } from '../decryptAndVerifyIdToken';

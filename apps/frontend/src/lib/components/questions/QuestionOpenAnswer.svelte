@@ -15,8 +15,8 @@
 
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { cn, concatClass, getUUID } from '$lib/utils/components';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
   import type { QuestionOpenAnswerProps } from './QuestionOpenAnswer.type';
 
   let { content, ...restProps }: QuestionOpenAnswerProps = $props();

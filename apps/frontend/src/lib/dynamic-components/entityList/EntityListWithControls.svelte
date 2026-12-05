@@ -18,15 +18,15 @@ This component reads `fctx.version` inside its `$derived` so that any filter-rul
 <script lang="ts" generics="TEntity extends MaybeWrappedEntityVariant = MaybeWrappedEntityVariant">
   import { TextPropertyFilter } from '@openvaa/filters';
   import { slide } from 'svelte/transition';
-  import { Button } from '$lib/components/button';
-  import { EntityFilters } from '$lib/components/entityFilters';
-  import { TextEntityFilter } from '$lib/components/entityFilters/text';
-  import { InfoBadge } from '$lib/components/infoBadge';
-  import { Modal } from '$lib/components/modal';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getFilterContext } from '$lib/contexts/filter';
-  import { concatClass } from '$lib/utils/components';
-  import { DELAY } from '$lib/utils/timing';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EntityFilters } from '#lib/components/entityFilters/index.ts';
+  import { TextEntityFilter } from '#lib/components/entityFilters/text/index.ts';
+  import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { Modal } from '#lib/components/modal/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getFilterContext } from '#lib/contexts/filter/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import EntityList from './EntityList.svelte';
   import { computeFiltered, countActiveFilters } from './helpers';
   import type { FilterGroup } from '@openvaa/filters';

@@ -1,4 +1,4 @@
-import { locales } from '$lib/paraglide/runtime';
+import { locales } from '#lib/paraglide/runtime.js';
 import { ROUTE, VOTER } from './route';
 
 /**

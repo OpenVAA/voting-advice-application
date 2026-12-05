@@ -1,4 +1,4 @@
-import { TooManyRequestsError } from '$lib/api/base/tooManyRequestsError';
+import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { askedAgainTooSoon, settledOrBounded, wordingOf } from './entryFlow';
 import type { EntryFlow, EntryHeldCode, EntryHeldRequest, EntryLinkRefusal, EntryLinkRequest } from './entryFlow';
 

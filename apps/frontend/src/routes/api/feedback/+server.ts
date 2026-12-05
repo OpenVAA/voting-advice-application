@@ -3,8 +3,8 @@
  */
 
 import { error } from '@sveltejs/kit';
-import { feedbackWriter as feedbackWriterPromise } from '$lib/server/api/feedbackWriter';
-import type { FeedbackData } from '$lib/api/base/feedbackWriter.type.js';
+import { feedbackWriter as feedbackWriterPromise } from '#lib/server/api/feedbackWriter.ts';
+import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
 
 export async function POST({ request }) {
   const feedbackWriter = await feedbackWriterPromise;

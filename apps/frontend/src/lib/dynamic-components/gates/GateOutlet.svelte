@@ -26,8 +26,8 @@ Reads SvelteKit's navigation state, to tell a view replaced by a rerun load from
 
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { navigating } from '$app/state';
-  import { focusNavigationTarget } from '$lib/utils/focusNavigationTarget';
   import type { GateOutletProps } from './GateOutlet.type';
 
   let { gate, views, children }: GateOutletProps = $props();

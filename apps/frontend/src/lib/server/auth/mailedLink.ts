@@ -1,16 +1,16 @@
 import { log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { isContestantOnly } from '$lib/auth/homeApp';
-import { claimAndRefresh } from '$lib/auth/sessionAdmission';
-import { COOKIE } from '$lib/cookies';
-import { buildRoute } from '$lib/routes';
-import { withdrawLogoutDeadline } from '$lib/server/auth/logoutDeadline';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { isContestantOnly } from '#lib/auth/homeApp.ts';
+import { claimAndRefresh } from '#lib/auth/sessionAdmission.ts';
+import { COOKIE } from '#lib/cookies/index.ts';
+import { buildRoute } from '#lib/routes/index.ts';
+import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { AuthError, EmailOtpType } from '@supabase/supabase-js';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
-import type { ContestantLoginError } from '$contestant/utils/loginError';
-import type { DataWriter } from '$lib/api/base/dataWriter.type';
-import type { Route } from '$lib/routes';
+import type { ContestantLoginError } from '#contestant/utils/loginError.ts';
+import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { Route } from '#lib/routes/index.ts';
 
 /**
  * The types of the links the `account-access` function mails: `magiclink` in the sign-in mail, `recovery` in the recovery mail and `email_change` in the address-confirmation mail.

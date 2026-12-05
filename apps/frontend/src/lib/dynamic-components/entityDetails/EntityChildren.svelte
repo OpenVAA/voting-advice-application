@@ -16,8 +16,8 @@
 -->
 
 <script lang="ts">
-  import { getComponentContext } from '$lib/contexts/component';
-  import { EntityList } from '$lib/dynamic-components/entityList';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { EntityList } from '#lib/dynamic-components/entityList/index.ts';
   import { EntityListControls } from '../entityList';
   import type { EntityCardProps } from '../entityCard';
   import type { EntityChildrenProps } from './EntityChildren.type';

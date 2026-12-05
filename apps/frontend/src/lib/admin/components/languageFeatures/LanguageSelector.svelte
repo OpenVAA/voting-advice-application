@@ -17,10 +17,10 @@
 -->
 
 <script lang="ts">
-  import { Select } from '$lib/components/select';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { assertTranslationKey } from '$lib/i18n/utils';
-  import { getUUID } from '$lib/utils/components';
+  import { Select } from '#lib/components/select/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
   import type { LanguageSelectorProps } from './LanguageSelector.type';
 
   // `locale` here is the i18n plain-string locale from ComponentContext, not the AppContext reactive accessor of the same name; read it off `ctx` either way.

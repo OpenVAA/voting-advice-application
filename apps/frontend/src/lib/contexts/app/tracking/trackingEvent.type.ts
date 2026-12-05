@@ -1,4 +1,4 @@
-import type { EventAttributes, EventName } from '$lib/analytics/events.schema';
+import type { EventAttributes, EventName } from '#lib/analytics/events.schema.ts';
 
 /**
  * A name a call site may track: every name of the event vocabulary except the pageview, which the tracking service builds itself.

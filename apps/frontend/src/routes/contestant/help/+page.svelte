@@ -11,12 +11,12 @@ Shows a FAQ and the support block, whose button opens an email to the support ad
 -->
 
 <script lang="ts">
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { Expander } from '$lib/components/expander';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { ContactSupport, SUPPORT_ANCHOR } from '$lib/dynamic-components/contactSupport';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Expander } from '#lib/components/expander/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { ContactSupport, SUPPORT_ANCHOR } from '#lib/dynamic-components/contactSupport/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts

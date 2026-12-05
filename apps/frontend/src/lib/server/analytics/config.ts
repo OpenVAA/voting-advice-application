@@ -1,5 +1,5 @@
-import { CONSENT_MODES, VISIT_ID_MODES } from '$lib/analytics/modes';
-import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '$lib/analytics/modes';
+import { CONSENT_MODES, VISIT_ID_MODES } from '#lib/analytics/modes.ts';
+import type { AnalyticsProjection, ConsentMode, VisitIdMode } from '#lib/analytics/modes.ts';
 
 /** The providers the relay can hand events to. `none` keeps nothing, `log` writes one line per event, `posthog` forwards to PostHog. */
 export const ANALYTICS_PROVIDERS = ['none', 'log', 'posthog'] as const;

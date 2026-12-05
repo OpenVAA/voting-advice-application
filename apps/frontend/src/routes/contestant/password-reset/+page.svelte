@@ -19,10 +19,10 @@ Lets a signed-in user set a new password, through the shared `PasswordResetScree
 -->
 
 <script lang="ts">
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { PasswordResetScreen } from '$lib/dynamic-components/accountScreens';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { PasswordResetScreen } from '#lib/dynamic-components/accountScreens/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

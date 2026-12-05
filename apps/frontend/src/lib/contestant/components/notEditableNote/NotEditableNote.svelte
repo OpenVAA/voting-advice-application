@@ -35,10 +35,10 @@ Accesses `ContestantContext`.
 -->
 
 <script lang="ts">
-  import { Warning } from '$lib/components/warning';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
-  import type { TranslationKey } from '$types';
+  import { Warning } from '#lib/components/warning/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { NotEditableNoteProps } from './NotEditableNote.type';
 
   let { reason, children, ...restProps }: NotEditableNoteProps = $props();

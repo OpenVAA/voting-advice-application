@@ -30,9 +30,9 @@ Accesses `LayoutContext`.
 
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { Icon } from '$lib/components/icon';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { cn, concatClass } from '$lib/utils/components';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { NAV_GROUP_CONTEXT_KEY } from './navGroupContext';
   import type { NavItemProps } from './NavItem.type';
 

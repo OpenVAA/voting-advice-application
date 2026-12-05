@@ -1,4 +1,4 @@
-import { COOKIE } from '$lib/cookies';
+import { COOKIE } from '#lib/cookies/index.ts';
 
 /**
  * How long the browser keeps `COOKIE.logoutDeadline` after the end of the logout modal's count, in seconds, so that a count that runs always signs out through its own flow before the server does.

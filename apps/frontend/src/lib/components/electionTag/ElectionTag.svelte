@@ -18,7 +18,7 @@ Used when the application has multiple elections and question may apply to only 
 -->
 
 <script lang="ts">
-  import { concatClass } from '$lib/utils/components';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { ElectionTagProps } from './ElectionTag.type';
 
   let { election, variant = 'short', onShadedBg, ...restProps }: ElectionTagProps = $props();

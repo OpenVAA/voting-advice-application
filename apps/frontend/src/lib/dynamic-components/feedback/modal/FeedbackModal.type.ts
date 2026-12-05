@@ -1,3 +1,3 @@
-import type { ModalProps } from '$lib/components/modal';
+import type { ModalProps } from '#lib/components/modal/index.ts';
 
 export type FeedbackModalProps = Partial<ModalProps>;

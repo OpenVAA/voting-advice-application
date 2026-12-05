@@ -1,6 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { EntryWording } from '$lib/auth/entryFlow';
+import type { EntryWording } from '#lib/auth/entryFlow/index.ts';
 
 /**
  * What the status region of the "email sent" body says: that a new email has been asked for, or that one can be asked for again.

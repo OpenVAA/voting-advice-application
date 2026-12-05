@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/privateEnv.ts';
 
 export const constants = {
   IDENTITY_CALLBACK_SERVER_SECRET: env.IDENTITY_CALLBACK_SERVER_SECRET ?? '',

@@ -27,14 +27,14 @@ TODO: Consider moving the tracking events away from the component and just addin
   import { TextPropertyFilter } from '@openvaa/filters';
   import { untrack } from 'svelte';
   import { slide } from 'svelte/transition';
-  import { Button } from '$lib/components/button';
-  import { EntityFilters } from '$lib/components/entityFilters';
-  import { TextEntityFilter } from '$lib/components/entityFilters/text';
-  import { InfoBadge } from '$lib/components/infoBadge';
-  import { Modal } from '$lib/components/modal';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
-  import { DELAY } from '$lib/utils/timing';
+  import { Button } from '#lib/components/button/index.ts';
+  import { EntityFilters } from '#lib/components/entityFilters/index.ts';
+  import { TextEntityFilter } from '#lib/components/entityFilters/text/index.ts';
+  import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { Modal } from '#lib/components/modal/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { DELAY } from '#lib/utils/timing.ts';
   import type { EntityListControlsProps } from './EntityListControls.type';
 
   let { entities, filterGroup, searchProperty = 'name', onUpdate, ...restProps }: EntityListControlsProps = $props();

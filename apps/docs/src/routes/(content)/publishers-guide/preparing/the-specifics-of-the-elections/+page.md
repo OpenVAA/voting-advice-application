@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ResearchQuote from '$lib/components/ResearchQuote.svelte';
+  import ResearchQuote from '#lib/components/ResearchQuote.svelte';
 </script>
 
 # What are the specifics of the elections?

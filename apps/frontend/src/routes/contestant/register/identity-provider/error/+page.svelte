@@ -18,15 +18,15 @@ Shown when identification through the identity provider fails. It says which of 
 -->
 
 <script lang="ts">
-  import { getContestantAppName } from '$contestant/utils/contestantAppName';
-  import { MainContent } from '$layouts/main';
-  import { Button } from '$lib/components/button';
-  import { HeadingGroup, PreHeading } from '$lib/components/headingGroup';
-  import { getContestantContext } from '$lib/contexts/contestant';
-  import { getLayoutContext } from '$lib/contexts/layout';
-  import { ContactSupport } from '$lib/dynamic-components/contactSupport';
-  import type { OidcErrorClass } from '$lib/contestant/utils/oidcError';
-  import type { TranslationKey } from '$types';
+  import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
+  import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import type { OidcErrorClass } from '#lib/contestant/utils/oidcError.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

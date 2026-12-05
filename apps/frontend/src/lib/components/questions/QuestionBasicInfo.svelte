@@ -16,9 +16,9 @@
 -->
 
 <script lang="ts">
-  import { Expander } from '$lib/components/expander';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { sanitizeHtml } from '$lib/utils/sanitize';
+  import { Expander } from '#lib/components/expander/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import type { QuestionBasicInfoProps } from './QuestionBasicInfo.type';
 
   let { info, onCollapse = undefined, onExpand = undefined, ...restProps }: QuestionBasicInfoProps = $props();

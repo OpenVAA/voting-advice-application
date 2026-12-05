@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSafeGetSession } from './safeGetSession';
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * `createSafeGetSession` verifies each access token once per request and re-reads the session on every call.

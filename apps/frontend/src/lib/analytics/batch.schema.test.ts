@@ -2,7 +2,7 @@
  * The batch envelope and its parser: a strict envelope with a listed route id and a supported locale, each event judged alone, and a result that holds a count of what was dropped and nothing of it.
  */
 import { describe, expect, it } from 'vitest';
-import { ROUTE } from '$lib/routes/route';
+import { ROUTE } from '#lib/routes/route.ts';
 import { BatchSchema, parseBatch } from './batch.schema';
 import { MAX_BATCH_EVENTS } from './constants';
 import { VALID_EVENTS } from './events.fixtures';

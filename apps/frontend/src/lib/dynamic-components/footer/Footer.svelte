@@ -17,9 +17,9 @@
 -->
 
 <script lang="ts">
-  import { OpenVAALogo } from '$lib/components/openVAALogo';
-  import { getAppContext } from '$lib/contexts/app';
-  import { concatClass } from '$lib/utils/components';
+  import { OpenVAALogo } from '#lib/components/openVAALogo/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { FooterProps } from './Footer.type';
 
   let { ...restProps }: FooterProps = $props();

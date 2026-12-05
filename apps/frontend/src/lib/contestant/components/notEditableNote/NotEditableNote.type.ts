@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { WarningProps } from '$lib/components/warning/Warning.type';
+import type { WarningProps } from '#lib/components/warning/Warning.type.ts';
 
 export type NotEditableNoteProps = WarningProps & {
   /**

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { OPENVAA_REPO_URL } from '$lib/consts';
-  import { SCREENSHOT_BASE_PATH, SCREENSHOTS } from '$lib/screenshots';
-  import type { Screenshot } from '$lib/screenshots';
+  import { OPENVAA_REPO_URL } from '#lib/consts.ts';
+  import { SCREENSHOT_BASE_PATH, SCREENSHOTS } from '#lib/screenshots.ts';
+  import type { Screenshot } from '#lib/screenshots.ts';
 
   let content: HTMLDivElement;
   let firstItem = $state(0);

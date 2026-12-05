@@ -33,7 +33,7 @@ The loaded data reaches the contexts through the `DataContext`. See [How loaded 
 On a results page of the Voter App:
 
 ```ts
-import { getVoterContext } from '$lib/contexts/voter';
+import { getVoterContext } from '#lib/contexts/voter/index.ts';
 
 const voterCtx = getVoterContext();
 // Stable references: safe to destructure

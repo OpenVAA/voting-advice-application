@@ -1,9 +1,9 @@
 import { log } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
-import { createDataWriter } from '$lib/api/dataWriter';
-import { getLocale } from '$lib/paraglide/runtime';
-import { condenseArguments } from '$lib/server/admin/features/condenseArguments';
-import { requireAdminAction } from '$lib/server/admin/requireAdminAction';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { condenseArguments } from '#lib/server/admin/features/condenseArguments.ts';
+import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import type { Actions } from '@sveltejs/kit';
 
 /**

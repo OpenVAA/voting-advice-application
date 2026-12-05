@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { json } from '@sveltejs/kit';
 import { CREATE_PATHS, READ_PATHS } from './localPaths';
-import type { DataApiActionResult } from '$lib/api/base/actionResult.type';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { CreatePath, ReadPath } from './localPaths';
 
 /**

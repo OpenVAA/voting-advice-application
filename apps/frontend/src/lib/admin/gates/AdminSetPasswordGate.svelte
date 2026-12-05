@@ -17,8 +17,8 @@ None.
 -->
 
 <script lang="ts">
-  import { getAdminContext } from '$lib/contexts/admin';
-  import { SetPasswordGate } from '$lib/dynamic-components/gates';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';
 
   // userData is a reactive accessor: read via adminCtx.userData in the markup, never destructured.
   const adminCtx = getAdminContext();

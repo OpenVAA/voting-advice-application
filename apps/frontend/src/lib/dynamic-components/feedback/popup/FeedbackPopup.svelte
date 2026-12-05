@@ -14,9 +14,9 @@
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { Alert } from '$lib/components/alert';
-  import { Button } from '$lib/components/button';
-  import { getComponentContext } from '$lib/contexts/component';
+  import { Alert } from '#lib/components/alert/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { Feedback } from '..';
   import type { SendingStatus } from '..';
   import type { FeedbackPopupProps } from './FeedbackPopup.type';

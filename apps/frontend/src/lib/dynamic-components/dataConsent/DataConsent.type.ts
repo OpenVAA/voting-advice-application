@@ -1,5 +1,5 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
-import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
+import type { ConsentStatus } from '#lib/contexts/app/userPreferences.type.ts';
 
 export type DataConsentProps = SvelteHTMLElements['div'] & {
   /**

@@ -3,9 +3,9 @@
  */
 import { error } from '@sveltejs/kit';
 import qs from 'qs';
-import { DP_METHOD, isDPDataType } from '$lib/api/base/dataTypes';
-import { dataProvider as dataProviderPromise } from '$lib/server/api/dataProvider';
-import type { GetDataOptionsBase } from '$lib/api/base/getDataOptions.type';
+import { DP_METHOD, isDPDataType } from '#lib/api/base/dataTypes.ts';
+import { dataProvider as dataProviderPromise } from '#lib/server/api/dataProvider.ts';
+import type { GetDataOptionsBase } from '#lib/api/base/getDataOptions.type.ts';
 
 export async function GET({ params, url }) {
   const dataProvider = await dataProviderPromise;
