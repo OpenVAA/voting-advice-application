@@ -1,7 +1,7 @@
 /**
  * The label inside an `Input` row may wrap.
  *
- * A row holds its label and its control side by side. The label's text is a translation or a question's name, as long as its author made it: a label that cannot wrap and is wider than the room beside the control runs over the control, and inside an `InputGroup`, whose `<fieldset>` is never narrower than its content, it widens the whole page. Every in-row label therefore carries DaisyUI's `label` class, which the project's rule in `app.css` lets wrap between words (`labelWrap.test.ts` holds that rule), and no utility that keeps it on one line. A word wider than the whole label, which a long name can hold, breaks where it reaches the label's edge instead of running out of the label (`wrap-break-word`); no utility breaks a word that fits on a line of its own.
+ * A row holds its label and its control side by side. The label's text is a translation or a question's name, as long as its author made it: a label that cannot wrap and is wider than the room beside the control runs over the control, and inside an `InputGroup`, whose `<fieldset>` is never narrower than its content, it widens the whole page. Every in-row label therefore carries DaisyUI's `label` class, which the project's rule in `app.css` lets wrap between words (`labelWrap.test.ts` holds that rule), and no utility that keeps it on one line. A word wider than the whole label, which a long name can hold, breaks where it reaches the label's edge instead of running out of the label. The label is a flex container (DaisyUI's `.label` is `inline-flex`), so its text is a flex item that is never narrower than its longest word unless a word may break anywhere: `wrap-anywhere` does that, and `wrap-break-word` would not. The label's own minimum width is fixed, so this does not let it shrink, and a word that fits on a line of its own still never breaks. `break-all`, which breaks every word at the line's end, is not used.
  *
  * A DOM without layout cannot show a label wrapping; the page-width and row checks of the end-to-end suite do that. What these cases hold is that every kind of `Input` that renders an in-row label takes it from the one shared class, so that none of them is left on one line.
  */
@@ -33,10 +33,10 @@ const Input = (await import('./Input.svelte')).default;
 
 /** The utilities that keep a label on one line. */
 const ONE_LINE_CLASSES = ['whitespace-nowrap', 'whitespace-pre', 'truncate'];
-/** Utilities that break a word that would fit on a line of its own, or that let the label shrink below its longest word. */
-const WORD_BREAKING_CLASSES = ['[overflow-wrap:anywhere]', 'wrap-anywhere', 'break-all'];
-/** The utility that breaks a word only where the word alone is wider than the label, so the word stays inside the label's box. */
-const OVERLONG_WORD_CLASS = 'wrap-break-word';
+/** Utilities that break a word that would fit on a line of its own, or that leave a word wider than the label running out of it. */
+const WORD_BREAKING_CLASSES = ['break-all', 'wrap-break-word', 'break-words'];
+/** The utility that lets a word wider than the label break inside it, so the word stays inside the label's box. */
+const OVERLONG_WORD_CLASS = 'wrap-anywhere';
 
 const OPTIONS = [
   { id: 'a', label: 'Option A' },
