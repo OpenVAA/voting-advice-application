@@ -320,17 +320,18 @@ Plans:
 **Operator**: one or two attended sessions at the end of the phase, on the operator's machine and AWS session: the Terraform apply of the portrait change, the staging load run, and (if needed) the limit change and re-run.
 **Carried from Phase 202** (202-05 Task 2, not made in wave B; see `202-06-full-run.md` § Not covered by the browser): the served column walk — on a served instance (the `fi` overlay or staging), change `projects.default_locale` en → fi → sv and see, after the 60 s memo, the served `defaultLocale` and an election name's fallback follow it, with the build/column disagreement line logged only on disagreement. The RPC half, the follow unit test and the disagreement line under the `fi` overlay are already green. Phase 206's sitting may take it instead if it serves the `fi` build first.
 **Carried from Phase 199** (199-01 SUMMARY): the answering flow now sends one extra background entity request (`__data.json`) per question-to-question move (FIX-05's refresh), and the full-load hydration of the questions overview measured about 5 to 6 s in dev mode; both belong in the load model (LOAD-05/06).
-**Plans**: 8 plans in 4 waves (wave 1: 01, 03, 04, 05; wave 2: 02, 06; wave 3: 07; wave 4: 08, the operator checkpoint)
+**Plans**: 9 plans in 6 waves (wave 1: 01, 06; wave 2: 03, 04; wave 3: 05; wave 4: 02, 07; wave 5: 08; wave 6: 09, the operator checkpoint)
 
 Plans:
 - [ ] 207-01-PLAN.md — PERF-04: thumbnail rendition URLs in `parseStoredImage`, one `31536000, immutable` upload lifetime (app writers and dev-seed), Avatar falls back to the original; unit and component tests, docs
-- [ ] 207-02-PLAN.md — PERF-04: `voter-portrait-cache` E2E (CDP, red against the old URL builder, then green) and the covering `perm-closed-project` run over plans 01, 03, 04 (wave 2)
-- [ ] 207-03-PLAN.md — D-86: the autosave follow-up write binds to the staged entity (`answerSaver`), red-first unit tests, todo closed
-- [ ] 207-04-PLAN.md — LOAD-05: dev-seed `load` template with portraits off, `load-accounts` CLI (ensure-project, create, teardown, drop-project), local integration
-- [ ] 207-05-PLAN.md — LOAD-05/PERF-04: harness `common.sh`, `--add-host`, local Supabase origin, `--no-relay`, bytes per journey, renditions staging journey, local voter smoke
-- [ ] 207-06-PLAN.md — LOAD-05: measured question-move shape, `candidate-journey.js` + `candidate-load-check.sh`, candidate figure, README SC5 command, local dry run (wave 2)
-- [ ] 207-07-PLAN.md — Session-1 script with stubbed self-test and guide; the phase's full-suite E2E run (expected 974) and VALIDATION (wave 3)
-- [ ] 207-08-PLAN.md — Operator session 1 (checkpoint, not autonomous): choices, the staging sitting, evidence; LOAD-06 met or routed to `/gsd-plan-phase 207 --gaps` (wave 4)
+- [ ] 207-02-PLAN.md — PERF-04: `voter-portrait-cache` E2E (CDP, red against the old URL builder, then green) and the covering `perm-closed-project` run over plans 01, 03, 04, 05 (wave 4)
+- [ ] 207-03-PLAN.md — D-86: the autosave follow-up write binds to the staged entity (`answerSaver`), red-first unit tests, todo closed (wave 2)
+- [ ] 207-04-PLAN.md — LOAD-05: dev-seed portraits-off switch and the `load` / `load-served` templates (wave 2)
+- [ ] 207-05-PLAN.md — LOAD-05: project-scoped seed teardown; `load-accounts` CLI (staging-ref gate, paged teardown, verify-clean); local integration (wave 3)
+- [ ] 207-06-PLAN.md — LOAD-05/PERF-04: harness `common.sh` (pinned image and staging ref), `--add-host`, local Supabase origin, `--no-relay`, bytes per journey, renditions staging journey, local voter smoke
+- [ ] 207-07-PLAN.md — LOAD-05: measured question-move shape, `candidate-journey.js` + `candidate-load-check.sh` (sub-budget first step), candidate figure, README SC5 command, local dry run (wave 4)
+- [ ] 207-08-PLAN.md — Session-1 script with stubbed self-test and guide (staging-host gate, zero read-back gates); the phase's full-suite E2E run (expected 974) and VALIDATION (wave 5)
+- [ ] 207-09-PLAN.md — Operator session 1 (checkpoint, not autonomous): choices, the staging sitting, evidence; LOAD-06 met or routed to `/gsd-plan-phase 207 --gaps` (wave 6)
 
 ### Phase 208: Admin Candidate Management
 **Goal**: An administrator handles the candidate support cases of a running election in the Admin App instead of the Supabase dashboard.

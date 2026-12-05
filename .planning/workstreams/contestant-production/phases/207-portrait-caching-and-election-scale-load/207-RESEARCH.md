@@ -536,18 +536,22 @@ A bash script in the phase's `evidence/` directory, with a `--self-test` that st
 | A9 | One token refresh per candidate-hour stays under `rate_limit_token_refresh = 150` per 5 min at D-83 scale | The likely limit | Long sessions on launch day are throttled; the k6 sessions are short and do not exercise refreshes |
 | A10 | SvelteKit dev reads the form-action origin from the request's `Host`, so `Origin: http://host.docker.internal:<port>` passes | Pitfall 5 | Local sign-ins are refused; set `ORIGIN` for the dev server |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Second project with the override, or the served project?**
    - What we know: isolation by `project_id` is sound. The frontend serves one project. The override is a proven one-observation mechanism.
    - What's unclear: the operator's appetite for two extra rollouts. (Staging is serving no real voters.)
    - Recommendation: plan the override path. Put the served-project fallback in the session script as an alternate branch, and let the operator choose at step 5.
+   - **RESOLVED (planning, 2026-12-05):** the override path is primary; `--copy served` is the alternate branch of `207-session-1.sh` using the `load-served` template (no settings written) with a settings checksum; the operator picks at 207-09 Task 1.
 2. **Should the first-sign-in (invitation link) path be loaded too?**
    - What we know: the launch burst is invitation-driven. `/auth/confirm` POST → `verifyOtp` from the server spends `rate_limit_verify`. Links can be minted without mail through the Admin API `generateLink` in the accounts script, with the secret key held only by that script, and handed to k6 as `token_hash` values.
    - What's unclear: whether the operator wants that scope, and whether `generateLink` on hosted sends nothing while the send-email hook is on [ASSUMED: it does not send].
    - Recommendation: build the password journey (D-82). Add an optional `--first-sign-in` variant only if cheap. In any case, record in the evidence that `rate_limit_verify` has the same per-server-IP shape, and raise it together with `rate_limit_otp` in any LOAD-06 change.
+   - **RESOLVED (planning, 2026-12-05):** included as an optional, separately switchable step, off by default: `load-accounts create --link-tokens` (207-05) and `--first-sign-in` on the candidate wrapper and the session script (207-07, 207-08).
 3. **Whether the peak in D-83 holds.** The operator confirms it at session 1. The steps are arguments, so a different peak changes no code.
+   - **RESOLVED (planning, 2026-12-05):** parameterised (`--candidates`, `--first-hour-share`, `--peak-factor` → `PEAK_PER_MINUTE`, default 50); confirmed by the operator at 207-09 Task 1 and session step 0.
 4. **The exact request set per question move** (the number of `__data.json` per move, and whether the protected layout's server load reruns). Measure it locally first (Pattern 4) and commit the counts as the journey shape.
+   - **RESOLVED (planning, 2026-12-05):** 207-07 Task 1 measures it in a real browser before the k6 script is written and commits `candidate-journey-shape.json`, which the script reads.
 
 ## Environment Availability
 
