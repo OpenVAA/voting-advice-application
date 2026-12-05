@@ -129,7 +129,7 @@ describe('kit.config.js — files.assets', () => {
   });
 
   it('is the merged dir when instanceAssetsDir returns one', async () => {
-    const merged = '/abs/apps/frontend/.instance/static-0123456789abcdef';
+    const merged = `/abs/apps/frontend/.instance/static-${'0'.repeat(64)}`;
     const { built } = await configWithAssetsDir(merged);
     expect(built.files?.assets).toBe(merged);
   });

@@ -19,6 +19,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { instanceAssetsDir, keepAssetsDirFresh } from './instanceAssets.js';
+import type * as Fs from 'node:fs';
+import type * as InstanceAssets from './instanceAssets.js';
 
 /**
  * The instance static-asset layer: `instance/static/` laid over the frontend's `static/` by relative path.
@@ -62,7 +64,23 @@ describe('instanceAssetsDir', () => {
     utimesSync(path, seconds, seconds);
   }
 
+  /**
+   * Load a fresh copy of `instanceAssets.js` whose `renameSync` is `renameSync`, so build()'s rename can be made to meet a dir another loader placed or to fail.
+   */
+  async function loadWithRename(
+    renameSync: (fs: typeof Fs, from: string, to: string) => void
+  ): Promise<typeof InstanceAssets> {
+    vi.doMock('node:fs', async (importOriginal) => {
+      const fs = await importOriginal<typeof Fs>();
+      return { ...fs, renameSync: (from: string, to: string) => renameSync(fs, from, to) };
+    });
+    vi.resetModules();
+    return import('./instanceAssets.js');
+  }
+
   afterEach(() => {
+    vi.doUnmock('node:fs');
+    vi.resetModules();
     while (roots.length) rmSync(roots.pop() as string, { recursive: true, force: true });
   });
 
@@ -187,6 +205,32 @@ process.stdout.write(instanceAssetsDir({ repoRoot: ${JSON.stringify(repoRoot)}, 
     expect(statSync(dir).ino).toBe(ino);
     expect(listFiles(dir)).toEqual([...files, 'placed-by-other-loader.txt'].sort());
     expect(readdirSync(join(frontendDir, '.instance'))).toEqual([relative(dirname(dir), dir)]);
+  });
+
+  it('keeps the dir another loader placed at the fingerprint path while this one was copying', async () => {
+    const { repoRoot, frontendDir } = makeTree();
+    writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
+    let placedAt: string | undefined;
+    const { instanceAssetsDir: load } = await loadWithRename((fs, from, to) => {
+      placedAt = to;
+      fs.mkdirSync(to, { recursive: true });
+      fs.writeFileSync(join(to, 'placed-by-other-loader.txt'), 'OTHER');
+      fs.renameSync(from, to);
+    });
+    const dir = load({ repoRoot, frontendDir });
+    expect(dir).toBe(placedAt);
+    expect(relative(resolve(frontendDir, '.instance'), dir)).toMatch(MERGED_DIR);
+    expect(readFileSync(join(dir, 'placed-by-other-loader.txt'), 'utf8')).toBe('OTHER');
+    expect(readdirSync(join(frontendDir, '.instance')).filter((name) => name.startsWith('static.tmp-'))).toEqual([]);
+  });
+
+  it('rethrows a rename error other than a dir already at the fingerprint path', async () => {
+    const { repoRoot, frontendDir } = makeTree();
+    writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
+    const { instanceAssetsDir: load } = await loadWithRename(() => {
+      throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+    });
+    expect(() => load({ repoRoot, frontendDir })).toThrow('permission denied');
   });
 
   it('prunes only the other dirs and leftovers that are more than a day old', () => {
