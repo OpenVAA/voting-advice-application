@@ -1,5 +1,6 @@
 import type { AcceptEffect, NominationActionOutcome, QueueKind } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
+import type { BulkCounts, BulkSkipReason } from './bulkPlan';
 
 /** The name of each kind of pending task. */
 export const QUEUE_KIND_KEYS: Readonly<Record<QueueKind, TranslationKey>> = {
@@ -51,3 +52,20 @@ export function queueKindKey(kind: string): TranslationKey | undefined {
 function isKeyOf<TRecord extends object>(record: TRecord, key: string): key is Extract<keyof TRecord, string> {
   return Object.hasOwn(record, key);
 }
+
+/** Why a bulk action leaves a selected row out. */
+export const SKIP_REASON_KEYS: Readonly<Record<BulkSkipReason, TranslationKey>> = {
+  'needs-choice': 'adminApp.pendingTasks.bulk.skipped.needsChoice',
+  'parent-required': 'adminApp.pendingTasks.bulk.skipped.parentRequired',
+  'not-applicable': 'adminApp.pendingTasks.bulk.skipped.notApplicable'
+};
+
+/** What a bulk action will do, one line per effect, in the order the confirmation lists them. */
+export const BULK_COUNT_KEYS: Readonly<Record<keyof BulkCounts, TranslationKey>> = {
+  link: 'adminApp.pendingTasks.bulk.counts.link',
+  create: 'adminApp.pendingTasks.bulk.counts.create',
+  confirm: 'adminApp.pendingTasks.bulk.counts.confirm',
+  approve: 'adminApp.pendingTasks.bulk.counts.approve',
+  reject: 'adminApp.pendingTasks.bulk.counts.reject',
+  delete: 'adminApp.pendingTasks.bulk.counts.delete'
+};

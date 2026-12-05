@@ -5,6 +5,42 @@
       "create": "Accepter crée {party}.",
       "link": "Accepter rattache ces candidatures à {party}."
     },
+    "bulk": {
+      "accept": "Accepter ({count})",
+      "acceptTitle": "Accepter les tâches sélectionnées ?",
+      "cancel": "Annuler",
+      "confirmAccept": "Accepter",
+      "confirmReject": "Rejeter",
+      "counts": {
+        "approve": "Approuver le changement de nom : {count}",
+        "confirm": "Confirmer : {count}",
+        "create": "Créer le parti ou l’alliance demandé : {count}",
+        "delete": "Supprimer le parti non confirmé : {count}",
+        "link": "Rattacher au parti ou à l’alliance existant : {count}",
+        "reject": "Rejeter : {count}"
+      },
+      "label": "Actions groupées",
+      "reason": "Motif (facultatif, affiché aux candidats)",
+      "reject": "Rejeter ({count})",
+      "rejectTitle": "Rejeter les tâches sélectionnées ?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune tâche sélectionnée",
+            "count=1": "1 tâche sélectionnée",
+            "count=*": "{count} tâches sélectionnées"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Plusieurs partis portent ce nom. Choisissez-en un dans la tâche elle-même.",
+        "notApplicable": "Rejeter laisse une candidature non confirmée telle quelle.",
+        "parentRequired": "L’élection exige un parti. Rattachez ou fusionnez dans la tâche elle-même."
+      },
+      "skippedHeading": "Laissées de côté : {count}"
+    },
     "columns": {
       "contestant": "Candidat",
       "currentName": "Nom actuel",
@@ -109,10 +145,21 @@
     },
     "readOnly": "Vous voyez les tâches en attente, mais les traiter nécessite une autorisation que vous n’avez pas.",
     "regionLabel": "Tableau des tâches en attente",
+    "result": {
+      "failed": "Les tâches n’ont pas pu être traitées. Veuillez réessayer.",
+      "forbidden": "Vous n’êtes pas autorisé à traiter ces tâches.",
+      "heading": "Résultats",
+      "invalid": "Les tâches n’ont pas pu être traitées telles qu’envoyées. Rechargez la page et réessayez.",
+      "noticeFailed": "Les décisions ont été enregistrées, mais l’e-mail n’a pas pu être envoyé à tous les candidats."
+    },
     "search": {
       "label": "Rechercher",
       "placeholder": "Nom, parti ou circonscription",
       "submit": "Rechercher"
+    },
+    "select": {
+      "all": "Tout sélectionner sur cette page",
+      "row": "Sélectionner {subject}"
     },
     "title": "Tâches en attente",
     "unconfirmed": {

@@ -5,6 +5,42 @@
       "create": "Nõustumine loob erakonna {party}.",
       "link": "Nõustumine seob need kandideerimised erakonnaga {party}."
     },
+    "bulk": {
+      "accept": "Võta vastu ({count})",
+      "acceptTitle": "Kas võtta valitud ülesanded vastu?",
+      "cancel": "Tühista",
+      "confirmAccept": "Võta vastu",
+      "confirmReject": "Lükka tagasi",
+      "counts": {
+        "approve": "Kiida nimemuutus heaks: {count}",
+        "confirm": "Kinnita: {count}",
+        "create": "Loo taotletud erakond või liit: {count}",
+        "delete": "Eemalda kinnitamata erakond: {count}",
+        "link": "Seo olemasoleva erakonna või liiduga: {count}",
+        "reject": "Lükka tagasi: {count}"
+      },
+      "label": "Hulgitoimingud",
+      "reason": "Põhjendus (valikuline, näidatakse kandidaatidele)",
+      "reject": "Lükka tagasi ({count})",
+      "rejectTitle": "Kas lükata valitud ülesanded tagasi?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ühtegi ülesannet pole valitud",
+            "count=1": "1 ülesanne valitud",
+            "count=*": "{count} ülesannet valitud"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Selle nimega on mitu erakonda. Vali üks ülesande enda juures.",
+        "notApplicable": "Tagasilükkamine jätab kinnitamata kandideerimise samaks.",
+        "parentRequired": "Valimised nõuavad erakonda. Seo või ühenda ülesande enda juures."
+      },
+      "skippedHeading": "Välja jäetud: {count}"
+    },
     "columns": {
       "contestant": "Kandidaat",
       "currentName": "Praegune nimi",
@@ -109,10 +145,21 @@
     },
     "readOnly": "Sa näed ootel ülesandeid, kuid nende lahendamiseks on vaja õigust, mida sul ei ole.",
     "regionLabel": "Ootel ülesannete tabel",
+    "result": {
+      "failed": "Ülesandeid ei saanud lahendada. Proovi uuesti.",
+      "forbidden": "Sul pole õigust neid ülesandeid lahendada.",
+      "heading": "Tulemused",
+      "invalid": "Ülesandeid ei saanud saadetud kujul lahendada. Laadi leht uuesti ja proovi uuesti.",
+      "noticeFailed": "Otsused salvestati, kuid e-kirja ei saanud kõigile kandidaatidele saata."
+    },
     "search": {
       "label": "Otsing",
       "placeholder": "Nimi, erakond või valimisringkond",
       "submit": "Otsi"
+    },
+    "select": {
+      "all": "Vali kõik sellel lehel",
+      "row": "Vali {subject}"
     },
     "title": "Ootel ülesanded",
     "unconfirmed": {

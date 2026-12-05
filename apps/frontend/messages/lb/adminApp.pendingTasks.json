@@ -5,6 +5,42 @@
       "create": "Akzeptéieren erstellt {party}.",
       "link": "Akzeptéieren verbënnt dës Nominatiounen mat {party}."
     },
+    "bulk": {
+      "accept": "Akzeptéieren ({count})",
+      "acceptTitle": "Déi ausgewielten Aufgaben akzeptéieren?",
+      "cancel": "Ofbriechen",
+      "confirmAccept": "Akzeptéieren",
+      "confirmReject": "Refuséieren",
+      "counts": {
+        "approve": "Den Nummwiessel guttheeschen: {count}",
+        "confirm": "Confirméieren: {count}",
+        "create": "Déi ugefroten Partei oder Allianz uleeën: {count}",
+        "delete": "Déi net confirméiert Partei läschen: {count}",
+        "link": "Mat enger bestehender Partei oder Allianz verbannen: {count}",
+        "reject": "Refuséieren: {count}"
+      },
+      "label": "Sammelaktiounen",
+      "reason": "Begrënnung (fakultativ, gëtt de Kandidaten gewisen)",
+      "reject": "Refuséieren ({count})",
+      "rejectTitle": "Déi ausgewielten Aufgaben refuséieren?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Aufgab ausgewielt",
+            "count=1": "1 Aufgab ausgewielt",
+            "count=*": "{count} Aufgaben ausgewielt"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Méi Parteien hunn dësen Numm. Wielt eng an der Aufgab selwer.",
+        "notApplicable": "E Refus léisst eng net confirméiert Nominatioun, wéi se ass.",
+        "parentRequired": "D’Wal verlaangt eng Partei. Verbannt oder fusionéiert an der Aufgab selwer."
+      },
+      "skippedHeading": "Ausgelooss: {count}"
+    },
     "columns": {
       "contestant": "Kandidat",
       "currentName": "Aktuellen Numm",
@@ -109,10 +145,21 @@
     },
     "readOnly": "Dir gesitt déi oppen Aufgaben, mee fir se ze léisen, braucht Dir eng Berechtegung, déi Dir net hutt.",
     "regionLabel": "Tabell vun den oppenen Aufgaben",
+    "result": {
+      "failed": "D’Aufgaben konnten net geléist ginn. Probéiert nach eng Kéier.",
+      "forbidden": "Dir däerft dës Aufgaben net léisen.",
+      "heading": "Resultater",
+      "invalid": "D’Aufgaben konnten net esou wéi geschéckt geléist ginn. Lued d’Säit nei a probéiert nach eng Kéier.",
+      "noticeFailed": "D’Decisioune goufe gespäichert, mee d’E-Mail konnt net un all Kandidaten geschéckt ginn."
+    },
     "search": {
       "label": "Sichen",
       "placeholder": "Numm, Partei oder Wahlbezierk",
       "submit": "Sichen"
+    },
+    "select": {
+      "all": "All op dëser Säit auswielen",
+      "row": "{subject} auswielen"
     },
     "title": "Oppen Aufgaben",
     "unconfirmed": {

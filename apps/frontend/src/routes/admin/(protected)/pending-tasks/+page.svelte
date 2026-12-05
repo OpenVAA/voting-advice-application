@@ -7,29 +7,43 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 - The URL holds the kind, the election, the search and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
 - The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
-- A user who may read the queue but not resolve it is told so.
+- A user who may resolve the tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
+- A user who may read the queue but not resolve it is told so, and sees no checkbox and no action.
 - An empty queue says that there are no pending tasks; a search or filter that finds nothing, or a page past the last, says that nothing matches; a queue that could not be read says so.
 -->
 
 <script lang="ts">
   import { QUEUE_KINDS, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+  import { tick, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { MainContent } from '#layouts/main/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { queueColumns } from '#lib/admin/pendingTasks/columns.ts';
+  import { ActionResultReport, BulkActionBar } from '#lib/admin/pendingTasks/components/index.ts';
   import { ACCEPT_EFFECT_KEYS, QUEUE_KIND_KEYS } from '#lib/admin/pendingTasks/labels.ts';
   import {
     parsePendingTasksQuery,
     pendingTasksPageCount,
     serializePendingTasksQuery
   } from '#lib/admin/pendingTasks/queueQuery.ts';
+  import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { translate } from '#lib/i18n/index.ts';
-  import { goto } from '$app/navigation';
+  import { applyAction, enhance } from '$app/forms';
+  import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
-  import type { EntityNames, LocalizedText, QueueRow, ServedEntityType } from '@openvaa/app-shared';
-  import type { AdminColumn } from '#lib/admin/components/table/index.ts';
+  import type {
+    EntityNames,
+    LocalizedText,
+    NominationActionResult,
+    QueueRow,
+    ServedEntityType
+  } from '@openvaa/app-shared';
+  import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
+  import type { BulkPlan } from '#lib/admin/pendingTasks/bulkPlan.ts';
   import type { PendingTasksListQuery } from '#lib/admin/pendingTasks/queueQuery.ts';
+  import type { TranslationKey } from '#types/index.ts';
+  import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -77,15 +91,100 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
   /** A localized or plain name in the current locale, or the no-name text. */
   function textOf(value: string | LocalizedText | null | undefined): string {
-    return translate(value, ctx.locale) || t('adminApp.pendingTasks.noName');
+    return nameText(value, ctx.locale, t('adminApp.pendingTasks.noName'));
   }
 
   /** An entity's names as one line: a candidate's first and last name, an organization's name with its short name. */
   function namesOf(names: EntityNames | NameChangeRow['current']): string {
-    if ('first_name' in names) return [names.first_name, names.last_name].filter(Boolean).join(' ') || textOf(null);
-    const name = textOf(names.name);
-    const short = names.short_name ? translate(names.short_name, ctx.locale) : '';
-    return short ? `${name} (${short})` : name;
+    return namesText(names, ctx.locale, t('adminApp.pendingTasks.noName'));
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // Selection and bulk actions
+  ////////////////////////////////////////////////////////////////////
+
+  /** The selected row ids. */
+  const selected = new SvelteSet<string>();
+  const queryKey = $derived(serializePendingTasksQuery(data.query));
+  $effect(() => {
+    void queryKey;
+    untrack(() => selected.clear());
+  });
+
+  const selection: AdminTableSelection<QueueRow> | undefined = $derived(
+    data.mayResolve
+      ? {
+          selected,
+          label: (row) =>
+            t('adminApp.pendingTasks.select.row', {
+              subject: rowSubject(row, ctx.locale, t('adminApp.pendingTasks.noName'))
+            }),
+          selectAllLabel: t('adminApp.pendingTasks.select.all'),
+          onChange: (next) => {
+            selected.clear();
+            for (const id of next) selected.add(id);
+          }
+        }
+      : undefined
+  );
+
+  /** The answer of the `apply` action this page reads. */
+  type ApplyDone = { type: 'done'; results: Array<NominationActionResult>; noticeFailed: boolean };
+
+  let applyForm = $state<HTMLFormElement | undefined>();
+  /** The `actions` field of the next post. */
+  let applyField = $state('');
+  /** The plan being applied and the rows it was made from, which name the rows of its report. */
+  let sending: { plan: BulkPlan; rows: ReadonlyArray<QueueRow> } | null = null;
+  let applying = $state(false);
+  /** The latest report; `key` remounts it, so each new one takes focus. */
+  let report = $state<{
+    key: number;
+    plan: BulkPlan;
+    rows: ReadonlyArray<QueueRow>;
+    results: Array<NominationActionResult>;
+    noticeFailed: boolean;
+  } | null>(null);
+  /** The latest refusal of a whole call, as the status line announces it. */
+  let status = $state<TranslationKey | null>(null);
+
+  async function apply(plan: BulkPlan): Promise<void> {
+    if (applying || !applyForm) return;
+    sending = { plan, rows: queuePage?.rows ?? [] };
+    applyField = JSON.stringify(plan.actions);
+    await tick();
+    applyForm.requestSubmit();
+  }
+
+  /** The enhance callback of the apply form. */
+  function submit(): ReturnType<SubmitFunction<ApplyDone>> {
+    const sent = sending;
+    status = null;
+    applying = true;
+    return async ({ result }) => {
+      try {
+        if (result.type === 'redirect') return applyAction(result);
+        if (result.type === 'success' && result.data?.type === 'done' && sent) {
+          report = {
+            key: (report?.key ?? 0) + 1,
+            plan: sent.plan,
+            rows: sent.rows,
+            results: result.data.results,
+            noticeFailed: result.data.noticeFailed
+          };
+          selected.clear();
+          await invalidateAll();
+        } else if (result.type === 'failure' && (result.status === 401 || result.status === 403)) {
+          status = 'adminApp.pendingTasks.result.forbidden';
+        } else if (result.type === 'failure' && result.status === 400) {
+          status = 'adminApp.pendingTasks.result.invalid';
+        } else {
+          status = 'adminApp.pendingTasks.result.failed';
+        }
+      } finally {
+        applying = false;
+      }
+    };
   }
 
   /** The Admin App page of an entity, for the entity types it serves. */
@@ -203,6 +302,28 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       <p class="text-center" data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
     {/if}
 
+    <p role="status" aria-live="polite" class="text-error" data-testid="admin-pending-tasks-status">
+      {status ? t(status) : ''}
+    </p>
+
+    {#if report}
+      {#key report.key}
+        <ActionResultReport
+          results={report.results}
+          rowIdOfAction={report.plan.rowIdOfAction}
+          skipped={report.plan.skipped}
+          rows={report.rows}
+          noticeFailed={report.noticeFailed} />
+      {/key}
+    {/if}
+
+    {#if data.mayResolve}
+      <!-- bind: keep — applyForm is a $state single ref; submitted from the bar's callback -->
+      <form method="POST" action="?/apply" hidden bind:this={applyForm} use:enhance={submit}>
+        <input type="hidden" name="actions" value={applyField} />
+      </form>
+    {/if}
+
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
       <label class="flex flex-col">
         <span>{t('adminApp.pendingTasks.filters.kind')}</span>
@@ -250,6 +371,9 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         {t('adminApp.pendingTasks.pager.total', { total: queuePage.total })}
       </p>
       {#if queuePage.rows.length > 0}
+        {#if data.mayResolve}
+          <BulkActionBar rows={queuePage.rows} {selected} onApply={apply} pending={applying} />
+        {/if}
         <AdminTable
           rows={queuePage.rows}
           rowId={(row) => row.id}
@@ -258,7 +382,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           regionLabel={t('adminApp.pendingTasks.regionLabel')}
           regionTestId="admin-pending-tasks-scroll-region"
           tableTestId="admin-pending-tasks-table"
-          rowTestId="admin-pending-tasks-row" />
+          rowTestId="admin-pending-tasks-row"
+          {selection} />
       {:else if narrowed || queuePage.total > 0}
         <p class="text-center" data-testid="admin-pending-tasks-no-result">{t('adminApp.pendingTasks.noResults')}</p>
       {:else}

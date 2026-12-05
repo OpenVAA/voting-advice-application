@@ -192,10 +192,10 @@ describe('ActionResultReport', () => {
     });
     const lines = [...target.querySelectorAll(`[data-testid="${REPORT}-row"]`)].map(textOf);
     expect(lines).toEqual([
-      'adminApp.pendingTasks.result.row{"subject":"Uusi Puolue · Election","outcome":"adminApp.pendingTasks.outcomes.done"}',
-      'adminApp.pendingTasks.result.row{"subject":"Placeholder Party","outcome":"adminApp.pendingTasks.outcomes.parentRequired"}',
-      'adminApp.pendingTasks.result.row{"subject":"Old Name","outcome":"adminApp.pendingTasks.outcomes.changed"}',
-      'adminApp.pendingTasks.result.row{"subject":"Carl C","outcome":"adminApp.pendingTasks.bulk.skipped.notApplicable"}'
+      'Uusi Puolue · Election adminApp.pendingTasks.outcomes.done',
+      'Placeholder Party adminApp.pendingTasks.outcomes.parentRequired',
+      'Old Name adminApp.pendingTasks.outcomes.changed',
+      'Carl C adminApp.pendingTasks.bulk.skipped.notApplicable'
     ]);
     expect(target.querySelector(`[data-testid="${REPORT}-notice-failed"]`)).toBeNull();
   });
@@ -232,7 +232,7 @@ describe('ActionResultReport', () => {
       noticeFailed: false
     });
     expect(textOf(one(target, `${REPORT}-row`))).toBe(
-      'adminApp.pendingTasks.result.row{"subject":"adminApp.pendingTasks.noName","outcome":"adminApp.pendingTasks.outcomes.failed"}'
+      'adminApp.pendingTasks.noName adminApp.pendingTasks.outcomes.failed'
     );
   });
 });

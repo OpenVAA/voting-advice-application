@@ -5,6 +5,42 @@
       "create": "Hyväksyminen luo puolueen {party}.",
       "link": "Hyväksyminen liittää nämä ehdokkuudet puolueeseen {party}."
     },
+    "bulk": {
+      "accept": "Hyväksy ({count})",
+      "acceptTitle": "Hyväksytäänkö valitut tehtävät?",
+      "cancel": "Peruuta",
+      "confirmAccept": "Hyväksy",
+      "confirmReject": "Hylkää",
+      "counts": {
+        "approve": "Hyväksy nimenmuutos: {count}",
+        "confirm": "Vahvista: {count}",
+        "create": "Luo pyydetty puolue tai liitto: {count}",
+        "delete": "Poista vahvistamaton puolue: {count}",
+        "link": "Liitä olemassa olevaan puolueeseen tai liittoon: {count}",
+        "reject": "Hylkää: {count}"
+      },
+      "label": "Joukkotoiminnot",
+      "reason": "Perustelu (vapaaehtoinen, näytetään ehdokkaille)",
+      "reject": "Hylkää ({count})",
+      "rejectTitle": "Hylätäänkö valitut tehtävät?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei valittuja tehtäviä",
+            "count=1": "1 tehtävä valittu",
+            "count=*": "{count} tehtävää valittu"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Tällä nimellä on useita puolueita. Valitse puolue tehtävästä itsestään.",
+        "notApplicable": "Hylkääminen jättää vahvistamattoman ehdokkuuden ennalleen.",
+        "parentRequired": "Vaali edellyttää puoluetta. Liitä tai yhdistä tehtävästä itsestään."
+      },
+      "skippedHeading": "Jätetään pois: {count}"
+    },
     "columns": {
       "contestant": "Ehdokas",
       "currentName": "Nykyinen nimi",
@@ -109,10 +145,21 @@
     },
     "readOnly": "Näet odottavat tehtävät, mutta niiden ratkaiseminen vaatii oikeuden, jota sinulla ei ole.",
     "regionLabel": "Odottavien tehtävien taulukko",
+    "result": {
+      "failed": "Tehtäviä ei voitu ratkaista. Yritä uudelleen.",
+      "forbidden": "Sinulla ei ole oikeutta ratkaista näitä tehtäviä.",
+      "heading": "Tulokset",
+      "invalid": "Tehtäviä ei voitu ratkaista lähetetyssä muodossa. Lataa sivu uudelleen ja yritä uudelleen.",
+      "noticeFailed": "Päätökset tallennettiin, mutta sähköpostia ei voitu lähettää kaikille ehdokkaille."
+    },
     "search": {
       "label": "Haku",
       "placeholder": "Nimi, puolue tai vaalipiiri",
       "submit": "Hae"
+    },
+    "select": {
+      "all": "Valitse kaikki tällä sivulla",
+      "row": "Valitse {subject}"
     },
     "title": "Odottavat tehtävät",
     "unconfirmed": {

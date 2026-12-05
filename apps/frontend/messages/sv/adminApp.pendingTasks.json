@@ -5,6 +5,42 @@
       "create": "Godkännande skapar {party}.",
       "link": "Godkännande kopplar dessa nomineringar till {party}."
     },
+    "bulk": {
+      "accept": "Godkänn ({count})",
+      "acceptTitle": "Godkänna de valda uppgifterna?",
+      "cancel": "Avbryt",
+      "confirmAccept": "Godkänn",
+      "confirmReject": "Avvisa",
+      "counts": {
+        "approve": "Godkänn namnbytet: {count}",
+        "confirm": "Bekräfta: {count}",
+        "create": "Skapa det begärda partiet eller förbundet: {count}",
+        "delete": "Ta bort det obekräftade partiet: {count}",
+        "link": "Koppla till ett befintligt parti eller förbund: {count}",
+        "reject": "Avvisa: {count}"
+      },
+      "label": "Massåtgärder",
+      "reason": "Motivering (valfri, visas för kandidaterna)",
+      "reject": "Avvisa ({count})",
+      "rejectTitle": "Avvisa de valda uppgifterna?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga uppgifter valda",
+            "count=1": "1 uppgift vald",
+            "count=*": "{count} uppgifter valda"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Flera partier har det här namnet. Välj ett i själva uppgiften.",
+        "notApplicable": "Att avvisa lämnar en obekräftad nominering som den är.",
+        "parentRequired": "Valet kräver ett parti. Koppla eller slå samman i själva uppgiften."
+      },
+      "skippedHeading": "Utelämnas: {count}"
+    },
     "columns": {
       "contestant": "Kandidat",
       "currentName": "Nuvarande namn",
@@ -109,10 +145,21 @@
     },
     "readOnly": "Du kan se de väntande uppgifterna, men för att lösa dem krävs en behörighet som du inte har.",
     "regionLabel": "Tabell över väntande uppgifter",
+    "result": {
+      "failed": "Uppgifterna kunde inte avgöras. Försök igen.",
+      "forbidden": "Du har inte behörighet att avgöra dessa uppgifter.",
+      "heading": "Resultat",
+      "invalid": "Uppgifterna kunde inte avgöras som de skickades. Ladda om sidan och försök igen.",
+      "noticeFailed": "Besluten sparades, men e-posten kunde inte skickas till alla kandidater."
+    },
     "search": {
       "label": "Sök",
       "placeholder": "Namn, parti eller valkrets",
       "submit": "Sök"
+    },
+    "select": {
+      "all": "Välj alla på den här sidan",
+      "row": "Välj {subject}"
     },
     "title": "Väntande uppgifter",
     "unconfirmed": {

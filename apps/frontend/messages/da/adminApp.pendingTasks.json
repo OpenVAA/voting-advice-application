@@ -5,6 +5,42 @@
       "create": "Godkendelse opretter {party}.",
       "link": "Godkendelse knytter disse nomineringer til {party}."
     },
+    "bulk": {
+      "accept": "Godkend ({count})",
+      "acceptTitle": "Godkend de valgte opgaver?",
+      "cancel": "Annuller",
+      "confirmAccept": "Godkend",
+      "confirmReject": "Afvis",
+      "counts": {
+        "approve": "Godkend navneændringen: {count}",
+        "confirm": "Bekræft: {count}",
+        "create": "Opret det ønskede parti eller forbund: {count}",
+        "delete": "Fjern det ubekræftede parti: {count}",
+        "link": "Knyt til et eksisterende parti eller forbund: {count}",
+        "reject": "Afvis: {count}"
+      },
+      "label": "Massehandlinger",
+      "reason": "Begrundelse (valgfri, vises for kandidaterne)",
+      "reject": "Afvis ({count})",
+      "rejectTitle": "Afvis de valgte opgaver?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen opgaver valgt",
+            "count=1": "1 opgave valgt",
+            "count=*": "{count} opgaver valgt"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": "Flere partier har dette navn. Vælg et i selve opgaven.",
+        "notApplicable": "En afvisning lader en ubekræftet nominering være, som den er.",
+        "parentRequired": "Valget kræver et parti. Knyt eller flet i selve opgaven."
+      },
+      "skippedHeading": "Udeladt: {count}"
+    },
     "columns": {
       "contestant": "Kandidat",
       "currentName": "Nuværende navn",
@@ -109,10 +145,21 @@
     },
     "readOnly": "Du kan se de ventende opgaver, men at løse dem kræver en tilladelse, du ikke har.",
     "regionLabel": "Tabel over ventende opgaver",
+    "result": {
+      "failed": "Opgaverne kunne ikke afgøres. Prøv igen.",
+      "forbidden": "Du har ikke tilladelse til at afgøre disse opgaver.",
+      "heading": "Resultater",
+      "invalid": "Opgaverne kunne ikke afgøres, som de blev sendt. Genindlæs siden, og prøv igen.",
+      "noticeFailed": "Beslutningerne blev gemt, men e-mailen kunne ikke sendes til alle kandidater."
+    },
     "search": {
       "label": "Søg",
       "placeholder": "Navn, parti eller valgkreds",
       "submit": "Søg"
+    },
+    "select": {
+      "all": "Vælg alle på denne side",
+      "row": "Vælg {subject}"
     },
     "title": "Ventende opgaver",
     "unconfirmed": {
