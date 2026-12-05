@@ -8,6 +8,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 - The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
 - A user who may resolve the tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
+- The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; a placeholder by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
+- The resolve dialog is the page's, not the row's, so that a dialog still open after the queue reloads, such as one reporting a logo that was not saved, outlives its row. A created party's logo is posted to `?/uploadPartyImage` after the create.
 - A user who may read the queue but not resolve it is told so, and sees no checkbox and no action.
 - An empty queue says that there are no pending tasks; a search or filter that finds nothing, or a page past the last, says that nothing matches; a queue that could not be read says so.
 -->
@@ -19,7 +21,12 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { MainContent } from '#layouts/main/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { queueColumns } from '#lib/admin/pendingTasks/columns.ts';
-  import { ActionResultReport, BulkActionBar } from '#lib/admin/pendingTasks/components/index.ts';
+  import {
+    ActionResultReport,
+    BulkActionBar,
+    ResolveRequestDialog,
+    RowActions
+  } from '#lib/admin/pendingTasks/components/index.ts';
   import { ACCEPT_EFFECT_KEYS, QUEUE_KIND_KEYS } from '#lib/admin/pendingTasks/labels.ts';
   import {
     parsePendingTasksQuery,
@@ -29,18 +36,20 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { namesText, nameText, rowSubject } from '#lib/admin/pendingTasks/subject.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { applyAction, enhance } from '$app/forms';
+  import { applyAction, deserialize, enhance } from '$app/forms';
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import type {
     EntityNames,
     LocalizedText,
+    NominationAction,
     NominationActionResult,
     QueueRow,
     ServedEntityType
   } from '@openvaa/app-shared';
   import type { AdminColumn, AdminTableSelection } from '#lib/admin/components/table/index.ts';
   import type { BulkPlan } from '#lib/admin/pendingTasks/bulkPlan.ts';
+  import type { RequestGroupRow } from '#lib/admin/pendingTasks/components/index.ts';
   import type { PendingTasksListQuery } from '#lib/admin/pendingTasks/queueQuery.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -65,8 +74,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   const narrowed = $derived(!!data.query.q || !!data.query.kind || !!data.query.election);
   const narrowedByFilter = $derived(!!data.query.kind || !!data.query.election);
 
-  const tableColumns: Array<AdminColumn<QueueRow>> = $derived(
-    queueColumns(data.query.kind).map(({ id, label }) => {
+  const tableColumns: Array<AdminColumn<QueueRow>> = $derived([
+    ...queueColumns(data.query.kind).map(({ id, label }): AdminColumn<QueueRow> => {
       const header = t(label);
       switch (id) {
         case 'kind':
@@ -86,8 +95,18 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
             cellClass: 'whitespace-nowrap'
           };
       }
-    })
-  );
+    }),
+    ...(data.mayResolve
+      ? [
+          {
+            id: 'actions',
+            header: t('adminApp.pendingTasks.columns.actions'),
+            cell: actionsCell,
+            cellTestId: 'admin-pending-tasks-cell-actions'
+          }
+        ]
+      : [])
+  ]);
 
   /** A localized or plain name in the current locale, or the no-name text. */
   function textOf(value: string | LocalizedText | null | undefined): string {
@@ -134,8 +153,12 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   let applyForm = $state<HTMLFormElement | undefined>();
   /** The `actions` field of the next post. */
   let applyField = $state('');
-  /** The plan being applied and the rows it was made from, which name the rows of its report. */
-  let sending: { plan: BulkPlan; rows: ReadonlyArray<QueueRow> } | null = null;
+  /** The plan being applied, the rows it was made from, which name the rows of its report, and who waits for its results. */
+  let sending: {
+    plan: BulkPlan;
+    rows: ReadonlyArray<QueueRow>;
+    settle: (results: Array<NominationActionResult> | undefined) => void;
+  } | null = null;
   let applying = $state(false);
   /** The latest report; `key` remounts it, so each new one takes focus. */
   let report = $state<{
@@ -148,23 +171,78 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   /** The latest refusal of a whole call, as the status line announces it. */
   let status = $state<TranslationKey | null>(null);
 
-  async function apply(plan: BulkPlan): Promise<void> {
-    if (applying || !applyForm) return;
-    sending = { plan, rows: queuePage?.rows ?? [] };
+  /** Post a plan through the apply form. Answers its results, or `undefined` when the call as a whole did not land. */
+  async function apply(plan: BulkPlan): Promise<Array<NominationActionResult> | undefined> {
+    if (applying || !applyForm) return undefined;
+    const form = applyForm;
+    const results = new Promise<Array<NominationActionResult> | undefined>((settle) => {
+      sending = { plan, rows: queuePage?.rows ?? [], settle };
+    });
     applyField = JSON.stringify(plan.actions);
     await tick();
-    applyForm.requestSubmit();
+    form.requestSubmit();
+    return results;
+  }
+
+  /** Send one action for one row, through the same form and report as a bulk plan. */
+  async function applyOne(row: QueueRow, action: NominationAction): Promise<NominationActionResult | undefined> {
+    const results = await apply({
+      actions: [action],
+      rowIdOfAction: [row.id],
+      skipped: [],
+      counts: { link: 0, create: 0, confirm: 0, approve: 0, reject: 0, delete: 0 }
+    });
+    return results?.[0];
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // Resolving a group and a created party's logo
+  ////////////////////////////////////////////////////////////////////
+
+  let resolveDialog = $state<ResolveRequestDialog | undefined>();
+  /** The group the resolve dialog was opened for, which names the row of its report. */
+  let resolving: RequestGroupRow | null = null;
+
+  function openResolve(row: RequestGroupRow): void {
+    resolving = row;
+    resolveDialog?.open(row);
+  }
+
+  function applyResolve(action: NominationAction): Promise<NominationActionResult | undefined> {
+    return resolving ? applyOne(resolving, action) : Promise.resolve(undefined);
+  }
+
+  /** Upload a created party's logo. Whether it was saved; a failure is answered, never thrown. */
+  async function uploadPartyImage(id: string, version: string, file: File): Promise<boolean> {
+    try {
+      const body = new FormData();
+      body.set('id', id);
+      body.set('expectedVersion', version);
+      body.set('image', file);
+      const response = await fetch('?/uploadPartyImage', {
+        method: 'POST',
+        body,
+        headers: { 'x-sveltekit-action': 'true' }
+      });
+      const result = deserialize(await response.text());
+      return result.type === 'success' && result.data?.type === 'saved';
+    } catch {
+      return false;
+    }
   }
 
   /** The enhance callback of the apply form. */
   function submit(): ReturnType<SubmitFunction<ApplyDone>> {
     const sent = sending;
+    sending = null;
     status = null;
     applying = true;
     return async ({ result }) => {
+      let results: Array<NominationActionResult> | undefined;
       try {
         if (result.type === 'redirect') return applyAction(result);
         if (result.type === 'success' && result.data?.type === 'done' && sent) {
+          results = result.data.results;
           report = {
             key: (report?.key ?? 0) + 1,
             plan: sent.plan,
@@ -183,6 +261,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         }
       } finally {
         applying = false;
+        sent?.settle(results);
       }
     };
   }
@@ -290,6 +369,16 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   {/if}
 {/snippet}
 
+{#snippet actionsCell(row: QueueRow)}
+  <RowActions
+    {row}
+    parents={data.parents}
+    mayResolve={data.mayResolve}
+    pending={applying}
+    onSubmit={(action) => applyOne(row, action)}
+    onResolve={openResolve} />
+{/snippet}
+
 {#snippet requestedCell(row: QueueRow)}
   <time datetime={row.sort_at}>{new Date(row.sort_at).toLocaleString(ctx.locale)}</time>
 {/snippet}
@@ -322,6 +411,14 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       <form method="POST" action="?/apply" hidden bind:this={applyForm} use:enhance={submit}>
         <input type="hidden" name="actions" value={applyField} />
       </form>
+      <!-- bind: keep — resolveDialog is a $state single ref; opened from a row's Resolve -->
+      <ResolveRequestDialog
+        bind:this={resolveDialog}
+        parents={data.parents}
+        defaultLocale={queuePage?.default_locale ?? ''}
+        onSubmit={applyResolve}
+        onUploadImage={uploadPartyImage}
+        partyHref={(id) => contestantHref('organization', id)} />
     {/if}
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
@@ -372,7 +469,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       </p>
       {#if queuePage.rows.length > 0}
         {#if data.mayResolve}
-          <BulkActionBar rows={queuePage.rows} {selected} onApply={apply} pending={applying} />
+          <BulkActionBar rows={queuePage.rows} {selected} onApply={(plan) => void apply(plan)} pending={applying} />
         {/if}
         <AdminTable
           rows={queuePage.rows}
