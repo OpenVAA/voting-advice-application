@@ -3,6 +3,7 @@
   "extends": "@openvaa/shared-config/ts",
   "compilerOptions": {
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "composite": false,
     "declarationMap": false,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
