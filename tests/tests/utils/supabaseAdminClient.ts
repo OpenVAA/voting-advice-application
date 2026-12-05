@@ -1075,6 +1075,40 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * The language stored for a user by email address: the `preferred_locale` of the user's metadata, which the Contestant App writes for the locale a protected page is served in and the mail it sends reads.
+   *
+   * @param email - Email address of the user
+   * @returns The stored locale, or `null` when none is stored.
+   * @throws Error if the users cannot be listed, if the user is not found or if the user cannot be read
+   */
+  async getPreferredLocale(email: string): Promise<string | null> {
+    const user = await this.findAuthUser(email, 'getPreferredLocale');
+    if (!user) throw new Error(`getPreferredLocale: no user found with email ${email}`);
+
+    const { data, error } = await this.client.auth.admin.getUserById(user.id);
+    if (error || !data.user) throw new Error(`getPreferredLocale: getUser failed: ${error?.message ?? 'no user'}`);
+    const stored: unknown = data.user.user_metadata?.preferred_locale;
+    return typeof stored === 'string' ? stored : null;
+  }
+
+  /**
+   * Store the language of a user by email address, as the `preferred_locale` of the user's metadata. The other keys of the metadata are kept.
+   *
+   * @param email - Email address of the user
+   * @param locale - The locale to store, or `null` to store none.
+   * @throws Error if the users cannot be listed, if the user is not found or if the update fails
+   */
+  async setPreferredLocale(email: string, locale: string | null): Promise<void> {
+    const user = await this.findAuthUser(email, 'setPreferredLocale');
+    if (!user) throw new Error(`setPreferredLocale: no user found with email ${email}`);
+
+    const { error } = await this.client.auth.admin.updateUserById(user.id, {
+      user_metadata: { preferred_locale: locale }
+    });
+    if (error) throw new Error(`setPreferredLocale: updateUser failed: ${error.message}`);
+  }
+
+  /**
    * Record that a user accepts the terms of use of this client's project.
    *
    * The table holds one row per user and project. The write ignores a row that already exists, so recording the same acceptance again leaves that row as it is and raises nothing. The service role has no caller identity for the column default to read, so the user is stated explicitly.

@@ -38,6 +38,7 @@
  *  - expectSignInAnswersLocked()   — the sign-in screen shows the sentence that says answers are locked.
  *  - signInScriptLoaded()          — wait until the sign-in screen's script has loaded.
  *  - expectNoPasswordYetLink(offered) — the link for a user without a password is there or is not.
+ *  - expectNoPasswordYetShowsWholeText() — the link for a user without a password shows its whole label in its box.
  *  - typeEmail(address)            — type an address into the email field.
  *  - followForgotPassword(locale?) — press the link that leads to the forgot-password page, and wait for that page's address.
  *  - followNoPasswordYet(locale?)  — press the link for a user without a password, which leads to the forgot-password page, and wait for that page's address.
@@ -74,6 +75,7 @@ import { expectLabelInRow, expectLabelOnOneLine } from '../../utils/labelInRow';
 import { localePath } from '../../utils/localePath';
 import { messageOf, messagesOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
+import { createPageGeometry } from '../shared/pageGeometry.fixture';
 import { readScreenShape } from '../shared/screenShape.fixture';
 import type { Locator, Page } from '@playwright/test';
 import type { ScreenShape } from '../shared/screenShape.fixture';
@@ -458,6 +460,16 @@ export function createContestantLoginPage(page: Page) {
       const link = page.getByTestId(ids.noPasswordYetLink);
       if (offered) await expect(link).toBeVisible();
       else await expect(link).toHaveCount(0);
+    },
+
+    /**
+     * Assert that the sign-in screen's link for a user without a password shows its whole label: no word of it reaches beyond the link's own box.
+     */
+    async expectNoPasswordYetShowsWholeText(): Promise<void> {
+      await createPageGeometry(page).expectShowsWholeText(
+        page.getByTestId(ids.noPasswordYetLink),
+        'the link for a user without a password'
+      );
     },
 
     /**

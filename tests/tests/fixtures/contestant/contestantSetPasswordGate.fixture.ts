@@ -16,6 +16,7 @@
  *  - setPassword(password)         — type the password and the same confirmation, then press the main button.
  *  - submit(password, confirmation) — type a password and a confirmation that may differ, then press the main button.
  *  - expectPasswordErrorShown(locale?) — the password field shows the error of a password that does not meet the requirements, in this locale, and is marked invalid.
+ *  - expectPasswordErrorShowsWholeText() — the password field's error shows its whole sentence in its box.
  *  - expectSaving()                — the view states that it is saving.
  *  - expectSaveFailure()           — the view states that the save failed, and shows its message.
  *  - expectUsernameField(address)  — the form holds the account's address in a field a password manager reads and a user does not see.
@@ -160,6 +161,16 @@ export function createContestantSetPasswordGate(page: Page, scope: Page | Locato
       await expect(
         scope.getByTestId(setterIds.password).getByTestId(testIds.shared.account.password.field)
       ).toHaveAttribute('aria-invalid', 'true');
+    },
+
+    /**
+     * Assert that the password field's error shows its whole sentence: no word of it reaches beyond the error's own box. For the view after {@link submit} with a password that does not meet the requirements.
+     */
+    async expectPasswordErrorShowsWholeText(): Promise<void> {
+      await createPageGeometry(page).expectShowsWholeText(
+        scope.getByTestId(setterIds.passwordError),
+        "the password field's error"
+      );
     },
 
     /**

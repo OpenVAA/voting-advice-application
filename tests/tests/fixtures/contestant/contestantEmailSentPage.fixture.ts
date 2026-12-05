@@ -26,6 +26,7 @@
  *  - followReturn()                — press the screen's way back.
  *  - followReturnByKeyboard()      — focus the screen's way back and press Enter.
  *  - expectAddressInsideScreen()   — the address lies inside the screen and shows its whole text.
+ *  - expectChangeAddressShowsWholeText() — the link back to the screen that asked for the address shows its whole label in its box.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
@@ -342,6 +343,16 @@ export function createContestantEmailSentPage(
       const address = page.getByTestId(ids.address);
       await geometry.expectInside(address, page.getByTestId(ids.page), 'the address on the "email sent" screen');
       await geometry.expectShowsWholeText(address, 'the address on the "email sent" screen');
+    },
+
+    /**
+     * Assert that the link back to the screen that asked for the address shows its whole label: no word of it reaches beyond the link's own box.
+     */
+    async expectChangeAddressShowsWholeText(): Promise<void> {
+      await createPageGeometry(page).expectShowsWholeText(
+        page.getByTestId(ids.changeAddress),
+        'the link back to the screen that asked for the address'
+      );
     }
   };
 }
