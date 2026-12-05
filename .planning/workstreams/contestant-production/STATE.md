@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 206-01-PLAN.md (shared clipped-text step; perm-contestant-nominations 164 green)
-last_updated: "2026-12-05T16:19:32.733Z"
-last_activity: 2026-12-05 -- 206-01 complete (shared clipped-text step)
+stopped_at: Completed 206-02-PLAN.md (locale through the contestant page objects; perm-closed-project 973 green)
+last_updated: "2026-12-05T17:31:22.966Z"
+last_activity: 2026-12-05 -- 206-02 complete (locale through the contestant page objects)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 87
-  percent: 82
+  completed_plans: 88
+  percent: 83
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 206
-Plan: 2 of 11 (1 done: 206-01)
+Plan: 3 of 11 (2 done: 206-01, 206-02)
 Status: Executing (phases 206 and 207 interleaved, one plan at a time)
-Last activity: 2026-12-05 -- 206-01 complete (shared clipped-text step)
+Last activity: 2026-12-05 -- 206-02 complete (locale through the contestant page objects)
 
-Progress: [████████░░] 82%
+Progress: [████████░░] 83%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 206-02 (206-01 done)
+**Current Plan:** 206-03 (206-01, 206-02 done)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -205,6 +205,9 @@ Progress: [████████░░] 82%
 - [Phase 209]: 209-16: fillNameRequest keeps its unbounded click; the Pending tasks search placeholder's constituency promise is deferred (deferred-items.md)
 - [Phase 206]: 206-01: the shared clip step (pageGeometry.expectNothingClipped) judges text lines against the viewport and the nearest overflow-x clipping ancestor, horizontally only; viewport = min(innerWidth, documentElement.clientWidth)
 - [Phase 206]: 206-01: a fit test that measures through a page fixture's own fit step (contestantNominationsPage.expectFitsViewport) needs its own pageGeometry.expectNothingClipped call; targeted run 206-01-perm-contestant-nominations 741/741, perm-contestant-nominations 164 (delta 0)
+- [Phase 206]: 206-02: the non-en lang poll lives in one helper, expectDocumentLocale (tests/tests/utils/documentLocale.ts), apart from localePath.ts; it returns at once for en
+- [Phase 206]: 206-02: path and copy assertions of the contestant page objects take the locale as an explicit trailing parameter (default 'en'), not as fixture state
+- [Phase 206]: 206-02: contestantSetPasswordGate.expectPasswordErrorShown(locale) added (expectFieldError asserts no text); contestantQuestionPage threads expectSaveReason only, it has no open step
 
 ### Carried to later phases
 
@@ -273,6 +276,7 @@ Progress: [████████░░] 82%
 | Phase 209 P15 | ~1.5h | 2 tasks | 3 files |
 | Phase 209 P16 | ~1.6h | 2 tasks | 9 files |
 | Phase 206 P01 | 2h25m | 2 tasks | 6 files |
+| Phase 206 P02 | 85 min | 3 tasks | 16 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -296,6 +300,6 @@ Progress: [████████░░] 82%
 
 ## Session Continuity
 
-**Stopped At:** Completed 206-01-PLAN.md (shared clipped-text step; perm-contestant-nominations 164 green)
+**Stopped At:** Completed 206-02-PLAN.md (locale through the contestant page objects; perm-closed-project 973 green)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
