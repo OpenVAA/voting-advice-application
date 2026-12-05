@@ -394,8 +394,13 @@ Requires:
 
 - `SUPABASE_URL` (e.g. `http://127.0.0.1:54321`) — set automatically by
   `supabase start`.
-- `SUPABASE_SERVICE_ROLE_KEY` — set automatically by `supabase start`;
-  readable via `yarn db:status`.
+- `SUPABASE_SECRET_KEY` — the local stack's secret key: the `SECRET_KEY` line of
+  `yarn workspace @openvaa/supabase supabase status -o env`, set in the
+  repo-root `.env`. It replaces `SUPABASE_SERVICE_ROLE_KEY`, which is no longer
+  read: `yarn db:seed` and `yarn db:seed:teardown` refuse a root `.env` that
+  still assigns that name (or `PUBLIC_SUPABASE_ANON_KEY` or `SUPABASE_ANON_KEY`),
+  or whose `SUPABASE_SECRET_KEY` holds the legacy service-role JWT, through
+  `scripts/assert-env-names-current.mjs`.
 
 Optional:
 
@@ -404,13 +409,12 @@ Optional:
   empty one, leaves the locality guard on. Set it per invocation, never in the
   repo-root `.env`.
 
-Missing env → `seed` exits 1 with an actionable message: the `Writer`
-constructor enforces both at construction time (NF-02), before any client is
-built. **`seed:teardown` does not go through the `Writer`** — it constructs
-`SupabaseAdminClient` directly, and that module falls back to
-`http://localhost:54321` and the published Supabase CLI demo service-role key
-when either variable is unset. So an unset environment makes teardown act on the
-local instance rather than fail; it never makes it act on nothing.
+Both CLIs require `SUPABASE_SECRET_KEY`: an unset or blank key makes `seed` and
+`seed:teardown` exit 1 with a message that names the variable and the command
+that prints it, before any client is built. `seed` also requires `SUPABASE_URL`,
+which the `Writer` constructor enforces (NF-02). **`seed:teardown` does not go
+through the `Writer`** — it constructs `SupabaseAdminClient` directly, which
+falls back to `http://localhost:54321` when `SUPABASE_URL` is unset.
 
 Both CLIs also fall back to `PUBLIC_SUPABASE_URL` when `SUPABASE_URL` is unset,
 and auto-load the repo-root `.env`. See the warning under Security Notes: that
@@ -426,7 +430,7 @@ executes any top-level code in the file. This is the SAME trust model as
 JSON templates (`.json` extension) parse as pure data and cannot execute code
 (T-58-05-02).
 
-**The service-role client only talks to a local Supabase.** The key bypasses
+**The service-role client only talks to a local Supabase.** The secret key bypasses
 RLS, `db:seed` writes in bulk, and `db:seed:teardown` deletes every row whose
 `external_id` matches the prefix across 10 content tables. So every service-role
 client dev-seed builds — both CLIs, the `Writer`, and the E2E harness through its
@@ -479,7 +483,7 @@ Run `yarn db:start` first.
 **`Error: Cannot reach Supabase at http://127.0.0.1:54321. Is 'supabase start' running?`**
 Check `yarn db:status`. If services are down, run `yarn db:start`.
 
-**`Error: Refusing to use the service-role key against non-local Supabase host '<host>'. ...`**
+**`Error: Refusing to use the secret key against non-local Supabase host '<host>'. ...`**
 `SUPABASE_URL` (or `PUBLIC_SUPABASE_URL`, when `SUPABASE_URL` is unset) names a
 host outside the local allowlist — often a repo-root `.env` or an exported shell
 variable pointing at a hosted instance. Point it back at the local stack

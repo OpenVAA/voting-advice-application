@@ -46,8 +46,12 @@ describe('USAGE (CLI-04)', () => {
     expect(USAGE).toContain('packages/dev-seed/README.md');
   });
 
-  it('documents SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars', () => {
+  it('documents SUPABASE_URL and SUPABASE_SECRET_KEY env vars', () => {
     expect(USAGE).toContain('SUPABASE_URL');
-    expect(USAGE).toContain('SUPABASE_SERVICE_ROLE_KEY');
+    expect(USAGE).toContain('SUPABASE_SECRET_KEY');
+  });
+
+  it('names the workspace command that prints the secret key, which runs from the repo root', () => {
+    expect(USAGE).toMatch(/`yarn workspace @openvaa\/supabase supabase\s+status -o env`/);
   });
 });
