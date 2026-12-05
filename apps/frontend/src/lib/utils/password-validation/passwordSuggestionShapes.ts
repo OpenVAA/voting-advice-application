@@ -1,12 +1,7 @@
 /**
- * The shapes of the passwords browsers and password managers suggest on the set-password and reset forms, and a
- * generator that turns a shape into a test password with exactly that shape.
+ * The shapes of the passwords browsers and password managers suggest on the set-password and reset forms, and a generator that turns a shape into a test password with exactly that shape.
  *
- * A shape is recorded at a sitting in a real browser or manager: the suggestion's length, which character classes it
- * contains, the symbol characters seen in it, and the source with its version and operating system. The suggestion
- * itself is never written down. A suggestion that the rule list accepts becomes a row of `RECORDED_SHAPES`; one that
- * the rule list refuses is recorded as a finding in `SITTING`, not as a row, and becomes a row only together with the
- * rule change that lets it pass.
+ * A shape is recorded at a sitting in a real browser or manager: the suggestion's length, which character classes it contains, the symbol characters seen in it, and the source with its version and operating system. The suggestion itself is never written down. A suggestion that the rule list accepts becomes a row of `RECORDED_SHAPES`; one that the rule list refuses is recorded as a finding in `SITTING`, not as a row, and becomes a row only together with the rule change that lets it pass.
  */
 
 /**
@@ -82,8 +77,7 @@ export interface PublicDescribedShape extends CharacterShape {
 }
 
 /**
- * The suggestion shapes publicly described before the sitting. The sitting is the authority; these pin today's
- * verdicts so that a rule change shows its effect on them.
+ * The suggestion shapes publicly described before the sitting. The sitting is the authority; these pin today's verdicts so that a rule change shows its effect on them.
  */
 export const PUBLIC_DESCRIBED_SHAPES: ReadonlyArray<PublicDescribedShape> = [
   {
@@ -116,8 +110,7 @@ export const PUBLIC_DESCRIBED_SHAPES: ReadonlyArray<PublicDescribedShape> = [
 ];
 
 /**
- * Letters that occur nowhere in an address like `candidate.with.a.long.address@example.org`, in an order with no
- * repeat, so a witness never contains a part of the address.
+ * Letters that occur nowhere in an address like `candidate.with.a.long.address@example.org`, in an order with no repeat, so a witness never contains a part of the address.
  */
 const LOWER_ALPHABET = 'bfjkquvyz';
 const UPPER_ALPHABET = LOWER_ALPHABET.toUpperCase();
@@ -125,13 +118,11 @@ const DIGIT_ALPHABET = '0123456789';
 const DEFAULT_SYMBOLS = '-';
 
 /**
- * A deterministic password with exactly the shape's length, character classes and symbol characters, with no run of
- * four equal characters and no `@`. It cycles through the present classes, each from its own alphabet.
+ * A deterministic password with exactly the shape's length, character classes and symbol characters, with no run of four equal characters and no `@`. It cycles through the present classes, each from its own alphabet.
  *
  * @param shape - The shape to build.
  * @returns The witness.
- * @throws If the shape has no class, is shorter than its number of classes, gives symbols without the symbol class or
- * symbols that are letters or digits, or is symbol-only with one symbol character (its witness would be one run).
+ * @throws If the shape has no class, is shorter than its number of classes, gives symbols without the symbol class or symbols that are letters or digits, or is symbol-only with one symbol character (its witness would be one run).
  */
 export function witnessOf(shape: CharacterShape): string {
   const { length, classes } = shape;
