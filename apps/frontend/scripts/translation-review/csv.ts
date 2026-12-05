@@ -2,8 +2,13 @@
  * The CSV form of a translation review sheet: written as UTF-8 with a byte order mark, CRLF line ends and RFC 4180 quoting, which spreadsheet programs open with the right encoding; read back from whatever such a program saves, a comma- or semicolon-delimited file, as long as it is UTF-8.
  */
 
+/** An input the review scripts cannot decide on, such as a sheet that is not UTF-8 or an input file of another shape; their command lines exit with 2 on it. */
+export class CannotDecideError extends Error {
+  override name = 'CannotDecideError';
+}
+
 /** The byte order mark that tells a spreadsheet program the file is UTF-8. */
-const BOM = '﻿';
+const BOM = String.fromCharCode(0xfeff);
 
 /** The delimiters a returned sheet may use: a spreadsheet in a Finnish or Swedish locale saves with `;`. */
 const DELIMITERS = [',', ';'] as const;
@@ -29,14 +34,14 @@ function quoteField(field: string): string {
  * Read a CSV file. The delimiter is the first `,` or `;` outside quotes on the header row.
  * @param bytes - The file's bytes.
  * @returns The records, each a list of fields.
- * @throws If the bytes are not UTF-8, with an instruction to save the sheet as "CSV UTF-8", or if a quoted field is never closed.
+ * @throws A {@link CannotDecideError} if the bytes are not UTF-8, with an instruction to save the sheet as "CSV UTF-8", or a quoted field is never closed.
  */
 export function readCsv(bytes: Uint8Array): Array<Array<string>> {
   let text: string;
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    throw new Error(
+    throw new CannotDecideError(
       'The sheet is not UTF-8 text. Open it in the spreadsheet program and save it again as "CSV UTF-8 (comma delimited)".'
     );
   }
@@ -95,7 +100,7 @@ function parse(text: string, delimiter: string): Array<Array<string>> {
     }
     i++;
   }
-  if (quoted) throw new Error('The sheet ends inside a quoted field: a closing quote is missing.');
+  if (quoted) throw new CannotDecideError('The sheet ends inside a quoted field: a closing quote is missing.');
   if (field !== '' || row.length > 0) {
     row.push(field);
     rows.push(row);
