@@ -14,3 +14,16 @@ Each entry: what was decided, the alternatives, why, and how to reverse it. Noth
 - change the seed's question name (test data only; a real long compound would still clip).
 
 **How to reverse:** remove `wrap-anywhere` from `inputLabelClass`, restore the previous `WORD_BREAKING_CLASSES` list and the `expectWrapsBetweenWords` body in `Input.labelWrap.svelte.test.ts` (`git show 9a158726e:apps/frontend/src/lib/components/input/Input.labelWrap.svelte.test.ts`), and accept the two Finnish profile tests of `contestant-entry-phone` as failing or re-scope them.
+
+## OD-206-08-1: the walk registers four of the suite's reserved candidates (plan 08)
+
+**Decided:** `tests/scripts/manual-walk-setup.ts` prepares the walk on four `e2e/base` candidates that are seeded unconfirmed with no nomination, answer or editor and that belong to suite specs: `test-e2e-base-ca-registration` (fi code), `test-e2e-base-ca-recovery` (en code), `test-e2e-base-ca-invitation` (email invitation) and `test-e2e-base-ca-scan-used` (the editor who sets a password through the reset path). `--teardown` gives them back in the dataset's state (no editor, invitation, nomination or contestant request; unconfirmed; empty answers, image, info and short name), and `--check` exits 1 while anything remains. The walk seeds with `yarn db:seed --template e2e/base --project-id <suite project>`, not a `data-setup-base` run, whose paired teardown deletes the dataset at the end of the run.
+
+**Why:** the walk never runs beside the suite, these four rows start from exactly the state a first-time candidate meets, and adding walk-only rows to `e2e/base` would change the dataset every E2E project reads (counts, sort orders) for a manual sitting.
+
+**Alternatives:**
+- four walk-only candidates in `e2e/base` (a dataset change for every project; a test-count and layout risk);
+- a separate `e2e/walk` template seeded into its own project (more to maintain; the walk would no longer see the suite's elections and questions);
+- the walk run on staging (needs hosted accounts and a hosted teardown, which the agent may not touch).
+
+**How to reverse:** change the `CANDIDATE` map in `tests/scripts/manual-walk-setup.ts` to other external ids (and, for walk-only rows, add them to `packages/dev-seed/src/templates/e2e/base.ts`), then update the table in `206-WALK.md` § Before the sitting. A walk left untorn-down makes the suite's specs on these rows fail ("a candidate admits one editor"): run `--teardown`, then `--check`.
