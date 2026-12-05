@@ -1,5 +1,5 @@
 /**
- * `AppLogo`, mounted against a fake app context, for which logo it shows: the backend's publisher logo, otherwise the static `staticSettings.logo`, otherwise the OpenVAA logo; for which file it shows of a logo with or without a dark version; and for the `alt` text each tier gives.
+ * `AppLogo`, mounted against a fake app context, for which logo it shows: the backend's publisher logo, otherwise the static `staticSettings.publisherLogo`, otherwise the OpenVAA logo; for which file it shows of a logo with or without a dark version; and for the `alt` text each tier gives.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -38,7 +38,7 @@ vi.mock('@openvaa/app-shared', async (importActual) => {
     ...actual,
     staticSettings: {
       ...actual.staticSettings,
-      get logo() {
+      get publisherLogo() {
         return box.staticLogo;
       }
     }

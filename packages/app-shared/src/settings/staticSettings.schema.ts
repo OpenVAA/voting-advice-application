@@ -178,7 +178,7 @@ export const StaticSettingsSchema = z
          */
         name: FontNameSchema,
         /**
-         * The download url of the font, a same-origin path or an `https:` URL. This will be added to the <link> tag in the <head> section of the HTML.
+         * The download url of the font, a same-origin path or an `https:` URL. This will be added to the <link> tag in the <head> section of the HTML. An `https:` URL on another host, such as Google Fonts, makes every voter's browser send its IP address and user agent to that host on every page load, before any consent; prefer a file under `instance/static/`.
          */
         url: AssetUrlSchema,
         /**
@@ -199,12 +199,12 @@ export const StaticSettingsSchema = z
       )
       .readonly(),
     /**
-     * The static fallback logo, used when the backend supplies no `publisherLogo`.
+     * The static fallback for the publisher logo, used when the backend's `appCustomization` supplies no `publisherLogo`.
      */
-    logo: z
+    publisherLogo: z
       .strictObject({
         /**
-         * A same-origin path (e.g. a file under `instance/static/`) or an `https:` URL.
+         * A same-origin path (e.g. a file under `instance/static/`) or an `https:` URL. An `https:` URL on another host makes every voter's browser send its IP address and user agent to that host on every page load, before any consent; prefer a file under `instance/static/`.
          */
         url: AssetUrlSchema,
         /**

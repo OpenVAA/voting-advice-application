@@ -1,12 +1,12 @@
 <!--
 @component A template part that is used to show the application's logo.
 
-The logo is the backend's publisher logo when one is set, otherwise `staticSettings.logo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
+The logo is the backend's publisher logo when one is set, otherwise `staticSettings.publisherLogo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
 
 ### Dynamic component
 
 - Access `AppContext` to get `appCustomization`.
-- Read `staticSettings` to get the static fallback `logo`.
+- Read `staticSettings` to get the static fallback `publisherLogo`.
 
 ### Properties
 
@@ -44,8 +44,8 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   ////////////////////////////////////////////////////////////////////
 
   // The backend's publisher logo, otherwise the static fallback logo
-  const isStaticTier = $derived(!appCustomization.current.publisherLogo?.url && !!staticSettings.logo?.url);
-  const logo = $derived(isStaticTier ? staticSettings.logo : appCustomization.current.publisherLogo);
+  const isStaticTier = $derived(!appCustomization.current.publisherLogo?.url && !!staticSettings.publisherLogo?.url);
+  const logo = $derived(isStaticTier ? staticSettings.publisherLogo : appCustomization.current.publisherLogo);
   const logoSrc = $derived(logo?.url);
   // A logo with no dark version shows its light file in both modes
   const inverseSrc = $derived(logo?.urlDark ?? logo?.url);
@@ -53,19 +53,8 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
     alt ?? appCustomization.current.publisherName ?? (isStaticTier ? t('dynamic.appName') : undefined)
   );
 
-  // Check dark mode and select logo file
-  const src = $derived.by(() => {
-    if (logoSrc) {
-      if (inverseSrc) {
-        // If we have both the normal and inverseSrc defined, select one of them
-        return (darkMode.current && !inverse) || (!darkMode.current && inverse) ? inverseSrc : logoSrc;
-      } else {
-        // Runs only for an empty `urlDark`, which `??` keeps; the classes below then add the filter
-        return logoSrc;
-      }
-    }
-    return undefined;
-  });
+  // The dark file on a dark background, the light file otherwise
+  const src = $derived(logoSrc && (darkMode.current !== inverse ? inverseSrc : logoSrc));
 
   ////////////////////////////////////////////////////////////////////
   // Styling
@@ -85,8 +74,6 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
       default:
         c = 'h-24';
     }
-    // Invert filter, applied only to a logo whose `urlDark` is empty
-    if (logoSrc && !inverseSrc) c += inverse ? ' invert dark:invert-0' : ' dark:invert';
     return c;
   });
 </script>

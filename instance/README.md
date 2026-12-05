@@ -33,7 +33,7 @@ Every part is optional. Add only the files and keys you change.
     "light": { "primary": "#123456", "primary-content": "#ffffff" }
   },
   "font": { "name": "My Font", "url": "/fonts/my-font.css" },
-  "logo": { "url": "/images/logo.svg", "urlDark": "/images/logo-dark.svg" },
+  "publisherLogo": { "url": "/images/logo.svg", "urlDark": "/images/logo-dark.svg" },
   "supportedLocales": [
     { "code": "fi", "name": "Suomi", "isDefault": true },
     { "code": "sv", "name": "Svenska" }
@@ -45,8 +45,8 @@ The file is deep-merged over the shipped `staticSettings.ts`: objects are merged
 (such as `supportedLocales`) replace the shipped array whole. The colours are written into the
 frontend's DaisyUI light and dark themes at build time: `primary` also sets `success`, `accent` also
 sets `info` and `warning` also sets `error`, and each of the optional `*-content` keys sets the text
-colour drawn on its colour. `font.url` is the stylesheet the root layout links, and `logo` is the
-static fallback logo.
+colour drawn on its colour. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
+the static fallback for the publisher logo.
 
 The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
 without a prefix, at `/`; every other locale, `en` included when it is not the default, is served
@@ -72,12 +72,12 @@ themselves.
 
 ## Precedence
 
-| What             | Wins first                                            | Then                                     | Then                   |
-| ---------------- | ----------------------------------------------------- | ---------------------------------------- | ---------------------- |
-| A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json`        | the frontend catalogue |
-| The logo         | the publisher logo uploaded in the Admin App          | `logo` in `instance/staticSettings.json` | the OpenVAA logo       |
-| A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                      |                        |
-| A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`            |                        |
+| What             | Wins first                                            | Then                                              | Then                   |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------- | ---------------------- |
+| A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json`                 | the frontend catalogue |
+| The logo         | the publisher logo uploaded in the Admin App          | `publisherLogo` in `instance/staticSettings.json` | the OpenVAA logo       |
+| A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                               |                        |
+| A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`                     |                        |
 
 ## Validation
 
@@ -86,14 +86,18 @@ The build checks the overlay and fails, naming the file and the offending key, w
 - `staticSettings.json` holds a key the settings do not have, at any level, or is not a JSON object;
 - a colour is not a six-digit hex colour such as `#2546a8`;
 - `font.name` is not a plain family name of letters, digits, spaces, `_` and `-`;
-- a URL (`font.url`, `logo.url`, `logo.urlDark`) is neither a same-origin path starting with a single
-  `/` (without `..`) nor an `https:` URL, or holds whitespace, quotes, angle brackets, parentheses or
-  backslashes;
+- a URL (`font.url`, `publisherLogo.url`, `publisherLogo.urlDark`) is neither a same-origin path
+  starting with a single `/` (without `..`) nor an `https:` URL, or holds whitespace, quotes, angle
+  brackets, parentheses or backslashes;
 - `supportedLocales` is empty or marks more than one locale `isDefault`;
 - a locale in `supportedLocales`, the default included, has no compiled message catalogue;
 - a message file is for a locale the frontend does not compile, overrides a key the base catalogue
   does not have, or changes a message's `{placeholder}` set or HTML tag set;
 - `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
+
+An `https:` URL on another host passes, but it makes every voter's browser send its IP address and
+user agent to that host on every page load, before any consent is asked. Prefer a file under
+`instance/static/`, served from the deployment's own origin.
 
 An unset `*-content` colour keeps the value the frontend ships. Whichever you set, checking that text
 on every colour meets the WCAG 2.1 AA contrast ratio is the deployment's responsibility: the build

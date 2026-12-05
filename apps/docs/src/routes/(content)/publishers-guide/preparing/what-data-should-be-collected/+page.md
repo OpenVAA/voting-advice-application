@@ -8,4 +8,6 @@ When detailed events are collected, voters are by default shown a banner asking 
 
 The events go through the application's own address, so the voter's browser loads no third-party analytics script, and nothing is stored on the voter's device for analytics except their consent choice. Some content blockers block this address as well, so the counts are a lower bound; this is not worked around.
 
+The font and the logo set in the deployment's static settings can be addresses on another host, such as Google Fonts or a CDN. If they are, every voter's browser sends its IP address and user agent to that host on every page load, before any consent is asked. Serving both from the deployment itself, as files under `instance/static/`, avoids this.
+
 Before you turn analytics on, work through [the deployer's checklist](/developers-guide/configuration/analytics#the-deployers-checklist) with whoever runs your deployment. It lists, item by item, what the application collects and stores by default and where each choice is made, and leaves each determination, consent among them, to you.

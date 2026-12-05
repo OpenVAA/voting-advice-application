@@ -2,12 +2,12 @@
 
 A template part that is used to show the application's logo.
 
-The logo is the backend's publisher logo when one is set, otherwise `staticSettings.logo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
+The logo is the backend's publisher logo when one is set, otherwise `staticSettings.publisherLogo` (set by an instance overlay), otherwise the OpenVAA logo. Logo files for use on a light and a dark background can be defined, and the one that suits the active mode is shown. A logo with no dark version is shown as it is, with no filter, in either mode and with `inverse`.
 
 ### Dynamic component
 
 - Access `AppContext` to get `appCustomization`.
-- Read `staticSettings` to get the static fallback `logo`.
+- Read `staticSettings` to get the static fallback `publisherLogo`.
 
 ### Properties
 
