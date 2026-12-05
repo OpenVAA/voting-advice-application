@@ -38,7 +38,7 @@ In `apps/frontend/src/lib`:
 - `contexts/`: the Svelte contexts through which components read data and state. See [Contexts](/developers-guide/frontend/contexts).
 - `components/`, `dynamic-components/` and `contestant/components/`: the three component libraries. See [Components](/developers-guide/frontend/components).
 - `layouts/`: the app shell (`Layout`, `Header`, `MainContent` and the rest), imported from `#layouts/main/index.ts`.
-- `routes/`: the route keys, the route builder and the app gates, imported from `#lib/routes`. See [Routing](/developers-guide/frontend/routing).
+- `routes/`: the route keys, the route builder and the app gates, imported from `#lib/routes/index.ts`. See [Routing](/developers-guide/frontend/routing).
 - `i18n/`: the `t()` wrapper and the runtime translation overrides. See [Localization](/developers-guide/localization/intro).
 - `paraglide/`: the compiled Paraglide messages and runtime. This directory is generated and is not committed.
 - `auth/`, `admin/`, `cookies/`, `types/` and `utils/`: authentication helpers, Admin App components and utilities, cookie helpers, shared types and general utilities.
@@ -56,7 +56,7 @@ Elsewhere in `apps/frontend`:
 
 1. `supabaseHandle` creates a Supabase server client for the request, with cookie-based auth. It puts the client on `event.locals` together with `safeGetSession`, which verifies the access token once per request.
 2. `paraglideHandle` runs Paraglide's middleware, sets `event.locals.currentLocale`, and fills the `%lang%` and `%projectId%` placeholders in `app.html`.
-3. `appGateHandle` matches the route id against the app gates in `#lib/routes`. It redirects a signed-in user away from a gated app's entry routes (the Admin App's login page; the Contestant App's login, sign-in, registration and code screens and its identity provider's error screen), and a user without a session away from the app's `(protected)` routes. It is a session gate, not a role gate: each app's protected layout decides whether the user may use the app.
+3. `appGateHandle` matches the route id against the app gates in `#lib/routes/index.ts`. It redirects a signed-in user away from a gated app's entry routes (the Admin App's login page; the Contestant App's login, sign-in, registration and code screens and its identity provider's error screen), and a user without a session away from the app's `(protected)` routes. It is a session gate, not a role gate: each app's protected layout decides whether the user may use the app.
 
 [`hooks.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.ts) defines `reroute`, which removes the locale from the URL with Paraglide's `deLocalizeUrl`. This is why no route has a locale segment. See [Locale resolution](/developers-guide/localization/locale-resolution).
 

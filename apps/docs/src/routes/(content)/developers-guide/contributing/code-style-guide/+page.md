@@ -204,7 +204,7 @@ Default values for attributes that are passed in the rest properties, such as `a
 <div aria-label="Default label" {...restProps}>...</div>
 ```
 
-To combine the component's own classes with a `class` the caller passes, spread the rest properties through the `concatClass` helper in [`#lib/utils/components`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/components.ts) instead of setting `class` yourself:
+To combine the component's own classes with a `class` the caller passes, spread the rest properties through the `concatClass` helper in [`#lib/utils/components.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/components.ts) instead of setting `class` yourself:
 
 ```svelte
 <div {...concatClass(restProps, 'default-class')}>...</div>

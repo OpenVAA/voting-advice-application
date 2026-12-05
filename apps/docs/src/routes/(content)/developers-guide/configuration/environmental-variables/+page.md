@@ -72,8 +72,8 @@ A root `.env` that still assigns `PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_R
 
 SvelteKit sees only the variables that [`src/env.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/env.ts) declares, each read at run time. Two modules hand them to the rest of the app, and every other module imports a `constants` object from one of them:
 
-- [`#lib/utils/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$app/env/public`, through `#lib/utils/publicEnv.ts`: the `PUBLIC_` variables, usable anywhere.
-- [`#lib/server/constants`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$app/env/private`, through `#lib/server/privateEnv.ts`: the private variables, usable only on the server.
+- [`#lib/utils/constants.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/utils/constants.ts) reads `$app/env/public`, through `#lib/utils/publicEnv.ts`: the `PUBLIC_` variables, usable anywhere.
+- [`#lib/server/constants.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/constants.ts) reads `$app/env/private`, through `#lib/server/privateEnv.ts`: the private variables, usable only on the server.
 
 ```ts
 import { constants } from '#lib/utils/constants.ts';

@@ -114,7 +114,7 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [ImagePart](/developers-guide/frontend/components/generated/components/input/parts/ImagePart)
 
-  `import { ImagePart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [InfoAnswer](/developers-guide/frontend/components/generated/components/infoAnswer/InfoAnswer)
 
@@ -158,11 +158,11 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [MultilingualTextPart](/developers-guide/frontend/components/generated/components/input/parts/MultilingualTextPart)
 
-  `import { MultilingualTextPart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [MultipleTextPart](/developers-guide/frontend/components/generated/components/input/parts/MultipleTextPart)
 
-  `import { MultipleTextPart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [Notification](/developers-guide/frontend/components/generated/components/notification/Notification)
 
@@ -202,7 +202,7 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [PreviewAllIcons](/developers-guide/frontend/components/generated/components/icon/PreviewAllIcons)
 
-  `import { PreviewAllIcons } from '#lib/components/icon/index.ts';`
+  Internal: not exported from a barrel.
 
 - [PreviewAllInputs](/developers-guide/frontend/components/generated/components/input/PreviewAllInputs)
 
@@ -262,7 +262,7 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [SelectMultiplePart](/developers-guide/frontend/components/generated/components/input/parts/SelectMultiplePart)
 
-  `import { SelectMultiplePart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [SingleGroupConstituencySelector](/developers-guide/frontend/components/generated/components/constituencySelector/SingleGroupConstituencySelector)
 

@@ -33,7 +33,7 @@ The nominations view reads the same `nominationScope` to decide whether it offer
 
 Neither load reads a `url` property or `route`. A layout load that read the address tracked would run again on every navigation between two steps, and the steps keep a draft. The elections and constituencies an address names are therefore read by each step's own page load.
 
-Four predicates in [`#lib/contestant/nominations`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/nominations/editorFacts.ts) state the conditions once:
+Four predicates in [`#lib/contestant/nominations/index.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/nominations/editorFacts.ts) state the conditions once:
 
 - `nominationsEditableOf(locks)`: `access.contestantEditing` is `'open'`.
 - `admissibleElectionsOf(elections, entityType)`: the elections whose nomination shape admits the entity's type, asked of `isNominableInShape` of `@openvaa/data`.
@@ -44,7 +44,7 @@ No page, load or component writes one of these conditions out.
 
 ## The order of the steps
 
-Which step an address leads to is decided by the shared ordering module [`selectionOrder.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/selectionOrder.ts) of `#lib/routes`. The Voter App's election and constituency pages ask the same functions, `electionsStepOutcome` and `constituenciesStepOutcome`. The two apps differ only in what they hand over:
+Which step an address leads to is decided by the shared ordering module [`selectionOrder.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/selectionOrder.ts) of `#lib/routes/index.ts`. The Voter App's election and constituency pages ask the same functions, `electionsStepOutcome` and `constituenciesStepOutcome`. The two apps differ only in what they hand over:
 
 | Rule                                                                                                        | Voter App      | Nomination editor                          |
 | ----------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------ |
@@ -63,7 +63,7 @@ For an entity that already has nominations the steps start from them:
 
 How many constituencies an entity chooses in one election depends on its type, as `choosesSeveralConstituenciesOf` of [`editorFacts.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contestant/nominations/editorFacts.ts) answers, and the facts carry the answer as `nominationScope.severalConstituencies`:
 
-- **An organization** chooses several, as a party standing in many constituencies of one election does. The constituency step shows each election's constituencies with a checkbox (`MultiConstituencySelector` of `#lib/components/constituencySelector`), checks every constituency the organization is nominated in, and passes each checked one on in `nominationConstituencyId`. A constituency that two chosen elections share is checked for both. The details step has a card for each chosen election and constituency (`contestsOf`, with `Election.getApplicableConstituencies`), and another nomination can be added while an election that admits the organization has a constituency it holds no nomination in.
+- **An organization** chooses several, as a party standing in many constituencies of one election does. The constituency step shows each election's constituencies with a checkbox (`MultiConstituencySelector` of `#lib/components/constituencySelector/index.ts`), checks every constituency the organization is nominated in, and passes each checked one on in `nominationConstituencyId`. A constituency that two chosen elections share is checked for both. The details step has a card for each chosen election and constituency (`contestsOf`, with `Election.getApplicableConstituencies`), and another nomination can be added while an election that admits the organization has a constituency it holds no nomination in.
 - **A candidate** chooses one constituency in each election, with one picker per election (`ConstituencySelector`). An election in which it already holds several nominations has no constituency to choose (`constituencyChoiceOf`): those nominations are kept as they are stored, each with a card on the details step. Another nomination can be added while an election that admits the candidate holds none of its nominations.
 
 Under `elections.startFromConstituencyGroup` the constituency picked from the group is resolved, for each election, to the constituency that election is held in (`constituenciesStoodFor`).
