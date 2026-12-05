@@ -76,10 +76,10 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 ### Admin tools (ADMIN), late phases
 
 - [x] **ADMIN-04**: An administrator can list, search and open the project's contestants (candidates and parties) in the Admin App, and fix a contestant's account and entity data (the contestant part of `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features.md`)
-- [ ] **ADMIN-05**: An administrator can review and confirm or reject the parent parties candidates requested for their nominations (section 4.9 merged into the same todo)
-- [ ] **ADMIN-06**: An administrator can view and correct a candidate's nominations in the Admin App
+- [x] **ADMIN-05**: An administrator can review and confirm or reject the parent parties candidates requested for their nominations (section 4.9 merged into the same todo)
+- [x] **ADMIN-06**: An administrator can view and correct a candidate's nominations in the Admin App
 - [x] **ADMIN-07**: An administrator can open the Contestant App's editing screens for a chosen contestant (act-as) under their own admin grant, without a session for the contestant's account, with writes version-guarded and audit-logged (GitHub #211; split from ADMIN-04 on 2026-12-02)
-- [ ] **ADMIN-08**: A contestant (any type) can request a change to their name from the profile, and an administrator approves or rejects it from the Admin App's Pending tasks queue; the contestant sees and is mailed the outcome (added by the operator at the Phase 209 discussion, 2026-12-04)
+- [x] **ADMIN-08**: A contestant (any type) can request a change to their name from the profile, and an administrator approves or rejects it from the Admin App's Pending tasks queue; the contestant sees and is mailed the outcome (added by the operator at the Phase 209 discussion, 2026-12-04)
 
 ## Future Requirements
 
@@ -136,9 +136,9 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | OPS-03 | Phase 204 | Complete |
 | OPS-04 | Phase 210 | Pending |
 | ADMIN-04 | Phase 208 | Complete |
-| ADMIN-05 | Phase 209 | Pending |
-| ADMIN-06 | Phase 209 | Pending |
+| ADMIN-05 | Phase 209 | Complete |
+| ADMIN-06 | Phase 209 | Complete |
 | ADMIN-07 | Phase 208.1 | Complete |
-| ADMIN-08 | Phase 209 | Pending |
+| ADMIN-08 | Phase 209 | Complete |
 
 **Coverage:** 41 v1 requirements, 41 mapped, 0 unmapped (roadmap of 2026-11-28, Phases 196–210; ADMIN-07 and Phase 208.1 added 2026-12-02; ADMIN-08 added to Phase 209 on 2026-12-04). Complete 2026-11-29: 13 of 39 (PERF-02, PERF-03, PERF-05, FIX-05..FIX-10, A11Y-09..A11Y-12).

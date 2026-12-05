@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 16
-status: verifying
-stopped_at: Completed 209-16-PLAN.md (phase 209 plans all done; full run 209-full 973/973 green)
-last_updated: "2026-12-05T08:18:33.762Z"
+current_plan: 0
+status: ready_to_plan
+stopped_at: Phase 209 complete (16/16) — ready to discuss Phase 210
+last_updated: 2026-12-05T09:57:55.736Z
 last_activity: 2026-12-05
 progress:
   total_phases: 16
-  completed_phases: 13
+  completed_phases: 14
   total_plans: 86
   completed_plans: 86
-  percent: 81
+  percent: 88
 ---
 
 # Project State
@@ -22,13 +22,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 209 — admin-nomination-review-and-party-confirmation
+**Current focus:** Phase 210 — launch runbook
 
 ## Current Position
 
-Phase: 209 (admin-nomination-review-and-party-confirmation) — EXECUTING
+Phase: 210
 Plan: 16 of 16
-Status: Phase complete — ready for verification
+Status: Ready to plan
 Last activity: 2026-12-05
 
 Progress: [██████████] 100%
@@ -36,7 +36,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 16
+**Current Plan:** Not started
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
