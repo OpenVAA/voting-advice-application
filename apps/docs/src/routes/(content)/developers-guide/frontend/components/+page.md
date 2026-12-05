@@ -10,7 +10,7 @@ For the conventions of writing a component, such as property typing and document
 | [`src/lib/dynamic-components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/dynamic-components)       | `#lib/dynamic-components/<dir>/index.ts` | Components that read the app contexts and the data objects in them, such as `EntityCard`, `EntityDetails` or `QuestionHeading`. |
 | [`src/lib/contestant/components`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/contestant/components) | `#contestant/components/<dir>/index.ts`  | Components for the Contestant App, such as `TermsOfUse` or `RegistrationModeSelector`.                                          |
 
-Each component has its own directory with an `index.ts` that exports it, so import that `index.ts`, for example `import { Button } from '#lib/components/button/index.ts';`, never the `.svelte` file.
+A component meant for use outside its folder is exported by its directory's `index.ts`, so import that `index.ts`, for example `import { Button } from '#lib/components/button/index.ts';`, never the `.svelte` file. The components the generated list marks internal are parts of another component and are not imported directly.
 
 ## Component conventions
 
