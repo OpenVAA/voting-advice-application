@@ -17,20 +17,20 @@ created: 2026-12-05
 
 | Property | Value |
 |----------|-------|
-| **Framework** | {pytest 7.x / jest 29.x / vitest / go test / other} |
-| **Config file** | {path or "none — Wave 0 installs"} |
-| **Quick run command** | `{quick command}` |
-| **Full suite command** | `{full command}` |
-| **Estimated runtime** | ~207 seconds |
+| **Framework** | vitest (frontend, app-shared, dev-seed, `infra/scripts` via `infra/vitest.config.ts`); bash self-tests (`load-check.sh`, `candidate-load-check.sh`, the session-1 script); Playwright 1.63 through `tests/scripts/e2e-run.sh` |
+| **Config file** | `apps/frontend/vite.config.*`, `packages/dev-seed/vitest` defaults, `infra/vitest.config.ts`, `tests/playwright.config.ts` |
+| **Quick run command** | the touched file: `cd apps/frontend && npx vitest run <file>`; `yarn workspace @openvaa/dev-seed vitest run <file>`; `yarn vitest run --config infra/vitest.config.ts infra/scripts/load-check.test.ts`; `infra/scripts/load-check.sh --self-test` |
+| **Full suite command** | `yarn test:unit` (includes `test:unit:infra`); the phase's full E2E run `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/207-full --no-db-reset --no-watch` (plan 07) |
+| **Estimated runtime** | quick: under 60 s; `yarn test:unit` about 5 min; full E2E about 45-60 min |
 
 ---
 
 ## Sampling Rate
 
-- **After every task commit:** Run `{quick run command}`
-- **After every plan wave:** Run `{full suite command}`
-- **Before `/gsd:verify-work`:** Full suite must be green
-- **Max feedback latency:** 207 seconds
+- **After every task commit:** the touched test file(s); for infra tasks also the wrapper self-test(s).
+- **After every plan:** `yarn test:unit` and the plan's E2E budget (`207-01-PLAN.md` § Execution conventions): 02 makes the red/green `voter-portrait-cache` runs and the covering `--project perm-closed-project` run for plans 01, 03 and 04; 05 and 06 have no served change.
+- **Before `/gsd:verify-work`:** plan 07's full run green against `209-full-2` (973) + 1 = 974.
+- **Max feedback latency:** 60 s for the per-task commands.
 
 ---
 
@@ -38,7 +38,27 @@ created: 2026-12-05
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 207-01-01 | 01 | 1 | REQ-{XX} | T-207-01 / — | {expected secure behavior or "N/A"} | unit | `{command}` | ✅ / ❌ W0 | ⬜ pending |
+| 207-01-01 | 01 | 1 | PERF-04 | T-207-01 | fixed rendition query, never user input | unit (red first) | `cd apps/frontend && npx vitest run src/lib/api/adapters/supabase/utils/storageUrl.test.ts …/parseJsonbColumn.test.ts …/dataProvider/supabaseDataProvider.test.ts …/dataWriter/supabaseDataWriter.test.ts` | ✅ extend | ⬜ pending |
+| 207-01-02 | 01 | 1 | PERF-04 | T-207-03 | fresh UUID path per upload; immutable lifetime | unit (red first) | `cd apps/frontend && npx vitest run …/entityImageUpload.test.ts …/supabaseDataWriter.test.ts && yarn workspace @openvaa/dev-seed vitest run tests/supabaseAdminClient.test.ts` | ✅ extend | ⬜ pending |
+| 207-01-03 | 01 | 1 | PERF-04 | T-207-04 | portrait kept when transformations are off | component (red first) | `cd apps/frontend && npx vitest run src/lib/components/avatar/` | ❌ W0 (Avatar.svelte.test.ts) | ⬜ pending |
+| 207-02-01 | 02 | 2 | PERF-04 | T-207-16 | non-vacuous cache assertion | E2E red | `flock -o "$HOME/.openvaa-e2e-v2.lock" bash tests/e2e-runs/207-02-red.sh` | ❌ W0 (voter-portrait-cache.spec.ts) | ⬜ pending |
+| 207-02-02 | 02 | 2 | PERF-04 | T-207-17 | read-only spec in the anchor | E2E green + covering | `tests/scripts/e2e-run.sh … --project voter-portrait-cache`; `… --project perm-closed-project` | ✅ after 02-01 | ⬜ pending |
+| 207-03-01 | 03 | 1 | LOAD-05 | T-207-05 | follow-up write bound to the staged entity | unit red | `cd apps/frontend && npx vitest run src/lib/contestant/utils/answerAutosave.svelte.test.ts src/lib/contexts/contestant/entityUserDataState.svelte.test.ts` | ✅ extend | ⬜ pending |
+| 207-03-02 | 03 | 1 | LOAD-05 | T-207-05, T-207-06 | RLS and OV007 unchanged; no text logged | unit green | same as 207-03-01 | ✅ | ⬜ pending |
+| 207-04-01 | 04 | 1 | LOAD-05 | — | no portrait upload for the load template | unit (red first) | `yarn workspace @openvaa/dev-seed vitest run tests/writer.test.ts tests/templates/load.test.ts tests/assertKnownRowProps.builtins.test.ts` | ❌ W0 (templates/load.test.ts) | ⬜ pending |
+| 207-04-02 | 04 | 1 | LOAD-05 | T-207-07..T-207-10 | refusals: default/E2E project, repo-path out, short prefix, empty password, remote without flags; no secret in output | unit (red first) | `yarn workspace @openvaa/dev-seed vitest run tests/loadAccounts.test.ts tests/cli/load-accounts.test.ts tests/serviceRoleClientCallSites.test.ts` | ❌ W0 (both test files) | ⬜ pending |
+| 207-04-03 | 04 | 1 | LOAD-05 | T-207-08 | teardown leaves nothing | local integration | `grep -E "accounts_created=20" evidence/207-04-local-integration.md` | ❌ (written by the task) | ⬜ pending |
+| 207-05-01 | 05 | 1 | LOAD-05 | T-207-12..T-207-14 | target allow-list and key check unchanged; local Supabase only for a local base | self-test + unit | `infra/scripts/load-check.sh --self-test && yarn vitest run --config infra/vitest.config.ts infra/scripts/load-check.test.ts` | ✅ extend | ⬜ pending |
+| 207-05-02 | 05 | 1 | PERF-04, LOAD-05 | T-207-15 | headers read into a counter only | unit (red first) | same as 207-05-01 | ✅ extend | ⬜ pending |
+| 207-05-03 | 05 | 1 | LOAD-05 | — | — | local smoke | `grep -E "k6_exit=(0|99)" evidence/207-05-local-voter-smoke.md` | ❌ (written by the task) | ⬜ pending |
+| 207-06-01 | 06 | 2 | LOAD-05 | — | shape file holds templates, no ids | local measurement | `node -e '…candidate-journey-shape.json…'` (plan 06 Task 1 verify) | ❌ (written by the task) | ⬜ pending |
+| 207-06-02 | 06 | 2 | LOAD-05 | T-207-18..T-207-21 | no secret, no `/auth/v1/`, POST allow-list, accounts outside repo | static unit + self-test (red first) | `infra/scripts/load-check/candidate-load-check.sh --self-test && yarn vitest run --config infra/vitest.config.ts infra/scripts/load-check.test.ts` | ❌ W0 (candidate-journey.js cases, README SC5 case) | ⬜ pending |
+| 207-06-03 | 06 | 2 | LOAD-05 | T-207-20 | evidence redacts keys | local dry run | `grep -E "figure_sessions_per_minute=" evidence/207-06-local-dry-run.md` | ❌ (written by the task) | ⬜ pending |
+| 207-07-01 | 07 | 3 | PERF-04, LOAD-05, LOAD-06 | T-207-23..T-207-27 | gates for the override plan and the restore; no secret in the record | stubbed self-test | `bash evidence/207-session-1-selftest.sh` | ❌ W0 (session script and self-test) | ⬜ pending |
+| 207-07-02 | 07 | 3 | PERF-04, LOAD-05 | — | — | full E2E | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/207-full --no-db-reset --no-watch` | ✅ | ⬜ pending |
+| 207-08-01 | 08 | 4 | LOAD-05, LOAD-06 | — | — | operator decision | — | — | ⬜ pending |
+| 207-08-02 | 08 | 4 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-29 | hosted settings only through Terraform | operator session | session 1 script (operator) | — | ⬜ pending |
+| 207-08-03 | 08 | 4 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-30 | no secret in evidence | record check | `grep -E "LOAD06_NEEDED=(yes|no)" evidence/207-08-session-1.md` | ❌ (written by the task) | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -46,11 +66,14 @@ created: 2026-12-05
 
 ## Wave 0 Requirements
 
-- [ ] `{tests/test_file.py}` — stubs for REQ-{XX}
-- [ ] `{tests/conftest.py}` — shared fixtures
-- [ ] `{framework install}` — if no framework detected
+Each is created red-first by the task that owns it (no separate wave-0 plan):
 
-*If none: "Existing infrastructure covers all phase requirements."*
+- [ ] `apps/frontend/src/lib/components/avatar/Avatar.svelte.test.ts` — Avatar fallback (207-01-03)
+- [ ] `tests/tests/specs/voter/voter-portrait-cache.spec.ts` + project block — browser-cache proof (207-02-01)
+- [ ] `packages/dev-seed/tests/templates/load.test.ts` — load template (207-04-01)
+- [ ] `packages/dev-seed/tests/loadAccounts.test.ts`, `packages/dev-seed/tests/cli/load-accounts.test.ts` — accounts CLI (207-04-02)
+- [ ] `candidate-journey.js` static cases, candidate figure cases and the README SC5 case in `infra/scripts/load-check.test.ts` (207-06-02)
+- [ ] `evidence/207-session-1-selftest.sh` — session script self-test (207-07-01)
 
 ---
 
@@ -58,9 +81,10 @@ created: 2026-12-05
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| {behavior} | REQ-{XX} | {reason} | {steps} |
-
-*If none: "All phase behaviors have automated verification."*
+| Second fetch of a staging portrait served from browser cache or CDN; egress per voter journey against 30.3 MB | PERF-04 (SC2) | needs the operator's deploy approval and staging | session 1 steps 1, 3, 4 (`207-session-1.sh`) |
+| Candidate load run against the staging copy, limits recorded with configuration and date | LOAD-05 (SC3) | staging AWS/Supabase sessions are the operator's | session 1 steps 2, 5-9 |
+| Peak served, or the limit raised and re-run | LOAD-06 (SC4) | hosted limit and re-run; session 2 only if needed (`--gaps`) | session 1 step 11; session 2 re-runs the same command |
+| Phase 202's served column walk | carried | staging database writes | session 1 step 10 |
 
 ---
 
@@ -70,7 +94,7 @@ created: 2026-12-05
 - [ ] Sampling continuity: no 3 consecutive tasks without automated verify
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags
-- [ ] Feedback latency < 207s
+- [ ] Feedback latency < 60 s for per-task commands
 - [ ] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** {pending / approved YYYY-MM-DD}
+**Approval:** pending (plan 07 sets it after the full run)
