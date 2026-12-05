@@ -41,6 +41,15 @@ Your root `.env` predates the move to publishable and secret keys. The guard `sc
 - `SUPABASE_ANON_KEY`: delete it. The frontend and the tests read `PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - `SUPABASE_SECRET_KEY holds a legacy JWT`: replace the value with the `SECRET_KEY` line of the same command. The Edge Functions accept the service-role JWT only when the stack has no secret key, so with it `account-access` sends no completion witness and the E2E specs that wait for one fail.
 
+The Edge Functions' own `apps/supabase/supabase/functions/.env` takes the same renames, and `yarn check:env-local` refuses it on the same lines. No function reads a key from that file, because the runtime injects the keys, so there you may delete any of the three lines instead. That file also needs the two lines that name which key entry the functions read, with the values `apps/supabase/supabase/functions/.env.example` gives them:
+
+```bash
+FUNCTIONS_SECRET_KEY_NAME=default
+FUNCTIONS_PUBLISHABLE_KEY_NAME=default
+```
+
+Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: all three without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
+
 The E2E wrapper exits with status 10 in this case, and writes the same lines to `env-names.log` in its run directory.
 
 ## `PUBLIC_SUPABASE_PUBLISHABLE_KEY is required but not set`
