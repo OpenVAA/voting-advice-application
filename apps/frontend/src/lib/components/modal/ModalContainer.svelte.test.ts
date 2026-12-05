@@ -15,7 +15,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { polyfillDialogs, pressEscape } from './dialogPlatform.testUtils';
 import type { Snippet } from 'svelte';
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key })
 }));
 

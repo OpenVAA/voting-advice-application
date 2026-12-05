@@ -37,11 +37,11 @@ Accesses the component context for its translations, and nothing of any app's co
 -->
 
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { LogoutButton } from '$lib/dynamic-components/logoutButton';
-  import { PasswordSaveForm } from '$lib/dynamic-components/passwordSaveForm';
-  import type { PasswordSaveStatus } from '$lib/dynamic-components/passwordSaveForm';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { LogoutButton } from '#lib/dynamic-components/logoutButton/index.ts';
+  import { PasswordSaveForm } from '#lib/dynamic-components/passwordSaveForm/index.ts';
+  import { refreshAll } from '$app/navigation';
+  import type { PasswordSaveStatus } from '#lib/dynamic-components/passwordSaveForm/index.ts';
   import type { SetPasswordGateProps } from './SetPasswordGate.type';
 
   let { email, setPassword, logout, onSaved, testId }: SetPasswordGateProps = $props();
@@ -53,7 +53,7 @@ Accesses the component context for its translations, and nothing of any app's co
   // Only the rerun load, reading the stored password, removes this view.
   async function afterSave(): Promise<void> {
     onSaved?.();
-    await invalidateAll();
+    await refreshAll();
   }
 </script>
 

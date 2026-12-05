@@ -1,8 +1,8 @@
-import { log, staticSettings } from '@openvaa/app-shared';
+import { defaultLocaleCode, log, staticSettings } from '@openvaa/app-shared';
 import { translate } from '@openvaa/data';
 import { json } from '@sveltejs/kit';
-import { filterData } from '$lib/api/utils/filterData';
-import { filterEntitiesByNomination } from '$lib/api/utils/filterEntitiesByNomination';
+import { filterData } from '#lib/api/utils/filterData.ts';
+import { filterEntitiesByNomination } from '#lib/api/utils/filterEntitiesByNomination.ts';
 import { LocalServerAdapter } from '../localServerAdapter';
 import type {
   AnyEntityVariantData,
@@ -12,8 +12,8 @@ import type {
   ElectionData,
   QuestionCategoryData
 } from '@openvaa/data';
-import type { DataProvider } from '$lib/api/base/dataProvider.type';
-import type { FilterValue } from '$lib/api/base/getDataFilters.type';
+import type { DataProvider } from '#lib/api/base/dataProvider.type.ts';
+import type { FilterValue } from '#lib/api/base/getDataFilters.type.ts';
 import type {
   GetAppCustomizationOptions,
   GetConstituenciesOptions,
@@ -22,7 +22,7 @@ import type {
   GetEntitiesOptions,
   GetNominationsOptions,
   GetQuestionsOptions
-} from '$lib/api/base/getDataOptions.type';
+} from '#lib/api/base/getDataOptions.type.ts';
 import type { ReadPath } from '../localPaths';
 
 export class LocalServerDataProvider extends LocalServerAdapter implements DataProvider<'server'> {
@@ -33,8 +33,7 @@ export class LocalServerDataProvider extends LocalServerAdapter implements DataP
 
   constructor() {
     super();
-    const locales = staticSettings.supportedLocales;
-    this.defaulLocale = locales.find((l) => l.isDefault)?.code || locales[0].code || 'en';
+    this.defaulLocale = defaultLocaleCode(staticSettings.supportedLocales);
   }
 
   async getAppSettings(): Promise<Response> {

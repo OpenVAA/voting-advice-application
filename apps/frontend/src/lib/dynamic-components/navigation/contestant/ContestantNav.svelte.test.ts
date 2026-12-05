@@ -22,12 +22,12 @@ import { REGISTRATION_MODE } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { taskStateOf } from '$lib/contestant/tasks/taskState';
-import { userEntityDisplayName } from '$lib/contestant/utils/userEntityDisplayName';
-import { buildRoute, contestantHomeRoute } from '$lib/routes';
-import type { UserEntity } from '$lib/api/base/dataWriter.type';
-import type { TaskState, TaskStateInput } from '$lib/contestant/tasks/taskState';
-import type { RouteOptions } from '$lib/routes';
+import { taskStateOf } from '#lib/contestant/tasks/taskState.ts';
+import { userEntityDisplayName } from '#lib/contestant/utils/userEntityDisplayName.ts';
+import { buildRoute, contestantHomeRoute } from '#lib/routes/index.ts';
+import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/taskState.ts';
+import type { RouteOptions } from '#lib/routes/index.ts';
 
 const CANDIDATE_ID = '11111111-1111-4111-8111-111111111111';
 const CANDIDATE: UserEntity = { type: 'candidate', id: CANDIDATE_ID, firstName: 'A', lastName: 'B', confirmed: true };
@@ -104,7 +104,7 @@ function routeOnCurrentPage(options: RouteOptions): string {
 /** The context's translation function. A case that needs the arguments of a message replaces it with a spy. */
 const translate = vi.hoisted(() => ({ current: (key: string, _params?: Record<string, unknown>): string => key }));
 
-vi.mock('$lib/contexts/contestant', () => ({
+vi.mock('#lib/contexts/contestant/index.ts', () => ({
   getContestantContext: () => ({
     t: (key: string, params?: Record<string, unknown>) => translate.current(key, params),
     getRoute: { current: routeOnCurrentPage },
@@ -140,12 +140,12 @@ vi.mock('$lib/contexts/contestant', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ navigation: { close: () => undefined } })
 }));
 
 // One locale, so the menu renders no language selection.
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t: (key: string) => key, locales: { current: ['en'] }, locale: 'en' })
 }));
 

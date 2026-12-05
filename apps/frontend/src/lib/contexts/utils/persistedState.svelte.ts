@@ -1,5 +1,5 @@
 import { log, staticSettings } from '@openvaa/app-shared';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 export type StorageType = 'localStorage' | 'sessionStorage';
 
@@ -220,13 +220,12 @@ function parseStoredItem<TValue>(
 function saveItemToStorage<TValue>(type: StorageType, key: string, value: TValue): void {
   const storage = getStorage(type);
   if (!storage) return;
+
   const toSave =
     type === 'localStorage'
-      ? ({
-          version: staticSettings.appVersion.version,
-          data: value
-        } as LocallyStoredValue<TValue>)
+      ? ({ version: staticSettings.appVersion.version, data: value } as LocallyStoredValue<TValue>)
       : (value ?? null); // Convert `undefined` to `null` because when read back it'd be treated as a string
+
   storage.setItem(key, JSON.stringify(toSave));
 }
 

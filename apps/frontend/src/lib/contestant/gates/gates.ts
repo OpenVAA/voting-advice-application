@@ -1,10 +1,10 @@
-import { SET_PASSWORD_GATE } from '$lib/auth/gates';
-import type { Gate, UserGateFacts } from '$lib/auth/gates';
+import { SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
+import type { Gate, UserGateFacts } from '#lib/auth/gates/index.ts';
 
 /**
  * # The Contestant App's gates
  *
- * A gate is something a signed-in user must do before any protected page of the Contestant App is shown to them. This is the Contestant App's list of them, decided by the shared runner `firstNeededGate` of `$lib/auth/gates`: the protected layout's server load asks it which gate of this list applies and, when one does, returns its id in place of the page data; the layout then renders that gate's view (see `gateViews.ts`) in place of the page.
+ * A gate is something a signed-in user must do before any protected page of the Contestant App is shown to them. This is the Contestant App's list of them, decided by the shared runner `firstNeededGate` of `#lib/auth/gates`: the protected layout's server load asks it which gate of this list applies and, when one does, returns its id in place of the page data; the layout then renders that gate's view (see `gateViews.ts`) in place of the page.
  *
  * ## The contract
  *

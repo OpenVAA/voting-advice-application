@@ -9,7 +9,7 @@ import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EntitySelectorOption } from './EntitySelector.type';
 
-vi.mock('$lib/contexts/app', () => ({
+vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     appType: { current: 'contestant' },
     getRoute: { current: () => '/unused' },
@@ -20,11 +20,11 @@ vi.mock('$lib/contexts/app', () => ({
   })
 }));
 
-vi.mock('$lib/contexts/voter', () => ({
+vi.mock('#lib/contexts/voter/index.ts', () => ({
   getVoterContext: () => undefined
 }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
 }));
 

@@ -11,7 +11,7 @@ export type Param = RouteParam | PersistentSearchParam;
 // Name-disjoint dissociation rule
 // ----------------------------------------------------------------
 // `ROUTE_PARAMS` and `PERSISTENT_SEARCH_PARAMS` are intentionally NAME-DISJOINT — no string appears in both arrays. The two surfaces are read via different SvelteKit primitives:
-//   - ROUTE_PARAMS members are surfaced via `page.params.<key>` (and emitted onto the URL path by `buildRoute` via SvelteKit's `resolveRoute`).
+//   - ROUTE_PARAMS members are surfaced via `page.params.<key>` (and emitted onto the URL path by `buildRoute` via SvelteKit's `resolve`).
 //   - PERSISTENT_SEARCH_PARAMS members are surfaced via `url.searchParams` / `qs.parse(url.search)` (and emitted by `buildRoute` via `qs.stringify`).
 //
 // The election-related keys illustrate the rule:

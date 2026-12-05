@@ -1,5 +1,5 @@
-import { SET_PASSWORD_GATE } from '$lib/auth/gates';
-import type { Gate, UserGateFacts } from '$lib/auth/gates';
+import { SET_PASSWORD_GATE } from '#lib/auth/gates/index.ts';
+import type { Gate, UserGateFacts } from '#lib/auth/gates/index.ts';
 
 /**
  * The id of a gate of the Admin App. Every member has a view in `ADMIN_GATE_VIEWS`.
@@ -7,7 +7,7 @@ import type { Gate, UserGateFacts } from '$lib/auth/gates';
 export type AdminGateId = 'setPassword';
 
 /**
- * Every gate of the Admin App, in the order they are asked, decided by `firstNeededGate` from `$lib/auth/gates`.
+ * Every gate of the Admin App, in the order they are asked, decided by `firstNeededGate` from `#lib/auth/gates/index.ts`.
  *
  * It holds the set-password gate alone. An account an identity provider made holds no admin grant, so nothing an identity provider's account lacks is asked here; and the terms of use cover the content an entity publishes, which an admin does not publish as one.
  *

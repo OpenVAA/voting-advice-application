@@ -6,13 +6,13 @@ import { log as appLog } from '@openvaa/app-shared';
 import { ENTITY_TYPE, QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RESEND_WAIT_SECONDS } from '$lib/auth/entryFlow';
-import { isLeavingUnasked, registerNavigationGuard } from '$lib/components/preventNavigation/navigationGuards';
-import { requiredNameLocale } from '$lib/contestant/utils/nameRule';
+import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
+import { isLeavingUnasked, registerNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Mock } from 'vitest';
-import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from '$lib/api/base/dataWriter.type';
+import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { QuestionRollupTargets } from '../utils/questionRollup';
 import type { ContestantContextProvider } from './contestantContext.svelte';
 
@@ -195,11 +195,11 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 // The full load is the case's: a real one never settles, so a case holds its promise and resolves it at its end, which brings the guards back up.
 const { fullLoadBox } = vi.hoisted(() => ({ fullLoadBox: { leave: vi.fn() } }));
-vi.mock('$lib/components/preventNavigation/fullLoad', () => ({
+vi.mock('#lib/components/preventNavigation/fullLoad.ts', () => ({
   leaveByFullLoad: (address: string) => fullLoadBox.leave(address)
 }));
 
-vi.mock('$lib/api/dataWriter', () => ({ dataWriter: Promise.resolve({}) }));
+vi.mock('#lib/api/dataWriter.ts', () => ({ dataWriter: Promise.resolve({}) }));
 
 // The context subscribes to sign-outs in `onMount`, which runs only inside a component; these cases build it in an effect root, and a case that reads the subscription runs what was registered itself.
 const { mountBox } = vi.hoisted(() => ({ mountBox: { callbacks: new Array<() => unknown>() } }));
@@ -220,7 +220,7 @@ vi.mock('../utils/prepareDataWriter', () => ({ prepareDataWriter: () => writerBo
 const { announcementBox } = vi.hoisted(() => ({
   announcementBox: { heard: false, listen: vi.fn(() => () => undefined), announce: vi.fn() }
 }));
-vi.mock('$lib/auth/logoutAnnouncement', () => ({
+vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({
   announceLogout: () => announcementBox.announce(),
   heardLogoutAnnouncement: () => announcementBox.heard,
   listenForLogoutAnnouncements: () => announcementBox.listen()
@@ -1899,7 +1899,7 @@ describe('contestantContext — logout', () => {
     expect(discard).toHaveBeenCalledTimes(1);
     expect(keep).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
     expect(stoodDown).toEqual([false, false, true, false]);
     expect(isLeavingUnasked()).toBe(false);
     expect(provider.entryFlow).toBeUndefined();
@@ -1917,7 +1917,7 @@ describe('contestantContext — logout', () => {
     expect(discard).not.toHaveBeenCalled();
     expect(keep).not.toHaveBeenCalled();
     expect(order).toEqual(['sign-out', 'goto', 'reset']);
-    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
   });
 
   /** Let settled promises' reactions run. */
@@ -2052,7 +2052,7 @@ describe('contestantContext — logout', () => {
       await provider.logout({ reason: 'loggedOutAutomatically' });
 
       expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-      expect(navigationBox.goto).toHaveBeenCalledWith(AUTOMATIC_LOGIN_ROUTE, { invalidateAll: true });
+      expect(navigationBox.goto).toHaveBeenCalledWith(AUTOMATIC_LOGIN_ROUTE, { refreshAll: true });
     });
 
     it('with no reason it leaves to the login route with none', async () => {
@@ -2061,7 +2061,7 @@ describe('contestantContext — logout', () => {
       await provider.logout();
 
       expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
     });
 
     it('a navigation that leaves the page where it was is followed by a full load of the login route with the reason', async () => {
@@ -2104,7 +2104,7 @@ describe('contestantContext — logout', () => {
 
         expect(logout).toHaveBeenCalledTimes(1);
         expect(navigationBox.goto).toHaveBeenCalledTimes(1);
-        expect(navigationBox.goto).toHaveBeenCalledWith(expected, { invalidateAll: true });
+        expect(navigationBox.goto).toHaveBeenCalledWith(expected, { refreshAll: true });
       }
     );
   });
@@ -2167,7 +2167,7 @@ describe('contestantContext — logout', () => {
       expect(provider.logoutFailed).toBe(false);
       expect(order).toEqual(['sign-out', 'sign-out', 'discard', 'goto', 'reset']);
       expect(discard).toHaveBeenCalledTimes(1);
-      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { invalidateAll: true });
+      expect(navigationBox.goto).toHaveBeenCalledWith(LOGIN_ROUTE, { refreshAll: true });
     });
 
     it('two overlapping calls share the one failure', async () => {
@@ -2318,7 +2318,7 @@ describe('contestantContext — a sign-out made in another tab', () => {
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
     expect(navigationBox.goto).toHaveBeenCalledWith('/route/ContestantAppLogin?errorMessage=loggedOutElsewhere', {
-      invalidateAll: true
+      refreshAll: true
     });
     expect(reset).toHaveBeenCalledTimes(1);
   });
@@ -2330,7 +2330,7 @@ describe('contestantContext — a sign-out made in another tab', () => {
     announce('elsewhere');
 
     await vi.waitFor(() => expect(navigationBox.goto).toHaveBeenCalledTimes(1));
-    expect(navigationBox.goto).toHaveBeenCalledWith('/route/ContestantAppLogin', { invalidateAll: true });
+    expect(navigationBox.goto).toHaveBeenCalledWith('/route/ContestantAppLogin', { refreshAll: true });
     expect(reset).toHaveBeenCalledTimes(1);
   });
 });

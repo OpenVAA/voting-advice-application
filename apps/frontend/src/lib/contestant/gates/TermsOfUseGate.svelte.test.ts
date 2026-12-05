@@ -14,14 +14,14 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AnalyticsProjection } from '$lib/analytics/modes';
-import type { SendPolicyInput } from '$lib/contexts/app/tracking/sendPolicy';
-import type { ConsentStatus } from '$lib/contexts/app/userPreferences.type';
+import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type { SendPolicyInput } from '#lib/contexts/app/tracking/sendPolicy.ts';
+import type { ConsentStatus } from '#lib/contexts/app/userPreferences.type.ts';
 
-const { acceptTermsOfUse, box, context, invalidateAll, setDataConsent } = vi.hoisted(() => {
+const { acceptTermsOfUse, box, context, refreshAll, setDataConsent } = vi.hoisted(() => {
   const box = { policy: undefined as unknown as SendPolicyInput };
   const acceptTermsOfUse = vi.fn();
-  const invalidateAll = vi.fn();
+  const refreshAll = vi.fn();
   const setDataConsent = vi.fn();
   /** One object for the contestant context the gate reads and the app context the terms read. */
   const context = {
@@ -38,24 +38,24 @@ const { acceptTermsOfUse, box, context, invalidateAll, setDataConsent } = vi.hoi
       }
     }
   };
-  return { acceptTermsOfUse, box, context, invalidateAll, setDataConsent };
+  return { acceptTermsOfUse, box, context, refreshAll, setDataConsent };
 });
 
-vi.mock('$lib/contexts/contestant/contestantContext.svelte', () => ({ getContestantContext: () => context }));
-vi.mock('$lib/contexts/app', () => ({ getAppContext: () => context }));
+vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 
-vi.mock('$lib/contexts/component', () => ({
+vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
-vi.mock('$lib/contexts/layout', () => ({
+vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
 }));
 
 // The other members stay the resolvable stubs: components the gate reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the gate's layout components are imported. The stub answers "no preference".
@@ -98,7 +98,7 @@ let teardown: Array<() => void> = [];
 beforeEach(() => {
   box.policy = policyInput();
   acceptTermsOfUse.mockResolvedValue({ type: 'success' });
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -209,7 +209,7 @@ describe('TermsOfUseGate — the tracking opt-out', () => {
     await acceptAndSubmit(target);
 
     expect(acceptTermsOfUse).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(setDataConsent).not.toHaveBeenCalled();
   });
 
@@ -222,7 +222,7 @@ describe('TermsOfUseGate — the tracking opt-out', () => {
     expect(acceptTermsOfUse).toHaveBeenCalledTimes(1);
     expect(target.querySelector('[data-testid="tou-save-error"]')).not.toBeNull();
     expect(setDataConsent).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('writes the choice after the acceptance and before the load is rerun', async () => {
@@ -231,16 +231,16 @@ describe('TermsOfUseGate — the tracking opt-out', () => {
     await acceptAndSubmit(target);
 
     expect(setDataConsent).toHaveBeenCalledTimes(1);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
     expect(acceptTermsOfUse.mock.invocationCallOrder[0]).toBeLessThan(setDataConsent.mock.invocationCallOrder[0]);
-    expect(setDataConsent.mock.invocationCallOrder[0]).toBeLessThan(invalidateAll.mock.invocationCallOrder[0]);
+    expect(setDataConsent.mock.invocationCallOrder[0]).toBeLessThan(refreshAll.mock.invocationCallOrder[0]);
   });
 });
 
 describe('TermsOfUseGate — a rerun that fails after the acceptance is recorded', () => {
   it('does not report the save as failed, and logs the rerun as the cause', async () => {
     const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
-    invalidateAll.mockRejectedValueOnce(new Error('load failed'));
+    refreshAll.mockRejectedValueOnce(new Error('load failed'));
     const target = render();
 
     await acceptAndSubmit(target);

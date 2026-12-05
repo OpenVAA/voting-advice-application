@@ -34,19 +34,19 @@ With unsaved changes on the page the modal's dialog is named by the sentence say
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { beforeNavigate, onNavigate } from '$app/navigation';
-  import { clearLogoutDeadline, writeLogoutDeadline } from '$lib/auth/logoutDeadline';
-  import { Button } from '$lib/components/button';
-  import { TimedModal } from '$lib/components/modal/timed';
+  import { clearLogoutDeadline, writeLogoutDeadline } from '#lib/auth/logoutDeadline.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { TimedModal } from '#lib/components/modal/timed/index.ts';
   import {
     hasActiveNavigationGuard,
     holdNavigation,
     holdNavigationWhile,
     keepGuardedEdits
-  } from '$lib/components/preventNavigation/navigationGuards';
-  import { getAppContext } from '$lib/contexts/app';
-  import { getComponentContext } from '$lib/contexts/component';
-  import { getUUID } from '$lib/utils/components';
+  } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { getUUID } from '#lib/utils/components.ts';
+  import { beforeNavigate, onNavigate } from '$app/navigation';
   import type { LogoutButtonProps } from './LogoutButton.type';
 
   let { logout, warning, logoutModalTimer = 30, ...restProps }: LogoutButtonProps = $props();

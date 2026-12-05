@@ -4,20 +4,20 @@ import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import type { LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AdminFeature } from '$lib/admin/features';
-import type { TemporarySetQuestionData } from '$lib/api/base/dataWriter.type';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $env/dynamic/public before any imports that depend on it
-vi.mock('$env/dynamic/public', () => ({
+// Mock the public environment record before any imports that depend on it
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
     PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
   }
 }));
 
-/** The project the adapter under test is configured for, and therefore the one its insert must carry. It is the same value the `$env/dynamic/public` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
+/** The project the adapter under test is configured for, and therefore the one its insert must carry. It is the same value the `#lib/utils/publicEnv.ts` mock above supplies; it is repeated rather than read from it because `vi.mock` is hoisted above every declaration. */
 const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 
 /**

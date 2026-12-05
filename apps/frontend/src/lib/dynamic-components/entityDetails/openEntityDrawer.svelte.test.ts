@@ -5,7 +5,7 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openEntityDrawer } from './openEntityDrawer.svelte';
-import type { DrawerPayload } from '$lib/components/modal/drawerHost';
+import type { DrawerPayload } from '#lib/components/modal/drawerHost/index.ts';
 import type { EntityDetailsProps } from './EntityDetails.type';
 
 const mocks = vi.hoisted(() => {
@@ -21,11 +21,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('$lib/components/modal/drawerHost', () => ({
+vi.mock('#lib/components/modal/drawerHost/index.ts', () => ({
   drawerHost: { newKey: mocks.newKey, open: mocks.open, close: mocks.close }
 }));
 vi.mock('./EntityDetails.svelte', () => ({ default: mocks.EntityDetailsStub }));
-vi.mock('$lib/utils/entities', () => ({ unwrapEntity: (e: unknown) => ({ entity: e }) }));
+vi.mock('#lib/utils/entities.ts', () => ({ unwrapEntity: (e: unknown) => ({ entity: e }) }));
 
 type EntityPayload = DrawerPayload<EntityDetailsProps>;
 

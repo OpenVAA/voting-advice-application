@@ -15,9 +15,9 @@
 
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { browser } from '$app/environment';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { browser } from '$app/env';
   import { beforeNavigate } from '$app/navigation';
-  import { getComponentContext } from '$lib/contexts/component';
   import { isLeavingUnasked, isNavigationHeld, registerNavigationGuard } from './navigationGuards';
   import type { PreventNavigationProps } from './PreventNavigation.type';
 

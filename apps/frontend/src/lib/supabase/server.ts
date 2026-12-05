@@ -1,8 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
-import { constants } from '$lib/utils/constants';
+import { constants } from '#lib/utils/constants.ts';
+import { resolvePublishableKey } from './publishableKey';
 import type { SetAllCookies } from '@supabase/ssr';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { SupabaseDatabase } from '$lib/api/adapters/supabase/supabaseAdapter.type';
+import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapter.type.ts';
 
 /**
  * The cookie adapter `createSupabaseServerClient` writes this request's auth cookies through.
@@ -40,7 +41,7 @@ export function createSupabaseCookieAdapter(event: RequestEvent) {
  * Call this once per request in hooks.server.ts and attach to event.locals.
  */
 export function createSupabaseServerClient(event: RequestEvent) {
-  return createServerClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, constants.PUBLIC_SUPABASE_ANON_KEY, {
+  return createServerClient<SupabaseDatabase>(constants.PUBLIC_SUPABASE_URL, resolvePublishableKey(), {
     cookies: createSupabaseCookieAdapter(event)
   });
 }

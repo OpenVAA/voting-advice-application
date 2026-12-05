@@ -12,7 +12,7 @@ import type { ServedEntityType } from '@openvaa/app-shared';
  *
  * Invalid values → SvelteKit built-in 404, which is what keeps an attacker-supplied segment from reaching the load. Strict allowlist over a constant — no regex, no glob, no user-supplied predicate.
  *
- * The matcher filename MUST equal the name used in the route brackets (e.g. `[entityType=servedEntityType]`).
+ * The matcher's key in `src/params.ts` MUST equal the name used in the route brackets (e.g. `[entityType=servedEntityType]`).
  */
 export function match(param: string): param is ServedEntityType {
   return (SERVED_ENTITY_TYPES as ReadonlyArray<string>).includes(param);

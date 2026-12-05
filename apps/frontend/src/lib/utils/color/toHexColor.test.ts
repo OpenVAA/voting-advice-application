@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { HEX_COLOR, toHexColor } from './toHexColor';
+import { HEX_COLOR, toHexColor } from './toHexColor.ts';
 
 describe('toHexColor', () => {
   it.each([

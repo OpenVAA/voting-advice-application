@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/public';
+import { env } from '#lib/utils/publicEnv.ts';
 
 export const constants = {
   PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: env.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID ?? '',
@@ -9,7 +9,7 @@ export const constants = {
   // A raw passthrough, deliberately NOT the coercion shape used above and below. `resolveLogLevel` owns every bit of normalisation because an unset value and a wrong value must stay distinguishable, and a `?.toLowerCase() === '…'` here would map both onto one result before the resolver ever saw them.
   PUBLIC_LOG_LEVEL: env.PUBLIC_LOG_LEVEL ?? '',
   PUBLIC_SUPABASE_URL: env.PUBLIC_SUPABASE_URL ?? '',
-  PUBLIC_SUPABASE_ANON_KEY: env.PUBLIC_SUPABASE_ANON_KEY ?? '',
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: env.PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
   // Deliberately the same flat `?? ''` shape as its neighbours, with no throw here. Every module that imports `constants` would throw at import time if the check lived on this line, including server modules that never touch the Supabase adapter. The fail-fast belongs at the one place the value is actually resolved, `supabaseAdapterMixin`, and it lives there.
   PUBLIC_PROJECT_ID: env.PUBLIC_PROJECT_ID ?? ''
 };

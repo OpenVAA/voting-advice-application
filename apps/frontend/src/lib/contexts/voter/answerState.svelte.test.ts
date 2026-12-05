@@ -4,8 +4,8 @@ import { answerState } from './answerState.svelte';
 import type { TrackingService } from '../app/tracking';
 import type { AnswerState } from './answerState.type';
 
-// `localStorageState` only persists when `browser` is `true`. The default app-environment stub sets `browser = false`, so override it here.
-vi.mock('$app/environment', () => ({
+// `localStorageState` only persists when `browser` is `true`. The default `$app/env` stub sets `browser = false`, so override it here.
+vi.mock('$app/env', () => ({
   browser: true,
   dev: true,
   building: false,

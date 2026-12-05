@@ -1,11 +1,11 @@
 /**
- * NO-RELATIVE-IMPORT-OF-A-RELOCATED-LAYOUT GUARD (phase 159, requirement REVIEW-CMP-06).
+ * NO-RELATIVE-IMPORT-OF-A-RELOCATED-LAYOUT GUARD (see phase 159).
  *
- * The defect this file exists for: `Layout`, `Header`, `Banner`, `MainContent`, `MaintenancePage` and `SingleCardContent` used to live in `src/routes/`, the file-based router's own namespace, where non-route files acquire accidental routing meaning. Forty-six files reached them through ascending relative paths of five different depths — `../MainContent.svelte` through `../../../../../MainContent.svelte` — so every move of an importer, and every move of the target, rewrote a string whose only job was to say "the same component". They now live under `src/lib/layouts/main/` behind a barrel and are reached through the `$layouts` alias, which is depth-independent.
+ * `Layout`, `Header`, `Banner`, `MainContent`, `MaintenancePage` and `SingleCardContent` live under `src/lib/layouts/main/` behind a barrel, outside `src/routes/`, the file-based router's own namespace, where non-route files acquire accidental routing meaning. They are reached through the `#layouts` alias, which is depth-independent. A relative path to them differs with the importer's depth, so every move of an importer, and every move of the target, rewrites a string whose only job is to say "the same component".
  *
- * If this test fails, it means a file outside the barrel directory reached one of those modules through a relative path again. The fix is not to adjust the number of `../` segments — it is to import from `$layouts/main`, which resolves identically from any depth and in all three resolvers (`svelte.config.js` for the app, the generated `.svelte-kit/tsconfig.json` for the type checker, and `vitest.config.ts` for the unit suite).
+ * If this test fails, it means a file outside the barrel directory reached one of those modules through a relative path again. The fix is not to adjust the number of `../` segments — it is to import from `#layouts/main/index.ts`, which resolves identically from any depth through the `imports` field of the workspace's `package.json`, for the app, the type checker and the unit suite alike.
  *
- * The scan is deliberately NARROW: it matches an import specifier that BOTH starts with a relative segment AND ends in one of the six relocated basenames with a `.svelte` or `.type` suffix. The basename must sit immediately after a path separator, so it is the WHOLE final segment and not a suffix of a longer name. That boundary is load-bearing and was found by running this guard before the rewrite: without it, `./SurveyBanner.svelte` in `lib/dynamic-components/survey/banner/` matched on `Banner`, and a guard that reddens on correct code gets disabled, which is worse than no guard.
+ * The scan is deliberately NARROW: it matches an import specifier that BOTH starts with a relative segment AND ends in one of the six relocated basenames with a `.svelte` or `.type` suffix. The basename must sit immediately after a path separator, so it is the WHOLE final segment and not a suffix of a longer name. That boundary is load-bearing: without it, `./SurveyBanner.svelte` in `lib/dynamic-components/survey/banner/` would match on `Banner`, and a guard that reddens on correct code gets disabled, which is worse than no guard.
  *
  * Sibling imports INSIDE the barrel directory are legitimate and excluded by path, not by pattern: `Header.svelte` imports `./Banner.svelte`, `Layout.svelte` imports `./Header.svelte`, and three components import their own `./X.type` module. Those are peers in one directory and the alias would be circular indirection there. The exclusion is asserted below so it cannot silently widen.
  *
@@ -78,7 +78,7 @@ function isCommentLine(line: string): boolean {
 const ALL_FILES = collectSourceFiles(SRC_ROOT);
 const SCANNED_FILES = ALL_FILES.filter((file) => file !== SELF_PATH && !file.startsWith(BARREL_DIR));
 
-describe('no relative import of a relocated layout component (REVIEW-CMP-06)', () => {
+describe('no relative import of a relocated layout component', () => {
   it('scans a plausible slice of the frontend source tree', () => {
     expect(ALL_FILES.length).toBeGreaterThan(MINIMUM_PLAUSIBLE_FILE_COUNT);
     // The self-exclusion must actually exclude this file. If it ever moves out of SRC_ROOT the exclusion becomes a no-op, and the next author to write the forbidden shape into a doc comment here would see a green guard flag nothing.
@@ -111,7 +111,7 @@ describe('no relative import of a relocated layout component (REVIEW-CMP-06)', (
 
     expect(
       offenders,
-      `A relocated layout component is imported through a relative path at: ${offenders.join(', ')}. Those components live under $layouts/main and are reached through the alias, which resolves identically from any depth and in all three resolvers. Do not adjust the ../ depth — import from '$layouts/main' instead.`
+      `A relocated layout component is imported through a relative path at: ${offenders.join(', ')}. Those components live under #layouts/main and are reached through the alias, which resolves identically from any depth through the \`imports\` field of the frontend's \`package.json\`. Do not adjust the ../ depth — import from '#layouts/main/index.ts' instead.`
     ).toEqual([]);
   });
 });

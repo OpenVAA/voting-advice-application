@@ -560,7 +560,6 @@ export type TranslationKey =
   | 'contestantApp.register.title'
   | 'contestantApp.settings.emailDescription'
   | 'contestantApp.settings.emailPendingInfo'
-  | 'contestantApp.settings.error.changePassword'
   | 'contestantApp.settings.ingress'
   | 'contestantApp.settings.password.update'
   | 'contestantApp.settings.password.updated'

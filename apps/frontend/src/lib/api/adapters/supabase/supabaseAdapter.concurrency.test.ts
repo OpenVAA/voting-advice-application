@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDataProvider } from '$lib/api/dataProvider';
-import { createDataWriter } from '$lib/api/dataWriter';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
+import { createDataWriter } from '#lib/api/dataWriter.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDataProvider } from './dataProvider/supabaseDataProvider';
 import type { SupabaseDataWriter } from './dataWriter/supabaseDataWriter';
 import type { SupabaseAdapterConfig } from './supabaseAdapter.type';
 
-// Mock $env/dynamic/public before any imports that depend on it. Mandatory: the factories below import the browser client source, which reads `constants.PUBLIC_SUPABASE_*` at module load, and every sibling adapter spec carries the same block.
-vi.mock('$env/dynamic/public', () => ({
+// Mock the public environment record before any imports that depend on it. Mandatory: the factories below import the browser client source, which reads `constants.PUBLIC_SUPABASE_*` at module load, and every sibling adapter spec carries the same block.
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
     PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
   }
 }));

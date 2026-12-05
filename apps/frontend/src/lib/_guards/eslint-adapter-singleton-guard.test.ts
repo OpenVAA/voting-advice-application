@@ -31,19 +31,19 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * 3. ESLint must be invoked FROM `apps/frontend`. Research measured that invoking it from elsewhere changes config resolution. `yarn workspace @openvaa/frontend vitest run …` and `yarn test:unit` both set that working directory, which is why no case here passes an explicit `cwd` — but a future runner that does not must not be assumed equivalent. `157.2-09` measured the failure shape directly: the same fixture at a repository-root path resolves the ROOT config and returns a plausible message from a DIFFERENT rule set, and at a path one directory above `src/` resolves a ONE-ENTRY effective array in which no guard clause could ever appear.
  * 4. ⚠ **A fixture whose virtual `filePath` falls outside the base path returns ZERO messages, which is INDISTINGUISHABLE from a silent rule.** That is the single most dangerous failure mode in this file, because it would let a non-firing guard read as correct and would corrupt ledger row 4's blind half by recording a false silence as a measured RED. The three zone probes below are the mitigation and they are not optional: each one both resolves the real flat config for its zone AND lints a fixture for a ban that is ALREADY INHERITED there, which must fire. A zone whose already-inherited ban does not fire is OUT OF SCOPE, not silent, and the probe says so before any clause assertion is read.
  * 5. Assert on `ruleId`, never on a bare problem count. A violating fixture also trips unrelated rules — `unused-imports/no-unused-vars` and `@typescript-eslint/no-unused-vars` among them — so a count assertion would pass for the wrong reason.
- * 6. FIFTEEN entries share `ruleId === 'no-restricted-syntax'` at the adapter zone now that this guard has landed. Assertions therefore disambiguate on the MESSAGE SUBSTRING and NEVER on line or column. Line and column move with any edit; the messages are the contract.
- * 7. The flat-config REPLACE trap gets a standing regression case PER INHERITED ENTRY, PER ZONE — thirteen in all. See the zone table below for why the number is thirteen and not one.
+ * 6. SIXTEEN entries share `ruleId === 'no-restricted-syntax'` at the adapter zone now that this guard has landed. Assertions therefore disambiguate on the MESSAGE SUBSTRING and NEVER on line or column. Line and column move with any edit; the messages are the contract.
+ * 7. The flat-config REPLACE trap gets a standing regression case PER INHERITED ENTRY, PER ZONE — sixteen in all. See the zone table below for why the number is sixteen and not one.
  * 8. The guard must be silent where the shape is legitimate, and the compliant fixtures are what make "it fires" a discriminating signal rather than a constant.
  *
- * ## The three zones, and why the standing regressions number thirteen
+ * ## The three zones, and why the standing regressions number sixteen
  *
- * `no-restricted-syntax` resolves to THREE distinct effective option arrays across `apps/frontend/src`, because flat config REPLACES a rule's options array per-file rather than merging it, and three config objects set that rule at overlapping globs. Measured at the phase's opening HEAD, one representative path per zone: **Zone A = 2 entries** (`src/lib/api/dataProvider.ts`, allowlisted, so only the two inherited bans apply), **Zone B = 4** (`src/lib/api/base/`, where the adapter-boundary block matches and replaces), **Zone C = 7** (`src/lib/api/adapters/supabase/`, where the parse-posture block matches last and replaces in turn). `157.2-09` RE-CONFIRMED those three numbers at its own HEAD, eight plans later, before touching the config. Those three numbers specify the thirteen standing regressions this file declares, one per entry that must survive the edit. `157.1-NEGATIVE-CONTROL-LEDGER.md` row 7 records the trap firing for real: with a block present and two entries omitted, an `export enum` and a dynamic `svelte/store` import at a guarded adapter path both linted CLEAN — zero messages of any kind — and no other gate in this repository reported anything.
+ * `no-restricted-syntax` resolves to THREE distinct effective option arrays across `apps/frontend/src`, because flat config REPLACES a rule's options array per-file rather than merging it, and three config objects set that rule at overlapping globs. The entries each zone inherits from outside this guard, one representative path per zone: **Zone A = 3 entries** (`src/lib/api/dataProvider.ts`, allowlisted, so only the three bans of the `src/**` block apply: the enum ban, the dynamic `svelte/store` import ban and the shared-config dynamic subpath-import ban), **Zone B = 5** (`src/lib/api/base/`, where the adapter-boundary block matches and replaces), **Zone C = 8** (`src/lib/api/adapters/supabase/`, where the parse-posture block matches last and replaces in turn). Those three numbers specify the sixteen standing regressions this file declares, one per inherited entry that must survive. A block that replaces the array and omits an inherited entry switches that ban off without a sound: an `export enum` or a dynamic `svelte/store` import at a guarded adapter path then lints CLEAN, with zero messages of any kind.
  *
- * The counts AFTER the guard landed were 6, 8 and 12, and the WR-08 arms take them to 9, 11 and 15 — each a strict superset of its own predecessor, with every prior entry present verbatim and in order, because the selectors were SPREAD into the three existing arrays rather than added as a fourth block. Array extension within an object is additive and triggers no replacement. That superset check was a one-off measurement (ledger row 5); the thirteen cases below are what turn it into a standing property of the suite.
+ * With this guard's own entries (seven in zones A and B, eight in the adapter block, which alone carries the broad declaration form) the effective totals are 10, 12 and 16 — each a strict superset of its inherited array, with every inherited entry present verbatim and in order, because the selectors are SPREAD into the three existing arrays rather than added as a fourth block. Array extension within an object is additive and triggers no replacement. The sixteen cases below hold that superset property as a standing part of the suite.
  *
  * ⚠ **Zone A's representative is a NAMED FILE, not a directory.** `ADAPTER_BOUNDARY_ALLOWLIST` names `src/lib/api/dataProvider.ts` by path rather than by glob, so a sibling virtual name in the same directory — `src/lib/api/__probe__.ts` — is NOT allowlisted and resolves to Zone B instead. The Zone A constant below is therefore that exact path. It is still virtual: `lintText` never reads the file it is given a path for.
  *
- * ⚠ **One path deliberately changed zone during this phase and must never be used as a representative.** `src/lib/api/adminWriter.ts` was not on the allowlist at the phase's opening HEAD, so it resolved to Zone B; `157.2-02` added it, moving it to Zone A and legitimately SHRINKING its effective array from 4 entries to 2. A superset assertion made against that file would fail for the right reason and be read as a REPLACE regression. See ledger row 5.
+ * ⚠ **A path whose zone follows the allowlist must never be used as a representative.** `src/lib/api/adminWriter.ts` is allowlisted by path, so it resolves to Zone A (10 entries) while its non-allowlisted siblings resolve to Zone B (12). An allowlist edit would move it between zones and legitimately change its effective array, and a superset assertion against it would read that move as a REPLACE regression.
  *
  * ## ⚠ What this guard CANNOT see — stated here so a green lint is never read as a proof the class is closed
  *
@@ -69,12 +69,12 @@ const SRC = path.resolve(__dirname, '../..');
  *
  * `entryCount` is the INHERITED count — the entries that predate this guard and must survive it — not the post-edit total.
  *
- * `effectiveEntryCount` IS that total, measured from the live flat config, and it exists to name a failure the inherited count cannot (IN-04). Zone A's probe is `lib/api/dataProvider.ts`, a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it — and this file records that `adminWriter.ts` changed zone during this very phase for exactly that reason. A future allowlist edit striking `dataProvider.ts` would silently reclassify this probe to Zone B, at which point every Zone-A assertion would be measuring Zone B. Asserting the effective count against the live config makes that failure say "this path is no longer Zone A" instead of surfacing as an unrelated transcription mismatch.
+ * `effectiveEntryCount` IS that total, measured from the live flat config, and it exists to name a failure the inherited count cannot. Zone A's probe is `lib/api/dataProvider.ts`, a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it — the header note on `adminWriter.ts` describes how an allowlisted path moves between zones. A future allowlist edit striking `dataProvider.ts` would silently reclassify this probe to Zone B, at which point every Zone-A assertion would be measuring Zone B. Asserting the effective count against the live config makes that failure say "this path is no longer Zone A" instead of surfacing as an unrelated transcription mismatch.
  */
 const ZONES = {
-  A: { probePath: 'lib/api/dataProvider.ts', entryCount: 2, effectiveEntryCount: 9 },
-  B: { probePath: 'lib/api/base/__adapter_singleton_probe__.ts', entryCount: 4, effectiveEntryCount: 11 },
-  C: { probePath: 'lib/api/adapters/supabase/__adapter_singleton_probe__.ts', entryCount: 7, effectiveEntryCount: 15 }
+  A: { probePath: 'lib/api/dataProvider.ts', entryCount: 3, effectiveEntryCount: 10 },
+  B: { probePath: 'lib/api/base/__adapter_singleton_probe__.ts', entryCount: 5, effectiveEntryCount: 12 },
+  C: { probePath: 'lib/api/adapters/supabase/__adapter_singleton_probe__.ts', entryCount: 8, effectiveEntryCount: 16 }
 } as const;
 
 type ZoneId = keyof typeof ZONES;
@@ -84,7 +84,7 @@ const ZONE_IDS = Object.keys(ZONES) as Array<ZoneId>;
 /** The zone whose block is the adapter tree, and therefore the ONLY zone where the broad declaration form ships. */
 const ADAPTER_ZONE: ZoneId = 'C';
 
-/** A generous per-case budget. The warm-up removes the one-time config-resolution cost from the first case's budget, but every case still runs a real `lintText` through a fifteen-entry rule set, and the full frontend suite runs them under concurrent load. See the warm-up's own comment for the measured failure this avoids. */
+/** A generous per-case budget. The warm-up removes the one-time config-resolution cost from the first case's budget, but every case still runs a real `lintText` through a sixteen-entry rule set, and the full frontend suite runs them under concurrent load. See the warm-up's own comment for the measured failure this avoids. */
 const CASE_TIMEOUT = 30_000;
 
 /**
@@ -374,9 +374,9 @@ const CLAUSE2_CLEAN = [
 ] as const;
 
 /**
- * The thirteen inherited entries that must survive the edit, by zone, identified by the message substring each one carries today and paired with a fixture that trips it.
+ * The sixteen inherited entries that must survive this guard's entries, by zone, identified by the message substring each one carries today and paired with a fixture that trips it.
  *
- * The array lengths ARE the measured zone entry counts of 2, 4 and 7, and the zone probes below assert that correspondence, so a transcription slip here cannot pass unnoticed.
+ * The array lengths ARE the measured zone entry counts of 3, 5 and 8, and the zone probes below assert that correspondence, so a transcription slip here cannot pass unnoticed.
  *
  * Each `source` is the smallest body that trips its own entry. The parse-posture five are transcribed from `eslint-parse-posture-guard.test.ts`'s own scored fixtures (V2, V3, V5, V9 and V4 respectively) rather than re-derived, for the same reason the selectors are: a re-derived fixture is a different fixture.
  */
@@ -396,6 +396,10 @@ const INHERITED_ENTRIES: Record<ZoneId, ReadonlyArray<{ substring: string; sourc
     {
       substring: 'svelte/store is banned.',
       source: "export async function probe() {\n  await import('svelte/store');\n}\n"
+    },
+    {
+      substring: 'Write a subpath import with its file',
+      source: "export const load = () => import('#lib/utils/thing');\n"
     }
   ],
   B: [
@@ -403,6 +407,10 @@ const INHERITED_ENTRIES: Record<ZoneId, ReadonlyArray<{ substring: string; sourc
     {
       substring: 'svelte/store is banned.',
       source: "export async function probe() {\n  await import('svelte/store');\n}\n"
+    },
+    {
+      substring: 'Write a subpath import with its file',
+      source: "export const load = () => import('#lib/utils/thing');\n"
     },
     {
       substring: 'A `.supabase` access reaches through the adapter boundary',
@@ -418,6 +426,10 @@ const INHERITED_ENTRIES: Record<ZoneId, ReadonlyArray<{ substring: string; sourc
     {
       substring: 'svelte/store is banned.',
       source: "export async function probe() {\n  await import('svelte/store');\n}\n"
+    },
+    {
+      substring: 'Write a subpath import with its file',
+      source: "export const load = () => import('#lib/utils/thing');\n"
     },
     {
       substring: 'A parse-failure branch must not return an empty value',
@@ -519,7 +531,7 @@ describe('adapter-singleton ESLint guard — criterion C6, D1/D2', () => {
         expect(singletonMessages(result.messages)).toEqual([]);
         // The transcription check: this zone's inherited-entry list is the measured entry count, so a slip in the table cannot pass unnoticed.
         expect(INHERITED_ENTRIES[zone].length).toBe(ZONES[zone].entryCount);
-        // THE CLASSIFICATION CHECK (IN-04), and it is a different failure from the one above. Each zone's probe resolves to a distinct effective array, and Zone A's probe is a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it by path. Measuring the live total here means an allowlist edit that reclassifies the probe fails with "zone A no longer has 9 entries" rather than with an unrelated transcription mismatch three cases later.
+        // THE CLASSIFICATION CHECK, and it is a different failure from the one above. Each zone's probe resolves to a distinct effective array, and Zone A's probe is a REAL file that is Zone A only because `ADAPTER_BOUNDARY_ALLOWLIST` names it by path. Measuring the live total here means an allowlist edit that reclassifies the probe fails with "zone A no longer has 10 entries" rather than with an unrelated transcription mismatch three cases later.
         expect((config.rules?.['no-restricted-syntax'] as Array<unknown>).slice(1)).toHaveLength(
           ZONES[zone].effectiveEntryCount
         );
@@ -671,7 +683,7 @@ describe('adapter-singleton ESLint guard — criterion C6, D1/D2', () => {
     }
   });
 
-  // THE THIRTEEN STANDING REGRESSIONS — ledger row 5. One per inherited entry per zone, and the ONLY detector of a flat-config REPLACE regression: a dropped entry produces zero errors on the real tree, so no other gate in this repository would report it.
+  // THE SIXTEEN STANDING REGRESSIONS. One per inherited entry per zone, and the only gate that probes every inherited entry at every zone: a dropped entry produces zero errors on the real tree, so lint alone would not report it.
   describe('inherited bans survive the flat-config REPLACE (standing regressions)', () => {
     for (const zone of ZONE_IDS) {
       for (const entry of INHERITED_ENTRIES[zone]) {

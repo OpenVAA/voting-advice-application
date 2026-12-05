@@ -1,13 +1,13 @@
 /**
  * Fail-closed guards on the provider keyword (`getActiveProvider`) and on both providers' `getAuthorizeUrl`.
  *
- * The defect the `getAuthorizeUrl` cases pin: with a configuration variable unset, `$lib/utils/constants.ts` hands the builder an empty string (it flattens everything with `?? ''` and deliberately never throws). Concatenated, that makes `signicatProvider` return `?client_id=&response_type=code&…`, a well-formed RELATIVE url: the authorize endpoint would answer it, and the registration page, which sends the browser to whatever address that endpoint answers, would resolve it against the current document and navigate back to the same page, carrying the authorization request as a query string — endpoint 200, nothing thrown, no console error.
+ * The defect the `getAuthorizeUrl` cases pin: with a configuration variable unset, `#lib/utils/constants.ts` hands the builder an empty string (it flattens everything with `?? ''` and deliberately never throws). Concatenated, that makes `signicatProvider` return `?client_id=&response_type=code&…`, a well-formed RELATIVE url: the authorize endpoint would answer it, and the registration page, which sends the browser to whatever address that endpoint answers, would resolve it against the current document and navigate back to the same page, carrying the authorization request as a query string — endpoint 200, nothing thrown, no console error.
  *
  * So the property under test is NOT "rejects for some reason". It is that the url is never BUILT from a blank input, and that the error names the offending variable — that name is the entire difference between a five-second fix and a debugging session. Assertions therefore check the variable name appears in the message, and that no url is returned.
  *
  * Both providers are exercised in one file because they share `requireConfigured` and must not drift apart: a guard on only one of them leaves the other silently fail-open.
  *
- * Separate from `signicat.test.ts` / `idura.test.ts` on purpose: those mock `$env/dynamic/public` statically and let the real `constants.ts` read it once at import, which cannot express "this variable is blank for this one case". The mutable `$lib/utils/constants` seam used here is the same one `decryptAndVerifyIdToken.test.ts` uses for its fail-closed `aud`/`iss` cases.
+ * Separate from `signicat.test.ts` / `idura.test.ts` on purpose: those mock `#lib/utils/publicEnv.ts` statically and let the real `constants.ts` read it once at import, which cannot express "this variable is blank for this one case". The mutable `#lib/utils/constants` seam used here is the same one `decryptAndVerifyIdToken.test.ts` uses for its fail-closed `aud`/`iss` cases.
  *
  * @vitest-environment node
  */
@@ -39,15 +39,15 @@ const { mockConstants, mockPublicConstants } = vi.hoisted(() => ({
     PUBLIC_DEBUG: false,
     PUBLIC_LOG_LEVEL: '',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
     PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
   }
 }));
 
-vi.mock('$lib/server/constants', () => ({ constants: mockConstants }));
-vi.mock('$lib/utils/constants', () => ({ constants: mockPublicConstants }));
-vi.mock('$env/dynamic/public', () => ({ env: {} }));
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
+vi.mock('#lib/server/constants.ts', () => ({ constants: mockConstants }));
+vi.mock('#lib/utils/constants.ts', () => ({ constants: mockPublicConstants }));
+vi.mock('#lib/utils/publicEnv.ts', () => ({ env: {} }));
+vi.mock('#lib/server/privateEnv.ts', () => ({ env: {} }));
 
 // The configured baseline every test starts from, so a case only varies the ONE thing it is about.
 const GOOD_PUBLIC = { ...mockPublicConstants };

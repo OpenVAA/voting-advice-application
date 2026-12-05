@@ -7,7 +7,7 @@ import type { StartupEnv, StartupRule } from './requiredEnv';
  */
 
 /** The three names `REQUIRED_ENV` holds, restated locally so the cases assert against the contract rather than against the implementation's own export. */
-const REQUIRED_NAMES: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'ORIGIN'];
+const REQUIRED_NAMES: ReadonlyArray<string> = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'ORIGIN'];
 
 /** Every name the start-up check refuses to start without, in the order it reports them: the project id's own rule runs after the rule over `REQUIRED_ENV`. */
 const STARTUP_NAMES: ReadonlyArray<string> = [...REQUIRED_NAMES, 'PUBLIC_PROJECT_ID'];
@@ -15,7 +15,7 @@ const STARTUP_NAMES: ReadonlyArray<string> = [...REQUIRED_NAMES, 'PUBLIC_PROJECT
 /** An environment in which every required variable is set, each to a value no other variable has, the project id to a canonical uuid. */
 const COMPLETE_ENV: Readonly<Record<string, string>> = {
   PUBLIC_SUPABASE_URL: 'value-of-supabase-url',
-  PUBLIC_SUPABASE_ANON_KEY: 'value-of-anon-key',
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'value-of-publishable-key',
   PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-0000000000aa',
   ORIGIN: 'value-of-origin'
 };
@@ -114,12 +114,12 @@ describe('missingRequiredEnv', () => {
   it('returns names only, never a value from the environment', () => {
     const env: StartupEnv = {
       ...envWithout('ORIGIN'),
-      PUBLIC_SUPABASE_ANON_KEY: '   ',
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: '   ',
       UNRELATED: 'value-of-unrelated'
     };
     const missing = missingRequiredEnv(env);
 
-    expect(missing).toEqual(['PUBLIC_SUPABASE_ANON_KEY', 'ORIGIN']);
+    expect(missing).toEqual(['PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'ORIGIN']);
     for (const value of Object.values(env)) expect(missing).not.toContain(value);
   });
 
@@ -145,6 +145,20 @@ describe('missingRequiredEnv', () => {
       expect(missingRequiredEnv(env)).toEqual(['IDENTITY_CALLBACK_SERVER_SECRET']);
     }
   );
+
+  // The publishable key is served on every page, so a key that bypasses row-level security must not start the server.
+  it('reports PUBLIC_SUPABASE_PUBLISHABLE_KEY when it holds a secret key, naming no value', () => {
+    const key = 'sb_secret_' + 'value-of-secret-key';
+    const missing = missingRequiredEnv({ ...COMPLETE_ENV, PUBLIC_SUPABASE_PUBLISHABLE_KEY: key });
+    expect(missing).toEqual(['PUBLIC_SUPABASE_PUBLISHABLE_KEY']);
+    expect(missing.join(' ')).not.toContain(key);
+  });
+
+  it('accepts PUBLIC_SUPABASE_PUBLISHABLE_KEY when it holds a padded publishable key', () => {
+    expect(
+      missingRequiredEnv({ ...COMPLETE_ENV, PUBLIC_SUPABASE_PUBLISHABLE_KEY: '  sb_publishable_value \n' })
+    ).toEqual([]);
+  });
 
   it('reports nothing for identity-provider sign-in when a provider is set up with the secret', () => {
     expect(

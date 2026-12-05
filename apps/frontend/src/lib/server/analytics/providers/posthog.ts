@@ -6,14 +6,14 @@
  * A failed forward is logged with a closed whitelist of facts: the transport error's symbolic code, or the HTTP status. Never the host, the key, the request body or the response body.
  */
 import { log } from '@openvaa/app-shared';
-import type { AnalyticsEvent } from '$lib/analytics/analyticsEvent.type';
+import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsProvider, AnalyticsProviderDeps } from './provider.type';
 
 /** The path of PostHog's batch capture endpoint, joined to the configured host. */
 const BATCH_PATH = '/batch/';
 
 /** How long one forward may take before it is abandoned. */
-const FORWARD_TIMEOUT_MS = 10_000;
+export const FORWARD_TIMEOUT_MS = 10_000;
 
 /** The event whose record must never be linked to a visit. */
 const PAGEVIEW = 'pageview';

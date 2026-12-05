@@ -1,5 +1,5 @@
 /**
- * The interpolation values that may be passed as the `params` argument of `t()` (`$lib/i18n/wrapper`).
+ * The interpolation values that may be passed as the `params` argument of `t()` (`#lib/i18n/wrapper.ts`).
  */
 export type TranslationsPayload = Partial<{
   consentDate: Date;

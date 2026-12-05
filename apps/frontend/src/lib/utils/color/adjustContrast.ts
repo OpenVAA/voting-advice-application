@@ -1,9 +1,9 @@
 // Provides utilities for ensuring color contrasts for accessibility purposes
 
-import { luminance, setLuminance } from './luminance';
-import { parseColorString } from './parseColorString';
-import { rgbToHex } from './rgbToHex';
-import type { RGB } from './rgb';
+import { luminance, setLuminance } from './luminance.ts';
+import { parseColorString } from './parseColorString.ts';
+import { rgbToHex } from './rgbToHex.ts';
+import type { RGB } from './rgb.ts';
 
 /** Added to luminances when calculating the contrast */
 const CONTRAST_EPS = 0.05;

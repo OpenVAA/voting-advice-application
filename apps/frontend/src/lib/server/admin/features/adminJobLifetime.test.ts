@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadElectionData } from '$lib/admin/utils/loadElectionData';
+import { loadElectionData } from '#lib/admin/utils/loadElectionData.ts';
 import { condenseArguments } from './condenseArguments';
 import { generateQuestionInfo } from './generateQuestionInfo';
 
@@ -24,9 +24,9 @@ import { generateQuestionInfo } from './generateQuestionInfo';
  *
  * ## Collaborators mocked, and why each one
  *
- * - `$lib/admin/utils/loadElectionData` — the interleaving point itself; parks on the gate, then rejects.
- * - `$lib/api/adminWriter` — the SUBJECT, faked in BOTH shapes at once: the module-scope `adminWriter` with its single configuration slot, and the `createAdminWriter` factory whose every call closes over its own. The fake never changes between the two halves of the control; which shape the job reaches for is the job's own choice, and that choice is the thing under measurement.
- * - `$lib/api/dataProvider` — for `createSupabaseJobClient` alone, the seam through which each job obtains its own credential-bearing client. Faked so the client is an inspectable stub rather than a real one; the real factory's own contract is asserted in `lib/supabase/job.test.ts`, off the object it hands the library.
+ * - `#lib/admin/utils/loadElectionData.ts` — the interleaving point itself; parks on the gate, then rejects.
+ * - `#lib/api/adminWriter` — the SUBJECT, faked in BOTH shapes at once: the module-scope `adminWriter` with its single configuration slot, and the `createAdminWriter` factory whose every call closes over its own. The fake never changes between the two halves of the control; which shape the job reaches for is the job's own choice, and that choice is the thing under measurement.
+ * - `#lib/api/dataProvider` — for `createSupabaseJobClient` alone, the seam through which each job obtains its own credential-bearing client. Faked so the client is an inspectable stub rather than a real one; the real factory's own contract is asserted in `lib/supabase/job.test.ts`, off the object it hands the library.
  * - `../jobs/jobStore` — `getJob` must return a truthy job or the `catch` skips `insertJobResult` entirely and the observation point is never reached; `getAllMessagesFromJob` and `markAborted` are reached from the same path.
  * - `../jobs/pipelineController` — `PipelineController` is constructed on the job's first line and `controller.fail(…)` runs on the error path.
  * - `../../llm/llmProvider`, `@openvaa/argument-condensation` and `@openvaa/question-info` — not reached on the error path, but imported at module load; mocked so importing the two jobs under test costs nothing.
@@ -135,11 +135,11 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('$lib/admin/utils/loadElectionData', () => ({
+vi.mock('#lib/admin/utils/loadElectionData.ts', () => ({
   loadElectionData: mocks.loadElectionData
 }));
 
-vi.mock('$lib/api/adminWriter', () => ({
+vi.mock('#lib/api/adminWriter.ts', () => ({
   adminWriter: {
     init: mocks.adminWriterInit,
     insertJobResult: mocks.insertJobResult,
@@ -148,7 +148,7 @@ vi.mock('$lib/api/adminWriter', () => ({
   createAdminWriter: mocks.createAdminWriter
 }));
 
-vi.mock('$lib/api/dataProvider', () => ({
+vi.mock('#lib/api/dataProvider.ts', () => ({
   createSupabaseJobClient: mocks.createSupabaseJobClient
 }));
 

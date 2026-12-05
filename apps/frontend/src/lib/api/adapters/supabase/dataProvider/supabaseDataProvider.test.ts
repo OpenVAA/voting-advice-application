@@ -8,17 +8,17 @@ import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $env/dynamic/public before any imports that depend on it
-vi.mock('$env/dynamic/public', () => ({
+// Mock the public environment record before any imports that depend on it
+vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
     PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
   }
 }));
 
-// Mock parseAnswers to avoid dependency on svelte/store via $lib/i18n
-vi.mock('$lib/api/utils/parseAnswers', () => ({
+// Mock parseAnswers to avoid dependency on svelte/store via #lib/i18n
+vi.mock('#lib/api/utils/parseAnswers.ts', () => ({
   parseAnswers: vi.fn((answers: Record<string, unknown> | null, _locale: string | null) => {
     if (!answers) return undefined;
     // Simplified mock: return answers as-is (value/info structure preserved)
@@ -1555,7 +1555,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('processes answers through parseAnswers for localization', async () => {
-      const { parseAnswers } = await import('$lib/api/utils/parseAnswers');
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
 
       mockSupabase._mockResponses['candidates'] = {
         data: [
@@ -2596,7 +2596,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('entity answers are processed through parseAnswers', async () => {
-      const { parseAnswers } = await import('$lib/api/utils/parseAnswers');
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
 
       mockSupabase._mockRpcResponses['get_nominations'] = {
         data: [baseCandidateNomRow],

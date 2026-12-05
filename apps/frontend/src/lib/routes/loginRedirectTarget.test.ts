@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loginRedirectTargetOf, safeRedirectTarget } from './loginRedirectTarget';
 
 // Paraglide's `url` strategy: a non-base locale is the first path segment, the base locale has none.
-vi.mock('$lib/paraglide/runtime', () => ({
+vi.mock('#lib/paraglide/runtime.js', () => ({
   deLocalizeUrl: (url: URL) => {
     const delocalized = new URL(url);
     delocalized.pathname = url.pathname.replace(/^\/(fi|sv)(?=\/|$)/, '') || '/';

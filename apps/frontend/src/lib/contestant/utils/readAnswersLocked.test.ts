@@ -9,7 +9,7 @@ const { createDataProvider, getAppSettings } = vi.hoisted(() => ({
   createDataProvider: vi.fn(),
   getAppSettings: vi.fn()
 }));
-vi.mock('$lib/api/dataProvider', () => ({ createDataProvider }));
+vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 
 beforeEach(() => {
   configureLogger({ level: 'silent' });
