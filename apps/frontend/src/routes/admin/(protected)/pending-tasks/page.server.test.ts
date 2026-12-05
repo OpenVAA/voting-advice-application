@@ -1,5 +1,5 @@
 /**
- * The pending-tasks load: admission, the parsed query passed to the writer, a failed read, `mayResolve` from the database's answer and the parent lists read only for a user who may resolve. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices.
+ * The pending-tasks load: admission, the parsed query passed to the writer, a failed read, `mayResolve` from the database's answer and the parent lists read only for a user who may resolve. The `apply` action: the admin gate before the form is read, the bounds of the posted actions, the writer's refusals and the outcome mail after a call that recorded notices. The `uploadPartyImage` action: the admin gate before the form is read, the checks of the id, the version and the file, and the upload to the organization named.
  *
  * @vitest-environment node
  */
@@ -11,14 +11,22 @@ const mocks = vi.hoisted(() => {
   const listParentEntities = vi.fn();
   const nominationActions = vi.fn();
   const notifyOutcome = vi.fn();
+  const uploadEntityImage = vi.fn();
   const requireAdminAction = vi.fn();
   return {
     listPendingTasks,
     listParentEntities,
     nominationActions,
     notifyOutcome,
+    uploadEntityImage,
     requireAdminAction,
-    createAdminWriter: vi.fn(() => ({ listPendingTasks, listParentEntities, nominationActions, notifyOutcome }))
+    createAdminWriter: vi.fn(() => ({
+      listPendingTasks,
+      listParentEntities,
+      nominationActions,
+      notifyOutcome,
+      uploadEntityImage
+    }))
   };
 });
 
@@ -50,6 +58,7 @@ beforeEach(() => {
   mocks.listParentEntities.mockReset();
   mocks.nominationActions.mockReset();
   mocks.notifyOutcome.mockReset();
+  mocks.uploadEntityImage.mockReset();
   mocks.requireAdminAction.mockReset();
   mocks.createAdminWriter.mockClear();
   mocks.listParentEntities.mockImplementation(async (kind: string) => ({
@@ -227,5 +236,87 @@ describe('the apply action', () => {
     mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: BATCH, results });
     mocks.notifyOutcome.mockRejectedValue(new Error('network'));
     expect(await apply(JSON.stringify([CONFIRM]))).toEqual({ type: 'done', results, noticeFailed: true });
+  });
+});
+
+const PARTY = '44444444-4444-4444-8444-444444444444';
+const PARTY_VERSION = '2026-12-05T08:00:00.123456+00:00';
+
+function logo(type = 'image/png', size = 4): File {
+  return new File([new Uint8Array(size)], 'logo.png', { type });
+}
+
+/** Post the `uploadPartyImage` action with the given fields, recording when the form is read. */
+async function upload(fields: Record<string, string | File>, order: Array<string> = []) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  const event = {
+    fetch,
+    locals: {},
+    request: {
+      formData: async () => {
+        order.push('formData');
+        return form;
+      }
+    }
+  };
+  return actions.uploadPartyImage(event as unknown as Parameters<typeof actions.uploadPartyImage>[0]);
+}
+
+describe('the uploadPartyImage action', () => {
+  beforeEach(() => {
+    mocks.requireAdminAction.mockResolvedValue(undefined);
+  });
+
+  it('runs the admin gate before the form is read, and answers its refusal without reading it', async () => {
+    const order: Array<string> = [];
+    const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
+    mocks.requireAdminAction.mockImplementation(async () => {
+      order.push('gate');
+      return denial;
+    });
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() }, order)).toBe(denial);
+    expect(order).toEqual(['gate']);
+    expect(mocks.uploadEntityImage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no id', { expectedVersion: PARTY_VERSION, image: logo() }],
+    ['an id that is not a uuid', { id: 'org-1', expectedVersion: PARTY_VERSION, image: logo() }],
+    ['no version', { id: PARTY, image: logo() }],
+    ['a blank version', { id: PARTY, expectedVersion: ' ', image: logo() }],
+    ['no file', { id: PARTY, expectedVersion: PARTY_VERSION }],
+    ['a file that is not an image', { id: PARTY, expectedVersion: PARTY_VERSION, image: logo('text/html') }],
+    ['an empty file', { id: PARTY, expectedVersion: PARTY_VERSION, image: logo('image/png', 0) }],
+    ['a text instead of a file', { id: PARTY, expectedVersion: PARTY_VERSION, image: 'logo.png' }]
+  ])('answers 400 for %s and makes no call', async (_, fields) => {
+    expect(await upload(fields)).toMatchObject({ status: 400, data: { type: 'error' } });
+    expect(mocks.uploadEntityImage).not.toHaveBeenCalled();
+  });
+
+  it('uploads the logo to the organization named, at the version posted, and answers saved', async () => {
+    const image = logo();
+    mocks.uploadEntityImage.mockResolvedValue({ type: 'saved', version: 'v2', changed: ['image'] });
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image })).toEqual({
+      type: 'saved',
+      version: 'v2'
+    });
+    expect(mocks.uploadEntityImage).toHaveBeenCalledTimes(1);
+    const [type, id, file, version] = mocks.uploadEntityImage.mock.calls[0];
+    expect([type, id, version]).toEqual(['organization', PARTY, PARTY_VERSION]);
+    expect(file).toBeInstanceOf(File);
+    expect((file as File).name).toBe('logo.png');
+  });
+
+  it.each([
+    ['changed', 409],
+    ['forbidden', 403],
+    ['failure', 500]
+  ])('answers %s from the writer with %i', async (outcome, status) => {
+    mocks.uploadEntityImage.mockResolvedValue({ type: outcome });
+    expect(await upload({ id: PARTY, expectedVersion: PARTY_VERSION, image: logo() })).toMatchObject({
+      status,
+      data: { type: 'error' }
+    });
   });
 });

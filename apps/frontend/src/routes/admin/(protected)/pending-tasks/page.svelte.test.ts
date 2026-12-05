@@ -1,5 +1,5 @@
 /**
- * The pending-tasks page's write side, mounted for real: the selection and the bulk bar only for a user who may resolve, and an applied plan's report, focus and reload.
+ * The pending-tasks page's write side, mounted for real: the selection, the bulk bar and the row actions only for a user who may resolve, an applied plan's report, focus and reload, and a single row's action posted through the same form.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -63,7 +63,8 @@ afterEach(() => {
 });
 
 const PLACEHOLDER = placeholderRow('p1');
-const ROWS = [groupRow('g1'), PLACEHOLDER, unconfirmedRow('u1')];
+const UNCONFIRMED = unconfirmedRow('u1');
+const ROWS = [groupRow('g1'), PLACEHOLDER, UNCONFIRMED];
 
 function render(mayResolve: boolean): HTMLElement {
   const queuePage: PendingTasksPage = {
@@ -97,6 +98,8 @@ describe('the pending-tasks page', () => {
     expect(target.querySelectorAll('input[type="checkbox"]').length).toBe(0);
     expect(byTestId(target, 'admin-pending-tasks-bulk')).toBeNull();
     expect(target.querySelector('form[method="POST"]')).toBeNull();
+    expect(target.querySelector('[data-testid="admin-pending-tasks-row"] button')).toBeNull();
+    expect(byTestId(target, 'admin-pending-tasks-cell-actions')).toBeNull();
   });
 
   it('gives a user who may resolve a checkbox per row, a select-all and the bar', () => {
@@ -175,5 +178,37 @@ describe('the pending-tasks page', () => {
     expect(byTestId(target, 'admin-pending-tasks-bulk-count')?.textContent?.trim()).toBe(
       'adminApp.pendingTasks.bulk.selected{"count":3}'
     );
+  });
+
+  it('posts the action of a single row through the apply form and reports that row', async () => {
+    const target = render(true);
+    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
+    if (!form) throw new Error('No apply form');
+    const posted = new Promise<string>((resolve) => {
+      form.requestSubmit = () => resolve((form.querySelector('input[name="actions"]') as HTMLInputElement).value);
+    });
+    const unconfirmed = [...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')][2];
+    unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm"]')?.click();
+    flushSync();
+    await tick();
+    unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm-confirm"]')?.click();
+    flushSync();
+    expect(JSON.parse(await posted)).toEqual([{ action: 'confirm', id: 'u1', version: UNCONFIRMED.version }]);
+
+    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
+    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
+    await callback({
+      result: {
+        type: 'success',
+        status: 200,
+        data: { type: 'done', results: [{ index: 0, outcome: 'changed' }], noticeFailed: false }
+      }
+    });
+    flushSync();
+    await tick();
+    const report = byTestId(target, 'admin-pending-tasks-result');
+    expect(report?.textContent).toContain('Carl C');
+    expect(report?.textContent).toContain('adminApp.pendingTasks.outcomes.changed');
+    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
   });
 });
