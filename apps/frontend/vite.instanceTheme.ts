@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import type { StaticSettings, ThemeColors } from '@openvaa/app-shared';
 import type { Plugin } from 'vite';
+import { escapeRegExp } from './src/lib/utils/regexp.ts';
 
 /** The settings the theme transform reads. */
 type ThemeSettings = Pick<StaticSettings, 'colors' | 'font'>;
@@ -11,34 +12,35 @@ type ThemeName = keyof StaticSettings['colors'];
 /** A colour key of one theme in `StaticSettings.colors`. */
 type ColorKey = keyof ThemeColors;
 
-/**
- * The DaisyUI theme variables each colour key of `StaticSettings.colors` sets. Every variable listed here must occur exactly once in each `@plugin 'daisyui/theme'` block of `app.css`.
- */
-const THEME_DECLARATIONS: Readonly<Record<Exclude<ColorKey, 'line-color'>, ReadonlyArray<string>>> = {
-  primary: ['--color-primary', '--color-success'],
-  'primary-content': ['--color-primary-content', '--color-success-content'],
-  secondary: ['--color-secondary'],
-  'secondary-content': ['--color-secondary-content'],
-  accent: ['--color-accent', '--color-info'],
-  'accent-content': ['--color-accent-content', '--color-info-content'],
-  neutral: ['--color-neutral'],
-  'neutral-content': ['--color-neutral-content'],
-  'base-100': ['--color-base-100'],
-  'base-200': ['--color-base-200'],
-  'base-300': ['--color-base-300'],
-  'base-content': ['--color-base-content'],
-  warning: ['--color-warning', '--color-error'],
-  'warning-content': ['--color-warning-content', '--color-error-content']
-};
-
-/** The fallback families written after the first family of `--font-base` for a serif font, before the emoji families. */
-const SERIF_FALLBACK = "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif, ";
-
-/** The first emoji family of `--font-base`, where its fallback list ends. */
-const FIRST_EMOJI_FAMILY = "'Apple Color Emoji'";
-
 /** A span of text in a string. */
 type Span = { start: number; end: number };
+
+/**
+ * Options of {@link instanceTheme}.
+ */
+export type InstanceThemeOptions = {
+  /** The absolute path of `app.css`, the only module the plugin transforms. */
+  appCssPath: string;
+  /** The settings whose colours and font are written into `app.css`. */
+  settings: ThemeSettings;
+};
+
+/**
+ * A Vite plugin that writes the colours and font of the merged static settings into `app.css` with {@link applyThemeToAppCss}. It is `enforce: 'pre'` and must be listed before Tailwind, so that the DaisyUI themes are compiled from the transformed text.
+ * @param options - The path of `app.css` and the settings.
+ * @returns The Vite plugin.
+ */
+export function instanceTheme({ appCssPath, settings }: InstanceThemeOptions): Plugin {
+  const target = resolve(appCssPath);
+  return {
+    name: 'openvaa:instance-theme',
+    enforce: 'pre',
+    transform(code, id) {
+      if (resolve(id.split('?')[0]) !== target) return undefined;
+      return { code: applyThemeToAppCss({ css: code, settings }), map: null };
+    }
+  };
+}
 
 /**
  * Options of {@link applyThemeToAppCss}.
@@ -77,33 +79,6 @@ export function applyThemeToAppCss({ css, settings }: ApplyThemeToAppCssOptions)
 }
 
 /**
- * Options of {@link instanceTheme}.
- */
-export type InstanceThemeOptions = {
-  /** The absolute path of `app.css`, the only module the plugin transforms. */
-  appCssPath: string;
-  /** The settings whose colours and font are written into `app.css`. */
-  settings: ThemeSettings;
-};
-
-/**
- * A Vite plugin that writes the colours and font of the merged static settings into `app.css` with {@link applyThemeToAppCss}. It is `enforce: 'pre'` and must be listed before Tailwind, so that the DaisyUI themes are compiled from the transformed text.
- * @param options - The path of `app.css` and the settings.
- * @returns The Vite plugin.
- */
-export function instanceTheme({ appCssPath, settings }: InstanceThemeOptions): Plugin {
-  const target = resolve(appCssPath);
-  return {
-    name: 'openvaa:instance-theme',
-    enforce: 'pre',
-    transform(code, id) {
-      if (resolve(id.split('?')[0]) !== target) return undefined;
-      return { code: applyThemeToAppCss({ css: code, settings }), map: null };
-    }
-  };
-}
-
-/**
  * The declarations of one theme with the value each gets, `undefined` for an optional colour that is not set. Every mapped declaration is listed, set or not, so that each is checked for drift.
  * @param colors - The colours of the theme.
  * @returns Pairs of a declaration name and its value.
@@ -113,6 +88,26 @@ function themeValues(colors: ThemeColors): Array<[string, string | undefined]> {
     Object.entries(THEME_DECLARATIONS) as Array<[keyof typeof THEME_DECLARATIONS, ReadonlyArray<string>]>
   ).flatMap(([key, names]) => names.map((name): [string, string | undefined] => [name, colors[key]]));
 }
+
+/**
+ * The DaisyUI theme variables each colour key of `StaticSettings.colors` sets. Every variable listed here must occur exactly once in each `@plugin 'daisyui/theme'` block of `app.css`.
+ */
+const THEME_DECLARATIONS: Readonly<Record<Exclude<ColorKey, 'line-color'>, ReadonlyArray<string>>> = {
+  primary: ['--color-primary', '--color-success'],
+  'primary-content': ['--color-primary-content', '--color-success-content'],
+  secondary: ['--color-secondary'],
+  'secondary-content': ['--color-secondary-content'],
+  accent: ['--color-accent', '--color-info'],
+  'accent-content': ['--color-accent-content', '--color-info-content'],
+  neutral: ['--color-neutral'],
+  'neutral-content': ['--color-neutral-content'],
+  'base-100': ['--color-base-100'],
+  'base-200': ['--color-base-200'],
+  'base-300': ['--color-base-300'],
+  'base-content': ['--color-base-content'],
+  warning: ['--color-warning', '--color-error'],
+  'warning-content': ['--color-warning-content', '--color-error-content']
+};
 
 /**
  * Find the body of the single `@plugin 'daisyui/theme'` block named `theme`.
@@ -144,9 +139,9 @@ function findSelectorBlock(css: string, selector: string, theme: ThemeName): Spa
 }
 
 /**
- * The span of the first capture group of a block match.
- * @param match - A match whose first group is the block body and ends one character before the match.
- * @returns The span of the body.
+ * The span of the first capture group of a match.
+ * @param match - A match whose first group ends one character before the match ends.
+ * @returns The span of the first group.
  */
 function bodySpan(match: RegExpExecArray | RegExpMatchArray): Span {
   const end = (match.index ?? 0) + match[0].length - 1;
@@ -177,8 +172,7 @@ function replaceInBlock({
         `app.css must declare ${name} exactly once in the '${theme}' theme, found ${matches.length}: the instance theme transform cannot set it`
       );
     const [match] = matches;
-    const valueEnd = (match.index ?? 0) + match[0].length - 1;
-    const valueStart = valueEnd - match[1].length;
+    const { start: valueStart, end: valueEnd } = bodySpan(match);
     if (value === undefined || match[1] === value) continue;
     body = body.slice(0, valueStart) + value + body.slice(valueEnd);
   }
@@ -195,7 +189,7 @@ function applyFont(css: string, font: ThemeSettings['font']): string {
   const matches = [...css.matchAll(/(?<![\w-])--font-base:([^;]*);/g)];
   if (matches.length !== 1) throw new Error(`app.css must declare --font-base exactly once, found ${matches.length}`);
   const [match] = matches;
-  const valueStart = (match.index ?? 0) + match[0].length - 1 - match[1].length;
+  const { start: valueStart } = bodySpan(match);
   const value = match[1];
   const family = value.match(/'[^']*'/);
   if (!family || family.index === undefined)
@@ -213,11 +207,8 @@ function applyFont(css: string, font: ThemeSettings['font']): string {
   return css.slice(0, valueStart) + newValue + css.slice(valueStart + value.length);
 }
 
-/**
- * Escape `text` for use as a literal inside a regular expression.
- * @param text - The literal text.
- * @returns The escaped text.
- */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+/** The fallback families written after the first family of `--font-base` for a serif font, before the emoji families. */
+const SERIF_FALLBACK = "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif, ";
+
+/** The first emoji family of `--font-base`, where its fallback list ends. */
+const FIRST_EMOJI_FAMILY = "'Apple Color Emoji'";

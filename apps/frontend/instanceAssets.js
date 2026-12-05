@@ -22,15 +22,6 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
-/** How old, by modification time, a merged dir from other inputs or a leftover temporary dir must be before it is removed. */
-const PRUNE_AGE_MS = 24 * 60 * 60 * 1000;
-
-/** The entries of `.instance/` that pruning considers: the `static-<hex>` merged dirs and the `static.tmp-*` temporary builds. */
-const OWNED_ENTRY = /^static(?:-[0-9a-f]+$|\.tmp-)/;
-
-/** The name of a merged dir. */
-const MERGED_DIR = /^static-[0-9a-f]+$/;
-
 /**
  * @typedef {object} FileEntry
  * @property {string} rel The path relative to the walked directory, with `/` separators.
@@ -98,6 +89,9 @@ export function keepAssetsDirFresh(dir, intervalMs = KEEP_FRESH_INTERVAL_MS) {
   timer.unref();
   return () => clearInterval(timer);
 }
+
+/** The name of a merged dir. */
+const MERGED_DIR = /^static-[0-9a-f]+$/;
 
 /**
  * Collect the regular files under `dir`, refusing symbolic links and special files.
@@ -212,6 +206,12 @@ function prune({ instanceOut, keep, now }) {
     if (now - mtimeMs > PRUNE_AGE_MS) rmSync(path, { recursive: true, force: true });
   }
 }
+
+/** How old, by modification time, a merged dir from other inputs or a leftover temporary dir must be before it is removed. */
+const PRUNE_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** The entries of `.instance/` that pruning considers: the `static-<hex>` merged dirs and the `static.tmp-*` temporary builds. */
+const OWNED_ENTRY = /^static(?:-[0-9a-f]+$|\.tmp-)/;
 
 /**
  * @param {unknown} error A thrown value.
