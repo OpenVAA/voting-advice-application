@@ -1980,6 +1980,80 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     expect(store.savedEntityData?.answers?.q1).toEqual({ value: 1 });
   });
 
+  describe('answerSaver, a saver bound to the entity loaded when it is taken', () => {
+    const KEY_A = editedAnswersKey({ type: 'candidate', id: 'cand-1' }, USER_A);
+
+    /** Hold a write of `q1` on the loaded candidate, draft more text meanwhile and take a saver for it, as the autosave does on a stage during a write. */
+    async function typeDuringAHeldWrite(
+      store: EntityUserDataState,
+      updateAnswers: ReturnType<typeof makeFakeWriter>['updateAnswers']
+    ) {
+      const first = deferred<SetAnswersResult>();
+      updateAnswers.mockImplementationOnce(() => first.promise);
+      store.setAnswer('q1', { value: 'typed' });
+      flushSync();
+      const running = store.saveAnswers(['q1']);
+      await settle();
+      store.setAnswer('q1', { value: 'typed more' });
+      flushSync();
+      const saver = store.answerSaver();
+      return { first, running, saver };
+    }
+
+    it('writes the entity it was taken on after that entity is left, and clears the sent answer from its draft', async () => {
+      const { store, updateAnswers } = setup();
+      const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
+      store.leaveEntity();
+      flushSync();
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, 'v-first'));
+      await running;
+
+      expect(await saver(['q1'])).toEqual({ type: 'success' });
+      expect(updateAnswers).toHaveBeenCalledTimes(2);
+      expect(updateAnswers.mock.calls[1][0].target).toEqual({ type: 'candidate', id: 'cand-1' });
+      expect(updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 'typed more' } });
+      expect(storedDraft(KEY_A)?.q1).toBeUndefined();
+    });
+
+    it('carries the version the write before it answered, though the entity was left before that write ended', async () => {
+      const { store, updateAnswers } = setup();
+      const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
+      store.leaveEntity();
+      flushSync();
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, 'v-first'));
+      await running;
+      await saver(['q1']);
+
+      expect(updateAnswers.mock.calls.map(([options]) => options.expectedVersion)).toEqual(['v0', 'v-first']);
+    });
+
+    it('writes the entity it was taken on after another entity is loaded, and merges nothing into that one', async () => {
+      const { store, updateAnswers } = setup();
+      const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
+      store.init(makeOrganizationUserData(), USER_A);
+      flushSync();
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, 'v-first'));
+      await running;
+
+      expect(await saver(['q1'])).toEqual({ type: 'success' });
+      flushSync();
+      expect(updateAnswers.mock.calls[1][0].target).toEqual({ type: 'candidate', id: 'cand-1' });
+      expect(updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 'typed more' } });
+      expect(storedDraft(KEY_A)?.q1).toBeUndefined();
+      expect(store.savedEntityData).toMatchObject({ type: 'organization', id: 'org-1', answers: {} });
+      expect(store.unsavedQuestionIds).toEqual([]);
+    });
+
+    it('rejects, as saveAnswers does, when it was taken with no entity loaded', async () => {
+      const { store } = setup();
+      store.leaveEntity();
+      flushSync();
+      const saver = store.answerSaver();
+      await expect(saver(['q1'])).rejects.toThrow('saveAnswers called before user data loaded');
+      await expect(store.saveAnswers(['q1'])).rejects.toThrow('saveAnswers called before user data loaded');
+    });
+  });
+
   it('resetUnsaved({ keep }) keeps the named drafts and drops every other draft and staged property', () => {
     const { store } = setup();
     store.setAnswer('q1', { value: 1 });

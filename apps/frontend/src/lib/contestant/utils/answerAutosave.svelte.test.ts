@@ -1,7 +1,7 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, and which drafts the helper covers.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, and which drafts the helper covers.
  *
- * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are, and its `saveAnswers` returns promises the cases settle by hand.
+ * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are. Its writes, through `saveAnswers` or a saver from `answerSaver`, return promises the cases settle by hand, and each records the entity it is made to: the one loaded when `saveAnswers` is called, the one loaded when `answerSaver` was called for a saver.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -45,12 +45,23 @@ afterEach(() => {
 
 function setup() {
   let draft = $state<Answers>({});
+  /** The entity the fake store has loaded, `undefined` once it is left. */
+  let loaded: string | undefined = 'A';
   const writes = new Array<ReturnType<typeof deferred<WriteResult>>>();
-  const saveAnswers = vi.fn(() => {
+  /** The entity each write was made to, in the order of the writes. */
+  const writtenEntities = new Array<string>();
+  /** Every write, whether made through `saveAnswers` or through a saver from `answerSaver`. */
+  const saveAnswers = vi.fn((_questionIds: ReadonlyArray<string>) => {
     const write = deferred<WriteResult>();
     writes.push(write);
     return write.promise;
   });
+  /** A write to `entity`, refused as the real store refuses it when no entity is bound. */
+  function writeTo(entity: string | undefined, questionIds: ReadonlyArray<string>): Promise<WriteResult> {
+    if (entity === undefined) return Promise.reject(new Error('saveAnswers called before user data loaded'));
+    writtenEntities.push(entity);
+    return saveAnswers(questionIds);
+  }
   const userData = {
     get current() {
       return { entity: { answers: { ...draft } } };
@@ -61,7 +72,11 @@ function setup() {
     setAnswer: vi.fn((id: string, answer: LocalizedAnswer) => {
       draft = { ...draft, [id]: answer };
     }),
-    saveAnswers
+    saveAnswers: (questionIds: ReadonlyArray<string>) => writeTo(loaded, questionIds),
+    answerSaver: vi.fn(() => {
+      const bound = loaded;
+      return (questionIds: ReadonlyArray<string>) => writeTo(bound, questionIds);
+    })
   };
   let autosave!: AnswerAutosave;
   cleanup = $effect.root(() => {
@@ -72,6 +87,9 @@ function setup() {
     userData,
     saveAnswers,
     writes,
+    writtenEntities,
+    /** Load another entity, or leave the loaded one with `undefined`. */
+    load: (entity: string | undefined) => (loaded = entity),
     /** Replace a question's draft, as another edit would. */
     setDraft: (id: string, answer: LocalizedAnswer) => (draft = { ...draft, [id]: answer }),
     /** Remove a question's draft, as a stored write does. */
@@ -194,5 +212,45 @@ describe('createAnswerAutosave', () => {
     flushSync();
     expect(saveAnswers).not.toHaveBeenCalled();
     expect(autosave.status('q')).toBe('idle');
+  });
+  it('makes the write after a running one to the entity the text was staged on, though another entity is loaded by then', async () => {
+    const { autosave, userData, writes, writtenEntities, load } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    load('B');
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(userData.answerSaver).toHaveBeenCalledTimes(2);
+    expect(writtenEntities).toEqual(['A', 'A']);
+    writes[1].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+  });
+
+  it('makes the write after a running one to the entity the text was staged on, though that entity was left, and says saved', async () => {
+    const { autosave, writes, writtenEntities, load } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    load(undefined);
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(writtenEntities).toEqual(['A', 'A']);
+    writes[1].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+  });
+
+  it('binds the write of saveAgain to the entity loaded when saveAgain is asked', async () => {
+    const { autosave, userData, writes, writtenEntities } = setup();
+    autosave.stage('q', { value: 'a' });
+    writes[0].resolve({ type: 'changed' });
+    await settle();
+    expect(userData.answerSaver).toHaveBeenCalledTimes(1);
+    autosave.saveAgain('q');
+    flushSync();
+    expect(userData.answerSaver).toHaveBeenCalledTimes(2);
+    expect(writtenEntities).toEqual(['A', 'A']);
+    writes[1].resolve({ type: 'success' });
+    await settle();
   });
 });
