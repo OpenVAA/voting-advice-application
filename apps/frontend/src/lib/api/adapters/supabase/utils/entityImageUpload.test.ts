@@ -27,7 +27,7 @@ describe('uploadEntityImage', () => {
 
     expect(path).toMatch(new RegExp(`^${PROJECT_ID}/candidates/cand-1/[0-9a-f-]{36}\\.png$`));
     expect(from).toHaveBeenCalledWith('public-assets');
-    expect(upload).toHaveBeenCalledWith(path, file, { cacheControl: '3600', upsert: true });
+    expect(upload).toHaveBeenCalledWith(path, file, { cacheControl: '31536000, immutable', upsert: true });
   });
 
   it.each([

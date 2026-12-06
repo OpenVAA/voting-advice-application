@@ -656,7 +656,7 @@ describe('SupabaseDataWriter', () => {
       expect(uploadMock).toHaveBeenCalledWith(
         expect.stringMatching(new RegExp(`^${PROJECT_ID}/candidates/entity-1/.*\\.png$`)),
         mockFile,
-        { cacheControl: '3600', upsert: true }
+        { cacheControl: '31536000, immutable', upsert: true }
       );
 
       // Verify RPC was called with path object instead of File
