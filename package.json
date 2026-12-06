@@ -51,12 +51,12 @@
     "check:proxy-topology": "bash infra/local/check-proxy-topology.sh",
     "check:shutdown-exit": "node scripts/check-shutdown-exit.mjs",
     "preinstall": "node scripts/assert-node-engine.mjs",
-    "test:unit": "yarn assert:unit-coverage && turbo run test:unit && yarn test:unit:tests && yarn test:unit:infra",
-    "test:unit:tests": "vitest run --config tests/vitest.config.ts",
+    "test:unit": "yarn assert:unit-coverage && scripts/stack-slot.sh exec turbo run test:unit && yarn test:unit:tests && yarn test:unit:infra",
+    "test:unit:tests": "scripts/stack-slot.sh exec vitest run --config tests/vitest.config.ts",
     "test:unit:infra": "vitest run --config infra/vitest.config.ts",
-    "test:unit:watch": "echo '###################################\nNB! Running only tests in /packages\n###################################\n' && vitest",
-    "test:e2e": "yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:e2e-coverage-tags && playwright test -c ./tests/playwright.config.ts ./tests --grep-invert @probe",
-    "test:e2e:probes": "playwright test -c ./tests/playwright.config.ts --project=_probes",
+    "test:unit:watch": "echo '###################################\nNB! Running only tests in /packages\n###################################\n' && scripts/stack-slot.sh exec vitest",
+    "test:e2e": "yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:e2e-coverage-tags && scripts/stack-slot.sh exec playwright test -c ./tests/playwright.config.ts ./tests --grep-invert @probe",
+    "test:e2e:probes": "scripts/stack-slot.sh exec playwright test -c ./tests/playwright.config.ts --project=_probes",
     "test:e2e:deployed": "playwright test -c ./tests/playwright.deployed.config.ts",
     "format": "turbo run build --filter=@openvaa/app-shared... && prettier --write . && yarn workspace @openvaa/docs format",
     "format:check": "turbo run build --filter=@openvaa/app-shared... && prettier --check . && yarn workspace @openvaa/docs format:check",
@@ -74,7 +74,8 @@
     "assert:auth-signup-closed": "node scripts/assert-auth-signup-closed.mjs",
     "assert:no-inline-iam-policies": "node scripts/assert-no-inline-iam-policies.mjs",
     "assert:hosted-settings-parity": "node scripts/assert-hosted-settings-parity.mjs",
-    "check:env-local": "node scripts/assert-env-names-current.mjs .env apps/supabase/supabase/functions/.env && yarn check:env-pairs-agree .env --deno-file apps/supabase/supabase/functions/.env --require-both && yarn assert:edge-function-env apps/supabase/supabase/functions/.env"
+    "check:env-local": "node scripts/assert-env-names-current.mjs .env apps/supabase/supabase/functions/.env && yarn check:env-pairs-agree .env --deno-file apps/supabase/supabase/functions/.env --require-both && yarn assert:edge-function-env apps/supabase/supabase/functions/.env",
+    "stack:slot": "scripts/stack-slot.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",

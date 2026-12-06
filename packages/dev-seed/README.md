@@ -501,7 +501,10 @@ questions: {
 Requires:
 
 - `SUPABASE_URL` (e.g. `http://127.0.0.1:54321`) — set automatically by
-  `supabase start`.
+  `supabase start`. In a checkout with a stack slot, `seed` and `seed:teardown`
+  run through `scripts/stack-slot.sh exec`, which sets it to the slot's API port
+  and takes precedence over the root `.env` (see `apps/supabase/README.md`
+  § Local ports).
 - `SUPABASE_SECRET_KEY` — the local stack's secret key: the `SECRET_KEY` line of
   `yarn workspace @openvaa/supabase supabase status -o env`, set in the
   repo-root `.env`. It replaces `SUPABASE_SERVICE_ROLE_KEY`, which is no longer

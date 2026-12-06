@@ -47,6 +47,19 @@ The root [`package.json`](https://github.com/OpenVAA/voting-advice-application/b
 
 `yarn db:status`, and `yarn db:start` or `yarn db:reset` on a stack that is already running, print a line such as `Stopped services: [supabase_pooler_openvaa-local]` on standard error. It names the services that `apps/supabase/supabase/config.toml` disables, here the connection pooler (`[db.pooler] enabled = false`). This is expected and not an error: the stack runs without them.
 
+### Two checkouts at once
+
+Every checkout of the repository (the main one and each worktree) drives the same local stack, on the same ports, unless it has a stack slot. To give a checkout a stack of its own, stop the stack it is using and give it a slot from 1 to 9:
+
+```bash
+yarn db:stop
+yarn stack:slot set 1         # writes the gitignored .stack-slot
+yarn db:start                 # starts openvaa-local-s1 on 54420 to 54429
+yarn stack:slot show          # the slot's stack name, ports and addresses
+```
+
+Slot N moves every Supabase port by 100 × N and the dev server's default port by 10 × N (5183 for slot 1). The `FRONTEND_PORT=5173` that `.env.example` sets pins 5173 in a slotted checkout too; remove that line from `.env` to take the slot's port. The `db:*`, `dev:*` and test scripts, `yarn dev` and `yarn workspace @openvaa/frontend dev` follow the slot by themselves. A command run outside the yarn scripts, such as a bare `supabase` or `psql`, does not: prefix it with `scripts/stack-slot.sh exec`. For mailed sign-in links to open the slot's dev server, set `SITE_URL` in `apps/supabase/supabase/functions/.env` to the value `yarn stack:slot show` names, then run `yarn db:stop` and `yarn db:start`. `yarn stack:slot clear` returns the checkout to the shared stack. Two checkouts given the same slot share a stack again. `apps/supabase/README.md` § Local ports has the details.
+
 ### Whole-environment scripts
 
 | Command                    | What it does                                                                     |
@@ -85,13 +98,13 @@ Stopping `yarn dev` stops the watcher and the dev server, but not the database: 
 
 ## Ports
 
-The frontend dev server listens on `FRONTEND_PORT` from the root `.env` (5173 in `.env.example`, and 5173 if the variable is unset). It uses Vite's `strictPort`, so if the port is taken it exits with an error rather than moving to the next free port. To use another port for a single run, prefix the command:
+The frontend dev server listens on `FRONTEND_PORT` from the root `.env` (5173 in `.env.example`; when the variable is unset, 5173, or 5173 + 10 × N in a checkout with stack slot N). The `FRONTEND_PORT=5173` that `.env.example` sets pins 5173 in a slotted checkout too; remove that line from `.env` to take the slot's port. It uses Vite's `strictPort`, so if the port is taken it exits with an error rather than moving to the next free port. To use another port for a single run, prefix the command:
 
 ```bash
 FRONTEND_PORT=5273 yarn dev
 ```
 
-A value set in the shell overrides the one in `.env`. The local Supabase ports are fixed in `apps/supabase/supabase/config.toml`; see [Local services](/developers-guide/backend/intro#local-services).
+A value set in the shell overrides the one in `.env`. The local Supabase ports are fixed in `apps/supabase/supabase/config.toml`; see [Local services](/developers-guide/backend/intro#local-services). A checkout with a stack slot moves them, and the dev server's default port; see [Two checkouts at once](#two-checkouts-at-once).
 
 The dev server restarts by itself when you edit the root `.env`.
 

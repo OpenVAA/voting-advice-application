@@ -19,7 +19,7 @@
  *
  * Every refusal asserts the rejection and the unchanged state separately, so a write that silently did nothing and a write that was refused cannot be mistaken for each other.
  *
- * Gating: `describe.skipIf(!process.env.SUPABASE_URL)`. The file skips where no local Supabase is declared, which includes the default unit run. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `CONTESTANT_WRITER_INTEGRATION_REQUIRED=1`, which makes the file throw at import when `SUPABASE_URL` is unset, so it cannot skip silently.
+ * Gating: `describe.skipIf(!hasSupabase)`, which needs `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` all set. The file skips where they are not, which includes the default unit run and a run under a stack slot, whose runner exports the slot's `SUPABASE_URL` but no key. The CI job `dev-seed-integration` in `.github/workflows/main.yaml` runs it against the stack it starts. A run that is meant to execute it sets `CONTESTANT_WRITER_INTEGRATION_REQUIRED=1`, which makes the file throw at import when any of the three is unset, so it cannot skip silently.
  *
  * To run it, with the local stack up: `SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=… CONTESTANT_WRITER_INTEGRATION_REQUIRED=1 yarn workspace @openvaa/frontend vitest run supabaseDataWriter.integration`.
  *
@@ -41,11 +41,11 @@ import type { DesiredNomination, LocalizedAnswers } from '#lib/api/base/dataWrit
 const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
 const PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY ?? '';
 const SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? '';
-const hasSupabase = Boolean(process.env.SUPABASE_URL);
+const hasSupabase = Boolean(SUPABASE_URL && PUBLISHABLE_KEY && SECRET_KEY);
 
 if (process.env.CONTESTANT_WRITER_INTEGRATION_REQUIRED === '1' && !hasSupabase) {
   throw new Error(
-    'CONTESTANT_WRITER_INTEGRATION_REQUIRED=1 but SUPABASE_URL is unset. This file is required to EXECUTE in this run; ' +
+    'CONTESTANT_WRITER_INTEGRATION_REQUIRED=1 but SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY is unset. This file is required to EXECUTE in this run; ' +
       'skipping it would silently drop the adapter-level proof of an organization save and of the refused writes. ' +
       'Start Supabase and export SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY, or unset the variable.'
   );
