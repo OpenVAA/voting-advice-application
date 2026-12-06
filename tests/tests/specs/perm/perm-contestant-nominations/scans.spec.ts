@@ -197,7 +197,7 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
     fixture: 'raw',
     routeId: 'ContestantAppNominations',
     contentTestId: testIds.contestant.nominationEditor.card,
-    postLoginTestId: testIds.shared.entitySelector.root,
+    postLoginTestId: testIds.contestant.nominationEditor.parent,
     reach: async (page) => {
       const { contestantNominationEditor } = contestantNominationsPagesOf(page);
       const listCard = { election: LIST_ELECTION_NAME.en };
