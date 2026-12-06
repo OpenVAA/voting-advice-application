@@ -11,8 +11,7 @@
  *   JOURNEY            The path of the journey file inside the container.
  *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
  *                             Required only when the journey holds a data request.
- *   STAGING_SUPABASE_REF  The staging Supabase project ref. For the staging base, https://<ref>.supabase.co is the only Supabase origin a
- *                         data request may have; for a local base (http://host.docker.internal:<port>) it is http://host.docker.internal:54321.
+ *   STAGING_SUPABASE_REF  The staging Supabase project ref. For the staging base, https://<ref>.supabase.co is the only Supabase origin a data request may have; for a local base (http://host.docker.internal:<port>) it is http://host.docker.internal:54321.
  *   RELAY              `off` sends no relay post; anything else, or nothing, sends one after every page request.
  *
  * Every response whose path starts with `/storage/v1/` adds its `Content-Length` to the `storage_bytes` counter; no header and no body is kept or logged.
