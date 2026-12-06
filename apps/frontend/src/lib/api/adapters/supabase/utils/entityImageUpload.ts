@@ -1,4 +1,4 @@
-import { log } from '@openvaa/app-shared';
+import { log, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -48,7 +48,7 @@ export async function uploadEntityImage({
   const storagePath = `${projectId}/${table}/${id}/${crypto.randomUUID()}.${ext}`;
   const { error } = await client.storage
     .from('public-assets')
-    .upload(storagePath, file, { cacheControl: '3600', upsert: true });
+    .upload(storagePath, file, { cacheControl: STORED_IMAGE_CACHE_CONTROL, upsert: true });
   if (error) throw new Error(`Image upload failed: ${error.message}`);
   return storagePath;
 }

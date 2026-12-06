@@ -8,7 +8,7 @@
  * Bulk-import routing note: `bulk_import` RPC's `processing_order` accepts exactly 11 of 16 non-system tables. `accounts`, `projects`, `feedback`, `constituency_group_constituencies`, `election_constituency_groups` are NOT in that list. The two join tables arrive as link keys of `elections` and `constituency_groups` items, which `bulk_import` writes before any nomination and `bulkImport` below sends; callers route the other three elsewhere (writer strips accounts/projects, feedback via direct upsert). This file does not enforce the routing — it is a thin RPC wrapper.
  */
 
-import { SETTINGS_REPLACED_WHOLE } from '@openvaa/app-shared';
+import { SETTINGS_REPLACED_WHOLE, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { createClient } from '@supabase/supabase-js';
 import { assertLocalSupabaseUrl } from './localSupabaseUrl';
 import { importLinkFor, planLinks } from './template/linkSentinels';
@@ -874,6 +874,7 @@ export class SupabaseAdminClient {
    *
    * `upsert: true` lets a retried upload of the same path succeed; with random names a re-seed writes a new object rather than overwriting.
    * `contentType: 'image/jpeg'` keeps Storage metadata correct.
+   * `cacheControl` is the shared `STORED_IMAGE_CACHE_CONTROL`, the same lifetime the app's own uploads carry.
    *
    * Upload failure is seed-blocking — throws with a candidate-scoped message the CLI surfaces + exits 1.
    *
@@ -884,7 +885,7 @@ export class SupabaseAdminClient {
     const path = `${this.projectId}/candidates/${candidateId}/${filename}`;
     const { error } = await this.client.storage
       .from('public-assets')
-      .upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+      .upload(path, bytes, { contentType: 'image/jpeg', upsert: true, cacheControl: STORED_IMAGE_CACHE_CONTROL });
     if (error) throw new Error(`Portrait upload failed for ${externalId}: ${error.message}`);
     return path;
   }
