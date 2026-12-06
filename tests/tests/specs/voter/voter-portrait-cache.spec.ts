@@ -7,11 +7,11 @@
  *
  * `Avatar` asks `Image` for the `thumbnail` format. `parseStoredImage` (`storageUrl.ts`) fills that format with Storage's render endpoint, `/storage/v1/render/image/public/<bucket>/<path>?width=100&height=100&resize=cover`, while the image's own `url` stays the original under `/storage/v1/object/public/`. Storage answers a rendition with the `Cache-Control` the object was uploaded with, and dev-seed uploads every base portrait with `STORED_IMAGE_CACHE_CONTROL` (`31536000, immutable`), so the browser may keep each rendition for a year without asking again. Locally the render endpoint answers only while Storage's image-transformation service runs (`[storage.image_transformation]` in `config.toml`); without it `Avatar` falls back to the original, which this spec reports as a failure rather than as a rendered portrait.
  *
- * The browser's own network log is read through a Chromium CDP session (`Network.*` events), so the project runs in Chromium only. No `page.route` or `context.route` may be installed in its context: Playwright serves a routed request around the HTTP cache, which would make the second load's cache hits impossible to observe. The browser cache is cleared before the first load, so every portrait of that load comes from the network and the second load can only hit what the first one stored.
+ * The browser's own network log is read through a Chromium CDP session (`Network.*` events), so the project runs in Chromium only. No request route may be installed on its page or its context: Playwright serves a routed request around the HTTP cache, which would make the second load's cache hits impossible to observe. The browser cache is cleared before the first load, so every portrait of that load comes from the network and the second load can only hit what the first one stored.
  *
  * ## Rigidity contract (project E2E Hard Rule)
  *
- * Every assertion is HARD — no `expect.soft`, no try/catch around `expect()`, no `.catch` fallback, no route, no skip/flaky annotation. Both loads must request at least one portrait, so neither half can pass on an empty set.
+ * Every assertion is HARD — no soft assertion, no try/catch around `expect()`, no `.catch` fallback, no route, no skip/flaky annotation. Both loads must request at least one portrait, so neither half can pass on an empty set.
  */
 
 /* eslint-disable playwright/no-standalone-expect -- voterTest extends @playwright/test; expect is inside test body */
