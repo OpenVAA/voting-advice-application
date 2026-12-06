@@ -193,7 +193,7 @@ yarn db:status                # service status and local URLs
 
 ## Local ports
 
-`supabase/config.toml` pins **ten** ports as literal numbers. All ten:
+`supabase/config.toml` pins **ten** ports as literal numbers, the shared stack's. All ten:
 
 | Port    | `config.toml` key             | Serves                                                                            |
 | ------- | ----------------------------- | --------------------------------------------------------------------------------- |
@@ -211,28 +211,43 @@ yarn db:status                # service status and local URLs
 Note that `8083` is the one outside the `543xx` block, and so the one most likely to collide with
 something unrelated already running on your machine.
 
-**What their being literals costs.** Each of these is a number written into a tracked file, so the
-local topology is a property of the repository rather than of your machine. The consequence is
-concrete: **two checkouts of this repository cannot run their local stacks at the same time.** The
-second `yarn db:start` fails on the ports the first one holds, and the only way to run both
-simultaneously is to edit `supabase/config.toml` in one of them — a tracked-file change you then
-have to keep out of every commit you make from that checkout.
+**Two checkouts at once: the stack slot.** These numbers, and the Supabase CLI `project_id`
+`openvaa-local`, which names the stack's containers and volumes (not the app's `PUBLIC_PROJECT_ID`),
+are shared by every checkout that has no stack slot, so two such checkouts drive one and the same
+stack. To give a checkout (a second worktree, say) a stack
+of its own, stop the stack it is using and give it a slot from 1 to 9:
 
-Contrast the frontend, which has a real escape hatch: `FRONTEND_PORT` in the root `.env` moves the
-dev server and the E2E suite together, with no tracked file touched. Nothing equivalent is wired up
-for the Supabase ports.
+```bash
+yarn db:stop
+yarn stack:slot set 1         # writes the gitignored .stack-slot
+yarn db:start                 # starts openvaa-local-s1 on 54420 to 54429
+yarn stack:slot show          # the slot's stack name, ports and addresses
+```
 
-**This is a choice, not a CLI limitation.** The pinned CLI does support `env()` interpolation on
-port fields — a quoted `port = "env(SUPABASE_API_PORT)"` is expanded and the resolved number is
-used, and it fails config parsing if the variable is unset or is not a valid port. The fields here
-are literals because nobody has wired the variables up, so if the two-checkouts problem starts to
-bite, the fix is available and does not need a CLI upgrade.
+Slot N moves every port in the table by 100 × N (`8083` included, to the block's spare `54x28`)
+and the `project_id` to `openvaa-local-s<N>`. It edits no tracked file: the Supabase CLI takes a
+`SUPABASE_<SECTION>_<KEY>` environment variable, such as `SUPABASE_API_PORT`, over the value in
+`config.toml`, and `scripts/stack-slot.sh exec` exports them, with `SUPABASE_URL`,
+`PUBLIC_SUPABASE_URL`, `MAILPIT_URL` and `DATABASE_URL` pointed at the moved ports, which take
+precedence over the root `.env`. The root `db:*`, `dev`, `test:unit` and `test:e2e` scripts,
+`@openvaa/frontend`'s `dev`, `@openvaa/dev-seed`'s `seed` and `seed:teardown`, and
+`tests/scripts/e2e-run.sh` run through it, so `yarn workspace @openvaa/frontend dev` needs no
+prefix; a slot also moves the dev server's default port and the E2E wrapper's ports by 10 × N.
+Every local stack has the same keys, so the root `.env` needs no change. The functions' env file,
+`supabase/functions/.env`, does: mailed links reach the slot's dev server only once its `SITE_URL`
+is `http://localhost:` followed by that port (`http://localhost:5183` for slot 1), then
+`yarn db:stop` and `yarn db:start`; `yarn stack:slot show` prints the line. `yarn stack:slot clear`
+returns the checkout to the shared stack.
 
-**If you hit a port conflict**, work out which side should move. Something unrelated on the port
-(most often `8083`) means change the literal. Another checkout of this repository means stop its
-stack with `yarn db:stop` — that is much cheaper than maintaining a divergent config file. Note
-that the root project documentation names `54321`, `54322`, `54323` and `54324` as the ones to keep
-free; the other six matter only once you use the feature behind them.
+Two things a slot does not do. A command run outside those scripts — a bare `supabase` or `psql`,
+an editor's test runner — sees no slot and addresses the shared stack; prefix it with
+`scripts/stack-slot.sh exec`. And two checkouts given the same slot share a stack again.
+
+**If you hit a port conflict**, work out which side should move. Another checkout of this
+repository means stop its stack with `yarn db:stop`, or give one of them a slot. Something
+unrelated on the port (most often `8083`) means a slot, or changing the literal. Note that the root
+project documentation names `54321`, `54322`, `54323` and `54324` as the ones to keep free; the
+other six matter only once you use the feature behind them.
 
 ## Local auth and Edge runtime configuration
 
@@ -261,7 +276,8 @@ project `auth-service-contract` is red on a stack that still allows public sign-
 
 The functions' environment file is `supabase/functions/.env`, created from the tracked template
 `supabase/functions/.env.example`. Its `SITE_URL` is `http://localhost:5173`, as the template has
-it: the origin of the links the functions mail and redirect to.
+it: the origin of the links the functions mail and redirect to. A checkout with a stack slot moves
+it to the slot's dev-server port (see § _Local ports_).
 
 **Judge a change to a function's source after a restart.** Under `policy = "per_worker"` the Edge
 runtime keeps serving the code a worker loaded, and does not reliably reload an edited file. After

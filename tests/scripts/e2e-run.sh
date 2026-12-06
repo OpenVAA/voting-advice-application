@@ -23,7 +23,7 @@
 #   - `yarn install` has run and Playwright browsers are installed (`yarn playwright install`)
 #   - Docker is running. This script starts Supabase itself, via `yarn db:reset` (or `yarn db:start` under --no-db-reset).
 #   - NOTHING is already listening on $FRONTEND_PORT. This script SPAWNS AND OWNS its own dev server; a surviving listener would either trip Vite's `strictPort` or, worse, wildcard shadow-bind and serve a different checkout to the suite.
-#   - Nothing is listening on port 8777 or 9443, and `python3` is on the PATH: it serves the identity provider's JWKS document. The stack's edge-runtime container is running, with `bash`, `timeout` and `getent` in it: on Linux the key server's address is looked up there, and on every host the wrapper probes the key server from there.
+#   - Nothing is listening on port 8777 or 9443 (each moved by 10 per stack slot), and `python3` is on the PATH: it serves the identity provider's JWKS document. The stack's edge-runtime container is running, with `bash`, `timeout` and `getent` in it: on Linux the key server's address is looked up there, and on every host the wrapper probes the key server from there.
 #
 # The script automatically:
 #   1. Neutralises the environment -- unsets the three EPERM07_ forcing knobs and CI -- and records the resulting retry/worker posture as evidence
@@ -34,11 +34,11 @@
 #   6. ASSERTS $FRONTEND_PORT has no listener, then spawns the frontend dev server -- root `yarn dev` without its `yarn db:start`, so the stack's status and keys are never printed into the log -- with its stdout+stderr redirected into the run directory as devserver.log, and waits for the port to accept connections. It refuses to adopt a foreign listener, and at teardown it kills only processes in its own spawned process group. The dev server is given the identity provider's test environment and trusts the mock issuer's committed certificate through NODE_EXTRA_CA_CERTS
 #   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output; the specs receive the dev server log's path in E2E_DEVSERVER_LOG
 #   8. Captures the served-application preflight verdict by counting its fixed failure headline in the captured stdout
-#   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the shared stack's edge runtime, stops the host sampler, and releases the sleep assertion
+#   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the checkout's stack's edge runtime, stops the host sampler, and releases the sleep assertion
 #   10. Records the UTC end timestamp and the wrapper's own exit status (wrapper-exit)
 #
 # The identity provider's environment, described in full in tests/README.md § The identity provider's environment. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one `send-email` reads.
-# It serves the JWKS document on port 8777, starts the mock OIDC issuer on port 9443, and runs `supabase functions serve identity-callback --no-verify-jwt --env-file <the Edge file>`, which replaces the shared stack's edge runtime.
+# It serves the JWKS document on port 8777, starts the mock OIDC issuer on port 9443 (each moved by 10 per stack slot), and runs `supabase functions serve identity-callback --no-verify-jwt --env-file <the Edge file>`, which replaces the checkout's stack's edge runtime.
 # On every exit once the preparation began, the wrapper restores the stack with `yarn db:stop` then `yarn db:start` and records each check in restore.txt.
 # A preparation that fails, or a stack that is not restored, ends the run with status 9.
 # Certificate verification is never disabled: the dev server trusts the one committed certificate (tests/tests/support/mock-oidc-cert.pem) through NODE_EXTRA_CA_CERTS, and the browser contexts of the projects that navigate to the mock issuer set `ignoreHTTPSErrors`. A `yarn test:e2e` against a server started without this environment fails the identity-provider specs; it does not skip them.
@@ -57,7 +57,7 @@
 #   6    the run produced one or more preflight failures, or produced no preflight SUCCESS line at all (an unconfirmed run is not evidence either way).
 #   7    the wrapper's preflight literals do not match tests/tests/support/preflight.ts, so its preflight verdict cannot be trusted.
 #   8    the run is VOID: the wrapper was not scheduled for SUSPEND_THRESHOLD_MS or more while it ran, as a rule because the host was suspended. Neither a pass nor a test failure, whatever Playwright had reported by then, and it overrides every other status in this table. The run directory holds VOID-host-suspend.txt, which records the gap, the host's state at the start of the run and at the start of teardown and, on macOS, the sleep log inside the gap; the run is made again under a new run directory, and its test failures are not diagnosed.
-#   9    the identity provider's environment could not be prepared -- the E2E project id did not resolve, the key server had no address to bind to, or the edge runtime did not reach it, among the rest -- or the shared stack could not be restored afterwards (restore.txt names the check that failed). It overrides 0 and 1: a run whose stack was not put back is not evidence of a green suite, and a preparation failure is not a test failure. Status 8 still overrides it.
+#   9    the identity provider's environment could not be prepared -- the E2E project id did not resolve, the key server had no address to bind to, or the edge runtime did not reach it, among the rest -- or the checkout's stack could not be restored afterwards (restore.txt names the check that failed). It overrides 0 and 1: a run whose stack was not put back is not evidence of a green suite, and a preparation failure is not a test failure. Status 8 still overrides it.
 #   10   the root .env still assigns a Supabase key variable that was retired when the keys became publishable and secret keys, or its SUPABASE_SECRET_KEY holds the legacy service-role JWT, with which account-access drops every completion witness. The run stops before the database is prepared; the wrapper's output and env-names.log name each such line and what to set.
 #   130  the run was INTERRUPTED (SIGINT/SIGTERM). Never 0: a caller counting consecutive green runs must record an abort as an abort, not as a green.
 
@@ -68,8 +68,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TESTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$TESTS_DIR/.." && pwd)"
 
-# FRONTEND_PORT defaults to 5273, NOT 5173: on the development host port 5173 is held by a Docker sibling's IPv6 wildcard bind. The port is passed as a shell PREFIX to both the dev server and the Playwright invocation -- never written into .env.
-FRONTEND_PORT="${FRONTEND_PORT:-5273}"
+# A checkout with a stack slot drives a stack of its own on ports of its own, and binds its own dev-server, key-server and issuer ports; see scripts/lib/stack-slot.sh. Without a slot nothing below moves.
+# shellcheck source=../../scripts/lib/stack-slot.sh
+. "$REPO_ROOT/scripts/lib/stack-slot.sh"
+if ! stack_slot_export; then
+  echo "e2e-run.sh: FATAL -- the stack slot file is malformed; fix or remove $STACK_SLOT_FILE" >&2
+  exit 2
+fi
+STACK_PROJECT_ID="${SUPABASE_PROJECT_ID:-$(sed -n 's/^project_id = "\([^"]*\)"$/\1/p' "$REPO_ROOT/apps/supabase/supabase/config.toml" | head -n 1)}"
+
+# FRONTEND_PORT defaults to 5273 (moved by the stack slot), NOT 5173: on the development host port 5173 is held by a Docker sibling's IPv6 wildcard bind. The port is passed as a shell PREFIX to both the dev server and the Playwright invocation -- never written into .env.
+FRONTEND_PORT="${FRONTEND_PORT:-$(stack_slot_port 5273)}"
 SUPABASE_URL="${SUPABASE_URL:-http://127.0.0.1:54321}"
 READINESS_TIMEOUT_S="${READINESS_TIMEOUT_S:-120}"
 DEVSERVER_TIMEOUT_S="${DEVSERVER_TIMEOUT_S:-180}"
@@ -119,8 +128,10 @@ EDGE_CONTAINER=""
 MOCK_ISSUER_PID=""
 
 # The identity provider's test environment. The mock issuer listens on MOCK_OIDC_PORT, the port of MOCK_ISSUER in tests/tests/support/mockOidcIssuer.ts, which the preparation step checks against the generated issuer. The edge runtime fetches the JWKS document from the host on IDP_JWKS_PORT.
-IDP_JWKS_PORT=8777
-MOCK_OIDC_PORT=9443
+IDP_JWKS_PORT="$(stack_slot_port 8777)"
+MOCK_OIDC_PORT="$(stack_slot_port 9443)"
+# Exported so that the issuer, the files generated from MOCK_ISSUER and the suite all name the same port.
+export MOCK_OIDC_PORT
 IDP_READY_TIMEOUT_S=180
 MOCK_CERT="$TESTS_DIR/tests/support/mock-oidc-cert.pem"
 # The mock issuer's entry, relative to the repository root, which the preparation step starts.
@@ -801,11 +812,9 @@ function_names() {
   return 0
 }
 
-# The name of the stack's edge-runtime container, from the project id in config.toml; empty when it cannot be read.
+# The name of the stack's edge-runtime container; empty when the stack's project id could not be read.
 edge_container_name() {
-  local id
-  id="$(sed -n 's/^project_id = "\([^"]*\)"$/\1/p' "$REPO_ROOT/apps/supabase/supabase/config.toml" 2> /dev/null | head -n 1)" || true
-  if [ -n "$id" ]; then printf 'supabase_edge_runtime_%s' "$id"; fi
+  if [ -n "$STACK_PROJECT_ID" ]; then printf 'supabase_edge_runtime_%s' "$STACK_PROJECT_ID"; fi
 }
 
 # The issuer the edge-runtime container carries: that one variable, read by name, and nothing else of its environment.
@@ -991,7 +1000,7 @@ Server((options.bind, options.port), functools.partial(Handler, directory=option
   echo "mock_issuer=$expected answered 200" >> "$RUN_DIR/idp-env.txt"
 
   echo "e2e-run.sh: serving identity-callback with the generated Edge file ..."
-  # From here on the shared stack's edge runtime is being replaced: every exit restores it.
+  # From here on the checkout's stack's edge runtime is being replaced: every exit restores it.
   IDP_STARTED=true
   set -m
   (
@@ -1041,7 +1050,7 @@ remove_identity_provider_files() {
   return 0
 }
 
-# Restores the shared stack after the function server: `yarn db:stop` then `yarn db:start`, because stopping the function server removes the edge-runtime container and `yarn db:start` alone does not bring it back. Writes every check into restore.txt; true only when every check held.
+# Restores the checkout's stack after the function server: `yarn db:stop` then `yarn db:start`, because stopping the function server removes the edge-runtime container and `yarn db:start` alone does not bring it back. Writes every check into restore.txt; true only when every check held.
 restore_stack() {
   local ok=true s started_s stop_s fn code tries names p
   {
@@ -1179,7 +1188,7 @@ cleanup() {
   if [ -n "$holders" ]; then
     echo "e2e-run.sh: WARNING -- port $FRONTEND_PORT still has a listener after teardown: $holders" >&2
   fi
-  # The identity provider's servers, then the shared stack. Interrupts are ignored from here, by this shell and by the commands it starts, so that a second Ctrl-C cannot leave the stack without its edge runtime.
+  # The identity provider's servers, then the checkout's stack. Interrupts are ignored from here, by this shell and by the commands it starts, so that a second Ctrl-C cannot leave the stack without its edge runtime.
   if [ -n "$IDP_FN_PID" ]; then
     stop_group "$IDP_FN_PID"
     IDP_FN_PID=""
@@ -1195,9 +1204,9 @@ cleanup() {
   remove_identity_provider_files
   if [ "$IDP_STARTED" = true ]; then
     trap '' INT TERM
-    echo "e2e-run.sh: restoring the shared stack's edge runtime: yarn db:stop, then yarn db:start ..."
+    echo "e2e-run.sh: restoring the checkout's stack's edge runtime: yarn db:stop, then yarn db:start ..."
     if ! restore_stack; then
-      echo "e2e-run.sh: FATAL -- the shared stack was not restored; see $RUN_DIR/restore.txt" >&2
+      echo "e2e-run.sh: FATAL -- the checkout's stack was not restored; see $RUN_DIR/restore.txt" >&2
       case "$status" in
         0 | 1) status=9 ;;
       esac
@@ -1357,11 +1366,10 @@ fi
 
 # The link-request completion witness is a test instrument that no migration creates, so it is installed into the database after every start and reset, before any spec runs. The file is idempotent and ends by telling PostgREST to reload its schema, so the two functions are served at once. The host may have no psql; the stack's database container always does.
 WITNESS_FIXTURE="$REPO_ROOT/apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql"
-SUPABASE_CONFIG_PROJECT_ID="$(grep -E '^project_id *= *' "$REPO_ROOT/apps/supabase/supabase/config.toml" | head -1 | sed -E 's/^project_id *= *"([^"]*)".*/\1/')"
-DB_CONTAINER="supabase_db_${SUPABASE_CONFIG_PROJECT_ID}"
+DB_CONTAINER="supabase_db_$STACK_PROJECT_ID"
 echo "e2e-run.sh: installing the link-request witness ..."
 if command -v psql > /dev/null 2>&1; then
-  witness_installed() { psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f "$WITNESS_FIXTURE"; }
+  witness_installed() { psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT:-54322}/postgres" -v ON_ERROR_STOP=1 -f "$WITNESS_FIXTURE"; }
 else
   witness_installed() { docker exec -i "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < "$WITNESS_FIXTURE"; }
 fi

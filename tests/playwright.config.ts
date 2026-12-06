@@ -8,6 +8,7 @@ import { ADMIN_STORAGE_STATE } from './tests/utils/adminCredentials';
 import { MULTI_ENTITY_STORAGE_STATE, TERMS_PENDING_STORAGE_STATE } from './tests/utils/testCredentials';
 // The runner loads this configuration before it starts a worker, so the run tag this import writes to the environment is the one every worker inherits.
 import './tests/utils/runAddressTag';
+import { runOriginFromEnv } from './tests/utils/runOrigin';
 import { TESTS_DIR } from './tests/utils/testsDir';
 
 dotenv.config();
@@ -1204,7 +1205,7 @@ export default defineConfig({
      * CI is detected through GITHUB_ACTIONS as well, because `tests/scripts/e2e-run.sh` unsets `CI` and the CI E2E jobs run through it. Under the wrapper there are no retries, so a CI run records no trace at all; a failure there is read from its error-context snapshot and the `forensicCapture` transcripts. On the 4-vCPU runner the recorder costs about a third of a full run (2111 s traced against 1415 s untraced at 6 workers), load that pushes cold-load readiness waits past their budgets. */
     trace: process.env.CI || process.env.GITHUB_ACTIONS === 'true' ? 'on-first-retry' : 'retain-on-failure',
 
-    baseURL: process.env.FRONTEND_PORT ? `http://localhost:${process.env.FRONTEND_PORT}` : 'http://localhost:5173'
+    baseURL: runOriginFromEnv()
   },
 
   projects: [...BASE_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]

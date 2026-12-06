@@ -293,9 +293,16 @@ describe('runOriginFromEnv', () => {
     expect(runOriginFromEnv()).toBe('http://localhost:5273');
   });
 
-  it('falls back to port 5173 when FRONTEND_PORT is empty', () => {
+  it('falls back to port 5173 when FRONTEND_PORT is empty and there is no stack slot', () => {
     vi.stubEnv('FRONTEND_PORT', '');
+    vi.stubEnv('OPENVAA_STACK_SLOT', '');
     expect(runOriginFromEnv()).toBe('http://localhost:5173');
+  });
+
+  it('moves the fallback port by 10 per stack slot when FRONTEND_PORT is empty', () => {
+    vi.stubEnv('FRONTEND_PORT', '');
+    vi.stubEnv('OPENVAA_STACK_SLOT', '2');
+    expect(runOriginFromEnv()).toBe('http://localhost:5193');
   });
 });
 
