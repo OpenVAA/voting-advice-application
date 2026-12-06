@@ -133,6 +133,18 @@ describe('Select combobox keyboard', () => {
     expect(selected()).toBe('north');
   });
 
+  it('reopens the list on a click while the input keeps focus', async () => {
+    const { input } = render();
+    await open(input);
+    await press(input, 'Escape');
+
+    input.click();
+    flushSync();
+
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(3);
+  });
+
   it('leaves Escape alone while the list is closed', async () => {
     const { input } = render();
     await open(input);

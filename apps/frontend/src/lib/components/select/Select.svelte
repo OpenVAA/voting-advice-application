@@ -326,6 +326,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
       bind:this={autocompleteInput}
       bind:value={inputValue}
       onfocus={handleFocus}
+      onclick={openOptionList}
       onkeydown={handleKeydown}
       role="combobox"
       aria-label={effectiveLabel}
