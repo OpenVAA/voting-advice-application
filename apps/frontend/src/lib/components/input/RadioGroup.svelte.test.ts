@@ -181,3 +181,95 @@ describe('RadioGroup — the error', () => {
     expect(target.querySelector('[role="alert"]')).toBeNull();
   });
 });
+
+describe('RadioGroup — the keyboard', () => {
+  /**
+   * Dispatch a keydown on a radio, as the browser does on the focused one.
+   * @returns The dispatched event.
+   */
+  function press(radio: HTMLInputElement, key: string): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    radio.dispatchEvent(event);
+    flushSync();
+    return event;
+  }
+
+  it('moves to the next and previous option with the arrow keys, choosing it and wrapping at either end', () => {
+    const onchoose = vi.fn();
+    const { target, parent } = render({ onchoose });
+    const [first, second] = radiosOf(target);
+
+    expect(press(first, 'ArrowDown').defaultPrevented).toBe(true);
+    expect(parent.selected).toBe('second');
+    expect(document.activeElement).toBe(second);
+
+    press(second, 'ArrowDown');
+    expect(parent.selected).toBe('first');
+    expect(document.activeElement).toBe(first);
+
+    press(first, 'ArrowUp');
+    expect(parent.selected).toBe('second');
+    press(second, 'ArrowLeft');
+    expect(parent.selected).toBe('first');
+    press(first, 'ArrowRight');
+    expect(parent.selected).toBe('second');
+    expect(onchoose.mock.calls.map(([value]) => value)).toEqual(['second', 'first', 'second', 'first', 'second']);
+  });
+
+  it('keeps moving while content is open under the chosen option', () => {
+    const option = createRawSnippet(() => ({ render: () => '<div><input type="text" /></div>' }));
+    const { target, parent } = render({ option });
+    const [first] = radiosOf(target);
+    choose(first);
+
+    press(first, 'ArrowDown');
+    expect(parent.selected).toBe('second');
+  });
+
+  it('moves to the first and last option with Home and End', () => {
+    const { target, parent } = render();
+    const [first, second] = radiosOf(target);
+
+    press(first, 'End');
+    expect(parent.selected).toBe('second');
+    press(second, 'Home');
+    expect(parent.selected).toBe('first');
+  });
+
+  it('chooses the focused option with Enter when the radios belong to no form', () => {
+    const { target, parent } = render();
+    const [first] = radiosOf(target);
+
+    expect(press(first, 'Enter').defaultPrevented).toBe(true);
+    expect(parent.selected).toBe('first');
+    expect(first.checked).toBe(true);
+  });
+
+  it('leaves Enter to the form when the radios belong to one', () => {
+    const form = document.body.appendChild(document.createElement('form'));
+    teardown.push(() => form.remove());
+    const { target, parent } = render();
+    form.appendChild(target);
+    const [first] = radiosOf(target);
+
+    expect(press(first, 'Enter').defaultPrevented).toBe(false);
+    expect(parent.selected).toBeUndefined();
+  });
+
+  it('leaves keys with a modifier and other keys alone', () => {
+    const { target, parent } = render();
+    const [first] = radiosOf(target);
+
+    expect(press(first, 'a').defaultPrevented).toBe(false);
+    const withModifier = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      altKey: true,
+      bubbles: true,
+      cancelable: true
+    });
+    first.dispatchEvent(withModifier);
+    flushSync();
+    expect(withModifier.defaultPrevented).toBe(false);
+    expect(parent.selected).toBeUndefined();
+  });
+});

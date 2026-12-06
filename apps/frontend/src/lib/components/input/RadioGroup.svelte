@@ -26,7 +26,7 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
 ### Accessibility
 
 - The group is a `<fieldset>` named by its `<legend>`, with native radios and no added role.
-- The radios share one `name`, so the group is one tab stop, and the arrow keys move and choose.
+- The radios share one `name`, so the group is one tab stop. The group handles the keys itself, so they work the same in every browser, whatever content is open under the chosen option: the arrow keys move to the next or previous option and choose it, wrapping at either end, Home and End move to the first and last option, and Space chooses the focused option. Enter chooses it too when the radios belong to no form; in a form, Enter is left to submit it.
 - Content under the chosen option follows its radio in the document, so its first field is the next tab stop. Choosing an option moves no focus.
 - Each radio is named by its option's text, through a label that covers the whole row.
 - The error has `role="alert"` and is named as the fieldset's description, after whatever the caller named in `aria-describedby`.
@@ -85,11 +85,65 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
     error = undefined;
     onchoose?.(value);
   }
+
+  /**
+   * Choose an option and focus its radio.
+   * @param radio - The option's radio.
+   */
+  function chooseRadio(radio: HTMLInputElement): void {
+    radio.focus();
+    if (radio.checked) return;
+    selected = radio.value as TValue;
+    handleChoose(radio.value as TValue);
+  }
+
+  /**
+   * Move between and choose the options with the keyboard.
+   * @param event - The keyboard event on one of the group's radios.
+   */
+  function handleKeydown(event: KeyboardEvent): void {
+    const radio = event.target as HTMLElement;
+    if (!(radio instanceof HTMLInputElement) || radio.type !== 'radio' || radio.name !== name) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const radios = [
+      ...(fieldset?.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(name)}"]`) ?? [])
+    ].filter((other) => !other.disabled);
+    const current = radios.indexOf(radio);
+    if (current < 0) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+        next = (current + 1) % radios.length;
+        break;
+      case 'ArrowUp':
+      case 'ArrowLeft':
+        next = (current - 1 + radios.length) % radios.length;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = radios.length - 1;
+        break;
+      case 'Enter':
+        if (radio.form) return;
+        next = current;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    chooseRadio(radios[next]);
+  }
 </script>
 
+<!-- The keys are those of the radios inside, which bubble to the fieldset. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
   bind:this={fieldset}
   {id}
+  onkeydown={handleKeydown}
   aria-describedby={describedBy}
   {...concatClass(restProps, 'flex w-full min-w-0 flex-col gap-md')}>
   <legend {...concatClass(legendProps, 'font-bold')}>{legend}</legend>
