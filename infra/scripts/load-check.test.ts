@@ -897,7 +897,7 @@ describe('candidate-journey.js', () => {
     expect(text).toContain('__ENV.FIRST_SIGN_IN');
   });
 
-  it('writes its summary with the candidate kind and the D-83 assumptions', () => {
+  it('writes its summary with the candidate kind and the launch-day assumptions', () => {
     expect(text).toMatch(/export function handleSummary\(/);
     expect(text).toContain("'/out/summary.json'");
     expect(text).toContain("kind: 'candidate'");

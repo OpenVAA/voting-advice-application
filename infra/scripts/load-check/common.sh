@@ -12,6 +12,8 @@ STAGING_URL="https://staging.openvaa.org"
 STAGING_SUPABASE_REF="cofbsatfrdysyphajsky"
 # A local base: the host as seen from the k6 container, on any port.
 LOCAL_BASE_RE='^http://host\.docker\.internal:[1-9][0-9]{0,4}$'
+# The local Supabase API as seen from the k6 container, the only Supabase origin of a local base.
+LOCAL_SUPABASE_ORIGIN="http://host.docker.internal:54321"
 
 # Refuses, with exit 2, a base URL off the allow-list and a --confirm-target that is missing for staging or that differs from the base URL.
 check_base_and_target() {

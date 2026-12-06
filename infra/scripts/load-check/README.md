@@ -1,15 +1,21 @@
 # The voter-journey load check
 
 The method behind the capacity figure of the deployed stack, and the tools that apply it. The figure is the highest
-arrival rate of voter journeys, in **journeys per minute**, at which the stack stays within the thresholds below.
+arrival rate of voter journeys, in **journeys per minute**, at which the stack stays within the thresholds below. The
+candidate load test, whose figure is in **sessions per minute**, is described in
+[The candidate load test](#the-candidate-load-test) at the end.
 
-| File                     | What it is                                                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `../load-check.sh`       | The wrapper: checks the target, the journey and the steps, runs k6 in its pinned image, prints the per-step lines. |
-| `voter-journey.js`       | The k6 2.4.0 script: replays the journey at stepped arrival rates and writes the summary.                          |
-| `figure.mjs`             | Reads the summary and prints one line per step and the figure.                                                     |
-| `journey-from-trace.mjs` | Turns a Playwright trace of a voter run into a journey file.                                                       |
-| `local-journey.json`     | A one-page journey and one asset request against a local dev server, for a dry run of the method.                  |
+| File                           | What it is                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `../load-check.sh`             | The wrapper: checks the target, the journey and the steps, runs k6 in its pinned image, prints the per-step lines. |
+| `voter-journey.js`             | The k6 2.4.0 script: replays the journey at stepped arrival rates and writes the summary.                          |
+| `figure.mjs`                   | Reads the summary and prints one line per step and the figure.                                                     |
+| `journey-from-trace.mjs`       | Turns a Playwright trace of a voter run into a journey file.                                                       |
+| `local-journey.json`           | A one-page journey and one asset request against a local dev server, for a dry run of the method.                  |
+| `common.sh`                    | What the wrappers share: the pinned k6 image, the staging URL and Supabase ref, the target rule, the key check.    |
+| `candidate-load-check.sh`      | The candidate wrapper: checks the target, the accounts file and the secrets, runs k6, prints the figure.           |
+| `candidate-journey.js`         | The k6 candidate session: sign-in, profile, question moves, at stepped arrival rates.                              |
+| `candidate-journey-shape.json` | The requests of one candidate session, measured in a browser; the script reads it.                                 |
 
 ## The tool
 
@@ -205,3 +211,157 @@ The wrapper refuses, with exit 2 and before anything runs, any other base URL, a
 `--confirm-target`, a step above `--max-rate`, a journey to any other host or path, a Supabase host other than the one its base admits, a data request without a key, a key that bypasses row-level security (a secret key or a
 service-role JWT), a shell that sets only the retired `SUPABASE_ANON_KEY`, and an existing `--out`. `infra/scripts/load-check.sh --self-test` runs those refusals with no Docker. It prints `k6_exit=<n>`
 and then the lines of `figure.mjs`; it exits 0 when k6 exited 0 or 99 and the figure was printed.
+
+## The candidate load test
+
+The candidate side of the load test: how many candidates a minute can sign in, fill their profile and answer their
+questions while the stack stays within its thresholds. The figure is in **sessions per minute**, a session being one
+sign-in.
+
+### One session
+
+One k6 iteration is one synthetic candidate, with one account of `load-accounts create`
+(`packages/dev-seed/README.md`, "Load-test accounts"), in the order of `candidate-journey-shape.json`, the requests of a
+real session measured in Chromium (see phase 207):
+
+1. the sign-in page and its five anonymous Supabase reads, then the sign-in itself: a form post of the email address
+   and the password to `/contestant/login/email` with `Origin` set to the base URL and no redirect followed, 303
+   expected. With `--first-sign-in` it is the invitation-link path instead: a post of the account's `token_hash` and
+   `type` to `/auth/confirm` (accounts made with `--link-tokens`; each token works once);
+2. the access token, decoded in memory from the `sb-<ref>-auth-token` cookie the frontend set (its `.0`, `.1` chunks
+   joined, the `base64-` prefix removed); a sign-in counts as successful when it answered 303 and set that cookie;
+3. the protected home: its two `__data.json` requests and the five Supabase reads, now as the user;
+4. the entity's version, read once with `get_entity_user_data` (the browser receives it inside a `__data.json`, which
+   the script does not parse; one request a session more than a browser makes);
+5. the profile: its two `__data.json` requests and `get_entity_notices`, then `--autosaves` writes of a growing long
+   text 1 to 3 s apart (the autosave stores after 1 s without typing), then the profile's Save, measured as two writes;
+6. the questions overview's `__data.json`, then `--questions` question moves. A move is what the browser sends: one
+   `__data.json` with `x-sveltekit-invalidated` (the entity refresh after every in-app navigation; the question page
+   itself loads no server data), `--think-seconds` of thought, and one `upsert_answers` of a Likert answer.
+
+Every write carries `p_expected_version`, the `updated_at` the previous reply returned, so a correct run is refused as
+`changed` (OV007) never; such a refusal is counted in `save_changed` and fails its step. The script sends nothing to
+`/auth/v1/`, `/functions/v1/`, `/storage/v1/` or `/api/usage`: the sign-in goes through the frontend, whose server
+spends the Auth budget a launch day spends, and the relay is the voter check's. It posts to no frontend path but the
+two sign-in forms and to no RPC but `upsert_answers`, `get_entity_user_data` and `get_entity_notices`.
+
+Each session takes its own account: the accounts are dealt out in the order the sessions start, and the wrapper refuses
+a file with fewer accounts than the steps start sessions (each step its rate times its minutes, plus one).
+
+### Assumptions
+
+The steps are sign-ins per minute. The launch-day assumptions size the peak: 5,000 candidates, 20 % of them signing in during the first
+hour, the peak minute three times that hour's mean, **50 sessions a minute**. The session is 20 question moves 15 s
+apart and three autosave writes. All of these are arguments (`--steps`, `--questions`, `--think-seconds`,
+`--autosaves`); the script writes them, with the assumptions, into `load_check` of `summary.json`, and the figure
+prints them beside the result. To change an assumption, change the arguments; no file is edited.
+
+### Thresholds and the figure
+
+Per step, each a k6 threshold on that step's sub-metric:
+
+| Threshold             | Sub-metric                                |
+| --------------------- | ----------------------------------------- |
+| sign-in p95 < 2000 ms | `http_req_duration{kind:signin,step:<i>}` |
+| save p95 < 1000 ms    | `http_req_duration{kind:save,step:<i>}`   |
+| page p95 < 1000 ms    | `http_req_duration{kind:page,step:<i>}`   |
+| sign-ins ≥ 99 %       | `signin_success{step:<i>}`                |
+| errors < 1 %          | `http_req_failed{step:<i>}`               |
+| no changed save       | `save_changed{step:<i>}`                  |
+| no dropped session    | `dropped_iterations{scenario:step_<i>}`   |
+
+`page` is every `__data.json` after the sign-in; the sign-in page itself is `entry` and the Supabase reads `read`,
+both kept in the summary and thresholded on nothing. A session whose sign-in failed sends nothing after it, so the
+save and page p95 of a step are those of its signed-in sessions, and `signed_in_sessions` says how many there were. A
+session lasts minutes, so the sessions a step starts run on into the next step, under their own step's tag. Page and
+save errors above 5 % for a minute abort the run; a refused sign-in does not, so a step above a sign-in throttle still
+measures the sessions that got in.
+
+`figure.mjs` reads a summary whose `load_check.kind` is `candidate` and prints, per step,
+
+```
+step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
+```
+
+then `figure_sessions_per_minute=<r>` and `figure_step=<i>` (the highest step that met every threshold with every
+step below it), `figure_meets_assumed_peak=yes|no`, and the `assumed_…` and `session_…` lines.
+
+A refused sign-in answers 400 from the form action whatever Auth's reason, so a run against a throttle is read with the
+frontend's log: the server writes `Contestant sign-in failed:` with the cause for each one. The local stack enforces no
+Auth rate limit, so a local run proves the script and says nothing about the hosted Auth budget.
+
+### The wrapper's refusals
+
+`candidate-load-check.sh` refuses, with exit 2 and before anything runs, every target the voter wrapper refuses (a base
+URL off the allow-list, staging without a matching `--confirm-target`, steps that do not rise or exceed `--max-rate`,
+an existing `--out`, an empty or retired or row-level-security-bypassing key), and also a `--supabase-url` other than
+the one the base admits (`https://<STAGING_SUPABASE_REF>.supabase.co` for staging, `http://host.docker.internal:54321`
+locally), an accounts file that is missing, inside this repository, not an accounts file, short of accounts or of
+opinion questions, or without link tokens under `--first-sign-in`, and an empty `LOAD_CANDIDATE_PASSWORD`. The password
+and the key reach k6 by name only; the accounts file is mounted read-only. `--self-test` runs the refusals with no
+Docker. Exit 0 when k6 exited 0 or 99 and the figure was printed, 1 when k6 exited otherwise or wrote no summary, 2 on
+a refusal.
+
+### Running it locally
+
+A fresh load project, its accounts in a scratch directory outside the repository, a dev server serving that project,
+the run, and the clean-up. Run it under the E2E lock, after `openvaa-stack-up`; `SUPABASE_URL` and
+`SUPABASE_SECRET_KEY` come from the repo-root `.env`.
+
+```bash
+L=$(node -e "console.log(crypto.randomUUID())")
+S=$(mktemp -d)                                              # mode 700, outside the repository
+export LOAD_CANDIDATE_PASSWORD=$(openssl rand -base64 24)   # this shell only
+yarn workspace @openvaa/dev-seed load-accounts ensure-project --project-id $L
+yarn db:seed --template load --project-id $L                 # or a smaller template spreading loadTemplate
+yarn workspace @openvaa/dev-seed load-accounts create --project-id $L --count 60 --out "$S/accounts.json"
+FRONTEND_PORT=5275 PUBLIC_PROJECT_ID=$L ANALYTICS_PROVIDER=log \
+  __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=host.docker.internal \
+  yarn workspace @openvaa/frontend dev --host 0.0.0.0 > "$S/dev.log" 2>&1 &
+SUPABASE_PUBLISHABLE_KEY=<local publishable key> \
+  infra/scripts/load-check/candidate-load-check.sh --base-url http://host.docker.internal:5275 \
+  --supabase-url http://host.docker.internal:54321 --accounts "$S/accounts.json" \
+  --steps 2,4 --step-seconds 60 --max-rate 5 --questions 5 --think-seconds 5 --out "$S/run"
+grep -c 'Contestant sign-in failed:' "$S/dev.log"           # 0 expected
+kill %1
+yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L
+yarn db:seed:teardown --prefix load_ --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts drop-project --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L   # exit 0: all three counts 0
+rm -rf "$S"; unset LOAD_CANDIDATE_PASSWORD
+```
+
+### Running it on staging
+
+The same sequence against the staging project, the command a launch runbook calls. Every `load-accounts` call takes
+`--allow-remote --confirm-ref <staging ref>`, the seed and its teardown `--allow-remote --project-id`; `SUPABASE_URL`
+and `SUPABASE_SECRET_KEY` are the staging project's. The staging frontend serves the load project only while its
+`PUBLIC_PROJECT_ID` is overridden to `$L` for the run's duration and restored afterwards; the alternate keeps the
+served project and seeds into it with the `load_` prefix (`--template load-served`, `--served-project` on `create`,
+`teardown` and `verify-clean`, no `ensure-project` or `drop-project`). The provider is `log` for the run.
+
+```bash
+L=$(node -e "console.log(crypto.randomUUID())")
+S=$(mktemp -d)
+export LOAD_CANDIDATE_PASSWORD=$(openssl rand -base64 24)
+yarn workspace @openvaa/dev-seed load-accounts ensure-project --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
+yarn db:seed --template load --allow-remote --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts create --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L --count 5000 --out "$S/accounts.json"
+# the staging frontend serves $L (PUBLIC_PROJECT_ID override) with the log provider
+SUPABASE_PUBLISHABLE_KEY=<staging publishable key> \
+  infra/scripts/load-check/candidate-load-check.sh --base-url https://staging.openvaa.org --confirm-target https://staging.openvaa.org \
+  --supabase-url https://cofbsatfrdysyphajsky.supabase.co --accounts "$S/accounts.json" \
+  --steps 5,10,25,50,75 --max-rate 75 --out "$S/run"
+# restore PUBLIC_PROJECT_ID and the provider; read 'Contestant sign-in failed:' in the frontend's log
+yarn workspace @openvaa/dev-seed load-accounts teardown --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
+yarn db:seed:teardown --prefix load_ --allow-remote --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts drop-project --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
+rm -rf "$S"; unset LOAD_CANDIDATE_PASSWORD
+```
+
+The first step, 5 a minute, sits under the likely hosted sign-in budget (Auth's `rate_limit_otp` default, 30 per 5
+minutes per caller address, every sign-in coming from the frontend task's address, so 6 a minute): it measures the
+save and page latencies of signed-in sessions even when the steps above it measure only the throttle. The assumed peak, 50
+a minute, lies inside the range. The 825 sessions of these steps need 830 accounts at least (each step one more than
+its rate times five), which the 5,000 cover.
