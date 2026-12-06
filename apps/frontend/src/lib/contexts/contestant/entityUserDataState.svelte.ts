@@ -106,6 +106,9 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   // The version of the loaded entity's row that this store's last write answered, kept over an `init` of the same entity for the reason `#written` is, as long as the read is older than it. A reload replaces it.
   #writtenVersion: string | undefined;
 
+  // The version each entity's row answered this store's last stored write of it, by the key of the entity's draft. It outlives the entity's loading, so a write queued for an entity that has been left since carries the version the write before it answered.
+  #answeredVersions = new Map<string, string>();
+
   // A derived value holding the effective user data, including unsaved data
   #current = $derived.by(() => {
     const editedAnswers = this.#draft?.answers.current;
@@ -171,18 +174,21 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
-   * The version the next write of the entity whose draft is stored under `key` carries, read when the write's turn comes: the loaded entity's, which every stored write before it has replaced, or the one the write was asked with when another entity has been loaded since.
+   * The version the next write of the entity whose draft is stored under `key` carries, read when the write's turn comes: the loaded entity's, which every stored write before it has replaced, or, when the entity has been left or another loaded since, the later of the one the write was asked with and the one this store's last stored write of the entity answered.
    */
   #versionAtTurn(key: string, saved: EntityUserData<true>): string {
-    if (!this.#isLoaded(key)) return saved.version;
-    return untrack(() => this.#savedData)?.version ?? saved.version;
+    if (this.#isLoaded(key)) return untrack(() => this.#savedData)?.version ?? saved.version;
+    const answered = this.#answeredVersions.get(key);
+    return answered !== undefined && (compareVersions(answered, saved.version) ?? 0) > 0 ? answered : saved.version;
   }
 
   /**
-   * Hold the version a stored write answered, so that the write queued after it carries it. A version of an entity that is no longer the loaded one is not held.
+   * Hold the version a stored write answered, so that the write queued after it carries it. A version of an entity that is no longer the loaded one is held only for the writes of that entity still queued.
    */
   #recordVersion(key: string, version: string | undefined): void {
-    if (version === undefined || !this.#isLoaded(key)) return;
+    if (version === undefined) return;
+    this.#answeredVersions.set(key, version);
+    if (!this.#isLoaded(key)) return;
     this.#writtenVersion = version;
     const saved = untrack(() => this.#savedData);
     if (saved) this.#savedData = { ...saved, version };
@@ -379,6 +385,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
   reset = (): void => {
     this.leaveEntity();
+    this.#answeredVersions.clear();
     discardContestantDrafts();
   };
 
@@ -461,45 +468,55 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     return userData.entity;
   };
 
-  saveAnswers = (questionIds: ReadonlyArray<Id>): Promise<SaveAnswersResult> => {
-    // As in `save`, the entity and its draft are taken when the write is asked for, and the drafted answers are read when its turn comes.
+  answerSaver = (): ((questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>) => {
+    // As in `save`, the entity and its draft are taken now, and the drafted answers are read when the write's turn comes.
     const saved = untrack(() => this.#savedData);
-    if (!saved) return Promise.reject(new Error('saveAnswers called before user data loaded'));
     const draft = untrack(() => this.#draft);
-    return this.#enqueue(async () => {
-      const drafted = untrack(() => draft?.answers.current) ?? {};
-      const sent: LocalizedAnswers = JSON.parse(
-        JSON.stringify(
-          Object.fromEntries(Object.entries(drafted).filter(([questionId]) => questionIds.includes(questionId)))
-        )
-      );
-      if (Object.keys(sent).length === 0) return { type: 'success' };
-      const { type, id } = saved.entity;
-      const key = editedAnswersKey({ type, id }, this.#userId ?? '');
-      const result = await this.#dataWriter().updateAnswers({
-        target: { type, id },
-        answers: sent,
-        expectedVersion: this.#versionAtTurn(key, saved)
-      });
-      // A write refused because the row changed since it was read keeps the draft, so one action saves it again over the version the reload reads.
-      if (result?.type === 'changed') {
-        await this.#reloadAfterChange(key);
-        return { type: 'changed' };
-      }
-      // An unverified read-back keeps the draft, as in `save`.
-      if (!result || result.answers === UNVERIFIED_ANSWERS || result.version === undefined) {
-        this.#recordVersion(key, result?.version);
-        return { type: 'failure' };
-      }
-      const updatedAnswers = result.answers;
-      this.#recordVersion(key, result.version);
-      if (this.#isLoaded(key)) {
-        this.#mergeEntityAnswers(updatedAnswers);
-        this.#recordWritten(updatedAnswers, sent);
-      }
-      this.#removeSentUnchanged(draft, sent);
-      return { type: 'success' };
+    return (questionIds) =>
+      saved
+        ? this.#enqueue(() => this.#saveAnswersOf(saved, draft, questionIds))
+        : Promise.reject(new Error('saveAnswers called before user data loaded'));
+  };
+
+  saveAnswers = (questionIds: ReadonlyArray<Id>): Promise<SaveAnswersResult> => this.answerSaver()(questionIds);
+
+  #saveAnswersOf = async (
+    saved: EntityUserData<true>,
+    draft: EntityDraft | undefined,
+    questionIds: ReadonlyArray<Id>
+  ): Promise<SaveAnswersResult> => {
+    const drafted = untrack(() => draft?.answers.current) ?? {};
+    const sent: LocalizedAnswers = JSON.parse(
+      JSON.stringify(
+        Object.fromEntries(Object.entries(drafted).filter(([questionId]) => questionIds.includes(questionId)))
+      )
+    );
+    if (Object.keys(sent).length === 0) return { type: 'success' };
+    const { type, id } = saved.entity;
+    const key = editedAnswersKey({ type, id }, this.#userId ?? '');
+    const result = await this.#dataWriter().updateAnswers({
+      target: { type, id },
+      answers: sent,
+      expectedVersion: this.#versionAtTurn(key, saved)
     });
+    // A write refused because the row changed since it was read keeps the draft, so one action saves it again over the version the reload reads.
+    if (result?.type === 'changed') {
+      await this.#reloadAfterChange(key);
+      return { type: 'changed' };
+    }
+    // An unverified read-back keeps the draft, as in `save`.
+    if (!result || result.answers === UNVERIFIED_ANSWERS || result.version === undefined) {
+      this.#recordVersion(key, result?.version);
+      return { type: 'failure' };
+    }
+    const updatedAnswers = result.answers;
+    this.#recordVersion(key, result.version);
+    if (this.#isLoaded(key)) {
+      this.#mergeEntityAnswers(updatedAnswers);
+      this.#recordWritten(updatedAnswers, sent);
+    }
+    this.#removeSentUnchanged(draft, sent);
+    return { type: 'success' };
   };
 
   save = (): Promise<SaveUserDataResult> => {

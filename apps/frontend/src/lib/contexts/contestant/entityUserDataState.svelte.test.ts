@@ -2016,15 +2016,36 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     });
 
     it('carries the version the write before it answered, though the entity was left before that write ended', async () => {
-      const { store, updateAnswers } = setup();
+      const { store, updateAnswers } = setup({ ...makeUserData(), version: '2026-12-03T10:00:00+00:00' });
       const { first, running, saver } = await typeDuringAHeldWrite(store, updateAnswers);
       store.leaveEntity();
       flushSync();
-      first.resolve(savedAnswers({ q1: { value: 'typed' } }, 'v-first'));
+      first.resolve(savedAnswers({ q1: { value: 'typed' } }, '2026-12-03T10:00:01.5+00:00'));
       await running;
       await saver(['q1']);
 
-      expect(updateAnswers.mock.calls.map(([options]) => options.expectedVersion)).toEqual(['v0', 'v-first']);
+      expect(updateAnswers.mock.calls.map(([options]) => options.expectedVersion)).toEqual([
+        '2026-12-03T10:00:00+00:00',
+        '2026-12-03T10:00:01.5+00:00'
+      ]);
+    });
+
+    it('carries the version it was taken with when a read after its own last write holds a later one', async () => {
+      const { store, updateAnswers } = setup({ ...makeUserData(), version: '2026-12-03T10:00:00+00:00' });
+      updateAnswers.mockResolvedValueOnce(savedAnswers({ q1: { value: 1 } }, '2026-12-03T10:00:01+00:00'));
+      store.setAnswer('q1', { value: 1 });
+      flushSync();
+      await store.saveAnswers(['q1']);
+      // An admin wrote the row after the contestant; the refresh reads that.
+      store.init({ ...makeUserData({ answers: { q1: { value: 1 } } }), version: '2026-12-03T10:00:02+00:00' }, USER_A);
+      store.setAnswer('q2', { value: 2 });
+      flushSync();
+      const saver = store.answerSaver();
+      store.leaveEntity();
+      flushSync();
+      await saver(['q2']);
+
+      expect(updateAnswers.mock.calls[1][0].expectedVersion).toBe('2026-12-03T10:00:02+00:00');
     });
 
     it('writes the entity it was taken on after another entity is loaded, and merges nothing into that one', async () => {

@@ -124,6 +124,8 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     setAnswer,
     save,
     saveAnswers,
+    /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
+    answerSaver: () => saveAnswers,
     resetUnsaved
   },
   get nominationEntryOffered() {

@@ -111,6 +111,11 @@ export type EntityUserDataState = {
    * @throws An error if no entity is loaded, and whatever the writer throws, such as `AnswersLockedError` while answers are locked.
    */
   saveAnswers: (questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>;
+  /**
+   * Take a saver of the loaded entity: a function that stores the named drafted answers of the entity loaded when `answerSaver` is called, as `saveAnswers` does, even after that entity was left or another was loaded. The entity and its draft are fixed now; the drafted answers are read when the write's turn comes. A stored write merges into the loaded data only while the entity is still loaded, and removes the sent answers from the entity's own draft in either case.
+   * @returns A saver taking the ids of the questions whose drafted answers are stored and resolving to a {@link SaveAnswersResult}. It rejects if no entity was loaded when it was taken, and with whatever the writer throws.
+   */
+  answerSaver: () => (questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>;
 
   ////////////////////////////////////////////////////////////
   // Answers

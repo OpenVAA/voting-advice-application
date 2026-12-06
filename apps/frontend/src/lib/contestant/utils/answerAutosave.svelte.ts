@@ -1,7 +1,7 @@
 import { log } from '@openvaa/app-shared';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
-import type { EntityUserDataState } from '#lib/contexts/contestant/entityUserDataState.type.ts';
+import type { EntityUserDataState, SaveAnswersResult } from '#lib/contexts/contestant/entityUserDataState.type.ts';
 
 /**
  * Where the autosave of one question stands: nothing staged yet, a write running, the last write stored, the last write not stored, or the last write refused because the entity changed elsewhere since it was read. After `'changed'` the text is kept and the entity holds the data read again; one `saveAgain` stores the text.
@@ -13,7 +13,7 @@ export type AutosaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'changed';
  */
 export type AnswerAutosave = {
   /**
-   * Draft an answer and store it. While a write of the question runs, one more write is made once it settles, whatever the number of stages meanwhile; it stores the draft as it is then.
+   * Draft an answer and store it to the loaded entity. While a write of the question runs, one more write is made once it settles, whatever the number of stages meanwhile; it stores the draft as it is then, to the entity of the last stage.
    * @param questionId - The question's id.
    * @param answer - The whole answer to draft and store.
    */
@@ -47,6 +47,8 @@ export type AnswerAutosave = {
 /**
  * Create the autosave of a page over the answer store of the loaded entity. It holds no timer: the input that reports the text decides when to stage it.
  *
+ * Each write of a question is made to the entity loaded when the question was last staged, or when `saveAgain` was asked: one more write made after a running one ends goes to that entity even if the user left it, or loaded another, meanwhile.
+ *
  * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text; the next stage of the question, or the page's Save, stores it. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran: it is stored by `saveAgain`, the next stage or the page's Save.
  * @param userData - The answer store.
  * @returns The autosave.
@@ -54,12 +56,14 @@ export type AnswerAutosave = {
 export function createAnswerAutosave({
   userData
 }: {
-  userData: Pick<EntityUserDataState, 'setAnswer' | 'saveAnswers' | 'current' | 'unsavedQuestionIds'>;
+  userData: Pick<EntityUserDataState, 'setAnswer' | 'answerSaver' | 'current' | 'unsavedQuestionIds'>;
 }): AnswerAutosave {
   const states = $state<Record<Id, AutosaveState>>({});
   const staged = $state<Record<Id, LocalizedAnswer>>({});
   const running = new Set<Id>();
   const again = new Set<Id>();
+  /** The saver each question's writes are made through, bound to the entity loaded when it was last staged or saved again. */
+  const targets = new Map<Id, (questionIds: ReadonlyArray<Id>) => Promise<SaveAnswersResult>>();
 
   function handles(questionId: Id): boolean {
     const last = staged[questionId];
@@ -71,7 +75,8 @@ export function createAnswerAutosave({
   /** Store a question's draft once, and say how the write ended. */
   async function attempt(questionId: Id): Promise<'saved' | 'failed' | 'changed'> {
     try {
-      const result = await userData.saveAnswers([questionId]);
+      const save = targets.get(questionId) ?? userData.answerSaver();
+      const result = await save([questionId]);
       if (result.type === 'success') return 'saved';
       if (result.type === 'changed') return 'changed';
       log.error(`Autosave of question ${questionId} failed: the write was not verified`);
@@ -98,12 +103,14 @@ export function createAnswerAutosave({
   return {
     stage(questionId, answer) {
       userData.setAnswer(questionId, answer);
+      targets.set(questionId, userData.answerSaver());
       staged[questionId] = JSON.parse(JSON.stringify(answer));
       if (running.has(questionId)) again.add(questionId);
       else write(questionId);
     },
     saveAgain(questionId) {
       if (!handles(questionId)) return;
+      targets.set(questionId, userData.answerSaver());
       if (running.has(questionId)) again.add(questionId);
       else write(questionId);
     },
