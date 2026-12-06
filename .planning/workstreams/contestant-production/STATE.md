@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 206-06 (206-01, 206-02, 206-03, 206-04, 206-05, 206-07, 206-08 done)
+current_plan: 206-10 (206-01, 206-02, 206-03, 206-04, 206-05, 206-06, 206-07, 206-08, 206-09 done)
 status: executing
-stopped_at: Completed 206-06-PLAN.md (fi and sv review pack)
-last_updated: "2026-12-06T00:50:15.995Z"
-last_activity: 2026-12-06 -- 206-06 complete (fi and sv review pack)
+stopped_at: Completed 206-09-PLAN.md (visual baselines)
+last_updated: "2026-12-06T00:59:38.504Z"
+last_activity: 2026-12-06 -- 206-09 complete (visual baselines)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 94
-  percent: 89
+  completed_plans: 95
+  percent: 90
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 206
-Plan: 8 of 11 (8 done: 206-01, 206-02, 206-03, 206-04, 206-05, 206-06, 206-07, 206-08)
+Plan: 9 of 11 (9 done: 206-01, 206-02, 206-03, 206-04, 206-05, 206-06, 206-07, 206-08, 206-09)
 Status: Executing (phases 206 and 207 interleaved, one plan at a time)
-Last activity: 2026-12-06 -- 206-06 complete (fi and sv review pack)
+Last activity: 2026-12-06 -- 206-09 complete (visual baselines)
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 90%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 206-09 (206-01, 206-02, 206-03, 206-04, 206-05, 206-06, 206-07, 206-08 done)
+**Current Plan:** 206-10 (206-01, 206-02, 206-03, 206-04, 206-05, 206-06, 206-07, 206-08, 206-09 done)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -222,6 +222,7 @@ Progress: [█████████░] 89%
 - [Phase 206]: 206-08: the default edge runtime serves account-access only with apps/supabase/supabase/functions/.env; the walk's recipe makes it with the suite project id and removes it afterwards
 - [Phase 206]: 206-06: review screenshots are opt-in (PLAYWRIGHT_REVIEW_SHOTS): full-page PNGs at 390 px for the entry flow and 320 px for the nomination editor, artefacts not baselines
 - [Phase 206]: 206-06: the 24 sheet rows no screen shows stay in the sheets, listed in the README as probably unused (OD-206-06-1)
+- [Phase 206]: 206-09: the visual container's host prerequisites are the stack up (data-setup-base seeds the suite project in the run, no reset or seed) and the host server started with PUBLIC_PROJECT_ID set to the suite project
 
 ### Carried to later phases
 
@@ -297,6 +298,7 @@ Progress: [█████████░] 89%
 | Phase 206 P07 | 15 min | 2 tasks | 2 files |
 | Phase 206 P08 | about 25 min | 2 tasks | 5 files |
 | Phase 206 P06 | 2h | 3 tasks | 16 files |
+| Phase 206 P09 | 25 min | 2 tasks | 5 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -320,6 +322,6 @@ Progress: [█████████░] 89%
 
 ## Session Continuity
 
-**Stopped At:** Completed 206-06-PLAN.md (fi and sv review pack)
+**Stopped At:** Completed 206-09-PLAN.md (visual baselines)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
