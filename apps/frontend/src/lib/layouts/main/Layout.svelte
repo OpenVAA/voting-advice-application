@@ -20,6 +20,7 @@ Defines the outer layout for the application, including the header and menu.
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { hasOpenDialog } from '#lib/components/modal/openDialogs.ts';
   import { Video } from '#lib/components/video/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -47,22 +48,36 @@ Defines the outer layout for the application, including the header and menu.
   /** The menu button in `Header` that opens the drawer. Bound from `Header` so that `closeDrawer()` can return focus to it. */
   let drawerOpenElement = $state<HTMLButtonElement>();
 
+  /** How many animation frames opening the drawer waits at most for its close button to take focus. */
+  const FOCUS_FRAME_LIMIT = 60;
+
   /**
-   * Open the drawer. We also focus on the relevant element to make it easy to toggle it back when using keyboard navigation.
+   * Open the drawer and move focus to its close button. The rest of the page is inert while the drawer is open, so the keyboard stays in the menu.
    */
   function openDrawer() {
     if (navigationSettings.current.hide) return;
     isDrawerOpen = true;
-    // We need a small timeout for drawerCloseButton to be focusable
-    setTimeout(() => document.getElementById('drawerCloseButton')?.focus(), 50);
+    focusWhenShown('drawerCloseButton');
     track('menu_open');
   }
 
   /**
-   * Close the drawer and return focus to the menu button that opened it, so keyboard navigation continues from there (WCAG 2.4.3).
+   * Focus an element of the drawer as soon as it can take focus. The drawer is shown with a transition, during which its elements are not yet focusable, so the focus is retried on each animation frame until it lands or the drawer closes.
+   * @param id - The id of the element to focus.
    */
-  function closeDrawer() {
+  function focusWhenShown(id: string, frame = 0): void {
+    if (!isDrawerOpen || frame > FOCUS_FRAME_LIMIT) return;
+    const element = document.getElementById(id);
+    element?.focus();
+    if (!element || document.activeElement !== element) requestAnimationFrame(() => focusWhenShown(id, frame + 1));
+  }
+
+  /**
+   * Close the drawer and return focus to the menu button that opened it, so keyboard navigation continues from there (WCAG 2.4.3). The button is focused once the page is no longer inert.
+   */
+  async function closeDrawer() {
     isDrawerOpen = false;
+    await tick();
     drawerOpenElement?.focus();
   }
 
@@ -98,7 +113,7 @@ Defines the outer layout for the application, including the header and menu.
     aria-label={t('common.openCloseMenu')} />
 
   <!-- Drawer content -->
-  <div class="drawer-content flex flex-col">
+  <div class="drawer-content flex flex-col" inert={isDrawerOpen}>
     <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
     <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
       <!-- Video -->

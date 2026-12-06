@@ -3,12 +3,14 @@
  *
  * Opening the navigation drawer moves focus into it (to `#drawerCloseButton`). Closing it hands focus back to the menu button in `Header.svelte` that opened it, so a keyboard user continues from where they left off instead of from the top of the document.
  *
+ * While the drawer is open the page behind it is inert, so the keyboard stays in the menu.
+ *
  * Every close path `Layout` owns is covered: `LayoutContext.navigation.close()`, which the nav menus' close buttons and links call, the drawer overlay, and the Escape key. Escape is left alone when the drawer is closed, when another handler has already taken the key, and while a modal dialog is open.
  *
  * The component is mounted for real against fake contexts, following `routes/contestant/(protected)/termsOfUseLayout.svelte.test.ts`. The assertion is on `document.activeElement`, because where focus lands is the behaviour under test.
  */
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
+import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasOpenDialog, pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
 
@@ -153,33 +155,48 @@ function pressEscape(): KeyboardEvent {
 }
 
 describe('Layout drawer focus return', () => {
-  it('returns focus to the menu button when the drawer is closed through LayoutContext.navigation.close()', () => {
+  it('returns focus to the menu button when the drawer is closed through LayoutContext.navigation.close()', async () => {
     const menuButton = openFromMenuButton();
     expect(navigation.close).toBeTypeOf('function');
 
     navigation.close!();
-    flushSync();
+    await tick();
 
     expect(document.activeElement).toBe(menuButton);
     expect(menuButton.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('returns focus to the menu button when the drawer is closed by clicking the overlay', () => {
+  it('returns focus to the menu button when the drawer is closed by clicking the overlay', async () => {
     const menuButton = openFromMenuButton();
 
     target.querySelector<HTMLElement>('.drawer-overlay')!.click();
-    flushSync();
+    await tick();
 
     expect(document.activeElement).toBe(menuButton);
     expect(menuButton.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
+describe('Layout drawer modality', () => {
+  it('makes the page behind the drawer inert while the drawer is open, and only then', async () => {
+    const content = target.querySelector<HTMLElement>('.drawer-content')!;
+    expect(content.inert).toBe(false);
+
+    openFromMenuButton();
+    expect(content.inert).toBe(true);
+
+    navigation.close!();
+    await tick();
+    expect(content.inert).toBe(false);
+  });
+});
+
 describe('Layout drawer Escape', () => {
-  it('closes the open drawer on Escape and returns focus to the menu button', () => {
+  it('closes the open drawer on Escape and returns focus to the menu button', async () => {
     const menuButton = openFromMenuButton();
 
     const event = pressEscape();
+    await tick();
 
     expect(menuButton.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(menuButton);
@@ -209,7 +226,7 @@ describe('Layout drawer Escape', () => {
     expect(menuButton.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('leaves the drawer open on Escape while a modal dialog is open, and closes it once the dialog is gone', () => {
+  it('leaves the drawer open on Escape while a modal dialog is open, and closes it once the dialog is gone', async () => {
     const menuButton = openFromMenuButton();
     const dialog = document.createElement('dialog');
     pushOpenDialog(dialog);
@@ -220,6 +237,7 @@ describe('Layout drawer Escape', () => {
 
     removeOpenDialog(dialog);
     pressEscape();
+    await tick();
     expect(menuButton.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(menuButton);
   });
