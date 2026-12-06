@@ -39,3 +39,52 @@ option; none blocks a later plan.
   sessions, which a launch day does not have.
 - **To reverse:** remove the count check from `ACCOUNTS_CHECK_JS` in `candidate-load-check.sh`; the script already
   wraps the index modulo the file's length.
+
+## 207-08-A: the session-1 override also sets the analytics provider to `log`
+
+- **Decided:** step 6 of `evidence/207-session-1.sh` plans `environment_overrides={PUBLIC_PROJECT_ID="<load>",ANALYTICS_PROVIDER="log"}`,
+  and step 8's plain apply puts both back.
+- **Alternatives:** override `PUBLIC_PROJECT_ID` alone (the candidate session posts no relay event, so the provider
+  does not change the figure).
+- **Why:** the load-check README states the provider is `log` for a staging run, and the voter pageviews of the
+  synthetic sessions' server renders then never reach PostHog. It costs nothing more: the task definition is replaced
+  either way, and the step-6 gate is the same two changes.
+- **To reverse:** delete `,ANALYTICS_PROVIDER=\"log\"` from the step-6 plan line of the script.
+
+## 207-08-B: the synthetic accounts' password is kept in a mode-600 file of the session directory
+
+- **Decided:** step 5 writes `openssl rand -base64 24` to `<record>.d/password` (mode 600, directory mode 700, outside
+  the repository), so that `--from 7` after a stop can still sign the accounts in; step 9 removes the directory and
+  records `SESSION_DIR_REMOVED=yes`. The password is never printed, recorded or put on a command line.
+- **Alternatives:** keep it in the script's environment only (a stop after step 5 then leaves 5,000 accounts nobody
+  can sign in as, and the run restarts from step 5 after a teardown).
+- **Why:** the accounts are synthetic, staging-only and deleted at step 9; a resumable sitting is the safer sitting.
+- **To reverse:** generate the password in step 5 into the environment only and drop the file read in step 7.
+
+## 207-08-C: step 0 refuses a deploy commit other than the checked-out HEAD, and step 1 never force-pushes
+
+- **Decided:** `--deploy-commit` must equal `git rev-parse HEAD` of the clone the script runs from
+  (`GATE_FAIL step=0 reason=deploy-commit-not-head`), and step 1 pushes `<sha>:refs/heads/deploy/staging` without
+  `--force`; a refused push stops at step 1.
+- **Alternatives:** deploy any commit named; force-push when `deploy/staging` has diverged.
+- **Why:** the operator must deploy the tree that went green in `evidence/207-08-full-run.md`; a diverged
+  `deploy/staging` is something to look at, not to overwrite.
+- **To reverse:** drop the HEAD comparison in step 0, or push with `--force-with-lease` in step 1.
+
+## 207-08-D: the render-header passes of step 3 are recorded, not gated
+
+- **Decided:** step 3 records `RENDER_STATUS`, `CDN_STATUS_P1/P2` and every per-URL line and goes on whatever they
+  show; only the probe's upload and its removal are gates.
+- **Alternatives:** stop the session when a render URL does not answer 200.
+- **Why:** PERF-04's verdict is read from the record afterwards; stopping before the load would cost the sitting for a
+  measurement that is already recorded.
+- **To reverse:** add `[ "$(recall RENDER_STATUS)" = "200:<n>" ] || gate 3 render-not-200` after the passes.
+
+## 207-08-E: the one-account probe is the first account
+
+- **Decided:** step 5 creates account 0 alone (`--count 1 --offset 0`, its own file), then the other
+  `--candidates − 1` from `--offset 1`; `ACCOUNTS_CREATED` is their sum, and the load uses the second file (4,999
+  accounts at the defaults, against the 830 the steps need).
+- **Alternatives:** create the probe and then delete it before the full run.
+- **Why:** no extra write or delete, and the teardown's prefix covers both files' accounts.
+- **To reverse:** run one `create --count <n>` in step 5.
