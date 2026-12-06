@@ -326,7 +326,7 @@ Plans:
 - [x] 207-01-PLAN.md — PERF-04: thumbnail rendition URLs in `parseStoredImage`, one `31536000, immutable` upload lifetime (app writers and dev-seed), Avatar falls back to the original; unit and component tests, docs
 - [ ] 207-02-PLAN.md — PERF-04: `voter-portrait-cache` E2E (CDP, red against the old URL builder, then green) and the covering `perm-closed-project` run over plans 01, 03, 04, 05 (wave 4)
 - [x] 207-03-PLAN.md — D-86: the autosave follow-up write binds to the staged entity (`answerSaver`), red-first unit tests, todo closed (wave 2)
-- [ ] 207-04-PLAN.md — LOAD-05: dev-seed portraits-off switch and the `load` / `load-served` templates (wave 2)
+- [x] 207-04-PLAN.md — LOAD-05: dev-seed portraits-off switch and the `load` / `load-served` templates (wave 2)
 - [ ] 207-05-PLAN.md — LOAD-05: project-scoped seed teardown; `load-accounts` CLI (staging-ref gate, paged teardown, verify-clean); local integration (wave 3)
 - [x] 207-06-PLAN.md — LOAD-05/PERF-04: harness `common.sh` (pinned image and staging ref), `--add-host`, local Supabase origin, `--no-relay`, bytes per journey, renditions staging journey, local voter smoke
 - [ ] 207-07-PLAN.md — LOAD-05: measured question-move shape, `candidate-journey.js` + `candidate-load-check.sh` (sub-budget first step), candidate figure, README SC5 command, local dry run (wave 4)
