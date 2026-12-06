@@ -228,3 +228,7 @@ files; the dynamic one 3, 11; the contestant one 5, 13): nine distinct commits, 
 
 Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts` files, convention 3's
 75 and 80 `concatClass` files. No count in `context-reactivity.md` changed.
+
+**Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `2b1729e37`: `849b8e038`
+narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
+no argument. It is a test-only change: no component, convention or count in this skill moves.
