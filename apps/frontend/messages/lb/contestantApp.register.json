@@ -36,7 +36,11 @@
     },
     "passwordValidation": {
       "length": "Op d’mannst {minPasswordLength} Zeechen",
+      "lowercase": "Kleng Buschtaf",
+      "number": "Zuel",
       "repetition": "Enthält Widderhuelungen",
+      "symbol": "Symbol (z. B. !?%#€)",
+      "uppercase": "Grouss Buschtaf",
       "username": "Benotzt net Ären Numm am Passwuert"
     },
     "register": "Aschreiwen",

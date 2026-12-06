@@ -48,6 +48,9 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 
 const PasswordValidator = (await import('./PasswordValidator.svelte')).default;
 
+/** The five positive (non-negative) rules `passwordValidation.ts` declares: length, uppercase, lowercase, number, symbol. `validationRules` is exactly this set, and it is the denominator of the ratio. */
+const POSITIVE_RULE_COUNT = 5;
+
 /** The component validates on a 200 ms debounce, so nothing recomputes until this much fake time has passed. */
 const DEBOUNCE_MS = 200;
 
@@ -96,17 +99,26 @@ describe('PasswordValidator progress', () => {
   });
 
   it('pushes 1 when every positive rule is satisfied', () => {
-    render('abcdefgh');
+    render('Abcdef1!');
     settle();
 
     expect(progressTargets.at(-1)).toBe(1);
   });
 
-  it('pushes 0 for a password one character short of the minimum length', () => {
-    render('abcdefg');
+  it('pushes the completed-rule ratio for a partially satisfied password', () => {
+    // `Abcdefgh` satisfies length, uppercase and lowercase; it has no digit and no symbol.
+    render('Abcdefgh');
     settle();
 
-    expect(progressTargets.at(-1)).toBe(0);
+    expect(progressTargets.at(-1)).toBeCloseTo(3 / POSITIVE_RULE_COUNT);
+  });
+
+  it('pushes the strength of a valid password that lacks character classes', () => {
+    // `abcdefgh` is long enough and so valid, but it meets only the length and lowercase rules.
+    render('abcdefgh');
+    settle();
+
+    expect(progressTargets.at(-1)).toBeCloseTo(2 / POSITIVE_RULE_COUNT);
   });
 
   it('pushes a fresh target into the tweened handle on every recomputation', () => {
@@ -121,6 +133,6 @@ describe('PasswordValidator progress', () => {
 
     // A conversion that dropped the push would leave the count unmoved here while the rule list above the bar updated — the exact silent failure this file exists to catch.
     expect(progressTargets.length).toBeGreaterThan(pushesBefore);
-    expect(progressTargets.at(-1)).toBe(1);
+    expect(progressTargets.at(-1)).toBeCloseTo(3 / POSITIVE_RULE_COUNT);
   });
 });

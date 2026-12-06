@@ -36,11 +36,15 @@ The frontend check is advisory. Supabase Auth enforces its own password policy: 
 
 | Requirement  | Met when                                                                      | Kind                   |
 | ------------ | ----------------------------------------------------------------------------- | ---------------------- |
-| `length`     | the password has at least `minPasswordLength` (8) characters                  | positive               |
+| `length`     | the password has at least `minPasswordLength` (8) characters                  | positive, enforced     |
+| `uppercase`  | it contains an uppercase letter                                               | positive, not enforced |
+| `lowercase`  | it contains a lowercase letter                                                | positive, not enforced |
+| `number`     | it contains a digit 0–9                                                       | positive, not enforced |
+| `symbol`     | it contains a character that is neither a letter nor a digit                  | positive, not enforced |
 | `username`   | the username is empty, or the password does not contain it (case-insensitive) | negative, enforced     |
 | `repetition` | no character is repeated 4 times in a row                                     | negative, not enforced |
 
-No character class is required. The suggestions browsers and password managers make are accepted as they are: Chrome's letters and digits without a symbol, Safari's and Firefox's, and lowercase passphrases. The password field's `passwordrules` attribute states only the minimum length. A hosted project also refuses passwords found in known breaches, through its Auth settings.
+The validation UI lists every positive requirement and fills its progress bar with the share of them that is met, so the bar shows the password's strength. Only the enforced ones decide whether the password is accepted: no character class is required. The suggestions browsers and password managers make are accepted as they are: Chrome's letters and digits without a symbol, Safari's and Firefox's, and lowercase passphrases. The password field's `passwordrules` attribute states only the minimum length. A hosted project also refuses passwords found in known breaches, through its Auth settings.
 
 The three places pass the account's address to `PasswordSetter` as `username`, which hands it to the rule list, so a password that contains the address is refused. The setter also holds the address in a hidden read-only field, for a password manager to pair with the new password.
 
@@ -51,7 +55,7 @@ export interface ValidationDetail {
   status: boolean;
   message: string;
   negative?: boolean;
-  enforced?: boolean;
+  enforced: boolean;
 }
 ```
 
@@ -61,11 +65,11 @@ export interface ValidationDetail {
   - a translation key for the text shown in the validation UI
 - negative:
   - requirements are either positive or negative
-  - positive requirements are always enforced and must be met for the password to be valid
+  - positive requirements are qualities of a good password; the validation UI always lists them, and they make up the strength its progress bar shows
   - negative requirements guard against bad password practices; the validation UI shows them only when they are violated
 - enforced:
-  - a negative requirement is enforced only if this is `true`
   - an enforced requirement must be met for the password to be valid
+  - a requirement that is not enforced only adds to the strength, if positive, or warns, if negative
 
 #### Changing and creating requirements
 
@@ -74,22 +78,24 @@ All requirements are defined in the `passwordValidation` function in `passwordVa
 Within each group (positive, negative enforced, negative non-enforced), requirements are shown in the order they are defined.
 
 Example 1.  
-A positive requirement that the password is at least `minPasswordLength` characters long:
+A positive, enforced requirement that the password is at least `minPasswordLength` characters long:
 
 ```ts
 length: {
   status: password.length >= minPasswordLength,
-  message: 'contestantApp.register.passwordValidation.length'
+  message: 'contestantApp.register.passwordValidation.length',
+  enforced: true
 }
 ```
 
 Example 2.  
-A negative, non-enforced requirement against repeated characters. `checkRepetition` returns `true` if the password contains repetition, so the status is its negation. `negative` is `true` and `enforced` is absent, so a violation is shown but does not make the password invalid:
+A negative, non-enforced requirement against repeated characters. `checkRepetition` returns `true` if the password contains repetition, so the status is its negation. `negative` is `true` and `enforced` is `false`, so a violation is shown but does not make the password invalid:
 
 ```ts
 repetition: {
   status: !checkRepetition(password),
   message: 'contestantApp.register.passwordValidation.repetition',
-  negative: true
+  negative: true,
+  enforced: false
 }
 ```

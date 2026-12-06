@@ -36,7 +36,11 @@
     },
     "passwordValidation": {
       "length": "Vähintään {minPasswordLength} merkkiä",
+      "lowercase": "Pieni kirjain",
+      "number": "Numero",
       "repetition": "Sisältää merkkien toistoa",
+      "symbol": "Erikoismerkki (kuten !?%#€)",
+      "uppercase": "Iso kirjain",
       "username": "Vältä nimesi käyttämistä salasanassa"
     },
     "register": "Rekisteröidy",

@@ -3,14 +3,14 @@
 Component for real-time password validation UI.
 Password is validated against rules defined in `passwordValidation.ts`.
 
-A progress bar is shown that indicates the number of completed rules.
+A progress bar is shown that indicates the share of completed positive rules, which serves as the password's strength.
 The progress bar is colored based on the validation state.
 
 There are two types of rules:
 
-- Positive rules: These are basic requirements that must be met for the password to be valid.
-  These are always enforced and their status is shown in the UI.
-  Completed positive rules are shown in a different color with a checkmark.
+- Positive rules: These are qualities of a good password, and their status is always shown in the UI.
+  Enforced positive rules must be met for the password to be valid; the others only add to its strength.
+  Completed positive rules are shown in a different color.
 - Negative rules: These are rules that are used to prevent bad password practises.
   These can be either enforced or non-enforced. Negative rules are shown if they are violated.
 

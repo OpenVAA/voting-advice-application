@@ -136,7 +136,7 @@ describe('the witness is faithful to its shape', () => {
  */
 function failingEnforcedRules(password: string): Array<string> {
   return Object.entries(validatePasswordDetails(password, LONG_ADDRESS).details)
-    .filter(([, rule]) => (!rule.negative || rule.enforced) && !rule.status)
+    .filter(([, rule]) => rule.enforced && !rule.status)
     .map(([name]) => name)
     .sort();
 }

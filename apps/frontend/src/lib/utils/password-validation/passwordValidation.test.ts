@@ -33,8 +33,40 @@ describe('validatePasswordDetails status', () => {
 });
 
 describe('validatePasswordDetails', () => {
-  test('Should declare only the length, username and repetition rules', () => {
-    expect(Object.keys(validatePasswordDetails('').details).sort()).toEqual(['length', 'repetition', 'username']);
+  test('Should enforce only the length and username rules', () => {
+    const { details } = validatePasswordDetails('');
+    const enforced = Object.keys(details).filter((key) => details[key].enforced);
+    expect(enforced.sort()).toEqual(['length', 'username']);
+  });
+  test('Should show the character classes as positive rules that are not enforced', () => {
+    const { details } = validatePasswordDetails('');
+    for (const key of ['uppercase', 'lowercase', 'number', 'symbol']) {
+      expect(details[key]).toEqual(
+        expect.objectContaining({ enforced: false, message: `contestantApp.register.passwordValidation.${key}` })
+      );
+      expect(details[key].negative).toBeFalsy();
+    }
+  });
+  test.each([
+    ['uppercase', 'A', true],
+    ['uppercase', 'a1!', false],
+    ['lowercase', 'a', true],
+    ['lowercase', 'A1!', false],
+    ['number', '7', true],
+    ['number', 'aA!', false],
+    ['symbol', '!', true],
+    ['symbol', 'aA1', false],
+    ['uppercase', 'Ä', true],
+    ['lowercase', 'ö', true]
+  ])('Should judge the %s class of %j as %s', (key, password, met) => {
+    expect(validatePasswordDetails(password).details[key].status).toBe(met);
+  });
+  test('Should keep a valid password valid when every character class is missing', () => {
+    const result = validatePasswordDetails('lowercaseonly');
+    expect(result.status).toBe(true);
+    expect(result.details.uppercase.status).toBe(false);
+    expect(result.details.number.status).toBe(false);
+    expect(result.details.symbol.status).toBe(false);
   });
   test('Should return false when the password contains the username as a substring', () => {
     const result = validatePasswordDetails('user1234!', 'user');

@@ -581,6 +581,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in Estonian'
   },
   {
+    locale: 'et',
+    file: 'contestantApp.register.json',
+    key: 'contestantApp.register.passwordValidation.number',
+    value: 'Number',
+    reason: 'the same word in Estonian'
+  },
+  {
     locale: 'fi',
     file: 'adminApp.jobs.json',
     key: 'adminApp.jobs.id',
