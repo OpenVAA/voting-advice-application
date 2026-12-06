@@ -285,10 +285,13 @@ async function profileOf(browser: Browser, editor: ReviewPersona, key: ReviewCan
   return page;
 }
 
-/** Open the profile's name change dialog and type the requested names. */
+/**
+ * Open the profile's name change dialog and type the requested names. The dialog moves focus to its first field a moment after it opens, so the names are typed only once it has: text typed into another field before then can land in the first field.
+ */
 async function fillNameRequest(page: Page): Promise<void> {
   await page.getByTestId(N.open).click();
   await expect(page.getByTestId(N.dialog)).toBeVisible({ timeout: TIMEOUTS.page });
+  await expect(page.getByTestId(N.firstName)).toBeFocused({ timeout: TIMEOUTS.page });
   await page.getByTestId(N.firstName).fill(REQUESTED_NAME.firstName);
   await page.getByTestId(N.lastName).fill(REQUESTED_NAME.lastName);
 }
