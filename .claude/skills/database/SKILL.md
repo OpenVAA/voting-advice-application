@@ -1545,3 +1545,7 @@ carried forward; see the ⚠ note under pgTAP Testing Conventions § 1.
 and still references neither in its body -- the "Known gap" under Service Patterns § 5 stands. The
 three Edge Function directories are `account-access`, `identity-callback` and
 `send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
+
+**Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `49111f997`: `519d48831`
+shortens the header comment of `apps/supabase/scripts/edgeFunctionPins.test.ts`. The test's cases are
+unchanged, and nothing this skill says about the schema, the Edge Functions or their pins moves.
