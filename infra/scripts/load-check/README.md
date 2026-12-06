@@ -48,6 +48,23 @@ is stamped with the current time, under the journey's route id and locale. The r
 `apikey` and `Authorization: Bearer` with the publishable key, or a legacy anon JWT; no other request carries a credential. Response bodies are
 discarded.
 
+With `--no-relay` the iteration posts no relay batch, and the relay threshold is not set. Such a run reads egress, not
+capacity: its relay p95 prints as `none`, so no step is met and its figure is `0`. It needs no `log` provider, and no
+synthetic `answer` event reaches PostHog.
+
+The Supabase host of a journey is fixed by its base. For the staging base it is the staging project,
+`https://<STAGING_SUPABASE_REF>.supabase.co`, the ref pinned in `common.sh` and kept equal to the `project_ref` of
+`infra/envs/staging/supabase/terraform.tfvars` by a test; for a local base it is the local Supabase API,
+`http://host.docker.internal:54321`, and no other port. The wrapper and the script both refuse any other.
+
+`common.sh` holds the pieces every load-check wrapper shares: the pinned k6 image, the staging URL and Supabase ref, the
+base URL and `--confirm-target` rule, and the key check.
+
+The committed `staging-journey.json` asks its 50 portraits at Storage's render endpoint,
+`/storage/v1/render/image/public/public-assets/<path>?width=100&height=100&resize=cover`, the thumbnail rendition the
+voter app requests. The browser sends `Accept: image/webp` and receives WebP; k6 sends no such header and receives
+JPEG, so its Storage bytes are an upper bound.
+
 ## Steps, thresholds and the abort
 
 The run is a list of steps, each an arrival rate in journeys per minute held for 5 minutes (`--step-seconds 300`, the
@@ -80,13 +97,25 @@ the capacity. The steps after an abort have no values and are not met.
 step=<i> rate_per_min=<r> page_p95_ms=<x> relay_p95_ms=<y> error_rate=<e> dropped=<n> met=yes|no
 ```
 
-and then `figure_journeys_per_minute=<r>` and `figure_step=<i>`: the rate of the highest step that met every threshold
+then `figure_journeys_per_minute=<r>` and `figure_step=<i>`: the rate of the highest step that met every threshold
 with every step below it, so the first step that did not meet them ends the figure, or `0` and `none` when the first
 step did not. The values are read from `metrics["<sub-metric>"].values["p(95)"]` and
 `metrics["http_req_failed{step:<i>}"].values.rate`, and the step rates from the `load_check` member the script adds to
 k6's summary. The figure is recorded with the date, the commit the stack served (`build` of `/api/health`), the task
 count and the task CPU during that step, and the resource that bound the next step: the task's CPU or memory, the
 Supabase project, or the generator.
+
+Last come the bytes of one journey:
+
+```
+bytes_received_per_journey=<n>
+storage_bytes_per_journey=<n>
+```
+
+`bytes_received_per_journey` is k6's `data_received` over `iterations`, rounded: every byte the generator received,
+headers included, per journey. `storage_bytes_per_journey` is the script's `storage_bytes` counter, the
+`Content-Length` of every response under `/storage/v1/`, over `iterations`: the portrait share. Each is `none` when its
+counter is absent or the run made no journey.
 
 The analytics provider is `log` for the whole run, so the relay is measured up to its queue and nothing reaches
 PostHog; it is set by hand before the run and restored afterwards.
@@ -146,18 +175,21 @@ and `--locale` are those of the relay batches the load script posts. Read the fi
 
 ## Running it
 
-A local dry run, against a dev server of this checkout bound to IPv4 loopback so the container reaches it through
-`host.docker.internal`:
+A local dry run, against a dev server of this checkout. The wrapper starts k6 with
+`--add-host host.docker.internal:host-gateway`: on a Linux Docker the name then resolves to the bridge gateway, not
+to loopback, so the dev server listens on `--host 0.0.0.0`. On Docker Desktop `--host 127.0.0.1` also works.
 
 ```bash
 FRONTEND_PORT=5275 ANALYTICS_PROVIDER=log \
   __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=host.docker.internal \
-  yarn workspace @openvaa/frontend dev --host 127.0.0.1
+  yarn workspace @openvaa/frontend dev --host 0.0.0.0
 infra/scripts/load-check.sh \
   --base-url http://host.docker.internal:5275 \
   --journey infra/scripts/load-check/local-journey.json \
-  --steps 1 --step-seconds 60 --max-rate 5 --out <new dir>
+  --steps 1 --step-seconds 60 --max-rate 5 --no-relay --out <new dir>
 ```
+
+`--no-relay` is optional; without it, the dev server's `log` provider takes the relay batches.
 
 A staging run, with the provider set to `log` and the publishable key in the environment:
 
@@ -170,6 +202,6 @@ SUPABASE_PUBLISHABLE_KEY=<publishable key> infra/scripts/load-check.sh \
 ```
 
 The wrapper refuses, with exit 2 and before anything runs, any other base URL, a staging run without a matching
-`--confirm-target`, a step above `--max-rate`, a journey to any other host or path, a data request without a key, a key that bypasses row-level security (a secret key or a
+`--confirm-target`, a step above `--max-rate`, a journey to any other host or path, a Supabase host other than the one its base admits, a data request without a key, a key that bypasses row-level security (a secret key or a
 service-role JWT), a shell that sets only the retired `SUPABASE_ANON_KEY`, and an existing `--out`. `infra/scripts/load-check.sh --self-test` runs those refusals with no Docker. It prints `k6_exit=<n>`
 and then the lines of `figure.mjs`; it exits 0 when k6 exited 0 or 99 and the figure was printed.
