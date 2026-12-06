@@ -1,7 +1,7 @@
 # Paths excluded from the secret scan, as extended-regex patterns matched against the
 # repo-relative file path. Every entry here is a MEASURED false positive from an observed
-# run of this job (Actions runs 33751423659, 2026-09-03, 36429830379, 2026-09-28, and
-# 43405262494, 2026-11-13), not a speculative suppression. Keep this list narrow: an exact path, never a directory wildcard.
+# run of this job (Actions runs 33751423659, 2026-09-03, 36429830379, 2026-09-28,
+# 43405262494, 2026-11-13, and 47628579683, 2026-12-06), not a speculative suppression. Keep this list narrow: an exact path, never a directory wildcard.
 #
 # Measured findings this file suppresses, by detector:
 #   3x FlatIO   -> yarn.lock                       (dependency integrity hashes)
@@ -10,6 +10,9 @@
 #   1x CustomRegex (OpenVAACIEvidenceToken) -> 163-RESEARCH.md, the last entry below (run 36429830379)
 #   2x URI (unverified) -> tests/tests/utils/mailedLink.test.ts and
 #        apps/supabase/supabase/functions/account-access/signInLink.test.ts (run 43405262494)
+#   11x JWT (unverified) -> the two rca-traces zips below (run 47628579683)
+#   4x Postgres, 3x URI (unverified) -> the 183 and 260930-gk2 planning files and
+#        packages/dev-seed/tests/localSupabaseUrl.test.ts (run 47628579683)
 #
 # On the .pem: it is a throwaway 2048-bit RSA keypair generated for the LOCAL mock OIDC
 # issuer (tests/tests/support/mockOidcIssuer.ts) that the bank-auth E2E suite runs against.
@@ -33,3 +36,18 @@
 ^\.planning/phases/163-ci-gates-sql-lint-format-secrets-vulnerability-scanning/163-RESEARCH\.md$
 ^tests/tests/utils/mailedLink\.test\.ts$
 ^apps/supabase/supabase/functions/account-access/signInLink\.test\.ts$
+#
+# On the run 47628579683 entries below: a branch's first push scans from the merge-base with
+# the default branch, so findings in commits already on the integration branch count. The JWTs
+# are expired `authenticated` session tokens that the local stack (iss http://127.0.0.1:54321)
+# issued during a recorded E2E run, kept inside two Playwright trace archives. The Postgres and
+# URI findings are placeholder credentials on placeholder hosts (host, host.tld, remote.example,
+# prod.supabase.co) in plan prose, a sitting script's usage text and an earlier version of the
+# dev-seed userinfo test. None authenticates anything.
+^\.planning/milestones/v2\.10-phases/79-determinism-recovery-cascading-race-fix-constants-regen/post-fix/rca-traces/trace-run-1\.zip$
+^\.planning/milestones/v2\.10-phases/79-determinism-recovery-cascading-race-fix-constants-regen/post-fix/rca-traces/trace-run-2\.zip$
+^\.planning/workstreams/deployment/phases/183-terraform-foundation-and-supabase-as-code/183-01-PLAN\.md$
+^\.planning/workstreams/deployment/phases/183-terraform-foundation-and-supabase-as-code/tools/attempt\.sh$
+^\.planning/quick/260930-gk2-revalidate-then-fix-packages-dev-seed-seed-and-teardown-clis/260930-gk2-PLAN\.md$
+^\.planning/quick/260930-gk2-revalidate-then-fix-packages-dev-seed-seed-and-teardown-clis/260930-gk2-VERIFICATION\.md$
+^packages/dev-seed/tests/localSupabaseUrl\.test\.ts$
