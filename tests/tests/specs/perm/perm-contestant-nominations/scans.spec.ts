@@ -190,14 +190,14 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
     }
   },
   {
-    // The details step with two new cards. One is of the election in which a candidate stands under a party: its group is required and nothing is chosen in it, so the legend carries the required mark, and it lists every confirmed party, the long-named one among them, two of them with the line that the party is not nominated there. The other is of the open election, with "Independent / no party" chosen. The main button says it saves and continues.
+    // The details step with two new cards. One is of the election in which a candidate stands under a party: its group is required and nothing is chosen in it, so the legend carries the required mark, and it lists every confirmed party, the long-named one among them, with no hint under any. The other is of the open election, with "Independent / no party" chosen. The main button says it saves and continues.
     // Anchor on a card, which stands in the loading indicator's place once the cards and their options are read.
-    // Marker: the line under a party that is not nominated at the card's election and constituency, which the reach reads inside the card whose nomination is new.
+    // Marker: a card's party group, which the reach reads inside the card whose nomination is new.
     name: 'nomination-details-new',
     fixture: 'raw',
     routeId: 'ContestantAppNominations',
     contentTestId: testIds.contestant.nominationEditor.card,
-    postLoginTestId: testIds.shared.entitySelector.optionHint,
+    postLoginTestId: testIds.shared.entitySelector.root,
     reach: async (page) => {
       const { contestantNominationEditor } = contestantNominationsPagesOf(page);
       const listCard = { election: LIST_ELECTION_NAME.en };
