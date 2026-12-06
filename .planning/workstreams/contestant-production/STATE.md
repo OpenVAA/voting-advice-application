@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 207-03 (207-01, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
+current_plan: 207-04 (207-01, 207-03, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
 status: executing
-stopped_at: "Completed 207-06-PLAN.md (voter load harness: common.sh, local Linux run, egress per journey)"
-last_updated: "2026-12-06T01:19:43.494Z"
-last_activity: 2026-12-06 -- 207-06 complete (voter load harness: common.sh, local Linux run, egress per journey)
+stopped_at: "Completed 207-03-PLAN.md (autosave follow-up bound to the staged entity)"
+last_updated: "2026-12-06T01:34:03.446Z"
+last_activity: 2026-12-06 -- 207-03 complete (autosave follow-up bound to the staged entity)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 97
+  completed_plans: 98
   percent: 92
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207
-Plan: 2 of 9 (2 done: 207-01, 207-06; next 207-03); phase 206: 9 of 11 done, 206-10 deferred to the operator
+Plan: 3 of 9 (3 done: 207-01, 207-03, 207-06; next 207-04); phase 206: 9 of 11 done, 206-10 deferred to the operator
 Status: Ready to execute
 Last activity: 2026-12-06
 
@@ -36,7 +36,7 @@ Progress: [█████████░] 92%
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 207-03 (207-01, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
+**Current Plan:** 207-04 (207-01, 207-03, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -228,6 +228,8 @@ Progress: [█████████░] 92%
 - [Phase 207]: 207-06: the only Supabase origin of a load journey is https://cofbsatfrdysyphajsky.supabase.co for the staging base (pin tested against the staging tfvars) and http://host.docker.internal:54321 for a local base
 - [Phase 207]: 207-06: staging-journey.json asks the 50 portraits as render URLs (width=100&height=100&resize=cover); session 1 re-records it as the authoritative check; k6 measures the JPEG upper bound
 - [Phase 207]: 207-06: --no-relay drops the relay post and threshold; figure.mjs's met rule is unchanged, so a no-relay run is read for bytes_received_per_journey and storage_bytes_per_journey alone
+- [Phase 207]: 207-03: the autosave keeps one saver per question from answerSaver(), bound to the entity and draft loaded at stage()/saveAgain(); saveAnswers = answerSaver()(ids) for every other caller
+- [Phase 207]: 207-03: a write queued for an entity left or replaced since carries the later of the version it was asked with and the version the store's last stored write of that entity answered (#answeredVersions by draft key, cleared on reset)
 
 ### Carried to later phases
 
@@ -306,6 +308,7 @@ Progress: [█████████░] 92%
 | Phase 206 P09 | 25 min | 2 tasks | 5 files |
 | Phase 207 P01 | 35 min | 3 tasks | 11 files |
 | Phase 207 P06 | 25 min | 3 tasks | 8 files |
+| Phase 207 P03 | 30 min | 2 tasks | 11 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -329,6 +332,6 @@ Progress: [█████████░] 92%
 
 ## Session Continuity
 
-**Stopped At:** Completed 207-06-PLAN.md (voter load harness: common.sh, local Linux run, egress per journey)
+**Stopped At:** Completed 207-03-PLAN.md (autosave follow-up bound to the staged entity)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
