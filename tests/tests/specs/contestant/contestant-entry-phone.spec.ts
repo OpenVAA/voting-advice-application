@@ -61,8 +61,8 @@ const MULTIPLE_TEXT_QUESTION_LABEL = /\[qu-info-multipleText\]/;
 /** The displayed label of the base candidate's opinion question with the longest text. */
 const LONGEST_OPINION_QUESTION_LABEL = /\[qu-opin-base-8-multichoice-exact\]/;
 
-/** A password of eight lowercase letters: long enough, but without the capital letter and the digit the rules ask for. */
-const PASSWORD_FAILING_THE_RULES = 'abcdefgh';
+/** A password of seven lowercase letters: one character shorter than the rules ask for. */
+const PASSWORD_FAILING_THE_RULES = 'abcdefg';
 
 /** The languages measured beside English. */
 const FIT_LOCALES = ['fi', 'sv'] as const;

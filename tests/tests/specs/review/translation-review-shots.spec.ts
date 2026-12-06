@@ -64,8 +64,8 @@ const MULTIPLE_TEXT_QUESTION_LABEL = /\[qu-info-multipleText\]/;
 /** The displayed label of the base candidate's opinion question with the longest text. */
 const LONGEST_OPINION_QUESTION_LABEL = /\[qu-opin-base-8-multichoice-exact\]/;
 
-/** A password of eight lowercase letters: long enough, but without the capital letter and the digit the rules ask for. */
-const PASSWORD_FAILING_THE_RULES = 'abcdefgh';
+/** A password of seven lowercase letters: one character shorter than the rules ask for. */
+const PASSWORD_FAILING_THE_RULES = 'abcdefg';
 
 /** Letters the glyph width is averaged over: the Latin lowercase alphabet with the letters Finnish and Swedish add. */
 const GLYPH_SAMPLE = 'abcdefghijklmnopqrstuvwxyzåäö';
