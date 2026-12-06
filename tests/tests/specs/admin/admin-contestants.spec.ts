@@ -167,6 +167,15 @@ test.describe("the Admin App's contestant management", () => {
 });
 
 /** The id of a reserved row, as the list's links name it. */
+/**
+ * The page data that SvelteKit reloads after an action. Its response comes after the server has read the row, so a write made once it has arrived is one the page has not read.
+ * @param page - The page.
+ * @returns The response, once it arrives.
+ */
+function nextPageDataReload(page: Page): Promise<unknown> {
+  return page.waitForResponse((response) => response.url().includes('/__data.json'), { timeout: TIMEOUTS.slowPage });
+}
+
 async function entityIdOf(externalId: string): Promise<string> {
   const id = (
     await new SupabaseAdminClient().findData(externalId.includes('-or-') ? 'organizations' : 'candidates', {
@@ -599,9 +608,11 @@ test.describe('the contestant page', () => {
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
     await expect(contestant.image()).toHaveCount(0);
 
+    const uploadReloaded = nextPageDataReload(page);
     await contestant.uploadImage(PORTRAIT);
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
     await expect(contestant.image()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    await uploadReloaded;
     const uploaded = (await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.image;
     expect(uploaded).toEqual(expect.objectContaining({ path: expect.stringContaining('/candidates/') }));
 
@@ -678,14 +689,16 @@ test.describe('the contestant page', () => {
 
     // Saving again writes the admin's edit over the current row and keeps the other writer's change.
     await contestant.field('first_name').fill(draft);
+    const saveReloaded = nextPageDataReload(page);
     await contestant.saveFields();
     await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await saveReloaded;
     await expect(contestant.fieldsChanged()).toHaveCount(0);
     expect(await adminContestants.readEntity(CANDIDATE_FIX.externalId)).toEqual(
       expect.objectContaining({ first_name: draft, last_name: elsewhere })
     );
 
-    // After a refused confirmation the page carries the current version, and the next one lands. The reload is slowed, so a refusal announced before the current row is in place would let the next confirmation carry the stale version.
+    // After a refused confirmation the page carries the current version, and the next one lands. The version is bumped only once the page has read the row after the save above. The reload is slowed, so a refusal announced before the current row is in place would let the next confirmation carry the stale version.
     await adminContestants.bumpEntityVersion(CANDIDATE_FIX.externalId);
     const endSlowReload = await routeUntilEnded(page, '**/__data.json*', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1000));
