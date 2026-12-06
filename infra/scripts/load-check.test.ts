@@ -177,7 +177,9 @@ describe('figure.mjs', () => {
       'step=2 rate_per_min=10 page_p95_ms=610.0 relay_p95_ms=90.0 error_rate=0.0030 dropped=0 met=yes',
       'step=3 rate_per_min=20 page_p95_ms=1450.0 relay_p95_ms=120.0 error_rate=0.0040 dropped=0 met=no',
       'figure_journeys_per_minute=10',
-      'figure_step=2'
+      'figure_step=2',
+      'bytes_received_per_journey=none',
+      'storage_bytes_per_journey=none'
     ]);
   });
 
@@ -214,7 +216,9 @@ describe('figure.mjs', () => {
       'step=3 rate_per_min=20 page_p95_ms=240.0 relay_p95_ms=50.0 error_rate=0.0000 dropped=1 met=no',
       'step=4 rate_per_min=40 page_p95_ms=250.0 relay_p95_ms=55.0 error_rate=0.0000 dropped=0 met=yes',
       'figure_journeys_per_minute=10',
-      'figure_step=2'
+      'figure_step=2',
+      'bytes_received_per_journey=none',
+      'storage_bytes_per_journey=none'
     ]);
   });
 
@@ -284,6 +288,39 @@ describe('figure.mjs', () => {
     expect(stderr).toMatch(/^figure\.mjs: load_check\.steps /m);
   });
 
+  it('gives the bytes received per journey, data_received over iterations, rounded', () => {
+    const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+    content.metrics.data_received = { type: 'counter', contains: 'data', values: { count: 11717574206, rate: 1 } };
+    content.metrics.iterations = { type: 'counter', contains: 'default', values: { count: 387, rate: 1 } };
+    const { status, stdout } = figure('bytes-received', JSON.stringify(content));
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^bytes_received_per_journey=30277970$/m);
+    expect(stdout).toMatch(/^storage_bytes_per_journey=none$/m);
+  });
+
+  it('gives the Storage bytes per journey from the storage_bytes counter', () => {
+    const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+    content.metrics.data_received = { type: 'counter', contains: 'data', values: { count: 500000, rate: 1 } };
+    content.metrics.iterations = { type: 'counter', contains: 'default', values: { count: 100, rate: 1 } };
+    content.metrics.storage_bytes = { type: 'counter', contains: 'default', values: { count: 340000, rate: 1 } };
+    const { stdout } = figure('storage-bytes', JSON.stringify(content));
+    expect(stdout.trim().split('\n').slice(-4)).toEqual([
+      'figure_journeys_per_minute=5',
+      'figure_step=1',
+      'bytes_received_per_journey=5000',
+      'storage_bytes_per_journey=3400'
+    ]);
+  });
+
+  it('gives none per journey without iterations, whatever was received', () => {
+    const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+    content.metrics.data_received = { type: 'counter', contains: 'data', values: { count: 500000, rate: 1 } };
+    content.metrics.storage_bytes = { type: 'counter', contains: 'default', values: { count: 340000, rate: 1 } };
+    const { stdout } = figure('no-iterations', JSON.stringify(content));
+    expect(stdout).toMatch(/^bytes_received_per_journey=none$/m);
+    expect(stdout).toMatch(/^storage_bytes_per_journey=none$/m);
+  });
+
   it('exits 1 on a summary without load_check', () => {
     expect(figure('no-steps', JSON.stringify({ metrics: {} })).status).toBe(1);
   });
@@ -337,9 +374,30 @@ describe('voter-journey.js', () => {
   it('accepts asset requests on the base origin and posts a relay batch after page requests only', () => {
     expect(text).toContain("if (entry.kind === 'page' || entry.kind === 'asset') {");
     expect(text).toMatch(
-      /send\(entry\);\s*if \(entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
+      /send\(entry\);\s*if \(RELAY && entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
     );
     expect(text).toContain('tags: { kind: entry.kind }');
+  });
+
+  it('posts relay batches unless RELAY is off, and records the switch in its summary', () => {
+    expect(text).toContain("const RELAY = __ENV.RELAY !== 'off';");
+    expect(text).toContain('load_check: { steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY }');
+  });
+
+  it('counts the Content-Length of the Storage responses in a storage_bytes counter, logging nothing', () => {
+    expect(text).toContain("import { Counter } from 'k6/metrics';");
+    expect(text).toContain("new Counter('storage_bytes')");
+    expect(text).toContain("path.startsWith('/storage/v1/')");
+    expect(text).toContain("response.headers['Content-Length']");
+    expect(text).toContain('discardResponseBodies: true');
+    expect(text).not.toMatch(/console\.log/);
+  });
+
+  it('admits the local Supabase origin for a local base only, and the pinned staging ref otherwise', () => {
+    expect(text).toContain("const LOCAL_SUPABASE_ORIGIN = 'http://host.docker.internal:54321';");
+    expect(text).toContain('BASE_IS_LOCAL ? LOCAL_SUPABASE_ORIGIN : `https://${STAGING_SUPABASE_REF}.supabase.co`');
+    expect(text).toContain('__ENV.STAGING_SUPABASE_REF');
+    expect(text).toContain('if (origin !== SUPABASE_ORIGIN)');
   });
 
   it('refuses Supabase Auth and Edge Function paths', () => {
@@ -572,5 +630,18 @@ describe('the committed journeys', () => {
       journey.requests.filter((entry) => entry.kind === 'page').map((entry) => new URL(entry.url).pathname)
     ).toEqual(['/', '/intro', '/elections', '/constituencies', '/questions']);
     expect(journey.requests.filter((entry) => entry.kind === 'asset')).toHaveLength(9);
+  });
+
+  it('the staging journey asks the 50 portraits as 100x100 renditions, and no original', () => {
+    const journey = JSON.parse(readFileSync(join(HERE, 'load-check', 'staging-journey.json'), 'utf8')) as JourneyFile;
+    const renditions = journey.requests.filter((entry) =>
+      new URL(entry.url).pathname.startsWith('/storage/v1/render/image/public/public-assets/')
+    );
+    expect(renditions).toHaveLength(50);
+    for (const entry of renditions) {
+      expect(new URL(entry.url).search, entry.url).toBe('?width=100&height=100&resize=cover');
+      expect(entry.kind).toBe('data');
+    }
+    expect(journey.requests.filter((entry) => entry.url.includes('/object/public/'))).toEqual([]);
   });
 });
