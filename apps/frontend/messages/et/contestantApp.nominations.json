@@ -91,10 +91,6 @@
         "candidate": "Ühtegi erakonda ei ole veel võimalik valida.",
         "organization": "Ühtegi valimisliitu ei ole veel võimalik valida."
       },
-      "notNominatedHint": {
-        "candidate": "Siin veel kandidatuuri ei ole. Selle valimisel lisatakse ka erakonna kandidatuur, mille peab kinnitama administraator.",
-        "organization": "Siin veel kandidatuuri ei ole. Selle valimisel lisatakse ka valimisliidu kandidatuur, mille peab kinnitama administraator."
-      },
       "other": {
         "candidate": "Muu",
         "organization": "Muu"

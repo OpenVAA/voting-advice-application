@@ -586,7 +586,6 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
       if (required) await expect(group).toHaveAccessibleName(/Required/);
       const hinted = group.getByTestId(selector.option).filter({ has: page.getByTestId(selector.optionHint) });
       const hintedCount = await hinted.count();
-      expect(hintedCount, 'the group holds an option with a hint').toBeGreaterThan(0);
       for (let index = 0; index < hintedCount; index++) {
         const option = hinted.nth(index);
         const hint = normalized(await option.getByTestId(selector.optionHint).textContent());

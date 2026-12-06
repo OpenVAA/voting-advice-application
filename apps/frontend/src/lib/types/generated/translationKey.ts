@@ -833,8 +833,6 @@ export type TranslationKey =
   | 'contestantApp.nominations.parent.noOptions.organization'
   | 'contestantApp.nominations.parent.none.candidate'
   | 'contestantApp.nominations.parent.none.organization'
-  | 'contestantApp.nominations.parent.notNominatedHint.candidate'
-  | 'contestantApp.nominations.parent.notNominatedHint.organization'
   | 'contestantApp.nominations.parent.other.candidate'
   | 'contestantApp.nominations.parent.other.organization'
   | 'contestantApp.nominations.parent.otherInfo.candidate'

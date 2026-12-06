@@ -91,10 +91,6 @@
         "candidate": "Inget parti kan väljas ännu.",
         "organization": "Ingen valallians kan väljas ännu."
       },
-      "notNominatedHint": {
-        "candidate": "Inte nominerat här ännu. Om du väljer det läggs även partiets nominering till, och den måste bekräftas av en administratör.",
-        "organization": "Inte nominerad här ännu. Om du väljer den läggs även valalliansens nominering till, och den måste bekräftas av en administratör."
-      },
       "other": {
         "candidate": "Annat",
         "organization": "Annan"

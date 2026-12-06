@@ -91,10 +91,6 @@
         "candidate": "Et kann nach keng Partei ausgewielt ginn.",
         "organization": "Et kann nach keng Allianz ausgewielt ginn."
       },
-      "notNominatedHint": {
-        "candidate": "Hei nach net nominéiert. Wann Dir se auswielt, gëtt och d’Nominatioun vun der Partei derbäigesat, déi en Administrateur confirméiere muss.",
-        "organization": "Hei nach net nominéiert. Wann Dir se auswielt, gëtt och d’Nominatioun vun der Allianz derbäigesat, déi en Administrateur confirméiere muss."
-      },
       "other": {
         "candidate": "Aner",
         "organization": "Aner"

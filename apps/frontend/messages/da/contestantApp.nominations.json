@@ -91,10 +91,6 @@
         "candidate": "Der kan endnu ikke vælges noget parti.",
         "organization": "Der kan endnu ikke vælges nogen alliance."
       },
-      "notNominatedHint": {
-        "candidate": "Endnu ikke opstillet her. Hvis du vælger det, tilføjes partiets opstilling også, og den skal bekræftes af en administrator.",
-        "organization": "Endnu ikke opstillet her. Hvis du vælger den, tilføjes alliancens opstilling også, og den skal bekræftes af en administrator."
-      },
       "other": {
         "candidate": "Andet",
         "organization": "Anden"

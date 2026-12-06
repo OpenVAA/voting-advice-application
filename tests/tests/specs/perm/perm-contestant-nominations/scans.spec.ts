@@ -220,8 +220,8 @@ const NEW_CANDIDATE_SCANS: ReadonlyArray<ContestantAxeRoute> = [
       });
       await contestantNominationEditor.expectSubmit('continue', 'saveAndContinue');
       await contestantNominationEditor.expectNotes(listCard, NEW_NOTES);
-      await contestantNominationEditor.expectParentHint(listCard, LONG_ORGANIZATION_NAME.en, true);
-      await contestantNominationEditor.expectParentHint(listCard, NEW_ORGANIZATION_NAME.en, true);
+      await contestantNominationEditor.expectParentHint(listCard, LONG_ORGANIZATION_NAME.en, false);
+      await contestantNominationEditor.expectParentHint(listCard, NEW_ORGANIZATION_NAME.en, false);
     }
   },
   {

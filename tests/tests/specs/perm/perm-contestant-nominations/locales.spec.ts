@@ -90,7 +90,7 @@ test.describe('contestant-nominations: the editor and the view in every other lo
         await contestantNominationEditor.expectNothingClipped();
         await captureForReviewIn(locale, page, testInfo, '20-editor-constituencies');
 
-        // The details step as it opens: the party group with its legend, and the hints of the parties not nominated here.
+        // The details step as it opens: the party group with its legend.
         await contestantNominationEditor.openStepInLocale(
           EDIT_CANDIDATE_EDITOR.grant,
           'details',

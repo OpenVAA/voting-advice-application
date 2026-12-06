@@ -91,10 +91,6 @@
         "candidate": "Aucun parti ne peut encore être sélectionné.",
         "organization": "Aucune alliance ne peut encore être sélectionnée."
       },
-      "notNominatedHint": {
-        "candidate": "Pas encore de candidature ici. En le choisissant, vous ajoutez aussi la candidature du parti, qu’un administrateur devra confirmer.",
-        "organization": "Pas encore de candidature ici. En la choisissant, vous ajoutez aussi la candidature de l’alliance, qu’un administrateur devra confirmer."
-      },
       "other": {
         "candidate": "Autre",
         "organization": "Autre"

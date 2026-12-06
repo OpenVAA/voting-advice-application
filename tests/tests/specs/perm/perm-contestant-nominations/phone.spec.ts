@@ -182,7 +182,7 @@ for (const viewport of PHONE_VIEWPORTS) {
           await contestantNominationEditor.openStep(NEW_CANDIDATE_EDITOR.grant, 'details', NEW_CARDS_SELECTION);
           await contestantNominationEditor.expectStep('details');
           await contestantNominationEditor.expectCards([NEW_LIST_CARD, NEW_OPEN_CARD]);
-          await contestantNominationEditor.expectParentHint(listCard, LONG_ORGANIZATION_NAME.en, true);
+          await contestantNominationEditor.expectParentHint(listCard, LONG_ORGANIZATION_NAME.en, false);
           await contestantNominationEditor.chooseParent(listCard, 'other');
           await contestantNominationEditor.expectOtherName(listCard, '');
 

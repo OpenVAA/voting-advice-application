@@ -91,10 +91,6 @@
         "candidate": "Yhtään puoluetta ei ole vielä valittavissa.",
         "organization": "Yhtään vaaliliittoa ei ole vielä valittavissa."
       },
-      "notNominatedHint": {
-        "candidate": "Ei vielä ehdolla täällä. Jos valitset sen, myös puolueelle lisätään ehdokkuus, joka ylläpitäjän on vahvistettava.",
-        "organization": "Ei vielä ehdolla täällä. Jos valitset sen, myös vaaliliitolle lisätään ehdokkuus, joka ylläpitäjän on vahvistettava."
-      },
       "other": {
         "candidate": "Muu",
         "organization": "Muu"

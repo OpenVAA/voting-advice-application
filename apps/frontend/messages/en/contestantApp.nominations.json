@@ -91,10 +91,6 @@
         "candidate": "No party is available for selection yet.",
         "organization": "No alliance is available for selection yet."
       },
-      "notNominatedHint": {
-        "candidate": "Not nominated here yet. Choosing it also adds the party’s nomination, which an administrator must confirm.",
-        "organization": "Not nominated here yet. Choosing it also adds the alliance’s nomination, which an administrator must confirm."
-      },
       "other": {
         "candidate": "Other",
         "organization": "Other"

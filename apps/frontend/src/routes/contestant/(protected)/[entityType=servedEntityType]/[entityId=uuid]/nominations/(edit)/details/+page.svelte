@@ -384,10 +384,7 @@ When reading the data again forwards the user to another step of the editor, bec
           kind: 'entity',
           value: option.value,
           name: entity.name,
-          entity,
-          hint: isNominatedAt(card, option.entityId)
-            ? undefined
-            : t(`contestantApp.nominations.parent.notNominatedHint.${textType}`)
+          entity
         };
       }
       case 'unlisted': {
@@ -400,16 +397,6 @@ When reading the data again forwards the user to another step of the editor, bec
         };
       }
     }
-  }
-
-  /**
-   * Whether a listed entity is nominated in a card's election and constituency.
-   */
-  function isNominatedAt(card: EditorCard, entityId: string): boolean {
-    const option = parentOptions === 'failed' ? undefined : parentOptions?.find(({ entity }) => entity.id === entityId);
-    return !!option?.nominatedIn.some(
-      (contest) => contest.electionId === card.electionId && contest.constituencyId === card.constituencyId
-    );
   }
 
   ////////////////////////////////////////////////////////////////////
