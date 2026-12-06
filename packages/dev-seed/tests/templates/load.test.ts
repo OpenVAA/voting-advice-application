@@ -11,7 +11,12 @@ import { runPipeline } from '../../src/pipeline';
 import { validateTemplate } from '../../src/template/schema';
 import { BUILT_IN_OVERRIDES, BUILT_IN_TEMPLATES } from '../../src/templates';
 import { MINIMAL_BASE_APP_SETTINGS } from '../../src/templates/e2e/perm/shared';
-import { LOAD_CANDIDATE_COUNT, LOAD_OPINION_QUESTION_COUNT, loadServedTemplate, loadTemplate } from '../../src/templates/load';
+import {
+  LOAD_CANDIDATE_COUNT,
+  LOAD_OPINION_QUESTION_COUNT,
+  loadServedTemplate,
+  loadTemplate
+} from '../../src/templates/load';
 import type { Template } from '../../src/template/types';
 
 const PREFIX = 'load_';
@@ -20,6 +25,12 @@ type Rows = Record<string, Array<Record<string, unknown>>>;
 
 function emit(name: 'load' | 'load-served'): Rows {
   return runPipeline(BUILT_IN_TEMPLATES[name], BUILT_IN_OVERRIDES[name] ?? {});
+}
+
+function questionsIn(output: Rows, category: Record<string, unknown> | undefined): Array<Record<string, unknown>> {
+  return output.questions.filter(
+    (row) => (row.category as { external_id?: string } | undefined)?.external_id === category?.external_id
+  );
 }
 
 function nonEmptyTables(output: Rows): Array<string> {
@@ -31,7 +42,7 @@ function nonEmptyTables(output: Rows): Array<string> {
 describe.each([
   ['load', loadTemplate],
   ['load-served', loadServedTemplate]
-] as Array<[ 'load' | 'load-served', Template ]>)('%s template', (name, template) => {
+] as Array<['load' | 'load-served', Template]>)('%s template', (name, template) => {
   const output = emit(name);
 
   it('is registered as a built-in with no overrides', () => {
@@ -69,20 +80,18 @@ describe.each([
     const opinionCategory = categories.find((row) => row.category_type === 'opinion');
     const infoCategory = categories.find((row) => row.category_type === 'info');
     expect(categories).toHaveLength(2);
-    const inCategory = (category: Record<string, unknown> | undefined): Array<Record<string, unknown>> =>
-      output.questions.filter(
-        (row) => (row.category as { external_id?: string } | undefined)?.external_id === category?.external_id
-      );
-    const opinions = inCategory(opinionCategory);
+    const opinions = questionsIn(output, opinionCategory);
     expect(opinions).toHaveLength(LOAD_OPINION_QUESTION_COUNT);
     for (const question of opinions) {
       expect(question.type).toBe('singleChoiceOrdinal');
       expect(question.choices).toHaveLength(5);
     }
-    const info = inCategory(infoCategory);
+    const info = questionsIn(output, infoCategory);
     expect(info).toHaveLength(2);
     expect(info.every((question) => question.type === 'text')).toBe(true);
-    expect(info.filter((question) => (question.custom_data as { longText?: boolean } | null)?.longText)).toHaveLength(1);
+    expect(info.filter((question) => (question.custom_data as { longText?: boolean } | null)?.longText)).toHaveLength(
+      1
+    );
     expect(output.questions).toHaveLength(LOAD_OPINION_QUESTION_COUNT + 2);
   });
 

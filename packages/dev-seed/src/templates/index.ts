@@ -42,6 +42,7 @@ import { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 import { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 import { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 import { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
+import { loadServedTemplate, loadTemplate } from './load';
 import { smokeTemplate } from './smoke';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
@@ -110,7 +111,13 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   'perm-closed-project': permClosedProjectTemplate,
 
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
-  smoke: smokeTemplate
+  smoke: smokeTemplate,
+
+  // Load-test election: 5000 candidates and nominations in one election, 20 opinion questions, no portraits. Prefix 'load_'.
+  load: loadTemplate,
+
+  // The load-test election without a settings row, for the project a deployment serves. Prefix 'load_'.
+  'load-served': loadServedTemplate
 };
 
 /**
@@ -158,4 +165,5 @@ export { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 export { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 export { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 export { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
+export { LOAD_CANDIDATE_COUNT, LOAD_OPINION_QUESTION_COUNT, loadServedTemplate, loadTemplate } from './load';
 export { smokeTemplate } from './smoke';

@@ -128,7 +128,7 @@ when the canonical base dataset moved under `src/templates/e2e/`, and
 ### `perm-*` and `show-feedback-survey`
 
 Minimal-data settings- and topology-permutation fixtures consumed by the
-Playwright suite — every built-in other than `default`, `e2e/base` and `smoke`. Each carries its own distinct
+Playwright suite — every built-in other than `default`, `e2e/base`, `smoke`, `load` and `load-served`. Each carries its own distinct
 `externalIdPrefix` so per-perm setup and teardown never share a prefix and
 cannot race each other in a parallel run. They are E2E fixtures rather than a
 demo dataset: seed one only when you are reproducing the spec that owns it. The
@@ -193,6 +193,41 @@ Every row carries the prefix `smoke_`, so
 `yarn db:seed:teardown --prefix smoke_` removes exactly its content rows. Like
 every teardown, it keeps the settings row it merged into and leaves the project
 open for voters.
+
+### `load` and `load-served`
+
+The synthetic election of the load test, seeded into the project named by
+`--project-id`:
+
+- 1 election, 1 constituency group, 1 constituency and 8 organizations, all
+  synthetic
+- 1 opinion category with 20 Likert-5 opinion questions, which the candidate
+  journey answers
+- 1 info category with a long-text biography (`longText`) and a short-text
+  motto, which the candidate journey's profile autosave writes
+- 5,000 candidates, answered by the latent-factor emitter, each with one
+  nomination in the election and constituency
+- `portraits: false`, so seeding uploads no portrait to Storage
+- A fixed seed, English only
+
+`load` writes the minimal application settings the `perm-*` datasets state,
+which open the Contestant App and leave candidates free to edit
+(`access.contestantApp: true`, `access.underMaintenance: false`,
+`access.contestantEditing: 'open'`, candidates served). `load-served` is the
+same data with **no settings row**, for seeding into the project a deployment
+serves without changing that project's settings.
+
+Neither template creates an auth user or an account, sets a project or changes
+whether the project is open for voters. Every row carries the prefix `load_`,
+so `yarn db:seed:teardown --prefix load_ --project-id <id>` removes exactly its
+content rows. For a smaller local run, pass `--template` the path of a file that
+spreads `loadTemplate` and lowers `candidates.count` and `nominations.count`:
+
+```ts
+// a file outside the repository imports the template by its absolute path
+import { loadTemplate } from '/path/to/repo/packages/dev-seed/src/templates/load.ts';
+export default { ...loadTemplate, candidates: { count: 50 }, nominations: { count: 50 } };
+```
 
 ## Authoring Custom Templates
 
