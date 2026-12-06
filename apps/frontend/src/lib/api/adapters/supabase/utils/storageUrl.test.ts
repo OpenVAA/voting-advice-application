@@ -26,7 +26,8 @@ describe('parseStoredImage', () => {
       formats: {
         thumbnail: {
           url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/img.jpg?width=100&height=100&resize=cover',
-          urlDark: 'http://localhost:54321/storage/v1/render/image/public/public-assets/img-dark.jpg?width=100&height=100&resize=cover'
+          urlDark:
+            'http://localhost:54321/storage/v1/render/image/public/public-assets/img-dark.jpg?width=100&height=100&resize=cover'
         }
       }
     });
@@ -36,7 +37,11 @@ describe('parseStoredImage', () => {
     const result = parseStoredImage({ path: 'img.jpg', alt: 'Photo' }, supabaseUrl);
     expect(result).toEqual({
       url: 'http://localhost:54321/storage/v1/object/public/public-assets/img.jpg',
-      formats: { thumbnail: { url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/img.jpg?width=100&height=100&resize=cover' } },
+      formats: {
+        thumbnail: {
+          url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/img.jpg?width=100&height=100&resize=cover'
+        }
+      },
       alt: 'Photo'
     });
   });
@@ -65,7 +70,8 @@ describe('parseStoredImage', () => {
       formats: {
         thumbnail: {
           url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/img.jpg?width=100&height=100&resize=cover',
-          urlDark: 'http://localhost:54321/storage/v1/render/image/public/public-assets/img-dark.jpg?width=100&height=100&resize=cover'
+          urlDark:
+            'http://localhost:54321/storage/v1/render/image/public/public-assets/img-dark.jpg?width=100&height=100&resize=cover'
         }
       },
       alt: 'A photo'
@@ -76,8 +82,12 @@ describe('parseStoredImage', () => {
     const image = parseStoredImage({ path: 'img.jpg', pathDark: 'img-dark.jpg' }, supabaseUrl);
     expect(image).toBeDefined();
     if (!image) return;
-    expect(getImageUrl({ image, format: 'thumbnail' })).toBe('http://localhost:54321/storage/v1/render/image/public/public-assets/img.jpg?width=100&height=100&resize=cover');
-    expect(getImageUrl({ image, format: 'thumbnail', dark: true })).toBe('http://localhost:54321/storage/v1/render/image/public/public-assets/img-dark.jpg?width=100&height=100&resize=cover');
+    expect(getImageUrl({ image, format: 'thumbnail' })).toBe(
+      'http://localhost:54321/storage/v1/render/image/public/public-assets/img.jpg?width=100&height=100&resize=cover'
+    );
+    expect(getImageUrl({ image, format: 'thumbnail', dark: true })).toBe(
+      'http://localhost:54321/storage/v1/render/image/public/public-assets/img-dark.jpg?width=100&height=100&resize=cover'
+    );
     expect(getImageUrl({ image })).toBe('http://localhost:54321/storage/v1/object/public/public-assets/img.jpg');
   });
 });

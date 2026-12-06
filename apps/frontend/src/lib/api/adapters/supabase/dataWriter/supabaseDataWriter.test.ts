@@ -2035,7 +2035,14 @@ describe('SupabaseDataWriter', () => {
           id: 'cand-1',
           firstName: 'Test',
           lastName: 'Candidate',
-          image: { url: 'http://localhost:54321/storage/v1/object/public/public-assets/p/candidates/cand-1/a.png' },
+          image: {
+            url: 'http://localhost:54321/storage/v1/object/public/public-assets/p/candidates/cand-1/a.png',
+            formats: {
+              thumbnail: {
+                url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/p/candidates/cand-1/a.png?width=100&height=100&resize=cover'
+              }
+            }
+          },
           confirmed: false
         }
       ]);
@@ -2276,7 +2283,16 @@ describe('SupabaseDataWriter', () => {
       );
       expect(result).toEqual({
         type: 'saved',
-        properties: { image: { url: `http://localhost:54321/storage/v1/object/public/public-assets/${storedPath}` } },
+        properties: {
+          image: {
+            url: `http://localhost:54321/storage/v1/object/public/public-assets/${storedPath}`,
+            formats: {
+              thumbnail: {
+                url: `http://localhost:54321/storage/v1/render/image/public/public-assets/${storedPath}?width=100&height=100&resize=cover`
+              }
+            }
+          }
+        },
         localizedNames: {},
         version: NEW_VERSION
       });
@@ -2859,7 +2875,14 @@ describe('SupabaseDataWriter', () => {
   describe('updateEntityProperties', () => {
     // The stored form of an image, and the application `Image` the adapter derives from it.
     const STORED_IMAGE = { path: `${PROJECT_ID}/candidates/entity-1/portrait.png` };
-    const DERIVED_IMAGE = { url: `http://localhost:54321/storage/v1/object/public/public-assets/${STORED_IMAGE.path}` };
+    const DERIVED_IMAGE = {
+      url: `http://localhost:54321/storage/v1/object/public/public-assets/${STORED_IMAGE.path}`,
+      formats: {
+        thumbnail: {
+          url: `http://localhost:54321/storage/v1/render/image/public/public-assets/${STORED_IMAGE.path}?width=100&height=100&resize=cover`
+        }
+      }
+    };
 
     /**
      * Answer the Storage upload the image write makes.
@@ -3144,7 +3167,14 @@ describe('SupabaseDataWriter', () => {
           name: 'New name',
           shortName: 'NN',
           color: { normal: '#2546a8' },
-          image: { url: `http://localhost:54321/storage/v1/object/public/public-assets/${storedPath}` }
+          image: {
+            url: `http://localhost:54321/storage/v1/object/public/public-assets/${storedPath}`,
+            formats: {
+              thumbnail: {
+                url: `http://localhost:54321/storage/v1/render/image/public/public-assets/${storedPath}?width=100&height=100&resize=cover`
+              }
+            }
+          }
         },
         localizedNames: { name, shortName },
         version: NEW_VERSION
@@ -3983,6 +4013,11 @@ describe('SupabaseDataWriter', () => {
 
       expect(result?.[0]?.entity.image).toEqual({
         url: 'http://localhost:54321/storage/v1/object/public/public-assets/p/organizations/org-9/logo.png',
+        formats: {
+          thumbnail: {
+            url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/p/organizations/org-9/logo.png?width=100&height=100&resize=cover'
+          }
+        },
         alt: 'Logo of the second party'
       });
       expect(result?.[0]?.entity.color).toEqual({ normal: '#000000', dark: '#ffffff' });
