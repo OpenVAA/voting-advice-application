@@ -1,0 +1,7 @@
+# Phase 206: deferred items
+
+## From 206-06: a dialog's delayed autofocus can take focus from a field already in use
+
+`ModalContainer.svelte` (`handleOpen`) focuses the dialog's first focusable descendant, or its `autofocusId`, in a `setTimeout` of `DELAY.sm` (225 ms) after `showModal()`. It does so even when focus is already on another control inside the dialog. In `206-06-perm-contestant-nominations`, `admin-nomination-review.spec.ts:1013` ("name: a request sent from the profile waits, …") typed the last name 142 ms after the dialog was visible; the timer then moved focus to the first-name field and the text landed there ("RevisedRenamed Golf Renamed Foxtrot"). Commit `f8a4f3962` makes the spec wait for the dialog's focus before typing.
+
+The product side is out of this plan's scope: a fast keyboard or assistive-technology user who moves into a later field within 225 ms has focus pulled back. A fix would skip the delayed focus when `document.activeElement` is already a descendant of the dialog other than the dialog itself; it touches every dialog, so it needs its own plan and a covering run. Other specs that fill a second field of a dialog right after opening it may carry the same race.
