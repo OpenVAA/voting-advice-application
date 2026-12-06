@@ -331,6 +331,9 @@ in your IDE to see field-level docs. Key top-level fields:
   `open_for_voters` to this value as its last pass; when absent, openness is
   untouched. dev-seed never creates a project row. Only `perm-closed-project`
   sets it (`false`).
+- `portraits: boolean` — when `false`, the writer uploads no candidate
+  portrait; absent means `true`. The `load` and `load-served` templates turn
+  it off.
 - `latent: { dimensions, eigenvalues, centroids, spread, loadings, noise }` —
   latent-factor emitter config (see phase 57).
 - Per-entity `{ count?, fixed? }` fragments for each of the 12 non-system
