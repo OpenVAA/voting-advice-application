@@ -27,7 +27,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 ### Accessibility
 
 - The group is a `<fieldset>` with the role `radiogroup`, named by its legend. In error it is `aria-invalid` and described by its error line, which is an alert.
-- The options are `Radio`s of the input library, native radios that share one `name`, so the group is one tab stop, and the arrow keys move and choose. Each draws its border in every state, so a radio that is not chosen is still seen. Choosing an option does not move focus.
+- The options are `Radio`s of the input library, native radios that share one `name`, so the group is one tab stop. The keys are those of `RadioGroup` (`radioGroupKeys.ts`): the arrow keys move and choose, wrapping at either end, even with an option's detail open between the radios, Home and End go to the first and last option, and Space or Enter chooses the focused one. Each draws its border in every state, so a radio that is not chosen is still seen. Choosing an option does not move focus.
 - Each radio is named by its option's `name` alone, through a label that covers the whole row and so is the pointer target. The card and the visible name are hidden from assistive technology, and the card holds nothing focusable and takes no pointer events, so a press on it reaches the label. A hint describes its radio.
 - The chosen option is told twice: by the radio's own mark and by the row's fill.
 - Every option is a row of at least the touch target's height. There is no search, no paging and no inner scroll region.
@@ -56,7 +56,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 <script lang="ts">
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
-  import { Radio } from '#lib/components/input/index.ts';
+  import { handleRadioGroupKeydown, Radio } from '#lib/components/input/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
   import { concatClass, getUUID } from '#lib/utils/components.ts';
@@ -85,9 +85,25 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
   const hasEntityOption = $derived(options.some((option) => option.kind === 'entity'));
   /** The ids the group is described by: the caller's, then the error line while it is shown. */
   const describedByIds = $derived([describedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined);
+
+  /**
+   * Move between and choose the options with the keyboard.
+   * @param event - The keyboard event on one of the group's radios.
+   */
+  function handleKeydown(event: KeyboardEvent): void {
+    handleRadioGroupKeydown(event, id, (radio) => {
+      const option = options.find((candidate) => candidate.value === radio.value);
+      if (!option) return;
+      selected = option.value;
+      onChange?.(option.value);
+    });
+  }
 </script>
 
+<!-- The keys are those of the radios inside, which bubble to the fieldset. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
+  onkeydown={handleKeydown}
   role="radiogroup"
   aria-labelledby={legendId}
   aria-required={required || undefined}
