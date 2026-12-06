@@ -36,11 +36,7 @@
     },
     "passwordValidation": {
       "length": "Vähemalt {minPasswordLength} märki",
-      "lowercase": "Väiketäht",
-      "number": "Number",
       "repetition": "Sisaldab märkide kordumist",
-      "symbol": "Erimärk (nagu !?%#€)",
-      "uppercase": "Suurtäht",
       "username": "Väldi oma nime kasutamist paroolis"
     },
     "register": "Registreeru",

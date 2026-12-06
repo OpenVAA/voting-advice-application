@@ -36,11 +36,7 @@
     },
     "passwordValidation": {
       "length": "Mindst {minPasswordLength} tegn",
-      "lowercase": "Lille bogstav",
-      "number": "Tal",
       "repetition": "Indeholder gentagne tegn",
-      "symbol": "Symbol (såsom !?%#€)",
-      "uppercase": "Stort bogstav",
       "username": "Undgå at bruge dit navn i adgangskoden"
     },
     "register": "Registrér",

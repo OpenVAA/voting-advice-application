@@ -36,11 +36,7 @@
     },
     "passwordValidation": {
       "length": "Au moins {minPasswordLength} caractères",
-      "lowercase": "Lettre minuscule",
-      "number": "Chiffre",
       "repetition": "Contient des répétitions de caractères",
-      "symbol": "Symbole (comme !?%#€)",
-      "uppercase": "Lettre majuscule",
       "username": "Évitez d’utiliser votre nom dans le mot de passe"
     },
     "register": "S’inscrire",

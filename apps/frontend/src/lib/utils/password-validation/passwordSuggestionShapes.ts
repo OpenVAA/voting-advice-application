@@ -94,8 +94,8 @@ export const PUBLIC_DESCRIBED_SHAPES: ReadonlyArray<PublicDescribedShape> = [
     source: 'Chrome',
     length: 15,
     classes: { lower: true, upper: true, digit: true, symbol: false },
-    expectedToday: false,
-    failingRules: ['symbol'],
+    expectedToday: true,
+    failingRules: [],
     citation:
       'Upper, lower and digit, with symbols added only when the site is known to require them (Chromium format as described in Mozilla bug 1548393; Google Password Manager blog). Low confidence.'
   },
@@ -106,6 +106,16 @@ export const PUBLIC_DESCRIBED_SHAPES: ReadonlyArray<PublicDescribedShape> = [
     expectedToday: true,
     failingRules: [],
     citation: 'Symbols added to generated passwords since Firefox 113 (Mozilla bug 1559986). Low to medium confidence.'
+  },
+  {
+    source: 'Passphrase generators (Bitwarden, 1Password memorable)',
+    length: 18,
+    classes: { lower: true, upper: false, digit: false, symbol: true },
+    symbols: '-',
+    expectedToday: true,
+    failingRules: [],
+    citation:
+      'Three or more lowercase words joined by `-`, with capitals and digits off by default (Bitwarden and 1Password generator defaults). Medium confidence.'
   }
 ];
 

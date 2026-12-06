@@ -36,24 +36,8 @@ function checkRepetition(password: string): boolean {
   return false;
 }
 
-function isLetter(character: string): boolean {
-  // Character is a letter if it is not the same when converted to upper or lower case
-  return character.toLowerCase() !== character.toUpperCase();
-}
-
 /**
- * Checks if the given password contains a character that satisfies the given condition.
- *
- * @param password - The password to check.
- * @param condition - The condition to check for each character.
- * @returns `true` if the password contains a character that satisfies the condition, `false` otherwise.
- */
-function containsCharacter(password: string, condition: (char: string) => boolean): boolean {
-  return password.split('').some(condition);
-}
-
-/**
- * Validates the given password and username according to the defined rules.
+ * Validates the given password and username according to the defined rules. Only the length and the absence of the username are required: a password needs no particular character classes, so the suggestions browsers and password managers make, passphrases among them, are accepted.
  *
  * @param password - The password to validate.
  * @param username - The username the password must not contain.
@@ -65,22 +49,6 @@ function passwordValidation(password: string, username: string): Record<string, 
     length: {
       status: password.length >= minPasswordLength,
       message: 'contestantApp.register.passwordValidation.length'
-    },
-    uppercase: {
-      status: containsCharacter(password, (char) => isLetter(char) && char === char.toUpperCase()),
-      message: 'contestantApp.register.passwordValidation.uppercase'
-    },
-    lowercase: {
-      status: containsCharacter(password, (char) => isLetter(char) && char === char.toLowerCase()),
-      message: 'contestantApp.register.passwordValidation.lowercase'
-    },
-    number: {
-      status: containsCharacter(password, (char) => /[0-9]/.test(char)),
-      message: 'contestantApp.register.passwordValidation.number'
-    },
-    symbol: {
-      status: containsCharacter(password, (char) => !isLetter(char) && !/[0-9]/.test(char)),
-      message: 'contestantApp.register.passwordValidation.symbol'
     },
     username: {
       status: username === '' || !password.toLowerCase().includes(username.toLowerCase()),

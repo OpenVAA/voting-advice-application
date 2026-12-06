@@ -15,87 +15,47 @@ describe('validatePasswordDetails status', () => {
   test('Should return false for a password shorter than the minimum length', () => {
     expect(isValidPassword('short')).toBe(false);
   });
-  test('Should return false for a password without uppercase letters', () => {
-    expect(isValidPassword('lowercaseonly123!')).toBe(false);
-  });
-  test('Should return false for a password without lowercase letters', () => {
-    expect(isValidPassword('UPPERCASEONLY123!')).toBe(false);
-  });
-  test('Should return false for a password without numbers', () => {
-    expect(isValidPassword('NoNumbersHere!')).toBe(false);
-  });
-  test('Should return false for a password without symbols', () => {
-    expect(isValidPassword('NoSymbolsHere123')).toBe(false);
-  });
   test('Should return false for a password containing the username', () => {
     expect(isValidPassword('password123!', 'password')).toBe(false);
   });
-  test('Should return true for a valid password', () => {
+  test('Should return true for a password with every character class', () => {
     expect(isValidPassword('ValidPassword123!')).toBe(true);
+  });
+  test.each([
+    ['letters and digits with no symbol', 'NoSymbolsHere123'],
+    ['lowercase letters only', 'lowercaseonly'],
+    ['uppercase letters and a symbol', 'UPPERCASE-ONLY'],
+    ['a lowercase passphrase', 'correct-horse-battery-staple'],
+    ['digits only', '40291736']
+  ])('Should return true for %s', (_name, password) => {
+    expect(isValidPassword(password)).toBe(true);
   });
 });
 
 describe('validatePasswordDetails', () => {
+  test('Should declare only the length, username and repetition rules', () => {
+    expect(Object.keys(validatePasswordDetails('').details).sort()).toEqual(['length', 'repetition', 'username']);
+  });
   test('Should return false when the password contains the username as a substring', () => {
-    const password = 'user1234!';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
+    const result = validatePasswordDetails('user1234!', 'user');
     expect(result.status).toBe(false);
     expect(result.details.username.status).toBe(false);
   });
   test('Should return true when the password is valid and the username is an empty string', () => {
-    const password = 'ValidPass123!';
-    const username = '';
-    const result = validatePasswordDetails(password, username);
+    const result = validatePasswordDetails('ValidPass123!', '');
     expect(result.status).toBe(true);
     expect(result.details.length.status).toBe(true);
-    expect(result.details.uppercase.status).toBe(true);
-    expect(result.details.lowercase.status).toBe(true);
-    expect(result.details.number.status).toBe(true);
-    expect(result.details.symbol.status).toBe(true);
     expect(result.details.username.status).toBe(true);
     expect(result.details.repetition.status).toBe(true);
   });
   test('Should return false when the password is too short', () => {
-    const password = 'Short1!';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
+    const result = validatePasswordDetails('Short1!', 'user');
     expect(result.status).toBe(false);
     expect(result.details.length.status).toBe(false);
     expect(result.details.length.message).toBe('contestantApp.register.passwordValidation.length');
   });
-  test('Should return false when the password lacks a special character', () => {
-    const password = 'ValidPass123';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
-    expect(result.status).toBe(false);
-    expect(result.details.symbol.status).toBe(false);
-  });
-  test('Should return false when the password lacks an uppercase letter', () => {
-    const password = 'validpass123!';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
-    expect(result.status).toBe(false);
-    expect(result.details.uppercase.status).toBe(false);
-  });
-  test('Should return false when the password lacks a lowercase letter', () => {
-    const password = 'VALIDPASS123!';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
-    expect(result.status).toBe(false);
-    expect(result.details.lowercase.status).toBe(false);
-  });
-  test('Should return false when the password lacks a digit', () => {
-    const password = 'NoDigitsHere!';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
-    expect(result.status).toBe(false);
-    expect(result.details.number.status).toBe(false);
-  });
   test('Should flag repeated characters at the repetition limit (4)', () => {
-    const password = 'aaaa123!';
-    const username = 'user';
-    const result = validatePasswordDetails(password, username);
+    const result = validatePasswordDetails('aaaa123!', 'user');
     expect(result.details.repetition.status).toBe(false);
   });
   test('Should keep a password valid when only the non-enforced repetition rule fails', () => {

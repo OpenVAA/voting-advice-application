@@ -36,11 +36,7 @@
     },
     "passwordValidation": {
       "length": "Minst {minPasswordLength} tecken",
-      "lowercase": "Liten bokstav",
-      "number": "Nummer",
       "repetition": "Innehåller upprepning av tecken",
-      "symbol": "Specialtecken (såsom !?%#€)",
-      "uppercase": "Stor bokstav",
       "username": "Undvik att använda ditt namn i lösenordet"
     },
     "register": "Registrera",

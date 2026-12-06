@@ -37,12 +37,10 @@ The frontend check is advisory. Supabase Auth enforces its own password policy: 
 | Requirement  | Met when                                                                      | Kind                   |
 | ------------ | ----------------------------------------------------------------------------- | ---------------------- |
 | `length`     | the password has at least `minPasswordLength` (8) characters                  | positive               |
-| `uppercase`  | it contains an uppercase letter                                               | positive               |
-| `lowercase`  | it contains a lowercase letter                                                | positive               |
-| `number`     | it contains a digit 0–9                                                       | positive               |
-| `symbol`     | it contains a character that is neither a letter nor a digit                  | positive               |
 | `username`   | the username is empty, or the password does not contain it (case-insensitive) | negative, enforced     |
 | `repetition` | no character is repeated 4 times in a row                                     | negative, not enforced |
+
+No character class is required. The suggestions browsers and password managers make are accepted as they are: Chrome's letters and digits without a symbol, Safari's and Firefox's, and lowercase passphrases. The password field's `passwordrules` attribute states only the minimum length. A hosted project also refuses passwords found in known breaches, through its Auth settings.
 
 The three places pass the account's address to `PasswordSetter` as `username`, which hands it to the rule list, so a password that contains the address is refused. The setter also holds the address in a hidden read-only field, for a password manager to pair with the new password.
 
@@ -68,8 +66,6 @@ export interface ValidationDetail {
 - enforced:
   - a negative requirement is enforced only if this is `true`
   - an enforced requirement must be met for the password to be valid
-
-No requirement uses a hardcoded list of allowed characters. The letter checks support any script with separate uppercase and lowercase letters; other scripts may need new rules.
 
 #### Changing and creating requirements
 

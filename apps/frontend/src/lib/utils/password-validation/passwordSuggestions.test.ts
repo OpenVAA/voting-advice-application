@@ -231,6 +231,15 @@ function completeShapes(): Array<SuggestionShape> {
     }));
 }
 
+describe('no character class is required', () => {
+  test.each(GRID.filter((shape) => shape.length >= 8).map((shape) => ({ name: describeShape(shape), shape })))(
+    '$name passes',
+    ({ shape }) => {
+      expect(failingEnforcedRules(witnessOf(shape))).toEqual([]);
+    }
+  );
+});
+
 describe('verdicts on the publicly described shapes', () => {
   test.each(PUBLIC_DESCRIBED_SHAPES)('$source, $length characters', (shape) => {
     const validation = validatePasswordDetails(witnessOf(shape), LONG_ADDRESS);

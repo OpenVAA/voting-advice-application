@@ -54,16 +54,6 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   import { minPasswordLength, validatePasswordDetails } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { PasswordSetterProps } from './PasswordSetter.type';
 
-  /**
-   * The `passwordrules` token of each character class, by the key of the rule that requires it in `validatePasswordDetails`.
-   */
-  const CHARACTER_CLASS_TOKENS: Record<string, string> = {
-    uppercase: 'upper',
-    lowercase: 'lower',
-    number: 'digit',
-    symbol: 'special'
-  };
-
   let {
     password = $bindable(''),
     username = undefined,
@@ -108,14 +98,8 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
   const passwordId = `password-${uid}`;
   const confirmationId = `confirmation-${uid}`;
 
-  // What the rule list requires, stated in the form browsers that suggest passwords read. The length and the required character classes are read from the rules themselves, so the string follows them.
-  const passwordrules =
-    [
-      `minlength: ${minPasswordLength}`,
-      ...Object.keys(validatePasswordDetails('').details)
-        .filter((rule) => Object.hasOwn(CHARACTER_CLASS_TOKENS, rule))
-        .map((rule) => `required: ${CHARACTER_CLASS_TOKENS[rule]}`)
-    ].join('; ') + ';';
+  // What the rule list requires, stated in the form browsers that suggest passwords read. The rule list requires no character class, so only the length is stated.
+  const passwordrules = `minlength: ${minPasswordLength};`;
 
   let passwordField: Input | undefined = $state();
   let confirmationField: Input | undefined = $state();
