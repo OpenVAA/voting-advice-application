@@ -253,6 +253,7 @@ st_journey() {
 
 self_test() {
   local local_url="http://host.docker.internal:5275" supabase="https://abcdefghijklmnop.supabase.co" args
+  local local_supabase="http://host.docker.internal:54321"
 
   # Each case sets the key variables it needs; none is taken from the calling shell.
   unset SUPABASE_PUBLISHABLE_KEY SUPABASE_ANON_KEY
@@ -304,7 +305,18 @@ STUB
   st_journey "$ST/unknown-kind.json" "$local_url" \
     '{ "method": "GET", "url": "http://host.docker.internal:5275/", "kind": "font" }'
   st_journey "$ST/data.json" "$local_url" \
-    "{ \"method\": \"GET\", \"url\": \"$supabase/rest/v1/elections\", \"kind\": \"data\" }"
+    "{ \"method\": \"GET\", \"url\": \"$local_supabase/rest/v1/elections\", \"kind\": \"data\" }"
+  st_journey "$ST/staging-local-supabase.json" "$STAGING_URL" \
+    '{ "method": "GET", "url": "https://staging.openvaa.org/", "kind": "page" }' \
+    "{ \"method\": \"GET\", \"url\": \"$local_supabase/rest/v1/elections\", \"kind\": \"data\" }"
+  st_journey "$ST/local-other-port.json" "$local_url" \
+    '{ "method": "GET", "url": "http://host.docker.internal:54322/rest/v1/elections", "kind": "data" }'
+  st_journey "$ST/staging-other-ref.json" "$STAGING_URL" \
+    '{ "method": "GET", "url": "https://staging.openvaa.org/", "kind": "page" }' \
+    '{ "method": "GET", "url": "https://abcdefghijklmnopqrst.supabase.co/rest/v1/elections", "kind": "data" }'
+  st_journey "$ST/staging-pinned-ref.json" "$STAGING_URL" \
+    '{ "method": "GET", "url": "https://staging.openvaa.org/", "kind": "page" }' \
+    "{ \"method\": \"GET\", \"url\": \"https://${STAGING_SUPABASE_REF:-unset}.supabase.co/rest/v1/elections\", \"kind\": \"data\" }"
 
   st_refused "staging-without-confirm-target-is-refused" "needs --confirm-target" \
     --base-url "$STAGING_URL" --journey "$ST/staging.json" --steps 1 --max-rate 5 --out "$ST/runs/a"
@@ -348,11 +360,51 @@ STUB
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/p"
   SUPABASE_PUBLISHABLE_KEY="$(st_jwt 'not-json')" st_refused "unreadable-jwt-is-refused" "payload cannot be read" \
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 --out "$ST/runs/q"
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-supabase-origin-refused-for-staging-base" \
+    "the only Supabase host admitted for this base" --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
+    --journey "$ST/staging-local-supabase.json" --steps 1 --max-rate 5 --out "$ST/runs/r"
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "local-other-port-refused" "neither the base host nor a Supabase host" \
+    --base-url "$local_url" --journey "$ST/local-other-port.json" --steps 1 --max-rate 5 --out "$ST/runs/s"
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_refused "staging-other-supabase-ref-refused" \
+    "the only Supabase host admitted for this base" --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
+    --journey "$ST/staging-other-ref.json" --steps 1 --max-rate 5 --out "$ST/runs/t"
+
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$STAGING_URL" --confirm-target "$STAGING_URL" \
+    --journey "$ST/staging-pinned-ref.json" --steps 1 --max-rate 5 --out "$ST/runs/staging-ok"
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then
+    st_result "staging-pinned-supabase-ref-admitted" pass
+  else
+    st_result "staging-pinned-supabase-ref-admitted" fail
+  fi
+  SUPABASE_PUBLISHABLE_KEY=st-fake-key st_run --base-url "$local_url" --journey "$ST/data.json" --steps 1 --max-rate 5 \
+    --no-relay --out "$ST/runs/no-relay"
+  if [ "$ST_STATUS" -eq 0 ] && grep -qxF 'RELAY=off' "$ST/docker-args" 2> /dev/null; then
+    st_result "no-relay-passed-to-k6" pass
+  else
+    st_result "no-relay-passed-to-k6" fail
+  fi
 
   SUPABASE_PUBLISHABLE_KEY=st-fake-key-value st_run \
     --base-url "$local_url" --journey "$ST/data.json" --steps 1 --step-seconds 60 --max-rate 5 --out "$ST/runs/ok"
   args="$(cat "$ST/docker-args" 2> /dev/null || true)"
   if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then st_result "valid-run-calls-docker" pass; else st_result "valid-run-calls-docker" fail; fi
+  if [ "$ST_STATUS" -eq 0 ] && [ "$ST_CALLED" = "yes" ]; then
+    st_result "local-supabase-origin-admitted-for-local-base" pass
+  else
+    st_result "local-supabase-origin-admitted-for-local-base" fail
+  fi
+  if awk 'previous == "--add-host" && $0 == "host.docker.internal:host-gateway" { found = 1 } { previous = $0 } END { exit !found }' \
+    "$ST/docker-args" 2> /dev/null; then
+    st_result "add-host-passed-to-docker" pass
+  else
+    st_result "add-host-passed-to-docker" fail
+  fi
+  if grep -qxF 'RELAY=on' "$ST/docker-args" 2> /dev/null; then st_result "relay-on-by-default" pass; else st_result "relay-on-by-default" fail; fi
+  if grep -qxF "STAGING_SUPABASE_REF=${STAGING_SUPABASE_REF:-unset}" "$ST/docker-args" 2> /dev/null; then
+    st_result "staging-supabase-ref-passed-to-k6" pass
+  else
+    st_result "staging-supabase-ref-passed-to-k6" fail
+  fi
   # Read from the file: piped from printf into `grep -q` under pipefail, a match fails whenever grep exits before printf has written the lines after it.
   if grep -qxF -- "$K6_IMAGE" "$ST/docker-args" 2> /dev/null; then st_result "valid-run-uses-pinned-image" pass; else st_result "valid-run-uses-pinned-image" fail; fi
   if grep -qxF 'SUPABASE_PUBLISHABLE_KEY' "$ST/docker-args" 2> /dev/null; then st_result "valid-run-names-key-without-value" pass; else st_result "valid-run-names-key-without-value" fail; fi

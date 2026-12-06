@@ -12,6 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
 const WRAPPER = join(HERE, 'load-check.sh');
+const COMMON = join(HERE, 'load-check', 'common.sh');
 const FIGURE = join(HERE, 'load-check', 'figure.mjs');
 const K6_SCRIPT = join(HERE, 'load-check', 'voter-journey.js');
 const EXTRACTOR = join(HERE, 'load-check', 'journey-from-trace.mjs');
@@ -104,13 +105,38 @@ describe('load-check.sh', () => {
       'unreadable-jwt-is-refused',
       'valid-run-names-key-without-value',
       'valid-run-uses-pinned-image',
-      'valid-run-keeps-key-off-command-line-and-output'
+      'valid-run-keeps-key-off-command-line-and-output',
+      'local-supabase-origin-admitted-for-local-base',
+      'local-supabase-origin-refused-for-staging-base',
+      'local-other-port-refused',
+      'staging-other-supabase-ref-refused',
+      'staging-pinned-supabase-ref-admitted',
+      'staging-supabase-ref-passed-to-k6',
+      'add-host-passed-to-docker',
+      'relay-on-by-default',
+      'no-relay-passed-to-k6'
     ]) {
       expect(cases).toContain(`self_test ${name} PASS`);
     }
     expect(stdout).toMatch(/^self_test summary cases=\d+ failed=0$/m);
     expect(status).toBe(0);
   }, 60_000);
+
+  it('takes the pinned k6 image from common.sh alone', () => {
+    const common = readFileSync(COMMON, 'utf8');
+    const wrapper = readFileSync(WRAPPER, 'utf8');
+    expect(common.match(/^K6_IMAGE=/gm)).toHaveLength(1);
+    expect(wrapper).not.toMatch(/^K6_IMAGE=/m);
+    expect(wrapper).toMatch(/^\. "\$SCRIPT_DIR\/load-check\/common\.sh"$/m);
+  });
+
+  it('pins the staging Supabase ref to the project_ref of the staging Supabase root', () => {
+    const pinned = /^STAGING_SUPABASE_REF="([a-z0-9]+)"$/m.exec(readFileSync(COMMON, 'utf8'))?.[1];
+    const tfvars = readFileSync(join(REPO_ROOT, 'infra', 'envs', 'staging', 'supabase', 'terraform.tfvars'), 'utf8');
+    const projectRef = /^project_ref\s*=\s*"([a-z0-9]+)"/m.exec(tfvars)?.[1];
+    expect(projectRef).toBeDefined();
+    expect(pinned).toBe(projectRef);
+  });
 
   it('exits 2 on an unknown flag', () => {
     expect(run('bash', [WRAPPER, '--bogus']).status).toBe(2);
