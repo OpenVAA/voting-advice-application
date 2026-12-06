@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 207-05 (207-01, 207-03, 207-04, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
+current_plan: 207-02 (207-01, 207-03, 207-04, 207-05, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
 status: executing
-stopped_at: Completed 207-04-PLAN.md (portraits-off switch and the load templates)
-last_updated: "2026-12-06T01:41:31.321Z"
-last_activity: 2026-12-06 -- 207-04 complete (portraits-off switch and the load templates)
+stopped_at: Completed 207-05-PLAN.md (load-test accounts and project-scoped teardown)
+last_updated: "2026-12-06T01:56:46.963Z"
+last_activity: 2026-12-06 -- 207-05 complete (load-test accounts and project-scoped teardown)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 99
-  percent: 93
+  completed_plans: 100
+  percent: 94
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207
-Plan: 4 of 9 (4 done: 207-01, 207-03, 207-04, 207-06; next 207-05); phase 206: 9 of 11 done, 206-10 deferred to the operator
+Plan: 5 of 9 (5 done: 207-01, 207-03, 207-04, 207-05, 207-06; next 207-02); phase 206: 9 of 11 done, 206-10 deferred to the operator
 Status: Ready to execute
 Last activity: 2026-12-06
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 94%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 207-05 (207-01, 207-03, 207-04, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
+**Current Plan:** 207-02 (207-01, 207-03, 207-04, 207-05, 207-06 done; 206-01..206-09 done, 206-10 deferred to the operator)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -233,6 +233,10 @@ Progress: [█████████░] 93%
 - [Phase 207]: 207-04: load template = 20 Likert-5 opinion questions, one info category (longText biography + short motto, not required), 1 election/group/constituency, 8 orgs, 5000 candidates and nominations, prefix load_, portraits: false
 - [Phase 207]: 207-04: load-served = load with app_settings { count: 0 }; seeding the served project writes no settings
 - [Phase 207]: 207-04: Template.portraits (false skips the writer's portrait pass); absent keeps uploads, so the E2E setup is unchanged
+- [Phase 207]: 207-05: seed:teardown takes --project-id; it clears that project only and never reopens a project; a non-local URL without --project-id is refused
+- [Phase 207]: 207-05: load-accounts reaches only a local stack or staging: a hosted run needs --allow-remote and --confirm-ref equal to the URL subdomain and the project_ref read from infra/envs/staging/supabase/terraform.tfvars; DEV_SEED_ALLOW_REMOTE is not honoured
+- [Phase 207]: 207-05: account teardown pages every Auth user (perPage 1000) before deleting; verify-clean reads 0 users under the prefix, 0 load_ candidates and no project row
+- [Phase 207]: 207-05: load addresses <prefix><NNNN>@<domain> (load-207-, example.org), concurrency 4 max 8, create --offset picks later candidates; accounts file 0600 outside the repo, never a password
 
 ### Carried to later phases
 
@@ -313,6 +317,7 @@ Progress: [█████████░] 93%
 | Phase 207 P06 | 25 min | 3 tasks | 8 files |
 | Phase 207 P03 | 30 min | 2 tasks | 11 files |
 | Phase 207 P04 | 30 min | 2 tasks | 12 files |
+| Phase 207 P05 | 20 min | 3 tasks | 12 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -336,6 +341,6 @@ Progress: [█████████░] 93%
 
 ## Session Continuity
 
-**Stopped At:** Completed 207-04-PLAN.md (portraits-off switch and the load templates)
+**Stopped At:** Completed 207-05-PLAN.md (load-test accounts and project-scoped teardown)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
