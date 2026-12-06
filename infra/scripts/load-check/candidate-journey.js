@@ -232,6 +232,8 @@ STEPS.forEach((rate, index) => {
 
 export const options = {
   discardResponseBodies: true,
+  // `count` puts the number of requests of each kind and step in the summary beside its percentiles.
+  summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'count'],
   dns: { ttl: '1m', select: 'random', policy: 'preferIPv4' },
   scenarios,
   thresholds
@@ -293,9 +295,15 @@ function accessToken() {
   }
 }
 
-/** Signs in through the frontend; true when it answered 303 and set the session cookie. */
+/**
+ * Signs in through the frontend as a form post of a browser without script: `Accept: text/html`, which SvelteKit answers with the action's 303 rather than the JSON an enhanced form receives. True when it answered 303; the caller then reads the session cookie.
+ */
 function signIn(entry, candidate) {
-  const params = { headers: { Origin: BASE_URL }, redirects: 0, tags: { kind: 'signin', name: entry.path } };
+  const params = {
+    headers: { Origin: BASE_URL, Accept: 'text/html' },
+    redirects: 0,
+    tags: { kind: 'signin', name: entry.path }
+  };
   const response = FIRST_SIGN_IN
     ? http.post(
         `${BASE_URL}/auth/confirm`,

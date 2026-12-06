@@ -195,7 +195,7 @@ run_check() {
     -e LOAD_CANDIDATE_PASSWORD \
     -e SUPABASE_PUBLISHABLE_KEY \
     -e K6_NO_USAGE_REPORT=true \
-    "$K6_IMAGE" run /scripts/candidate-journey.js < /dev/null || k6_exit=$?
+    "$K6_IMAGE" run --quiet /scripts/candidate-journey.js < /dev/null || k6_exit=$?
 
   echo "k6_exit=$k6_exit"
   [ -s "$out_abs/summary.json" ] || { echo "$SCRIPT_NAME: no summary was written" >&2; return 1; }

@@ -225,7 +225,7 @@ One k6 iteration is one synthetic candidate, with one account of `load-accounts 
 real session measured in Chromium (see phase 207):
 
 1. the sign-in page and its five anonymous Supabase reads, then the sign-in itself: a form post of the email address
-   and the password to `/contestant/login/email` with `Origin` set to the base URL and no redirect followed, 303
+   and the password to `/contestant/login/email` with `Origin` set to the base URL, `Accept: text/html` (a browser without script, which SvelteKit answers with the action's redirect rather than the JSON an enhanced form gets) and no redirect followed, 303
    expected. With `--first-sign-in` it is the invitation-link path instead: a post of the account's `token_hash` and
    `type` to `/auth/confirm` (accounts made with `--link-tokens`; each token works once);
 2. the access token, decoded in memory from the `sb-<ref>-auth-token` cookie the frontend set (its `.0`, `.1` chunks
