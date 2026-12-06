@@ -11,6 +11,7 @@ files:
 tags: [contestant, contexts, bug]
 keywords: [autosave, UX-02, entity, write-queue]
 resolves_phase: 207
+resolved: 2026-12-06 by 207-03 (348dc5c34 red, 858b527a7 green): answerSaver() binds the entity and draft at stage time; a write queued for a left entity carries the version its last stored write answered
 ---
 
 When more text is typed while an autosave write is running, the helper saves again once that write
