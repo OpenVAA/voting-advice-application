@@ -276,6 +276,8 @@ function fileMatch(fileName: string) {
  *
  * `admin-nomination-review` is in the anchor too. It writes on the rows the base dataset reserves for it, which the head's `test-` pre-clear deletes, its queue is project-wide, so no perm setup may write rows into it while its tests filter to their own, and its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
+ * `voter-portrait-cache` is in the anchor too. It loads the results page of the base dataset twice and asserts that the second load takes every portrait the first one fetched from the browser cache: the head's `test-` pre-clear deletes the base candidates and their portraits, which would change the set of portraits between the two loads. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ *
  * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  */
 const PERM_CHAIN_ANCHOR = [
@@ -296,6 +298,7 @@ const PERM_CHAIN_ANCHOR = [
   'voter-pageview-only',
   'client-error-reporting',
   'voter-locale-prefix',
+  'voter-portrait-cache',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan'])
 ];
 
@@ -658,6 +661,15 @@ const BASE_PROJECTS: Array<Project> = [
     name: 'voter-results-redraw',
     testDir: './tests/specs/voter',
     testMatch: /voter-results-redraw\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'] },
+    dependencies: ['data-setup-base']
+  },
+
+  // voter-portrait-cache — LEAF. The results page's portraits are renditions from Storage's render endpoint with a one-year lifetime, and a second load takes them from the browser cache. Read-only on the base dataset (no own setup/teardown). Chromium only, because it reads the network log and the cache flags through a CDP session; no route may be installed in its context, since a routed request bypasses the HTTP cache. It is in `PERM_CHAIN_ANCHOR`; the reason is given there. `testMatch` is scoped to this spec alone; sibling voter-* projects' exact testMatch excludes it.
+  {
+    name: 'voter-portrait-cache',
+    testDir: './tests/specs/voter',
+    testMatch: /voter-portrait-cache\.spec\.ts/,
     use: { ...devices['Desktop Chrome'] },
     dependencies: ['data-setup-base']
   },
