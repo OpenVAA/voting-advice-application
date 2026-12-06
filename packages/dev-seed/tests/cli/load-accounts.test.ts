@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { LOAD_ACCOUNTS_USAGE } from '../../src/cli/load-accounts-help';
 import { resolveLoadAccountsInvocation } from '../../src/cli/load-accounts';
+import { LOAD_ACCOUNTS_USAGE } from '../../src/cli/load-accounts-help';
 import type { InvocationDeps } from '../../src/cli/load-accounts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
