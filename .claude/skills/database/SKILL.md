@@ -1760,3 +1760,5 @@ carried forward; see the ⚠ note under pgTAP Testing Conventions § 1.
 and still references neither in its body -- the "Known gap" under Service Patterns § 5 stands. The
 three Edge Function directories are `account-access`, `identity-callback` and
 `send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
+
+**Reviewed 2026-12-06.** `63a9474c6` runs the `apps/supabase` and `packages/supabase-types` scripts through `scripts/stack-slot.sh exec`, so a checkout with a stack slot drives a stack of its own (project `openvaa-local-s<N>`, ports moved by 100 per slot). Without a slot nothing moves: `DATABASE_URL` still defaults to port `54322`, as § _What `yarn db:lint:sql` does and does not reach_ says, and the schema, migrations and Edge Functions are untouched. `apps/supabase/README.md` § _Local ports_ documents the slot.
