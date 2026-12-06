@@ -39,6 +39,7 @@
       "lowercase": "Lettre minuscule",
       "number": "Chiffre",
       "repetition": "Contient des répétitions de caractères",
+      "strongerWith": "Plus robuste avec :",
       "symbol": "Symbole (comme !?%#€)",
       "uppercase": "Lettre majuscule",
       "username": "Évitez d’utiliser votre nom dans le mot de passe"

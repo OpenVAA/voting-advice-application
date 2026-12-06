@@ -926,6 +926,7 @@ export type TranslationKey =
   | 'contestantApp.register.passwordValidation.lowercase'
   | 'contestantApp.register.passwordValidation.number'
   | 'contestantApp.register.passwordValidation.repetition'
+  | 'contestantApp.register.passwordValidation.strongerWith'
   | 'contestantApp.register.passwordValidation.symbol'
   | 'contestantApp.register.passwordValidation.uppercase'
   | 'contestantApp.register.passwordValidation.username'

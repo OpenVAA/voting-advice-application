@@ -136,3 +136,23 @@ describe('PasswordValidator progress', () => {
     expect(progressTargets.at(-1)).toBeCloseTo(3 / POSITIVE_RULE_COUNT);
   });
 });
+
+describe('PasswordValidator rule list', () => {
+  it('lists the rules that are not enforced under the stronger-with label, and the enforced ones above it', () => {
+    render('');
+    settle();
+
+    const strength = document.querySelector('[data-testid="password-validator-strength-rules"]');
+    expect(strength?.parentElement?.firstChild?.textContent?.trim()).toBe(
+      'contestantApp.register.passwordValidation.strongerWith'
+    );
+    expect(Array.from(strength?.querySelectorAll('li') ?? [], (li) => li.textContent?.trim())).toEqual([
+      'contestantApp.register.passwordValidation.uppercase',
+      'contestantApp.register.passwordValidation.lowercase',
+      'contestantApp.register.passwordValidation.number',
+      'contestantApp.register.passwordValidation.symbol'
+    ]);
+    const topLevel = strength?.parentElement?.parentElement;
+    expect(topLevel?.firstElementChild?.textContent?.trim()).toBe('contestantApp.register.passwordValidation.length');
+  });
+});

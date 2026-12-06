@@ -9,7 +9,7 @@ The progress bar is colored based on the validation state.
 There are two types of rules:
 
 - Positive rules: These are qualities of a good password, and their status is always shown in the UI.
-  Enforced positive rules must be met for the password to be valid; the others only add to its strength.
+  Enforced positive rules must be met for the password to be valid; the others only add to its strength and are listed under a "Stronger with:" label.
   Completed positive rules are shown in a different color.
 - Negative rules: These are rules that are used to prevent bad password practises.
   These can be either enforced or non-enforced. Negative rules are shown if they are violated.
