@@ -18,6 +18,13 @@
  *   figure_step=<i, or none>
  *   ```
  *
+ * and last the egress of one journey, in bytes: every byte k6 received (`data_received`) and the `Content-Length` of the Storage responses (the script's `storage_bytes` counter), each over the journeys the run made (`iterations`), rounded, or `none` when the summary does not hold the counter or holds no journey:
+ *
+ *   ```text
+ *   bytes_received_per_journey=<n, or none>
+ *   storage_bytes_per_journey=<n, or none>
+ *   ```
+ *
  * A step meets the thresholds when its page p95 is under 1000 ms, its relay p95 under 300 ms, its error rate under 1 % and it dropped no iteration. A dropped iteration is a journey the arrival rate called for that k6 did not start, because every virtual user was busy: it fails no request, so without this count a step short of users would pass at a lower real rate than its label. A p95 or error rate the summary does not hold, as for a step the run was aborted before, prints as `none` and the step is not met; an absent dropped count counts as none dropped. The values are read from the per-step sub-metrics the script defines thresholds on:
  *
  *   ```js
@@ -56,10 +63,26 @@ function valueOf(metrics, name, field) {
 }
 
 /**
- * The per-step results and the figure of one summary.
+ * The bytes one journey received, and its share from Storage, each a counter's count over the run's journeys.
+ *
+ * @param {{ metrics?: Record<string, unknown> }} summary - The parsed summary.
+ * @returns {{ bytesReceived: number | undefined, storageBytes: number | undefined }}
+ */
+export function bytesPerJourney(summary) {
+  const metrics = summary?.metrics ?? {};
+  const journeys = valueOf(metrics, 'iterations', 'count');
+  function perJourney(name) {
+    const total = valueOf(metrics, name, 'count');
+    return total === undefined || journeys === undefined || journeys <= 0 ? undefined : Math.round(total / journeys);
+  }
+  return { bytesReceived: perJourney('data_received'), storageBytes: perJourney('storage_bytes') };
+}
+
+/**
+ * The per-step results, the figure and the bytes per journey of one summary.
  *
  * @param {{ metrics?: Record<string, unknown>, load_check?: { steps?: Array<number> } }} summary - The parsed summary.
- * @returns {{ steps: Array<{ step: number, rate: number, pageP95?: number, relayP95?: number, errorRate?: number, dropped: number, met: boolean }>, figure: number, figureStep: number | undefined }}
+ * @returns {{ steps: Array<{ step: number, rate: number, pageP95?: number, relayP95?: number, errorRate?: number, dropped: number, met: boolean }>, figure: number, figureStep: number | undefined, perJourney: ReturnType<typeof bytesPerJourney> }}
  */
 export function computeFigure(summary) {
   const rates = summary?.load_check?.steps;
@@ -88,7 +111,7 @@ export function computeFigure(summary) {
   });
   const firstUnmet = steps.findIndex((entry) => !entry.met);
   const highest = (firstUnmet === -1 ? steps : steps.slice(0, firstUnmet)).at(-1);
-  return { steps, figure: highest?.rate ?? 0, figureStep: highest?.step };
+  return { steps, figure: highest?.rate ?? 0, figureStep: highest?.step, perJourney: bytesPerJourney(summary) };
 }
 
 function show(value, digits) {
@@ -110,6 +133,8 @@ export function figureLines(result) {
   );
   lines.push(`figure_journeys_per_minute=${result.figure}`);
   lines.push(`figure_step=${result.figureStep ?? 'none'}`);
+  lines.push(`bytes_received_per_journey=${result.perJourney?.bytesReceived ?? 'none'}`);
+  lines.push(`storage_bytes_per_journey=${result.perJourney?.storageBytes ?? 'none'}`);
   return lines;
 }
 

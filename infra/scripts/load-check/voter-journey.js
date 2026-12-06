@@ -11,11 +11,17 @@
  *   JOURNEY            The path of the journey file inside the container.
  *   SUPABASE_PUBLISHABLE_KEY  The publishable key, or a legacy anon JWT, sent as `apikey` and `Authorization: Bearer` to the journey's Supabase host only.
  *                             Required only when the journey holds a data request.
+ *   STAGING_SUPABASE_REF  The staging Supabase project ref. For the staging base, https://<ref>.supabase.co is the only Supabase origin a
+ *                         data request may have; for a local base (http://host.docker.internal:<port>) it is http://host.docker.internal:54321.
+ *   RELAY              `off` sends no relay post; anything else, or nothing, sends one after every page request.
  *
- * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds the step rates and the step length the figure is computed with.
+ * Every response whose path starts with `/storage/v1/` adds its `Content-Length` to the `storage_bytes` counter; no header and no body is kept or logged.
+ *
+ * The summary is written to `/out/summary.json`: k6's own summary data with one added member, `load_check`, which holds the step rates, the step length the figure is computed with, and whether relay batches were posted.
  */
 
 import http from 'k6/http';
+import { Counter } from 'k6/metrics';
 
 /** The page p95, in milliseconds, a step must stay under. */
 const PAGE_P95_MS = 1000;
@@ -34,7 +40,9 @@ const DATA_P95_OBSERVED_MS = 3600000;
 const RELAY_PATH = '/api/usage';
 /** Paths no journey may request: Supabase Auth, Edge Functions (`account-access` among them), and the relay itself. */
 const REFUSED_PATHS = ['/auth/v1/', '/functions/v1/', RELAY_PATH];
-const SUPABASE_HOST = /^[a-z0-9]+\.supabase\.co$/;
+/** The local Supabase API as seen from the k6 container, the only Supabase origin of a local base. */
+const LOCAL_SUPABASE_ORIGIN = 'http://host.docker.internal:54321';
+const LOCAL_BASE = /^http:\/\/host\.docker\.internal:[1-9][0-9]{0,4}$/;
 
 function fail(message) {
   throw new Error(`voter-journey: ${message}`);
@@ -68,6 +76,12 @@ if (!Number.isInteger(STEP_SECONDS) || STEP_SECONDS < 1) fail('STEP_SECONDS is n
 const BASE_URL = String(__ENV.BASE_URL ?? '').replace(/\/$/, '');
 const BASE = parseOrigin(BASE_URL);
 const PUBLISHABLE_KEY = __ENV.SUPABASE_PUBLISHABLE_KEY ?? '';
+const RELAY = __ENV.RELAY !== 'off';
+const BASE_IS_LOCAL = LOCAL_BASE.test(BASE_URL);
+const STAGING_SUPABASE_REF = String(__ENV.STAGING_SUPABASE_REF ?? '');
+if (!BASE_IS_LOCAL && !/^[a-z0-9]+$/.test(STAGING_SUPABASE_REF)) fail('STAGING_SUPABASE_REF is not a project ref');
+const SUPABASE_ORIGIN = BASE_IS_LOCAL ? LOCAL_SUPABASE_ORIGIN : `https://${STAGING_SUPABASE_REF}.supabase.co`;
+const storageBytes = new Counter('storage_bytes');
 
 const JOURNEY = JSON.parse(open(__ENV.JOURNEY));
 if (JOURNEY.base !== BASE_URL) fail('the journey base is not BASE_URL');
@@ -76,19 +90,24 @@ if (typeof JOURNEY.routeId !== 'string' || typeof JOURNEY.locale !== 'string')
 if (!Array.isArray(JOURNEY.requests) || JOURNEY.requests.length === 0) fail('the journey holds no request');
 
 const REQUESTS = JOURNEY.requests.map((entry, index) => {
-  const { origin, host, path } = parseOrigin(entry.url);
+  const { origin, path } = parseOrigin(entry.url);
   if (REFUSED_PATHS.some((refused) => path.startsWith(refused))) fail(`request ${index} asks a refused path`);
   if (entry.kind === 'page' || entry.kind === 'asset') {
     if (origin !== BASE.origin) fail(`${entry.kind} request ${index} is not on the base origin`);
   } else if (entry.kind === 'data') {
-    if (!origin.startsWith('https://') || !SUPABASE_HOST.test(host))
-      fail(`data request ${index} is not on a Supabase host`);
+    if (origin !== SUPABASE_ORIGIN) fail(`data request ${index} is not on ${SUPABASE_ORIGIN}`);
     if (PUBLISHABLE_KEY === '') fail('the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty');
   } else {
     fail(`request ${index} has kind ${entry.kind}, not page, asset or data`);
   }
   if (!['GET', 'HEAD', 'POST'].includes(entry.method)) fail(`request ${index} has method ${entry.method}`);
-  return { method: entry.method, url: entry.url, kind: entry.kind, body: entry.body ?? null };
+  return {
+    method: entry.method,
+    url: entry.url,
+    kind: entry.kind,
+    body: entry.body ?? null,
+    storage: path.startsWith('/storage/v1/')
+  };
 });
 const PAGE_COUNT = REQUESTS.filter((entry) => entry.kind === 'page').length;
 
@@ -118,7 +137,7 @@ STEPS.forEach((rate, index) => {
     ...vusFor(rate)
   };
   thresholds[`http_req_duration{kind:page,step:${step}}`] = [`p(95)<${PAGE_P95_MS}`];
-  thresholds[`http_req_duration{kind:relay,step:${step}}`] = [`p(95)<${RELAY_P95_MS}`];
+  if (RELAY) thresholds[`http_req_duration{kind:relay,step:${step}}`] = [`p(95)<${RELAY_P95_MS}`];
   thresholds[`http_req_failed{step:${step}}`] = [`rate<${STEP_ERROR_RATE}`];
   // k6 tags a dropped iteration with its scenario, not with the scenario's own tags.
   thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];
@@ -163,14 +182,18 @@ function send(entry) {
     headers.Authorization = `Bearer ${PUBLISHABLE_KEY}`;
     if (entry.body !== null) headers['Content-Type'] = 'application/json';
   }
-  http.request(entry.method, entry.url, entry.body, { headers, tags: { kind: entry.kind } });
+  const response = http.request(entry.method, entry.url, entry.body, { headers, tags: { kind: entry.kind } });
+  if (entry.storage) {
+    const length = Number(response.headers['Content-Length']);
+    if (Number.isFinite(length) && length > 0) storageBytes.add(length);
+  }
 }
 
 export default function () {
   const id = visitId();
   for (const entry of REQUESTS) {
     send(entry);
-    if (entry.kind === 'page') {
+    if (RELAY && entry.kind === 'page') {
       http.post(`${BASE_URL}${RELAY_PATH}`, relayBody(id), {
         headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' },
         tags: { kind: 'relay' }
@@ -180,6 +203,6 @@ export default function () {
 }
 
 export function handleSummary(data) {
-  const summary = { ...data, load_check: { steps: STEPS, step_seconds: STEP_SECONDS } };
+  const summary = { ...data, load_check: { steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY } };
   return { '/out/summary.json': JSON.stringify(summary, null, 2) };
 }
