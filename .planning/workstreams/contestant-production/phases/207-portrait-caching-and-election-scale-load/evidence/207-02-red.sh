@@ -7,4 +7,4 @@ trap 'git restore --source=HEAD --worktree -- "${F[@]}"; git status --short -- a
 git diff "$FIRST^" HEAD -- "${F[@]}" | git apply -R || exit 2
 git status --short -- apps | head -20
 bash tests/e2e-runs/209-db-check.sh || exit 2
-tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/207-02-red --no-db-reset --no-watch --project voter-portrait-cache
+tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/${RED_DIR:-207-02-red} --no-db-reset --no-watch --project voter-portrait-cache
