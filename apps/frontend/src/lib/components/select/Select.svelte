@@ -192,36 +192,60 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
         return;
       case 'Enter':
         event.preventDefault();
-        if (focusIndex >= 0) handleSelect(filteredOptions[focusIndex]);
+        if (focusIndex >= 0) handleSelect(filteredOptions[focusIndex], 'select');
         break;
       case 'Down':
       case 'ArrowDown':
         event.preventDefault();
+        if (openOptionList()) return;
         changeFocusedOptionBy(event.shiftKey ? 10 : 1);
         break;
       case 'Up':
       case 'ArrowUp':
         event.preventDefault();
+        if (openOptionList()) return;
         changeFocusedOptionBy(event.shiftKey ? -10 : -1);
         break;
       case 'Esc':
       case 'Escape':
+        // Close the list and keep focus on the input. With the list closed the key is left to whatever is around the select.
+        if (!isOptionListOpen) return;
+        event.preventDefault();
+        closeOptionList('select');
+        break;
       case 'Tab':
-        // Defocus the input to trigger handleFocusOut and auto-select if Tab was pressed
-        if (event.key === 'Tab' && focusIndex >= 0) handleSelect(filteredOptions[focusIndex]);
-        else autocompleteInput?.blur();
+        // Choose the highlighted option, close the list and let the browser move focus on
+        if (focusIndex >= 0) handleSelect(filteredOptions[focusIndex], 'none');
+        else if (isOptionListOpen) closeOptionList('none');
         break;
       default:
-        // Select the first option by default
+        // Typing opens the list, and the first option is highlighted by default
+        isOptionListOpen = true;
         focusIndex = 0;
         break;
     }
   }
 
-  function handleSelect(option: { id: Id; label: string }) {
+  /**
+   * Choose an option and close the list.
+   * @param option - The option chosen.
+   * @param focus - What becomes of the focus, as in `closeOptionList`. Default: `'blur'`
+   */
+  function handleSelect(option: { id: Id; label: string }, focus: ListCloseFocus = 'blur') {
     selected = option.id;
     handleChange();
-    closeOptionList();
+    closeOptionList(focus);
+  }
+
+  /**
+   * Open the closed list with every option shown, as focusing the input does.
+   * @returns Whether the list was closed and is now opened.
+   */
+  function openOptionList(): boolean {
+    if (isOptionListOpen) return false;
+    inputValue = '';
+    isOptionListOpen = true;
+    return true;
   }
 
   function handleFocusOut(
@@ -248,13 +272,24 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     element?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
   }
 
-  function closeOptionList(): void {
+  /**
+   * What becomes of the focus when the list closes: the input is blurred (`'blur'`), keeps focus with its text selected so that typing replaces it (`'select'`), or is left alone while the browser moves focus on (`'none'`).
+   */
+  type ListCloseFocus = 'blur' | 'select' | 'none';
+
+  /**
+   * Close the list and show the chosen option in the input.
+   * @param focus - What becomes of the focus. Default: `'blur'`
+   */
+  async function closeOptionList(focus: ListCloseFocus = 'blur'): Promise<void> {
     if (selected && !inputValue.startsWith(selectedPrefix))
       inputValue = `${selectedPrefix}${canonicalOptions.find((o) => o.id === selected)?.label}`;
-    else inputValue = '';
+    else if (!selected) inputValue = '';
     isOptionListOpen = false;
-    // Make sure the input is no longer focused
-    autocompleteInput?.blur();
+    if (focus === 'blur') autocompleteInput?.blur();
+    if (focus !== 'select') return;
+    await tick();
+    autocompleteInput?.select();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -311,12 +346,12 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
                  onkeydown={handleKeydown} (Enter selects the option at focusIndex; aria-activedescendant points the screen reader at the matching <li>). The click handler here
                  is just the pointer-only path. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- tabindex is necessary for the parents onfocusout to be able to detect focus held by the li element -->
+            <!-- tabindex is necessary for the parents onfocusout to be able to detect focus held by the li element, and -1 keeps the options out of the tab order -->
             <li
               id="option-{optionIndex}-{id}"
               class="cursor-pointer rounded-lg"
               role="option"
-              tabindex="0"
+              tabindex="-1"
               aria-selected={option.id === selected}
               onclick={() => handleSelect(option)}>
               <span
