@@ -208,7 +208,7 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
 // ---------------------------------------------------------------------------
 
 // eslint-disable-next-line import-x/first
-import { runTeardown } from '../../src/cli/teardown';
+import { createTeardownClient, resolveTeardownTarget, runTeardown } from '../../src/cli/teardown';
 // eslint-disable-next-line import-x/first
 import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
 
@@ -479,9 +479,6 @@ describe('TEARDOWN_USAGE (CLI-04)', () => {
 // Project-scoped teardown (--project-id)
 // ---------------------------------------------------------------------------
 
-// eslint-disable-next-line import-x/first
-import { createTeardownClient, resolveTeardownTarget } from '../../src/cli/teardown';
-
 describe('the teardown target', () => {
   const LOAD_PROJECT = '7d1f6a2e-5b3c-4e8a-9f10-2b4c6d8e0a1b';
 
@@ -501,7 +498,9 @@ describe('the teardown target', () => {
   });
 
   it('refuses a --project-id that is not a UUID', () => {
-    expect(() => resolveTeardownTarget({ projectId: 'staging' })).toThrow("--project-id must be a UUID (got 'staging')");
+    expect(() => resolveTeardownTarget({ projectId: 'staging' })).toThrow(
+      "--project-id must be a UUID (got 'staging')"
+    );
   });
 
   it('refuses a non-local Supabase URL without --project-id', () => {
