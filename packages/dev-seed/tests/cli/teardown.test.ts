@@ -474,3 +474,61 @@ describe('TEARDOWN_USAGE (CLI-04)', () => {
     expect(TEARDOWN_USAGE).toMatch(/[Pp]ermissive/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Project-scoped teardown (--project-id)
+// ---------------------------------------------------------------------------
+
+// eslint-disable-next-line import-x/first
+import { createTeardownClient, resolveTeardownTarget } from '../../src/cli/teardown';
+
+describe('the teardown target', () => {
+  const LOAD_PROJECT = '7d1f6a2e-5b3c-4e8a-9f10-2b4c6d8e0a1b';
+
+  it('targets the default project and reopens it when no --project-id is given', () => {
+    expect(resolveTeardownTarget({ supabaseUrl: 'http://127.0.0.1:54321' })).toEqual({
+      projectId: undefined,
+      reopenProject: true
+    });
+    expect(resolveTeardownTarget({})).toEqual({ projectId: undefined, reopenProject: true });
+  });
+
+  it('targets the named project and never reopens it when --project-id is given', () => {
+    expect(resolveTeardownTarget({ projectId: LOAD_PROJECT, supabaseUrl: 'http://127.0.0.1:54321' })).toEqual({
+      projectId: LOAD_PROJECT,
+      reopenProject: false
+    });
+  });
+
+  it('refuses a --project-id that is not a UUID', () => {
+    expect(() => resolveTeardownTarget({ projectId: 'staging' })).toThrow("--project-id must be a UUID (got 'staging')");
+  });
+
+  it('refuses a non-local Supabase URL without --project-id', () => {
+    expect(() => resolveTeardownTarget({ supabaseUrl: 'https://guard-probe.invalid' })).toThrow(
+      'a non-local Supabase host requires --project-id'
+    );
+  });
+
+  it('admits a non-local Supabase URL with --project-id, leaving the locality guard to the client', () => {
+    expect(resolveTeardownTarget({ projectId: LOAD_PROJECT, supabaseUrl: 'https://guard-probe.invalid' })).toEqual({
+      projectId: LOAD_PROJECT,
+      reopenProject: false
+    });
+  });
+
+  it('builds the client for the named project, and for the default project without one', () => {
+    const scoped = createTeardownClient({}, LOAD_PROJECT) as unknown as { projectId: string };
+    const unscoped = createTeardownClient() as unknown as { projectId: string };
+    expect(scoped.projectId).toBe(LOAD_PROJECT);
+    expect(unscoped.projectId).toBe('00000000-0000-0000-0000-000000000001');
+  });
+});
+
+describe('TEARDOWN_USAGE documents --project-id', () => {
+  it('names --project-id, says it never reopens a project and that a non-local host requires it', () => {
+    expect(TEARDOWN_USAGE).toContain('--project-id <uuid>');
+    expect(TEARDOWN_USAGE).toMatch(/never reopens/);
+    expect(TEARDOWN_USAGE).toMatch(/Required for a non-local host/);
+  });
+});
