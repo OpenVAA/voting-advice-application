@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 207-08 (207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07 done; 206-01..206-09 done, 206-10 deferred to the operator)
+current_plan: 207-09 (207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08 done; 206-01..206-09 done, 206-10 deferred to the operator)
 status: executing
-stopped_at: Completed 207-07-PLAN.md (candidate load test and candidate-load-check.sh)
-last_updated: "2026-12-06T03:48:27.287Z"
-last_activity: 2026-12-06 -- 207-07 complete (candidate load test and candidate-load-check.sh)
+stopped_at: Completed 207-08-PLAN.md (session-1 script and the phase full run, 207-full 1017/1017)
+last_updated: "2026-12-06T04:57:27.273Z"
+last_activity: 2026-12-06 -- 207-08 complete (session-1 script and the phase full run, 207-full 1017/1017)
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 106
-  completed_plans: 102
-  percent: 96
+  completed_plans: 103
+  percent: 97
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207
-Plan: 7 of 9 (7 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07; next 207-08); phase 206: 9 of 11 done, 206-10 deferred to the operator
+Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session); phase 206: 9 of 11 done, 206-10 deferred to the operator
 Status: Ready to execute
 Last activity: 2026-12-06
 
-Progress: [██████████] 96%
+Progress: [██████████] 97%
 
 ## Progress
 
@@ -241,6 +241,8 @@ Progress: [██████████] 96%
 - [Phase 207]: 207-07: the candidate journey reads its per-move requests from the measured shape file (one invalidated __data.json and one upsert_answers per move; no Supabase read)
 - [Phase 207]: 207-07: k6 signs in through the frontend form with Origin and Accept: text/html (303), never /auth/v1/; the version is read once with get_entity_user_data and chained from every reply
 - [Phase 207]: 207-07: one account per session, the wrapper refuses a short accounts file; the run aborts on page/save errors only (operator decisions 207-07-A..C)
+- [Phase 207]: 207-08: the phase full run is judged against 1017 (209-full-2 973 + phase 206 +43 + 207-02 +1); 207-full green 1017/1017, 0 removed, 44 added
+- [Phase 207]: 207-08: operator session 1 is evidence/207-session-1.sh (steps 0-11, --copy override primary, gates exit 3, writes after y, --from STEP); the operator deploys the HEAD after 207-08, code-identical to be0fb64ab
 
 ### Carried to later phases
 
@@ -324,6 +326,7 @@ Progress: [██████████] 96%
 | Phase 207 P05 | 20 min | 3 tasks | 12 files |
 | Phase 207 P02 | 90 min | 2 tasks | 4 files |
 | Phase 207 P07 | 45 min | 3 tasks | 12 files |
+| Phase 207 P08 | 110 min | 2 tasks | 6 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -347,6 +350,6 @@ Progress: [██████████] 96%
 
 ## Session Continuity
 
-**Stopped At:** Completed 207-07-PLAN.md (candidate load test and candidate-load-check.sh)
+**Stopped At:** Completed 207-08-PLAN.md (session-1 script and the phase full run, 207-full 1017/1017)
 **Resume File:** None
 **Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
