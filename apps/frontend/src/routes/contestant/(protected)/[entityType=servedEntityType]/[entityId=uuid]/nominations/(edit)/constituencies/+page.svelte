@@ -4,12 +4,12 @@
 
 Asks for the constituency the entity the user edits stands in, one for each election, or for an organization, which stands in several constituencies of one election, the constituencies it stands in. See `+page.ts` for the redirects that pass the step over.
 
-- **What is listed**: one selector for each chosen election that has several constituencies. An election with a single constituency has nothing to choose and is not listed. While a constituency group is chosen first, one selector over that group stands for every election that admits the entity's type.
-- **Several constituencies in one election**: for an organization the selector is a list of checkboxes, so that several constituencies can be selected in each election. Each election has a list of its own, also where two elections share a constituency group, and what is selected in one is not selected in the other.
+- **What is listed**: one selector for each chosen election that has several constituencies. An election with a single constituency has nothing to choose and is not listed. Each election has a selector of its own, also where two elections share a constituency group or one's constituencies lie in the other's, and what is selected for one is never selected for the other: choosing a constituency for a new nomination leaves the entity's nomination in another election where it is. While a constituency group is chosen first, one selector over that group stands for every election that admits the entity's type.
+- **Several constituencies in one election**: for an organization the selector is a list of checkboxes, so that several constituencies can be selected in each election.
 - **An election in which the entity holds several nominations** has no selector, unless the entity is an organization. In its place a section headed by the election says that those nominations are kept as they are and are changed on the next step. No further constituency can be added in that election.
 - **What is selected on arrival**: for each election listed, the constituency of it that the address names; otherwise the constituency of the entity's one nomination in that election; and otherwise none. For an organization, every constituency of the election the address names, and otherwise those of all its nominations in that election. While a constituency group is chosen first, the one selector shows a constituency as selected only where its group holds it.
 - **Selecting another constituency than the stored one** writes nothing: the details step shows the nomination at the new constituency and names the previous one.
-- **Continue** is enabled once every selector has a constituency, at least one in each election. It leads to the details step and passes the chosen elections and constituencies on in the address; for an organization each constituency with the election it was selected in. While a constituency group is chosen first it leads to the election step when several elections are held in the chosen constituency, and it is disabled when none is.
+- **Continue** is enabled once every selector has a constituency, at least one in each election. It leads to the details step and passes the chosen elections and constituencies on in the address, each constituency with the election it was selected in. While a constituency group is chosen first it leads to the election step when several elections are held in the chosen constituency, and it is disabled when none is.
 - **A constituency with no election**: while a constituency group is chosen first and no election that admits the entity's type is held in the selected constituency, nor in a constituency it lies in, one sentence under the selector says so. It stays until another constituency is selected.
 - **Cancel** leads to the nominations view.
 - **While the constituencies are not on the page**, which is the case in the server-rendered markup, a loading indicator stands in the selectors' place and Continue is in its loading form, so a selector that is shown is one a user can operate.
@@ -80,6 +80,8 @@ Everything that differs between entity types is a text whose key the page builds
 
   /** The id of the sentence that describes Continue while no admissible election is held in the selected constituency. */
   const NO_ELECTION_ID = 'contestant-nomination-constituencies-no-election';
+  /** The id of the sentence that asks for a constituency while the selection is incomplete. */
+  const SELECT_FIRST_ID = 'contestant-nomination-constituencies-select-first';
 
   /** The type whose texts the page shows: each text that differs by type alone has a key ending in it. */
   const textType = $derived(servedEntityTypeOf(contestantCtx.selectedEntity?.type));
@@ -161,13 +163,14 @@ Everything that differs between entity types is a text whose key the page builds
     )
   );
 
-  /** Where several are selected in one election and each election has a selector of its own: the ids of the constituencies selected in each election the selector is handed, by the election's id, only those of the election's groups. `undefined` otherwise. */
+  /** Where each election has a selector of its own: the ids of the constituencies selected in each election the selector is handed, by the election's id, only those of the election's groups. `undefined` while a constituency group is chosen first. */
   const chosenByElection = $derived.by(() => {
-    if (!severalConstituencies || useSingleGroup) return undefined;
+    if (useSingleGroup) return undefined;
     const byElection: Record<Id, Array<Id>> = {};
     for (const election of toChoose) {
       const own = new Set(election.constituencyGroups.flatMap((group) => group.data.constituencyIds));
-      const ids = (selectedMany[election.id] ?? []).filter((id) => own.has(id));
+      const picked = severalConstituencies ? (selectedMany[election.id] ?? []) : [selected[election.id]];
+      const ids = picked.filter((id) => !!id && own.has(id));
       if (ids.length) byElection[election.id] = ids;
     }
     return byElection;
@@ -251,6 +254,7 @@ Everything that differs between entity types is a text whose key the page builds
     {:else}
       <ConstituencySelector
         elections={toChoose}
+        combineElections={false}
         {useSingleGroup}
         bind:selected
         bind:selectionComplete
@@ -262,6 +266,14 @@ Everything that differs between entity types is a text whose key the page builds
         <p class="small-info mt-xs">{t('contestantApp.nominations.constituencies.severalKept')}</p>
       </section>
     {/each}
+    {#if ready && !selectionComplete}
+      <p
+        class="small-info mt-sm text-center"
+        id={SELECT_FIRST_ID}
+        data-testid="contestant-nomination-constituencies-select-first">
+        {t('contestantApp.nominations.constituencies.selectFirst')}
+      </p>
+    {/if}
     {#if noElectionHeld}
       <p
         class="small-info mt-sm text-center"
@@ -280,7 +292,8 @@ Everything that differs between entity types is a text whose key the page builds
       text={t('common.continue')}
       loading={!ready}
       disabled={!canSubmit}
-      aria-describedby={noElectionHeld ? NO_ELECTION_ID : undefined}
+      disabledReasonId={noElectionHeld ? NO_ELECTION_ID : ready && !selectionComplete ? SELECT_FIRST_ID : undefined}
+      onDisabledPress={() => document.querySelector<HTMLElement>('main :is(select, input):not([disabled])')?.focus()}
       onclick={handleSubmit}
       data-testid="contestant-nomination-constituencies-continue" />
     <Button

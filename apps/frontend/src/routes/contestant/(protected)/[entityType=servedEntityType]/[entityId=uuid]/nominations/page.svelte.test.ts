@@ -1102,15 +1102,20 @@ async function press(root: ParentNode, selector: string): Promise<void> {
 }
 
 describe('the nominations page — Edit and Delete on a card', () => {
-  it('offers Edit and Delete on each card of a writable nomination, Edit leading to the details step with every writable nomination chosen', () => {
+  it('offers Edit and Delete on each card of a writable nomination, Edit leading to the details step with every writable nomination chosen in its own election', () => {
     const target = render(
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
 
     const details = `/route/ContestantAppNominationDetails?${JSON.stringify(
-      selectionSearch({ electionIds: ['election-1', 'election-2'], constituencyIds: ['constituency-1'] })
+      selectionSearch({
+        electionIds: ['election-1', 'election-2'],
+        constituencyIds: ['constituency-1'],
+        constituencyIdsByElection: { 'election-1': ['constituency-1'], 'election-2': ['constituency-1'] }
+      })
     )}`;
+    expect(details).toContain('nominationContest');
     for (const card of cardsOf(target)) {
       const edit = one(card, CARD_EDIT);
       expect(edit.tagName).toBe('A');

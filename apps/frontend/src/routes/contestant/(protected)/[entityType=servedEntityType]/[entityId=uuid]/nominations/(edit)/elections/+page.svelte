@@ -170,7 +170,11 @@ Everything that differs between entity types is a text whose key the page builds
       text={t('common.continue')}
       loading={!ready}
       disabled={!canSubmit}
-      aria-describedby={ready && !chosen.length ? HINT_ID : undefined}
+      disabledReasonId={ready && !chosen.length ? HINT_ID : undefined}
+      onDisabledPress={() =>
+        document
+          .querySelector<HTMLElement>('[data-testid="contestant-nomination-elections-list"] input:not([disabled])')
+          ?.focus()}
       onclick={handleSubmit}
       data-testid="contestant-nomination-elections-continue" />
     <Button

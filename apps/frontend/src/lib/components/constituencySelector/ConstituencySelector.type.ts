@@ -8,6 +8,10 @@ export type ConstituencySelectorProps = SvelteHTMLElements['div'] & {
    */
   elections: Array<Election>;
   /**
+   * If `false`, each `Election` has a section of its own, headed by its name when there are several, also where two `Election`s share a `ConstituencyGroup` or one's group is implied by another's, and what is selected for one `Election` is never selected for another. Not read with `useSingleGroup`. @default true
+   */
+  combineElections?: boolean;
+  /**
    * If `true`, the `Constituency`s are not ordered alphabetically. Default `false`.
    */
   disableSorting?: boolean;

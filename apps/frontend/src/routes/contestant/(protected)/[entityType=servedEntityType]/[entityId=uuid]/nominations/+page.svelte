@@ -179,14 +179,13 @@ Return follows it and leads to the entity's home wherever the main button leads 
   /** The ids of the nominations whose cards offer Edit and Delete. */
   const actionIds = $derived(new Set(cardActionsOffered ? writable.map((nomination) => nomination.id) : []));
 
-  /** Where Edit leads: the details step, with the election and the constituency of every nomination the editor manages chosen. For an entity that chooses several constituencies in one election, each constituency is chosen in its own nomination's election alone. */
+  /** Where Edit leads: the details step, with the election and the constituency of every nomination the editor manages chosen, each constituency in its own nomination's election alone. */
   const editHref = $derived(
     getRoute.current({
       route: 'ContestantAppNominationDetails',
       ...selectionSearch(
         selectionOfContests({
-          contests: writable.map(({ electionId, constituencyId }) => ({ electionId, constituencyId })),
-          severalConstituencies: !!facts?.severalConstituencies
+          contests: writable.map(({ electionId, constituencyId }) => ({ electionId, constituencyId }))
         })
       )
     })

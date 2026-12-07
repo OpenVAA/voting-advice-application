@@ -360,8 +360,7 @@ When reading the data again forwards the user to another step of the editor, bec
       ...selectionSearch(
         selectionOfContests({
           contests: data.nominationContests,
-          keptElectionIds: data.nominationKeptElectionIds,
-          severalConstituencies: !!data.nominationScope?.severalConstituencies
+          keptElectionIds: data.nominationKeptElectionIds
         })
       )
     });

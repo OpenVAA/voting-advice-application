@@ -10,6 +10,7 @@
         "candidate": "Aucune élection à laquelle vous pouvez vous présenter n’a lieu dans cette circonscription.",
         "organization": "Aucune élection à laquelle votre parti peut se présenter n’a lieu dans cette circonscription."
       },
+      "selectFirst": "Sélectionnez une circonscription pour chaque élection pour continuer.",
       "severalKept": "Vous avez plusieurs candidatures à cette élection. Elles sont conservées telles quelles ; vous pourrez en modifier les détails à l’étape suivante.",
       "title": {
         "candidate": "Quelle est votre circonscription ?",

@@ -5,7 +5,7 @@
  *
  * What the entity's nominations change is asked of `startingSelectionOf` and `constituencyChoiceOf` of `#lib/contestant/nominations/index.ts`, and counted nowhere else: the elections that are chosen on arrival, the constituencies that are selected on arrival, and the elections that have no constituency to choose because the entity holds several nominations in them. Such an election is left out of the question the ordering module is asked, and its nominations are kept as they are stored.
  *
- * An entity that chooses several constituencies in one election, an organization, has no such election: in every chosen election it chooses one or more constituencies, the address carries each of them with its election, and every stored nomination of it is selected on arrival in its own constituency. Two elections that share a constituency group therefore each hold their own constituencies. Any other entity chooses one constituency in each election.
+ * An entity that chooses several constituencies in one election, an organization, has no such election: in every chosen election it chooses one or more constituencies, and every stored nomination of it is selected on arrival in its own constituency. Any other entity chooses one constituency in each election. Either way the address carries each constituency chosen on the constituency step with its election, so two elections that share a constituency group, or whose constituencies lie in one another's, each hold their own constituencies, and a constituency chosen for one election never moves the entity's nomination in another.
  *
  * WHO CALLS IT: the page loads of the three steps, with the temporary data root of `selectionDataOf`, and the pages of the three steps, with the values they read from the context in their own scope. Every function takes values and returns fresh ones.
  *
@@ -53,7 +53,7 @@ export type NominationSelection = {
   electionIds: Array<Id>;
   /** The ids of the chosen constituencies, each once. */
   constituencyIds: Array<Id>;
-  /** For an entity that chooses several constituencies in one election: the ids of the constituencies chosen in each election, by the election's id, each of them also in `constituencyIds`. An election it holds no entry for has none chosen. Left out where the chosen constituencies are read for every chosen election alike: for an entity that chooses one in each election, while a constituency group is chosen first, and for an address that carries no election with its constituency. */
+  /** The ids of the constituencies chosen in each election, by the election's id, each of them also in `constituencyIds`. An election it holds no entry for has the chosen constituencies that no election holds. Left out where the chosen constituencies are read for every chosen election alike: while a constituency group is chosen first, and for an address that carries no election with its constituency. */
   constituencyIdsByElection?: Record<Id, Array<Id>>;
 };
 
@@ -166,26 +166,23 @@ export function selectionSearch({
 }
 
 /**
- * The selection that chooses the contests given, and the elections given as kept as they are stored: each election once, and each constituency once, in the order given. For an entity that chooses several constituencies in one election it holds the constituencies of each election too, so that two elections that share a constituency each keep their own.
+ * The selection that chooses the contests given, and the elections given as kept as they are stored: each election once, and each constituency once, in the order given. It holds the constituencies of each election too, so that two elections that share a constituency, or whose constituencies lie in one another's, each keep their own.
  * @param contests - The elections and constituencies chosen.
  * @param keptElectionIds - The ids of the elections chosen with no constituency, whose nominations are kept as they are stored.
- * @param severalConstituencies - Whether the entity chooses several constituencies in one election.
  * @returns A fresh selection.
  */
 export function selectionOfContests({
   contests,
-  keptElectionIds = [],
-  severalConstituencies
+  keptElectionIds = []
 }: {
   contests: ReadonlyArray<NominationContest>;
   keptElectionIds?: ReadonlyArray<Id>;
-  severalConstituencies?: boolean;
 }): NominationSelection {
   const selection = {
     electionIds: [...new Set([...contests.map((contest) => contest.electionId), ...keptElectionIds])],
     constituencyIds: [...new Set(contests.map((contest) => contest.constituencyId))]
   };
-  if (!severalConstituencies) return selection;
+  if (!contests.length) return selection;
   const byElection: Record<Id, Array<Id>> = {};
   for (const { electionId, constituencyId } of contests) {
     const ids = (byElection[electionId] ??= []);
@@ -380,7 +377,7 @@ export function constituenciesStepSelection({ admissible, selection }: StepInput
 /**
  * What the constituency step is shown with, beside its selection: the elections its selector is handed, the elections that have a section in a selector's place, and the constituency to select on arrival for each election the selector is handed.
  *
- * The constituency of an election on arrival is the one the address names for it, and otherwise that of the entity's one nomination in it. For an entity that chooses several constituencies in one election they are every constituency of the address the election is held in, and otherwise those of all its nominations in it; where the address carries each election with its constituencies, only those it carries with that election are read. A stored constituency is looked up for its own election, so two elections that share their constituencies each start from their own. While a constituency group is chosen first the one selector is over that group, and it shows a constituency as selected only where the group holds it.
+ * The constituency of an election on arrival is the one the address names for it, and otherwise that of the entity's one nomination in it. For an entity that chooses several constituencies in one election they are every constituency of the address the election is held in, and otherwise those of all its nominations in it. Where the address carries each election with its constituencies, only those it carries with that election are read. A stored constituency is looked up for its own election, so two elections that share their constituencies each start from their own. While a constituency group is chosen first the one selector is over that group, and it shows a constituency as selected only where the group holds it.
  * @param facts - The values the step decides from.
  * @returns A fresh object.
  */
@@ -394,18 +391,15 @@ export function constituenciesStepChoice(facts: StepInput): ConstituencyStepChoi
     (election) => choice.toChoose.includes(election.id) && (singleGroup || !election.singleConstituency)
   );
 
-  const named = constituenciesOf(dataRoot, selection.constituencyIds);
   const starting = startingSelectionOf(nominations);
   const onArrival: Record<Id, Array<Id>> = {};
   for (const election of toChoose) {
     const storedIds = starting.find(({ electionId }) => electionId === election.id)?.constituencyIds ?? [];
+    const named = constituenciesOf(dataRoot, chosenConstituencyIdsIn(selection, election.id));
+    const stored = constituenciesOf(dataRoot, storedIds);
     const constituencies = facts.severalConstituencies
-      ? constituenciesOnArrivalOf({
-          election,
-          named: constituenciesOf(dataRoot, chosenConstituencyIdsIn(selection, election.id)),
-          stored: constituenciesOf(dataRoot, storedIds)
-        })
-      : constituencyOnArrivalOf({ election, named, stored: constituenciesOf(dataRoot, storedIds) });
+      ? constituenciesOnArrivalOf({ election, named, stored })
+      : constituencyOnArrivalOf({ election, named, stored });
     if (constituencies.length) onArrival[election.id] = constituencies.map((constituency) => constituency.id);
   }
 
@@ -480,7 +474,7 @@ export function hasSelectionStep(facts: Omit<SelectionFacts, 'selection'>): bool
 }
 
 /**
- * The contests of a selection: each chosen election, in the order the elections are offered, with its one constituency or the one of the chosen constituencies it takes. For an entity that chooses several constituencies in one election, an election with several constituencies takes every constituency chosen for it that it is held in, each a contest of its own, in the data root's order: those the selection holds for that election where it holds the constituencies of each election, and otherwise every chosen one.
+ * The contests of a selection: each chosen election, in the order the elections are offered, with its one constituency or the one of the constituencies chosen for it that it takes. For an entity that chooses several constituencies in one election, an election with several constituencies takes every constituency chosen for it that it is held in, each a contest of its own, in the data root's order. The constituencies chosen for an election are read as `chosenConstituencyIdsIn` reads them.
  * @param facts - The data root, the admissible elections, the selection and whether the entity chooses several constituencies in one election.
  * @returns The contests, or `undefined` when no election is chosen or a chosen election has several constituencies and none of them is chosen.
  */
@@ -493,15 +487,13 @@ export function contestsOf({
   Array<NominationContest> | undefined {
   const chosen = admissible.filter((election) => selection.electionIds.includes(election.id));
   if (!chosen.length) return undefined;
-  const constituencies = constituenciesOf(dataRoot, selection.constituencyIds);
   const contests: Array<NominationContest> = [];
   for (const election of chosen) {
+    const constituencies = constituenciesOf(dataRoot, chosenConstituencyIdsIn(selection, election.id));
     const taken = election.singleConstituency
       ? [election.singleConstituency]
       : severalConstituencies
-        ? election.getApplicableConstituencies(
-            constituenciesOf(dataRoot, chosenConstituencyIdsIn(selection, election.id))
-          )
+        ? election.getApplicableConstituencies(constituencies)
         : [election.getMostSpecificConstituency(constituencies)].filter((c): c is Constituency => !!c);
     if (!taken.length) return undefined;
     for (const constituency of taken) contests.push({ electionId: election.id, constituencyId: constituency.id });
@@ -597,10 +589,14 @@ function choiceAmong(
   });
 }
 
-/** The ids of the constituencies a selection chooses for an election: those it holds for the election where it holds the constituencies of each election, and otherwise every chosen one. */
+/** The ids of the constituencies a selection chooses for an election: those it holds for the election where it holds the constituencies of each election; for an election it holds none for, the chosen ones that no election holds; and where it holds the constituencies of no election, every chosen one. So a constituency chosen for one election is never read for another. */
 function chosenConstituencyIdsIn(selection: NominationSelection, electionId: Id): Array<Id> {
-  if (!selection.constituencyIdsByElection) return selection.constituencyIds;
-  return selection.constituencyIdsByElection[electionId] ?? [];
+  const byElection = selection.constituencyIdsByElection;
+  if (!byElection) return selection.constituencyIds;
+  const own = byElection[electionId];
+  if (own) return own;
+  const paired = new Set(Object.values(byElection).flat());
+  return selection.constituencyIds.filter((id) => !paired.has(id));
 }
 
 /** A selection with the constituencies of each election given, each of them also among its chosen constituencies, after those it holds. The selection as it is where none are given. */

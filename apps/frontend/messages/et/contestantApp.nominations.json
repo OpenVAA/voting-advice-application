@@ -10,6 +10,7 @@
         "candidate": "Selles valimisringkonnas ei toimu valimisi, kus sa saaksid kandideerida.",
         "organization": "Selles valimisringkonnas ei toimu valimisi, kus sinu erakond saaks kandideerida."
       },
+      "selectFirst": "Jätkamiseks vali igaks valimiseks valimisringkond.",
       "severalKept": "Sul on nendel valimistel mitu kandidatuuri. Need jäävad nii, nagu on; nende andmeid saad muuta järgmises sammus.",
       "title": {
         "candidate": "Milline on sinu valimisringkond?",

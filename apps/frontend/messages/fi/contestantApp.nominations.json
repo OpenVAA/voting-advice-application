@@ -10,6 +10,7 @@
         "candidate": "Tässä vaalipiirissä ei järjestetä vaalia, jossa voit olla ehdolla.",
         "organization": "Tässä vaalipiirissä ei järjestetä vaalia, jossa puolueesi voi olla ehdolla."
       },
+      "selectFirst": "Valitse vaalipiiri jokaiseen vaaliin jatkaaksesi.",
       "severalKept": "Sinulla on tässä vaalissa useita ehdokkuuksia. Ne säilytetään sellaisinaan; voit muuttaa niiden tietoja seuraavassa vaiheessa.",
       "title": {
         "candidate": "Mikä on vaalipiirisi?",
