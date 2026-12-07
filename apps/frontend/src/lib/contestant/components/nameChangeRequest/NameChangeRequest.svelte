@@ -6,6 +6,7 @@ What the profile shows of an entity's name change requests: the button that asks
 
 - A request is offered only while the names are locked because the entity is confirmed (`locked-confirmed`), and not while contestant editing is locked, under which the backend refuses it. An unconfirmed entity edits its names directly.
 - The dialog shows the profile's own name fields, through `EntityProfileFields`, filled with the pending request's names or, with none pending, the names the entity holds. A candidate asks for a first and last name, an organization for a name and a short name by locale. Send is available once every required name is filled and the names differ from the held ones. A request that lands closes the dialog and the notices are read again; a refused one keeps the dialog and its values and says why.
+- The dialog's fields are a form that Send submits, also on Enter in a field.
 - A pending request is shown as waiting for the administrators. A new request replaces it, which the dialog says.
 - Each decided request is shown, approved or not accepted, a rejection with the administrator's reason as text, until the user dismisses it.
 - While an administrator acts as the entity, the pending request and the decisions are shown and nothing is offered: no request and no dismissal.
@@ -75,6 +76,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
 
   const TEST_ID = 'profile-name-request';
   const introId = $props.id();
+  const formId = `${introId}-form`;
 
   /** The sentence a refused request shows, by the backend's answer. */
   const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'ok'>, TranslationKey> = {
@@ -167,6 +169,27 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
     }
   }
 
+  /**
+   * Send the request on a submit of the dialog's form, by its button or by Enter in a field.
+   * @param event - The submit event, whose post is prevented.
+   */
+  function handleSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+    void send();
+  }
+
+  /**
+   * Send on Enter in a name field. A field commits its value on `change`, after which Send is enabled only once the page has updated, so the browser's own submission on Enter would find Send still disabled: the field is committed first, and the form submitted then.
+   * @param event - A keydown in the dialog's form.
+   */
+  function handleKeydown(event: KeyboardEvent): void {
+    const field = event.target;
+    if (event.key !== 'Enter' || event.isComposing || !(field instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    (event.currentTarget as HTMLFormElement).requestSubmit();
+  }
+
   async function send(): Promise<void> {
     if (!canSend) return;
     sending = true;
@@ -228,11 +251,14 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
         {/if}
       </div>
     {/each}
-    {#if notices.failed === 'dismiss'}
-      <p role="alert" class="text-error" data-testid="{TEST_ID}-dismiss-failed">
-        {t('contestantApp.basicInfo.nameRequest.dismissFailed')}
-      </p>
-    {/if}
+    <!-- Always rendered, so that a failure put into it is announced; while empty it takes back the column's gap. -->
+    <div aria-live="assertive" aria-atomic="true" class={notices.failed === 'dismiss' ? undefined : '-mt-sm'}>
+      {#if notices.failed === 'dismiss'}
+        <p class="text-error" data-testid="{TEST_ID}-dismiss-failed">
+          {t('contestantApp.basicInfo.nameRequest.dismissFailed')}
+        </p>
+      {/if}
+    </div>
 
     {#if offered}
       <Button
@@ -254,7 +280,13 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
         onClose={() => (dialogOpen = false)}
         data-testid="{TEST_ID}-dialog">
         {#if dialogOpen}
-          <div class="gap-md flex flex-col">
+          <form
+            id={formId}
+            method="POST"
+            novalidate
+            onsubmit={handleSubmit}
+            onkeydown={handleKeydown}
+            class="gap-md flex flex-col">
             <p id={introId}>
               {t(`contestantApp.basicInfo.nameRequest.intro.${type}`)}
               {#if pending}
@@ -269,17 +301,17 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
               onNameChange={handleNameChange}
               testIdPrefix="name-request-" />
             <p role="alert" class="text-error" data-testid="{TEST_ID}-problem">{problem ? t(problem) : ''}</p>
-          </div>
+          </form>
         {/if}
         {#snippet actions()}
           <div class="flex w-full flex-col items-center">
             <Button
-              type="button"
+              type="submit"
+              form={formId}
               variant="main"
               text={t('contestantApp.basicInfo.nameRequest.submit')}
               disabled={!canSend}
               loading={sending}
-              onclick={send}
               data-testid="{TEST_ID}-submit" />
             <Button
               type="button"

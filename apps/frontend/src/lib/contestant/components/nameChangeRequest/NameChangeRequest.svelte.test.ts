@@ -224,6 +224,32 @@ describe('NameChangeRequest — the dialog', () => {
     expect(dialog.hasAttribute('open')).toBe(false);
   });
 
+  it('sends on Enter in a field typed in and not yet committed', async () => {
+    const { target, requestNameChange } = render({ notices: fakeNotices(NO_NOTICES).state });
+    const dialog = await openDialog(target);
+    const lastName = one(dialog, 'name-request-profile-last-name') as HTMLInputElement;
+
+    lastName.value = 'King';
+    lastName.dispatchEvent(new Event('input', { bubbles: true }));
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    lastName.dispatchEvent(enter);
+    await settle();
+
+    expect(enter.defaultPrevented).toBe(true);
+    expect(requestNameChange).toHaveBeenCalledWith({ first_name: 'Ada', last_name: 'King' });
+  });
+
+  it('sends nothing on Enter while the names are unchanged', async () => {
+    const { target, requestNameChange } = render({ notices: fakeNotices(NO_NOTICES).state });
+    const dialog = await openDialog(target);
+    const firstName = one(dialog, 'name-request-profile-first-name') as HTMLInputElement;
+
+    firstName.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle();
+
+    expect(requestNameChange).not.toHaveBeenCalled();
+  });
+
   it('refuses to send a blank required name', async () => {
     const { target, requestNameChange } = render({ notices: fakeNotices(NO_NOTICES).state });
     const dialog = await openDialog(target);
