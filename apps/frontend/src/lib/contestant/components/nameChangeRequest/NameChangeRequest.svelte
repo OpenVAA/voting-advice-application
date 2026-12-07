@@ -280,6 +280,8 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
         onClose={() => (dialogOpen = false)}
         data-testid="{TEST_ID}-dialog">
         {#if dialogOpen}
+          <!-- svelte-warning: accepted — Enter in a field is delegated to the form, which commits the field before submitting; the fields themselves stay the interactive elements. -->
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
           <form
             id={formId}
             method="POST"

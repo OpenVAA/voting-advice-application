@@ -223,13 +223,18 @@ export const testIds = {
     },
     questions: {
       card: 'contestant-questions-card',
-      cardAction: 'contestant-questions-card-action',
+      // The link in a card's heading to the question's own page.
+      cardLink: 'contestant-questions-card-link',
       list: 'contestant-questions-list',
       start: 'contestant-questions-start',
       // The overview's shortcut to the next unanswered question, shown while some but not all are answered.
       continue: 'contestant-questions-continue',
+      // The answer input of the single-question page; the questions list's inputs carry `cardAnswer`, so that a locator of the one never finds the other.
       answerInput: 'contestant-questions-answer',
+      cardAnswer: 'contestant-questions-card-answer',
       commentInput: 'contestant-questions-comment',
+      // The questions list's single-row open-answer field, shown while a question's open answer holds no text; typing into it turns it into `commentInput`.
+      commentCompact: 'contestant-questions-comment-compact',
       saveButton: 'contestant-questions-save',
       // The sentence beside the Save button that says why it is disabled while the question is unanswered.
       saveReason: 'contestant-questions-save-reason',
@@ -242,15 +247,7 @@ export const testIds = {
       intro: 'contestant-questions-intro',
       // The neutral page of an entity with no opinion questions, and its one button.
       none: 'contestant-questions-none',
-      noneReturn: 'contestant-questions-none-return',
-      // The overview's button to the page of every opinion question, shown while answers are not locked.
-      answerAll: 'contestant-questions-answer-all',
-      // The page of every opinion question: each category's <section>, each question's card, and its three buttons.
-      allCategory: 'contestant-questions-all-category',
-      allCard: 'contestant-questions-all-card',
-      allSave: 'contestant-questions-all-save',
-      allCancel: 'contestant-questions-all-cancel',
-      allReturn: 'contestant-questions-all-return'
+      noneReturn: 'contestant-questions-none-return'
     },
     settings: {
       newPassword: 'settings-new-password',

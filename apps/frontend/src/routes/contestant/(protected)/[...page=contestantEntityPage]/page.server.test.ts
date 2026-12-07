@@ -44,7 +44,7 @@ function parentWith(entities: Array<UserEntity> | null) {
 }
 
 /** The five forms of sub-path that name an entity page. */
-const SUB_PATHS = ['profile', 'questions', 'questions/all', `questions/${QUESTION_ID}`, 'preview', 'nominations'];
+const SUB_PATHS = ['profile', 'questions', `questions/${QUESTION_ID}`, 'preview', 'nominations'];
 
 const APP_ROOT = '/contestant';
 

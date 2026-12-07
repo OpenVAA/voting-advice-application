@@ -26,7 +26,11 @@ This is an automatically generated map of the route directories under `apps/fron
     ├── admin/
     │   ├── (protected)/
     │   │   ├── argument-condensation/
+    │   │   ├── contestants/
+    │   │   │   └── [entityType=servedEntityType]/
+    │   │   │       └── [entityId=uuid]/
     │   │   ├── jobs/
+    │   │   ├── pending-tasks/
     │   │   └── question-info/
     │   ├── email-sent/
     │   ├── forgot-password/
@@ -70,7 +74,6 @@ This is an automatically generated map of the route directories under `apps/fron
         │           │   ├── preview/
         │           │   ├── profile/
         │           │   └── questions/
-        │           │       ├── all/
         │           │       └── [questionId]/
         │           └── nominations/
         │               └── (edit)/

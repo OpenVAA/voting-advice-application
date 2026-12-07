@@ -7,6 +7,7 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { createAnswerAutosave } from './answerAutosave.svelte';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { AnswerAutosave } from './answerAutosave.svelte';
@@ -43,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup() {
+function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']) {
   let draft = $state<Answers>({});
   /** The entity the fake store has loaded, `undefined` once it is left. */
   let loaded: string | undefined = 'A';
@@ -80,7 +81,7 @@ function setup() {
   };
   let autosave!: AnswerAutosave;
   cleanup = $effect.root(() => {
-    autosave = createAnswerAutosave({ userData: userData as never });
+    autosave = createAnswerAutosave({ userData: userData as never, onFailed });
   });
   return {
     autosave,
@@ -101,6 +102,34 @@ function setup() {
 }
 
 describe('createAnswerAutosave', () => {
+  it.each([
+    ['is not verified', false, (write: ReturnType<typeof deferred<WriteResult>>) => write.resolve({ type: 'failure' })],
+    [
+      'is refused for the lock',
+      true,
+      (write: ReturnType<typeof deferred<WriteResult>>) => write.reject(new AnswersLockedError())
+    ],
+    ['throws', false, (write: ReturnType<typeof deferred<WriteResult>>) => write.reject(new Error('boom'))]
+  ] as const)('tells onFailed when a write %s, and whether the lock refused it', async (_, byLock, fail) => {
+    const onFailed = vi.fn();
+    const { autosave, writes } = setup(onFailed);
+    autosave.stage('q', { value: 'a' });
+    fail(writes[0]);
+    await settle();
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith('q', { refusedByLock: byLock });
+  });
+
+  it('tells onFailed nothing when a write is stored or refused as changed elsewhere', async () => {
+    const onFailed = vi.fn();
+    const { autosave, writes } = setup(onFailed);
+    autosave.stage('q', { value: 'a' });
+    writes[0].resolve({ type: 'changed' });
+    autosave.stage('r', { value: 'b' });
+    writes[1].resolve({ type: 'success' });
+    await settle();
+    expect(onFailed).not.toHaveBeenCalled();
+  });
+
   it('drafts a staged answer and writes it, saying saving and then saved', async () => {
     const { autosave, userData, saveAnswers, writes, clearDraft } = setup();
     autosave.stage('q', { value: 'a' });

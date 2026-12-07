@@ -1,14 +1,7 @@
 {
   "contestantApp.questions": {
-    "all": {
-      "ingress": "Choisissez votre réponse à chaque affirmation ci-dessous, puis enregistrez-les toutes en une fois. Vous pouvez justifier une réponse sur la page de la question.",
-      "title": "Répondre à toutes les questions"
-    },
-    "answerAll": "Répondre à toutes les questions sur une seule page",
-    "answerQuestion": "Répondre à cette question",
     "answerQuestionFirst": "Veuillez d’abord répondre à la question",
     "answerSaveError": "Échec de l’enregistrement de la réponse",
-    "editAnswer": "Modifier votre réponse",
     "enterMissingAnswers": "Saisir les réponses manquantes",
     "error": {
       "answerNotFound": "Réponse introuvable pour la question {questionId}",
@@ -38,7 +31,6 @@
           "numUnansweredQuestions=*": "Il vous reste {numUnansweredQuestions} questions sans réponse."
         }
       }
-    ],
-    "viewAnswer": "Voir votre réponse"
+    ]
   }
 }

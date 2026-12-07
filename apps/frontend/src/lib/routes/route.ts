@@ -157,8 +157,6 @@ export const ROUTE = {
   ContestantAppProfile: `${CONTESTANT_NOMINATED}/profile`,
   ContestantAppQuestion: `${CONTESTANT_NOMINATED}/questions/[questionId]`,
   ContestantAppQuestions: `${CONTESTANT_NOMINATED}/questions`,
-  /** Every opinion question of the entity being edited on one page, for answering. */
-  ContestantAppQuestionsAll: `${CONTESTANT_NOMINATED}/questions/all`,
   /** The endpoint that starts the identity provider's flow. The registration screen posts the chosen entity type to it under the page's locale, which it asks the provider to show its screens in, and leaves for the address it answers. */
   ContestantAppIdentityProviderAuthorize: `${API_ROOT}/oidc/authorize`,
   /** The identity provider's callback, where the provider sends the browser back after identification. The authorize endpoint gives the provider this path on its own origin. */

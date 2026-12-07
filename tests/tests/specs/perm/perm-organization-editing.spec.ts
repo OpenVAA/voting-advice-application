@@ -374,7 +374,7 @@ test.describe('perm-organization-editing: the questions', () => {
         total: OPINION_QUESTION_COUNT
       });
       await contestantQuestionsOverviewPage.expectCompletionMessage();
-      await contestantQuestionsOverviewPage.expectCardText(UNANSWERED_OPINION_QUESTION, ENTERED_ANSWERS.comment);
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(UNANSWERED_OPINION_QUESTION, ENTERED_ANSWERS.comment);
       await contestantQuestionsOverviewPage.goToQuestion(UNANSWERED_OPINION_QUESTION);
       await contestantQuestionPage.expectSelectedChoice(ENTERED_ANSWERS.choice);
 

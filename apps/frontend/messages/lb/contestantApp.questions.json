@@ -1,14 +1,7 @@
 {
   "contestantApp.questions": {
-    "all": {
-      "ingress": "Wielt Är Äntwert op all Aussoe hei ënnendrënner a späichert se dann all op eemol. Eng Äntwert kënnt Dir op der eegener Säit vun der Fro begrënnen.",
-      "title": "All d'Froen beäntweren"
-    },
-    "answerAll": "All d'Froen op enger Säit beäntweren",
-    "answerQuestion": "Dës Fro beäntwerten",
     "answerQuestionFirst": "Beäntwert wgl. fir d’éischt d’Fro",
     "answerSaveError": "D’Äntwert konnt net gespäichert ginn",
-    "editAnswer": "Är Äntwert änneren",
     "enterMissingAnswers": "Feelend Äntwerten aginn",
     "error": {
       "answerNotFound": "Keng Äntwert fonnt fir Fro {questionId}",
@@ -38,7 +31,6 @@
           "numUnansweredQuestions=*": "Et bleiwen {numUnansweredQuestions} onbeäntwert Froen iwwreg."
         }
       }
-    ],
-    "viewAnswer": "Är Äntwert gesinn"
+    ]
   }
 }

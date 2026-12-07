@@ -1,4 +1,5 @@
 import { log } from '@openvaa/app-shared';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { EntityUserDataState, SaveAnswersResult } from '#lib/contexts/contestant/entityUserDataState.type.ts';
@@ -51,12 +52,15 @@ export type AnswerAutosave = {
  *
  * A failed write keeps the draft, in the browser too, and is logged with the question's id and the kind of failure, never the text; the next stage of the question, or the page's Save, stores it. A write refused because the entity changed elsewhere keeps the draft too and is not repeated on its own, even for stages made while it ran: it is stored by `saveAgain`, the next stage or the page's Save.
  * @param userData - The answer store.
+ * @param onFailed - Called after a write of a question that was not stored, with whether the database refused it because answers are locked. Not called for a write refused because the entity changed elsewhere.
  * @returns The autosave.
  */
 export function createAnswerAutosave({
-  userData
+  userData,
+  onFailed
 }: {
   userData: Pick<EntityUserDataState, 'setAnswer' | 'answerSaver' | 'current' | 'unsavedQuestionIds'>;
+  onFailed?: (questionId: Id, details: { refusedByLock: boolean }) => void;
 }): AnswerAutosave {
   const states = $state<Record<Id, AutosaveState>>({});
   const staged = $state<Record<Id, LocalizedAnswer>>({});
@@ -72,8 +76,12 @@ export function createAnswerAutosave({
     return JSON.stringify(userData.current?.entity.answers?.[questionId]) === JSON.stringify(last);
   }
 
+  /** Whether the last failed write of each question was refused because answers are locked. */
+  const refusedByLock = new Map<Id, boolean>();
+
   /** Store a question's draft once, and say how the write ended. */
   async function attempt(questionId: Id): Promise<'saved' | 'failed' | 'changed'> {
+    refusedByLock.set(questionId, false);
     try {
       const save = targets.get(questionId) ?? userData.answerSaver();
       const result = await save([questionId]);
@@ -81,6 +89,7 @@ export function createAnswerAutosave({
       if (result.type === 'changed') return 'changed';
       log.error(`Autosave of question ${questionId} failed: the write was not verified`);
     } catch (e) {
+      refusedByLock.set(questionId, e instanceof AnswersLockedError);
       log.error(`Autosave of question ${questionId} failed: ${e instanceof Error ? e.name : 'unknown error'}`);
     }
     return 'failed';
@@ -97,6 +106,7 @@ export function createAnswerAutosave({
     again.delete(questionId);
     running.delete(questionId);
     states[questionId] = outcome;
+    if (outcome === 'failed') onFailed?.(questionId, { refusedByLock: refusedByLock.get(questionId) ?? false });
     if (outcome === 'saved' && !userData.unsavedQuestionIds.includes(questionId)) delete staged[questionId];
   }
 

@@ -1,14 +1,7 @@
 {
   "contestantApp.questions": {
-    "all": {
-      "ingress": "Välj ditt svar på varje påstående nedan och spara dem sedan alla på en gång. Du kan motivera ett svar på frågans egen sida.",
-      "title": "Svara på alla frågor"
-    },
-    "answerAll": "Svara på alla frågor på en sida",
-    "answerQuestion": "Besvara denna fråga",
     "answerQuestionFirst": "Vänligen svara frågan först",
     "answerSaveError": "Det gick inte att spara svaret",
-    "editAnswer": "Redigera ditt svar",
     "enterMissingAnswers": "Fyll i saknade svar",
     "error": {
       "answerNotFound": "Svar hittades inte för frågan {questionId}",
@@ -38,7 +31,6 @@
           "numUnansweredQuestions=*": "Du har fortfarande {numUnansweredQuestions} obesvarade frågor."
         }
       }
-    ],
-    "viewAnswer": "Visa ditt svar"
+    ]
   }
 }

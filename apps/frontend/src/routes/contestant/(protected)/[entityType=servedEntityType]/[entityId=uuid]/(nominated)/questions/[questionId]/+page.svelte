@@ -416,6 +416,7 @@ The Save button stores the answer and leads on: to the first opinion question th
             {answer}
             mode={answersLocked ? 'display' : 'answer'}
             onShadedBg
+            warnUnmetConstraint
             bind:valid={answerValid}
             onChange={handleValueChange}
             data-testid="contestant-questions-answer" />

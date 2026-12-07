@@ -186,7 +186,8 @@ vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked
 vi.mock('#lib/dynamic-components/questionHeading/index.ts', () => ({ QuestionHeading: () => undefined }));
 /** The props the page last handed the answer input, through which a case chooses an answer. */
 const answerInput = vi.hoisted(() => ({
-  props: undefined as { onChange: (change: { value: unknown; question: unknown }) => void } | undefined
+  props: undefined as
+    { onChange: (change: { value: unknown; question: unknown }) => void; warnUnmetConstraint?: boolean } | undefined
 }));
 vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -303,6 +304,14 @@ function storeOnSave(saved: FakeQuestion): void {
     return { type: 'success' };
   });
 }
+
+describe('question page — the answer input', () => {
+  it('asks for the warning colour of a multiple-choice constraint while it is not met', () => {
+    render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    expect(answerInput.props?.warnUnmetConstraint).toBe(true);
+  });
+});
 
 describe('question page — the label of the Save button', () => {
   it.each([

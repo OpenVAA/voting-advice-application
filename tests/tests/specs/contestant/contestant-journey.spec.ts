@@ -680,13 +680,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       );
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextMoveUp).first()
-      ).toHaveAccessibleName('Move up');
+      ).toHaveAccessibleName(/^Move up, item 1 of \d+$/);
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextMoveDown).first()
-      ).toHaveAccessibleName('Move down');
+      ).toHaveAccessibleName(/^Move down, item 1 of \d+$/);
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextRemove).first()
-      ).toHaveAccessibleName('Remove item');
+      ).toHaveAccessibleName(/^Remove item, item 1 of \d+$/);
       await contestantProfilePage.submit();
       // Post-submit lands on home. The required field is still empty, so the profile stays incomplete beside the open opinions, and the preview stays closed.
       await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
@@ -789,7 +789,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // Q1 card round-trips OPEN_ANSWER_1.
       const q1Card = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
       await expect(q1Card.first()).toBeVisible();
-      await expect(q1Card.first()).toContainText(OPEN_ANSWER_1);
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_1);
       // Q2 card is visible and rendered as an answer-able question.
       const q2Card = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-2-likert4\]/);
       await expect(q2Card.first()).toBeVisible();
@@ -813,8 +813,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.clickContinue();
       // Return to overview and confirm round-trip of the edited values.
       await contestantQuestionsOverviewPage.goToPage();
-      const q1CardEdited = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
-      await expect(q1CardEdited.first()).toContainText(OPEN_ANSWER_1_EDITED);
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_1_EDITED);
     });
 
     // ============== Step 18.5: multi-choice type-specific ========
@@ -896,7 +895,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const boolId = currentQuestionId(page);
       await expect(contestantQuestionPage.choicesFor(boolId, 'radio')).toHaveCount(2);
       await expect(contestantQuestionPage.choicesFor(boolId, 'checkbox')).toHaveCount(0);
-      // OpinionQuestionInput synthesizes boolean choices as ['no'→false, 'yes'→true], so index 0 saves the FALSY value deliberately: the overview must still show a falsy answer as answered. If it did not, the card below would render no display markup and its action would read "Answer this question", so all three assertions would fail.
+      // OpinionQuestionInput synthesizes boolean choices as ['no'→false, 'yes'→true], so index 0 saves the FALSY value deliberately: the overview must still show a falsy answer as answered. If it did not, the card's answering input below would show no choice checked.
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
@@ -904,8 +903,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const boolCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-5-boolean\]/);
       await expect(boolCard.first()).toBeVisible();
       await expect(boolCard.first().getByTestId('question-choice').first()).toBeVisible();
-      // Discriminating assertion: the card's call to action must be the EDIT label ("Edit Your Answer"), not the unanswered "Answer this question" — the card markup alone would render either way once the guard is right.
-      await expect(boolCard.first().getByTestId(testIds.contestant.questions.cardAction)).toHaveText(/edit/i);
+      // Discriminating assertion: the card's answering input must hold the falsy answer as chosen — an input rendered for an unanswered question would show no choice checked.
+      await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-5-boolean\]/, 0);
     });
 
     // ============== Step 19: walk remaining opinions ======================
@@ -1018,13 +1017,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
     // Every question is answered now, so the categories start collapsed; the card step expands them.
     await contestantQuestionsOverviewPage.goToPage();
-    await contestantQuestionsOverviewPage.expectCardText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
-    await expect(
-      contestantQuestionsOverviewPage
-        .getQuestionCard(/\[qu-opin-base-1-likert5\]/)
-        .first()
-        .getByTestId(testIds.contestant.questions.cardAction)
-    ).toHaveText(/edit/i);
+    await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
+    await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-1-likert5\]/, 2);
   });
 
   test('a candidate removes their portrait, and its stored file is deleted', async ({

@@ -1,14 +1,7 @@
 {
   "contestantApp.questions": {
-    "all": {
-      "ingress": "Vælg dit svar på hvert udsagn nedenfor, og gem dem derefter alle på én gang. Du kan begrunde et svar på spørgsmålets egen side.",
-      "title": "Besvar alle spørgsmål"
-    },
-    "answerAll": "Besvar alle spørgsmål på én side",
-    "answerQuestion": "Besvar dette spørgsmål",
     "answerQuestionFirst": "Besvar venligst spørgsmålet først",
     "answerSaveError": "Det lykkedes ikke at gemme svaret",
-    "editAnswer": "Rediger dit svar",
     "enterMissingAnswers": "Indtast manglende svar",
     "error": {
       "answerNotFound": "Der findes ikke noget svar til spørgsmål {questionId}",
@@ -38,7 +31,6 @@
           "numUnansweredQuestions=*": "Du har stadig {numUnansweredQuestions} ubesvarede spørgsmål."
         }
       }
-    ],
-    "viewAnswer": "Se dit svar"
+    ]
   }
 }

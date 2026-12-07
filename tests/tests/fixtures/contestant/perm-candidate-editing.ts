@@ -35,7 +35,6 @@ import { createContestantNominationEditor } from './contestantNominationEditor.f
 import { createContestantNominationsPage } from './contestantNominationsPage.fixture';
 import { createContestantProfilePage } from './contestantProfilePage.fixture';
 import { createContestantQuestionPage } from './contestantQuestionPage.fixture';
-import { createContestantQuestionsAllPage } from './contestantQuestionsAllPage.fixture';
 import { createContestantQuestionsOverviewPage } from './contestantQuestionsOverviewPage.fixture';
 import { createNotEditableNote } from './notEditableNote.fixture';
 import { TIMEOUTS } from '../../helpers';
@@ -57,7 +56,6 @@ import type { ContestantNominationEditorFixture } from './contestantNominationEd
 import type { ContestantNominationsPageFixture } from './contestantNominationsPage.fixture';
 import type { ContestantProfilePageFixture } from './contestantProfilePage.fixture';
 import type { ContestantQuestionPageFixture } from './contestantQuestionPage.fixture';
-import type { ContestantQuestionsAllPageFixture } from './contestantQuestionsAllPage.fixture';
 import type { ContestantQuestionsOverviewPageFixture } from './contestantQuestionsOverviewPage.fixture';
 import type { NotEditableNoteFixture } from './notEditableNote.fixture';
 
@@ -78,8 +76,6 @@ type CandidateEditingFixtures = {
   contestantProfilePage: ContestantProfilePageFixture;
   /** The page of one opinion question of the candidate. */
   contestantQuestionPage: ContestantQuestionPageFixture;
-  /** The page of every opinion question of the candidate. */
-  contestantQuestionsAllPage: ContestantQuestionsAllPageFixture;
   /** The questions list of the candidate. */
   contestantQuestionsOverviewPage: ContestantQuestionsOverviewPageFixture;
   /** The navigation menu. */
@@ -112,9 +108,6 @@ export const test = base.extend<CandidateEditingFixtures>({
   contestantQuestionPage: async ({ page }, use) => {
     await use(createContestantQuestionPage(page));
   },
-  contestantQuestionsAllPage: async ({ page }, use) => {
-    await use(createContestantQuestionsAllPage(page));
-  },
   contestantQuestionsOverviewPage: async ({ page }, use) => {
     await use(createContestantQuestionsOverviewPage(page));
   },
@@ -130,20 +123,18 @@ export { setContestantEditing } from '../../utils/permStateSteps';
 /**
  * The page fixtures a scan entry's `reach` speaks in, built over the page it is handed. They are the fixtures the `test` object offers under the same names.
  * @param page - The page of the scan, already opened under the session the entry's describe sets.
- * @returns The profile, the entity-pages, the question, the questions-list and the every-question fixtures of that page.
+ * @returns The profile, the entity-pages, the question and the questions-list fixtures of that page.
  */
 export function candidateEditingPagesOf(page: Page): {
   contestantEntityPages: ContestantEntityPagesFixture;
   contestantProfilePage: ContestantProfilePageFixture;
   contestantQuestionPage: ContestantQuestionPageFixture;
-  contestantQuestionsAllPage: ContestantQuestionsAllPageFixture;
   contestantQuestionsOverviewPage: ContestantQuestionsOverviewPageFixture;
 } {
   return {
     contestantEntityPages: createContestantEntityPages(page, new SupabaseAdminClient()),
     contestantProfilePage: createContestantProfilePage(page),
     contestantQuestionPage: createContestantQuestionPage(page),
-    contestantQuestionsAllPage: createContestantQuestionsAllPage(page),
     contestantQuestionsOverviewPage: createContestantQuestionsOverviewPage(page)
   };
 }

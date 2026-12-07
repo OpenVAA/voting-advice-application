@@ -1,14 +1,7 @@
 {
   "contestantApp.questions": {
-    "all": {
-      "ingress": "Vali allpool igale väitele oma vastus ja salvesta need kõik korraga. Vastust saad põhjendada küsimuse enda lehel.",
-      "title": "Vasta kõigile küsimustele"
-    },
-    "answerAll": "Vasta kõigile küsimustele ühel lehel",
-    "answerQuestion": "Vasta sellele küsimusele",
     "answerQuestionFirst": "Palun vasta esmalt küsimusele",
     "answerSaveError": "Vastuse salvestamine ebaõnnestus",
-    "editAnswer": "Muuda oma vastust",
     "enterMissingAnswers": "Vasta puuduvatele küsimustele",
     "error": {
       "answerNotFound": "Küsimusele {questionId} vastust ei leitud",
@@ -38,7 +31,6 @@
           "numUnansweredQuestions=*": "Sul on veel {numUnansweredQuestions} vastamata küsimust."
         }
       }
-    ],
-    "viewAnswer": "Vaata oma vastust"
+    ]
   }
 }
