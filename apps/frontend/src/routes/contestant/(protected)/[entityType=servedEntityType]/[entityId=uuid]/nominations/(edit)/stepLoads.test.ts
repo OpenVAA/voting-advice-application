@@ -885,7 +885,8 @@ describe('every step, for an organization in two elections over one constituency
         { electionId: 'regional', constituencyId: 'region-1' },
         { electionId: 'regional', constituencyId: 'region-2' },
         { electionId: 'county', constituencyId: 'region-1' }
-      ]
+      ],
+      severalConstituencies: true
     });
     expect(selection).toEqual({
       electionIds: BOTH,
@@ -903,7 +904,7 @@ describe('every step, for an organization in two elections over one constituency
     expect([...carried.electionIds].sort()).toEqual([...BOTH].sort());
   });
 
-  it('a selection with an election kept as stored carries no constituency with that election', () => {
+  it("a candidate's selection carries no constituency with its election", () => {
     expect(
       selectionOfContests({
         contests: [
@@ -912,11 +913,7 @@ describe('every step, for an organization in two elections over one constituency
         ],
         keptElectionIds: ['municipal']
       })
-    ).toEqual({
-      electionIds: ['regional', 'county', 'municipal'],
-      constituencyIds: ['region-1'],
-      constituencyIdsByElection: { regional: ['region-1'], county: ['region-1'] }
-    });
+    ).toEqual({ electionIds: ['regional', 'county', 'municipal'], constituencyIds: ['region-1'] });
   });
 
   it("Continue of the constituency step leads to the details step with each election's own constituencies", () => {
@@ -952,82 +949,6 @@ describe('every step, for an organization in two elections over one constituency
     expect(result).toMatchObject({
       nominationSelection: { constituencyIds: ['region-2'], constituencyIdsByElection: { county: ['region-2'] } },
       nominationConstituencyChoice: { onArrival: { regional: ['region-1', 'region-2'], county: ['region-2'] } }
-    });
-  });
-});
-
-describe('every step, for a candidate that adds a nomination in another election', () => {
-  /** Nominated in the second region in the county election, which shares the regional election's group. */
-  const IN_COUNTY: World = {
-    elections: ['regional', 'county', 'municipal'],
-    nominations: [{ electionId: 'county', constituencyId: 'region-2' }]
-  };
-
-  it("the details step is served with the constituency its address carries with each election, never another election's", async () => {
-    const result = await detailsLoad(
-      eventOf(
-        'details',
-        searchOf({ elections: ['regional', 'county'], contests: ['regional:region-1', 'county:region-2'] }),
-        parentDataOf(IN_COUNTY)
-      )
-    );
-    expect(result).toEqual({
-      nominationContests: [
-        { electionId: 'regional', constituencyId: 'region-1' },
-        { electionId: 'county', constituencyId: 'region-2' }
-      ],
-      nominationKeptElectionIds: []
-    });
-  });
-
-  it('the details step leaves a stored region where it is when a municipality in another region is carried with the municipal election', async () => {
-    const result = await detailsLoad(
-      eventOf(
-        'details',
-        searchOf({ elections: ['county', 'municipal'], contests: ['county:region-2', 'municipal:municipality-1a'] }),
-        parentDataOf(IN_COUNTY)
-      )
-    );
-    expect(result).toEqual({
-      nominationContests: [
-        { electionId: 'county', constituencyId: 'region-2' },
-        { electionId: 'municipal', constituencyId: 'municipality-1a' }
-      ],
-      nominationKeptElectionIds: []
-    });
-  });
-
-  it('the constituency step selects on arrival the constituency its address carries with each election, and the stored one of the other', async () => {
-    const result = await constituenciesLoad(
-      eventOf(
-        'constituencies',
-        searchOf({ elections: ['regional', 'county'], contests: ['regional:region-1'] }),
-        parentDataOf(IN_COUNTY)
-      )
-    );
-    expect(result).toMatchObject({
-      nominationConstituencyChoice: { onArrival: { regional: ['region-1'], county: ['region-2'] } }
-    });
-  });
-
-  it('an election the address carries no constituency with reads the constituencies it carries with no election', async () => {
-    const result = await detailsLoad(
-      eventOf(
-        'details',
-        searchOf({
-          elections: ['county', 'municipal'],
-          constituencies: ['municipality-2a'],
-          contests: ['county:region-2']
-        }),
-        parentDataOf(IN_COUNTY)
-      )
-    );
-    expect(result).toEqual({
-      nominationContests: [
-        { electionId: 'county', constituencyId: 'region-2' },
-        { electionId: 'municipal', constituencyId: 'municipality-2a' }
-      ],
-      nominationKeptElectionIds: []
     });
   });
 });

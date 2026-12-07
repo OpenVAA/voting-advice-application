@@ -413,7 +413,7 @@ export function createContestantNominationsPage(page: Page, admin: SupabaseAdmin
     },
 
     /**
-     * Assert that the view offers Add a nomination: exactly one link — an anchor whose address is the editor's entry under an entity — that is named by the text it shows and stands after the list of cards. With `shown` false, that the view holds no such link.
+     * Assert that the view offers Edit nominations: exactly one link — an anchor whose address is the editor's entry under an entity — that is named by the text it shows and stands after the list of cards. With `shown` false, that the view holds no such link.
      */
     async expectAddAction(shown: boolean): Promise<void> {
       await expect(container).toBeVisible({ timeout: TIMEOUTS.slowPage });
@@ -440,7 +440,7 @@ export function createContestantNominationsPage(page: Page, admin: SupabaseAdmin
     },
 
     /**
-     * Follow Add a nomination to the editor's entry. The press is a navigation inside the application and loads no new document. The link is one the server renders, so the press waits until the page has hydrated, before which the browser follows it itself.
+     * Follow Edit nominations to the editor's entry. The press is a navigation inside the application and loads no new document. The link is one the server renders, so the press waits until the page has hydrated, before which the browser follows it itself.
      */
     async pressAdd(): Promise<void> {
       await waitForNavigationFocusReset(page);

@@ -74,23 +74,11 @@ const CONSTITUENCY_DATA = {
   ]
 };
 
-/** The constituencies of a world. With `nestedMunicipalities`, every municipality lies in a region, so that the regions are implied by the municipalities: Municipality X is left out. */
-function constituencyDataOf({ nestedMunicipalities }: Pick<World, 'nestedMunicipalities'>): typeof CONSTITUENCY_DATA {
-  if (!nestedMunicipalities) return CONSTITUENCY_DATA;
-  return {
-    groups: CONSTITUENCY_DATA.groups.map((group) => ({
-      ...group,
-      constituencyIds: group.constituencyIds.filter((id) => id !== 'municipality-x')
-    })),
-    constituencies: CONSTITUENCY_DATA.constituencies.filter(({ id }) => id !== 'municipality-x')
-  };
-}
-
 /** A data root that holds the elections and their constituencies. A candidate can stand in the municipal election only in a shape that admits one. */
-function dataRootOf(world: Pick<World, 'municipalShape' | 'withCounty' | 'nestedMunicipalities'>): DataRoot {
+function dataRootOf(world: Pick<World, 'municipalShape' | 'withCounty'>): DataRoot {
   const dataRoot = new DataRoot();
   dataRoot.provideElectionData(electionsOf(world));
-  dataRoot.provideConstituencyData(constituencyDataOf(world));
+  dataRoot.provideConstituencyData(CONSTITUENCY_DATA);
   return dataRoot;
 }
 
@@ -171,12 +159,11 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-/** What a case states: the entity, a candidate unless stated otherwise, the shape of the municipal election, whether a county election shares the regional one's group, whether every municipality lies in a region, the constituency group that is chosen first, if any, the entity's nominations, and whether the context's data root holds nothing yet. */
+/** What a case states: the entity, a candidate unless stated otherwise, the shape of the municipal election, whether a county election shares the regional one's group, the constituency group that is chosen first, if any, the entity's nominations, and whether the context's data root holds nothing yet. */
 type World = {
   entity?: UserEntity;
   municipalShape: ElectionData['nominationShape'];
   withCounty?: boolean;
-  nestedMunicipalities?: boolean;
   startFromConstituencyGroup?: string;
   nominations?: Array<{ electionId: string; constituencyId: string }>;
   emptyDataRoot?: boolean;
@@ -212,7 +199,7 @@ async function pageDataOf(
       contestantUserData: { nominations },
       appSettingsData: { elections: { startFromConstituencyGroup: world.startFromConstituencyGroup } },
       electionData: electionsOf(world),
-      constituencyData: constituencyDataOf(world)
+      constituencyData: CONSTITUENCY_DATA
     }),
     url: new URL(`http://localhost/contestant/candidate/${ENTITY_ID}/nominations/constituencies?${search}`)
   };
@@ -288,7 +275,9 @@ describe('while a constituency group is chosen first', () => {
     );
     expect(count(root, SENTENCE)).toBe(0);
     expect(blocked(one(root, CONTINUE))).toBe(true);
-    expect(one(root, CONTINUE).getAttribute('aria-describedby')).toBe('contestant-nomination-constituencies-select-first');
+    expect(one(root, CONTINUE).getAttribute('aria-describedby')).toBe(
+      'contestant-nomination-constituencies-select-first'
+    );
 
     await choose(root, 'Municipality X');
 
@@ -472,7 +461,7 @@ describe('for an entity that has nominations', () => {
     expect(wentOnWith()).toEqual({
       route: 'ContestantAppNominationDetails',
       nominationElectionId: ['municipal'],
-      nominationContest: ['municipal:municipality-2a']
+      nominationConstituencyId: ['municipality-2a']
     });
   });
 
@@ -520,7 +509,7 @@ describe('for an entity that has nominations', () => {
     expect(wentOnWith()).toEqual({
       route: 'ContestantAppNominationDetails',
       nominationElectionId: ['regional', 'municipal'],
-      nominationContest: ['municipal:municipality-1a']
+      nominationConstituencyId: ['municipality-1a']
     });
   });
 
@@ -565,85 +554,6 @@ describe('for an entity that has nominations', () => {
     expect(one<HTMLInputElement>(outsideGroup, PICKER).value).toBe('');
     expect(count(outsideGroup, KEPT)).toBe(0);
     expect(blocked(one(outsideGroup, CONTINUE))).toBe(true);
-  });
-});
-
-describe('for a candidate that adds a nomination in another election', () => {
-  const OPEN = NOMINATION_SHAPE.OrganizationListAndIndependents;
-
-  /** The names of the elections the selectors are headed by, in the page's order. */
-  function headings(root: ParentNode): Array<string> {
-    return [...root.querySelectorAll(`${LIST} h3`)].map(textOf);
-  }
-
-  /** Select the constituency of that name in the picker at `index`, as a user does. */
-  async function chooseIn(root: ParentNode, index: number, name: string): Promise<void> {
-    const picker = root.querySelectorAll<HTMLInputElement>(PICKER)[index];
-    expect(picker, `picker ${index}`).toBeDefined();
-    picker.focus();
-    await tick();
-    flushSync();
-    const option = [...root.querySelectorAll<HTMLElement>(OPTION)].filter((element) => textOf(element) === name);
-    expect(option, `options named ${name}`).toHaveLength(1);
-    option[0].click();
-    await tick();
-    flushSync();
-  }
-
-  it('gives two elections over one group a selector each, and leaves the stored constituency of the other election as it is', async () => {
-    const root = await render(
-      { municipalShape: OPEN, withCounty: true, nominations: [{ electionId: 'county', constituencyId: 'region-2' }] },
-      { electionIds: ['regional', 'county'], constituencyIds: [] }
-    );
-    await tick();
-    flushSync();
-
-    expect(headings(root)).toEqual(['1 Regional', '2 County']);
-    const pickers = [...root.querySelectorAll<HTMLInputElement>(PICKER)];
-    expect(pickers).toHaveLength(2);
-    expect(pickers[0].value).toBe('');
-    expect(pickers[1].value).toContain('Region 2');
-    expect(blocked(one(root, CONTINUE))).toBe(true);
-
-    await chooseIn(root, 0, 'Region 1');
-
-    expect(root.querySelectorAll<HTMLInputElement>(PICKER)[1].value).toContain('Region 2');
-    const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(blocked(button)).toBe(false);
-    button.click();
-    flushSync();
-    expect(wentOnWith()).toEqual({
-      route: 'ContestantAppNominationDetails',
-      nominationElectionId: ['regional', 'county'],
-      nominationContest: ['regional:region-1', 'county:region-2']
-    });
-  });
-
-  it('gives an election held in the regions that a municipality implies a selector of its own, and leaves its stored region as it is', async () => {
-    const root = await render(
-      {
-        municipalShape: OPEN,
-        nestedMunicipalities: true,
-        nominations: [{ electionId: 'regional', constituencyId: 'region-1' }]
-      },
-      { electionIds: ['regional', 'municipal'], constituencyIds: [] }
-    );
-    await tick();
-    flushSync();
-
-    expect(headings(root)).toEqual(['1 Regional', '2 Municipal']);
-    expect(root.querySelectorAll<HTMLInputElement>(PICKER)[0].value).toContain('Region 1');
-
-    await chooseIn(root, 1, 'Municipality 2a');
-
-    expect(root.querySelectorAll<HTMLInputElement>(PICKER)[0].value).toContain('Region 1');
-    one<HTMLButtonElement>(root, CONTINUE).click();
-    flushSync();
-    expect(wentOnWith()).toEqual({
-      route: 'ContestantAppNominationDetails',
-      nominationElectionId: ['regional', 'municipal'],
-      nominationContest: ['regional:region-1', 'municipal:municipality-2a']
-    });
   });
 });
 

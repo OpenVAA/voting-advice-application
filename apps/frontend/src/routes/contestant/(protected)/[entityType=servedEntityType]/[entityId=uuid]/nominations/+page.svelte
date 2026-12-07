@@ -32,7 +32,7 @@ A card of a nomination the editor manages offers Edit and Delete while an entry 
 - **Edit** leads to the editor's details step with the election and the constituency of every nomination the editor manages chosen, so that the card's nomination is shown with the others and none of them is about to be removed. For an organization each constituency is chosen in its own nomination's election alone, so two elections over one constituency group are not given each other's constituencies.
 - **Delete** writes nothing and opens no dialog: it is a `ButtonWithConfirmation` that confirms inline. The card then asks whether the nomination is to be deleted, holds no Edit, and offers Confirm and Cancel; Cancel takes the question back.
 - **Confirm** writes the nominations the editor manages, as the page shows them, without the card's own: each of the others with its symbol and with its parent kept. The write is checked against the nominations shown, so a set changed since they were read is refused and nothing is written. The page's data is then read again, whatever the outcome.
-- **Add a nomination** follows the cards while `canAddAnother` of the facts says another can be added and neither lock is on, and leads to the editor's entry, where the elections of the entity's nominations are chosen already. It is never shown in place of the nominations: there the main button leads into the editor.
+- **Edit nominations** follows the cards while `canAddAnother` of the facts says another can be added and neither lock is on, and leads to the editor's entry, where the elections of the entity's nominations are chosen already. It is never shown in place of the nominations: there the main button leads into the editor.
 - **What came of it** is said above the cards: that the nomination was deleted, as a status; or, for a write that was refused or failed, the message the editor shows for the same reason, with the card kept. A write refused for the answers lock shows the note that nominations can no longer be changed; where the data read again already shows the lock's note above the title, the region holds only that note's sentence, for assistive technology, so the page shows one note and one Contact support button.
 
 ### The main button
@@ -171,7 +171,7 @@ Return follows it and leads to the entity's home wherever the main button leads 
     entryOffered && !contestantCtx.nominationsLocked && !contestantCtx.answersLocked && writable.length > 0
   );
 
-  /** Whether Add a nomination follows the cards: another can be added, and neither lock is on, as the settings stand now. */
+  /** Whether Edit nominations follows the cards: another can be added, and neither lock is on, as the settings stand now. */
   const addOffered = $derived(
     entryOffered && !!facts?.canAddAnother && !contestantCtx.nominationsLocked && !contestantCtx.answersLocked
   );
@@ -179,13 +179,14 @@ Return follows it and leads to the entity's home wherever the main button leads 
   /** The ids of the nominations whose cards offer Edit and Delete. */
   const actionIds = $derived(new Set(cardActionsOffered ? writable.map((nomination) => nomination.id) : []));
 
-  /** Where Edit leads: the details step, with the election and the constituency of every nomination the editor manages chosen, each constituency in its own nomination's election alone. */
+  /** Where Edit leads: the details step, with the election and the constituency of every nomination the editor manages chosen. For an entity that chooses several constituencies in one election, each constituency is chosen in its own nomination's election alone. */
   const editHref = $derived(
     getRoute.current({
       route: 'ContestantAppNominationDetails',
       ...selectionSearch(
         selectionOfContests({
-          contests: writable.map(({ electionId, constituencyId }) => ({ electionId, constituencyId }))
+          contests: writable.map(({ electionId, constituencyId }) => ({ electionId, constituencyId })),
+          severalConstituencies: !!facts?.severalConstituencies
         })
       )
     })

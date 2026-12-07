@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Lägg till en nominering",
+    "add": "Redigera nomineringar",
     "constituencies": {
       "ingress": {
         "candidate": "Välj den valkrets du ställer upp i.",

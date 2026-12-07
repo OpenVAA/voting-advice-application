@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Add a nomination",
+    "add": "Edit nominations",
     "constituencies": {
       "ingress": {
         "candidate": "Select the constituency you are standing in.",

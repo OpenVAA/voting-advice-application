@@ -1,12 +1,11 @@
 <!--
 @component Display constituency selection inputs for elections.
 
-If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single selector will be shown for them. Also, if any `ConstituencyGroup`s are completely subsumed by another, only the selector for the child group will be shown and the selected parent will be implied. With `combineElections` set to `false`, each `Election` has a selector of its own instead, and a selection in one never changes another.
+If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single selector will be shown for them. Also, if any `ConstituencyGroup`s are completely subsumed by another, only the selector for the child group will be shown and the selected parent will be implied.
 
 ### Properties
 
 - `elections`: The `Election`s for which to show the `Constituency`s.
-- `combineElections`: If `false`, each `Election` has a section of its own, headed by its name when there are several, also where two `Election`s share a `ConstituencyGroup` or one's group is implied by another's, and what is selected for one `Election` is never selected for another. Not read with `useSingleGroup`. Default: `true`
 - `disableSorting`: If `true`, the `Constituency`s are not ordered alphabetically. Default: `false`
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. Default: `false`
 - `selected`: Bindable value for the `Id`s of the selected `Constituency`s organized by `Election`.
@@ -39,7 +38,6 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
 
   let {
     elections,
-    combineElections = true,
     disableSorting,
     onShadedBg,
     selected = $bindable({}),
@@ -78,8 +76,6 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
     elections;
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     useSingleGroup;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    combineElections;
   });
 
   /**
@@ -104,7 +100,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
     } else {
       // Build sections with applicable elections and constituency groups Pre-select the selected constituencies for each section
       const root = elections[0].root;
-      const allMaybeCombined = combineElections ? root.getCombinedElections(elections) : elections;
+      const allMaybeCombined = root.getCombinedElections(elections);
 
       sections = allMaybeCombined.flatMap((el) => {
         if (isObjectType(el, OBJECT_TYPE.Election)) {
@@ -140,7 +136,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
   });
 
   function handleChange(changedIndex: number): void {
-    if (combineElections) propagateSharedGroup(changedIndex);
+    propagateSharedGroup(changedIndex);
     processSectionSelected();
     onChange?.({
       selected: selected ?? {},

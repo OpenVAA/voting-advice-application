@@ -1,6 +1,6 @@
 {
   "contestantApp.nominations": {
-    "add": "Ajouter une candidature",
+    "add": "Modifier les candidatures",
     "constituencies": {
       "ingress": {
         "candidate": "Sélectionnez la circonscription dans laquelle vous vous présentez.",

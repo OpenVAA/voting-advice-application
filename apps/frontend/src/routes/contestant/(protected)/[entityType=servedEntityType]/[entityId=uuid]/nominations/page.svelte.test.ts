@@ -8,7 +8,7 @@
  * 3. **The note.** Shown under either lock, one note and never two, with the reason of the lock. No state of the view holds two Contact support buttons.
  * 4. **The buttons.** A return to the entity's home, a continue to the next task, or the way into the editor for an entity with no nomination that can define one, and the loading form while the entity's tasks are not known. Return leads to the entity's home beside a main button that does not, and is not rendered while the tasks are not known.
  * 5. **Edit and Delete on a card.** Offered on each card of a writable nomination while nominations can be edited, and on no card under either lock. Edit leads to the details step with every writable nomination chosen; Delete asks in the card, Cancel takes it back, and Confirm writes the stored set without the nomination, against the set shown, reads the data again and says what came of it.
- * 6. **Add a nomination.** Below the cards while the facts say another can be added and neither lock is on, leading to the editor's entry; never in place of the nominations.
+ * 6. **Edit nominations.** Below the cards while the facts say another can be added and neither lock is on, leading to the editor's entry; never in place of the nominations.
  * 7. **What the page does not do.** It reads no data root, logs nothing but a rejected write, holds no form control, puts no control on a card of a nomination that is not writable, adds no dialog and gives no element a view-transition name.
  *
  * The fake context is the shared `fakeContestantContext`: its members are reactive behind getters over one raw state box, as the real accessors are, and its `dataRoot` throws when it is read. The page's data is a raw state too, handed over behind a getter, so that a load run again reaches the mounted page. Task states are built with the real `taskStateOf`. Messages are their keys, and a route is its name.
@@ -1102,20 +1102,15 @@ async function press(root: ParentNode, selector: string): Promise<void> {
 }
 
 describe('the nominations page — Edit and Delete on a card', () => {
-  it('offers Edit and Delete on each card of a writable nomination, Edit leading to the details step with every writable nomination chosen in its own election', () => {
+  it('offers Edit and Delete on each card of a writable nomination, Edit leading to the details step with every writable nomination chosen', () => {
     const target = render(
       { selectedEntity: CANDIDATE, nominations: [FIRST, SECOND], taskState: STATE.profileNext },
       BOTH_WRITABLE
     );
 
     const details = `/route/ContestantAppNominationDetails?${JSON.stringify(
-      selectionSearch({
-        electionIds: ['election-1', 'election-2'],
-        constituencyIds: ['constituency-1'],
-        constituencyIdsByElection: { 'election-1': ['constituency-1'], 'election-2': ['constituency-1'] }
-      })
+      selectionSearch({ electionIds: ['election-1', 'election-2'], constituencyIds: ['constituency-1'] })
     )}`;
-    expect(details).toContain('nominationContest');
     for (const card of cardsOf(target)) {
       const edit = one(card, CARD_EDIT);
       expect(edit.tagName).toBe('A');
@@ -1365,7 +1360,7 @@ describe('the nominations page — Edit and Delete on a card', () => {
   });
 });
 
-describe('the nominations page — Add a nomination', () => {
+describe('the nominations page — Edit nominations', () => {
   /** The facts of an entity that can add another nomination. */
   const ROOM: NominationScope = { ...BOTH_WRITABLE, canAddAnother: true };
 
