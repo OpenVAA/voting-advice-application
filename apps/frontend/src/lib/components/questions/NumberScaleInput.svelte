@@ -37,7 +37,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 <script lang="ts">
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
   import type { NumberScaleInputProps } from './NumberScaleInput.type';
 
   let {
@@ -56,7 +56,11 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
   const labelId = getUUID();
 
   // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track.
-  const RANGE_CLASS = 'range range-primary h-[2.75rem] w-full cursor-pointer disabled:cursor-default';
+  // The track is not filled up to the thumb: the scale has no direction that a bar from its start would stand for.
+  const RANGE_CLASS = 'range range-primary h-[2.75rem] w-full cursor-pointer [--range-fill:0] disabled:cursor-default';
+
+  /** How the thumb is drawn while no value is set: like an option nobody picked, a dot of the track's colour, so that the midpoint it rests on does not read as an answer. */
+  const UNSET_THUMB_CLASS = '[--range-p:0] [--range-radius:9999px] [--range-thumb:var(--range-bg)]';
 
   /** A display-mode answer label, positioned along the track. */
   const MARKER_CLASS = 'text-secondary absolute top-0 -translate-x-1/2 text-xs font-normal whitespace-nowrap uppercase';
@@ -143,7 +147,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
       {/if}
       <input
         type="range"
-        class={RANGE_CLASS}
+        class={cn(RANGE_CLASS, value == null && otherValue == null && UNSET_THUMB_CLASS)}
         {min}
         {max}
         step="1"
@@ -173,7 +177,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
     </div>
     <input
       type="range"
-      class={RANGE_CLASS}
+      class={cn(RANGE_CLASS, !isSet && UNSET_THUMB_CLASS)}
       {min}
       {max}
       step="1"
