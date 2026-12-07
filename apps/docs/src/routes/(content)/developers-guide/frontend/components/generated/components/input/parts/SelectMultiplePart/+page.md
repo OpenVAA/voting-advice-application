@@ -2,28 +2,27 @@
 
 The options dropdown and selected-chips region `Input` renders for its `select-multiple` kind. The dropdown offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
 
-The dropdown names `describedBy` in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
+The dropdown names `describedBy` and its keyboard hint in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
-
 See `SelectMultiplePart.type.ts`.
 
 ### Callbacks
-
-- `onChange`: triggered when an option is selected in the dropdown.
+- `onChange`: triggered when an option chosen in the dropdown is to be added, with the dropdown as `currentTarget`.
 - `onDeleteOption`: triggered when a selected option's delete button is pressed.
 - `onMoveOption`: triggered when a chosen option's Move up or Move down button is pressed.
 
 ### Accessibility
-
-- Each move button is named after its option and the input's label, as the delete button is, and is disabled at its end of the list.
-- After a move, focus stays on the moved option's button of the same direction, or on its other button when that one is now disabled.
-- A polite live region announces the option's new position of the count.
+- An option chosen with the pointer, or in the platform's menu, is added at once. A browser that changes a closed dropdown's option with the arrow keys or by typing, as some browsers do, only shows the option, so that a screen reader reads each one: Enter in the dropdown, or the Add button shown beside it, adds the option shown. The dropdown's description says so.
+- The chosen rows are rendered by their position, so a move or a deletion changes the rows' text rather than moving a row, and focus never falls to the page.
+- Each chosen option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
+- After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled.
+- After a deletion, focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown.
+- A polite live region, rendered from the start, announces an added and a removed option and a moved option's new position of the count. It is written shortly after focus has moved, so that the newly focused control is read first and the announcement is not dropped.
 
 ### Bindable functions
-
 - `focus`: Moves focus to the dropdown.
 
 ## Source
@@ -67,3 +66,4 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+

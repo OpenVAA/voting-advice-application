@@ -13,7 +13,7 @@ export type SelectMultiplePartProps = {
    */
   id: string;
   /**
-   * The label shown inside the dropdown row, and read out with the per-option delete buttons.
+   * The label shown inside the dropdown row, and read out with the Add button and each chosen option's buttons.
    */
   label: string;
   /**
@@ -65,8 +65,8 @@ export type SelectMultiplePartProps = {
    */
   restProps?: HTMLAttributes<HTMLElement>;
   /**
-   * Event handler triggered when an option is selected in the dropdown.
-   * @param event - The originating change event.
+   * Event handler triggered when the option the dropdown shows is to be added: at once when it was chosen with the pointer or in the platform's menu, and on Enter or the Add button when the user browsed to it with the keyboard.
+   * @param event - An event-like object whose `currentTarget` is the dropdown, showing the option to add.
    */
   onChange?: (event: { currentTarget: HTMLSelectElement }) => void;
   /**

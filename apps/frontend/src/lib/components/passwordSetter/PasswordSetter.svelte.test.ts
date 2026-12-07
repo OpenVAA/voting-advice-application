@@ -449,7 +449,7 @@ describe('PasswordSetter', () => {
       const error = harness.passwordError();
       expect(error).not.toBeNull();
       expect(error!.textContent).toContain(NOT_VALID_KEY);
-      expect(error!.getAttribute('role')).toBe('alert');
+      expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.password.getAttribute('aria-invalid')).toBe('true');
       expect(harness.password.getAttribute('aria-describedby')).toBe(error!.id);
       expect(error!.id).not.toBe('');
@@ -491,7 +491,7 @@ describe('PasswordSetter', () => {
       const error = harness.confirmationError();
       expect(error).not.toBeNull();
       expect(error!.textContent).toContain(DONT_MATCH_KEY);
-      expect(error!.getAttribute('role')).toBe('alert');
+      expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.confirmation.getAttribute('aria-invalid')).toBe('true');
       expect(harness.confirmation.getAttribute('aria-describedby')).toBe(error!.id);
       expect(harness.passwordError()).toBeNull();

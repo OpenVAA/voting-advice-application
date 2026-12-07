@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Add an image",
+      "addOption": "Add {option}",
       "allSelected": "All selected",
       "changeImage": "Change the image",
       "colorPicker": "Colour picker",
@@ -25,16 +26,21 @@
         "oversizeFile": "The file is too large. The maximum size is {maxFilesize} MB."
       },
       "hideTranslations": "Hide",
+      "hideTranslationsLabel": "Hide translations",
       "imageInfo": "The maximum size is for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
+      "itemPosition": "item {position} of {count}",
       "moveOptionDown": "Move {option} down",
       "moveOptionUp": "Move {option} up",
       "multilingualInfo": "You can enter your answer in all the languages of the application if you wish.",
       "noColor": "No colour",
       "noImage": "No image",
+      "optionAdded": "{option} added",
       "optionMoved": "{option} moved to position {position} of {count}",
+      "optionRemoved": "{option} removed",
       "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
       "selectAnother": "Select another",
       "selectFirst": "Select first",
+      "selectMultipleHint": "If the arrow keys show the options one at a time, press Enter to add the option shown.",
       "selectOne": "Select",
       "showTranslations": "Translations"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Add item",
+      "itemMoved": "Item moved to position {position} of {count}",
+      "itemRemoved": "Item {position} removed",
       "moveDown": "Move down",
       "moveUp": "Move up",
       "remove": "Remove item"

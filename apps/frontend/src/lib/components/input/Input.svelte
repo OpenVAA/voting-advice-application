@@ -61,8 +61,12 @@ Multilingual features are only available if the `locales` store contains more th
 ### Accessibility
 
 - The info line has the id `{id}-info` and the inline error the id `{id}-error`. Every control of the input names the ones that are rendered in its `aria-describedby`, after any `aria-describedby` the caller passed.
-- The inline error has `role="alert"`, and the control is `aria-invalid` while it is shown.
+- The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown.
 - Each locale's field of a multilingual kind, and its language label, carries `lang`.
+- The translation info of a multilingual kind, shown in the info line, has the id `{id}-translation-info`. Only the displayed locale's field names it in its `aria-describedby`, the first row's for a multi-text kind, and only while the translations are hidden.
+- While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
+- The field of the `number` kind is not written while the user steps or types its value, so that a screen reader reads each new value.
+- For `select-multiple` and the multi-text kinds, see the Accessibility sections of `SelectMultiplePart` and `MultipleTextPart` in `./parts`.
 
 ### Callbacks
 
@@ -192,14 +196,14 @@ Multilingual features are only available if the `locales` store contains more th
         })
       : ''
   );
+  /** The info line every control is described by. The translation info is held apart, in `effectiveMultilingualInfo`. */
   const effectiveInfo = $derived.by(() => {
     let result = info ?? '';
-    if (effectiveMultilingualInfo) result += ` ${effectiveMultilingualInfo}`;
     if (requiredLocaleInfo) result += ` ${requiredLocaleInfo}`;
     if (type === 'image') {
       result += ` ${t('components.input.imageInfo', { maxFilesize: maxFilesizeInMB })}`;
     }
-    return result || undefined;
+    return result.trim() || undefined;
   });
 
   let isDisabled = $derived(!!(disabled || locked));
@@ -217,6 +221,10 @@ Multilingual features are only available if the `locales` store contains more th
     [callerDescribedBy, effectiveInfo ? `${id}-info` : undefined, error ? `${id}-error` : undefined]
       .filter(Boolean)
       .join(' ') || undefined
+  );
+  /** The id of the translation info, given to the displayed locale's field alone and only while the translations are hidden, so that it is not read again with every field. */
+  const translationInfoId = $derived(
+    effectiveMultilingualInfo && !isTranslationsVisible ? `${id}-translation-info` : undefined
   );
   /** What the control of a kind that renders exactly one carries: its description, its error state and whether it is required. */
   const controlAria = $derived({
@@ -292,7 +300,7 @@ Multilingual features are only available if the `locales` store contains more th
   let focusablePart: MultilingualTextPart | MultipleTextPart | SelectMultiplePart | undefined = $state();
 
   /**
-   * Return focus to the main input after a multilingual item has been expanded or an option has been deleted in select-multiple.
+   * Return focus to the main input after the translations of a multilingual item have been revealed.
    */
   function refocus(): void {
     focusablePart?.focus();
@@ -315,6 +323,9 @@ Multilingual features are only available if the `locales` store contains more th
   function fieldTextOf(current: unknown): string {
     return typeof current === 'string' ? current : '';
   }
+
+  /** The number in the field of the `number` kind: the value, or what the user has entered since the value last changed. Bound rather than given as an attribute, so that the field is not written while the user steps it: a write replaces the change a screen reader would announce. */
+  let fieldNumber = $derived(typeof value === 'number' ? value : null);
 
   /**
    * Move focus to the control, or for a kind with several controls to its main one.
@@ -587,11 +598,10 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   /**
-   * Called when an option is deleted in `select-multiple`
+   * Called when an option is deleted in `select-multiple`. The part moves focus and announces the removal.
    */
   function handleDeleteOption(id: Id): void {
     value = selectedOptions.filter((o) => o.id !== id).map((o) => o.id);
-    refocus();
     onChange?.(value);
   }
 
@@ -652,6 +662,7 @@ Multilingual features are only available if the `locales` store contains more th
       {minItems}
       {maxItems}
       {describedBy}
+      {translationInfoId}
       invalid={!!error}
       onChange={handleMultipleTextChange} />
 
@@ -667,6 +678,7 @@ Multilingual features are only available if the `locales` store contains more th
       {isTranslationsVisible}
       requiredLocale={effectiveRequiredLocale}
       {describedBy}
+      {translationInfoId}
       invalid={!!error}
       {restProps}
       pendingText={typeof pendingText === 'object' ? pendingText : undefined}
@@ -847,7 +859,21 @@ Multilingual features are only available if the `locales` store contains more th
             onmousedown={(event: MouseEvent) => event.preventDefault()}
             onclick={(event: MouseEvent) => togglePasswordRevealed({ focusControl: event.detail !== 0 })} />
 
-          <!-- 6.6 All other inputs: date, number -->
+          <!-- 6.6 Number -->
+        {:else if type === 'number'}
+          <input
+            bind:this={control}
+            bind:value={() => fieldNumber, (next: number | null) => (fieldNumber = next)}
+            type="number"
+            {id}
+            {...controlAria}
+            disabled={isDisabled}
+            {placeholder}
+            {...concatClass(restProps, inputClass)}
+            onchange={handleChange}
+            oninput={handleInput} />
+
+          <!-- 6.7 All other inputs: date -->
         {:else}
           <input
             bind:this={control}
@@ -876,32 +902,40 @@ Multilingual features are only available if the `locales` store contains more th
     </div>
   {/if}
 
-  <!-- Error messages -->
+  <!-- Error messages. The live region is always rendered, so that a message put into it is announced: an alert inserted together with its message, while focus moves to the control, is often not read by VoiceOver. -->
 
-  {#if error}
-    <ErrorMessage
-      inline
-      message={error}
-      id="{id}-error"
-      role="alert"
-      data-testid={errorTestId}
-      data-reason={errorReason}
-      class="my-sm text-center" />
-  {/if}
+  <div aria-live="assertive" aria-atomic="true" data-testid="input-error-region">
+    {#if error}
+      <ErrorMessage
+        inline
+        message={error}
+        id="{id}-error"
+        data-testid={errorTestId}
+        data-reason={errorReason}
+        class="my-sm text-center" />
+    {/if}
+  </div>
 
   <!-- Optional elements below the form widgets -->
 
   {#if (multilingual && locales.length > 1) || effectiveInfo}
     <!-- If both info and the multilingual button are shown, they're arranged side by side -->
-    <div class="gap-md flex {multilingual && effectiveInfo ? 'flex-row items-start' : 'flex-col'}">
-      {#if effectiveInfo}
-        <!-- pt-4 aligns the info more nicely with the multilingual button -->
-        <div id="{id}-info" class="{infoClass} {multilingual ? 'pt-4' : ''} grow">{effectiveInfo}</div>
+    <div
+      class="gap-md flex {multilingual && (effectiveInfo || effectiveMultilingualInfo)
+        ? 'flex-row items-start'
+        : 'flex-col'}">
+      {#if effectiveInfo || effectiveMultilingualInfo}
+        <!-- pt-4 aligns the info more nicely with the multilingual button. The translation info is a description of its own, which only the displayed locale's field names, and only while the translations are hidden. -->
+        <div class="{infoClass} {multilingual ? 'pt-4' : ''} grow">
+          {#if effectiveInfo}<span id="{id}-info">{effectiveInfo}</span>{/if}
+          {#if effectiveMultilingualInfo}<span id="{id}-translation-info">{effectiveMultilingualInfo}</span>{/if}
+        </div>
       {/if}
       {#if multilingual && locales.length > 1}
         <Button
           data-testid="multilingual-toggle"
           text={isTranslationsVisible ? t('components.input.hideTranslations') : t('components.input.showTranslations')}
+          aria-label={isTranslationsVisible ? t('components.input.hideTranslationsLabel') : undefined}
           icon={isTranslationsVisible ? 'hide' : 'language'}
           class="!w-auto"
           onclick={handleToggleTranslations} />

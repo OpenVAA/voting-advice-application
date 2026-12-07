@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Lisa pilt",
+      "addOption": "Lisa {option}",
       "allSelected": "Kõik valitud",
       "changeImage": "Vaheta pilt",
       "colorPicker": "Värvivalija",
@@ -25,16 +26,21 @@
         "oversizeFile": "Fail on liiga suur. Maksimaalne suurus on {maxFilesize} MB."
       },
       "hideTranslations": "Peida",
+      "hideTranslationsLabel": "Peida tõlked",
       "imageInfo": "Pildi maksimaalne suurus on {maxFilesize} MB. Palun ole kannatlik salvestamisel, sest pildi laadimine võib veidi aega võtta.",
+      "itemPosition": "kirje {position}/{count}",
       "moveOptionDown": "Liiguta {option} alla",
       "moveOptionUp": "Liiguta {option} üles",
       "multilingualInfo": "Soovi korral saad sisestada oma vastuse kõigis rakenduse keeltes.",
       "noColor": "Värv puudub",
       "noImage": "Pilt puudub",
+      "optionAdded": "{option} lisatud",
       "optionMoved": "{option} on nüüd kohal {position}/{count}",
+      "optionRemoved": "{option} eemaldatud",
       "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
       "selectAnother": "Vali veel",
       "selectFirst": "Vali esimene",
+      "selectMultipleHint": "Kui nooleklahvid näitavad valikuid ükshaaval, vajuta näidatud valiku lisamiseks Enter-klahvi.",
       "selectOne": "Vali",
       "showTranslations": "Tõlked"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Lisa kirje",
+      "itemMoved": "Kirje on nüüd kohal {position}/{count}",
+      "itemRemoved": "Kirje {position} eemaldatud",
       "moveDown": "Liiguta alla",
       "moveUp": "Liiguta üles",
       "remove": "Eemalda kirje"

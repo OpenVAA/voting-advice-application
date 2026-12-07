@@ -8,7 +8,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 - `question`: The `Question` for which to show the input. Not reactive.
 - `answer`: The `Answer` object to the question. Not reactive.
-- `disableMultilingual`: If `true`, text inputs will not be multilingual. @default `false`
+- `disableMultilingual`:  If `true`, text inputs will not be multilingual. @default `false`
 - Any properties of `Input`, except `choices`, `ordered` and `type`. Note that `label`, `id` and `info` are prefilled but may be overridden.
 
 ### Callbacks

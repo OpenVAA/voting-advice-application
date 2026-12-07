@@ -5,7 +5,6 @@ The row list `Input` renders for its multi-text kinds: one text input per value,
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Behaviour
-
 - Empty rows are dropped on save (`onChange`); duplicates are preserved; array
   order equals on-screen row order.
 - When `multilingual`, a row carries one text per locale and is dropped only when
@@ -16,19 +15,22 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 - Values are opaque strings: no numeric coercion, no dedup, no sorting, no case
   folding, no Unicode normalization.
 
-- When `multilingual`, each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, and is marked `aria-invalid` while `invalid`.
+- When `multilingual`, each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, and is marked `aria-invalid` while `invalid`. The first row's field of the displayed locale also names `translationInfoId` when it is given.
+
+### Accessibility
+- Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
+- Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
+- After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
+- A polite live region, rendered from the start, announces a moved row's new position and a removed row. It is written shortly after focus has moved, so that the newly focused control is read first and the announcement is not dropped.
 
 ### Properties
-
 See `MultipleTextPart.type.ts`.
 
 ### Callbacks
-
 - `onChange`: triggered on every edit / add / remove / reorder with the filtered,
   order-preserving value array.
 
 ### Bindable functions
-
 - `focus`: Moves focus to the first row's first field.
 
 ## Source
@@ -72,3 +74,4 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+

@@ -28,7 +28,7 @@ Contains the dynamic `PasswordValidator` component, and judges a password with `
 
 - Each of the two fields is the input library's `Input` of the `password` kind: its label is visible, in the control's row and tied to the control by `for`, and it has no placeholder.
 - Each control is `aria-required`, without the native `required` attribute and without the badge an empty required `Input` shows.
-- A field's error has `role="alert"`; while it is shown the control is `aria-invalid` and described by it. An error goes when its field is edited, and the mismatch also when the password is.
+- A field's error is announced from an assertive live region that is always rendered; while it is shown the control is `aria-invalid` and described by it. An error goes when its field is edited, and the mismatch also when the password is.
 - The first field states the rule list's rules to browsers that suggest passwords, through `passwordrules`.
 
 ### Usage

@@ -23,7 +23,7 @@ Multilingual features are only available if the `locales` store contains more th
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
   - `textarea-multilingual`: A multilingual multi-line text input.
-- `label`: The label to show for the input or group of inputs if `multilingual`.
+- `label`:  The label to show for the input or group of inputs if `multilingual`.
 - `containerProps`: Any additional props to be passed to the container element of the input.
 - `id`: The id of the input. If not provided, a unique id will be generated.
 - `info`: Additional info displayed below the input.
@@ -62,8 +62,12 @@ Multilingual features are only available if the `locales` store contains more th
 ### Accessibility
 
 - The info line has the id `{id}-info` and the inline error the id `{id}-error`. Every control of the input names the ones that are rendered in its `aria-describedby`, after any `aria-describedby` the caller passed.
-- The inline error has `role="alert"`, and the control is `aria-invalid` while it is shown.
+- The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown.
 - Each locale's field of a multilingual kind, and its language label, carries `lang`.
+- The translation info of a multilingual kind, shown in the info line, has the id `{id}-translation-info`. Only the displayed locale's field names it in its `aria-describedby`, the first row's for a multi-text kind, and only while the translations are hidden.
+- While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
+- The field of the `number` kind is not written while the user steps or types its value, so that a screen reader reads each new value.
+- For `select-multiple` and the multi-text kinds, see the Accessibility sections of `SelectMultiplePart` and `MultipleTextPart` in `./parts`.
 
 ### Callbacks
 

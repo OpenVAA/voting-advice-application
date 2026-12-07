@@ -19,10 +19,11 @@ from `Input.svelte`, matching `questions/OpinionQuestionInput.svelte`'s treatmen
 siblings.
 
 **A part owns its element references.** `Input` returns focus to its first field after the
-translations toggle is pressed and after a selected option is deleted. The three parts that render
-such a field — `MultilingualTextPart`, `SelectMultiplePart` and `MultipleTextPart` — each keep their
-own `bind:this` references and export `focus()`; `Input` holds the rendered part through `bind:this`
-and calls that method. No element reference is passed to a part as a prop: a part that writes into a
+translations toggle reveals the translations. The three parts that render such a field —
+`MultilingualTextPart`, `SelectMultiplePart` and `MultipleTextPart` — each keep their own element
+references and export `focus()`; `Input` holds the rendered part through `bind:this` and calls that
+method. Where focus goes after an action inside a part — a move, a deletion, a removal — the part
+decides itself, as only it knows its rows. No element reference is passed to a part as a prop: a part that writes into a
 `$state` object its parent owns is reported by a dev build of Svelte as `ownership_invalid_mutation`.
 `Input.focusReturn.svelte.test.ts` holds both the focus return and the absence of that warning.
 
@@ -30,3 +31,9 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+
+**A part announces what its own actions did.** A part whose buttons move or remove a row renders a
+polite live region from the start and writes it through `createLiveAnnouncer`
+(`../liveAnnouncer.svelte.ts`), which waits until focus has moved, so that a screen reader reads the
+newly focused control first and does not drop the announcement. Rows are rendered by position, so
+that a move or a removal moves no focused element out of the document.

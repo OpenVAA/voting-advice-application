@@ -39,6 +39,10 @@ export type MultilingualTextPartProps = {
    */
   describedBy?: string;
   /**
+   * The id of the translation info `Input` renders, set as the displayed locale's field's `aria-describedby` after `describedBy`. `Input` gives it only while the translations are hidden, so that the info is read with that one field and not again with every field. @default undefined
+   */
+  translationInfoId?: string;
+  /**
    * Whether `Input` is showing an error, which marks every field `aria-invalid`. @default false
    */
   invalid?: boolean;

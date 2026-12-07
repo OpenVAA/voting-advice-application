@@ -2,21 +2,18 @@
 
 The per-locale field stack `Input` renders for its multilingual text kinds. One field per supported locale, in the order displayed locale, required locale, the rest: the displayed locale and the `requiredLocale` are always shown, the others appear when translations are revealed. A language label is visible whenever more than one field is.
 
-Each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby` and is marked `aria-invalid` while `invalid`, and the `requiredLocale`'s field is marked `aria-required`.
+Each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, the displayed locale's field also `translationInfoId` when it is given, and every field is marked `aria-invalid` while `invalid`; the `requiredLocale`'s field is marked `aria-required`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
-
 See `MultilingualTextPart.type.ts`.
 
 ### Callbacks
-
 - `onChange`: triggered when a locale's field changes, with the originating event and that locale.
 - `onInput`: triggered on every edit of a locale's field, with the originating event and that locale.
 
 ### Bindable functions
-
 - `focus`: Moves focus to the first field, which is the displayed locale's.
 
 ## Source
@@ -60,3 +57,4 @@ and calls that method. No element reference is passed to a part as a prop: a par
 kind, and hands each part their ids — after any `aria-describedby` its caller passed — as the
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
+

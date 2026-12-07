@@ -66,9 +66,26 @@ function moveButton(direction: 'up' | 'down', option: string): HTMLButtonElement
   return button;
 }
 
+/** The name of a move button: the action on the option, its position of the count and the input's label. */
 function nameOf(direction: 'up' | 'down', option: string): string {
   const key = direction === 'up' ? 'components.input.moveOptionUp' : 'components.input.moveOptionDown';
-  return `${key}:${JSON.stringify({ option })}, ${LABEL}`;
+  return `${key}:${JSON.stringify({ option })}, ${positionName(option)}, ${LABEL}`;
+}
+
+/** The name of an option's position, read from the chosen rows as rendered now. */
+function positionName(option: string): string {
+  const labels = [...target.querySelectorAll('[data-testid="input-option-chosen"]')].map((span) =>
+    span.textContent?.trim()
+  );
+  return `components.input.itemPosition:${JSON.stringify({
+    position: String(labels.indexOf(option) + 1),
+    count: String(labels.length)
+  })}`;
+}
+
+/** The chosen rows' elements, in document order. A browser drops the focus of an element whose row is moved in the document, and a screen reader then announces the page. */
+function chosenRows(): Array<Element | null> {
+  return [...target.querySelectorAll('[data-testid="input-option-chosen"]')].map((span) => span.parentElement);
 }
 
 /** Let the part's awaited focus move run. */
@@ -80,7 +97,7 @@ async function settle(): Promise<void> {
 }
 
 describe('Input select-multiple — the move controls of an ordered choice', () => {
-  it('gives each chosen value a Move up and a Move down button named after it and the label, disabled at the ends', () => {
+  it('gives each chosen value a Move up and a Move down button named after it, its position and the label, disabled at the ends', () => {
     render({ value: ['a', 'b', 'c'] });
     expect(target.querySelectorAll(UP)).toHaveLength(3);
     expect(target.querySelectorAll(DOWN)).toHaveLength(3);
@@ -93,15 +110,25 @@ describe('Input select-multiple — the move controls of an ordered choice', () 
   it('moves a value up on a click, hands the new order to onChange, keeps focus on its button and announces it', async () => {
     const onChange = vi.fn();
     render({ value: ['a', 'b', 'c'], onChange });
-    moveButton('up', 'C').click();
+    const status = target.querySelector(STATUS);
+    expect(status?.getAttribute('aria-live')).toBe('polite');
+    const button = moveButton('up', 'C');
+    button.focus();
+    const rows = chosenRows();
+    button.click();
     await settle();
     expect(onChange).toHaveBeenLastCalledWith(['a', 'c', 'b']);
     expect(chosenLabels()).toEqual(['A', 'C', 'B']);
-    expect(target.querySelector(STATUS)?.getAttribute('aria-live')).toBe('polite');
-    expect(target.querySelector(STATUS)?.textContent).toBe(
-      `components.input.optionMoved:${JSON.stringify({ option: 'C', position: '2', count: '3' })}`
-    );
     expect(document.activeElement).toBe(moveButton('up', 'C'));
+    expect(chosenRows()).toEqual(rows);
+    // The region rendered from the start is written once focus has moved.
+    expect(target.querySelector(STATUS)).toBe(status);
+    expect(status?.textContent).toBe('');
+    await vi.waitFor(() =>
+      expect(status?.textContent).toBe(
+        `components.input.optionMoved:${JSON.stringify({ option: 'C', position: '2', count: '3' })}`
+      )
+    );
   });
 
   it('moves focus to the other button when the pressed one is disabled after the move', async () => {

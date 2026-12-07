@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Tilføj billede",
+      "addOption": "Tilføj {option}",
       "allSelected": "Alle valgt",
       "changeImage": "Skift billede",
       "colorPicker": "Farvevælger",
@@ -25,16 +26,21 @@
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
       "hideTranslations": "Skjul",
+      "hideTranslationsLabel": "Skjul oversættelser",
       "imageInfo": "Den maksimale billedstørrelse er {maxFilesize} MB. Hav tålmodighed, da billedet kan tage lidt tid at indlæse.",
+      "itemPosition": "element {position} af {count}",
       "moveOptionDown": "Flyt {option} ned",
       "moveOptionUp": "Flyt {option} op",
       "multilingualInfo": "Du kan indtaste dit svar på alle valgtestens sprog, hvis du ønsker det.",
       "noColor": "Ingen farve",
       "noImage": "Intet billede",
+      "optionAdded": "{option} tilføjet",
       "optionMoved": "{option} flyttet til plads {position} af {count}",
+      "optionRemoved": "{option} fjernet",
       "requiredLocaleInfo": "Påkrævet sprog: {language}. De øvrige sprog er valgfrie.",
       "selectAnother": "Vælg en anden",
       "selectFirst": "Vælg først",
+      "selectMultipleHint": "Hvis piletasterne viser valgmulighederne én ad gangen, skal du trykke på Enter for at tilføje den viste valgmulighed.",
       "selectOne": "Vælg",
       "showTranslations": "Oversættelser"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Tilføj element",
+      "itemMoved": "Element flyttet til plads {position} af {count}",
+      "itemRemoved": "Element {position} fjernet",
       "moveDown": "Flyt ned",
       "moveUp": "Flyt op",
       "remove": "Fjern element"

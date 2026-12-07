@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Lisää kuva",
+      "addOption": "Lisää {option}",
       "allSelected": "Kaikki valittu",
       "changeImage": "Vaihda kuva",
       "colorPicker": "Värivalitsin",
@@ -25,16 +26,21 @@
         "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
       },
       "hideTranslations": "Piilota",
+      "hideTranslationsLabel": "Piilota käännökset",
       "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",
+      "itemPosition": "kohde {position}/{count}",
       "moveOptionDown": "Siirrä {option} alas",
       "moveOptionUp": "Siirrä {option} ylös",
       "multilingualInfo": "Voit syöttää vastauksesi halutessasi kaikilla vaalikoneen kielillä.",
       "noColor": "Ei väriä",
       "noImage": "Ei kuvaa",
+      "optionAdded": "{option} lisätty",
       "optionMoved": "{option} siirretty sijalle {position}/{count}",
+      "optionRemoved": "{option} poistettu",
       "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
       "selectAnother": "Valitse lisää",
       "selectFirst": "Valitse ensimmäinen",
+      "selectMultipleHint": "Jos nuolinäppäimet näyttävät vaihtoehdot yksi kerrallaan, lisää näytetty vaihtoehto painamalla Enteriä.",
       "selectOne": "Valitse",
       "showTranslations": "Käännökset"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Lisää kohde",
+      "itemMoved": "Kohde siirretty sijalle {position}/{count}",
+      "itemRemoved": "Kohde {position} poistettu",
       "moveDown": "Siirrä alas",
       "moveUp": "Siirrä ylös",
       "remove": "Poista kohde"

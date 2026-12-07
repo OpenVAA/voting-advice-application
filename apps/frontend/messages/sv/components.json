@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Lägga till en bild",
+      "addOption": "Lägg till {option}",
       "allSelected": "Alla valda",
       "changeImage": "Ändra bilden",
       "colorPicker": "Färgväljare",
@@ -25,16 +26,21 @@
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
       "hideTranslations": "Dölja",
+      "hideTranslationsLabel": "Dölja översättningar",
       "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",
+      "itemPosition": "objekt {position} av {count}",
       "moveOptionDown": "Flytta ned {option}",
       "moveOptionUp": "Flytta upp {option}",
       "multilingualInfo": "Du kan skriva in ditt svar på alla valkomatens språk om du vill.",
       "noColor": "Ingen färg",
       "noImage": "Ingen bild",
+      "optionAdded": "{option} tillagd",
       "optionMoved": "{option} flyttad till plats {position} av {count}",
+      "optionRemoved": "{option} borttagen",
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
       "selectFirst": "Välj först",
+      "selectMultipleHint": "Om piltangenterna visar alternativen ett i taget, tryck på Enter för att lägga till det visade alternativet.",
       "selectOne": "Välj",
       "showTranslations": "Översättningar"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Lägg till objekt",
+      "itemMoved": "Objektet flyttat till plats {position} av {count}",
+      "itemRemoved": "Objekt {position} borttaget",
       "moveDown": "Flytta ner",
       "moveUp": "Flytta upp",
       "remove": "Ta bort objekt"

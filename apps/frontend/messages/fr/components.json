@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Ajouter une image",
+      "addOption": "Ajouter {option}",
       "allSelected": "Tout sélectionné",
       "changeImage": "Changer l’image",
       "colorPicker": "Sélecteur de couleur",
@@ -25,16 +26,21 @@
         "oversizeFile": "Le fichier est trop volumineux. La taille maximale est de {maxFilesize} Mo."
       },
       "hideTranslations": "Masquer",
+      "hideTranslationsLabel": "Masquer les traductions",
       "imageInfo": "La taille maximale de l’image est de {maxFilesize} Mo. Veuillez patienter lors de l’enregistrement, le chargement peut prendre un moment.",
+      "itemPosition": "élément {position} sur {count}",
       "moveOptionDown": "Descendre {option}",
       "moveOptionUp": "Monter {option}",
       "multilingualInfo": "Vous pouvez saisir votre réponse dans toutes les langues de l’application si vous le souhaitez.",
       "noColor": "Aucune couleur",
       "noImage": "Aucune image",
+      "optionAdded": "{option} ajouté",
       "optionMoved": "{option} déplacé en position {position} sur {count}",
+      "optionRemoved": "{option} retiré",
       "requiredLocaleInfo": "Langue obligatoire : {language}. Les autres langues sont facultatives.",
       "selectAnother": "Sélectionner une autre",
       "selectFirst": "Sélectionner d’abord",
+      "selectMultipleHint": "Si les touches fléchées affichent les options une par une, appuyez sur Entrée pour ajouter l’option affichée.",
       "selectOne": "Sélectionner",
       "showTranslations": "Traductions"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Ajouter un élément",
+      "itemMoved": "Élément déplacé en position {position} sur {count}",
+      "itemRemoved": "Élément {position} supprimé",
       "moveDown": "Déplacer vers le bas",
       "moveUp": "Déplacer vers le haut",
       "remove": "Supprimer l'élément"

@@ -12,6 +12,7 @@
     },
     "input": {
       "addImage": "Bild derbäisetzen",
+      "addOption": "{option} derbäisetzen",
       "allSelected": "Alles ausgewielt",
       "changeImage": "Bild änneren",
       "colorPicker": "Faarfauswiel",
@@ -25,16 +26,21 @@
         "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
       },
       "hideTranslations": "Verstoppen",
+      "hideTranslationsLabel": "Iwwersetzunge verstoppen",
       "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",
+      "itemPosition": "Element {position} vun {count}",
       "moveOptionDown": "{option} erofréckelen",
       "moveOptionUp": "{option} eropréckelen",
       "multilingualInfo": "Dir kënnt Är Äntwert a sämtleche Sprooche vun der Applikatioun aginn, wann Dir wëllt.",
       "noColor": "Keng Faarf",
       "noImage": "Keen Bild",
+      "optionAdded": "{option} derbäigesat",
       "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
+      "optionRemoved": "{option} ewechgeholl",
       "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
       "selectAnother": "Aner auswielen",
       "selectFirst": "Als éischt auswielen",
+      "selectMultipleHint": "Wann d'Pfeiltaste d'Optiounen eng no der anerer weisen, dréckt Enter, fir déi gewisen Optioun derbäizesetzen.",
       "selectOne": "Auswielen",
       "showTranslations": "Iwwersetzungen"
     },
@@ -44,6 +50,8 @@
     },
     "multipleTextInput": {
       "add": "Element derbäisetzen",
+      "itemMoved": "Element op d'Plaz {position} vun {count} geréckelt",
+      "itemRemoved": "Element {position} ewechgeholl",
       "moveDown": "No ënnen réckelen",
       "moveUp": "No uewen réckelen",
       "remove": "Element ewechhuelen"

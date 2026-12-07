@@ -93,9 +93,9 @@ function controlOf(target: HTMLElement): HTMLInputElement {
   return inputs[0];
 }
 
-/** The alerts rendered in the input. */
+/** The error messages in the input's live region. */
 function alertsOf(target: HTMLElement): Array<HTMLElement> {
-  return [...target.querySelectorAll<HTMLElement>('[role="alert"]')];
+  return [...target.querySelectorAll<HTMLElement>('[aria-live="assertive"] > *')];
 }
 
 /** Dispatch `name` on the control after setting its text. */

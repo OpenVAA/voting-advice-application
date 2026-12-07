@@ -1,7 +1,7 @@
 <!--
 @component The per-locale field stack `Input` renders for its multilingual text kinds. One field per supported locale, in the order displayed locale, required locale, the rest: the displayed locale and the `requiredLocale` are always shown, the others appear when translations are revealed. A language label is visible whenever more than one field is.
 
-Each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby` and is marked `aria-invalid` while `invalid`, and the `requiredLocale`'s field is marked `aria-required`.
+Each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, the displayed locale's field also `translationInfoId` when it is given, and every field is marked `aria-invalid` while `invalid`; the `requiredLocale`'s field is marked `aria-required`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -41,6 +41,7 @@ See `MultilingualTextPart.type.ts`.
     isTranslationsVisible,
     requiredLocale,
     describedBy,
+    translationInfoId,
     invalid,
     restProps,
     pendingText,
@@ -91,6 +92,11 @@ See `MultilingualTextPart.type.ts`.
   // Keyboard navigation
   ////////////////////////////////////////////////////////////////////
 
+  /** The description of the field at `index`: the displayed locale's, first in order, also names the translation info. */
+  function describedByAt(index: number): string | undefined {
+    return [describedBy, index === 0 ? translationInfoId : undefined].filter(Boolean).join(' ') || undefined;
+  }
+
   /** The rendered fields, in field order. `$state`, because `bind:this` writes its members. */
   const fields: Array<HTMLElement> = $state([]);
 
@@ -119,7 +125,7 @@ See `MultilingualTextPart.type.ts`.
           id="{id}-{locale}"
           lang={locale}
           aria-labelledby="{id}-label {id}-label-{locale}"
-          aria-describedby={describedBy}
+          aria-describedby={describedByAt(i)}
           aria-invalid={invalid ? 'true' : undefined}
           aria-required={locale === requiredLocale ? 'true' : undefined}
           {placeholder}
@@ -150,7 +156,7 @@ See `MultilingualTextPart.type.ts`.
             id="{id}-{locale}"
             lang={locale}
             aria-labelledby="{id}-label {id}-label-{locale}"
-            aria-describedby={describedBy}
+            aria-describedby={describedByAt(i)}
             aria-invalid={invalid ? 'true' : undefined}
             aria-required={locale === requiredLocale ? 'true' : undefined}
             {placeholder}
