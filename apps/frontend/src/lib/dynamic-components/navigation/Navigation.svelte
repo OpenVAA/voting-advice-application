@@ -17,7 +17,7 @@
 
 ### Accessibility
 
-- Tab and Shift+Tab move through the items in order.
+- The items are one tab stop: Tab and Shift+Tab reach one item, the first until another has had focus, and pass the others. Other controls in the menu, such as a select, keep their own tab stop.
 - The Up and Down arrow keys move to the previous and next item, wrapping at either end, and Home and End to the first and last.
 
 ### Usage
@@ -50,6 +50,41 @@
 
   /** The items the arrow keys move between: the links and the enabled buttons of the menu. */
   const ITEM_SELECTOR = 'a[href], button:not([disabled])';
+
+  let nav: HTMLElement | undefined = $state();
+
+  /** The item that is the menu's one tab stop. The others are reached with the arrow keys. */
+  let tabStop: HTMLElement | undefined;
+
+  /**
+   * Make one item the menu's only tab stop, so that Tab passes the menu in one step in every browser: Safari's default setting would otherwise skip the links and stop on the buttons alone.
+   * @param item - The item to make the tab stop, or none to keep the current one while it is still in the menu, else the first item.
+   */
+  function setTabStop(item?: HTMLElement): void {
+    if (!nav) return;
+    const items = [...nav.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
+    const stop = item ?? (tabStop && items.includes(tabStop) ? tabStop : items[0]);
+    for (const other of items) other.tabIndex = other === stop ? 0 : -1;
+    tabStop = stop;
+  }
+
+  // The items change with the session and the page, so the tab stop is kept on one of those present.
+  $effect(() => {
+    if (!nav) return;
+    setTabStop();
+    const observer = new MutationObserver(() => setTabStop());
+    observer.observe(nav, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
+
+  /**
+   * Make an item the tab stop when it gets focus, by the arrow keys, a click or a script.
+   * @param event - The focus event, bubbled from the item.
+   */
+  function handleFocusin(event: FocusEvent): void {
+    const item = event.target;
+    if (item instanceof HTMLElement && item.matches(ITEM_SELECTOR) && item !== tabStop) setTabStop(item);
+  }
 
   /**
    * Move focus between the menu's items with the arrow keys, Home and End.
@@ -90,11 +125,13 @@
   }
 </script>
 
-<!-- The keys are those of the items inside, which bubble to the nav. -->
+<!-- The keys and focus are those of the items inside, which bubble to the nav. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav
+  bind:this={nav}
   use:onKeyboardFocusOut={keyboardFocusOut}
   onkeydown={handleKeydown}
+  onfocusin={handleFocusin}
   data-testid="nav-menu"
   {...concatClass(restProps, 'min-h-full w-4/5 max-w-sm bg-base-100')}
   class:hidden>
