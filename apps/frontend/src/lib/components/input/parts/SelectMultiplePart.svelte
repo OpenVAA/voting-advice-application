@@ -1,7 +1,7 @@
 <!--
 @component The options dropdown and selected-chips region `Input` renders for its `select-multiple` kind. The dropdown offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
 
-The dropdown names `describedBy` and its keyboard hint in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
+The dropdown names the current selection, `describedBy` and its keyboard hint in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -14,12 +14,14 @@ See `SelectMultiplePart.type.ts`.
 - `onMoveOption`: triggered when a chosen option's Move up or Move down button is pressed.
 
 ### Accessibility
-- An option chosen with the pointer, or in the platform's menu, is added at once. A browser that changes a closed dropdown's option with the arrow keys or by typing, as some browsers do, only shows the option, so that a screen reader reads each one: Enter in the dropdown, or the Add button shown beside it, adds the option shown. The dropdown's description says so.
+- The dropdown stays a native `select`, whose first option is an enabled prompt with an empty value that adds nothing, and which the dropdown shows whenever no option waits to be added. A disabled prompt shown as the chosen option would open the platform's menu on a dimmed item.
+- The dropdown is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the dropdown.
+- An option chosen with the pointer, or in the platform's menu, is added at once, also when a key opened that menu. A browser that changes a closed dropdown's option with the arrow keys or by typing, as some browsers do, only shows the option, so that a screen reader reads each one: Enter in the dropdown, or the Add button shown beside it, adds the option shown. The dropdown's description says so.
 - The chosen rows are rendered by their position, so a move or a deletion changes the rows' text rather than moving a row, and focus never falls to the page.
 - Each chosen option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
 - After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled.
 - After a deletion, focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown.
-- A polite live region, rendered from the start, announces an added and a removed option and a moved option's new position of the count. It is written shortly after focus has moved, so that the newly focused control is read first and the announcement is not dropped.
+- An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), and a moved option's new position of the count. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Bindable functions
 - `focus`: Moves focus to the dropdown.
@@ -68,6 +70,17 @@ See `SelectMultiplePart.type.ts`.
 
   const announcer = createLiveAnnouncer();
 
+  /** The current selection, numbered when `ordered`: "Selected: 1. Finnish, 2. English", or "None selected". */
+  const selectionText = $derived(
+    selectedOptions.length
+      ? t('components.input.selectedOptions', {
+          options: selectedOptions
+            .map((option, index) => (ordered ? `${index + 1}. ${option.label}` : option.label))
+            .join(', ')
+        })
+      : t('components.input.noneSelected')
+  );
+
   /** The name of a chosen option's position, e.g. "item 2 of 3". */
   function positionOf(index: number): string {
     return t('components.input.itemPosition', {
@@ -97,45 +110,58 @@ See `SelectMultiplePart.type.ts`.
   /** The keys with which a browser may change a closed dropdown's option without opening its menu. A printable character is one too. */
   const BROWSE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 
-  /** Whether a key that may change the dropdown's option was pressed in the task now running: the `change` such a key fires follows within it, while a choice in the menu arrives later. */
-  let browsing = false;
+  /**
+   * The longest time, in milliseconds, from a browsing key to the `change` it fires. A browser that changes a closed dropdown's option on a key fires `change` while the key is handled; a browser that opens its menu on the key, as Safari on macOS does, may fire the `change` of the choice made in that menu still within the key's task, but only after the user has chosen.
+   */
+  const BROWSE_CHANGE_MS = 100;
+
+  /** When a key that may change the dropdown's option was pressed in the task now running, or `undefined`. */
+  let browseKeyAt: number | undefined;
   /** The option the dropdown shows after the user browsed to it with the keyboard, which waits for Enter or the Add button. */
   let shownOption: AnyChoice | undefined = $state();
 
   const keyboardHintId = $derived(`${id}-keyboard-hint`);
+  const selectionId = $derived(`${id}-selection`);
 
   function handleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
       if (dropdown && dropdown.selectedIndex > 0) {
         event.preventDefault();
-        addShownOption();
+        void addShownOption();
       }
       return;
     }
     const printable = event.key.length === 1 && event.key !== ' ' && !event.metaKey && !event.ctrlKey && !event.altKey;
     if (!BROWSE_KEYS.has(event.key) && !printable) return;
-    browsing = true;
-    setTimeout(() => (browsing = false));
+    const at = performance.now();
+    browseKeyAt = at;
+    setTimeout(() => {
+      if (browseKeyAt === at) browseKeyAt = undefined;
+    });
   }
 
   function handleChange(): void {
+    const browsing = browseKeyAt != null && performance.now() - browseKeyAt < BROWSE_CHANGE_MS;
+    browseKeyAt = undefined;
     if (browsing) {
       shownOption = unselectedOptions.find((option) => String(option.id) === dropdown?.value);
       return;
     }
-    addShownOption();
+    void addShownOption();
   }
 
   /**
-   * Add the option the dropdown shows, if it shows one, and announce it.
+   * Add the option the dropdown shows, if it shows one, and announce it with the selection that results.
    */
-  function addShownOption(): void {
+  async function addShownOption(): Promise<void> {
+    shownOption = undefined;
     if (!dropdown || dropdown.selectedIndex <= 0) return;
     const value = dropdown.value;
     const option = unselectedOptions.find((o) => String(o.id) === value);
-    shownOption = undefined;
     onChange?.({ currentTarget: dropdown });
-    if (option) announcer.announce(t('components.input.optionAdded', { option: option.label }));
+    if (!option) return;
+    await tick();
+    announcer.announce(t('components.input.optionAdded', { option: option.label, selection: selectionText }));
   }
 
   /**
@@ -143,7 +169,7 @@ See `SelectMultiplePart.type.ts`.
    */
   function handleAddPress(): void {
     focus();
-    addShownOption();
+    void addShownOption();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -175,7 +201,7 @@ See `SelectMultiplePart.type.ts`.
   }
 
   /**
-   * Delete a chosen option and announce it. Focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown. The previous row and the dropdown remain after the deletion, so focus moves there first; the next option takes the deleted one's row, whose button keeps focus.
+   * Delete a chosen option and announce it with the selection that results. Focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown. The previous row and the dropdown remain after the deletion, so focus moves there first; the next option takes the deleted one's row, whose button keeps focus.
    */
   async function handleDelete(option: AnyChoice, index: number): Promise<void> {
     const count = selectedOptions.length;
@@ -184,7 +210,7 @@ See `SelectMultiplePart.type.ts`.
     onDeleteOption?.(option.id);
     await tick();
     if (count > 1 && index === 0) deleteButtonAt(0)?.focus();
-    announcer.announce(t('components.input.optionRemoved', { option: option.label }));
+    announcer.announce(t('components.input.optionRemoved', { option: option.label, selection: selectionText }));
   }
 
   /** The Move up or Move down button of a chosen option, as rendered now. */
@@ -207,7 +233,7 @@ See `SelectMultiplePart.type.ts`.
       {#if options?.length}
         <select
           {id}
-          aria-describedby={[describedBy, keyboardHintId].filter(Boolean).join(' ')}
+          aria-describedby={[selectionId, describedBy, keyboardHintId].filter(Boolean).join(' ')}
           aria-invalid={invalid ? 'true' : undefined}
           aria-required={required ? 'true' : undefined}
           {disabled}
@@ -215,7 +241,7 @@ See `SelectMultiplePart.type.ts`.
           bind:this={dropdown}
           onkeydown={handleKeydown}
           onchange={handleChange}>
-          <option disabled selected
+          <option value="" selected
             >{placeholder ||
               (selectedOptions.length > 0
                 ? selectedOptions.length === options.length
@@ -226,6 +252,7 @@ See `SelectMultiplePart.type.ts`.
             <option value={option.id}>{option.label}</option>
           {/each}
         </select>
+        <span id={selectionId} class="sr-only">{selectionText}</span>
         <span id={keyboardHintId} class="sr-only">{t('components.input.selectMultipleHint')}</span>
         {#if shownOption && !disabled}
           <Button
@@ -291,5 +318,7 @@ See `SelectMultiplePart.type.ts`.
   {/each}
 
   <!-- The announcement of the last addition, deletion or move -->
-  <div aria-live="polite" class="sr-only" data-testid="input-option-move-status">{announcer.message}</div>
+  <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="input-option-move-status">
+    {announcer.message}
+  </div>
 </div>

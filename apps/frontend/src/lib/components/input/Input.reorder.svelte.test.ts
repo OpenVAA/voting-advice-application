@@ -6,6 +6,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -111,7 +112,7 @@ describe('Input select-multiple — the move controls of an ordered choice', () 
     const onChange = vi.fn();
     render({ value: ['a', 'b', 'c'], onChange });
     const status = target.querySelector(STATUS);
-    expect(status?.getAttribute('aria-live')).toBe('polite');
+    expect(status?.getAttribute('aria-live')).toBe('assertive');
     const button = moveButton('up', 'C');
     button.focus();
     const rows = chosenRows();
@@ -124,10 +125,12 @@ describe('Input select-multiple — the move controls of an ordered choice', () 
     // The region rendered from the start is written once focus has moved.
     expect(target.querySelector(STATUS)).toBe(status);
     expect(status?.textContent).toBe('');
-    await vi.waitFor(() =>
-      expect(status?.textContent).toBe(
-        `components.input.optionMoved:${JSON.stringify({ option: 'C', position: '2', count: '3' })}`
-      )
+    await vi.waitFor(
+      () =>
+        expect(status?.textContent).toBe(
+          `components.input.optionMoved:${JSON.stringify({ option: 'C', position: '2', count: '3' })}`
+        ),
+      { timeout: ANNOUNCEMENT_DELAY_MS + 1000 }
     );
   });
 

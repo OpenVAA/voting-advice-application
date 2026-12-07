@@ -8,6 +8,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -89,9 +90,42 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-async function expectAnnounced(text: string): Promise<void> {
-  await vi.waitFor(() => expect(target.querySelector(STATUS)?.textContent).toBe(text));
+/** The selection as the mocked `t` renders it, for an input that is not `ordered`. */
+function selection(...labels: Array<string>): string {
+  return `components.input.selectedOptions:${JSON.stringify({ options: labels.join(', ') })}`;
 }
+
+async function expectAnnounced(text: string): Promise<void> {
+  await vi.waitFor(() => expect(target.querySelector(STATUS)?.textContent).toBe(text), {
+    timeout: ANNOUNCEMENT_DELAY_MS + 1000
+  });
+}
+
+describe('Input select-multiple — the dropdown', () => {
+  it('opens on an enabled prompt with an empty value, which adds nothing', () => {
+    const onChange = vi.fn();
+    render({ value: [], onChange });
+
+    const prompt = dropdown().options[0];
+    expect(prompt.disabled).toBe(false);
+    expect(prompt.value).toBe('');
+    expect(dropdown().selectedIndex).toBe(0);
+
+    choose('');
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(chosen()).toEqual([]);
+  });
+
+  it('is described by the selection, numbered when ordered', () => {
+    render({ value: ['c', 'a'], ordered: true });
+
+    const selectionId = dropdown().getAttribute('aria-describedby')?.split(' ')[0];
+    expect(target.querySelector(`#${selectionId}`)?.textContent).toBe(
+      `components.input.selectedOptions:${JSON.stringify({ options: '1. C, 2. A' })}`
+    );
+  });
+});
 
 describe('Input select-multiple — adding an option', () => {
   it('adds an option chosen with no key before it at once, and announces it', async () => {
@@ -104,7 +138,7 @@ describe('Input select-multiple — adding an option', () => {
     expect(chosen()).toEqual(['B']);
     expect(dropdown().selectedIndex).toBe(0);
     expect(target.querySelector(ADD)).toBeNull();
-    await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B' })}`);
+    await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection('B') })}`);
   });
 
   it('only shows an option the arrow keys reach, so that each one stays in the dropdown to be read', async () => {
@@ -150,7 +184,9 @@ describe('Input select-multiple — adding an option', () => {
     expect(dropdown().selectedIndex).toBe(0);
     expect(target.querySelector(ADD)).toBeNull();
     expect(document.activeElement).toBe(dropdown());
-    await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'C' })}`);
+    await expectAnnounced(
+      `components.input.optionAdded:${JSON.stringify({ option: 'C', selection: selection('A', 'C') })}`
+    );
   });
 
   it('adds the option shown from the Add button and returns focus to the dropdown', async () => {
@@ -177,6 +213,19 @@ describe('Input select-multiple — adding an option', () => {
 
     expect(enter.defaultPrevented).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('adds an option chosen in a menu that a key opened while the key was still being handled', () => {
+    const onChange = vi.fn();
+    render({ value: [], onChange });
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+
+    press('ArrowDown');
+    now.mockReturnValue(3000);
+    choose('b');
+    now.mockRestore();
+
+    expect(onChange).toHaveBeenLastCalledWith(['b']);
   });
 
   it('adds an option chosen in the menu after a key that opened it, once that key has been handled', async () => {
@@ -216,7 +265,9 @@ describe('Input select-multiple — deleting an option', () => {
     expect(onChange).toHaveBeenLastCalledWith(['a', 'b']);
     expect(chosen()).toEqual(['A', 'B']);
     expect(document.activeElement).toBe(deleteButton(1));
-    await expectAnnounced(`components.input.optionRemoved:${JSON.stringify({ option: 'C' })}`);
+    await expectAnnounced(
+      `components.input.optionRemoved:${JSON.stringify({ option: 'C', selection: selection('A', 'B') })}`
+    );
   });
 
   it('moves focus to the next option’s delete button when the first is deleted', async () => {
@@ -240,6 +291,8 @@ describe('Input select-multiple — deleting an option', () => {
 
     expect(chosen()).toEqual([]);
     expect(document.activeElement).toBe(dropdown());
-    await expectAnnounced(`components.input.optionRemoved:${JSON.stringify({ option: 'B' })}`);
+    await expectAnnounced(
+      `components.input.optionRemoved:${JSON.stringify({ option: 'B', selection: 'components.input.noneSelected' })}`
+    );
   });
 });

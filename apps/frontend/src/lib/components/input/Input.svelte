@@ -16,7 +16,7 @@ Multilingual features are only available if the `locales` store contains more th
   - `multiple-text-multilingual`: A row list whose every row is a multilingual text input.
   - `number`: A numeric input.
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
-  - `select`: A select dropdown.
+  - `select`: A select dropdown. While nothing is chosen, it shows a prompt (the `placeholder`), which is left out once an option is chosen.
   - `select-multiple`: A select dropdown from which multiple options can be selected. See also the `ordered` prop.
   - `text`: A single-line text input.
   - `text-multilingual`: A multilingual single-line text input.
@@ -61,8 +61,10 @@ Multilingual features are only available if the `locales` store contains more th
 ### Accessibility
 
 - The info line has the id `{id}-info` and the inline error the id `{id}-error`. Every control of the input names the ones that are rendered in its `aria-describedby`, after any `aria-describedby` the caller passed.
-- The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown.
-- Each locale's field of a multilingual kind, and its language label, carries `lang`.
+- An entry the browser cannot read in the `number` or `date` kind is refused with its own error and reported as no change, as an invalid URL is.
+- The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown. An error that appears as focus leaves the control, such as one judged when the entry is committed with Tab, is shown at once and rendered into the region again `ANNOUNCEMENT_DELAY_MS` later if focus is then elsewhere, so that a screen reader that dropped it while reading the next control announces it.
+- The prompt of the `select` kind is an enabled option with an empty value, not a disabled one: a disabled option shown as the chosen one opens the platform's menu on a dimmed item.
+- Each locale's field of a multilingual kind, and its language label, carries `lang`. The language label inside a `textarea-multilingual` field is stacked above the field, so that it stays visible while the field has focus.
 - The translation info of a multilingual kind, shown in the info line, has the id `{id}-translation-info`. Only the displayed locale's field names it in its `aria-describedby`, the first row's for a multi-text kind, and only while the translations are hidden.
 - While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
 - The field of the `number` kind is not written while the user steps or types its value, so that a screen reader reads each new value.
@@ -100,6 +102,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { concatClass, getUUID } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
+  import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
   import MultipleTextPart from './parts/MultipleTextPart.svelte';
@@ -429,12 +432,16 @@ Multilingual features are only available if the `locales` store contains more th
 
       // Number — coerce the DOM string value to a real JS number (or undefined when cleared).
     } else if (type === 'number' && currentTarget instanceof HTMLInputElement) {
-      // `valueAsNumber` is NaN for an empty or non-numeric field — map that to a cleared value.
+      // An entry the browser cannot read as a number is refused, as an invalid URL is, rather than taken for a cleared field.
+      if (currentTarget.validity.badInput) return handleError('components.input.error.invalidNumber');
+      // `valueAsNumber` is NaN for an empty field — map that to a cleared value.
       const numericValue = currentTarget.valueAsNumber;
       value = Number.isNaN(numericValue) ? undefined : numericValue;
 
       // All other types
     } else {
+      if (type === 'date' && currentTarget instanceof HTMLInputElement && currentTarget.validity.badInput)
+        return handleError('components.input.error.invalidDate');
       value = currentTarget.value;
     }
     error = undefined;
@@ -627,6 +634,20 @@ Multilingual features are only available if the `locales` store contains more th
   function handleError(key: TranslationKey, payload?: TranslationsPayload): void {
     error = t(key, payload);
   }
+
+  /** Bumped to render the shown error into its live region again, which announces it again. */
+  let errorAnnouncement = $state(0);
+
+  // An error that appears as focus leaves the control, as one judged when the entry is committed by moving on, is put into the live region while the screen reader begins to read the next control, and VoiceOver drops it. When focus has moved by the time it has settled, the error is rendered into the region again.
+  $effect(() => {
+    const shown = error;
+    if (!shown) return;
+    const focused = document.activeElement;
+    const timer = setTimeout(() => {
+      if (error === shown && document.activeElement !== focused) errorAnnouncement += 1;
+    }, ANNOUNCEMENT_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <!-- Add containerProps to the outer container and set styles for it -->
@@ -768,7 +789,9 @@ Multilingual features are only available if the `locales` store contains more th
               disabled={isDisabled}
               {...concatClass(restProps, selectClass)}
               onchange={handleChange}>
-              <option disabled selected={!value}>{placeholder || t('components.input.selectOne')}</option>
+              {#if !value}
+                <option value="" selected>{placeholder || t('components.input.selectOne')}</option>
+              {/if}
               {#each options as { id, label }}
                 <option value={id} selected={value === id}>
                   {label}
@@ -906,13 +929,15 @@ Multilingual features are only available if the `locales` store contains more th
 
   <div aria-live="assertive" aria-atomic="true" data-testid="input-error-region">
     {#if error}
-      <ErrorMessage
-        inline
-        message={error}
-        id="{id}-error"
-        data-testid={errorTestId}
-        data-reason={errorReason}
-        class="my-sm text-center" />
+      {#key errorAnnouncement}
+        <ErrorMessage
+          inline
+          message={error}
+          id="{id}-error"
+          data-testid={errorTestId}
+          data-reason={errorReason}
+          class="my-sm text-center" />
+      {/key}
     {/if}
   </div>
 

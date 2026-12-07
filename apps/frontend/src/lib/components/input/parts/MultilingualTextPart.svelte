@@ -1,5 +1,5 @@
 <!--
-@component The per-locale field stack `Input` renders for its multilingual text kinds. One field per supported locale, in the order displayed locale, required locale, the rest: the displayed locale and the `requiredLocale` are always shown, the others appear when translations are revealed. A language label is visible whenever more than one field is.
+@component The per-locale field stack `Input` renders for its multilingual text kinds. One field per supported locale, in the order displayed locale, required locale, the rest: the displayed locale and the `requiredLocale` are always shown, the others appear when translations are revealed. A language label is visible whenever more than one field is, also on the field that has focus.
 
 Each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, the displayed locale's field also `translationInfoId` when it is given, and every field is marked `aria-invalid` while `invalid`; the `requiredLocale`'s field is marked `aria-required`.
 
@@ -112,12 +112,12 @@ See `MultilingualTextPart.type.ts`.
   {#each visibleLocales as locale, i (locale)}
     {#if type === 'textarea-multilingual'}
       <div class="relative flex flex-col items-stretch">
-        <!-- The language label inside the field -->
+        <!-- The language label inside the field, stacked above it: a focused field is a stacking context of its own, which would otherwise be painted over the label -->
         <!-- svelte-ignore a11y_label_has_associated_control -->
         <label
           id="{id}-label-{locale}"
           lang={locale}
-          class="small-label left-md top-sm text-secondary absolute transition-opacity"
+          class="small-label left-md top-sm text-secondary pointer-events-none absolute z-1 transition-opacity"
           class:opacity-0={!showLanguageLabels}>{t(assertTranslationKey(`lang.${locale}`))}</label>
         <!-- The actual textarea
                NB. Join does not work it, so we do it by hand -->

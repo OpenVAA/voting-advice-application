@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Faili laadimine ebaõnnestus.",
         "invalidColor": "Värv ei kehti. Sisesta hex-kood, näiteks #2546a8.",
+        "invalidDate": "Kuupäev ei ole kehtiv.",
         "invalidEmail": "E-posti aadress ei kehti.",
         "invalidFile": "Fail on sobimatu.",
+        "invalidNumber": "Number ei ole kehtiv.",
         "invalidUrl": "Veebiaadress ei ole kehtiv.",
         "oversizeFile": "Fail on liiga suur. Maksimaalne suurus on {maxFilesize} MB."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "Soovi korral saad sisestada oma vastuse kõigis rakenduse keeltes.",
       "noColor": "Värv puudub",
       "noImage": "Pilt puudub",
-      "optionAdded": "{option} lisatud",
+      "noneSelected": "Midagi pole valitud",
+      "optionAdded": "{option} lisatud. {selection}",
       "optionMoved": "{option} on nüüd kohal {position}/{count}",
-      "optionRemoved": "{option} eemaldatud",
+      "optionRemoved": "{option} eemaldatud. {selection}",
       "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
       "selectAnother": "Vali veel",
       "selectFirst": "Vali esimene",
       "selectMultipleHint": "Kui nooleklahvid näitavad valikuid ükshaaval, vajuta näidatud valiku lisamiseks Enter-klahvi.",
       "selectOne": "Vali",
+      "selectedOptions": "Valitud: {options}",
       "showTranslations": "Tõlked"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Kirje {position} eemaldatud",
       "moveDown": "Liiguta alla",
       "moveUp": "Liiguta üles",
+      "namedItemMoved": "„{text}“ on nüüd kohal {position}/{count}",
+      "namedItemRemoved": "„{text}“ eemaldatud",
       "remove": "Eemalda kirje"
     },
     "passwordInput": {

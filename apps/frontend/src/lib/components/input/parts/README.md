@@ -32,8 +32,9 @@ kind, and hands each part their ids — after any `aria-describedby` its caller 
 `describedBy` prop. A part sets it as the `aria-describedby` of each control it renders.
 `Input.described.svelte.test.ts` holds that for every kind.
 
-**A part announces what its own actions did.** A part whose buttons move or remove a row renders a
-polite live region from the start and writes it through `createLiveAnnouncer`
-(`../liveAnnouncer.svelte.ts`), which waits until focus has moved, so that a screen reader reads the
-newly focused control first and does not drop the announcement. Rows are rendered by position, so
-that a move or a removal moves no focused element out of the document.
+**A part announces what its own actions did.** A part whose controls add, move or remove a row
+renders an assertive live region from the start and writes the result of each action into it, in full,
+through `createLiveAnnouncer` (`../liveAnnouncer.svelte.ts`). The announcer writes it
+`ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the newly focused
+control: VoiceOver drops an announcement written while focus is still moving. Rows are rendered by
+position, so that a move or a removal moves no focused element out of the document.

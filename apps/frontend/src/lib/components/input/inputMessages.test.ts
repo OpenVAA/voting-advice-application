@@ -45,11 +45,15 @@ describe('the messages of Input', () => {
     const expected: Array<[string | undefined, Array<string>]> = [
       [input.itemPosition, ['position', 'count']],
       [input.addOption, ['option']],
-      [input.optionAdded, ['option']],
-      [input.optionRemoved, ['option']],
+      [input.optionAdded, ['option', 'selection']],
+      [input.optionRemoved, ['option', 'selection']],
       [input.optionMoved, ['option', 'position', 'count']],
+      [input.selectedOptions, ['options']],
+      [input.noneSelected, []],
       [multipleTextInput.itemMoved, ['position', 'count']],
-      [multipleTextInput.itemRemoved, ['position']]
+      [multipleTextInput.itemRemoved, ['position']],
+      [multipleTextInput.namedItemMoved, ['text', 'position', 'count']],
+      [multipleTextInput.namedItemRemoved, ['text']]
     ];
     for (const [message, parameters] of expected) {
       expect(message, `a message of ${locale} is missing`).toBeTruthy();

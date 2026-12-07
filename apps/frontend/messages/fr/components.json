@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Échec du chargement du fichier.",
         "invalidColor": "La couleur n’est pas valide. Saisissez un code hexadécimal, par exemple #2546a8.",
+        "invalidDate": "La date n’est pas valide.",
         "invalidEmail": "L'adresse e-mail n'est pas valide.",
         "invalidFile": "Le fichier n’est pas valide.",
+        "invalidNumber": "Le nombre n’est pas valide.",
         "invalidUrl": "L’URL n’est pas valide.",
         "oversizeFile": "Le fichier est trop volumineux. La taille maximale est de {maxFilesize} Mo."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "Vous pouvez saisir votre réponse dans toutes les langues de l’application si vous le souhaitez.",
       "noColor": "Aucune couleur",
       "noImage": "Aucune image",
-      "optionAdded": "{option} ajouté",
+      "noneSelected": "Aucune sélection",
+      "optionAdded": "{option} ajouté. {selection}",
       "optionMoved": "{option} déplacé en position {position} sur {count}",
-      "optionRemoved": "{option} retiré",
+      "optionRemoved": "{option} retiré. {selection}",
       "requiredLocaleInfo": "Langue obligatoire : {language}. Les autres langues sont facultatives.",
       "selectAnother": "Sélectionner une autre",
       "selectFirst": "Sélectionner d’abord",
       "selectMultipleHint": "Si les touches fléchées affichent les options une par une, appuyez sur Entrée pour ajouter l’option affichée.",
       "selectOne": "Sélectionner",
+      "selectedOptions": "Sélection : {options}",
       "showTranslations": "Traductions"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Élément {position} supprimé",
       "moveDown": "Déplacer vers le bas",
       "moveUp": "Déplacer vers le haut",
+      "namedItemMoved": "« {text} » déplacé en position {position} sur {count}",
+      "namedItemRemoved": "« {text} » supprimé",
       "remove": "Supprimer l'élément"
     },
     "passwordInput": {

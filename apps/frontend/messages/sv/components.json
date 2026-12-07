@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Det gick inte att ladda filen.",
         "invalidColor": "Färgen är ogiltig. Ange en hexkod, till exempel #2546a8.",
+        "invalidDate": "Datumet är inte giltigt.",
         "invalidEmail": "E-postadressen är ogiltig.",
         "invalidFile": "Filen är ogiltig.",
+        "invalidNumber": "Talet är inte giltigt.",
         "invalidUrl": "Webbadressen är inte giltig.",
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "Du kan skriva in ditt svar på alla valkomatens språk om du vill.",
       "noColor": "Ingen färg",
       "noImage": "Ingen bild",
-      "optionAdded": "{option} tillagd",
+      "noneSelected": "Inget valt",
+      "optionAdded": "{option} tillagd. {selection}",
       "optionMoved": "{option} flyttad till plats {position} av {count}",
-      "optionRemoved": "{option} borttagen",
+      "optionRemoved": "{option} borttagen. {selection}",
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
       "selectFirst": "Välj först",
       "selectMultipleHint": "Om piltangenterna visar alternativen ett i taget, tryck på Enter för att lägga till det visade alternativet.",
       "selectOne": "Välj",
+      "selectedOptions": "Valda: {options}",
       "showTranslations": "Översättningar"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Objekt {position} borttaget",
       "moveDown": "Flytta ner",
       "moveUp": "Flytta upp",
+      "namedItemMoved": "”{text}” flyttat till plats {position} av {count}",
+      "namedItemRemoved": "”{text}” borttaget",
       "remove": "Ta bort objekt"
     },
     "passwordInput": {

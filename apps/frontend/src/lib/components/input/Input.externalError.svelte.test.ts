@@ -10,10 +10,12 @@
  * 3. **A caller's error on a kind of several controls** — every field or dropdown the multilingual, multi-text and select-multiple parts render is marked invalid.
  * 4. **Keystroke updates** — `commitOn: 'input'` hands the caller every keystroke of a single-line text kind, unjudged.
  * 5. **The exports** — `focus()` and `checkValidity()` of a kind that renders one control.
+ * 6. **An error that appears as focus leaves** — rendered into the live region again once focus has settled elsewhere, so that a screen reader that dropped it while reading the next control announces it.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -312,5 +314,62 @@ describe('the exports', () => {
     edit(input, 'someone@example.org', 'input');
     expect(input.checkValidity()).toBe(true);
     expect(checkValidity()).toBe(true);
+  });
+});
+
+describe('an error that appears as focus leaves the control', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Commit `text` in a url input the way a Tab does: `change` while the control has focus, whose effects run before focus moves on. */
+  function commitAndLeave(input: HTMLInputElement, next: HTMLElement, text: string): void {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    next.focus();
+  }
+
+  it('is shown at once and rendered into the live region again once focus has settled on the next control', async () => {
+    vi.useFakeTimers();
+    const { target } = render({ type: 'url' });
+    const next = document.createElement('button');
+    target.appendChild(next);
+    const input = controlOf(target);
+
+    commitAndLeave(input, next, 'not a url');
+    await Promise.resolve();
+    flushSync();
+
+    const first = alertsOf(target);
+    expect(first).toHaveLength(1);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe(`${ID}-error`);
+
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    flushSync();
+
+    const again = alertsOf(target);
+    expect(again).toHaveLength(1);
+    expect(again[0]).not.toBe(first[0]);
+    expect(again[0].id).toBe(`${ID}-error`);
+    expect(again[0].textContent).toBe(first[0].textContent);
+  });
+
+  it('is rendered once when focus stays on the control', async () => {
+    vi.useFakeTimers();
+    const { target } = render({ type: 'url' });
+    const input = controlOf(target);
+    input.focus();
+
+    edit(input, 'not a url', 'change');
+    await Promise.resolve();
+    flushSync();
+    const first = alertsOf(target)[0];
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    flushSync();
+
+    expect(alertsOf(target)).toEqual([first]);
   });
 });

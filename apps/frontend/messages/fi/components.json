@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Tiedoston lataaminen ei onnistunut.",
         "invalidColor": "Väri ei kelpaa. Anna heksakoodi, esimerkiksi #2546a8.",
+        "invalidDate": "Päivämäärä ei kelpaa.",
         "invalidEmail": "Sähköpostiosoite ei kelpaa.",
         "invalidFile": "Tiedosto on vääränlainen.",
+        "invalidNumber": "Luku ei kelpaa.",
         "invalidUrl": "Verkko-osoite ei ole kelvollinen.",
         "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "Voit syöttää vastauksesi halutessasi kaikilla vaalikoneen kielillä.",
       "noColor": "Ei väriä",
       "noImage": "Ei kuvaa",
-      "optionAdded": "{option} lisätty",
+      "noneSelected": "Ei valintoja",
+      "optionAdded": "{option} lisätty. {selection}",
       "optionMoved": "{option} siirretty sijalle {position}/{count}",
-      "optionRemoved": "{option} poistettu",
+      "optionRemoved": "{option} poistettu. {selection}",
       "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
       "selectAnother": "Valitse lisää",
       "selectFirst": "Valitse ensimmäinen",
       "selectMultipleHint": "Jos nuolinäppäimet näyttävät vaihtoehdot yksi kerrallaan, lisää näytetty vaihtoehto painamalla Enteriä.",
       "selectOne": "Valitse",
+      "selectedOptions": "Valittu: {options}",
       "showTranslations": "Käännökset"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Kohde {position} poistettu",
       "moveDown": "Siirrä alas",
       "moveUp": "Siirrä ylös",
+      "namedItemMoved": "”{text}” siirretty sijalle {position}/{count}",
+      "namedItemRemoved": "”{text}” poistettu",
       "remove": "Poista kohde"
     },
     "passwordInput": {

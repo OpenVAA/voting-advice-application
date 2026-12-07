@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Datei konnt net geluede ginn.",
         "invalidColor": "D’Faarf ass net valabel. Gitt en Hex-Code an, z. B. #2546a8.",
+        "invalidDate": "Den Datum ass net valabel.",
         "invalidEmail": "D'E-Mail-Adress ass net valabel.",
         "invalidFile": "D’Datei ass net valabel.",
+        "invalidNumber": "D’Zuel ass net valabel.",
         "invalidUrl": "D’URL ass net valabel.",
         "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "Dir kënnt Är Äntwert a sämtleche Sprooche vun der Applikatioun aginn, wann Dir wëllt.",
       "noColor": "Keng Faarf",
       "noImage": "Keen Bild",
-      "optionAdded": "{option} derbäigesat",
+      "noneSelected": "Näischt ausgewielt",
+      "optionAdded": "{option} derbäigesat. {selection}",
       "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
-      "optionRemoved": "{option} ewechgeholl",
+      "optionRemoved": "{option} ewechgeholl. {selection}",
       "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
       "selectAnother": "Aner auswielen",
       "selectFirst": "Als éischt auswielen",
       "selectMultipleHint": "Wann d'Pfeiltaste d'Optiounen eng no der anerer weisen, dréckt Enter, fir déi gewisen Optioun derbäizesetzen.",
       "selectOne": "Auswielen",
+      "selectedOptions": "Ausgewielt: {options}",
       "showTranslations": "Iwwersetzungen"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Element {position} ewechgeholl",
       "moveDown": "No ënnen réckelen",
       "moveUp": "No uewen réckelen",
+      "namedItemMoved": "„{text}“ op d'Plaz {position} vun {count} geréckelt",
+      "namedItemRemoved": "„{text}“ ewechgeholl",
       "remove": "Element ewechhuelen"
     },
     "passwordInput": {

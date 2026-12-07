@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Kunne ikke indlæse filen.",
         "invalidColor": "Farven er ugyldig. Indtast en hex-kode, f.eks. #2546a8.",
+        "invalidDate": "Datoen er ikke gyldig.",
         "invalidEmail": "E-mailadressen er ugyldig.",
         "invalidFile": "Filen er ugyldig.",
+        "invalidNumber": "Tallet er ikke gyldigt.",
         "invalidUrl": "URL'en er ugyldig.",
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "Du kan indtaste dit svar på alle valgtestens sprog, hvis du ønsker det.",
       "noColor": "Ingen farve",
       "noImage": "Intet billede",
-      "optionAdded": "{option} tilføjet",
+      "noneSelected": "Intet valgt",
+      "optionAdded": "{option} tilføjet. {selection}",
       "optionMoved": "{option} flyttet til plads {position} af {count}",
-      "optionRemoved": "{option} fjernet",
+      "optionRemoved": "{option} fjernet. {selection}",
       "requiredLocaleInfo": "Påkrævet sprog: {language}. De øvrige sprog er valgfrie.",
       "selectAnother": "Vælg en anden",
       "selectFirst": "Vælg først",
       "selectMultipleHint": "Hvis piletasterne viser valgmulighederne én ad gangen, skal du trykke på Enter for at tilføje den viste valgmulighed.",
       "selectOne": "Vælg",
+      "selectedOptions": "Valgt: {options}",
       "showTranslations": "Oversættelser"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Element {position} fjernet",
       "moveDown": "Flyt ned",
       "moveUp": "Flyt op",
+      "namedItemMoved": "»{text}« flyttet til plads {position} af {count}",
+      "namedItemRemoved": "»{text}« fjernet",
       "remove": "Fjern element"
     },
     "passwordInput": {

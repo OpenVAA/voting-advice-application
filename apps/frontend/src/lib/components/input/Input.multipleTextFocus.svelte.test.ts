@@ -8,6 +8,7 @@
 
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
 import type { InputProps } from './Input.type';
 
 const { i18n } = vi.hoisted(() => ({
@@ -85,7 +86,9 @@ async function settle(): Promise<void> {
 }
 
 async function expectAnnounced(text: string): Promise<void> {
-  await vi.waitFor(() => expect(target.querySelector(STATUS)?.textContent).toBe(text));
+  await vi.waitFor(() => expect(target.querySelector(STATUS)?.textContent).toBe(text), {
+    timeout: ANNOUNCEMENT_DELAY_MS + 1000
+  });
 }
 
 describe('Input multiple-text — telling the rows apart', () => {
@@ -115,7 +118,7 @@ describe('Input multiple-text — telling the rows apart', () => {
 });
 
 describe('Input multiple-text — focus after a move', () => {
-  it('follows the moved row to its button of the same direction, and announces its new position', async () => {
+  it('follows the moved row to its button of the same direction, and announces the row by its text and its new position', async () => {
     const onChange = vi.fn();
     render({ value: ['x', 'y', 'z'], onChange });
     button(UP, 2).focus();
@@ -125,7 +128,9 @@ describe('Input multiple-text — focus after a move', () => {
 
     expect(onChange).toHaveBeenLastCalledWith(['x', 'z', 'y']);
     expect(document.activeElement).toBe(button(UP, 1));
-    await expectAnnounced(`components.multipleTextInput.itemMoved:${JSON.stringify({ position: '2', count: '3' })}`);
+    await expectAnnounced(
+      `components.multipleTextInput.namedItemMoved:${JSON.stringify({ text: 'z', position: '2', count: '3' })}`
+    );
 
     // Pressed again, the same row moves on rather than back.
     (document.activeElement as HTMLButtonElement).click();
@@ -148,7 +153,7 @@ describe('Input multiple-text — focus after a move', () => {
 });
 
 describe('Input multiple-text — focus after a removal', () => {
-  it('goes to the previous row’s field and announces the removal', async () => {
+  it('goes to the previous row’s field and announces the removed row by its text', async () => {
     const onChange = vi.fn();
     render({ value: ['x', 'y', 'z'], onChange });
     button(REMOVE, 2).focus();
@@ -158,6 +163,15 @@ describe('Input multiple-text — focus after a removal', () => {
 
     expect(onChange).toHaveBeenLastCalledWith(['x', 'y']);
     expect(document.activeElement).toBe(rows()[1]);
+    await expectAnnounced(`components.multipleTextInput.namedItemRemoved:${JSON.stringify({ text: 'z' })}`);
+  });
+
+  it('announces a removed row with no text by its position', async () => {
+    render({ value: ['x', 'y', ''] });
+
+    button(REMOVE, 2).click();
+    await settle();
+
     await expectAnnounced(`components.multipleTextInput.itemRemoved:${JSON.stringify({ position: '3' })}`);
   });
 

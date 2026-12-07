@@ -17,7 +17,7 @@ export type SelectMultiplePartProps = {
    */
   label: string;
   /**
-   * The placeholder shown as the dropdown's first, disabled option. Falls back to a selection-state dependent translated string. @default undefined
+   * The prompt shown as the dropdown's first option, which has an empty value and adds nothing. Falls back to a selection-state dependent translated string. @default undefined
    */
   placeholder?: string | null;
   /**

@@ -20,8 +20,10 @@
       "error": {
         "fileLoadingError": "Failed to load the file.",
         "invalidColor": "The colour is not valid. Enter a hex code such as #2546a8.",
+        "invalidDate": "The date is not valid.",
         "invalidEmail": "The email address is not valid.",
         "invalidFile": "The file is invalid.",
+        "invalidNumber": "The number is not valid.",
         "invalidUrl": "The URL is not valid.",
         "oversizeFile": "The file is too large. The maximum size is {maxFilesize} MB."
       },
@@ -34,14 +36,16 @@
       "multilingualInfo": "You can enter your answer in all the languages of the application if you wish.",
       "noColor": "No colour",
       "noImage": "No image",
-      "optionAdded": "{option} added",
+      "noneSelected": "None selected",
+      "optionAdded": "{option} added. {selection}",
       "optionMoved": "{option} moved to position {position} of {count}",
-      "optionRemoved": "{option} removed",
+      "optionRemoved": "{option} removed. {selection}",
       "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
       "selectAnother": "Select another",
       "selectFirst": "Select first",
       "selectMultipleHint": "If the arrow keys show the options one at a time, press Enter to add the option shown.",
       "selectOne": "Select",
+      "selectedOptions": "Selected: {options}",
       "showTranslations": "Translations"
     },
     "matchScore": {
@@ -54,6 +58,8 @@
       "itemRemoved": "Item {position} removed",
       "moveDown": "Move down",
       "moveUp": "Move up",
+      "namedItemMoved": "“{text}” moved to position {position} of {count}",
+      "namedItemRemoved": "“{text}” removed",
       "remove": "Remove item"
     },
     "passwordInput": {

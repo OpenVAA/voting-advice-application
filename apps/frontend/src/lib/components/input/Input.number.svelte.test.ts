@@ -121,3 +121,26 @@ describe('Input number', () => {
     expect(field.value).toBe('');
   });
 });
+
+describe('Input — an entry the browser cannot read', () => {
+  /** Mark the field's entry as one the browser cannot read, as it does for text typed into a number or date field. */
+  function markBadInput(field: HTMLInputElement): void {
+    Object.defineProperty(field, 'validity', { configurable: true, get: () => ({ badInput: true, valid: false }) });
+  }
+
+  it.each([
+    ['number', 'components.input.error.invalidNumber'],
+    ['date', 'components.input.error.invalidDate']
+  ])('refuses it in a %s field with an error and reports no change', (type, key) => {
+    const onChange = vi.fn();
+    const field = render({ type, onChange });
+    markBadInput(field);
+
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(target.querySelector('[aria-live="assertive"] > *')?.textContent).toContain(key);
+  });
+});

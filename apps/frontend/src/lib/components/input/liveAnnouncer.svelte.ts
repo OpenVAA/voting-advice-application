@@ -1,10 +1,10 @@
 /**
- * How long after an action its announcement is written into a live region. A screen reader that is still reading a control focus has just moved to drops a polite announcement written at the same moment, as VoiceOver does; written after this delay, it is read after the control.
+ * How long after an action its announcement is written into a live region. When the action moves focus, or closes the platform's menu of a dropdown, a screen reader reads the newly focused control, and VoiceOver drops an announcement written before it has begun to: written after this delay, the announcement follows the start of that reading.
  */
-export const ANNOUNCEMENT_DELAY_MS = 250;
+export const ANNOUNCEMENT_DELAY_MS = 1000;
 
 /**
- * The message of a polite live region that is rendered from the start, and the function that changes it.
+ * The message of an assertive live region that is rendered from the start, and the function that changes it.
  */
 export type LiveAnnouncer = {
   /** The text to render inside the live region. */

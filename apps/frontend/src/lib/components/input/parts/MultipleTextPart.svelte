@@ -20,7 +20,7 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 - Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
 - Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
 - After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
-- A polite live region, rendered from the start, announces a moved row's new position and a removed row. It is written shortly after focus has moved, so that the newly focused control is read first and the announcement is not dropped.
+- An assertive live region, rendered from the start, announces the result of a move, the row by its text and its new position of the count ("“Oslo” moved to position 1 of 2"), and of a removal ("“Oslo” removed"); a row with no text is named by its position. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Properties
 See `MultipleTextPart.type.ts`.
@@ -149,21 +149,31 @@ See `MultipleTextPart.type.ts`.
     emit();
   }
 
+  /** The text of a row in its first field, which names the row in an announcement. */
+  function rowText(row: Record<string, string> | undefined): string {
+    return row?.[fieldLocales[0]]?.trim() ?? '';
+  }
+
   /**
-   * Remove a row and announce it. Focus goes to the previous row's first field, or to the first row's when the first row is removed: that field remains after the removal, so focus moves there first and never falls to the page.
+   * Remove a row and announce it, by its text when it has one. Focus goes to the previous row's first field, or to the first row's when the first row is removed: that field remains after the removal, so focus moves there first and never falls to the page.
    */
   async function removeRow(index: number): Promise<void> {
     if (isDisabled || !canRemove) return;
+    const text = rowText(rows[index]);
     fieldAt(Math.max(index - 1, 0))?.focus();
     rows = rows.filter((_, i) => i !== index);
     emit();
     await tick();
     if (!fieldAt(0)) root?.querySelector<HTMLElement>('[data-testid="multiple-text-add"]')?.focus();
-    announcer.announce(t('components.multipleTextInput.itemRemoved', { position: String(index + 1) }));
+    announcer.announce(
+      text
+        ? t('components.multipleTextInput.namedItemRemoved', { text })
+        : t('components.multipleTextInput.itemRemoved', { position: String(index + 1) })
+    );
   }
 
   /**
-   * Swap a row with its neighbour in `direction` (reorder allowed even at the floor), move focus to the moved row's button of the same direction, or to its other button when that one is now disabled, and announce the row's new position.
+   * Swap a row with its neighbour in `direction` (reorder allowed even at the floor), move focus to the moved row's button of the same direction, or to its other button when that one is now disabled, and announce the row, by its text when it has one, and its new position.
    */
   async function moveRow(index: number, direction: 'up' | 'down'): Promise<void> {
     const to = direction === 'up' ? index - 1 : index + 1;
@@ -175,8 +185,12 @@ See `MultipleTextPart.type.ts`.
     await tick();
     const pressed = moveButtonAt(to, direction);
     (pressed && !pressed.disabled ? pressed : moveButtonAt(to, direction === 'up' ? 'down' : 'up'))?.focus();
+    const text = rowText(rows[to]);
+    const where = { position: String(to + 1), count: String(rows.length) };
     announcer.announce(
-      t('components.multipleTextInput.itemMoved', { position: String(to + 1), count: String(rows.length) })
+      text
+        ? t('components.multipleTextInput.namedItemMoved', { text, ...where })
+        : t('components.multipleTextInput.itemMoved', where)
     );
   }
 
@@ -312,5 +326,7 @@ See `MultipleTextPart.type.ts`.
   {/if}
 
   <!-- The announcement of the last move or removal -->
-  <div aria-live="polite" class="sr-only" data-testid="multiple-text-status">{announcer.message}</div>
+  <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="multiple-text-status">
+    {announcer.message}
+  </div>
 </div>

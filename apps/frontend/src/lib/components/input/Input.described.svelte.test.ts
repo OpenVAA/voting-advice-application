@@ -35,6 +35,7 @@ const INFO_ID = `${ID}-info`;
 const ERROR_ID = `${ID}-error`;
 const TRANSLATION_INFO_ID = `${ID}-translation-info`;
 const KEYBOARD_HINT_ID = `${ID}-keyboard-hint`;
+const SELECTION_ID = `${ID}-selection`;
 /** The shared test id of an `Input`'s inline error. */
 const ERROR = '[data-testid="input-error"]';
 const TOGGLE = '[data-testid="multilingual-toggle"]';
@@ -153,10 +154,11 @@ describe('the info line', () => {
     expect(describedBy(controls('text-multilingual')[0])).toEqual(['note', INFO_ID, TRANSLATION_INFO_ID]);
   });
 
-  it('is joined to the description the caller of a select-multiple input passed, before the keyboard hint', () => {
+  it('is joined to the description the caller of a select-multiple input passed, after the selection and before the keyboard hint', () => {
     mountKind('select-multiple', { info: 'Help.', 'aria-describedby': 'note' });
 
-    expect(describedBy(controls('select-multiple')[0])).toEqual(['note', INFO_ID, KEYBOARD_HINT_ID]);
+    expect(describedBy(controls('select-multiple')[0])).toEqual([SELECTION_ID, 'note', INFO_ID, KEYBOARD_HINT_ID]);
+    expect(target.querySelector(`#${SELECTION_ID}`)?.textContent).toBe('components.input.selectedOptions');
     expect(target.querySelector(`#${KEYBOARD_HINT_ID}`)?.textContent).toBe('components.input.selectMultipleHint');
   });
 
