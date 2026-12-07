@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Lisää kuva",
-      "addOption": "Lisää {option}",
       "allSelected": "Kaikki valittu",
       "changeImage": "Vaihda kuva",
       "colorPicker": "Värivalitsin",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
       "selectAnother": "Valitse lisää",
       "selectFirst": "Valitse ensimmäinen",
-      "selectMultipleHint": "Jos nuolinäppäimet näyttävät vaihtoehdot yksi kerrallaan, lisää näytetty vaihtoehto painamalla Enteriä.",
       "selectOne": "Valitse",
       "selectedOptions": "Valittu: {options}",
       "showTranslations": "Käännökset"

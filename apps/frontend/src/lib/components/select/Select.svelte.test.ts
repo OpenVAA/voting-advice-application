@@ -30,7 +30,12 @@ afterEach(() => {
   teardown = [];
 });
 
-function render(): { input: HTMLInputElement; selected: () => string; changes: Array<string> } {
+function render(extra: Record<string, unknown> = {}): {
+  input: HTMLInputElement;
+  selected: () => string;
+  changes: Array<string>;
+  component: { focus: () => void };
+} {
   const bound = $state({ selected: '' });
   const changes: Array<string> = [];
   const target = document.body.appendChild(document.createElement('div'));
@@ -40,6 +45,7 @@ function render(): { input: HTMLInputElement; selected: () => string; changes: A
       options: OPTIONS,
       label: 'Region',
       autocomplete: 'on',
+      ...extra,
       onChange: (value: string) => changes.push(value),
       get selected() {
         return bound.selected;
@@ -57,7 +63,8 @@ function render(): { input: HTMLInputElement; selected: () => string; changes: A
   return {
     input: target.querySelector<HTMLInputElement>('[role="combobox"]')!,
     selected: () => bound.selected,
-    changes
+    changes,
+    component: component as unknown as { focus: () => void }
   };
 }
 
@@ -163,5 +170,47 @@ describe('Select combobox keyboard', () => {
     expect(event.defaultPrevented).toBe(false);
     expect(selected()).toBe('north');
     expect(document.activeElement).toBe(input);
+  });
+});
+
+describe('Select combobox options', () => {
+  it('offers a single option without choosing it when autoSelectSingle is false', () => {
+    const { input, selected, changes } = render({ options: [OPTIONS[0]], autoSelectSingle: false });
+
+    expect(input).not.toBeNull();
+    expect(selected()).toBe('');
+    expect(changes).toEqual([]);
+  });
+
+  it('is named by aria-labelledby instead of its label, which stays the placeholder', () => {
+    const { input } = render({ 'aria-labelledby': 'outside' });
+
+    expect(input.hasAttribute('aria-label')).toBe(false);
+    expect(input.getAttribute('aria-labelledby')).toBe('outside');
+    expect(input.placeholder).toBe('Region');
+  });
+
+  it('passes a description and an error state to the input', () => {
+    const { input } = render({ id: 'region', 'aria-describedby': 'help', 'aria-invalid': 'true' });
+
+    expect(input.id).toBe('region');
+    expect(input.getAttribute('aria-describedby')).toBe('help');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('opens its list when focused through focus()', async () => {
+    const { input, component } = render();
+
+    component.focus();
+    flushSync();
+    await tick();
+    flushSync();
+
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('is disabled with disabled', () => {
+    expect(render({ disabled: true }).input.disabled).toBe(true);
   });
 });

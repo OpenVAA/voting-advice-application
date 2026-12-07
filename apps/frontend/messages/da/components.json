@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Tilføj billede",
-      "addOption": "Tilføj {option}",
       "allSelected": "Alle valgt",
       "changeImage": "Skift billede",
       "colorPicker": "Farvevælger",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Påkrævet sprog: {language}. De øvrige sprog er valgfrie.",
       "selectAnother": "Vælg en anden",
       "selectFirst": "Vælg først",
-      "selectMultipleHint": "Hvis piletasterne viser valgmulighederne én ad gangen, skal du trykke på Enter for at tilføje den viste valgmulighed.",
       "selectOne": "Vælg",
       "selectedOptions": "Valgt: {options}",
       "showTranslations": "Oversættelser"

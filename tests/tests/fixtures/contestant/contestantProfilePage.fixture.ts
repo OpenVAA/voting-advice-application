@@ -9,7 +9,7 @@
  *  - getQuestion(label)                           — locate a per-question wrapper by displayed label (string | RegExp).
  *  - expectQuestionsVisible(labels)               — assert each label appears inside a profile-info-item.
  *  - expectQuestionsAbsent(labels)                — assert none of the labels is present.
- *  - chooseOptions(label, options)                — choose each option, in order, in the dropdown of the multiple-choice question matching `label`.
+ *  - chooseOptions(label, options)                — choose each option, in order, in the combobox of the multiple-choice question matching `label`.
  *  - expectChosenOrder(label, options)            — the chosen options of that question, in the order shown.
  *  - moveOption(label, option, direction, { by }) — press a chosen option's Move up or Move down button, by a click or from the keyboard.
  *  - expectMoveFocused(label, option, direction)  — focus is on that option's Move up or Move down button.
@@ -693,13 +693,18 @@ export function createContestantProfilePage(page: Page) {
     },
 
     /**
-     * Choose each of `options`, in order, in the dropdown of the multiple-choice question matching `label`, waiting for each to be listed as chosen.
+     * Choose each of `options`, in order, in the combobox of the multiple-choice question matching `label`, waiting for each to be listed as chosen. The combobox opens its list of the options not yet chosen when it is clicked, and is emptied after each choice.
      */
     async chooseOptions(label: string | RegExp, options: Array<string>): Promise<void> {
       const q = questionLocator(label).first();
+      const combobox = q.getByRole('combobox');
       for (const option of options) {
-        await q.getByRole('combobox').selectOption({ label: option });
+        await combobox.click();
+        const list = q.getByRole('listbox');
+        await expect(list).toBeVisible({ timeout: TIMEOUTS.page });
+        await list.getByRole('option', { name: option, exact: true }).click();
         await expect(q.getByTestId(testIds.shared.inputOptionChosen).filter({ hasText: option })).toHaveCount(1);
+        await expect(combobox).toHaveValue('');
       }
     },
 

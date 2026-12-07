@@ -1,13 +1,13 @@
 /**
  * Adding and deleting the chosen options of a `select-multiple` `Input` from the keyboard, and what a screen reader is told.
  *
- * A browser that changes a closed dropdown's option on an arrow key fires `change` while the key is handled. Were that change an addition, every arrow press would add the option it reached, take it out of the dropdown and reset the dropdown, so that nothing is left to read. The option reached is only shown; Enter or the Add button adds it. A choice in the pointer's or the platform's menu fires `change` with no key before it, and is added at once.
+ * The options not yet chosen are offered by the combobox of `Select`: the arrow keys move its highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter or a click chooses one. The combobox is then emptied for the next choice.
  *
  * The mocked `t` answers a key followed by its parameters as JSON, so names and announcements can be read back.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
 import type { InputProps } from './Input.type';
 
@@ -30,12 +30,16 @@ const OPTIONS = [
   { id: 'b', label: 'B' },
   { id: 'c', label: 'C' }
 ];
-const ADD = '[data-testid="input-option-add"]';
 const DELETE = '[data-testid="input-option-delete"]';
 const STATUS = '[data-testid="input-option-move-status"]';
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
+
+beforeAll(() => {
+  // jsdom does not lay out, and has no `scrollIntoView`, which moving the highlight calls.
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
 
 afterEach(() => {
   if (component) unmount(component);
@@ -53,8 +57,8 @@ function render(props: Partial<InputProps> & { onChange?: (value: unknown) => vo
   flushSync();
 }
 
-function dropdown(): HTMLSelectElement {
-  return target.querySelector<HTMLSelectElement>(`#${ID}`)!;
+function combobox(): HTMLInputElement {
+  return target.querySelector<HTMLInputElement>(`#${ID}`)!;
 }
 
 /** The labels of the chosen rows, in order. */
@@ -62,25 +66,15 @@ function chosen(): Array<string | undefined> {
   return [...target.querySelectorAll('[data-testid="input-option-chosen"]')].map((span) => span.textContent?.trim());
 }
 
-/** The labels of the options the dropdown offers, its placeholder left out. */
+/** The labels of the options the open list offers. */
 function offered(): Array<string | undefined> {
-  return [...dropdown().options].slice(1).map((option) => option.textContent?.trim());
+  return [...target.querySelectorAll('[role="option"]')].map((option) => option.textContent?.trim());
 }
 
-/** Press `key` in the dropdown. With `changeTo`, the browser changes the dropdown's option while the key is handled, as a closed dropdown does on an arrow key in some browsers. */
-function press(key: string, changeTo?: string): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-  dropdown().dispatchEvent(event);
-  if (changeTo !== undefined) choose(changeTo);
-  flushSync();
-  return event;
-}
-
-/** Change the dropdown's option and fire `change`, as a choice does. */
-function choose(value: string): void {
-  dropdown().value = value;
-  dropdown().dispatchEvent(new Event('change', { bubbles: true }));
-  flushSync();
+/** The label of the option the combobox highlights, if any. */
+function highlighted(): string | undefined {
+  const id = combobox().getAttribute('aria-activedescendant');
+  return id ? document.getElementById(id)?.textContent?.trim() : undefined;
 }
 
 async function settle(): Promise<void> {
@@ -88,6 +82,20 @@ async function settle(): Promise<void> {
   await tick();
   await Promise.resolve();
   flushSync();
+}
+
+/** Focus the combobox, which opens its list. */
+async function open(): Promise<void> {
+  combobox().focus();
+  await settle();
+}
+
+/** Press `key` in the combobox and let the component settle. */
+async function press(key: string): Promise<KeyboardEvent> {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  combobox().dispatchEvent(event);
+  await settle();
+  return event;
 }
 
 /** The selection as the mocked `t` renders it, for an input that is not `ordered`. */
@@ -101,142 +109,95 @@ async function expectAnnounced(text: string): Promise<void> {
   });
 }
 
-describe('Input select-multiple — the dropdown', () => {
-  it('opens on an enabled prompt with an empty value, which adds nothing', () => {
-    const onChange = vi.fn();
-    render({ value: [], onChange });
+describe('Input select-multiple — the combobox', () => {
+  it('is a combobox named by the label, prompting for the first choice with its list closed', () => {
+    render({ value: [] });
 
-    const prompt = dropdown().options[0];
-    expect(prompt.disabled).toBe(false);
-    expect(prompt.value).toBe('');
-    expect(dropdown().selectedIndex).toBe(0);
-
-    choose('');
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(chosen()).toEqual([]);
+    expect(combobox().getAttribute('role')).toBe('combobox');
+    expect(combobox().getAttribute('aria-expanded')).toBe('false');
+    expect(combobox().hasAttribute('aria-label')).toBe(false);
+    expect(document.getElementById(combobox().getAttribute('aria-labelledby')!)?.textContent).toBe(LABEL);
+    expect(combobox().placeholder).toBe('components.input.selectFirst');
   });
 
   it('is described by the selection, numbered when ordered', () => {
     render({ value: ['c', 'a'], ordered: true });
 
-    const selectionId = dropdown().getAttribute('aria-describedby')?.split(' ')[0];
+    const selectionId = combobox().getAttribute('aria-describedby')?.split(' ')[0];
     expect(target.querySelector(`#${selectionId}`)?.textContent).toBe(
       `components.input.selectedOptions:${JSON.stringify({ options: '1. C, 2. A' })}`
     );
   });
+
+  it('offers only the options not yet chosen', async () => {
+    render({ value: ['b'] });
+
+    await open();
+
+    expect(combobox().getAttribute('aria-expanded')).toBe('true');
+    expect(offered()).toEqual(['A', 'C']);
+    expect(combobox().placeholder).toBe('components.input.selectAnother');
+  });
 });
 
 describe('Input select-multiple — adding an option', () => {
-  it('adds an option chosen with no key before it at once, and announces it', async () => {
+  it('only highlights the options the arrow keys reach, so that each one is read', async () => {
     const onChange = vi.fn();
     render({ value: [], onChange });
+    await open();
 
-    choose('b');
+    await press('ArrowDown');
+    expect(highlighted()).toBe('A');
+    await press('ArrowDown');
 
-    expect(onChange).toHaveBeenLastCalledWith(['b']);
-    expect(chosen()).toEqual(['B']);
-    expect(dropdown().selectedIndex).toBe(0);
-    expect(target.querySelector(ADD)).toBeNull();
-    await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection('B') })}`);
-  });
-
-  it('only shows an option the arrow keys reach, so that each one stays in the dropdown to be read', async () => {
-    const onChange = vi.fn();
-    render({ value: [], onChange });
-    dropdown().focus();
-
-    press('ArrowDown', 'a');
-    press('ArrowDown', 'b');
-    await new Promise((resolve) => setTimeout(resolve));
-
+    expect(highlighted()).toBe('B');
     expect(onChange).not.toHaveBeenCalled();
     expect(chosen()).toEqual([]);
     expect(offered()).toEqual(['A', 'B', 'C']);
-    expect(dropdown().value).toBe('b');
-    expect(target.querySelector(ADD)?.getAttribute('aria-label')).toBe(
-      `components.input.addOption:${JSON.stringify({ option: 'B' })}, ${LABEL}`
-    );
   });
 
-  it('only shows an option reached by typing its first letter', () => {
-    const onChange = vi.fn();
-    render({ value: [], onChange });
-
-    press('c', 'c');
-
-    expect(onChange).not.toHaveBeenCalled();
-    expect(dropdown().value).toBe('c');
-  });
-
-  it('adds the option shown on Enter, keeping focus on the dropdown, and announces it', async () => {
+  it('adds the highlighted option on Enter, keeping focus on the emptied combobox, and announces it', async () => {
     const onChange = vi.fn();
     render({ value: ['a'], onChange });
-    dropdown().focus();
-    press('ArrowDown', 'c');
-    await new Promise((resolve) => setTimeout(resolve));
+    await open();
+    await press('ArrowDown');
+    await press('ArrowDown');
 
-    const enter = press('Enter');
+    const enter = await press('Enter');
 
     expect(enter.defaultPrevented).toBe(true);
     expect(onChange).toHaveBeenLastCalledWith(['a', 'c']);
     expect(chosen()).toEqual(['A', 'C']);
-    expect(dropdown().selectedIndex).toBe(0);
-    expect(target.querySelector(ADD)).toBeNull();
-    expect(document.activeElement).toBe(dropdown());
+    expect(combobox().value).toBe('');
+    expect(combobox().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(combobox());
     await expectAnnounced(
       `components.input.optionAdded:${JSON.stringify({ option: 'C', selection: selection('A', 'C') })}`
     );
   });
 
-  it('adds the option shown from the Add button and returns focus to the dropdown', async () => {
+  it('adds an option clicked in the list', async () => {
     const onChange = vi.fn();
     render({ value: [], onChange });
-    press('ArrowDown', 'a');
-    await new Promise((resolve) => setTimeout(resolve));
-    const add = target.querySelector<HTMLButtonElement>(ADD)!;
-    add.focus();
+    await open();
 
-    add.click();
-    flushSync();
+    target.querySelectorAll<HTMLElement>('[role="option"]')[1].click();
+    await settle();
 
-    expect(onChange).toHaveBeenLastCalledWith(['a']);
-    expect(document.activeElement).toBe(dropdown());
-    expect(target.querySelector(ADD)).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith(['b']);
+    expect(chosen()).toEqual(['B']);
+    expect(combobox().value).toBe('');
+    await expectAnnounced(`components.input.optionAdded:${JSON.stringify({ option: 'B', selection: selection('B') })}`);
   });
 
-  it('adds nothing on Enter while the dropdown shows its placeholder', () => {
+  it('adds nothing on Enter while no option is highlighted', async () => {
     const onChange = vi.fn();
     render({ value: [], onChange });
+    await open();
 
-    const enter = press('Enter');
+    await press('Enter');
 
-    expect(enter.defaultPrevented).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('adds an option chosen in a menu that a key opened while the key was still being handled', () => {
-    const onChange = vi.fn();
-    render({ value: [], onChange });
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
-
-    press('ArrowDown');
-    now.mockReturnValue(3000);
-    choose('b');
-    now.mockRestore();
-
-    expect(onChange).toHaveBeenLastCalledWith(['b']);
-  });
-
-  it('adds an option chosen in the menu after a key that opened it, once that key has been handled', async () => {
-    const onChange = vi.fn();
-    render({ value: [], onChange });
-
-    press('ArrowDown');
-    await new Promise((resolve) => setTimeout(resolve));
-    choose('b');
-
-    expect(onChange).toHaveBeenLastCalledWith(['b']);
   });
 });
 
@@ -282,7 +243,7 @@ describe('Input select-multiple — deleting an option', () => {
     expect(deleteButton(0).dataset.optionId).toBe('b');
   });
 
-  it('moves focus to the dropdown when the only chosen option is deleted', async () => {
+  it('moves focus to the combobox when the only chosen option is deleted', async () => {
     render({ value: ['b'] });
     deleteButton(0).focus();
 
@@ -290,7 +251,7 @@ describe('Input select-multiple — deleting an option', () => {
     await settle();
 
     expect(chosen()).toEqual([]);
-    expect(document.activeElement).toBe(dropdown());
+    expect(document.activeElement).toBe(combobox());
     await expectAnnounced(
       `components.input.optionRemoved:${JSON.stringify({ option: 'B', selection: 'components.input.noneSelected' })}`
     );

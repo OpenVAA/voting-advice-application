@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Ajouter une image",
-      "addOption": "Ajouter {option}",
       "allSelected": "Tout sélectionné",
       "changeImage": "Changer l’image",
       "colorPicker": "Sélecteur de couleur",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Langue obligatoire : {language}. Les autres langues sont facultatives.",
       "selectAnother": "Sélectionner une autre",
       "selectFirst": "Sélectionner d’abord",
-      "selectMultipleHint": "Si les touches fléchées affichent les options une par une, appuyez sur Entrée pour ajouter l’option affichée.",
       "selectOne": "Sélectionner",
       "selectedOptions": "Sélection : {options}",
       "showTranslations": "Traductions"

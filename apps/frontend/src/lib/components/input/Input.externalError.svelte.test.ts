@@ -7,10 +7,10 @@
  *
  * 1. **A caller's error** — shown as the input's inline error, with the caller's test id and reason, marking the control invalid, and cleared by an edit.
  * 2. **The input's own error** — an entry the input refuses itself still shows in the same message and reaches the caller, unless the caller judges the entry itself.
- * 3. **A caller's error on a kind of several controls** — every field or dropdown the multilingual, multi-text and select-multiple parts render is marked invalid.
+ * 3. **A caller's error on a kind of several controls** — every field or combobox the multilingual, multi-text and select-multiple parts render is marked invalid.
  * 4. **Keystroke updates** — `commitOn: 'input'` hands the caller every keystroke of a single-line text kind, unjudged.
  * 5. **The exports** — `focus()` and `checkValidity()` of a kind that renders one control.
- * 6. **An error that appears as focus leaves** — rendered into the live region again once focus has settled elsewhere, so that a screen reader that dropped it while reading the next control announces it.
+ * 6. **An error that appears as focus leaves** — repeated with the field's label in a polite region once focus has settled elsewhere, so that a screen reader reads it after the control it moved to.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -248,7 +248,7 @@ describe('an error its caller sets on a kind of several controls', () => {
     { type: 'textarea-multilingual', value: { en: 'text' }, selector: 'textarea' },
     { type: 'multiple-text', value: ['one', 'two'], selector: 'input[type="text"]' },
     { type: 'multiple-text-multilingual', value: [{ en: 'one' }], selector: 'input[type="text"]' },
-    { type: 'select-multiple', value: ['a'], options: OPTIONS, selector: 'select' }
+    { type: 'select-multiple', value: ['a'], options: OPTIONS, selector: '[role="combobox"]' }
   ] as const)('marks every field of a $type input invalid while shown, and none once cleared', (subject) => {
     const { selector, ...props } = subject;
     const { target, parent } = renderWithValue({ ...props, value: structuredClone(props.value) });
@@ -331,7 +331,7 @@ describe('an error that appears as focus leaves the control', () => {
     next.focus();
   }
 
-  it('is shown at once and rendered into the live region again once focus has settled on the next control', async () => {
+  it('is shown at once and repeated with the field’s label in the polite region once focus has settled on the next control', async () => {
     vi.useFakeTimers();
     const { target } = render({ type: 'url' });
     const next = document.createElement('button');
@@ -350,11 +350,10 @@ describe('an error that appears as focus leaves the control', () => {
     vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
     flushSync();
 
-    const again = alertsOf(target);
-    expect(again).toHaveLength(1);
-    expect(again[0]).not.toBe(first[0]);
-    expect(again[0].id).toBe(`${ID}-error`);
-    expect(again[0].textContent).toBe(first[0].textContent);
+    expect(alertsOf(target)).toEqual(first);
+    const followUp = target.querySelector('[data-testid="input-error-follow-up"]');
+    expect(followUp?.getAttribute('aria-live')).toBe('polite');
+    expect(followUp?.textContent).toBe('Label: components.input.error.invalidUrl');
   });
 
   it('is rendered once when focus stays on the control', async () => {
@@ -371,5 +370,6 @@ describe('an error that appears as focus leaves the control', () => {
     flushSync();
 
     expect(alertsOf(target)).toEqual([first]);
+    expect(target.querySelector('[data-testid="input-error-follow-up"]')?.textContent).toBe('');
   });
 });

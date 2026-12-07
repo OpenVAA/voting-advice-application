@@ -23,9 +23,9 @@ export const inputAndIconContainerClass = 'flex flex-1 justify-end items-center 
 /** The `input` element itself. It keeps a minimum width beside a long label and any button that follows it. */
 export const inputClass =
   'input input-sm input-ghost grow px-0 text-start w-full min-w-xxl disabled:border-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral';
-/** The `select` element itself. It keeps a minimum width beside a long label. */
+/** The text input of the combobox of the `select` and `select-multiple` kinds. It keeps a minimum width beside a long label, and draws no edge of its own inside the row's. */
 export const selectClass =
-  'select select-sm grow text-start w-full min-w-xxl !bg-transparent disabled:border-none disabled:bg-[var(--inputBgColor)]';
+  'select select-sm grow text-start w-full min-w-xxl !bg-transparent !border-0 disabled:bg-[var(--inputBgColor)]';
 /** The `textarea` element itself, which draws the control's visible edge. */
 export const textareaClass =
   'textarea bg-[var(--inputBgColor)] resize-none px-md py-sm !outline-none disabled:bg-[var(--inputBgColor)] disabled:text-neutral vaa-control-edge';

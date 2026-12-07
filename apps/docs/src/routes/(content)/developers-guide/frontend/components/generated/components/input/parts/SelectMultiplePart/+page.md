@@ -1,8 +1,8 @@
 # SelectMultiplePart
 
-The options dropdown and selected-chips region `Input` renders for its `select-multiple` kind. The dropdown offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
+The options combobox and selected-chips region `Input` renders for its `select-multiple` kind. The combobox (`Select` with autocomplete) offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
 
-The dropdown names the current selection, `describedBy` and its keyboard hint in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
+The combobox is named by the input's label, names the current selection and `describedBy` in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -10,22 +10,22 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 See `SelectMultiplePart.type.ts`.
 
 ### Callbacks
-- `onChange`: triggered when an option chosen in the dropdown is to be added, with the dropdown as `currentTarget`.
+- `onAddOption`: triggered when an option is chosen in the combobox, with its id.
 - `onDeleteOption`: triggered when a selected option's delete button is pressed.
 - `onMoveOption`: triggered when a chosen option's Move up or Move down button is pressed.
 
 ### Accessibility
-- The dropdown stays a native `select`, whose first option is an enabled prompt with an empty value that adds nothing, and which the dropdown shows whenever no option waits to be added. A disabled prompt shown as the chosen option would open the platform's menu on a dimmed item.
-- The dropdown is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the dropdown.
-- An option chosen with the pointer, or in the platform's menu, is added at once, also when a key opened that menu. A browser that changes a closed dropdown's option with the arrow keys or by typing, as some browsers do, only shows the option, so that a screen reader reads each one: Enter in the dropdown, or the Add button shown beside it, adds the option shown. The dropdown's description says so.
+- The combobox behaves as `Select`'s: its list opens on focus, a click or an arrow key; the arrow keys move the highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter, Tab or a click chooses an option. Typing filters the options.
+- After a choice the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected. Focus stays on it after Enter.
+- The combobox is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the combobox.
 - The chosen rows are rendered by their position, so a move or a deletion changes the rows' text rather than moving a row, and focus never falls to the page.
 - Each chosen option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
 - After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled.
-- After a deletion, focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown.
+- After a deletion, focus goes to the delete button of the previous chosen option, else to that of the next, else to the combobox.
 - An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), and a moved option's new position of the count. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Bindable functions
-- `focus`: Moves focus to the dropdown.
+- `focus`: Moves focus to the combobox, which opens its list.
 
 ## Source
 

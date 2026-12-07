@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Add an image",
-      "addOption": "Add {option}",
       "allSelected": "All selected",
       "changeImage": "Change the image",
       "colorPicker": "Colour picker",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
       "selectAnother": "Select another",
       "selectFirst": "Select first",
-      "selectMultipleHint": "If the arrow keys show the options one at a time, press Enter to add the option shown.",
       "selectOne": "Select",
       "selectedOptions": "Selected: {options}",
       "showTranslations": "Translations"

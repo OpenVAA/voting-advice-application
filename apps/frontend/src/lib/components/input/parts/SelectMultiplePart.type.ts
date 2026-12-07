@@ -3,25 +3,25 @@ import type { AnyChoice } from '@openvaa/data';
 import type { HTMLAttributes } from 'svelte/elements';
 
 /**
- * Props for the `SelectMultiplePart` component — the options dropdown and the selected-chips region `Input` renders for its `select-multiple` kind.
+ * Props for the `SelectMultiplePart` component — the options combobox and the selected-chips region `Input` renders for its `select-multiple` kind.
  *
  * The part renders the branch and reports intent; the value, and the derivation of the selected and unselected option lists from it, stay with `Input`.
  */
 export type SelectMultiplePartProps = {
   /**
-   * The id of the owning `Input`, used as the `select` element's id and the label's `for`.
+   * The id of the owning `Input`, used as the combobox's id and the label's `for`. The label has the id `{id}-label`.
    */
   id: string;
   /**
-   * The label shown inside the dropdown row, and read out with the Add button and each chosen option's buttons.
+   * The label shown inside the combobox row, which names the combobox, and read out with each chosen option's buttons.
    */
   label: string;
   /**
-   * The prompt shown as the dropdown's first option, which has an empty value and adds nothing. Falls back to a selection-state dependent translated string. @default undefined
+   * The combobox's placeholder. Falls back to a selection-state dependent translated string. @default undefined
    */
   placeholder?: string | null;
   /**
-   * Whether the dropdown is disabled. @default false
+   * Whether the combobox is disabled. @default false
    */
   disabled?: boolean;
   /**
@@ -33,11 +33,11 @@ export type SelectMultiplePartProps = {
    */
   showRequired?: boolean;
   /**
-   * Whether the input is required, which marks the dropdown `aria-required` whether or not the badge is showing. @default false
+   * Whether the input is required, which marks the combobox `aria-required` whether or not the badge is showing. @default false
    */
   required?: boolean;
   /**
-   * The ids of the elements that describe the input — the info line and the inline error `Input` renders, and any the caller passed — set as the dropdown's `aria-describedby`. @default undefined
+   * The ids of the elements that describe the input — the info line and the inline error `Input` renders, and any the caller passed — set as the combobox's `aria-describedby` after the current selection. @default undefined
    */
   describedBy?: string;
   /**
@@ -45,7 +45,7 @@ export type SelectMultiplePartProps = {
    */
   invalid?: boolean;
   /**
-   * Every selectable option. An empty or absent list renders the general error message instead of the dropdown. @default undefined
+   * Every selectable option. An empty or absent list renders the general error message instead of the combobox. @default undefined
    */
   options?: ReadonlyArray<AnyChoice>;
   /**
@@ -53,7 +53,7 @@ export type SelectMultiplePartProps = {
    */
   selectedOptions: ReadonlyArray<AnyChoice>;
   /**
-   * The options not yet selected, which are the ones the dropdown offers.
+   * The options not yet selected, which are the ones the combobox offers.
    */
   unselectedOptions: ReadonlyArray<AnyChoice>;
   /**
@@ -61,14 +61,18 @@ export type SelectMultiplePartProps = {
    */
   ordered?: boolean;
   /**
-   * Any remaining attributes the caller passed to `Input`, spread onto the `select`. @default {}
+   * Any remaining attributes the caller passed to `Input`, spread onto the combobox's text input. @default {}
    */
   restProps?: HTMLAttributes<HTMLElement>;
   /**
-   * Event handler triggered when the option the dropdown shows is to be added: at once when it was chosen with the pointer or in the platform's menu, and on Enter or the Add button when the user browsed to it with the keyboard.
-   * @param event - An event-like object whose `currentTarget` is the dropdown, showing the option to add.
+   * Set to `true` if the input is on a dark (`base-300`) background, which the combobox's list of options matches. @default false
    */
-  onChange?: (event: { currentTarget: HTMLSelectElement }) => void;
+  onShadedBg?: boolean;
+  /**
+   * Event handler triggered when an option is chosen in the combobox, to be added to the selection.
+   * @param id - The id of the option to add.
+   */
+  onAddOption?: (id: Id) => void;
   /**
    * Event handler triggered when a selected option's delete button is pressed.
    * @param id - The id of the option to remove.

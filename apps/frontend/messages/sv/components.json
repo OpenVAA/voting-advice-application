@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Lägga till en bild",
-      "addOption": "Lägg till {option}",
       "allSelected": "Alla valda",
       "changeImage": "Ändra bilden",
       "colorPicker": "Färgväljare",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
       "selectFirst": "Välj först",
-      "selectMultipleHint": "Om piltangenterna visar alternativen ett i taget, tryck på Enter för att lägga till det visade alternativet.",
       "selectOne": "Välj",
       "selectedOptions": "Valda: {options}",
       "showTranslations": "Översättningar"

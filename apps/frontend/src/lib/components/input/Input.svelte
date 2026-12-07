@@ -16,8 +16,8 @@ Multilingual features are only available if the `locales` store contains more th
   - `multiple-text-multilingual`: A row list whose every row is a multilingual text input.
   - `number`: A numeric input.
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
-  - `select`: A select dropdown. While nothing is chosen, it shows a prompt (the `placeholder`), which is left out once an option is chosen.
-  - `select-multiple`: A select dropdown from which multiple options can be selected. See also the `ordered` prop.
+  - `select`: A combobox (`Select` with autocomplete) offering the options. While nothing is chosen, it shows a prompt (the `placeholder`). A choice cannot be cleared.
+  - `select-multiple`: A combobox offering the options not yet chosen, from which multiple options can be selected, and the list of the chosen ones. See also the `ordered` prop.
   - `text`: A single-line text input.
   - `text-multilingual`: A multilingual single-line text input.
   - `textarea`: A multi-line text input.
@@ -47,7 +47,7 @@ Multilingual features are only available if the `locales` store contains more th
 - `maxItems`: The maximum number of rows for a `multiple-text` input.
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
-- Any valid attributes of the HTML element (`input`, `select` or `textarea`) used for the input, except in the case of `image` whose input is hidden.
+- Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image` whose input is hidden. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
 
 ### Snippets
 
@@ -62,8 +62,8 @@ Multilingual features are only available if the `locales` store contains more th
 
 - The info line has the id `{id}-info` and the inline error the id `{id}-error`. Every control of the input names the ones that are rendered in its `aria-describedby`, after any `aria-describedby` the caller passed.
 - An entry the browser cannot read in the `number` or `date` kind is refused with its own error and reported as no change, as an invalid URL is.
-- The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown. An error that appears as focus leaves the control, such as one judged when the entry is committed with Tab, is shown at once and rendered into the region again `ANNOUNCEMENT_DELAY_MS` later if focus is then elsewhere, so that a screen reader that dropped it while reading the next control announces it.
-- The prompt of the `select` kind is an enabled option with an empty value, not a disabled one: a disabled option shown as the chosen one opens the platform's menu on a dimmed item.
+- The inline error is put into an assertive live region that is always rendered, so that it is announced, and the control is `aria-invalid` while it is shown. An error that appears as focus leaves the control, such as one judged when the entry is committed with Tab, is shown at once and, if focus is elsewhere `ANNOUNCEMENT_DELAY_MS` later, repeated with the field's label in a polite region, which a screen reader reads after the control it has moved to.
+- The `select` kind is the combobox of `Select`, named by the input's label: its list opens on focus, a click or an arrow key, the highlighted option is its `aria-activedescendant`, Enter chooses that option and Escape closes the list. Its row lets the list extend beyond it.
 - Each locale's field of a multilingual kind, and its language label, carries `lang`. The language label inside a `textarea-multilingual` field is stacked above the field, so that it stays visible while the field has focus.
 - The translation info of a multilingual kind, shown in the info line, has the id `{id}-translation-info`. Only the displayed locale's field names it in its `aria-describedby`, the first row's for a multi-text kind, and only while the translations are hidden.
 - While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
@@ -96,10 +96,11 @@ Multilingual features are only available if the `locales` store contains more th
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { toHexColor } from '#lib/utils/color/toHexColor.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
   import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
@@ -121,6 +122,7 @@ Multilingual features are only available if the `locales` store contains more th
   } from './shared';
   import type { Id } from '@openvaa/core';
   import type { AnyChoice } from '@openvaa/data';
+  import type { HTMLAttributes } from 'svelte/elements';
   import type { TranslationsPayload } from '#lib/i18n/types.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { InputProps } from './Input.type';
@@ -310,7 +312,9 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   /** The one control of a kind that renders exactly one. */
-  let control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined = $state();
+  let control: HTMLInputElement | HTMLTextAreaElement | undefined = $state();
+  /** The combobox of the `select` kind. */
+  let selectControl: Select | undefined = $state();
 
   /** Whether the input is one of the single-line text kinds, whose field is bound to `fieldText`. */
   const isTextKind = $derived(type === 'text' || type === 'url' || type === 'email');
@@ -335,6 +339,7 @@ Multilingual features are only available if the `locales` store contains more th
    */
   export function focus(): void {
     if (control) control.focus();
+    else if (selectControl) selectControl.focus();
     else refocus();
   }
 
@@ -376,17 +381,6 @@ Multilingual features are only available if the `locales` store contains more th
       // Boolean
     } else if (currentTarget instanceof HTMLInputElement && currentTarget.type === 'checkbox') {
       value = currentTarget.checked;
-
-      // Select-multiple
-    } else if (type === 'select-multiple') {
-      if (!(currentTarget instanceof HTMLSelectElement)) return;
-      // Reassign to trigger reactive update and possibly reorder
-      const newValues = [...(value as Array<Id>), currentTarget.value];
-      value = ordered
-        ? newValues // Keep the same order in which the values've been selected
-        : options!.filter((o) => newValues.includes(o.id)).map((o) => o.id); // Order based on the `options` array
-      // Select the placeholder
-      currentTarget.selectedIndex = 0;
 
       // Image
     } else if (currentTarget instanceof HTMLInputElement && currentTarget.type === 'file') {
@@ -605,6 +599,25 @@ Multilingual features are only available if the `locales` store contains more th
   }
 
   /**
+   * Called when an option is chosen in the combobox of the `select` kind.
+   */
+  function handleSelectChange(id: Id | undefined): void {
+    value = id || undefined;
+    error = undefined;
+    onChange?.(value);
+  }
+
+  /**
+   * Called when an option is chosen in the combobox of `select-multiple`: adds it, last when `ordered`, else in the order of `options`.
+   */
+  function handleAddOption(id: Id): void {
+    const ids = [...selectedOptions.map((o) => o.id), id];
+    value = ordered ? ids : options!.filter((o) => ids.includes(o.id)).map((o) => o.id);
+    error = undefined;
+    onChange?.(value);
+  }
+
+  /**
    * Called when an option is deleted in `select-multiple`. The part moves focus and announces the removal.
    */
   function handleDeleteOption(id: Id): void {
@@ -635,16 +648,18 @@ Multilingual features are only available if the `locales` store contains more th
     error = t(key, payload);
   }
 
-  /** Bumped to render the shown error into its live region again, which announces it again. */
-  let errorAnnouncement = $state(0);
+  /** The error repeated, with the field it belongs to, for a screen reader that has moved on to another control. */
+  let errorFollowUp = $state('');
 
-  // An error that appears as focus leaves the control, as one judged when the entry is committed by moving on, is put into the live region while the screen reader begins to read the next control, and VoiceOver drops it. When focus has moved by the time it has settled, the error is rendered into the region again.
+  // An error that appears as focus leaves the control, as one judged when the entry is committed with Tab, is put into the assertive region while the screen reader reads the next control, which talks over it. When focus has moved by the time it has settled, the error is repeated with the field's name in a polite region, which the screen reader reads once it has finished with the control it is on.
   $effect(() => {
     const shown = error;
+    errorFollowUp = '';
     if (!shown) return;
     const focused = document.activeElement;
     const timer = setTimeout(() => {
-      if (error === shown && document.activeElement !== focused) errorAnnouncement += 1;
+      if (error === shown && document.activeElement !== focused)
+        errorFollowUp = typeof label === 'string' && label ? `${label}: ${shown}` : shown;
     }, ANNOUNCEMENT_DELAY_MS);
     return () => clearTimeout(timer);
   });
@@ -652,7 +667,7 @@ Multilingual features are only available if the `locales` store contains more th
 
 <!-- Add containerProps to the outer container and set styles for it -->
 <!-- a11y note: every <label> in this file uses an `id` referenced by an
-     `aria-labelledby` on the actual <input>/<textarea>/<select>. The a11y_label_has_associated_control rule fires because the label doesn't use `for=""`, but the WCAG association is still satisfied via aria-labelledby. The svelte-ignore comments below are
+     `aria-labelledby` on the actual <input>/<textarea>. The a11y_label_has_associated_control rule fires because the label doesn't use `for=""`, but the WCAG association is still satisfied via aria-labelledby. The svelte-ignore comments below are
      intentional. -->
 <div
   {...concatClass(containerProps ?? {}, 'w-full flex flex-col items-stretch')}
@@ -742,7 +757,8 @@ Multilingual features are only available if the `locales` store contains more th
       {unselectedOptions}
       {ordered}
       {restProps}
-      onChange={handleChange}
+      {onShadedBg}
+      onAddOption={handleAddOption}
       onDeleteOption={handleDeleteOption}
       onMoveOption={handleMoveOption} />
 
@@ -763,8 +779,10 @@ Multilingual features are only available if the `locales` store contains more th
 
     <!-- 6. Other single-row inputs -->
   {:else}
-    <div class="{inputContainerClass} vaa-group-join-item">
-      <label id={type === 'color' ? `${id}-label` : undefined} class={inputLabelClass} for={id}>{label}</label>
+    <!-- The row of the `select` kind lets the combobox's list of options extend beyond it -->
+    <div class={cn(inputContainerClass, 'vaa-group-join-item', type === 'select' && 'overflow-visible')}>
+      <label id={type === 'color' || type === 'select' ? `${id}-label` : undefined} class={inputLabelClass} for={id}
+        >{label}</label>
       <div class={inputAndIconContainerClass}>
         <!-- 6.1 Boolean -->
         {#if type === 'boolean'}
@@ -779,25 +797,23 @@ Multilingual features are only available if the `locales` store contains more th
             checked={!!value}
             onchange={handleChange} />
 
-          <!-- 6.2 Select -->
+          <!-- 6.2 Select: the combobox, named by the label beside it, whose prompt is its placeholder -->
         {:else if type === 'select'}
           {#if options?.length}
-            <select
-              bind:this={control}
+            <Select
+              bind:this={selectControl}
               {id}
+              aria-labelledby="{id}-label"
               {...controlAria}
+              {...concatClass(restProps as HTMLAttributes<HTMLElement>, selectClass)}
+              label={placeholder || t('components.input.selectOne')}
+              {options}
+              selected={typeof value === 'string' ? value : ''}
+              autocomplete="on"
+              autoSelectSingle={false}
               disabled={isDisabled}
-              {...concatClass(restProps, selectClass)}
-              onchange={handleChange}>
-              {#if !value}
-                <option value="" selected>{placeholder || t('components.input.selectOne')}</option>
-              {/if}
-              {#each options as { id, label }}
-                <option value={id} selected={value === id}>
-                  {label}
-                </option>
-              {/each}
-            </select>
+              {onShadedBg}
+              onChange={handleSelectChange} />
           {:else}
             <ErrorMessage message={t('error.general')} />
           {/if}
@@ -929,17 +945,16 @@ Multilingual features are only available if the `locales` store contains more th
 
   <div aria-live="assertive" aria-atomic="true" data-testid="input-error-region">
     {#if error}
-      {#key errorAnnouncement}
-        <ErrorMessage
-          inline
-          message={error}
-          id="{id}-error"
-          data-testid={errorTestId}
-          data-reason={errorReason}
-          class="my-sm text-center" />
-      {/key}
+      <ErrorMessage
+        inline
+        message={error}
+        id="{id}-error"
+        data-testid={errorTestId}
+        data-reason={errorReason}
+        class="my-sm text-center" />
     {/if}
   </div>
+  <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="input-error-follow-up">{errorFollowUp}</div>
 
   <!-- Optional elements below the form widgets -->
 

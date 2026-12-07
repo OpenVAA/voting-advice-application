@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Lisa pilt",
-      "addOption": "Lisa {option}",
       "allSelected": "Kõik valitud",
       "changeImage": "Vaheta pilt",
       "colorPicker": "Värvivalija",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
       "selectAnother": "Vali veel",
       "selectFirst": "Vali esimene",
-      "selectMultipleHint": "Kui nooleklahvid näitavad valikuid ükshaaval, vajuta näidatud valiku lisamiseks Enter-klahvi.",
       "selectOne": "Vali",
       "selectedOptions": "Valitud: {options}",
       "showTranslations": "Tõlked"

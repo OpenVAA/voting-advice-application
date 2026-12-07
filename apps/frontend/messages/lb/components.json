@@ -12,7 +12,6 @@
     },
     "input": {
       "addImage": "Bild derbäisetzen",
-      "addOption": "{option} derbäisetzen",
       "allSelected": "Alles ausgewielt",
       "changeImage": "Bild änneren",
       "colorPicker": "Faarfauswiel",
@@ -43,7 +42,6 @@
       "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
       "selectAnother": "Aner auswielen",
       "selectFirst": "Als éischt auswielen",
-      "selectMultipleHint": "Wann d'Pfeiltaste d'Optiounen eng no der anerer weisen, dréckt Enter, fir déi gewisen Optioun derbäizesetzen.",
       "selectOne": "Auswielen",
       "selectedOptions": "Ausgewielt: {options}",
       "showTranslations": "Iwwersetzungen"

@@ -1,5 +1,5 @@
 /**
- * How long after an action its announcement is written into a live region. When the action moves focus, or closes the platform's menu of a dropdown, a screen reader reads the newly focused control, and VoiceOver drops an announcement written before it has begun to: written after this delay, the announcement follows the start of that reading.
+ * How long after an action its announcement is written into a live region. When the action moves focus, or closes the list of a combobox, a screen reader reads the newly focused control, and VoiceOver drops an announcement written before it has begun to: written after this delay, the announcement follows the start of that reading.
  */
 export const ANNOUNCEMENT_DELAY_MS = 1000;
 

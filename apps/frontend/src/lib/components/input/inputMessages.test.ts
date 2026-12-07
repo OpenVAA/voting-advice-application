@@ -44,7 +44,6 @@ describe('the messages of Input', () => {
     const { input, multipleTextInput } = messagesOf(locale);
     const expected: Array<[string | undefined, Array<string>]> = [
       [input.itemPosition, ['position', 'count']],
-      [input.addOption, ['option']],
       [input.optionAdded, ['option', 'selection']],
       [input.optionRemoved, ['option', 'selection']],
       [input.optionMoved, ['option', 'position', 'count']],
@@ -59,6 +58,5 @@ describe('the messages of Input', () => {
       expect(message, `a message of ${locale} is missing`).toBeTruthy();
       for (const parameter of parameters) expect(message).toContain(`{${parameter}}`);
     }
-    expect(input.selectMultipleHint).toBeTruthy();
   });
 });

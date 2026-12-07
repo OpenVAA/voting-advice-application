@@ -1,7 +1,7 @@
 <!--
-@component The options dropdown and selected-chips region `Input` renders for its `select-multiple` kind. The dropdown offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
+@component The options combobox and selected-chips region `Input` renders for its `select-multiple` kind. The combobox (`Select` with autocomplete) offers only the not-yet-selected options; each selected one gets a row with a delete button and, while `ordered` with two or more chosen, a Move up and a Move down button.
 
-The dropdown names the current selection, `describedBy` and its keyboard hint in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
+The combobox is named by the input's label, names the current selection and `describedBy` in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -9,22 +9,22 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 See `SelectMultiplePart.type.ts`.
 
 ### Callbacks
-- `onChange`: triggered when an option chosen in the dropdown is to be added, with the dropdown as `currentTarget`.
+- `onAddOption`: triggered when an option is chosen in the combobox, with its id.
 - `onDeleteOption`: triggered when a selected option's delete button is pressed.
 - `onMoveOption`: triggered when a chosen option's Move up or Move down button is pressed.
 
 ### Accessibility
-- The dropdown stays a native `select`, whose first option is an enabled prompt with an empty value that adds nothing, and which the dropdown shows whenever no option waits to be added. A disabled prompt shown as the chosen option would open the platform's menu on a dimmed item.
-- The dropdown is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the dropdown.
-- An option chosen with the pointer, or in the platform's menu, is added at once, also when a key opened that menu. A browser that changes a closed dropdown's option with the arrow keys or by typing, as some browsers do, only shows the option, so that a screen reader reads each one: Enter in the dropdown, or the Add button shown beside it, adds the option shown. The dropdown's description says so.
+- The combobox behaves as `Select`'s: its list opens on focus, a click or an arrow key; the arrow keys move the highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter, Tab or a click chooses an option. Typing filters the options.
+- After a choice the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected. Focus stays on it after Enter.
+- The combobox is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the combobox.
 - The chosen rows are rendered by their position, so a move or a deletion changes the rows' text rather than moving a row, and focus never falls to the page.
 - Each chosen option's buttons are named after the option, its position of the count and the input's label. Each move button is disabled at its end of the list.
 - After a move, focus goes to the moved option's button of the same direction, or to its other button when that one is now disabled.
-- After a deletion, focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown.
+- After a deletion, focus goes to the delete button of the previous chosen option, else to that of the next, else to the combobox.
 - An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), and a moved option's new position of the count. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Bindable functions
-- `focus`: Moves focus to the dropdown.
+- `focus`: Moves focus to the combobox, which opens its list.
 -->
 
 <script lang="ts">
@@ -32,8 +32,9 @@ See `SelectMultiplePart.type.ts`.
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
   import {
     iconBadgeClass,
@@ -61,7 +62,8 @@ See `SelectMultiplePart.type.ts`.
     unselectedOptions,
     ordered,
     restProps,
-    onChange,
+    onShadedBg,
+    onAddOption,
     onDeleteOption,
     onMoveOption
   }: SelectMultiplePartProps = $props();
@@ -90,86 +92,34 @@ See `SelectMultiplePart.type.ts`.
   }
 
   ////////////////////////////////////////////////////////////////////
-  // Keyboard navigation
-  ////////////////////////////////////////////////////////////////////
-
-  /** The dropdown. Absent when there are no options to offer. */
-  let dropdown: HTMLSelectElement | undefined = $state();
-
-  /**
-   * Move focus to the dropdown. Does nothing when it is not rendered.
-   */
-  export function focus(): void {
-    dropdown?.focus();
-  }
-
-  ////////////////////////////////////////////////////////////////////
   // Adding an option
   ////////////////////////////////////////////////////////////////////
 
-  /** The keys with which a browser may change a closed dropdown's option without opening its menu. A printable character is one too. */
-  const BROWSE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+  /** The combobox. Absent when there are no options to offer. */
+  let combobox: Select | undefined = $state();
 
-  /**
-   * The longest time, in milliseconds, from a browsing key to the `change` it fires. A browser that changes a closed dropdown's option on a key fires `change` while the key is handled; a browser that opens its menu on the key, as Safari on macOS does, may fire the `change` of the choice made in that menu still within the key's task, but only after the user has chosen.
-   */
-  const BROWSE_CHANGE_MS = 100;
+  /** The option chosen in the combobox, held only until it is added, after which the combobox is emptied for the next choice. */
+  let picked = $state('');
 
-  /** When a key that may change the dropdown's option was pressed in the task now running, or `undefined`. */
-  let browseKeyAt: number | undefined;
-  /** The option the dropdown shows after the user browsed to it with the keyboard, which waits for Enter or the Add button. */
-  let shownOption: AnyChoice | undefined = $state();
-
-  const keyboardHintId = $derived(`${id}-keyboard-hint`);
   const selectionId = $derived(`${id}-selection`);
 
-  function handleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      if (dropdown && dropdown.selectedIndex > 0) {
-        event.preventDefault();
-        void addShownOption();
-      }
-      return;
-    }
-    const printable = event.key.length === 1 && event.key !== ' ' && !event.metaKey && !event.ctrlKey && !event.altKey;
-    if (!BROWSE_KEYS.has(event.key) && !printable) return;
-    const at = performance.now();
-    browseKeyAt = at;
-    setTimeout(() => {
-      if (browseKeyAt === at) browseKeyAt = undefined;
-    });
-  }
-
-  function handleChange(): void {
-    const browsing = browseKeyAt != null && performance.now() - browseKeyAt < BROWSE_CHANGE_MS;
-    browseKeyAt = undefined;
-    if (browsing) {
-      shownOption = unselectedOptions.find((option) => String(option.id) === dropdown?.value);
-      return;
-    }
-    void addShownOption();
+  /**
+   * Move focus to the combobox, which opens its list. Does nothing when it is not rendered.
+   */
+  export function focus(): void {
+    combobox?.focus();
   }
 
   /**
-   * Add the option the dropdown shows, if it shows one, and announce it with the selection that results.
+   * Add the option chosen in the combobox, empty the combobox and announce the addition with the selection that results.
    */
-  async function addShownOption(): Promise<void> {
-    shownOption = undefined;
-    if (!dropdown || dropdown.selectedIndex <= 0) return;
-    const value = dropdown.value;
-    const option = unselectedOptions.find((o) => String(o.id) === value);
-    onChange?.({ currentTarget: dropdown });
+  async function handlePick(optionId: string | undefined): Promise<void> {
+    picked = '';
+    const option = unselectedOptions.find((o) => String(o.id) === optionId);
     if (!option) return;
+    onAddOption?.(option.id);
     await tick();
     announcer.announce(t('components.input.optionAdded', { option: option.label, selection: selectionText }));
-  }
-
-  /**
-   * Add the shown option from its Add button, focusing the dropdown first, as the button goes with the option.
-   */
-  function handleAddPress(): void {
-    focus();
-    void addShownOption();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -201,7 +151,7 @@ See `SelectMultiplePart.type.ts`.
   }
 
   /**
-   * Delete a chosen option and announce it with the selection that results. Focus goes to the delete button of the previous chosen option, else to that of the next, else to the dropdown. The previous row and the dropdown remain after the deletion, so focus moves there first; the next option takes the deleted one's row, whose button keeps focus.
+   * Delete a chosen option and announce it with the selection that results. Focus goes to the delete button of the previous chosen option, else to that of the next, else to the combobox. The previous row and the combobox remain after the deletion, so focus moves there first; the next option takes the deleted one's row, whose button keeps focus.
    */
   async function handleDelete(option: AnyChoice, index: number): Promise<void> {
     const count = selectedOptions.length;
@@ -227,41 +177,34 @@ See `SelectMultiplePart.type.ts`.
 </script>
 
 <div class="join join-vertical items-stretch {joinGap}" bind:this={root}>
-  <div class="{inputContainerClass} join-item">
-    <label class={inputLabelClass} for={id}>{label}</label>
+  <!-- The row lets the combobox's list of options extend beyond it -->
+  <div class={cn(inputContainerClass, 'join-item overflow-visible')}>
+    <label id="{id}-label" class={inputLabelClass} for={id}>{label}</label>
     <div class={inputAndIconContainerClass}>
       {#if options?.length}
-        <select
+        <!-- bind: keep — `picked` is emptied after each choice, which empties the combobox for the next one -->
+        <Select
+          bind:this={combobox}
+          bind:selected={picked}
           {id}
-          aria-describedby={[selectionId, describedBy, keyboardHintId].filter(Boolean).join(' ')}
+          aria-labelledby="{id}-label"
+          aria-describedby={[selectionId, describedBy].filter(Boolean).join(' ')}
           aria-invalid={invalid ? 'true' : undefined}
           aria-required={required ? 'true' : undefined}
-          {disabled}
           {...concatClass(restProps ?? {}, selectClass)}
-          bind:this={dropdown}
-          onkeydown={handleKeydown}
-          onchange={handleChange}>
-          <option value="" selected
-            >{placeholder ||
-              (selectedOptions.length > 0
-                ? selectedOptions.length === options.length
-                  ? t('components.input.allSelected')
-                  : t('components.input.selectAnother')
-                : t('components.input.selectFirst'))}</option>
-          {#each unselectedOptions as option}
-            <option value={option.id}>{option.label}</option>
-          {/each}
-        </select>
+          label={placeholder ||
+            (selectedOptions.length > 0
+              ? selectedOptions.length === options.length
+                ? t('components.input.allSelected')
+                : t('components.input.selectAnother')
+              : t('components.input.selectFirst'))}
+          options={unselectedOptions.map((option) => ({ id: String(option.id), label: option.label }))}
+          autocomplete="on"
+          autoSelectSingle={false}
+          {disabled}
+          {onShadedBg}
+          onChange={handlePick} />
         <span id={selectionId} class="sr-only">{selectionText}</span>
-        <span id={keyboardHintId} class="sr-only">{t('components.input.selectMultipleHint')}</span>
-        {#if shownOption && !disabled}
-          <Button
-            variant="icon"
-            icon="addToList"
-            text="{t('components.input.addOption', { option: shownOption.label })}, {label}"
-            data-testid="input-option-add"
-            onclick={handleAddPress} />
-        {/if}
       {:else}
         <ErrorMessage inline message={t('error.general')} />
       {/if}

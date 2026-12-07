@@ -1,9 +1,9 @@
 /**
- * The prompt of a `select` `Input`. A disabled prompt shown as the chosen option opens the platform's menu on a dimmed item, which VoiceOver reads instead of the options; the prompt is therefore an enabled option with an empty value, shown only while nothing is chosen.
+ * The `select` kind of `Input`: the combobox of `Select`, named by the input's label, whose prompt is its placeholder. The arrow keys move its highlighted option, which is the combobox's `aria-activedescendant`, and nothing is chosen until Enter or a click.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -19,6 +19,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 const Input = (await import('./Input.svelte')).default;
 
 const ID = 'subject';
+const LABEL = 'Category';
 const OPTIONS = [
   { id: 'a', label: 'A' },
   { id: 'b', label: 'B' }
@@ -27,51 +28,89 @@ const OPTIONS = [
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
 
+beforeAll(() => {
+  // jsdom does not lay out, and has no `scrollIntoView`, which moving the highlight calls.
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
+
 afterEach(() => {
   if (component) unmount(component);
   component = undefined;
   target?.remove();
 });
 
-function render(props: Partial<InputProps> & { onChange?: (value: unknown) => void } = {}): HTMLSelectElement {
+function render(props: Partial<InputProps> & { onChange?: (value: unknown) => void } = {}): HTMLInputElement {
   target = document.createElement('div');
   document.body.appendChild(target);
   component = mount(Input, {
     target,
-    props: { type: 'select', id: ID, label: 'Category', options: OPTIONS, ...props } as InputProps
+    props: { type: 'select', id: ID, label: LABEL, options: OPTIONS, ...props } as InputProps
   });
   flushSync();
-  return target.querySelector<HTMLSelectElement>(`#${ID}`)!;
+  return target.querySelector<HTMLInputElement>(`#${ID}`)!;
 }
 
-describe('Input select — the prompt', () => {
-  it('is an enabled option with an empty value, chosen while nothing is', () => {
-    const select = render();
+async function settle(): Promise<void> {
+  flushSync();
+  await tick();
+  await Promise.resolve();
+  flushSync();
+}
 
-    const prompt = select.options[0];
-    expect(prompt.textContent?.trim()).toBe('components.input.selectOne');
-    expect(prompt.disabled).toBe(false);
-    expect(prompt.value).toBe('');
-    expect(select.selectedIndex).toBe(0);
+async function press(combobox: HTMLInputElement, key: string): Promise<void> {
+  combobox.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  await settle();
+}
+
+describe('Input select — the combobox', () => {
+  it('is a combobox named by the label, showing the prompt while nothing is chosen', () => {
+    const combobox = render();
+
+    expect(combobox.getAttribute('role')).toBe('combobox');
+    expect(combobox.hasAttribute('aria-label')).toBe(false);
+    expect(document.getElementById(combobox.getAttribute('aria-labelledby')!)?.textContent).toBe(LABEL);
+    expect(combobox.placeholder).toBe('components.input.selectOne');
+    expect(combobox.value).toBe('');
   });
 
-  it('is left out once an option is chosen, which the dropdown then shows', () => {
-    const onChange = vi.fn();
-    const select = render({ onChange });
+  it('shows a placeholder the caller passed as the prompt', () => {
+    expect(render({ placeholder: 'Pick one' }).placeholder).toBe('Pick one');
+  });
 
-    select.value = 'b';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    flushSync();
+  it('chooses nothing while the arrow keys move the highlight, and the highlighted option on Enter', async () => {
+    const onChange = vi.fn();
+    const combobox = render({ onChange });
+    combobox.focus();
+    await settle();
+
+    await press(combobox, 'ArrowDown');
+    await press(combobox, 'ArrowDown');
+
+    expect(document.getElementById(combobox.getAttribute('aria-activedescendant')!)?.textContent?.trim()).toBe('B');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await press(combobox, 'Enter');
 
     expect(onChange).toHaveBeenLastCalledWith('b');
-    expect([...select.options].map((option) => option.value)).toEqual(['a', 'b']);
-    expect(select.value).toBe('b');
+    expect(combobox.value).toContain('B');
+    expect(combobox.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(combobox);
   });
 
-  it('is not offered when the input starts with a value', () => {
-    const select = render({ value: 'a' } as Partial<InputProps>);
+  it('shows the option the input starts with', () => {
+    expect(render({ value: 'a' } as Partial<InputProps>).value).toContain('A');
+  });
 
-    expect([...select.options].map((option) => option.value)).toEqual(['a', 'b']);
-    expect(select.selectedOptions[0].value).toBe('a');
+  it('offers a single option without choosing it', () => {
+    const onChange = vi.fn();
+    const combobox = render({ options: [OPTIONS[0]], onChange } as Partial<InputProps>);
+
+    expect(combobox.getAttribute('role')).toBe('combobox');
+    expect(combobox.value).toBe('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('is disabled while locked', () => {
+    expect(render({ locked: true }).disabled).toBe(true);
   });
 });
