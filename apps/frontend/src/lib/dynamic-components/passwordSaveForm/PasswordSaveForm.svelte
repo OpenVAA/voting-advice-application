@@ -128,14 +128,12 @@ Accesses the component context for its translations, and nothing of any app's co
 
   <PasswordSetter id={formId} username={email} bind:password bind:this={setter} {onShadedBg} onsubmit={handleSubmit} />
 
-  {#if status === 'failed'}
-    <ErrorMessage
-      inline
-      role="alert"
-      class="my-md"
-      message={t('common.account.setPassword.error')}
-      data-testid={errorTestId} />
-  {/if}
+  <!-- Always rendered, so that a failure put into it is announced. -->
+  <div aria-live="assertive" aria-atomic="true">
+    {#if status === 'failed'}
+      <ErrorMessage inline class="my-md" message={t('common.account.setPassword.error')} data-testid={errorTestId} />
+    {/if}
+  </div>
 
   {#snippet primaryActions()}
     <Button

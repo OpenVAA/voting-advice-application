@@ -455,7 +455,7 @@ describe('several modes', () => {
 
     const error = one(target, MODES_ERROR);
     expect(error.textContent).toContain('contestantApp.register.modes.required');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     const fieldset = one(target, 'fieldset');
     expect(fieldset.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(target.querySelectorAll(RADIO)[0]);
@@ -763,7 +763,7 @@ describe('the code mode', () => {
     const error = one(target, CODE_ERROR);
     expect(error.textContent).toContain('contestantApp.register.codeUnconfirmed');
     expect(error.getAttribute('data-reason')).toBe('unconfirmed');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(input.value).toBe(TYPED_CODE);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(input);
@@ -983,7 +983,7 @@ describe("the provider's mode", () => {
     const target = render(['identity_provider']);
     press(target, SUBMIT);
     await settle();
-    expect(target.querySelectorAll('[role="alert"]')).toHaveLength(0);
+    expect(target.querySelectorAll('[aria-live="assertive"] > *')).toHaveLength(0);
   });
 
   it('puts the type in no address and in no storage', async () => {
@@ -1096,7 +1096,7 @@ describe("the provider's types", () => {
     expect(leaveByFullLoad).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
     const error = one(target, TYPE_ERROR);
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(error.textContent).toContain('contestantApp.register.identityProvider.types.required');
     expect(one(target, TYPE_GROUP).getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(typeRadioOf(target, 'candidate'));

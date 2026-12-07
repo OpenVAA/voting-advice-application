@@ -928,7 +928,7 @@ describe('the main button', () => {
     const field = one<HTMLInputElement>(card, OTHER_NAME);
     const error = one(card, OTHER_ERROR);
     expect(textOf(error)).toContain('contestantApp.nominations.error.otherRequired.organization');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
     expect(document.activeElement).toBe(field);

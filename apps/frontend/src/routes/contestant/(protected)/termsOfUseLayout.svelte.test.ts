@@ -221,7 +221,7 @@ describe('contestant protected layout — accepting the terms of use', () => {
     const alert = target.querySelector('[data-testid="tou-save-error"]');
     expect(alert, 'a failed acceptance must surface the save-failed message').not.toBeNull();
     expect(alert && textReadOut(alert)).toBe('contestantApp.error.saveFailed');
-    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(target.querySelector('[data-testid="terms-of-use-submit"]')).not.toBeNull();
     expect(invalidateAll).not.toHaveBeenCalled();
   });

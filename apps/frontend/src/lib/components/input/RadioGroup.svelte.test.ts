@@ -153,17 +153,17 @@ describe('RadioGroup — choosing', () => {
 });
 
 describe('RadioGroup — the error', () => {
-  it('renders no alert and no description without an error', () => {
+  it('renders no error and no description without one', () => {
     const { target } = render();
 
-    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     expect(target.querySelector('fieldset')?.hasAttribute('aria-describedby')).toBe(false);
   });
 
-  it('renders the error as an alert named as the fieldset’s description, after the caller’s', () => {
+  it('renders the error in a live region, named as the fieldset’s description, after the caller’s', () => {
     const { target } = render({ error: ERROR, id: 'group-id', 'aria-describedby': 'hint', errorTestId: 'group-error' });
 
-    const alert = target.querySelector('[role="alert"]');
+    const alert = target.querySelector('[aria-live="assertive"] > *');
     expect(alert?.textContent).toContain(ERROR);
     expect(alert?.id).toBe('group-id-error');
     expect(alert?.getAttribute('data-testid')).toBe('group-error');
@@ -178,7 +178,7 @@ describe('RadioGroup — the error', () => {
     choose(radiosOf(target)[0]);
 
     expect(parent.error).toBeUndefined();
-    expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
   });
 });
 

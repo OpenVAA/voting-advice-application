@@ -190,7 +190,7 @@ describe('EmailSentScreen', () => {
     flushSync();
 
     const sentence = target.querySelector(refused);
-    expect(sentence?.getAttribute('role')).toBe('alert');
+    expect(sentence?.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(sentence?.textContent).toContain('common.account.tooManyAttempts {"minutes":2}');
     expect(statusText(target)).toBe('');
     expect(target.querySelector(FRAME)).not.toBeNull();

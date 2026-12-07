@@ -228,12 +228,12 @@ describe('EntitySelector — the group', () => {
     expect(root.getAttribute('aria-required')).toBe('true');
   });
 
-  it('carries aria-invalid in error and is described by its error line, an alert', () => {
+  it('carries aria-invalid in error and is described by its error line, in a live region', () => {
     const { root } = render({ error: 'Choose a list.' });
 
     const line = root.querySelector(ERROR);
     expect(line).not.toBeNull();
-    expect(line!.getAttribute('role')).toBe('alert');
+    expect(line!.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(textReadOut(line!)).toBe('Choose a list.');
     expect(line!.id).not.toBe('');
     expect(root.getAttribute('aria-invalid')).toBe('true');

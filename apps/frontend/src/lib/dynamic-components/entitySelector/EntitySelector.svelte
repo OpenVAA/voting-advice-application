@@ -162,9 +162,12 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
       {/if}
     {/each}
   </div>
-  {#if error}
-    <ErrorMessage inline message={error} id={errorId} role="alert" class="mt-sm" data-testid="entity-selector-error" />
-  {/if}
+  <!-- Always rendered, so that an error put into it is announced. -->
+  <div aria-live="assertive" aria-atomic="true">
+    {#if error}
+      <ErrorMessage inline message={error} id={errorId} class="mt-sm" data-testid="entity-selector-error" />
+    {/if}
+  </div>
 </fieldset>
 
 <style>

@@ -87,14 +87,12 @@ None.
   {#if showOptOut}
     <TrackingOptOut bind:optOut />
   {/if}
-  {#if status === 'error'}
-    <ErrorMessage
-      inline
-      role="alert"
-      class="my-md"
-      message={t('contestantApp.error.saveFailed')}
-      data-testid="tou-save-error" />
-  {/if}
+  <!-- Always rendered, so that a failure put into it is announced. -->
+  <div aria-live="assertive" aria-atomic="true">
+    {#if status === 'error'}
+      <ErrorMessage inline class="my-md" message={t('contestantApp.error.saveFailed')} data-testid="tou-save-error" />
+    {/if}
+  </div>
   {#snippet primaryActions()}
     <Button
       text={t('common.continue')}

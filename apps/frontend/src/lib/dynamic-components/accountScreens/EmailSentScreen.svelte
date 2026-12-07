@@ -100,9 +100,12 @@
       data-testid="email-sent-panel">
       {#snippet resend()}
         <EmailSentResend secondsLeft={countdown.secondsLeft} loading={resending} onresend={handleResend} />
-        {#if refusalText}
-          <p class="text-error mt-sm text-center" role="alert" data-testid="email-sent-resend-refused">{refusalText}</p>
-        {/if}
+        <!-- Always rendered, so that a refusal put into it is announced. -->
+        <div aria-live="assertive" aria-atomic="true">
+          {#if refusalText}
+            <p class="text-error mt-sm text-center" data-testid="email-sent-resend-refused">{refusalText}</p>
+          {/if}
+        </div>
       {/snippet}
     </EmailSentPanel>
 
