@@ -3,6 +3,8 @@
 
 When events could be sent in gated mode (`shouldShowContestantOptOut`), a box for opting out of the collection of usage data is shown under the terms. It starts ticked when this browser already holds a refusal made in the Contestant App. A recorded acceptance then writes the box's choice to the Contestant App's own consent choice (`contestantDataConsent`), `denied` when ticked and `granted` when not; the voter app's choice is never touched. When the box is not shown, nothing is written.
 
+Until the terms are accepted, Continue is disabled but stays in the Tab order: the sentence above it says that the terms must be accepted first and is its description, and a press of it moves focus to the box that accepts them.
+
 Its Log out is the shared `LogoutButton`.
 
 ### Dynamic component
@@ -46,6 +48,8 @@ None.
 
   let status = $state<ActionStatus>('idle');
   let termsAccepted = $state(false);
+  /** The id of the sentence that says why Continue is disabled. */
+  const CONTINUE_REASON_ID = 'terms-of-use-continue-reason';
   // analyticsPolicy is a reactive handle: read via ctx.analyticsPolicy.current, never destructure.
   const showOptOut = $derived(shouldShowContestantOptOut(ctx.analyticsPolicy.current));
   // A refusal the Contestant App already stored in this browser starts the box ticked, so accepting the terms never turns it into a grant. On a Contestant route the send policy reads the Contestant App's own choice.
@@ -94,10 +98,17 @@ None.
     {/if}
   </div>
   {#snippet primaryActions()}
+    {#if !termsAccepted}
+      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid="terms-of-use-continue-reason">
+        {t('contestantApp.privacy.acceptTermsFirst')}
+      </p>
+    {/if}
     <Button
       text={t('common.continue')}
       variant="main"
       disabled={!termsAccepted}
+      disabledReasonId={CONTINUE_REASON_ID}
+      onDisabledPress={() => document.querySelector<HTMLInputElement>('input[name="termsAccepted"]')?.focus()}
       loading={status === 'loading'}
       onclick={handleSubmit}
       data-testid="terms-of-use-submit" />

@@ -15,7 +15,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 ### Accessibility
 
-- Each question's status line is a polite live region that is always rendered.
+- Each question's status line is a polite live region that is always rendered. While it says that the answer is being saved or is saved it takes no room: it is aligned to the end and hangs into the space below the question, so the page does not move.
 - A multiple-choice question's sentence stating how many choices it takes is the description of its group of checkboxes.
 -->
 
@@ -311,7 +311,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                 <AutosaveStatus
                   status={autosave.status(question.id)}
                   onSaveAgain={() => autosave.saveAgain(question.id)}
-                  class="self-start" />
+                  floating />
               {/if}
             </div>
           {/each}

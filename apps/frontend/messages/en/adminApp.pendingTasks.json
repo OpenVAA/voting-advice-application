@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Left out: {count}"
     },
+    "chooseFirst": "Choose one from the list above to continue.",
     "columns": {
       "actions": "Actions",
       "contestant": "Contestant",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Close",
+      "invalidColor": "The colour is not a hex code such as #2546a8. Correct it or empty the field to continue.",
       "logoFailed": "The party was created, but its logo was not saved.",
+      "nameMissing": "Fill in the name marked as required to continue.",
       "openParty": "Open the party to add its logo",
       "submitAlliance": "Create the alliance and link",
       "submitParty": "Create the party and link",

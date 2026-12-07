@@ -17,7 +17,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
 - `requiredLocale`: the locale a required name held by locale needs an entry in. Default: the project's default locale.
 - `nameNoteId`: the id of the element that describes the name fields.
 - `onNameChange`: called with a name field's property and its new value.
-- `color`: the colour field's value, callback and lock.
+- `color`: the colour field's value, callback and lock, and a callback told the field's inline error, which is set while the field holds an entry it refused and so did not hand on.
 - `image`: the image field's value, callback, lock and a control before its upload button.
 - `lockedRows`: further rows of the single-line name fields' group.
 - `identityFrame`, `editableFrame`: the caller's elements around the two parts.
@@ -74,6 +74,14 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
     descriptor.identityFields.filter((field) => field.inputType === 'text-multilingual')
   );
   const singleLineNameFields = $derived(descriptor.identityFields.filter((field) => field.inputType === 'text'));
+
+  /** The colour field's inline error, set while the field holds an entry it refused. */
+  let colorError = $state<string | undefined>();
+
+  // The caller is told the colour field's error whenever it changes.
+  $effect(() => {
+    color?.onErrorChange?.(colorError);
+  });
 
   /** The colour field's texts, for a type that is offered one and a caller that passes it. */
   const colorTexts = $derived.by(() => {
@@ -173,6 +181,7 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
       info={colorTexts.info}
       value={color.value}
       onChange={color.onChange}
+      bind:error={colorError}
       locked={color.locked}
       onShadedBg
       containerProps={{ 'data-testid': testId('profile-color') }}

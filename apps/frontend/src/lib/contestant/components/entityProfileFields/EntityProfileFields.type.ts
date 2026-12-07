@@ -41,9 +41,14 @@ export type EntityProfileFieldsProps = Omit<SvelteHTMLElements['div'], 'color'> 
    */
   onNameChange: (property: IdentityFieldDescriptor['property'], value: unknown) => void;
   /**
-   * The colour field: its stored value, its change callback and whether it is locked. Rendered only when given and the type is offered a colour. @default undefined
+   * The colour field: its stored value, its change callback, whether it is locked, and a callback told the field's inline error whenever it changes: set while the field holds an entry it refused, which `onChange` is not given, and `undefined` otherwise. Rendered only when given and the type is offered a colour. @default undefined
    */
-  color?: { value: string | null | undefined; onChange: (value: unknown) => void; locked?: boolean };
+  color?: {
+    value: string | null | undefined;
+    onChange: (value: unknown) => void;
+    locked?: boolean;
+    onErrorChange?: (error: string | undefined) => void;
+  };
   /**
    * The image field: its value, its change callback, whether it is locked and a control rendered before its upload button. Rendered only when given. @default undefined
    */

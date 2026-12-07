@@ -19,6 +19,7 @@
     },
     "notAnswered": "Et vastannut tähän kysymykseen",
     "openAnswerPrompt": "Perustelut",
+    "selectionOutOfLimits": "Valitse niin monta vaihtoehtoa kuin kysymys sallii, jotta voit tallentaa vastauksesi.",
     "start": "Kerro mielipiteesi",
     "tip": "Näet kaikki vastauksesi tällä sivulla, kun palaat siihen myöhemmin.",
     "title": "Mielipiteesi",

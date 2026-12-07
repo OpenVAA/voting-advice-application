@@ -9,7 +9,8 @@
  * 4. **What an edit hands the store.** A name as a plain value by locale, a colour as an object holding `normal` alone, or `null`.
  * 5. **Nothing of the entity's nominations.** The page has no section, heading or field for them whatever the store holds, and looks nothing up on the data root.
  * 6. **The three outcomes of a save.** A stored save navigates, after the list of the user's entities is read again when it shows a stored property. A refused name and a failed save stay on the page, each with its own sentence in the one message region, and with focus on the Save button. A failed save reads the answers lock alone, and runs no load again unless that read finds answers locked: then the page's data is read again and the page shows the answers-locked note and no failure, with focus on the Return button. While the lock is read as open, or cannot be read, the page stays as it is, with its edits, and says that the save failed. The store's `save`, the lock's reader and the navigation module's `goto` and `invalidateAll` are spies.
- * 7. **The Save button's label and where a stored save leads.** The label follows the saved data with the draft, and the target follows the entity's task state as the save leaves it. The fake context's task state is the real `taskStateOf` over the box's saved facts, and a fake save rewrites the box before it resolves, so a case can tell a target read after the save from one computed before it.
+ * 7. **A field that holds an entry it refused.** While a web address field or the colour field holds an entry that is not one, Save stores nothing: it stays focusable, is described by the sentence naming the field, and a press moves focus to the field. The sentence about the required fields describes Save while one is unanswered.
+ * 8. **The Save button's label and where a stored save leads.** The label follows the saved data with the draft, and the target follows the entity's task state as the save leaves it. The fake context's task state is the real `taskStateOf` over the box's saved facts, and a fake save rewrites the box before it resolves, so a case can tell a target read after the save from one computed before it.
  *
  * The fake context is the shared `fakeContestantContext`: its members are reactive behind getters over one raw state box, as the real accessors are. The box is raw so that the user data a case puts in it reaches an `Input` as the plain object the real store hands out. Messages are their keys, except the two locked name sentences, which are their keys followed by the support link's placeholder.
  */
@@ -30,6 +31,8 @@ type FakeQuestion = {
   name: string;
   info: string;
   type: 'text';
+  /** A text question's subtype: `link` makes its field take a web address. */
+  subtype?: 'link' | 'email';
   required: boolean;
   customData: { locked?: boolean; longText?: boolean };
   /** The question's category, which the grouping cases set. */
@@ -1705,5 +1708,101 @@ describe('profile page — a name change request', () => {
     expect(target.querySelector(NOTICE)).not.toBeNull();
     expect(target.querySelector(OPEN)).toBeNull();
     expect(target.querySelector(DISMISS)).toBeNull();
+  });
+});
+
+describe('profile page — a field that holds an entry it refused', () => {
+  /** An editable info question whose field takes a web address. */
+  const URL_QUESTION: FakeQuestion = {
+    id: 'q-url',
+    name: 'Website',
+    info: '',
+    type: 'text',
+    subtype: 'link',
+    isAnswered: answeredByAnyValue,
+    required: false,
+    customData: {}
+  };
+  const SAVE_REASON = '[data-testid="profile-save-reason"]';
+
+  function urlField(target: HTMLElement): HTMLInputElement {
+    return inputOf(target, `[id="${URL_QUESTION.id}"]`);
+  }
+
+  it('keeps Save from storing a web address that is not one, says which field holds it, and moves focus there when pressed', async () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [URL_QUESTION] });
+
+    commit(urlField(target), 'not a web address');
+
+    expect(setAnswer).not.toHaveBeenCalled();
+    const submit = submitOf(target);
+    expect(submit.disabled, 'Save stays in the Tab order').toBe(false);
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    const reason = target.querySelector<HTMLElement>(SAVE_REASON);
+    expect(reason?.textContent?.trim()).toBe('contestantApp.basicInfo.invalidField');
+    expect(submit.getAttribute('aria-describedby')?.split(' ')).toContain(reason?.id);
+
+    await pressSave(target);
+
+    expect(save).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(urlField(target));
+  });
+
+  it('lets Save store the page again once the entry is corrected', async () => {
+    save.mockResolvedValue({ type: 'success', listedPropertySaved: false });
+    goto.mockResolvedValue(undefined);
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [URL_QUESTION] });
+
+    commit(urlField(target), 'not a web address');
+    commit(urlField(target), 'https://example.org');
+
+    expect(target.querySelector(SAVE_REASON)).toBeNull();
+    expect(submitOf(target).hasAttribute('aria-disabled')).toBe(false);
+    await pressSave(target);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before leaving while a field holds an entry it refused', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [URL_QUESTION] });
+
+    commit(urlField(target), 'not a web address');
+
+    expect(hasActiveNavigationGuard()).toBe(true);
+  });
+
+  it('keeps Save from storing a colour that is not one, and moves focus to the colour field when pressed', async () => {
+    const target = render({ selectedEntity: PARTY, current: partyData() });
+
+    commit(inputOf(target, COLOR_HEX), 'blue-ish');
+
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(submitOf(target).getAttribute('aria-disabled')).toBe('true');
+    expect(target.querySelector(SAVE_REASON)).not.toBeNull();
+
+    await pressSave(target);
+
+    expect(save).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(inputOf(target, COLOR_HEX));
+  });
+
+  it('describes Save by the sentence about the required fields while one is unanswered, and by nothing once none is', () => {
+    const required: FakeQuestion = { ...URL_QUESTION, id: 'q-required', subtype: undefined, required: true };
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [required] });
+
+    const note = target.querySelector<HTMLElement>('#profile-required-info');
+    expect(note?.hasAttribute('aria-hidden')).toBe(false);
+    expect(submitOf(target).getAttribute('aria-describedby')).toBe('profile-required-info');
+    expect(submitOf(target).hasAttribute('aria-disabled')).toBe(false);
+
+    box.set({
+      current: {
+        ...candidateData(),
+        entity: { ...candidateData().entity, answers: { [required.id]: { value: 'x' } } }
+      } as never
+    });
+    flushSync();
+
+    expect(note?.getAttribute('aria-hidden')).toBe('true');
+    expect(submitOf(target).hasAttribute('aria-describedby')).toBe(false);
   });
 });

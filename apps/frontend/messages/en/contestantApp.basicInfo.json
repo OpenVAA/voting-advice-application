@@ -12,9 +12,14 @@
       "candidate": "Fill in your basic details and, if you wish, upload a photo.",
       "organization": "Fill in your party’s basic details and, if you wish, upload a logo."
     },
+    "invalidField": "“{field}” holds an entry that cannot be saved. Correct it or empty the field to save.",
     "logoInfo": "A square image works best: the logo is shown in a small square, and anything outside it is cropped.",
     "nameRequest": {
       "approved": "The name change to {names} was approved.",
+      "blocked": {
+        "nameMissing": "Fill in the required names to send the request.",
+        "unchanged": "Change the name to send the request."
+      },
       "cancel": "Cancel",
       "dismiss": "Dismiss",
       "dismissFailed": "The notice could not be dismissed. Please try again.",

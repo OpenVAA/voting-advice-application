@@ -5,6 +5,7 @@
 The dialog in which an administrator creates the party or alliance a group of nominations asked for, with the profile's own fields, and links the nominations to it.
 
 - The fields are the profile's: the name and the short name for each locale and the colour, and for a party its logo. The name the contestants asked for is prefilled under the project's default locale, in which a name is required.
+- Submitting is not offered while the required name is blank or the colour field holds an entry that is not a colour, which would otherwise be left out unsaid: the submit button stays in the Tab order marked unavailable, the sentence above it says why and is its description, and a press of it moves focus to that field.
 - Submitting sends one `create` action for the members. The party is created confirmed and the members are linked to it.
 - The logo is uploaded after the create, to the created party's id at the version the create answered. A create that did not land uploads nothing and says why. A failed upload leaves the party and its links standing: the dialog says that the logo was not saved, links to the party's Admin App page and offers only Close.
 - An alliance is offered no logo: the image upload serves candidates and organizations only.
@@ -20,7 +21,7 @@ The dialog in which an administrator creates the party or alliance a group of no
 - `partyHref`: the Admin App page of a party.
 - `onCreated`: called when the dialog closes after the party was created. @default undefined
 
-Open it with `open()`. The dialog carries the test id `admin-create-party`, its parts `-submit`, `-cancel`, `-close`, `-problem` and `-logo-failed`, and the fields `admin-create-party-profile-…`.
+Open it with `open()`. The dialog carries the test id `admin-create-party`, its parts `-submit`, `-submit-reason`, `-cancel`, `-close`, `-problem` and `-logo-failed`, and the fields `admin-create-party-profile-…`.
 
 ### Usage
 
@@ -78,6 +79,30 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   let created = false;
 
   const nameMissing = $derived(!values.byLocale.name?.[defaultLocale]?.trim());
+  /** The colour field's inline error, set while it holds an entry that is not a colour. */
+  let colorError = $state<string | undefined>();
+  /** Why the submit button is disabled for something the administrator can change: the sentence's key and the selector of the control focus moves to. */
+  const submitBlocked = $derived.by((): { key: TranslationKey; control: string } | undefined => {
+    if (nameMissing)
+      return {
+        key: 'adminApp.pendingTasks.createParty.nameMissing',
+        control: `[data-testid="${TEST_ID}-profile-name"] input[lang="${defaultLocale}"]`
+      };
+    if (colorError)
+      return {
+        key: 'adminApp.pendingTasks.createParty.invalidColor',
+        control: `input[data-testid="${TEST_ID}-profile-color-hex"]`
+      };
+    return undefined;
+  });
+  const SUBMIT_REASON_ID = `${TEST_ID}-submit-reason`;
+
+  /**
+   * Move focus to the field that keeps the dialog from being submitted.
+   */
+  function focusBlockingField(): void {
+    if (submitBlocked) document.querySelector<HTMLElement>(submitBlocked.control)?.focus();
+  }
 
   /**
    * Open the dialog with the requested name prefilled under the default locale.
@@ -119,7 +144,7 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
   }
 
   async function submit(): Promise<void> {
-    if (pending || nameMissing || members.length === 0) return;
+    if (pending || submitBlocked || members.length === 0) return;
     pending = true;
     problem = null;
     const file = logo?.file;
@@ -177,7 +202,11 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
       nameEditable={logoFailedFor === null}
       requiredLocale={defaultLocale}
       onNameChange={handleNameChange}
-      color={{ value: color, onChange: (value) => (color = typeof value === 'string' && value ? value : null) }}
+      color={{
+        value: color,
+        onChange: (value) => (color = typeof value === 'string' && value ? value : null),
+        onErrorChange: (error) => (colorError = error)
+      }}
       image={entity === 'party'
         ? {
             value: logo,
@@ -207,6 +236,11 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
           onclick={close}
           data-testid="{TEST_ID}-close" />
       {:else}
+        {#if submitBlocked}
+          <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>
+            {t(submitBlocked.key)}
+          </p>
+        {/if}
         <Button
           type="button"
           variant="main"
@@ -215,7 +249,9 @@ Open it with `open()`. The dialog carries the test id `admin-create-party`, its 
               ? 'adminApp.pendingTasks.createParty.submitParty'
               : 'adminApp.pendingTasks.createParty.submitAlliance'
           )}
-          disabled={pending || nameMissing || members.length === 0}
+          disabled={pending || !!submitBlocked || members.length === 0}
+          disabledReasonId={submitBlocked ? SUBMIT_REASON_ID : undefined}
+          onDisabledPress={focusBlockingField}
           loading={pending}
           onclick={submit}
           data-testid="{TEST_ID}-submit" />

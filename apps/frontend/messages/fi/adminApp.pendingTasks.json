@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Jätetään pois: {count}"
     },
+    "chooseFirst": "Valitse yksi yllä olevasta luettelosta jatkaaksesi.",
     "columns": {
       "actions": "Toiminnot",
       "contestant": "Ehdokas",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Sulje",
+      "invalidColor": "Väri ei ole heksakoodi, kuten #2546a8. Korjaa se tai tyhjennä kenttä jatkaaksesi.",
       "logoFailed": "Puolue luotiin, mutta sen logoa ei tallennettu.",
+      "nameMissing": "Täytä pakolliseksi merkitty nimi jatkaaksesi.",
       "openParty": "Avaa puolue lisätäksesi logon",
       "submitAlliance": "Luo vaaliliitto ja liitä",
       "submitParty": "Luo puolue ja liitä",

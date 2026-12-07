@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Utelämnas: {count}"
     },
+    "chooseFirst": "Välj ett alternativ i listan ovan för att fortsätta.",
     "columns": {
       "actions": "Åtgärder",
       "contestant": "Kandidat",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Stäng",
+      "invalidColor": "Färgen är inte en hexkod som #2546a8. Rätta den eller töm fältet för att fortsätta.",
       "logoFailed": "Partiet skapades, men dess logotyp sparades inte.",
+      "nameMissing": "Fyll i namnet som är markerat som obligatoriskt för att fortsätta.",
       "openParty": "Öppna partiet för att lägga till logotypen",
       "submitAlliance": "Skapa valalliansen och koppla",
       "submitParty": "Skapa partiet och koppla",

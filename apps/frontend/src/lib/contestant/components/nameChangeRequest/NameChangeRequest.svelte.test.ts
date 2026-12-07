@@ -212,10 +212,14 @@ describe('NameChangeRequest — the dialog', () => {
     expect(firstName.value).toBe('Ada');
     expect(lastName.value).toBe('Alpha');
     expect(firstName.disabled).toBe(false);
-    expect(submitOf(target).disabled).toBe(true);
+    expect(submitOf(target).getAttribute('aria-disabled')).toBe('true');
+    const unchangedReason = one(target, 'profile-name-request-submit-reason');
+    expect(unchangedReason.textContent?.trim()).toBe('contestantApp.basicInfo.nameRequest.blocked.unchanged');
+    expect(submitOf(target).getAttribute('aria-describedby')).toBe(unchangedReason.id);
 
     commit(lastName, '  King ');
-    expect(submitOf(target).disabled).toBe(false);
+    expect(submitOf(target).hasAttribute('aria-disabled')).toBe(false);
+    expect(query(target, 'profile-name-request-submit-reason')).toBeNull();
     submitOf(target).click();
     await settle();
 
@@ -254,12 +258,17 @@ describe('NameChangeRequest — the dialog', () => {
     const { target, requestNameChange } = render({ notices: fakeNotices(NO_NOTICES).state });
     const dialog = await openDialog(target);
 
-    commit(one(dialog, 'name-request-profile-first-name') as HTMLInputElement, '   ');
+    const firstName = one(dialog, 'name-request-profile-first-name') as HTMLInputElement;
+    commit(firstName, '   ');
 
-    expect(submitOf(target).disabled).toBe(true);
+    expect(submitOf(target).getAttribute('aria-disabled')).toBe('true');
+    expect(one(target, 'profile-name-request-submit-reason').textContent?.trim()).toBe(
+      'contestantApp.basicInfo.nameRequest.blocked.nameMissing'
+    );
     submitOf(target).click();
     await settle();
     expect(requestNameChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(firstName);
   });
 
   it.each([

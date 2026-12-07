@@ -376,7 +376,8 @@ describe('the contestant home page — an entity with no nomination', () => {
       expect(button.getAttribute('role')).toBe('button');
       expect(button.hasAttribute('href')).toBe(false);
       expect(button.getAttribute('aria-disabled')).toBe('true');
-      expect(button.getAttribute('tabindex')).toBe('-1');
+      expect(button.hasAttribute('disabled')).toBe(false);
+      expect(button.getAttribute('tabindex')).toBe('0');
       expect(button.textContent).toContain(`${label}.enter`);
       expect(button.querySelector(TASK_BADGE)).toBeNull();
       const sentences = button.querySelectorAll('.sr-only');
@@ -705,7 +706,7 @@ describe('the contestant home page — an entity that has a nomination and somet
     expect(preview.getAttribute('role')).toBe('button');
     expect(preview.hasAttribute('href')).toBe(false);
     expect(preview.getAttribute('aria-disabled')).toBe('true');
-    expect(preview.getAttribute('tabindex')).toBe('-1');
+    expect(preview.getAttribute('tabindex')).toBe('0');
     const reasons = target.querySelectorAll<HTMLElement>(CLOSED_REASON);
     expect(reasons).toHaveLength(1);
     expect(reasons[0].id).not.toBe('');

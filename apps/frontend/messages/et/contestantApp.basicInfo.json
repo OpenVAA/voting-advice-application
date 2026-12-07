@@ -12,9 +12,14 @@
       "candidate": "Täida oma põhiandmed ja soovi korral laadi üles foto.",
       "organization": "Täida oma erakonna põhiandmed ja soovi korral laadi üles logo."
     },
+    "invalidField": "Välja „{field}” sisu ei saa salvestada. Salvestamiseks paranda see või tühjenda väli.",
     "logoInfo": "Kõige paremini sobib ruudukujuline pilt: logo kuvatakse väikeses ruudus ja sellest välja jääv osa lõigatakse ära.",
     "nameRequest": {
       "approved": "Nimemuutus {names} kiideti heaks.",
+      "blocked": {
+        "nameMissing": "Taotluse saatmiseks täida kohustuslikud nimed.",
+        "unchanged": "Taotluse saatmiseks muuda nime."
+      },
       "cancel": "Tühista",
       "dismiss": "Peida",
       "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",

@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Udeladt: {count}"
     },
+    "chooseFirst": "Vælg en mulighed på listen ovenfor for at fortsætte.",
     "columns": {
       "actions": "Handlinger",
       "contestant": "Kandidat",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Luk",
+      "invalidColor": "Farven er ikke en hexkode som #2546a8. Ret den, eller tøm feltet for at fortsætte.",
       "logoFailed": "Partiet blev oprettet, men dets logo blev ikke gemt.",
+      "nameMissing": "Udfyld det navn, der er markeret som obligatorisk, for at fortsætte.",
       "openParty": "Åbn partiet for at tilføje logoet",
       "submitAlliance": "Opret valgalliancen og tilknyt",
       "submitParty": "Opret partiet og tilknyt",

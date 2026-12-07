@@ -12,9 +12,14 @@
       "candidate": "Täytä perustietosi ja lataa halutessasi valokuva.",
       "organization": "Täytä puolueesi perustiedot ja lataa halutessasi logo."
     },
+    "invalidField": "Kentän ”{field}” sisältöä ei voi tallentaa. Korjaa se tai tyhjennä kenttä, jotta voit tallentaa.",
     "logoInfo": "Neliön muotoinen kuva toimii parhaiten: logo näytetään pienessä neliössä, ja sen ulkopuolelle jäävä osa rajataan pois.",
     "nameRequest": {
       "approved": "Nimenmuutos muotoon {names} hyväksyttiin.",
+      "blocked": {
+        "nameMissing": "Täytä pakolliset nimet lähettääksesi pyynnön.",
+        "unchanged": "Muuta nimeä lähettääksesi pyynnön."
+      },
       "cancel": "Peruuta",
       "dismiss": "Piilota",
       "dismissFailed": "Ilmoitusta ei voitu piilottaa. Yritä uudelleen.",

@@ -4,7 +4,7 @@
 
 Display a question for answering, or for display while answers are locked.
 
-The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and the sentence beside it that says so is its description.
+The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer.
 
 The open answer of a question whose answer is stored, while its choice is not changed, is stored as it is typed, once typing pauses and when the field is left, with a status line under the field. A choice changed after that is an ordinary unsaved change: leaving asks first and Cancel drops it, while an open answer already stored stays stored. Text still pending when the page moves to another question is saved for the question it was typed for. Any other open answer goes into the draft and is stored by Save.
 
@@ -52,6 +52,7 @@ The Save button stores the answer and leads on: to the first opinion question th
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
+  import type { TranslationKey } from '#types/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -193,6 +194,23 @@ The Save button stores the answer and leads on: to the first opinion question th
 
   /** The id of the sentence beside the Save button that says why it is disabled. */
   const SAVE_REASON_ID = 'contestant-questions-save-reason';
+
+  /** Why Save cannot store the answer, as the key of the sentence that says so, or nothing while it can. */
+  const saveBlockedReason = $derived.by((): TranslationKey | undefined => {
+    if (answerMissing) return 'contestantApp.questions.answerQuestionFirst';
+    if (!answerValid) return 'contestantApp.questions.selectionOutOfLimits';
+    return undefined;
+  });
+
+  /**
+   * Move focus to the answer: its chosen option, or its first.
+   */
+  function focusAnswer(): void {
+    const inputs = document.querySelectorAll<HTMLInputElement>(
+      '[data-testid="contestant-questions-answer"] input:not([disabled])'
+    );
+    ([...inputs].find((input) => input.checked) ?? inputs[0])?.focus();
+  }
 
   let submitLabel = $derived.by(() => {
     if (prospectiveTarget.continues) return t('common.saveAndContinue');
@@ -464,16 +482,17 @@ The Save button stores the answer and leads on: to the first opinion question th
 
           <div class="grid w-full justify-items-center">
             {#if !answersLocked}
-              {#if answerMissing}
+              {#if saveBlockedReason}
                 <p id={SAVE_REASON_ID} class="mb-md text-center" data-testid="contestant-questions-save-reason">
-                  {t('contestantApp.questions.answerQuestionFirst')}
+                  {t(saveBlockedReason)}
                 </p>
               {/if}
               <Button
                 text={submitLabel}
                 onclick={handleSubmit}
                 disabled={!canSubmit}
-                aria-describedby={answerMissing ? SAVE_REASON_ID : undefined}
+                disabledReasonId={saveBlockedReason ? SAVE_REASON_ID : undefined}
+                onDisabledPress={focusAnswer}
                 loading={status === 'loading'}
                 loadingText={t('common.saving')}
                 type="submit"

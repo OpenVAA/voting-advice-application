@@ -12,9 +12,14 @@
       "candidate": "Fyll i dina grundläggande uppgifter och ladda upp ett foto om du vill.",
       "organization": "Fyll i ditt partis grundläggande uppgifter och ladda upp en logotyp om du vill."
     },
+    "invalidField": "Innehållet i ”{field}” kan inte sparas. Rätta det eller töm fältet för att spara.",
     "logoInfo": "En kvadratisk bild fungerar bäst: logotypen visas i en liten kvadrat, och det som hamnar utanför beskärs bort.",
     "nameRequest": {
       "approved": "Namnbytet till {names} godkändes.",
+      "blocked": {
+        "nameMissing": "Fyll i de obligatoriska namnen för att skicka begäran.",
+        "unchanged": "Ändra namnet för att skicka begäran."
+      },
       "cancel": "Avbryt",
       "dismiss": "Dölj",
       "dismissFailed": "Meddelandet kunde inte döljas. Försök igen.",

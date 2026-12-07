@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Laissées de côté : {count}"
     },
+    "chooseFirst": "Choisissez un élément dans la liste ci-dessus pour continuer.",
     "columns": {
       "actions": "Traitement",
       "contestant": "Candidat",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Fermer",
+      "invalidColor": "La couleur n’est pas un code hexadécimal comme #2546a8. Corrigez-la ou videz le champ pour continuer.",
       "logoFailed": "Le parti a été créé, mais son logo n'a pas été enregistré.",
+      "nameMissing": "Remplissez le nom marqué comme obligatoire pour continuer.",
       "openParty": "Ouvrir le parti pour ajouter son logo",
       "submitAlliance": "Créer l'alliance et rattacher",
       "submitParty": "Créer le parti et rattacher",

@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Ausgelooss: {count}"
     },
+    "chooseFirst": "Wielt een Element aus der Lëscht uewendriwwer fir weiderzefueren.",
     "columns": {
       "actions": "Aktiounen",
       "contestant": "Kandidat",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Zoumaachen",
+      "invalidColor": "D’Faarf ass kee Hex-Code wéi #2546a8. Korrigéiert se oder maacht d’Feld eidel fir weiderzefueren.",
       "logoFailed": "D'Partei gouf ugeluecht, mee hire Logo gouf net gespäichert.",
+      "nameMissing": "Fëllt den als obligatoresch markéierten Numm aus fir weiderzefueren.",
       "openParty": "D'Partei opmaachen, fir de Logo derbäizesetzen",
       "submitAlliance": "D'Allianz uleeën a verknëppen",
       "submitParty": "D'Partei uleeën a verknëppen",

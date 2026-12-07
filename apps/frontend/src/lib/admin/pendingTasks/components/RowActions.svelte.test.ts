@@ -124,7 +124,13 @@ describe('RowActions', () => {
     await press(target, `${ID}-merge`);
     const select = one(target, `${ID}-merge-parent`) as HTMLSelectElement;
     expect([...select.options].map((option) => option.value)).toEqual(['', 'o-2']);
-    expect((one(target, `${ID}-merge-confirm`) as HTMLButtonElement).disabled).toBe(true);
+    const confirm = one(target, `${ID}-merge-confirm`) as HTMLButtonElement;
+    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    expect(confirm.getAttribute('aria-describedby')).toBe(one(target, `${ID}-merge-reason`).id);
+    confirm.click();
+    flushSync();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(select);
     select.value = 'o-2';
     select.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();

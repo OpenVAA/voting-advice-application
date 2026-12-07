@@ -59,6 +59,8 @@
  *  - save({ expect })                             — press Save and wait for the outcome the caller names: the navigation away, or a message.
  *  - saveThroughReread()                          — press Save where the save stays and reads the user's entities again, and assert that the page was not replaced by that read.
  *  - expectSaveMessage(outcome)                   — the outcome the message region carries; for `changed`, with the message that says the data changed elsewhere.
+ *  - expectSaveBlockedBy(label)                   — Save is marked unavailable but stays focusable, and the sentence above it, which describes it, names the question matching `label`, whose field holds an entry it refused.
+ *  - pressBlockedSave(label)                      — press the unavailable Save from the keyboard, and assert that the page stays and focus moves to that question's field.
  *  - expectSubmitLabel(kind)                      — the Save button reads as one that continues or as one that returns.
  *  - expectSaveFocused()                          — focus is on the Save button.
  *  - leaveThroughMenu({ answer })                 — try to leave through the menu's home item, and answer the question the page asks about unsaved changes.
@@ -69,6 +71,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { PROFILE_SAVE_TIMEOUT, TIMEOUTS } from '../../helpers';
 import { buildEntityLessRoute, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { expectDocumentLocale } from '../../utils/documentLocale';
@@ -571,6 +574,37 @@ export function createContestantProfilePage(page: Page) {
       await expect(saveMessage).toHaveAttribute('data-outcome', outcome, { timeout: TIMEOUTS.page });
       await expect(saveMessage).not.toBeEmpty();
       if (outcome === 'changed') await expect(saveMessage.getByTestId(testIds.contestant.save.changed)).toBeVisible();
+    },
+
+    /**
+     * Assert that Save is marked unavailable but stays in the Tab order, and that the sentence above it, which is its description, names the question matching `label`, whose field holds an entry it refused.
+     * @param label - The question's displayed label, as the sentence quotes it.
+     */
+    async expectSaveBlockedBy(label: string | RegExp): Promise<void> {
+      const reason = page.getByTestId(testIds.contestant.profile.saveReason);
+      await expect(reason).toBeVisible({ timeout: TIMEOUTS.page });
+      await expect(reason).toContainText(label, { timeout: TIMEOUTS.page });
+      await expect(submitButton).toBeDisabled({ timeout: TIMEOUTS.page });
+      await expect(submitButton).toHaveAttribute('aria-disabled', 'true');
+      await expect(submitButton).not.toHaveAttribute('disabled');
+      const sentence = ((await reason.textContent()) ?? '').replace(/\s+/g, ' ').trim();
+      // The reason comes first; a note the page also describes Save by may follow it.
+      await expect(submitButton).toHaveAccessibleDescription(new RegExp(`^${escapeRegExp(sentence)}`), {
+        timeout: TIMEOUTS.page
+      });
+    },
+
+    /**
+     * Press the unavailable Save from the keyboard, as a user who tabbed to it does, and assert that the page stays, stores nothing, and moves focus to the field of the question matching `label`.
+     * @param label - The question's displayed label.
+     */
+    async pressBlockedSave(label: string | RegExp): Promise<void> {
+      const address = page.url();
+      await submitButton.focus();
+      await expect(submitButton).toBeFocused({ timeout: TIMEOUTS.page });
+      await page.keyboard.press('Enter');
+      await expect(this.getQuestionField(label)).toBeFocused({ timeout: TIMEOUTS.page });
+      expect(page.url()).toBe(address);
     },
 
     /**

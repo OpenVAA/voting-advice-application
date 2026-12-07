@@ -6,7 +6,7 @@ The dialog in which an administrator resolves one requested-parent group: links 
 
 - Every nomination of the group is listed with a checkbox, checked, labelled by its contestant and constituency. Only the checked ones are sent, and with none checked nothing can be submitted.
 - One action takes at most `MAX_ACTION_MEMBERS` nominations. For a larger group only that many are checked when it opens, a line says the rest are resolved afterwards, and with more checked nothing can be submitted.
-- Link chooses from the project's parties, or from its alliances for parties' request, named in the current locale. When the list could not be read, the dialog says so and offers no link.
+- Link chooses from the project's parties, or from its alliances for parties' request, named in the current locale. When the list could not be read, the dialog says so and offers no link. Until one is chosen, Link stays in the Tab order marked unavailable, described by the sentence above it that asks for a choice, and a press of it moves focus to the list.
 - Create opens the create dialog for the checked nominations, with the requested name prefilled under the project's default locale.
 - Reject, with an optional reason shown to the contestants, is offered only when the election does not require a party: a nomination there must be given another one.
 - The dialog closes when it sends a link or a reject; the page reports the outcome.
@@ -193,11 +193,18 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if choices}
+        {#if !blocked && !parentChoice}
+          <p id="{parentId}-reason" class="mb-md text-center" data-testid="{TEST_ID}-link-reason">
+            {t('adminApp.pendingTasks.chooseFirst')}
+          </p>
+        {/if}
         <Button
           type="button"
           variant="main"
           text={t('adminApp.pendingTasks.resolve.link')}
           disabled={pending || blocked || !parentChoice}
+          disabledReasonId={!blocked && !parentChoice ? `${parentId}-reason` : undefined}
+          onDisabledPress={() => document.getElementById(parentId)?.focus()}
           onclick={link}
           data-testid="{TEST_ID}-link" />
       {/if}

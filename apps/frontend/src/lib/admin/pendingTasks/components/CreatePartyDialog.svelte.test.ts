@@ -147,8 +147,34 @@ describe('CreatePartyDialog', () => {
   });
 
   it('requires the name in the default locale before it can be submitted', () => {
-    const { target } = renderDialog({ requestedName: ' ' });
-    expect((one(target, `${ID}-submit`) as HTMLButtonElement).disabled).toBe(true);
+    const { target, onSubmit } = renderDialog({ requestedName: ' ' });
+    const submit = one(target, `${ID}-submit`) as HTMLButtonElement;
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    const reason = one(target, `${ID}-submit-reason`);
+    expect(reason.textContent?.trim()).toBe('adminApp.pendingTasks.createParty.nameMissing');
+    expect(submit.getAttribute('aria-describedby')).toBe(reason.id);
+    submit.click();
+    flushSync();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(nameInput(target, DEFAULT_LOCALE));
+  });
+
+  it('is not submitted while the colour field holds an entry that is not a colour, and says so', () => {
+    const { target, onSubmit } = renderDialog();
+    const hex = one(target, `${ID}-profile-color-hex`) as HTMLInputElement;
+    hex.value = 'blue-ish';
+    hex.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+
+    const submit = one(target, `${ID}-submit`) as HTMLButtonElement;
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    expect(one(target, `${ID}-submit-reason`).textContent?.trim()).toBe(
+      'adminApp.pendingTasks.createParty.invalidColor'
+    );
+    submit.click();
+    flushSync();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(hex);
   });
 
   it('sends the name, a short name and a colour that were given', async () => {

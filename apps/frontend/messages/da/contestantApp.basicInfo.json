@@ -12,9 +12,14 @@
       "candidate": "Udfyld dine grundlæggende oplysninger, og upload et billede, hvis du ønsker det.",
       "organization": "Udfyld dit partis grundlæggende oplysninger, og upload et logo, hvis du ønsker det."
     },
+    "invalidField": "Indholdet i “{field}” kan ikke gemmes. Ret det, eller tøm feltet for at gemme.",
     "logoInfo": "Et kvadratisk billede fungerer bedst: logoet vises i et lille kvadrat, og alt uden for det beskæres.",
     "nameRequest": {
       "approved": "Navneændringen til {names} blev godkendt.",
+      "blocked": {
+        "nameMissing": "Udfyld de obligatoriske navne for at sende anmodningen.",
+        "unchanged": "Ændr navnet for at sende anmodningen."
+      },
       "cancel": "Annuller",
       "dismiss": "Skjul",
       "dismissFailed": "Meddelelsen kunne ikke skjules. Prøv igen.",

@@ -161,7 +161,10 @@ describe('while a constituency group is chosen first', () => {
 
     expect(one<HTMLInputElement>(root, PICKER).value).toMatch(/Municipality X\s*$/);
     const button = one<HTMLButtonElement>(root, CONTINUE);
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    const reason = one<HTMLElement>(root, '[data-testid="voter-constituencies-continue-reason"]');
+    expect(reason.textContent?.trim()).toBe('constituencies.noElectionHeld');
+    expect(button.getAttribute('aria-describedby')).toBe(reason.id);
     button.click();
     await tick();
     expect(goto).not.toHaveBeenCalled();

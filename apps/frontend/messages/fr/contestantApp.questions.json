@@ -19,6 +19,7 @@
     },
     "notAnswered": "Vous n’avez pas répondu à cette question.",
     "openAnswerPrompt": "Arguments",
+    "selectionOutOfLimits": "Choisissez autant d’options que la question le permet pour enregistrer votre réponse.",
     "start": "Indiquer vos opinions",
     "tip": "Vous pouvez revoir toutes vos réponses sur cette page plus tard.",
     "title": "Vos opinions",

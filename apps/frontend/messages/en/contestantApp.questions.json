@@ -19,6 +19,7 @@
     },
     "notAnswered": "You didn't answer this question.",
     "openAnswerPrompt": "Arguments",
+    "selectionOutOfLimits": "Choose as many options as the question allows to save your answer.",
     "start": "Enter your opinions",
     "tip": "You can see all your answers on this page when you come back to it later.",
     "title": "Your Opinions",

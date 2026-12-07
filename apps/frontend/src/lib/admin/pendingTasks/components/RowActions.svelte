@@ -8,7 +8,7 @@ The actions of one pending-tasks row that resolve it on its own, for a user who 
 - An unconfirmed party: Confirm; Merge, which moves its nominations under a party chosen from the others and removes it; and Remove, with an optional reason shown to the contestants. Remove is not offered when the election requires a party, since a nomination under it would be left without one.
 - An unconfirmed nomination: Confirm, saying that voters see it once the contestant and its party are confirmed.
 - A name change: Approve, showing the current and the requested names, and Reject, with an optional reason.
-- Confirm, Remove, Approve and Reject ask inline beside the row; Merge asks in a dialog, which holds its choice. Each hands one action to `onSubmit`.
+- Confirm, Remove, Approve and Reject ask inline beside the row; Merge asks in a dialog, which holds its choice; until a party is chosen its Merge stays in the Tab order marked unavailable, described by the sentence above it that asks for a choice, and a press of it moves focus to the list. Each hands one action to `onSubmit`.
 
 ### Properties
 
@@ -20,7 +20,7 @@ The actions of one pending-tasks row that resolve it on its own, for a user who 
 - `pending`: whether an action is being applied. @default false
 - Any valid attributes of a `<div>` element.
 
-The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `-merge`, `-delete`, `-approve` and `-reject-name`, the inline prompts their own followed by `-prompt`, `-confirm` and `-cancel`, the reasons `-delete-reason` and `-reject-name-reason`, and the merge dialog `-merge-dialog`, `-merge-parent`, `-merge-confirm` and `-merge-cancel`.
+The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `-merge`, `-delete`, `-approve` and `-reject-name`, the inline prompts their own followed by `-prompt`, `-confirm` and `-cancel`, the reasons `-delete-reason` and `-reject-name-reason`, and the merge dialog `-merge-dialog`, `-merge-parent`, `-merge-reason`, `-merge-confirm` and `-merge-cancel`.
 
 ### Usage
 
@@ -191,11 +191,18 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         </div>
         {#snippet actions()}
           <div class="flex w-full flex-col items-center">
+            {#if mergeChoices && !mergeChoice}
+              <p id="{uid}-merge-reason" class="mb-md text-center" data-testid="{TEST_ID}-merge-reason">
+                {t('adminApp.pendingTasks.chooseFirst')}
+              </p>
+            {/if}
             <Button
               type="button"
               variant="main"
               text={t('adminApp.pendingTasks.row.mergeConfirm')}
               disabled={pending || !mergeChoice}
+              disabledReasonId={mergeChoices && !mergeChoice ? `${uid}-merge-reason` : undefined}
+              onDisabledPress={() => document.getElementById(`${uid}-merge-parent`)?.focus()}
               onclick={() => merge(placeholder)}
               data-testid="{TEST_ID}-merge-confirm" />
             <Button

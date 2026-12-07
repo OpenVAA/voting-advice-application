@@ -189,14 +189,14 @@ describe('contestant protected layout — a gated load', () => {
 
     const checkbox = checkboxOf(target);
     expect(checkbox.checked, 'the box must never be pre-ticked').toBe(false);
-    expect(submitOf(target).disabled).toBe(true);
+    expect(submitOf(target).getAttribute('aria-disabled')).toBe('true');
 
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change', { bubbles: true }));
     checkbox.dispatchEvent(new Event('input', { bubbles: true }));
     flushSync();
 
-    expect(submitOf(target).disabled).toBe(false);
+    expect(submitOf(target).hasAttribute('aria-disabled')).toBe(false);
     expect(acceptTermsOfUse, 'ticking the box alone records nothing').not.toHaveBeenCalled();
   });
 

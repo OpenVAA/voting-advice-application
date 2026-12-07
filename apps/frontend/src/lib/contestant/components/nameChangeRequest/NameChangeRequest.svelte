@@ -5,7 +5,7 @@
 What the profile shows of an entity's name change requests: the button that asks for one, the dialog it opens, the request waiting for the administrators and their decisions.
 
 - A request is offered only while the names are locked because the entity is confirmed (`locked-confirmed`), and not while contestant editing is locked, under which the backend refuses it. An unconfirmed entity edits its names directly.
-- The dialog shows the profile's own name fields, through `EntityProfileFields`, filled with the pending request's names or, with none pending, the names the entity holds. A candidate asks for a first and last name, an organization for a name and a short name by locale. Send is available once every required name is filled and the names differ from the held ones. A request that lands closes the dialog and the notices are read again; a refused one keeps the dialog and its values and says why.
+- The dialog shows the profile's own name fields, through `EntityProfileFields`, filled with the pending request's names or, with none pending, the names the entity holds. A candidate asks for a first and last name, an organization for a name and a short name by locale. Send is available once every required name is filled and the names differ from the held ones. Until then it is disabled but stays in the Tab order: the sentence above it says which of the two is lacking and is its description, and a press of it moves focus to the first field. A request that lands closes the dialog and the notices are read again; a refused one keeps the dialog and its values and says why.
 - The dialog's fields are a form that Send submits, also on Enter in a field.
 - A pending request is shown as waiting for the administrators. A new request replaces it, which the dialog says.
 - Each decided request is shown, approved or not accepted, a rejection with the administrator's reason as text, until the user dismisses it.
@@ -24,7 +24,7 @@ What the profile shows of an entity's name change requests: the button that asks
 - `onStale`: called when the backend refuses a request because the page's state is out of date. @default undefined
 - Any valid attributes of a `<div>` element.
 
-The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
+The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-reason`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
 
 ### Usage
 
@@ -77,6 +77,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
   const TEST_ID = 'profile-name-request';
   const introId = $props.id();
   const formId = `${introId}-form`;
+  const sendReasonId = `${introId}-send-reason`;
 
   /** The sentence a refused request shows, by the backend's answer. */
   const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'ok'>, TranslationKey> = {
@@ -107,6 +108,19 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
   );
   const unchanged = $derived(sameNames(namesOf(values), namesOf(currentNames)));
   const canSend = $derived(!sending && !nameMissing && !unchanged);
+  /** The key of the sentence that says why Send is disabled, while it is for something the user can change. */
+  const sendBlockedReason = $derived.by((): TranslationKey | undefined => {
+    if (nameMissing) return 'contestantApp.basicInfo.nameRequest.blocked.nameMissing';
+    if (unchanged) return 'contestantApp.basicInfo.nameRequest.blocked.unchanged';
+    return undefined;
+  });
+
+  /**
+   * Move focus to the dialog's first field.
+   */
+  function focusFirstField(): void {
+    document.getElementById(formId)?.querySelector<HTMLInputElement>('input:not([disabled])')?.focus();
+  }
 
   /**
    * The names a request carries for the values of the fields: a candidate's trimmed first and last name, an organization's name and short name by locale with blank entries left out. A blank short name is `null`, asking for it to be cleared, when the organization holds one, and is left out otherwise.
@@ -307,12 +321,19 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-cancel`, `
         {/if}
         {#snippet actions()}
           <div class="flex w-full flex-col items-center">
+            {#if sendBlockedReason}
+              <p id={sendReasonId} class="mb-md text-center" data-testid="{TEST_ID}-submit-reason">
+                {t(sendBlockedReason)}
+              </p>
+            {/if}
             <Button
               type="submit"
               form={formId}
               variant="main"
               text={t('contestantApp.basicInfo.nameRequest.submit')}
               disabled={!canSend}
+              disabledReasonId={sendBlockedReason ? sendReasonId : undefined}
+              onDisabledPress={focusFirstField}
               loading={sending}
               data-testid="{TEST_ID}-submit" />
             <Button

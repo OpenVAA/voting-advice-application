@@ -131,9 +131,10 @@ describe('ResolveRequestDialog', () => {
     const { target, onSubmit } = renderDialog(groupRow('g1'));
     memberBoxes(target)[1].click();
     flushSync();
-    expect((one(target, `${ID}-link`) as HTMLButtonElement).disabled).toBe(true);
+    expect(one(target, `${ID}-link`).getAttribute('aria-disabled')).toBe('true');
+    expect(one(target, `${ID}-link`).getAttribute('aria-describedby')).toBe(one(target, `${ID}-link-reason`).id);
     chooseParent(target, 'p2');
-    expect((one(target, `${ID}-link`) as HTMLButtonElement).disabled).toBe(false);
+    expect(one(target, `${ID}-link`).hasAttribute('aria-disabled')).toBe(false);
     one(target, `${ID}-link`).click();
     await settle();
     expect(onSubmit).toHaveBeenCalledWith({

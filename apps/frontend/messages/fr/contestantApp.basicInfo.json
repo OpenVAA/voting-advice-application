@@ -12,9 +12,14 @@
       "candidate": "Renseignez vos informations de base et, si vous le souhaitez, téléversez une photo.",
       "organization": "Renseignez les informations de base de votre parti et, si vous le souhaitez, téléversez un logo."
     },
+    "invalidField": "Le contenu de « {field} » ne peut pas être enregistré. Corrigez-le ou videz le champ pour enregistrer.",
     "logoInfo": "Une image carrée convient le mieux : le logo est affiché dans un petit carré, et tout ce qui dépasse est rogné.",
     "nameRequest": {
       "approved": "Le changement de nom en {names} a été approuvé.",
+      "blocked": {
+        "nameMissing": "Remplissez les noms obligatoires pour envoyer la demande.",
+        "unchanged": "Modifiez le nom pour envoyer la demande."
+      },
       "cancel": "Annuler",
       "dismiss": "Masquer",
       "dismissFailed": "La notification n’a pas pu être masquée. Veuillez réessayer.",

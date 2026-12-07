@@ -12,9 +12,14 @@
       "candidate": "Fëllt Är Basisinformatiounen aus an, wann Dir wëllt, lued eng Foto erop.",
       "organization": "Fëllt d’Basisinformatioune vun Ärer Partei aus an, wann Dir wëllt, lued e Logo erop."
     },
+    "invalidField": "Den Inhalt vun „{field}“ kann net gespäichert ginn. Korrigéiert en oder maacht d’Feld eidel fir ze späicheren.",
     "logoInfo": "E quadratescht Bild passt am beschten: de Logo gëtt an engem klenge Quadrat ugewisen, an alles, wat doriwwer erausgeet, gëtt ofgeschnidden.",
     "nameRequest": {
       "approved": "D’Nummännerung op {names} gouf ugeholl.",
+      "blocked": {
+        "nameMissing": "Fëllt déi obligatoresch Nimm aus fir d’Ufro ze schécken.",
+        "unchanged": "Ännert den Numm fir d’Ufro ze schécken."
+      },
       "cancel": "Ofbriechen",
       "dismiss": "Verstoppen",
       "dismissFailed": "D’Notiz konnt net verstoppt ginn. Probéiert w.e.g. nach eng Kéier.",

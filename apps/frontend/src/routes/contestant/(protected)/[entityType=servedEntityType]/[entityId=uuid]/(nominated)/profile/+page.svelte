@@ -8,6 +8,7 @@ Shows the basic information of the entity the user edits, a candidate or an orga
 - Under the name fields, `NameChangeRequest` shows the entity's pending name change request and the administrators' decisions, and offers a request while the names are locked because the entity is confirmed. A request goes to the administrators and never through Save. While an administrator acts as the entity, both are shown read-only.
 - The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
 - A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
+- A field that holds an entry it refused, such as a web address that is not one, keeps Save from storing anything: the button stays focusable but is marked unavailable, the sentence above it names the first such field and describes it, and a press of it moves focus to that field. Leaving the page while a field holds such an entry asks first, and Cancel is offered.
 - One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, one in which the backend refuses a changed name because the entity has been confirmed, and one the backend refuses because the entity was changed elsewhere since it was read stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits. After a save refused because the entity changed elsewhere, the store has read the entity again and kept the edits, so the page shows the current data under them, and the next press of Save stores them. An autosaved answer refused the same way says so in its status line, which offers a button that saves it again.
 
 Which fields a profile has, and every text that differs between the two entity types, is read from the descriptor of the selected entity's type, or is a text whose key the page builds from that type. Whether a name field is editable is one rule for both types. Both are read from the list of the user's entities, so they are right on the server and before the entity's data is in the store.
@@ -88,6 +89,11 @@ Which fields a profile has, and every text that differs between the two entity t
   let actions = $state<HTMLElement | undefined>();
   /** The element that holds the editable fields, through which focus is moved to the image field once its image is removed. */
   let editableFields = $state<HTMLElement | undefined>();
+
+  /** The inline error of each editable info question's field, by question id: set while the field holds an entry it refused, which is not in the draft. */
+  let infoErrors = $state<Record<Id, string | undefined>>({});
+  /** The colour field's inline error, set while it holds an entry it refused. */
+  let colorError = $state<string | undefined>();
 
   ////////////////////////////////////////////////////////////////////
   // The entity's type and the name rule
@@ -228,6 +234,31 @@ Which fields a profile has, and every text that differs between the two entity t
 
   let canSubmit = $derived(status !== 'loading');
 
+  /** The id of the sentence that says why Save cannot store the page, which describes the button. */
+  const SAVE_REASON_ID = 'profile-save-reason';
+  /** The id of the sentence about the required fields, which describes Save while one is unanswered. */
+  const REQUIRED_INFO_ID = 'profile-required-info';
+
+  /** The first field, in the page's order, that holds an entry it refused: its label and the control focus moves to. Nothing while answers are locked. */
+  const invalidField = $derived.by((): { label: string; control: () => HTMLElement | null | undefined } | undefined => {
+    if (contestantCtx.answersLocked) return undefined;
+    if (colorError && descriptor.colorField.offered) {
+      return {
+        label: t(descriptor.colorField.label),
+        control: () => editableFields?.querySelector<HTMLElement>('[data-testid="profile-color-hex"]')
+      };
+    }
+    const question = editableInfoQuestions.find((q) => infoErrors[q.id]);
+    return question && { label: question.name, control: () => document.getElementById(question.id) };
+  });
+
+  /**
+   * Move focus to the field whose refused entry keeps Save from storing the page.
+   */
+  function focusInvalidField(): void {
+    invalidField?.control()?.focus();
+  }
+
   /**
    * Where a save would lead, for the label: asked of the entity's task state as it will be once the page's draft is saved, with the required info and the names counted over what the page shows in place of the saved ones. Nothing is decided from a draft while the saved state is not known.
    */
@@ -326,8 +357,8 @@ Which fields a profile has, and every text that differs between the two entity t
    * Save every edit of the page, and lead on to the next page when it was stored. A save that was not stored whole stays on the page and says why.
    */
   async function handleSubmit(): Promise<void> {
-    if (!canSubmit) {
-      log.debug('[Contestant app profile page]: handleSubmit called when canSubmit is false');
+    if (!canSubmit || invalidField) {
+      log.debug('[Contestant app profile page]: handleSubmit called when the page cannot be saved');
       return;
     }
     status = 'loading';
@@ -396,7 +427,7 @@ Which fields a profile has, and every text that differs between the two entity t
 </script>
 
 <PreventNavigation
-  active={() => !bypassPreventNavigation && hasUnsavedNotAutosaved && !contestantCtx.answersLocked}
+  active={() => !bypassPreventNavigation && (hasUnsavedNotAutosaved || !!invalidField) && !contestantCtx.answersLocked}
   onConfirm={handleNavigationConfirm} />
 
 <!-- One editable info question -->
@@ -409,6 +440,7 @@ Which fields a profile has, and every text that differs between the two entity t
         {answer}
         commitOn="input"
         onChange={({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)}
+        bind:error={infoErrors[question.id]}
         locked={contestantCtx.answersLocked}
         onShadedBg />
       <AutosaveStatus status={autosave.status(question.id)} onSaveAgain={() => autosave.saveAgain(question.id)} />
@@ -417,6 +449,7 @@ Which fields a profile has, and every text that differs between the two entity t
         {question}
         {answer}
         onChange={handleQuestionInputChange}
+        bind:error={infoErrors[question.id]}
         locked={contestantCtx.answersLocked}
         onShadedBg />
     {/if}
@@ -548,7 +581,8 @@ Which fields a profile has, and every text that differs between the two entity t
     color={{
       value: userData.current?.entity.color?.normal,
       onChange: handleColorChange,
-      locked: contestantCtx.answersLocked
+      locked: contestantCtx.answersLocked,
+      onErrorChange: (error) => (colorError = error)
     }}
     image={{
       value: userData.current?.entity.image,
@@ -564,7 +598,12 @@ Which fields a profile has, and every text that differs between the two entity t
 
   {#snippet primaryActions()}
     {#if !contestantCtx.answersLocked}
-      <div class="mx-md mb-lg mt-md transition-opacity" class:opacity-0={status === 'loading' || allRequiredFilled}>
+      {@const requiredInfoHidden = status === 'loading' || allRequiredFilled}
+      <div
+        id={REQUIRED_INFO_ID}
+        class="mx-md mb-lg mt-md transition-opacity"
+        class:opacity-0={requiredInfoHidden}
+        aria-hidden={requiredInfoHidden ? 'true' : undefined}>
         <Icon name="required" class="{iconBadgeClass} text-warning" /><span class="sr-only"
           >{t('common.required')}</span>
         {t('contestantApp.basicInfo.requiredInfo')}
@@ -582,10 +621,18 @@ Which fields a profile has, and every text that differs between the two entity t
 
     <div class="grid w-full justify-items-center" bind:this={actions}>
       {#if !contestantCtx.answersLocked}
+        {#if invalidField}
+          <p id={SAVE_REASON_ID} class="mx-md mb-md text-center" data-testid="profile-save-reason">
+            {t('contestantApp.basicInfo.invalidField', { field: invalidField.label })}
+          </p>
+        {/if}
         <Button
           text={submitLabel}
           onclick={handleSubmit}
-          disabled={!canSubmit}
+          disabled={!canSubmit || !!invalidField}
+          disabledReasonId={invalidField ? SAVE_REASON_ID : undefined}
+          onDisabledPress={focusInvalidField}
+          aria-describedby={allRequiredFilled || status === 'loading' ? undefined : REQUIRED_INFO_ID}
           loading={status === 'loading'}
           loadingText={t('common.saving')}
           type="submit"
@@ -594,7 +641,7 @@ Which fields a profile has, and every text that differs between the two entity t
           icon="next" />
         <Button
           text={t('common.cancel')}
-          disabled={!hasUnsavedNotAutosaved}
+          disabled={!hasUnsavedNotAutosaved && !invalidField}
           onclick={handleCancel}
           color="warning"
           data-testid="profile-cancel" />

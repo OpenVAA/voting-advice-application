@@ -121,6 +121,15 @@ The split is a dependency rule, not a filing convention: a base component that r
      selects one per election): a checkbox `<fieldset>` per constituency group, `selected` as
      `Record<electionId, Array<constituencyId>>` kept per election even where two elections share a
      constituency, and with `useSingleGroup` one list whose selection applies to every election.
+   - **A button disabled for something the user can fix says why and stays reachable.** A natively
+     `disabled` button leaves the Tab order, so its reason is never heard. Pass `Button` a
+     `disabledReasonId` naming the visible sentence that says why, beside the button: while
+     `disabled` (and not `loading`) it renders a `<button>` with `aria-disabled="true"`, described by
+     the sentence, that swallows every press, a form's submission included, and calls
+     `onDisabledPress`, which moves focus to the field to fix. Playwright's `toBeDisabled()` still
+     holds. Keep the plain `disabled` for in-flight states. A field whose `Input` refuses an entry
+     (`QuestionInput`'s bindable `error`, `EntityProfileFields`' `color.onErrorChange`) blocks its
+     page's save this way, so the refused entry is never dropped unsaid.
    - **A destructive action on one item among several confirms inline.**
      `ButtonWithConfirmation` takes `confirmationType: 'dialog' | 'inline'` (default `'dialog'`) and a
      bindable `open`. Inline, the button is replaced by a warning asking `modalTitle` with Confirm

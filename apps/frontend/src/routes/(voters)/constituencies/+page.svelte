@@ -2,7 +2,7 @@
 
 # Constituency selection page
 
-Display constituency selection inputs.
+Display constituency selection inputs. While Continue is disabled it stays in the Tab order: the sentence above it says why — a constituency is still to be selected, or the one selected is one in which no election is held — and is its description, and a press of it moves focus to the first selection.
 
 See `+page.ts` for possible redirects.
 
@@ -23,6 +23,7 @@ See `+page.ts` for possible redirects.
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
+  import type { TranslationKey } from '#types/index.ts';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -70,6 +71,14 @@ See `+page.ts` for possible redirects.
 
   // A constituency of the group chosen first in which none of the elections is held completes the selection but implies no constituency for any election, so there is nothing to continue with.
   let canSubmit = $derived(selectionComplete && constituencyId.length > 0);
+  /** The id of the sentence that says why Continue is disabled. */
+  const CONTINUE_REASON_ID = 'voter-constituencies-continue-reason';
+  /** The key of the sentence that says why Continue is disabled, or nothing while it is not. */
+  const continueBlockedReason = $derived.by((): TranslationKey | undefined => {
+    if (!selectionComplete) return 'constituencies.selectFirst';
+    if (constituencyId.length === 0) return 'constituencies.noElectionHeld';
+    return undefined;
+  });
 
   async function handleSubmit(): Promise<void> {
     if (!canSubmit) return;
@@ -122,9 +131,19 @@ See `+page.ts` for possible redirects.
   {/if}
 
   {#snippet primaryActions()}
+    {#if continueBlockedReason && elections.length}
+      <p id={CONTINUE_REASON_ID} class="mb-md text-center" data-testid={CONTINUE_REASON_ID}>
+        {t(continueBlockedReason)}
+      </p>
+    {/if}
     <Button
       onclick={handleSubmit}
       disabled={!canSubmit}
+      disabledReasonId={continueBlockedReason && elections.length ? CONTINUE_REASON_ID : undefined}
+      onDisabledPress={() =>
+        document
+          .querySelector<HTMLElement>('[data-testid="voter-constituencies-list"] :is(select, input):not([disabled])')
+          ?.focus()}
       variant="main"
       icon="next"
       text={t('common.continue')}

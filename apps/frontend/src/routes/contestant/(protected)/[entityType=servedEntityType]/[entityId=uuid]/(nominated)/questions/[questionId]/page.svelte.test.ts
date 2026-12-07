@@ -8,7 +8,7 @@
  * 3. **A save that is not stored.** Nothing navigates, the failure is said in the alert region rendered before the press, and the label is what it was.
  * 4. **Answers locked.** No Save button.
  * 5. **A save the answers lock refuses.** The page says that answers can no longer be edited rather than that the save failed, and reads its data again: when the save rejects with the answers-locked error, and when any other failed save is followed by a read of the lock alone that finds answers locked. A failed save after which the lock is read as open, or cannot be read, runs no load again: the page stays as it is, with the draft, and says that the save failed.
- * 6. **The open answer before the answer.** The open answer of a question that allows one can be written while the question is unanswered; Save stays disabled, and the sentence that says why is beside it and describes it. What is written is held by the page and staged with the answer once one is chosen, never on its own, so no save can store an open answer with no answer.
+ * 6. **The open answer before the answer.** The open answer of a question that allows one can be written while the question is unanswered; Save stays disabled but in the Tab order, the sentence that says why is beside it and describes it, and a press of it moves focus to the answer. What is written is held by the page and staged with the answer once one is chosen, never on its own, so no save can store an open answer with no answer.
  *
  * The fake context is the shared `fakeContestantContext`, and its task state is the real `taskStateOf` over the facts of its raw state box, behind a getter of this file's own, as the real accessor is a derived value over the store. A fake save rewrites the box before it resolves, as the real save takes the saved question out of the unanswered ones. A case can therefore tell a page that reads the state after the save, with `wasUnanswered` read before it, from one that reads both at one moment. Messages are their keys, and a route is its name, followed by the question's id where it has one.
  */
@@ -545,11 +545,22 @@ describe('question page — the open answer before the answer', () => {
     expect(comment.getAttribute('placeholder') ?? '').not.toContain(ANSWER_FIRST);
 
     const save = saveOf(target);
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(save.disabled, 'Save stays in the Tab order').toBe(false);
     const reason = target.querySelector<HTMLElement>(SAVE_REASON);
     expect(reason, 'the reason Save is disabled should be rendered').not.toBeNull();
     expect(reason!.textContent?.trim()).toBe(ANSWER_FIRST);
     expect(save.getAttribute('aria-describedby')?.split(' ')).toContain(reason!.id);
+  });
+
+  it('saves nothing when the disabled Save is pressed', async () => {
+    const target = renderOpen();
+
+    saveOf(target).click();
+    await settle();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(setAnswer).not.toHaveBeenCalled();
   });
 
   /** Write an open answer into the field, as a change of the field hands it on. */
@@ -572,7 +583,7 @@ describe('question page — the open answer before the answer', () => {
     expect(setAnswer).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
     expect(commentOf(target).value).toBe('Because');
-    expect(saveOf(target).disabled).toBe(true);
+    expect(saveOf(target).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('stages the open answer written first together with the answer once one is chosen', () => {

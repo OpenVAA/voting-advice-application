@@ -19,6 +19,7 @@
     },
     "notAnswered": "Du besvarade inte denna fråga.",
     "openAnswerPrompt": "Argument",
+    "selectionOutOfLimits": "Välj så många alternativ som frågan tillåter för att spara ditt svar.",
     "start": "Ange dina åsikter",
     "tip": "Du kan se alla dina svar på denna sida när du kommer tillbaka senare.",
     "title": "Dina åsikter",

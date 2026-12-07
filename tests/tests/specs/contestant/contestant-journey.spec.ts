@@ -705,7 +705,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
     // ============== Step 13.5: invalid URL → invalidUrl error ============
 
-    await test.step('13.5. profile rejects an invalid URL in a link question with an inline error', async () => {
+    await test.step('13.5. profile rejects an invalid URL in a link question with an inline error, and Save says so and leads to it', async () => {
       // Step 13 submitted from profile → landed on home. Re-enter profile to exercise the Link-type URL validation on test-qu-info-text-link.
       // The base dataset already seeds this URL-type info question (subtype='link', settings.type='link').
       await contestantHomePage.clickTask('profile');
@@ -721,6 +721,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await page.keyboard.press('Tab');
       // Assert the inline ErrorMessage's input-error testid surfaces the invalidUrl error. The element renders the *translated value* (not the key), so the regex matches the actual en + fi strings for components.input.error.invalidUrl: en "The URL is not valid.", fi "Verkko-osoite ei ole kelvollinen."
       await expect.soft(linkFieldError).toContainText(/not valid|ei ole kelvollinen/i, { timeout: TIMEOUTS.element });
+      // The refused entry is not in the draft, so Save would store the page without it: Save is marked unavailable instead, the sentence above it names the question, and pressing it moves focus to the field.
+      await contestantProfilePage.expectSaveBlockedBy(/\[qu-info-text-link\]/);
+      await contestantProfilePage.pressBlockedSave(/\[qu-info-text-link\]/);
       // Clear the field so step 14 isn't blocked by validation when it re-submits the form with the required field filled.
       await contestantProfilePage.fillQuestion(/\[qu-info-text-link\]/, '');
       // Commit the cleared value before clicking Save: the field validates on blur, and the blur also removes the invalid-URL error above it. Blurring by the Save click itself would let that removal shift the button between mousedown and mouseup, and the click would be lost. So blur first and wait for the error to go.

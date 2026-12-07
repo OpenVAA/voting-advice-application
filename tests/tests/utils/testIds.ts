@@ -107,6 +107,8 @@ export const testIds = {
       colorHex: 'profile-color-hex',
       // The always-present alert region above the Save button. Carries data-outcome="failed" | "name-refused" while it holds a message.
       saveMessage: 'profile-save-message',
+      // The sentence above the Save button, shown while a field holds an entry it refused, that names the field. It describes the Save button, which is then marked unavailable but stays focusable.
+      saveReason: 'profile-save-reason',
       // The two buttons that leave the page: one discards the edits, the other is shown when there is nothing to save.
       cancel: 'profile-cancel',
       return: 'profile-return'
@@ -236,7 +238,7 @@ export const testIds = {
       // The questions list's single-row open-answer field, shown while a question's open answer holds no text; typing into it turns it into `commentInput`.
       commentCompact: 'contestant-questions-comment-compact',
       saveButton: 'contestant-questions-save',
-      // The sentence beside the Save button that says why it is disabled while the question is unanswered.
+      // The sentence beside the Save button that says why it is disabled: the question is unanswered, or a multiple-choice selection is outside its limits.
       saveReason: 'contestant-questions-save-reason',
       // testids supporting the contestant fixture library's strict locator surface. Placement:
       //  - categoryExpander: questions overview <Expander> wrapper (un-keyed, filtered by hasText per category in fixture).

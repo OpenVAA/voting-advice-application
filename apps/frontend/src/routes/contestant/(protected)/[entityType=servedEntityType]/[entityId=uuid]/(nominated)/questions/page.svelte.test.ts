@@ -16,6 +16,7 @@ import { log } from '@openvaa/app-shared';
 import { OBJECT_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 
@@ -194,12 +195,14 @@ const LOCKED = '[data-testid="contestant-answers-locked-warning"]';
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   vi.spyOn(log, 'error').mockImplementation(() => undefined);
   readAnswersLocked.mockResolvedValue(false);
   invalidateAll.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   inputs.clear();
@@ -225,6 +228,12 @@ function render(state: Partial<Box> = {}): HTMLElement {
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
+  flushSync();
+}
+
+/** Let the status lines' least time of "Saving…" run out, so that they show the state that followed. */
+function afterSavingShown(): void {
+  vi.advanceTimersByTime(MIN_SAVING_MS);
   flushSync();
 }
 
@@ -273,6 +282,8 @@ describe('the questions page', () => {
     expect(statusOf(target, 'a-1').dataset.status).toBe('saving');
     writes[0].resolve({ type: 'success' });
     await settle();
+    expect(statusOf(target, 'a-1').dataset.status).toBe('saving');
+    afterSavingShown();
     expect(statusOf(target, 'a-1').dataset.status).toBe('saved');
   });
 
@@ -317,6 +328,7 @@ describe('the questions page', () => {
     inputs.get('a-1')!.onChange!({ value: '3', question: A1 });
     writes[0].resolve({ type: 'changed' });
     await settle();
+    afterSavingShown();
     expect(statusOf(target, 'a-1').textContent).toContain('contestantApp.common.autosave.changed');
     expect(readAnswersLocked).not.toHaveBeenCalled();
     target.querySelector<HTMLButtonElement>('[data-testid="contestant-autosave-save-again"]')!.click();
@@ -329,6 +341,7 @@ describe('the questions page', () => {
     inputs.get('a-1')!.onChange!({ value: '3', question: A1 });
     writes[0].resolve({ type: 'failure' });
     await settle();
+    afterSavingShown();
     expect(readAnswersLocked).toHaveBeenCalledTimes(1);
     expect(statusOf(target, 'a-1').textContent).toContain('contestantApp.common.autosave.failed');
     expect(target.querySelector(LOCKED)).toBeNull();

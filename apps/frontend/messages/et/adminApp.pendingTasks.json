@@ -41,6 +41,7 @@
       },
       "skippedHeading": "Välja jäetud: {count}"
     },
+    "chooseFirst": "Jätkamiseks vali ülaltoodud loendist üks.",
     "columns": {
       "actions": "Toimingud",
       "contestant": "Kandidaat",
@@ -58,7 +59,9 @@
     },
     "createParty": {
       "close": "Sulge",
+      "invalidColor": "Värv ei ole kuueteistkümnendkood, nagu #2546a8. Jätkamiseks paranda see või tühjenda väli.",
       "logoFailed": "Erakond loodi, kuid selle logo ei salvestatud.",
+      "nameMissing": "Jätkamiseks täida kohustuslikuks märgitud nimi.",
       "openParty": "Ava erakond, et lisada logo",
       "submitAlliance": "Loo valimisliit ja seo",
       "submitParty": "Loo erakond ja seo",

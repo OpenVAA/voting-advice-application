@@ -22,6 +22,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `icon`: The name of the icon to use in the button or `null` if no icon should be used. Default: `'next'` if `variant='main'`, otherwise `null`
 - `color`: The color of the button or text. Default: `'primary'`
 - `disabled`: Whether the button is disabled. This can also be used with buttons rendered as `<a>` elements.
+- `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
@@ -29,9 +30,17 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `href`: The URL to navigate to. If this is not supplied be sure to provide an `onclick` event handler or other way of making the item interactive.
 - Any valid attributes of either an `<a>` or `<button>` element depending whether `href` was defined or not, respectively.
 
+### Callbacks
+
+- `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId`, e.g. to move focus to the field that needs attention.
+
 ### Snippet Props
 
 - `badge`: A snippet for adding a badge to the button.
+
+### Accessibility
+
+A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button. Keep the plain `disabled` for a button that waits for something in progress.
 
 ### Reactivity
 
@@ -46,6 +55,9 @@ text="Continue"/>
 text="Skip this question"/>
 <Button onclick={resend} aria-disabled="true"
 text="Send again" suffix="(in 12s)"/>
+<p id="save-reason">Fill in your name to save.</p>
+<Button onclick={save} disabled={!name} disabledReasonId="save-reason"
+onDisabledPress={() => nameField.focus()} text="Save"/>
 <Button onclick={addToList} variant="icon" icon="addToList"
 text="Add to list">
  {#snippet badge()}<InfoBadge text="5" />{/snippet}
