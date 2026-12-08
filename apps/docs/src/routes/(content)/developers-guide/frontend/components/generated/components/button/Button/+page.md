@@ -12,7 +12,7 @@ A component for buttons that mostly contain text and an icon. Use the `variant` 
 
 Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color.
 
-The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive.
+The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive. A button with `href` is a link to assistive technology; a caller whose `href` button performs an action rather than navigating passes `role="button"`.
 
 ### Properties
 

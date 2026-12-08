@@ -11,7 +11,7 @@
 
 Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color.
 
-The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive.
+The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive. A button with `href` is a link to assistive technology; a caller whose `href` button performs an action rather than navigating passes `role="button"`.
 
 ### Properties
 
@@ -111,6 +111,12 @@ text="Add to list">
 
   /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
   const disabledWithReason = $derived(!!disabled && !loading && !!disabledReasonId);
+
+  /** Whether the element is a `<button>` rather than an `<a>`. */
+  const isButtonElement = $derived(href == null || disabledWithReason);
+
+  /** The role per element: a `<button>`'s own, none on a link, whose role is implicit, and `link` on a disabled `<a>`, which has no `href` and so no implicit role. */
+  const elementRole = $derived(isButtonElement ? 'button' : isDisabled ? 'link' : undefined);
 
   ////////////////////////////////////////////////////////////////////
   // Styling
@@ -227,13 +233,13 @@ text="Add to list">
 </script>
 
 <!--
-  a11y note: the element is `<button>` or `<a>` — both interactive — but `<svelte:element>` resolves `this` at runtime, so the compiler cannot see that and reports the tag as static. The explicit `role="button"`, `tabindex`, `disabled` / `aria-disabled` and `aria-label` below carry the semantics on both branches.
+  a11y note: the element is `<button>` or `<a>` — both interactive — but `<svelte:element>` resolves `this` at runtime, so the compiler cannot see that and reports the tag as static. A `<button>` carries the `button` role and an `<a href>` none, so it is announced as the link it is. A disabled `<a>` has its `href` dropped, which leaves it with no implicit role, so it names `link` itself and stays a disabled link with `aria-disabled`. A caller's own `role` wins.
   `NavItem.svelte` uses the same construct for the same reason.
 -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <svelte:element
-  this={href == null || disabledWithReason ? 'button' : 'a'}
-  role="button"
+  this={isButtonElement ? 'button' : 'a'}
+  role={elementRole}
   tabindex={isDisabled && !disabledWithReason ? -1 : 0}
   href={isDisabled ? undefined : href}
   aria-label={variant === 'icon' || variant === 'floating-icon' ? effectiveText : undefined}
