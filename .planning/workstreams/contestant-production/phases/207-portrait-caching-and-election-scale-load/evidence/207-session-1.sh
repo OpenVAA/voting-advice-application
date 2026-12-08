@@ -12,6 +12,36 @@
 #     --deploy-commit SHA [--candidates N] [--first-hour-share F]
 #     [--peak-factor K] [--steps LIST] [--max-rate R] [--step-seconds S]
 #     [--first-sign-in] [--load-project-id UUID] [--from STEP]
+#     [--secrets-file F [--approval-timeout S]] [--bound NAME]
+#   bash <path to this file> --secrets-check --secrets-file F --copy override|served
+#
+# Unattended (--secrets-file F): the secrets come from F, NAME=value lines,
+# mode 600 or 400, outside the working tree unless Git ignores it. Only the
+# names the steps read are taken from it (SUPABASE_ACCESS_TOKEN,
+# SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY, SUPABASE_DB_PASSWORD,
+# SUPABASE_URL, PGHOST, PGPORT, PGUSER, PGDATABASE, PGPASSWORD, PGSSLMODE,
+# PGSSLROOTCERT, SMOKE_CONTESTANT_EMAIL, SMOKE_CONTESTANT_PASSWORD); the file
+# is parsed, never sourced, and no value is printed. What it lacks is derived
+# where that is safe: SUPABASE_URL from the staging ref, PGPASSWORD from
+# SUPABASE_DB_PASSWORD, the session pooler's host from the Management API
+# (user postgres.<ref>, port 5432, verify-full against the committed root),
+# the smoke contestant from the keychain item
+# openvaa-staging-smoke-contestant (30 s bound). A name still missing stops
+# the script before step 0 with SECRETS_MISSING=<names> (exit 2). AWS SSO and
+# gh stay the workstation's own. Unattended, the terminal is never opened:
+# every WRITES confirmation is answered y and recorded
+# (stepN_confirmed=y unattended=yes); step 0 confirms the peak only when
+# --candidates, --first-hour-share and --peak-factor are all on the command
+# line; any other question stops the session (GATE_FAIL ... reason=
+# unattended-question, exit 3), as does every failed gate. Two questions are
+# not asked: a step-2 configuration value the API does not give is recorded
+# as unknown, and step 7 records BOUND=unnamed for whoever reads the record
+# to name, with --from 11 --bound NAME. Step 1 does not approve the deploy:
+# it prints AWAITING_STAGING_APPROVAL run=<id> environment_id=<id> once the
+# run waits on the staging environment, and polls until someone else
+# approves it, for --approval-timeout seconds (default 3600) in all.
+# --secrets-check loads and derives as above, prints SECRETS_FROM_FILE,
+# SECRETS_DERIVED and SECRETS_MISSING (names only), and exits 0 or 2.
 #
 # Steps (each marked "Reads only" or "WRITES (after y)"; a WRITES step does
 # nothing to a hosted system until the operator types y at that step):
@@ -127,6 +157,8 @@ usage() {
   echo "         [--candidates N] [--first-hour-share F] [--peak-factor K]" >&2
   echo "         [--steps LIST] [--max-rate R] [--step-seconds S] [--first-sign-in]" >&2
   echo "         [--load-project-id UUID] [--from STEP]" >&2
+  echo "         [--secrets-file F [--approval-timeout S]] [--bound NAME]" >&2
+  echo "       bash $0 --secrets-check --secrets-file F --copy override|served" >&2
   exit 2
 }
 refuse() { echo "REFUSED: $*" >&2; exit 2; }
@@ -143,14 +175,26 @@ FIRST_SIGN_IN=off
 LOAD_PROJECT_ID=
 DEPLOY_COMMIT=
 FROM=0
+SECRETS_FILE=
+SECRETS_CHECK=no
+APPROVAL_TIMEOUT=3600
+APPROVAL_POLL=15
+BOUND_FLAG=
+GIVEN_CANDIDATES=no
+GIVEN_SHARE=no
+GIVEN_FACTOR=no
 
 while [ $# -gt 0 ]; do
   case $1 in
     --record) [ $# -ge 2 ] || usage; RECORD=$2; shift 2 ;;
     --copy) [ $# -ge 2 ] || usage; COPY=$2; shift 2 ;;
-    --candidates) [ $# -ge 2 ] || usage; CANDIDATES=$2; shift 2 ;;
-    --first-hour-share) [ $# -ge 2 ] || usage; SHARE=$2; shift 2 ;;
-    --peak-factor) [ $# -ge 2 ] || usage; FACTOR=$2; shift 2 ;;
+    --candidates) [ $# -ge 2 ] || usage; CANDIDATES=$2; GIVEN_CANDIDATES=yes; shift 2 ;;
+    --first-hour-share) [ $# -ge 2 ] || usage; SHARE=$2; GIVEN_SHARE=yes; shift 2 ;;
+    --peak-factor) [ $# -ge 2 ] || usage; FACTOR=$2; GIVEN_FACTOR=yes; shift 2 ;;
+    --secrets-file) [ $# -ge 2 ] || usage; SECRETS_FILE=$2; shift 2 ;;
+    --secrets-check) SECRETS_CHECK=yes; shift ;;
+    --approval-timeout) [ $# -ge 2 ] || usage; APPROVAL_TIMEOUT=$2; shift 2 ;;
+    --bound) [ $# -ge 2 ] || usage; BOUND_FLAG=$2; shift 2 ;;
     --steps) [ $# -ge 2 ] || usage; STEPS=$2; shift 2 ;;
     --max-rate) [ $# -ge 2 ] || usage; MAX_RATE=$2; shift 2 ;;
     --step-seconds) [ $# -ge 2 ] || usage; STEP_SECONDS=$2; shift 2 ;;
@@ -164,12 +208,18 @@ done
 
 # ---- arguments ----------------------------------------------------------------
 
-[ -n "$RECORD" ] || refuse "--record FILE is required"
+if [ "$SECRETS_CHECK" = yes ]; then
+  [ -n "$SECRETS_FILE" ] || refuse "--secrets-check needs --secrets-file F"
+else
+  [ -n "$RECORD" ] || refuse "--record FILE is required"
+fi
 case $COPY in override | served) ;; *) refuse "--copy must be override or served" ;; esac
 case $FROM in 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11) ;; *) refuse "--from must be a step, 0 to 11" ;; esac
 case $CANDIDATES in '' | *[!0-9]*) refuse "--candidates must be a whole number" ;; esac
 case $MAX_RATE in '' | *[!0-9]*) refuse "--max-rate must be a whole number" ;; esac
 case $STEP_SECONDS in '' | *[!0-9]*) refuse "--step-seconds must be a whole number" ;; esac
+case $APPROVAL_TIMEOUT in '' | *[!0-9]*) refuse "--approval-timeout must be a whole number of seconds" ;; esac
+[ "$APPROVAL_TIMEOUT" -gt 0 ] || refuse "--approval-timeout must be above 0"
 echo "$SHARE" | grep -Eq '^(0(\.[0-9]+)?|1(\.0+)?)$' || refuse "--first-hour-share must be between 0 and 1"
 echo "$FACTOR" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || refuse "--peak-factor must be a number"
 echo "$STEPS" | grep -Eq '^[1-9][0-9]*(,[1-9][0-9]*)*$' || refuse "--steps must be a comma-separated list of rates"
@@ -188,6 +238,14 @@ if [ -n "$LOAD_PROJECT_ID" ]; then
     || refuse "--load-project-id must be a lower-case UUID"
   [ "$LOAD_PROJECT_ID" != "$DEFAULT_PROJECT" ] || refuse "--load-project-id must not be the served project"
 fi
+if [ -n "$BOUND_FLAG" ]; then
+  case $BOUND_FLAG in auth | task-cpu | database | generator | none) ;;
+    *) refuse "--bound must be auth, task-cpu, database, generator or none" ;;
+  esac
+  [ "$FROM" = 11 ] || refuse "--bound is given with --from 11, after reading step 7's per-step lines"
+fi
+PEAK_FLAGS_GIVEN=no
+[ "$GIVEN_CANDIDATES$GIVEN_SHARE$GIVEN_FACTOR" = yesyesyes ] && PEAK_FLAGS_GIVEN=yes
 
 if [ -n "${SITTING_ROOT:-}" ]; then
   REPO=$SITTING_ROOT
@@ -198,6 +256,156 @@ fi
 REPO=$(cd "$REPO" && pwd -P) || refuse "no repository root"
 SCRIPTS=${SITTING_SCRIPTS:-$REPO/infra/scripts}
 AWS_ROOT=$REPO/infra/envs/staging/aws
+REF=$(sed -n 's/^project_ref *= *"*\([^"]*\)"*.*/\1/p' "$REPO/infra/envs/staging/supabase/terraform.tfvars" 2> /dev/null \
+  | head -n 1 | tr -d ' ')
+[ -n "$REF" ] || refuse "no project_ref in infra/envs/staging/supabase/terraform.tfvars"
+
+SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/207-session-1.XXXXXX") || refuse "no scratch directory"
+MONITOR_PID=
+cleanup() {
+  [ -n "$MONITOR_PID" ] && kill "$MONITOR_PID" 2> /dev/null
+  rm -rf "$SCRATCH"
+}
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT TERM
+
+# ---- unattended: the secrets file ---------------------------------------------
+
+SECRET_NAMES="SUPABASE_ACCESS_TOKEN SUPABASE_SECRET_KEY SUPABASE_PUBLISHABLE_KEY SUPABASE_DB_PASSWORD
+  SUPABASE_URL PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE PGSSLROOTCERT
+  SMOKE_CONTESTANT_EMAIL SMOKE_CONTESTANT_PASSWORD"
+SECRET_NAMES=$(echo $SECRET_NAMES)
+UNATTENDED=no
+SECRETS_FROM_FILE=0
+SECRETS_DERIVED=
+SMOKE_ITEM=openvaa-staging-smoke-contestant
+PG_ROOT_CA=$REPO/infra/certs/supabase-root-2021-ca.crt
+
+mode_of() { stat -c %a "$1" 2> /dev/null || stat -f %Lp "$1" 2> /dev/null; }
+derived() { SECRETS_DERIVED="${SECRETS_DERIVED:+$SECRETS_DERIVED,}$1"; }
+is_set() { eval "[ -n \"\${$1:-}\" ]"; }
+# Runs a command for at most $1 seconds (perl's alarm); fails when perl is absent.
+bounded() {
+  local s=$1
+  shift
+  command -v perl > /dev/null 2>&1 || return 1
+  perl -e 'alarm shift; exec @ARGV or exit 127' "$s" "$@"
+}
+
+# The allowed NAME=value lines of the secrets file, exported; never sourced.
+load_secrets() {
+  local line name value
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    case $line in '' | '#'*) continue ;; esac
+    line=${line#export }
+    name=${line%%=*}
+    [ "$name" != "$line" ] || continue
+    case " $SECRET_NAMES " in *" $name "*) ;; *) continue ;; esac
+    value=${line#*=}
+    [ -n "$value" ] || continue
+    export "$name=$value"
+    SECRETS_FROM_FILE=$((SECRETS_FROM_FILE + 1))
+  done < "$SECRETS_FILE"
+  value=
+}
+
+# What the file lacks and can be derived safely; names only are recorded.
+derive_secrets() {
+  local host v
+  if ! is_set SUPABASE_URL; then
+    export SUPABASE_URL="https://$REF.supabase.co"
+    derived SUPABASE_URL
+  fi
+  if ! is_set PGPASSWORD && is_set SUPABASE_DB_PASSWORD; then
+    export PGPASSWORD="$SUPABASE_DB_PASSWORD"
+    derived PGPASSWORD
+  fi
+  if ! is_set PGHOST && is_set SUPABASE_ACCESS_TOKEN; then
+    printf 'Authorization: Bearer %s\n' "$SUPABASE_ACCESS_TOKEN" \
+      | curl -sS -m 30 -o "$SCRATCH/pooler-pre.json" -H @- \
+        "https://api.supabase.com/v1/projects/$REF/config/database/pooler" 2> /dev/null
+    host=$(jq -r '[.[]? | select(.database_type == "PRIMARY")][0].db_host // empty' \
+      "$SCRATCH/pooler-pre.json" 2> /dev/null)
+    rm -f "$SCRATCH/pooler-pre.json"
+    if printf '%s' "$host" | grep -Eq '^[a-z0-9-]+[.]pooler[.]supabase[.]com$'; then
+      unset PGHOSTADDR PGSERVICE
+      export PGHOST="$host"
+      derived PGHOST
+      if ! is_set PGUSER; then
+        export PGUSER="postgres.$REF"
+        derived PGUSER
+      fi
+    fi
+  fi
+  if is_set PGHOST; then
+    is_set PGPORT || { export PGPORT=5432; derived PGPORT; }
+    is_set PGDATABASE || { export PGDATABASE=postgres; derived PGDATABASE; }
+    if ! is_set PGSSLMODE && [ -f "$PG_ROOT_CA" ]; then
+      export PGSSLMODE=verify-full PGSSLROOTCERT="$PG_ROOT_CA"
+      derived PGSSLMODE
+    fi
+    export PGCONNECT_TIMEOUT=${PGCONNECT_TIMEOUT:-10}
+  fi
+  if [ "$COPY" = override ] && [ "$FROM" -le 8 ] \
+    && { ! is_set SMOKE_CONTESTANT_EMAIL || ! is_set SMOKE_CONTESTANT_PASSWORD; }; then
+    v=$(bounded 30 security find-generic-password -s "$SMOKE_ITEM" -w 2> /dev/null)
+    if [ -n "$v" ] && ! is_set SMOKE_CONTESTANT_PASSWORD; then
+      export SMOKE_CONTESTANT_PASSWORD="$v"
+      derived SMOKE_CONTESTANT_PASSWORD
+    fi
+    v=$(bounded 30 security find-generic-password -s "$SMOKE_ITEM" 2> /dev/null \
+      | sed -n 's/^ *"acct"<blob>="\(.*\)"$/\1/p')
+    if [ -n "$v" ] && ! is_set SMOKE_CONTESTANT_EMAIL; then
+      export SMOKE_CONTESTANT_EMAIL="$v"
+      derived SMOKE_CONTESTANT_EMAIL
+    fi
+    v=
+  fi
+}
+
+# The names the steps from --from on read.
+required_secrets() {
+  local n=
+  [ "$FROM" -le 2 ] && n="$n SUPABASE_ACCESS_TOKEN"
+  [ "$FROM" -le 9 ] && n="$n SUPABASE_URL SUPABASE_SECRET_KEY"
+  [ "$FROM" -le 7 ] && n="$n SUPABASE_PUBLISHABLE_KEY"
+  [ "$FROM" -le 10 ] && n="$n PGHOST PGUSER PGPASSWORD"
+  [ "$COPY" = override ] && [ "$FROM" -le 8 ] && n="$n SMOKE_CONTESTANT_EMAIL SMOKE_CONTESTANT_PASSWORD"
+  echo $n
+}
+
+if [ -n "$SECRETS_FILE" ]; then
+  UNATTENDED=yes
+  [ -f "$SECRETS_FILE" ] && [ -r "$SECRETS_FILE" ] || refuse "cannot read the secrets file"
+  case $(mode_of "$SECRETS_FILE") in
+    600 | 400) ;;
+    *) refuse "the secrets file must be mode 600 or 400, readable by its owner only" ;;
+  esac
+  SF_DIR=$(cd "$(dirname "$SECRETS_FILE")" && pwd -P) || refuse "no directory for the secrets file"
+  case "$SF_DIR/" in
+    "$REPO"/*)
+      git -C "$REPO" check-ignore -q "$SF_DIR/$(basename "$SECRETS_FILE")" 2> /dev/null \
+        || refuse "the secrets file is inside the working tree and not ignored by Git" ;;
+  esac
+  load_secrets
+  derive_secrets
+  MISSING=
+  for name in $(required_secrets); do
+    is_set "$name" || MISSING="${MISSING:+$MISSING,}$name"
+  done
+  if [ "$SECRETS_CHECK" = yes ]; then
+    echo "SECRETS_FROM_FILE=$SECRETS_FROM_FILE"
+    echo "SECRETS_DERIVED=${SECRETS_DERIVED:-none}"
+    echo "SECRETS_MISSING=${MISSING:-none}"
+    [ -z "$MISSING" ] && exit 0
+    exit 2
+  fi
+  if [ -n "$MISSING" ]; then
+    echo "SECRETS_MISSING=$MISSING" >&2
+    refuse "the secrets file and the derivations give no value for: $MISSING"
+  fi
+fi
 
 REC_DIR=$(cd "$(dirname "$RECORD")" 2> /dev/null && pwd -P) || refuse "the record's directory does not exist"
 RECORD=$REC_DIR/$(basename "$RECORD")
@@ -215,21 +423,25 @@ else
   [ -f "$RECORD" ] || refuse "--from needs the record file of the stopped session"
 fi
 
-TTY=${SITTING_TTY:-/dev/tty}
-exec 9< "$TTY" || refuse "no terminal to ask the operator on"
-
-SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/207-session-1.XXXXXX") || refuse "no scratch directory"
-MONITOR_PID=
-cleanup() {
-  [ -n "$MONITOR_PID" ] && kill "$MONITOR_PID" 2> /dev/null
-  rm -rf "$SCRATCH"
-}
-trap cleanup EXIT
-trap 'cleanup; exit 130' INT TERM
+# Unattended, the terminal is never opened: no answer is ever read.
+if [ "$UNATTENDED" = yes ]; then
+  exec 9< /dev/null
+else
+  TTY=${SITTING_TTY:-/dev/tty}
+  exec 9< "$TTY" || refuse "no terminal to ask the operator on"
+fi
 
 # ---- helpers ------------------------------------------------------------------
 
 emit() { echo "$1"; echo "$1" >> "$RECORD"; }
+# The mode line; unattended, how many names came from the file and which were derived.
+emit_mode() {
+  if [ "$UNATTENDED" = yes ]; then
+    emit "UNATTENDED=yes secrets_from_file=$SECRETS_FROM_FILE secrets_derived=${SECRETS_DERIVED:-none}"
+  else
+    emit "UNATTENDED=no"
+  fi
+}
 WALK_DIRTY=no
 gate() {
   [ "$WALK_DIRTY" = yes ] && walk_restore
@@ -240,9 +452,16 @@ gate() {
 # The last value of KEY in the record.
 recall() { sed -n "s/^$1=//p" "$RECORD" | tail -n 1; }
 nap() { [ -n "${SITTING_NO_WAIT:-}" ] || sleep "$1"; }
+CUR_STEP=$FROM
+# Unattended, a question stops the session: nothing is read and nothing guessed.
 ask() {
   printf '%s ' "$1"
   ANSWER=
+  if [ "$UNATTENDED" = yes ]; then
+    echo
+    emit "UNATTENDED_QUESTION=$(printf '%s' "$1" | tr -cd 'A-Za-z0-9 ._,()/-' | cut -c1-120)"
+    gate "$CUR_STEP" unattended-question
+  fi
   read -r ANSWER <&9 || ANSWER=
   echo
 }
@@ -251,6 +470,11 @@ confirm() {
   shift
   echo
   printf '  %s\n' "$@"
+  if [ "$UNATTENDED" = yes ]; then
+    echo "Step $step: y (unattended)"
+    emit "step${step}_confirmed=y unattended=yes"
+    return 0
+  fi
   ask "Type y to make this write, anything else to stop:"
   [ "$ANSWER" = y ] || gate "$step" operator-declined
   emit "step${step}_confirmed=y"
@@ -327,11 +551,10 @@ log_count() {
 
 PEAK_PER_MINUTE=$(awk -v c="$CANDIDATES" -v s="$SHARE" -v f="$FACTOR" \
   'BEGIN { p = c * s / 60 * f; i = int(p); if (p > i) i++; print i }')
-REF=$(tfvar project_ref "$REPO/infra/envs/staging/supabase/terraform.tfvars")
-[ -n "$REF" ] || refuse "no project_ref in infra/envs/staging/supabase/terraform.tfvars"
 
 if [ "$FROM" -gt 0 ]; then
   emit "resumed_from=$FROM at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  emit_mode
   [ "$(recall COPY)" = "$COPY" ] || refuse "--copy differs from the record's COPY=$(recall COPY)"
   LOAD_PROJECT_ID=$(recall LOAD_PROJECT_ID)
   [ -n "$DEPLOY_COMMIT" ] || DEPLOY_COMMIT=$(recall DEPLOY_COMMIT)
@@ -348,6 +571,7 @@ if [ "$COPY" = override ]; then TEARDOWN_PROJECT=$LOAD_PROJECT_ID; else TEARDOWN
 
 step0() {
   emit "session=207-session-1 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  emit_mode
   mkdir -m 700 "$SESSION_DIR" || gate 0 session-dir
   emit "COPY=$COPY"
   emit "FIRST_SIGN_IN=$FIRST_SIGN_IN"
@@ -362,12 +586,22 @@ step0() {
   echo "  The assumed peak: $CANDIDATES candidates x $SHARE in the first hour / 60 x $FACTOR"
   echo "  = $PEAK_PER_MINUTE sign-ins a minute. The steps: $STEPS a minute, $STEP_SECONDS s each."
   echo "  The staging copy: $COPY. The invitation-link variant: $FIRST_SIGN_IN."
-  ask "Type y to confirm the peak and the steps, or type the figures you want instead:"
-  if [ "$ANSWER" = y ]; then
+  if [ "$UNATTENDED" = yes ]; then
+    # The operator's choice is the command line: all three peak flags on it.
+    [ "$PEAK_FLAGS_GIVEN" = yes ] || {
+      emit "PEAK_CONFIRMED=no unattended=yes"
+      gate 0 peak-flags-not-on-the-command-line
+    }
     emit "PEAK_CONFIRMED=yes"
+    emit "step0_confirmed=y unattended=yes"
   else
-    emit "PEAK_CONFIRMED=$(printf '%s' "$ANSWER" | tr -cd 'A-Za-z0-9 .,=/-' | cut -c1-120)"
-    gate 0 peak-not-confirmed-rerun-with-the-flags
+    ask "Type y to confirm the peak and the steps, or type the figures you want instead:"
+    if [ "$ANSWER" = y ]; then
+      emit "PEAK_CONFIRMED=yes"
+    else
+      emit "PEAK_CONFIRMED=$(printf '%s' "$ANSWER" | tr -cd 'A-Za-z0-9 .,=/-' | cut -c1-120)"
+      gate 0 peak-not-confirmed-rerun-with-the-flags
+    fi
   fi
 
   local t
@@ -382,6 +616,14 @@ step0() {
   [ "$rc" = 0 ] || gate 0 aws-session
   [ "$(tr -d '[:space:]' < "$SCRATCH/account")" = "$AWS_ACCOUNT" ] || gate 0 aws-account-not-staging
   emit "ACCOUNT_OK=yes"
+
+  if [ "$UNATTENDED" = yes ]; then
+    # The database connection the later steps use, read once before any write.
+    psql -X -w -A -t -q -c 'select 1' > "$SCRATCH/pg-pre" 2>&1
+    rc=$?
+    emit "pg_preflight_exit=$rc"
+    [ "$rc" = 0 ] || gate 0 pg-connection
+  fi
 
   terraform version > "$SCRATCH/tfv" 2>&1
   rc=$?
@@ -442,6 +684,39 @@ step0() {
 
 # ---- step 1: deploy (WRITES after y) ------------------------------------------
 
+# Unattended: waits for the run to reach the staging environment, prints
+# AWAITING_STAGING_APPROVAL with the ids an approver needs, and polls until
+# the environment is no longer pending. The script never approves it.
+await_staging_approval() {
+  local run=$1 env rc status seen= i=0 max
+  max=$(((APPROVAL_TIMEOUT + APPROVAL_POLL - 1) / APPROVAL_POLL))
+  while :; do
+    i=$((i + 1))
+    env=$(gh api "repos/{owner}/{repo}/actions/runs/$run/pending_deployments" \
+      --jq '[.[] | select(.environment.name == "staging") | .environment.id] | first // empty' 2> /dev/null)
+    rc=$?
+    if [ "$rc" = 0 ]; then
+      if [ -n "$env" ]; then
+        if [ -z "$seen" ]; then
+          seen=$env
+          emit "AWAITING_STAGING_APPROVAL run=$run environment_id=$env"
+        fi
+      elif [ -n "$seen" ]; then
+        emit "STAGING_APPROVAL_PASSED=yes polls=$i"
+        return 0
+      else
+        status=$(gh run view "$run" --json status --jq .status 2> /dev/null)
+        if [ "$status" = completed ]; then
+          emit "STAGING_APPROVAL_PASSED=no run-completed-before-the-environment"
+          return 0
+        fi
+      fi
+    fi
+    [ "$i" -lt "$max" ] || gate 1 staging-approval-timeout
+    nap "$APPROVAL_POLL"
+  done
+}
+
 step1() {
   confirm 1 "Step 1 WRITES: pushes $DEPLOY_COMMIT to deploy/staging. The deploy" \
     "workflow then builds the image and applies infra/envs/staging/aws; you approve" \
@@ -461,7 +736,11 @@ step1() {
     nap 10
   done
   emit "DEPLOY_RUN_ID=$run"
-  echo "  Approve the staging environment of run $run in GitHub (gh run view $run --web)."
+  if [ "$UNATTENDED" = yes ]; then
+    await_staging_approval "$run"
+  else
+    echo "  Approve the staging environment of run $run in GitHub (gh run view $run --web)."
+  fi
   gh run watch "$run" --exit-status > "$SCRATCH/watch.log" 2>&1
   rc=$?
   emit "DEPLOY_RUN_EXIT=$rc"
@@ -492,6 +771,8 @@ api_or_ask() {
   [ -s "$file" ] && v=$(jq -r "$filter // empty" "$file" 2> /dev/null)
   if [ -n "$v" ] && [ "$v" != null ]; then
     emit "$key=$v source=api"
+  elif [ "$UNATTENDED" = yes ]; then
+    emit "$key=unknown source=api-unset"
   else
     ask "$prompt (from the dashboard):"
     emit "$key=$(printf '%s' "$ANSWER" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-60) source=operator"
@@ -556,7 +837,9 @@ step2() {
     emit "AUTH_RATE_LIMIT_OTP=$otp source=operator"
   fi
   verify=$(jq -r '.rate_limit_verify // empty' "$SCRATCH/auth.json")
-  if [ -z "$verify" ]; then
+  if [ -z "$verify" ] && [ "$UNATTENDED" = yes ] && [ "$FIRST_SIGN_IN" = off ]; then
+    emit "AUTH_RATE_LIMIT_VERIFY=unknown source=api-unset"
+  elif [ -z "$verify" ]; then
     ask "Auth's rate_limit_verify (link verifications per 5 minutes per address):"
     verify=$(printf '%s' "$ANSWER" | tr -cd '0-9')
     emit "AUTH_RATE_LIMIT_VERIFY=$verify source=operator"
@@ -880,14 +1163,20 @@ step7() {
   echo
   echo "  The per-step lines are above. Which resource bound the first step that was not met?"
   echo "  auth (sign-in refusals), task-cpu, database, generator, or none (every step met)."
-  local tries=0
-  while :; do
-    tries=$((tries + 1))
-    ask "BOUND:"
-    case $ANSWER in auth | task-cpu | database | generator | none) break ;; esac
-    [ "$tries" -lt 3 ] || gate 7 no-bound-named
-  done
-  emit "BOUND=$ANSWER"
+  if [ "$UNATTENDED" = yes ]; then
+    # Not asked: the record's reader names it, then reruns --from 11 --bound NAME.
+    emit "BOUND=unnamed"
+    emit "bound_unattended=deferred"
+  else
+    local tries=0
+    while :; do
+      tries=$((tries + 1))
+      ask "BOUND:"
+      case $ANSWER in auth | task-cpu | database | generator | none) break ;; esac
+      [ "$tries" -lt 3 ] || gate 7 no-bound-named
+    done
+    emit "BOUND=$ANSWER"
+  fi
   emit "ASSUMPTIONS=candidates:$CANDIDATES first_hour_share:$SHARE peak_factor:$FACTOR peak_per_minute:$PEAK_PER_MINUTE"
 }
 
@@ -1085,6 +1374,10 @@ step10() {
 
 step11() {
   local figure bound met needed route
+  if [ -n "$BOUND_FLAG" ]; then
+    emit "BOUND=$BOUND_FLAG"
+    emit "bound_source=flag"
+  fi
   figure=$(recall FIGURE_SESSIONS_PER_MINUTE)
   bound=$(recall BOUND)
   case $figure in '' | *[!0-9]*) gate 11 no-figure-recorded ;; esac
@@ -1094,6 +1387,8 @@ step11() {
     needed=no; route=none
   elif [ "$bound" = generator ]; then
     needed=yes; route=rerun-with-more-generators-or-a-lower-rate-per-generator
+  elif [ "$bound" = unnamed ]; then
+    needed=yes; route=name-the-bound-then-rerun-from-11-with-bound
   else
     needed=yes; route=gaps-round-and-session-2
   fi
@@ -1114,6 +1409,7 @@ s=$FROM
 while [ "$s" -le 11 ]; do
   echo
   echo "==== step $s"
+  CUR_STEP=$s
   emit "at_step=$s started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   "step$s"
   emit "step${s}_done=yes"

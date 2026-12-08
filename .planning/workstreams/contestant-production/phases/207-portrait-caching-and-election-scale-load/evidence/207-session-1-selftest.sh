@@ -26,7 +26,8 @@ FX_TOKEN="${SB}p_fixture6Access7Token8"
 FX_PASS="fixture9Candidate0Password1Value2"
 FX_PG="fixture-pg-Password3Value4"
 FX_SMOKE="fixture-smoke-Password5Value6"
-SECRETS="$FX_SECRET $FX_PUB $FX_TOKEN $FX_PASS $FX_PG $FX_SMOKE"
+FX_LEGACY="fixture-legacy-Anon7Value8"
+SECRETS="$FX_SECRET $FX_PUB $FX_TOKEN $FX_PASS $FX_PG $FX_SMOKE $FX_LEGACY"
 DEPLOY=$(printf 'b%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
   21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40)
 DIGEST=sha256:$(printf 'c%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
@@ -36,7 +37,7 @@ REF=cofbsatfrdysyphajsky
 LOADID=11111111-2222-4333-8444-555555555555
 printf '%s' "$FX_PASS" > "$ST_STATE/fx-pass"
 export SC_DEPLOY=$DEPLOY SC_DIGEST=$DIGEST SC_LOADID=$LOADID SC_REF=$REF
-export SC_SECRETS="$SECRETS"
+export SC_SECRETS="$SECRETS" SC_SMOKE="$FX_SMOKE"
 
 # ---- the stub tree in place of infra/scripts --------------------------------
 
@@ -146,10 +147,12 @@ done
 code=200 body= hdr="cache-control: max-age=3600"
 case $url in
   */api/health) body="{\"build\":\"$SC_DEPLOY\"}" ;;
-  https://api.supabase.com/v1/projects/*/config/auth) body="{\"rate_limit_otp\":30,\"rate_limit_verify\":30,\"rate_limit_token_refresh\":150,\"site_url\":\"x\"}" ;;
+  https://api.supabase.com/v1/projects/*/config/auth)
+    if [ "${STUB_NO_OTP:-}" = yes ]; then body="{\"rate_limit_token_refresh\":150}"
+    else body="{\"rate_limit_otp\":30,\"rate_limit_verify\":30,\"rate_limit_token_refresh\":150,\"site_url\":\"x\"}"; fi ;;
   https://api.supabase.com/v1/projects/*/billing/addons) body="{\"selected_addons\":[{\"type\":\"compute_instance\",\"variant\":{\"identifier\":\"ci_micro\"}}]}" ;;
   https://api.supabase.com/v1/projects/*/postgrest) body="{\"db_pool\":null,\"max_rows\":1000}" ;;
-  https://api.supabase.com/v1/projects/*/config/database/pooler) body="[{\"pool_mode\":\"transaction\",\"default_pool_size\":20,\"max_client_conn\":200}]" ;;
+  https://api.supabase.com/v1/projects/*/config/database/pooler) body="[{\"database_type\":\"PRIMARY\",\"db_host\":\"aws-0-eu-north-1.pooler.supabase.com\",\"pool_mode\":\"transaction\",\"default_pool_size\":20,\"max_client_conn\":200}]" ;;
   https://api.supabase.com/v1/projects/*) body="{\"subscription_tier\":\"pro\"}" ;;
   */storage/v1/object/public-assets/207-probe/*)
     echo "$method $url" >> "$ST_STATE/storage-calls"
@@ -176,8 +179,15 @@ case $1 in
   stats) echo "k6-run 85.00% 1MB / 2MB" ;;
 esac'
 
+# gh: the pending staging environment shows after STUB_PENDING_BEFORE polls
+# and for STUB_PENDING_POLLS polls (always with STUB_NEVER_APPROVE=yes).
 st_stub gh '
 case "$*" in
+  "api repos/{owner}/{repo}/actions/runs/4242/pending_deployments "*)
+    n=$(cat "$ST_STATE/pending-n" 2> /dev/null || echo 0); n=$((n + 1)); echo $n > "$ST_STATE/pending-n"
+    b=${STUB_PENDING_BEFORE:-1}; p=${STUB_PENDING_POLLS:-2}
+    if [ "${STUB_NEVER_APPROVE:-}" = yes ] || { [ "$n" -gt "$b" ] && [ "$n" -le $((b + p)) ]; }; then echo 77; fi ;;
+  *"run view 4242 --json status"*) echo in_progress ;;
   *"run list"*"--branch deploy/staging"*) echo "4242 $SC_DEPLOY" ;;
   *"run list"*) echo 0 ;;
   *"run watch"*) echo "completed" ;;
@@ -188,6 +198,7 @@ st_stub git '
 case "$*" in
   *"rev-parse HEAD"*) echo "$SC_DEPLOY" ;;
   *"push origin"*) echo "pushed" ;;
+  *"check-ignore"*) [ "${STUB_IGNORED:-}" = yes ] ;;
   *"rev-parse --show-toplevel"*) echo "$SITTING_ROOT" ;;
   *) exit 97 ;;
 esac'
@@ -205,8 +216,10 @@ while [ $# -gt 0 ]; do
 done
 [ "$PGPASSWORD" = "$(cat "$ST_STATE/fx-pg" 2> /dev/null)" ] || { echo "no PGPASSWORD" >&2; exit 2; }
 [ -n "$file" ] && exit 0
+printf "%s@%s:%s/%s sslmode=%s\n" "${PGUSER:-}" "${PGHOST:-}" "${PGPORT:-}" "${PGDATABASE:-}" "${PGSSLMODE:-}" >> "$ST_STATE/pg-conn"
 loc=$(cat "$ST_STATE/locale" 2> /dev/null || echo en)
 case $sql in
+  "select 1") echo 1 ;;
   "select md5"*)
     if [ -f "$ST_STATE/md5-read" ]; then echo "${STUB_MD5_AFTER:-0123abcd}"; else touch "$ST_STATE/md5-read"; echo 0123abcd; fi ;;
   "select count(*) from auth.users"*) echo "${STUB_USERS_LEFT:-0}" ;;
@@ -225,6 +238,7 @@ printf '%s' "$FX_PG" > "$ST_STATE/fx-pg"
 st_stub yarn '
 case "$*" in
   "workspace @openvaa/dev-seed load-accounts "*)
+    [ -z "${SUPABASE_LEGACY_ANON_KEY:-}" ] || { echo "an unlisted name of the secrets file was exported"; exit 2; }
     [ -n "$SUPABASE_SECRET_KEY" ] && [ "$SUPABASE_URL" = "https://$SC_REF.supabase.co" ] || { echo "no staging env"; exit 2; }
     case " $* " in *" --allow-remote --confirm-ref $SC_REF "*) ;; *) echo "no confirm-ref"; exit 2 ;; esac
     sub=$4
@@ -277,7 +291,15 @@ d=
 while [ $# -gt 0 ]; do case $1 in -d) d=$2; shift 2 ;; *) shift ;; esac; done
 mkdir -p "$d/resources"; echo "{}" > "$d/1-trace.network"'
 
-st_require aws terraform curl docker gh git psql yarn node openssl uuidgen unzip
+# security: the keychain item of the smoke contestant, present with STUB_KEYCHAIN=yes.
+st_stub security '
+[ "${STUB_KEYCHAIN:-}" = yes ] || { echo "The specified item could not be found in the keychain." >&2; exit 44; }
+case " $* " in
+  *" -w "*) printf "%s\n" "$SC_SMOKE" ;;
+  *) printf "keychain: \"login\"\nattributes:\n    \"acct\"<blob>=\"smoke@example.org\"\n    \"svce\"<blob>=\"openvaa-staging-smoke-contestant\"\n" ;;
+esac'
+
+st_require aws terraform curl docker gh git psql yarn node openssl uuidgen unzip security
 
 # ---- helpers ----------------------------------------------------------------
 
@@ -295,10 +317,42 @@ secrets_env() {
 }
 fresh_state() {
   rm -f "$ST_STATE/locale" "$ST_STATE/md5-read" "$ST_STATE/probe-deleted" "$ST_STATE/storage-calls" \
-    "$ST_STATE/curl-stdin"
-  unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER
+    "$ST_STATE/curl-stdin" "$ST_STATE/pending-n" "$ST_STATE/pg-conn"
+  unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER \
+    STUB_NO_OTP STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
+  export SITTING_ROOT=$ST_REPO
   secrets_env
 }
+# Unattended: no secret in the environment, and no terminal (opening one would fail).
+unattended_env() {
+  unset SUPABASE_URL SUPABASE_SECRET_KEY SUPABASE_PUBLISHABLE_KEY SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD \
+    PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE PGSSLROOTCERT SMOKE_CONTESTANT_EMAIL \
+    SMOKE_CONTESTANT_PASSWORD SUPABASE_LEGACY_ANON_KEY
+  export SITTING_TTY=$ST_SCRATCH/no-such-terminal
+}
+SF=$ST_SCRATCH/secrets/staging-sitting.env
+# The fixture secrets file, mode 600, without the names given.
+secrets_file() {
+  local n
+  mkdir -p "$(dirname "$SF")"
+  {
+    echo "# staging sitting fixture"
+    printf 'SUPABASE_ACCESS_TOKEN=%s\n' "$FX_TOKEN"
+    printf 'SUPABASE_SECRET_KEY=%s\n' "$FX_SECRET"
+    printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$FX_PUB"
+    printf 'SUPABASE_DB_PASSWORD=%s\n' "$FX_PG"
+    printf 'SUPABASE_LEGACY_ANON_KEY=%s\n' "$FX_LEGACY"
+    printf 'SMOKE_CONTESTANT_EMAIL=%s\n' smoke@example.org
+    printf 'SMOKE_CONTESTANT_PASSWORD=%s\n' "$FX_SMOKE"
+  } > "$SF"
+  for n in "$@"; do
+    grep -v "^$n=" "$SF" > "$SF.tmp"
+    cat "$SF.tmp" > "$SF"
+    rm -f "$SF.tmp"
+  done
+  chmod 600 "$SF"
+}
+PEAK_FLAGS="--candidates 5000 --first-hour-share 0.20 --peak-factor 3"
 REC=
 rec_new() { REC=$REC_DIR/$1.txt; rm -rf "$REC" "$REC.d"; }
 rec_has() { st_check "record holds '$1'" grep -qxF -- "$1" "$REC"; }
@@ -527,5 +581,181 @@ run declined --record "$REC" --copy override --deploy-commit "$DEPLOY"
 st_assert_status 3
 rec_has "GATE_FAIL step=1 reason=operator-declined"
 st_assert_not_called "push origin"
+
+# ---- unattended (--secrets-file) ----------------------------------------------
+
+st_scenario unattended-override-path-runs-to-the-end
+fresh_state
+unattended_env
+secrets_file
+rec_new unattended
+run unattended --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  $PEAK_FLAGS --secrets-file "$SF"
+st_assert_status 0
+rec_has "UNATTENDED=yes secrets_from_file=6 secrets_derived=SUPABASE_URL,PGPASSWORD,PGHOST,PGUSER,PGPORT,PGDATABASE,PGSSLMODE"
+rec_has "PEAK_CONFIRMED=yes"
+for n in 0 1 3 5 6 8 9 10; do rec_has "step${n}_confirmed=y unattended=yes"; done
+rec_has "pg_preflight_exit=0"
+rec_has "AWAITING_STAGING_APPROVAL run=4242 environment_id=77"
+st_check "the approval line is printed once" test "$(grep -c '^AWAITING_STAGING_APPROVAL run=4242 environment_id=77$' "$ST_OUT")" = 1
+rec_has_re "^STAGING_APPROVAL_PASSED=yes polls=4$"
+rec_has "SERVED_BUILD=$DEPLOY"
+rec_has "POSTGREST_DB_POOL=unknown source=api-unset"
+rec_has "AUTH_BUDGET_PER_MINUTE=6"
+rec_has "PROBE_REMOVED=1"
+rec_has "OVERRIDE_PROJECT_SERVED=yes"
+rec_has "BOUND=unnamed"
+rec_has "RESTORE_PLAN=No changes"
+rec_has "SMOKE_EXIT=0"
+rec_has "LOAD_USERS_LEFT=0"
+rec_has "ACCOUNTS_BALANCE_OK=yes"
+rec_has "CHECK_SEED_EXIT=0"
+rec_has "WALK_END_DEFAULT_LOCALE=en"
+rec_has "PEAK_MET=yes figure=50 peak=50"
+rec_has "LOAD06_NEEDED=no BOUND=unnamed"
+rec_not "^UNATTENDED_QUESTION="
+st_assert_out "Step 1: y (unattended)"
+st_assert_not_out "Type y to"
+st_check "psql used the session pooler derived from the Management API" \
+  grep -qxF "postgres.$REF@aws-0-eu-north-1.pooler.supabase.com:5432/postgres sslmode=verify-full" "$ST_STATE/pg-conn"
+st_check "the token reached curl on standard input" grep -qF "Authorization: Bearer $FX_TOKEN" "$ST_STATE/curl-stdin"
+st_assert_called "gh api repos/\{owner\}/\{repo\}/actions/runs/4242/pending_deployments"
+st_assert_called "gh run watch 4242 --exit-status"
+st_assert_not_called "^gh .*(-X POST|--method POST|state=approved)"
+st_assert_not_called "security "
+st_assert_no_secret $SECRETS
+rec_no_secret
+st_assert_scratch_gone
+
+st_scenario unattended-without-the-peak-flags-stops-at-step-0
+fresh_state
+unattended_env
+secrets_file
+rec_new nopeak
+run nopeak --record "$REC" --copy override --deploy-commit "$DEPLOY" --candidates 5000 --secrets-file "$SF"
+st_assert_status 3
+rec_has "PEAK_CONFIRMED=no unattended=yes"
+rec_has "GATE_FAIL step=0 reason=peak-flags-not-on-the-command-line"
+st_assert_not_called "sts get-caller-identity"
+st_assert_not_called "push origin"
+
+st_scenario unattended-secrets-file-readable-by-others-is-refused
+fresh_state
+unattended_env
+secrets_file
+chmod 644 "$SF"
+rec_new mode
+run mode --record "$REC" --copy override --deploy-commit "$DEPLOY" $PEAK_FLAGS --secrets-file "$SF"
+st_assert_status 2
+st_assert_out "mode 600 or 400"
+st_check "nothing ran" test ! -s "$ST_CALLS"
+st_check "no record was written" test ! -e "$REC"
+
+st_scenario unattended-secrets-file-inside-the-tree-is-refused
+fresh_state
+unattended_env
+FAKE=$ST_SCRATCH/fake-repo
+mkdir -p "$FAKE/infra/envs/staging/supabase" "$FAKE/secrets"
+echo "project_ref = \"$REF\"" > "$FAKE/infra/envs/staging/supabase/terraform.tfvars"
+SF_SAVED=$SF
+SF=$FAKE/secrets/staging-sitting.env
+secrets_file
+export SITTING_ROOT=$FAKE
+rec_new intree
+run intree --record "$REC" --copy override --deploy-commit "$DEPLOY" $PEAK_FLAGS --secrets-file "$SF"
+st_assert_status 2
+st_assert_out "inside the working tree and not ignored"
+st_assert_not_called "^(aws|terraform|curl|docker|psql|yarn) "
+st_check "no record was written" test ! -e "$REC"
+
+st_scenario unattended-secrets-file-inside-the-tree-but-ignored-is-read
+export STUB_IGNORED=yes
+run intreeignored --secrets-check --secrets-file "$SF" --copy override
+st_assert_status 0
+st_assert_out "SECRETS_MISSING=none"
+st_assert_called "^git -C .*/fake-repo check-ignore -q .*/fake-repo/secrets/staging-sitting.env$"
+SF=$SF_SAVED
+
+st_scenario unattended-missing-names-are-named-before-step-0
+fresh_state
+unattended_env
+secrets_file SUPABASE_PUBLISHABLE_KEY SMOKE_CONTESTANT_EMAIL SMOKE_CONTESTANT_PASSWORD
+rec_new missing
+run missing --record "$REC" --copy override --deploy-commit "$DEPLOY" $PEAK_FLAGS --secrets-file "$SF"
+st_assert_status 2
+st_assert_out "SECRETS_MISSING=SUPABASE_PUBLISHABLE_KEY,SMOKE_CONTESTANT_EMAIL,SMOKE_CONTESTANT_PASSWORD"
+st_check "no record was written" test ! -e "$REC"
+st_assert_called "security find-generic-password -s openvaa-staging-smoke-contestant -w"
+st_assert_not_called "^(aws|terraform|docker|psql|yarn) "
+st_assert_not_called "push origin"
+st_assert_no_secret $SECRETS
+
+st_scenario secrets-check-derives-the-smoke-contestant-from-the-keychain
+fresh_state
+unattended_env
+secrets_file SMOKE_CONTESTANT_EMAIL SMOKE_CONTESTANT_PASSWORD
+export STUB_KEYCHAIN=yes
+run check --secrets-check --secrets-file "$SF" --copy override
+st_assert_status 0
+st_assert_out "SECRETS_FROM_FILE=4"
+st_assert_out "SECRETS_DERIVED=SUPABASE_URL,PGPASSWORD,PGHOST,PGUSER,PGPORT,PGDATABASE,PGSSLMODE,SMOKE_CONTESTANT_PASSWORD,SMOKE_CONTESTANT_EMAIL"
+st_assert_out "SECRETS_MISSING=none"
+st_assert_not_called "^(aws|terraform|docker|psql|yarn|git) "
+st_assert_no_secret $SECRETS
+
+st_scenario unattended-question-stops-without-reading-an-answer
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override question
+export STUB_NO_OTP=yes
+run question --record "$REC" --copy override --from 2 --secrets-file "$SF"
+st_assert_status 3
+rec_has_re "^UNATTENDED_QUESTION=Auths rate_limit_otp"
+rec_has "GATE_FAIL step=2 reason=unattended-question"
+rec_not "^AUTH_RATE_LIMIT_OTP="
+st_assert_not_called "render/image|running-image-digest"
+st_assert_not_out "no terminal"
+rec_no_secret
+
+st_scenario unattended-approval-wait-times-out
+fresh_state
+unattended_env
+secrets_file
+export STUB_NEVER_APPROVE=yes
+rec_new approval
+run approval --record "$REC" --copy override --deploy-commit "$DEPLOY" $PEAK_FLAGS --secrets-file "$SF" \
+  --approval-timeout 45
+st_assert_status 3
+rec_has "AWAITING_STAGING_APPROVAL run=4242 environment_id=77"
+st_check "the approval line is printed once" test "$(grep -c '^AWAITING_STAGING_APPROVAL ' "$ST_OUT")" = 1
+st_check "three polls in 45 s" test "$(cat "$ST_STATE/pending-n")" = 3
+rec_has "GATE_FAIL step=1 reason=staging-approval-timeout"
+st_assert_not_called "run watch"
+st_assert_not_called "^gh .*(-X POST|--method POST|state=approved)"
+
+st_scenario unnamed-bound-routes-to-naming-it-then-bound-flag-decides
+fresh_state
+rec_prepared override bound
+sed -i.bak 's/^FIGURE_SESSIONS_PER_MINUTE=50$/FIGURE_SESSIONS_PER_MINUTE=25/; s/^BOUND=none$/BOUND=unnamed/' "$REC"
+st_tty
+run bound --record "$REC" --copy override --from 11
+st_assert_status 0
+rec_has "LOAD06_NEEDED=yes BOUND=unnamed"
+rec_has "LOAD06_ROUTE=name-the-bound-then-rerun-from-11-with-bound"
+run bound2 --record "$REC" --copy override --from 11 --bound auth
+st_assert_status 0
+rec_has "bound_source=flag"
+rec_has "LOAD06_NEEDED=yes BOUND=auth"
+st_check "the last route is the gaps round" test "$(sed -n 's/^LOAD06_ROUTE=//p' "$REC" | tail -n 1)" = gaps-round-and-session-2
+
+st_scenario bound-flag-without-from-11-is-refused
+fresh_state
+rec_new boundearly
+st_tty y
+run boundearly --record "$REC" --copy override --deploy-commit "$DEPLOY" --bound auth
+st_assert_status 2
+st_assert_out "--bound is given with --from 11"
+st_check "nothing ran" test ! -s "$ST_CALLS"
 
 st_end

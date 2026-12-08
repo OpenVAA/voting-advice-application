@@ -34,6 +34,69 @@ caffeinate -i bash .planning/workstreams/contestant-production/phases/207-portra
 The record file must lie outside the repository and must not exist yet. Its session directory,
 `~/207-session-1-record.txt.d` (mode 700), holds the accounts file and the k6 output between steps; step 9 removes it.
 
+## Unattended run
+
+With `--secrets-file F` the script runs without a terminal. The secrets come from `F`: `NAME=value` lines, mode 600 or
+400, outside the working tree (or ignored by Git). The file is parsed, not sourced. Only the names the steps read are
+taken from it, and no value is printed or recorded. A name the file lacks is derived where that is safe:
+
+- `SUPABASE_URL` from the staging ref;
+- `PGPASSWORD` from `SUPABASE_DB_PASSWORD`;
+- the session pooler connection from the Management API (`postgres.<ref>`, port 5432, `verify-full` against
+  `infra/certs/supabase-root-2021-ca.crt`);
+- the smoke contestant from the keychain item `openvaa-staging-smoke-contestant`, waiting at most 30 s.
+
+A name that is still missing stops the run before step 0, with `SECRETS_MISSING=<names>` and exit 2. AWS SSO and `gh`
+stay your workstation's own sessions. Check the file first; this prints only names and counts:
+
+```bash
+S=$(git ls-files '*/207-session-1.sh')
+bash "$S" --secrets-check --copy override \
+  --secrets-file ~/.config/openvaa/staging-sitting.env
+```
+
+It prints `SECRETS_FROM_FILE=<n>`, `SECRETS_DERIVED=<names>` and `SECRETS_MISSING=none`, and exits 0.
+
+Then run the sitting from the repository root, at the checked-out HEAD:
+
+```bash
+S=$(git ls-files '*/207-session-1.sh')
+caffeinate -i bash "$S" \
+  --secrets-file ~/.config/openvaa/staging-sitting.env \
+  --record ~/207-session-1-record.txt --copy override \
+  --deploy-commit "$(git rev-parse HEAD)" \
+  --candidates 5000 --first-hour-share 0.20 --peak-factor 3 \
+  < /dev/null > ~/207-session-1-run.log 2>&1
+```
+
+What changes unattended:
+
+- **Confirmations.** Every WRITES confirmation is answered `y` and recorded as `stepN_confirmed=y unattended=yes`.
+- **The peak.** Step 0 confirms it only when `--candidates`, `--first-hour-share` and `--peak-factor` are all on the
+  command line (`step0_confirmed=y unattended=yes`). Otherwise it stops with `peak-flags-not-on-the-command-line`.
+- **Questions and gates.** Any other question stops the run with `GATE_FAIL step=N reason=unattended-question`
+  (exit 3), as does every failed gate. Nothing is read from standard input.
+- **The deploy approval.** Step 1 never approves the deploy. Once the run waits on the `staging` environment it prints
+  `AWAITING_STAGING_APPROVAL run=<run id> environment_id=<environment id>`, to the log and to the record. It then polls
+  every 15 s until someone else approves, for `--approval-timeout` seconds in all (default 3600), and stops with
+  `staging-approval-timeout` if no one does. To approve:
+
+  ```bash
+  gh api -X POST \
+    repos/OpenVAA/voting-advice-application/actions/runs/<run id>/pending_deployments \
+    -F 'environment_ids[]=<environment id>' -f state=approved \
+    -f comment='207 session 1'
+  ```
+
+- **Values the API does not give.** A step-2 configuration value the API does not return is recorded as
+  `unknown source=api-unset` instead of being asked. With `--first-sign-in` off, this also applies to
+  `rate_limit_verify`. A missing `rate_limit_otp` still stops the run, because the budget needs it.
+- **The bound.** Step 7 records `BOUND=unnamed` instead of asking. When the peak was not met, step 11 routes to
+  `name-the-bound-then-rerun-from-11-with-bound`. Read the per-step lines and run the script again with the same
+  `--record`, `--copy` and `--secrets-file`, plus `--from 11 --bound auth|task-cpu|database|generator|none`.
+- **Resuming.** A stop between steps 6 and 8 leaves staging on the load project. Resume at once with the same command,
+  `--from <step>` in place of `--deploy-commit` and the peak flags, or with `--from 8` to restore and clean up.
+
 ## The choices at step 0
 
 - **`--copy override`** (the default plan): a separate load project, served by staging only while
