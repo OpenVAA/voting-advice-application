@@ -13,6 +13,8 @@
  *
  * The bootstrap script writes rows into a deployment's database. It gets no script key, so that no convenient name can run it against whatever database the environment happens to point at; an operator runs it by hand. CI runs it only through `infra/scripts/check-bootstrap.sh`, a step of the `sql-lint` job, which runs it against an isolated instance the check starts and stops itself, before the shared stack starts. That check gets no script key either.
  *
+ * The settings command `infra/scripts/contestant-access.sql` writes a deployment's database too, one project's access settings, so it gets no script key either. CI runs it only through `infra/scripts/check-contestant-access.sh`, a step of the `sql-lint` job after the bootstrap check, which runs it against an isolated instance of its own before the shared stack starts. That check gets no script key either.
+ *
  * ⚠ The invariant asserted about `lint:check` is MEMBERSHIP of its `&&` links, never position, never the whole string, never the link count. Links may be appended to the chain freely.
  */
 
@@ -141,6 +143,29 @@ describe('the bootstrap check runs in CI', () => {
     expect(existsSync(resolve(REPO_ROOT, 'infra/scripts/check-bootstrap.sh'))).toBe(true);
     for (const [key, command] of Object.entries(SCRIPTS)) {
       expect({ key, runsCheck: command.includes('check-bootstrap.sh') }).toEqual({ key, runsCheck: false });
+    }
+  });
+});
+
+describe('the contestant-access check runs in CI', () => {
+  it('runs `bash infra/scripts/check-contestant-access.sh` in the sql-lint job, after the bootstrap check and before the shared stack starts', () => {
+    const bootstrapCheck = SQL_LINT_RUNS.indexOf('bash infra/scripts/check-bootstrap.sh');
+    const accessCheck = SQL_LINT_RUNS.indexOf('bash infra/scripts/check-contestant-access.sh');
+    const stackStart = SQL_LINT_RUNS.indexOf('supabase start');
+    expect(bootstrapCheck).toBeGreaterThan(-1);
+    expect(accessCheck).toBeGreaterThan(bootstrapCheck);
+    expect(stackStart).toBeGreaterThan(accessCheck);
+  });
+
+  it('keeps the check and the settings command present and run by no script key', () => {
+    expect(existsSync(resolve(REPO_ROOT, 'infra/scripts/check-contestant-access.sh'))).toBe(true);
+    expect(existsSync(resolve(REPO_ROOT, 'infra/scripts/contestant-access.sql'))).toBe(true);
+    for (const [key, command] of Object.entries(SCRIPTS)) {
+      expect({
+        key,
+        runsCheck: command.includes('check-contestant-access.sh'),
+        runsCommand: command.includes('contestant-access.sql')
+      }).toEqual({ key, runsCheck: false, runsCommand: false });
     }
   });
 });
