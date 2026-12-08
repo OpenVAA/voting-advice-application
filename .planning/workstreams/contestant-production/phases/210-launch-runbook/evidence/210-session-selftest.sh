@@ -27,7 +27,12 @@ FX_TOKEN="${SB}p_fixture6Access7Token8"
 FX_PG="fixture-pg-Password3Value4"
 FX_PH="phx_fixture5Posthog6Key7"
 FX_OTHER="fixture-unlisted-Name8Value9"
-SECRETS="$FX_TOKEN $FX_PG $FX_PH $FX_OTHER"
+FX_CODE1="FXQA-WERT-YUIP"
+FX_CODE2="FXSD-FGHJ-KLZX"
+FX_CODE3="FXCV-BNMQ-WERT"
+FX_CODE4="FXYU-IOPA-SDFG"
+FX_EMAIL="smoke-fixture-candidate7@example.invalid"
+SECRETS="$FX_TOKEN $FX_PG $FX_PH $FX_OTHER $FX_CODE1 $FX_CODE2 $FX_CODE3 $FX_CODE4"
 rep() { local i=0 s=; while [ "$i" -lt "$2" ]; do s="$s$1"; i=$((i + 1)); done; printf '%s' "$s"; }
 TAG_R=$(rep a 40)
 TAG_P=$(rep b 40)
@@ -154,20 +159,35 @@ esac'
 # (false with STUB_NOT_SERVED=yes; absent on a closed project); the client error endpoint
 # answers 204, or 403 first without Sec-Fetch-Site (STUB_POST_403_FIRST=yes);
 # the Management API answers the pooler. Headers sent on standard input are kept.
+# A config on standard input (-K -) gives the url and headers. The email sign-in
+# form answers 400, or 429 from attempt STUB_EMAIL_429_FROM on; the code sign-in
+# of account-access answers invalid-credentials, or 429 from STUB_CODE_429_FROM
+# on; identity-callback answers 401 refused. Every method and url is kept in
+# curl-urls; the passwords and codes a body carried are kept in the state only.
 st_stub curl '
-out=/dev/null wfmt= url= method=GET stdin=no hdrs=
+out=/dev/null wfmt= url= method=GET stdin=no hdrs= data= cfg=no
 while [ $# -gt 0 ]; do
   case $1 in
     -o) out=$2; shift 2 ;;
     -w) wfmt=$2; shift 2 ;;
     -X) method=$2; shift 2 ;;
     -H) if [ "$2" = @- ]; then stdin=yes; else hdrs="$hdrs|$2"; fi; shift 2 ;;
-    -m | --data-binary) shift 2 ;;
+    -K) [ "$2" = - ] && cfg=yes; shift 2 ;;
+    --data-binary) data=$2; shift 2 ;;
+    -m) shift 2 ;;
     http*) url=$1; shift ;;
     *) shift ;;
   esac
 done
 [ "$stdin" = yes ] && cat >> "$ST_STATE/curl-stdin"
+if [ "$cfg" = yes ]; then
+  cat > "$ST_STATE/curl-cfg"
+  url=$(sed -n "s/^url = \"\(.*\)\"$/\1/p" "$ST_STATE/curl-cfg")
+  while IFS= read -r h; do hdrs="$hdrs|$h"; done < <(sed -n "s/^header = \"\(.*\)\"$/\1/p" "$ST_STATE/curl-cfg")
+fi
+body_in=
+case $data in @*) body_in=$(cat "${data#@}") ;; esac
+echo "$method $url" >> "$ST_STATE/curl-urls"
 code=200 body=
 maint=$(cat "$ST_STATE/maint" 2> /dev/null || echo false)
 title="OpenVAA"
@@ -186,6 +206,26 @@ case $url in
     fi
     body="<html><head>
 <title>$title</title></head><script type=\"application/json\" data-sveltekit-fetched>{\"body\":\"[{\\\"settings\\\":$settings}]\"}</script></html>" ;;
+  */contestant/login/email)
+    printf "%s\n" "$body_in" | sed -n "s/.*password=\([^&]*\).*/\1/p" >> "$ST_STATE/seen-passwords"
+    printf "%s\n" "$body_in" | sed -n "s/^email=\([^&]*\)&.*/\1/p" >> "$ST_STATE/seen-emails"
+    echo "$method $hdrs" >> "$ST_STATE/email-posts"
+    n=$(cat "$ST_STATE/email-n" 2> /dev/null || echo 0); n=$((n + 1)); echo $n > "$ST_STATE/email-n"
+    code=400
+    body="<html><title>Sign in</title></html>"
+    if [ -n "${STUB_EMAIL_429_FROM:-}" ] && [ "$n" -ge "$STUB_EMAIL_429_FROM" ]; then code=429; fi ;;
+  "https://$SC_REF.supabase.co/functions/v1/account-access")
+    printf "%s" "$body_in" | jq -r .password >> "$ST_STATE/seen-passwords"
+    printf "%s" "$body_in" | jq -r .code >> "$ST_STATE/codes-seen"
+    printf "%s" "$body_in" | jq -r "[.operation, .project_id] | join(\" \")" >> "$ST_STATE/code-ops"
+    n=$(cat "$ST_STATE/code-n" 2> /dev/null || echo 0); n=$((n + 1)); echo $n > "$ST_STATE/code-n"
+    body="{\"result\":\"invalid-credentials\"}"
+    if [ -n "${STUB_CODE_429_FROM:-}" ] && [ "$n" -ge "$STUB_CODE_429_FROM" ]; then
+      code=429; body="{\"error\":\"too-many-requests\"}"
+    fi ;;
+  https://*.supabase.co/functions/v1/identity-callback)
+    echo "$method $hdrs" >> "$ST_STATE/callback-posts"
+    code=401; body="{\"result\":\"refused\"}" ;;
   */api/client-error)
     echo "$method $hdrs" >> "$ST_STATE/posts"
     code=204
@@ -269,11 +309,15 @@ mkdir -p "$REC_DIR"
 
 fresh_state() {
   rm -f "$ST_STATE/curl-stdin" "$ST_STATE/pg-conn" "$ST_STATE/settings-calls" "$ST_STATE/posts" \
-    "$ST_STATE/wait-n" "$ST_STATE/ph-n"
+    "$ST_STATE/wait-n" "$ST_STATE/ph-n" "$ST_STATE/curl-urls" "$ST_STATE/curl-cfg" "$ST_STATE/seen-passwords" \
+    "$ST_STATE/seen-emails" "$ST_STATE/email-posts" "$ST_STATE/email-n" "$ST_STATE/codes-seen" \
+    "$ST_STATE/code-ops" "$ST_STATE/code-n" "$ST_STATE/callback-posts" "$ST_STATE/psql-env"
   echo false > "$ST_STATE/maint"
   echo "$DIGEST_R" > "$ST_STATE/served-digest"
   unset STUB_OPEN STUB_NOT_SERVED STUB_PLAN_EXTRA STUB_APPLY_FAIL STUB_WAIT_FAIL_AT STUB_ACTIVE STUB_IGNORED \
-    STUB_KEYCHAIN STUB_POST_403_FIRST STUB_PH_AT STUB_CW_N
+    STUB_KEYCHAIN STUB_POST_403_FIRST STUB_PH_AT STUB_CW_N STUB_EMAIL_429_FROM STUB_CODE_429_FROM \
+    SMOKE_CONTESTANT_EMAIL STUB_PROBE_FAIL STUB_LOGS_NOT_FOUND STUB_BASE_N CONTESTANT_ACCESS_SET PGOPTIONS \
+    SUPABASE_PUBLISHABLE_KEY PGHOSTADDR PGSERVICE
   export SITTING_ROOT=$ST_REPO
   unset SITTING_TTY
 }
@@ -335,6 +379,35 @@ rec_prepared() {
   } > "$REC"
 }
 count_calls() { grep -cE -- "$1" "$ST_CALLS"; }
+CODES=$ST_SCRATCH/secrets/budget-codes.txt
+# The four fixture codes, one per line, mode 600, outside the working tree.
+codes_file() {
+  mkdir -p "$(dirname "$CODES")"
+  printf '%s\n' "$FX_CODE1" "$FX_CODE2" "$FX_CODE3" "$FX_CODE4" > "$CODES"
+  chmod 600 "$CODES"
+}
+# Attended staging-auth: the smoke contestant's address in the shell, no PG*.
+auth_env() {
+  unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE \
+    PGSSLROOTCERT POSTHOG_PERSONAL_API_KEY
+  export SMOKE_CONTESTANT_EMAIL=$FX_EMAIL
+}
+# No password a body carried, no code and no address in the output, the record or the call log.
+no_budget_secret() {
+  local v f found=0
+  if [ -s "$ST_STATE/seen-passwords" ]; then
+    while IFS= read -r v; do
+      [ -n "$v" ] || continue
+      for f in "$ST_OUT" "$REC" "$ST_CALLS"; do [ -f "$f" ] && grep -qF -- "$v" "$f" && found=$((found + 1)); done
+    done < "$ST_STATE/seen-passwords"
+  fi
+  for v in $FX_CODE1 $FX_CODE2 $FX_CODE3 $FX_CODE4 $FX_EMAIL; do
+    for f in "$ST_OUT" "$REC" "$ST_CALLS"; do [ -f "$f" ] && grep -qF -- "$v" "$f" && found=$((found + 1)); done
+  done
+  st_check "no sign-in password, code or address in the output, record or call log (0 found)" test "$found" = 0
+}
+# The number of lines of a state file, 0 when it is absent.
+seen_n() { [ -f "$ST_STATE/$1" ] && wc -l < "$ST_STATE/$1" | tr -d " " || echo 0; }
 maint_is() { st_check "staging's underMaintenance is $1 at the end" test "$(cat "$ST_STATE/maint")" = "$1"; }
 served_is() { st_check "the service runs $2 at the end" test "$(cat "$ST_STATE/served-digest")" = "$1"; }
 run() { st_run "$1" "$SESSION" "${@:2}"; }
@@ -767,6 +840,179 @@ case_deploy_run_active() {
   st_check "the settings command was not called" test ! -e "$ST_STATE/settings-calls"
 }
 
+# ---- the staging-auth part -----------------------------------------------------
+
+case_staging_auth_budget_shared() {
+  st_scenario staging-auth-email-half-shared
+  fresh_state
+  auth_env
+  st_tty completed y rate-limited skip
+  rec_new auth-shared
+  run auth-shared --part staging-auth --budget email --record "$REC"
+  st_assert_status 0
+  rec_has "UNATTENDED=no"
+  rec_has_re "^step4_date=20[0-9-]+T[0-9:]+Z$"
+  rec_has "CHECK4_BANK_SIGN_IN=completed"
+  rec_has "step5_confirmed=y"
+  rec_has "BUDGET_EMAIL_FIRST_CLIENT=0/31"
+  rec_has "budget_email_answers=refused:31 rate-limited:0 signed-in:0 other:0"
+  rec_has_re "^BUDGET_EMAIL_STARTED=20[0-9-]+T[0-9:]+Z$"
+  rec_has "BUDGET_EMAIL_IN_WINDOW=yes"
+  rec_has "BUDGET_EMAIL_OTHER_NETWORK=rate-limited"
+  rec_has "BUDGET_EMAIL_AUTH_LOG_429=not-read"
+  rec_has "BUDGET_EMAIL=shared"
+  rec_has_re "^BUDGET_WINDOW_END=20[0-9-]+T[0-9:]+Z$"
+  rec_has_re "^part=staging-auth done="
+  rec_not "^BUDGET_CODE|^GATE_FAIL"
+  st_check "31 email sign-in posts" test "$(seen_n email-posts)" = 31
+  st_check "each post carried Origin: https://staging.openvaa.org" \
+    test "$(grep -c "^POST .*|Origin: https://staging.openvaa.org" "$ST_STATE/email-posts")" = 31
+  st_check "each post named the smoke contestant's address" \
+    test "$(sort -u "$ST_STATE/seen-emails")" = "$(printf '%s' "$FX_EMAIL" | sed 's/@/%40/')"
+  st_assert_not_called "^curl .*(-L|--location)"
+  st_assert_called "^curl .*https://staging.openvaa.org/contestant/login/email$"
+  st_assert_out "https://staging.openvaa.org/en/contestant/login"
+  st_assert_not_called "^(aws|terraform|psql|gh|node|security) "
+  no_budget_secret
+  st_assert_no_secret $SECRETS
+}
+
+case_staging_auth_budget_per_client() {
+  st_scenario staging-auth-code-half-per-client
+  fresh_state
+  auth_env
+  codes_file
+  export STUB_CODE_429_FROM=31
+  st_tty failed y signed-in skip
+  rec_new auth-per-client
+  run auth-per-client --part staging-auth --budget code --budget-codes "$CODES" --record "$REC"
+  st_assert_status 0
+  rec_has "CHECK4_BANK_SIGN_IN=failed"
+  rec_has "BUDGET_CODE_FIRST_CLIENT=1/31"
+  rec_has "budget_code_answers=refused:30 rate-limited:1 signed-in:0 other:0"
+  rec_has "BUDGET_CODE_OTHER_NETWORK=signed-in"
+  rec_has "BUDGET_CODE=per-client"
+  rec_has_re "^BUDGET_WINDOW_END=20[0-9-]+T[0-9:]+Z$"
+  rec_not "^BUDGET_EMAIL"
+  st_check "31 code sign-ins" test "$(seen_n codes-seen)" = 31
+  st_check "the codes were tried 8, 8, 8 and 7 times" \
+    test "$(for c in $FX_CODE1 $FX_CODE2 $FX_CODE3 $FX_CODE4; do grep -cxF "$c" "$ST_STATE/codes-seen"; done | tr '\n' ' ')" = "8 8 8 7 "
+  st_check "every body was a code-sign-in of staging's project" \
+    test "$(sort -u "$ST_STATE/code-ops")" = "code-sign-in $PROJECT"
+  st_check "31 passwords sent, none empty" \
+    test "$(seen_n seen-passwords) $(grep -c "^$" "$ST_STATE/seen-passwords")" = "31 0"
+  st_assert_called "^curl .*https://$REF.supabase.co/functions/v1/account-access$"
+  no_budget_secret
+  st_assert_no_secret $SECRETS
+}
+
+case_staging_auth_budget_inconclusive() {
+  st_scenario staging-auth-both-halves-inconclusive-and-no-codes-file
+  fresh_state
+  auth_env
+  st_tty completed y signed-in no
+  rec_new auth-inconclusive
+  run auth-inconclusive --part staging-auth --budget both --record "$REC"
+  st_assert_status 0
+  rec_has "BUDGET_EMAIL_FIRST_CLIENT=0/31"
+  rec_has "BUDGET_EMAIL_OTHER_NETWORK=signed-in"
+  rec_has "BUDGET_EMAIL_AUTH_LOG_429=no"
+  rec_has "BUDGET_EMAIL=inconclusive"
+  rec_has "BUDGET_CODE=not-run reason=no-codes-file"
+  st_check "no code sign-in was sent" test ! -e "$ST_STATE/codes-seen"
+  no_budget_secret
+}
+
+case_staging_auth_per_client_by_the_auth_log() {
+  st_scenario staging-auth-email-half-per-client-by-the-auth-log
+  fresh_state
+  auth_env
+  st_tty completed y signed-in yes
+  rec_new auth-log
+  run auth-log --part staging-auth --budget email --record "$REC"
+  st_assert_status 0
+  rec_has "BUDGET_EMAIL_FIRST_CLIENT=0/31"
+  rec_has "BUDGET_EMAIL_AUTH_LOG_429=yes"
+  rec_has "BUDGET_EMAIL=per-client"
+  no_budget_secret
+}
+
+case_staging_auth_budget_none_from_5() {
+  st_scenario staging-auth-from-5-with-budget-none
+  fresh_state
+  auth_env
+  st_tty
+  rec_new auth-from5
+  {
+    echo "part=staging-auth started=2026-12-09T00:00:00Z"
+    echo "CHECK4_BANK_SIGN_IN=completed"
+    echo "step4_done=yes"
+  } > "$REC"
+  run auth-from5 --part staging-auth --budget none --from 5 --record "$REC"
+  st_assert_status 0
+  rec_has "resumed_from=5"
+  rec_has "BUDGET=not-run reason=settled-by-207-09"
+  rec_has_re "^step5_date="
+  st_check "step 4 did not run again" test "$(grep -c "^step4_date=" "$REC")" = 0
+  rec_not "^step5_confirmed"
+  st_check "nothing was sent" test ! -s "$ST_CALLS"
+}
+
+case_staging_auth_refuses_a_secrets_file() {
+  st_scenario staging-auth-refuses-a-secrets-file-before-opening-it
+  fresh_state
+  unattended_env
+  secrets_file
+  rec_new auth-sf
+  run auth-sf --part staging-auth --budget none --record "$REC" --secrets-file "$SF"
+  st_assert_status 2
+  st_assert_out "attended only"
+  st_check "nothing ran" test ! -s "$ST_CALLS"
+  st_check "no record was written" test ! -e "$REC"
+  run auth-sf-missing --part staging-auth --budget none --record "$REC" --secrets-file "$ST_SCRATCH/no-such-file"
+  st_assert_status 2
+  st_assert_out "attended only"
+  st_assert_not_out "cannot read the secrets file"
+  run auth-sc --part staging-auth --budget none --secrets-check --secrets-file "$SF"
+  st_assert_status 2
+  st_assert_out "attended only"
+  st_assert_not_out "SECRETS_FROM_FILE"
+  st_check "nothing ran" test ! -s "$ST_CALLS"
+  auth_env
+  run auth-nobudget --part staging-auth --record "$REC"
+  st_assert_status 2
+  st_assert_out "--budget"
+  codes_file
+  chmod 644 "$CODES"
+  run auth-codes644 --part staging-auth --budget code --budget-codes "$CODES" --record "$REC"
+  st_assert_status 2
+  st_assert_out "mode 600 or 400"
+  st_check "nothing ran" test ! -s "$ST_CALLS"
+  st_check "no record was written" test ! -e "$REC"
+  st_assert_no_secret $SECRETS
+}
+
+case_production_refuses_a_secrets_file() {
+  st_scenario production-refuses-a-secrets-file-before-opening-it
+  fresh_state
+  unattended_env
+  secrets_file
+  rec_new prod-sf
+  run prod-sf --part production --record "$REC" --secrets-file "$SF"
+  st_assert_status 2
+  st_assert_out "attended only"
+  run prod-sf-missing --part production --record "$REC" --secrets-file "$ST_SCRATCH/no-such-file"
+  st_assert_status 2
+  st_assert_out "attended only"
+  st_assert_not_out "cannot read the secrets file"
+  run prod-sc --part production --secrets-check --secrets-file "$SF"
+  st_assert_status 2
+  st_assert_out "attended only"
+  st_check "nothing ran" test ! -s "$ST_CALLS"
+  st_check "no record was written" test ! -e "$REC"
+  st_assert_no_secret $SECRETS
+}
+
 CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_rollback_plan_with_a_third_change case_trap_switches_maintenance_off case_trap_restores_the_digest
   case_trap_pending_when_the_restore_plan_differs case_trap_pending_after_a_failed_apply
@@ -774,7 +1020,10 @@ CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_client_error_403_then_204 case_client_error_not_in_the_log case_posthog_without_a_key case_resume_from_2 case_from_outside_the_part
   case_unknown_part case_record_inside_the_repository case_declined_write case_secrets_file_mode_644
   case_secrets_file_inside_the_tree case_secrets_file_substitution_not_run case_secrets_check_names_missing
-  case_deploy_run_active"
+  case_deploy_run_active
+  case_staging_auth_budget_shared case_staging_auth_budget_per_client case_staging_auth_budget_inconclusive
+  case_staging_auth_per_client_by_the_auth_log case_staging_auth_budget_none_from_5
+  case_staging_auth_refuses_a_secrets_file case_production_refuses_a_secrets_file"
 
 for c in $CASES; do
   "$c"

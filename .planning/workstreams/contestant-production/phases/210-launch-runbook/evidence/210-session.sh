@@ -8,22 +8,34 @@
 # rollback to an older image by digest and the restore of the running one, and
 # one client error followed from the endpoint into CloudWatch and PostHog.
 #
+# The staging-auth part makes the attended auth checks on staging: the bank
+# sign-in with the identity provider's test environment, and the halves of the
+# shared sign-in budget that 207-09 left open.
+#
 # Run it from anywhere, on the operator's workstation (macOS bash 3.2 is fine):
 #   bash <path to this file> --part rehearsal --record FILE [--from STEP]
 #     [--rollback-to TAG] [--posthog-project ID] [--client-error-wait SECONDS]
 #     [--secrets-file F]
 #   bash <path to this file> --part rehearsal --secrets-check --secrets-file F
+#   bash <path to this file> --part staging-auth --record FILE
+#     --budget email|code|both|none [--budget-codes FILE] [--from STEP]
 #
 # Flags:
-#   --part NAME              Required. The part to run: rehearsal. Any other
-#                            name exits 2 before anything is called.
+#   --part NAME              Required. The part to run: rehearsal (steps 0 to
+#                            3), staging-auth (4 and 5) or production (6 to
+#                            11). Any other name exits 2 before anything is
+#                            called. staging-auth and production are attended
+#                            only: with --secrets-file or --secrets-check they
+#                            exit 2, decided from the arguments before the
+#                            secrets file is opened and before any call.
 #   --record FILE            Required (but with --secrets-check). key=value lines,
 #                            appended to and never truncated, so every part
 #                            writes the same file; each run opens with a
 #                            part=<name> started=<UTC> line. FILE must lie
 #                            outside the working tree; its directory must exist.
-#   --from STEP              Resume at STEP, a step of the part (rehearsal: 0 to
-#                            3). Earlier values are read back from the record.
+#   --from STEP              Resume at STEP, a step of the part; the default is
+#                            the part's first step. Earlier values are read
+#                            back from the record.
 #   --rollback-to TAG        The image to roll back to in step 2, its 40-hex tag
 #                            (the commit id the image was built from). Without
 #                            it, the newest image in the registry whose digest
@@ -34,6 +46,13 @@
 #   --secrets-check          With --secrets-file: load and derive, print
 #                            SECRETS_FROM_FILE, SECRETS_DERIVED and
 #                            SECRETS_MISSING (names only), exit 0 or 2.
+#   --budget HALVES          Required for staging-auth: the halves of the
+#                            shared sign-in budget step 5 checks, email, code,
+#                            both, or none when 207-09 settled them.
+#   --budget-codes FILE      The code half's four claimed staging test codes,
+#                            one per line; mode 600 or 400, outside the working
+#                            tree. Without it (or when FILE does not exist) the
+#                            code half records BUDGET_CODE=not-run.
 #
 # Unattended (--secrets-file F): the secrets come from F, NAME=value lines,
 # mode 600 or 400, outside the working tree unless Git ignores it. Only these
@@ -119,6 +138,52 @@
 #     restore command and records RESTORE_PENDING=yes for the operator.
 #   A trap that leaves anything for the operator exits 3.
 #
+# The staging-auth part (attended only; staging only):
+#   4  The bank sign-in on staging. Reads only (it signs in an
+#      identity-provider test identity the operator controls). The tools and
+#      /api/health (STAGING_HEALTH); then the Contestant App's sign-in address
+#      is printed, the operator signs in there with the identity provider's
+#      test environment and answers whether the sign-in completed and landed
+#      in the app (CHECK4_BANK_SIGN_IN=completed|failed). Recorded, not gated.
+#   5  The shared sign-in budget for each half --budget names. WRITES (after
+#      y): it changes no row, but it spends staging's sign-in budget. Per
+#      half, 31 wrong-password sign-ins inside five minutes from this machine,
+#      the password a random string made here and never printed:
+#        email: the email sign-in form post to /contestant/login/email with
+#               Origin: https://staging.openvaa.org, no redirect followed,
+#               for the smoke contestant's address (SMOKE_CONTESTANT_EMAIL in
+#               the shell; without it BUDGET_EMAIL=not-run
+#               reason=no-smoke-contestant-email);
+#        code:  the code-sign-in operation of account-access on staging's
+#               project with the four codes of --budget-codes, eight, eight,
+#               eight and seven attempts (without the file BUDGET_CODE=not-run
+#               reason=no-codes-file).
+#      Each answer is classified by its status, and for the code half by the
+#      result word of its body, then dropped: no body is kept or recorded.
+#      BUDGET_<HALF>_FIRST_CLIENT=<rate-limited>/<31>, the counts of each class,
+#      BUDGET_<HALF>_SECONDS and BUDGET_<HALF>_IN_WINDOW (yes when the 31 took
+#      at most 300 s), and BUDGET_WINDOW_END=<UTC>, five minutes after the last
+#      attempt: staging may refuse sign-ins until then. Both paths answer a
+#      refusal for the rate limit as they answer a wrong password (the form
+#      with 400, the code sign-in with invalid-credentials), so the first
+#      client's count can read 0 although the limit was reached. Then the
+#      operator signs in correctly from a device on another network (the email
+#      half with a staging account the operator can sign in to by email, the
+#      code half with the last code of the file, which took seven attempts,
+#      and its password) and answers BUDGET_<HALF>_OTHER_NETWORK=signed-in|
+#      rate-limited|other (rate-limited: refused although the credentials were
+#      right), and, optionally, whether staging's auth log (Supabase
+#      dashboard, Logs, Auth) shows rate-limit refusals in the window
+#      (BUDGET_<HALF>_AUTH_LOG_429=yes|no|not-read). The rule:
+#        shared       the other network was refused for the rate limit;
+#        per-client   the other network signed in, the 31 were inside the
+#                     window, and the limit was seen reached (a rate-limited
+#                     answer to the first client, or the auth log's yes);
+#        inconclusive anything else.
+#      recorded as BUDGET_<HALF>=shared|per-client|inconclusive. With --budget
+#      none, BUDGET=not-run reason=settled-by-207-09, and nothing is sent.
+#   The part leaves nothing to put back: its exit trap does nothing.
+#
 # The record: a failed gate prints GATE_FAIL step=N reason=... and exits 3;
 # resume with --from N, which appends to the same record and reads earlier
 # values back from it. Step 2 refuses to start while the record shows a
@@ -156,18 +221,22 @@ usage() {
   echo "usage: bash $0 --part rehearsal --record FILE [--from STEP] [--rollback-to TAG]" >&2
   echo "         [--posthog-project ID] [--client-error-wait SECONDS] [--secrets-file F]" >&2
   echo "       bash $0 --part rehearsal --secrets-check --secrets-file F" >&2
+  echo "       bash $0 --part staging-auth --record FILE --budget email|code|both|none" >&2
+  echo "         [--budget-codes FILE] [--from STEP]" >&2
   exit 2
 }
 refuse() { echo "REFUSED: $*" >&2; exit 2; }
 
 PART=
 RECORD=
-FROM=0
+FROM=
 SECRETS_FILE=
 SECRETS_CHECK=no
 ROLLBACK_TO=
 PH_PROJECT=347462
 CLIENT_ERROR_WAIT=600
+BUDGET=
+BUDGET_CODES=
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -179,6 +248,8 @@ while [ $# -gt 0 ]; do
     --rollback-to) [ $# -ge 2 ] || usage; ROLLBACK_TO=$2; shift 2 ;;
     --posthog-project) [ $# -ge 2 ] || usage; PH_PROJECT=$2; shift 2 ;;
     --client-error-wait) [ $# -ge 2 ] || usage; CLIENT_ERROR_WAIT=$2; shift 2 ;;
+    --budget) [ $# -ge 2 ] || usage; BUDGET=$2; shift 2 ;;
+    --budget-codes) [ $# -ge 2 ] || usage; BUDGET_CODES=$2; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -189,19 +260,40 @@ done
 part_steps() {
   case $1 in
     rehearsal) echo "0 1 2 3" ;;
+    staging-auth) echo "4 5" ;;
+    production) echo "6 7 8 9 10 11" ;;
     *) return 1 ;;
   esac
 }
 
 [ -n "$PART" ] || refuse "--part NAME is required"
 PART_STEPS=$(part_steps "$PART") || refuse "unknown part: $(printf '%s' "$PART" | tr -cd 'A-Za-z0-9_-' | cut -c1-40)"
-case $FROM in '' | *[!0-9]*) refuse "--from must be a step number" ;; esac
+# The attended parts take no secrets file: decided here, from the arguments
+# alone, before the file is opened and before anything is called.
+case $PART in
+  staging-auth | production)
+    if [ -n "$SECRETS_FILE" ] || [ "$SECRETS_CHECK" = yes ]; then
+      refuse "the part $PART is attended only: it takes no --secrets-file or --secrets-check, and the file was not opened"
+    fi ;;
+esac
+# The prefix of the part's function names (<prefix>_step<N>, exit_trap_<prefix>).
+PFX=$(printf '%s' "$PART" | tr '-' '_')
+FIRST_STEP=${PART_STEPS%% *}
+LAST_STEP=${PART_STEPS##* }
+[ -n "$FROM" ] || FROM=$FIRST_STEP
+case $FROM in *[!0-9]*) refuse "--from must be a step number" ;; esac
 case " $PART_STEPS " in
   *" $FROM "*) ;;
   *) refuse "step $FROM is not a step of the part $PART ($PART_STEPS)" ;;
 esac
-FIRST_STEP=${PART_STEPS%% *}
-LAST_STEP=${PART_STEPS##* }
+[ "$PART" != production ] || refuse "the production part's steps are not written yet"
+if [ "$PART" = staging-auth ]; then
+  case $BUDGET in
+    email | code | both | none) ;;
+    '') refuse "--budget email|code|both|none is required for the part staging-auth" ;;
+    *) refuse "--budget must be email, code, both or none" ;;
+  esac
+fi
 if [ "$SECRETS_CHECK" = yes ]; then
   [ -n "$SECRETS_FILE" ] || refuse "--secrets-check needs --secrets-file F"
 else
@@ -248,7 +340,7 @@ on_exit() {
   trap - EXIT INT TERM HUP
   if [ "$TRAP_ARMED" = yes ]; then
     TRAP_ARMED=no
-    exit_trap_"$PART"
+    exit_trap_"$PFX"
     [ $? = 0 ] || st=3
   fi
   cleanup
@@ -356,6 +448,27 @@ required_secrets() {
   esac
   echo $n
 }
+
+# The code half's codes file: mode 600 or 400, outside the working tree, four
+# codes. It is read here only to count its lines; no code is printed.
+if [ "$PART" = staging-auth ] && [ -n "$BUDGET_CODES" ]; then
+  if [ -e "$BUDGET_CODES" ]; then
+    [ -f "$BUDGET_CODES" ] && [ -r "$BUDGET_CODES" ] || refuse "cannot read the codes file"
+    case $(mode_of "$BUDGET_CODES") in
+      600 | 400) ;;
+      *) refuse "the codes file must be mode 600 or 400, readable by its owner only" ;;
+    esac
+    BC_DIR=$(cd "$(dirname "$BUDGET_CODES")" && pwd -P) || refuse "no directory for the codes file"
+    BUDGET_CODES=$BC_DIR/$(basename "$BUDGET_CODES")
+    case "$BC_DIR/" in
+      "$REPO"/*) refuse "the codes file must lie outside the working tree ($REPO)" ;;
+    esac
+    [ "$(tr -d ' \r\t' < "$BUDGET_CODES" | grep -c .)" = 4 ] \
+      || refuse "the codes file must hold four codes, one per line"
+  else
+    BUDGET_CODES=
+  fi
+fi
 
 if [ -n "$SECRETS_FILE" ]; then
   UNATTENDED=yes
@@ -1083,11 +1196,215 @@ rehearsal_step3() {
   emit "PH_FIRST_SEEN_SECONDS=$first"
 }
 
+# ---- the attended parts ------------------------------------------------------------
+
+# A step of an attended part stops at once when the run is unattended. The
+# argument check already refuses a secrets file for these parts; this is the
+# second guard, inside every step.
+attended_only() {
+  [ "$UNATTENDED" = no ] || gate "$1" "$PART-step-is-attended-only"
+}
+# Asks $1 until the answer is one of the words in $2, at most three times.
+# Sets WORD; returns 1 when no answer was one of them.
+ask_word() {
+  local i=0
+  WORD=
+  while [ "$i" -lt 3 ]; do
+    i=$((i + 1))
+    ask "$1"
+    case " $2 " in
+      *" $ANSWER "*) [ -n "$ANSWER" ] && { WORD=$ANSWER; return 0; } ;;
+    esac
+    echo "Type one of: $2"
+  done
+  return 1
+}
+
+# ---- staging-auth step 4: the bank sign-in on staging (reads only) ------------------
+
+staging_auth_prepare() {
+  STAGING_PROJECT_ID=$(tfvar public_project_id "$SB_TFVARS")
+  echo "$STAGING_PROJECT_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' \
+    || gate "$FROM" no-staging-project-id
+}
+
+staging_auth_step4() {
+  local t
+  attended_only 4
+  for t in curl jq awk sed tr; do
+    command -v "$t" > /dev/null 2>&1 || gate 4 "missing-tool-$t"
+  done
+  emit "TOOLS_OK=yes"
+  emit "STAGING_HEALTH=$(health_code)"
+  echo
+  echo "Open the Contestant App's sign-in page on staging:"
+  echo "  $STAGING$SIGN_IN_PATH"
+  echo "Choose the bank sign-in, sign in with one of the identity provider's test identities, and"
+  echo "follow the flow to its end."
+  ask_word "Did the sign-in complete and land in the Contestant App? Type completed or failed:" \
+    "completed failed" || gate 4 no-answer
+  emit "CHECK4_BANK_SIGN_IN=$WORD"
+}
+
+# ---- staging-auth step 5: the shared sign-in budget (WRITES after y) ----------------
+
+# The class of one sign-in answer: rate-limited, refused, signed-in or other.
+# $1 is the half, $2 the status, $3 the body's file (read here, never kept).
+classify_answer() {
+  [ "$2" = 429 ] && { echo rate-limited; return; }
+  if [ "$1" = email ]; then
+    case $2 in
+      400) echo refused ;;
+      303) echo signed-in ;;
+      *) echo other ;;
+    esac
+    return
+  fi
+  if [ "$2" = 200 ] && grep -q '"result" *: *"invalid-credentials"' "$3" 2> /dev/null; then
+    echo refused
+  elif [ "$2" = 200 ] && grep -q '"result" *: *"signed-in"' "$3" 2> /dev/null; then
+    echo signed-in
+  elif grep -q '"error" *: *"too-many-requests"' "$3" 2> /dev/null; then
+    echo rate-limited
+  else
+    echo other
+  fi
+}
+# The code of attempt $1 (1 to 31): the file's first three codes eight times
+# each, the fourth seven times.
+code_of_attempt() {
+  tr -d ' \r\t' < "$BUDGET_CODES" | grep . | sed -n "$((($1 - 1) / 8 + 1))p"
+}
+# One sign-in attempt of half $1 with password $2; prints the answer's status.
+budget_attempt() {
+  local code
+  if [ "$1" = email ]; then
+    BUDGET_E="$SMOKE_CONTESTANT_EMAIL" BUDGET_P="$2" \
+      jq -rn '"email=\(env.BUDGET_E | @uri)&password=\(env.BUDGET_P | @uri)"' > "$SCRATCH/budget-body"
+    code=$(curl -sS -m 20 -o "$SCRATCH/budget-answer" -w '%{http_code}' -X POST \
+      -H "Origin: $STAGING" -H 'Accept: text/html' -H 'Content-Type: application/x-www-form-urlencoded' \
+      --data-binary @"$SCRATCH/budget-body" "$STAGING/contestant/login/email" 2> /dev/null)
+  else
+    BUDGET_C="$3" BUDGET_P="$2" BUDGET_PID="$STAGING_PROJECT_ID" \
+      jq -nc '{operation: "code-sign-in", project_id: env.BUDGET_PID, code: env.BUDGET_C, password: env.BUDGET_P}' \
+      > "$SCRATCH/budget-body"
+    code=$(curl -sS -m 20 -o "$SCRATCH/budget-answer" -w '%{http_code}' -X POST \
+      -H 'Content-Type: application/json' \
+      --data-binary @"$SCRATCH/budget-body" "https://$REF.supabase.co/functions/v1/account-access" 2> /dev/null)
+  fi
+  rm -f "$SCRATCH/budget-body"
+  echo "${code:-000}"
+}
+
+# One half of the budget check: the 31 attempts, the operator's answers, the verdict.
+budget_half() {
+  local h=$1 H pw i code cls rl=0 rf=0 si=0 ot=0 t0 t1 secs inwin other auth verdict end how
+  H=$(printf '%s' "$h" | tr 'a-z' 'A-Z')
+  pw=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom 2> /dev/null | head -c 24)
+  [ "${#pw}" = 24 ] || gate 5 random-password
+  t0=$(date -u +%s)
+  emit "BUDGET_${H}_STARTED=$(iso "$t0")"
+  i=0
+  while [ "$i" -lt 31 ]; do
+    i=$((i + 1))
+    if [ "$h" = email ]; then
+      code=$(budget_attempt email "$pw")
+    else
+      code=$(budget_attempt code "$pw" "$(code_of_attempt "$i")")
+    fi
+    cls=$(classify_answer "$h" "$code" "$SCRATCH/budget-answer")
+    rm -f "$SCRATCH/budget-answer"
+    case $cls in
+      rate-limited) rl=$((rl + 1)) ;;
+      refused) rf=$((rf + 1)) ;;
+      signed-in) si=$((si + 1)) ;;
+      *) ot=$((ot + 1)) ;;
+    esac
+  done
+  pw=
+  t1=$(date -u +%s)
+  secs=$((t1 - t0))
+  inwin=no
+  [ "$secs" -le 300 ] && inwin=yes
+  end=$(iso "$((t1 + 300))")
+  emit "BUDGET_${H}_FIRST_CLIENT=$rl/31"
+  emit "budget_${h}_answers=refused:$rf rate-limited:$rl signed-in:$si other:$ot"
+  emit "BUDGET_${H}_SECONDS=$secs"
+  emit "BUDGET_${H}_IN_WINDOW=$inwin"
+  emit "BUDGET_WINDOW_END=$end"
+
+  if [ "$h" = email ]; then
+    how="by email, with a staging account you can sign in to (not the smoke contestant's)"
+  else
+    how="by code, with the last code of the codes file and its password"
+  fi
+  echo
+  echo "Now, from a device on another network (a phone on mobile data, its Wi-Fi off), sign in"
+  echo "correctly to $STAGING$SIGN_IN_PATH"
+  echo "$how, before $end."
+  ask_word "Type signed-in, rate-limited (refused although the credentials were right) or other:" \
+    "signed-in rate-limited other" || gate 5 no-answer
+  other=$WORD
+  emit "BUDGET_${H}_OTHER_NETWORK=$other"
+  echo
+  echo "Optional: staging's auth log (Supabase dashboard, Logs, Auth) from $(iso "$t0") to $end."
+  if ask_word "Does it show rate-limit refusals (429, over_request_rate_limit)? Type yes, no or skip:" \
+    "yes no skip"; then
+    auth=$WORD
+  else
+    auth=skip
+  fi
+  [ "$auth" = skip ] && auth=not-read
+  emit "BUDGET_${H}_AUTH_LOG_429=$auth"
+
+  verdict=inconclusive
+  if [ "$other" = rate-limited ]; then
+    verdict=shared
+  elif [ "$other" = signed-in ] && [ "$inwin" = yes ] && { [ "$rl" -ge 1 ] || [ "$auth" = yes ]; }; then
+    verdict=per-client
+  fi
+  emit "BUDGET_${H}=$verdict"
+}
+
+staging_auth_step5() {
+  local halves= h
+  attended_only 5
+  if [ "$BUDGET" = none ]; then
+    emit "BUDGET=not-run reason=settled-by-207-09"
+    return 0
+  fi
+  for h in email code; do
+    case $BUDGET in "$h" | both) ;; *) continue ;; esac
+    if [ "$h" = email ] && [ -z "${SMOKE_CONTESTANT_EMAIL:-}" ]; then
+      emit "BUDGET_EMAIL=not-run reason=no-smoke-contestant-email"
+      continue
+    fi
+    if [ "$h" = code ] && [ -z "$BUDGET_CODES" ]; then
+      emit "BUDGET_CODE=not-run reason=no-codes-file"
+      continue
+    fi
+    halves="${halves:+$halves }$h"
+  done
+  [ -n "$halves" ] || return 0
+  confirm 5 "Step 5 changes no row, but it spends staging's sign-in budget: for each half ($halves)," \
+    "31 wrong-password sign-ins inside five minutes from this machine. Staging may refuse sign-ins" \
+    "for five minutes after each half (this machine's, and everyone's if the budget is shared)."
+  for h in $halves; do
+    budget_half "$h"
+  done
+}
+
+# The staging-auth part writes no row and changes no setting: nothing to put back.
+exit_trap_staging_auth() { return 0; }
+
 # ---- the run --------------------------------------------------------------------
 
 case $PART in
   rehearsal)
     [ "$FROM" = 0 ] || rehearsal_recall
+    ;;
+  staging-auth)
+    staging_auth_prepare
     ;;
 esac
 
@@ -1097,7 +1414,7 @@ for s in $PART_STEPS; do
   echo "==== $PART step $s"
   CUR_STEP=$s
   emit "step${s}_date=$(now)"
-  "${PART}_step$s"
+  "${PFX}_step$s"
   emit "step${s}_done=yes"
 done
 emit "part=$PART done=$(now)"
