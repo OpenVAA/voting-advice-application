@@ -27,7 +27,7 @@ A card whose nomination has a decided parent notice that has not been dismissed 
 
 ### Edit, Delete and Add
 
-A card of a nomination the editor manages offers Delete and Edit, side by side in that order, while an entry to the editor is offered and neither lock is on; any other card holds no control.
+A card of a nomination the editor manages offers Delete and Edit, in that order and side by side where both fit, while an entry to the editor is offered and neither lock is on; any other card holds no control.
 
 - **Edit** leads to the editor's details step with the election and the constituency of every nomination the editor manages chosen, so that the card's nomination is shown with the others and none of them is about to be removed. For an organization each constituency is chosen in its own nomination's election alone, so two elections over one constituency group are not given each other's constituencies.
 - **Delete** writes nothing and opens no dialog: it is a `ButtonWithConfirmation` that confirms inline. The card then asks whether the nomination is to be deleted, holds no Edit, and offers Confirm and Cancel; Cancel takes the question back.
@@ -442,9 +442,9 @@ Return follows it and leads to the entity's home wherever the main button leads 
               </p>
             {/if}
             {#if actionIds.has(nomination.id)}
-              <!-- Delete and Edit share a row; the inline question of Delete takes the whole row in place of both. -->
-              <div class="mt-md gap-sm grid grid-cols-2">
-                <div class={confirming === nomination.id ? 'col-span-2' : undefined}>
+              <!-- Delete and Edit share a row where both fit, and stack where they do not; the inline question of Delete takes the whole row in place of both. -->
+              <div class="mt-md gap-sm grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
+                <div class={confirming === nomination.id ? 'col-span-full' : undefined}>
                   <ButtonWithConfirmation
                     confirmationType="inline"
                     bind:open={() => confirming === nomination.id, (open) => setConfirming(nomination, open)}
