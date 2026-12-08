@@ -1,5 +1,5 @@
 /**
- * The PostHog read, run through its own self-test: a loopback stand-in for the EU project and query endpoints, which the script reaches as a HogQLQuery POST with a Bearer personal key. Then the usage refusals: a missing key, a project that is not digits, an unknown mode, a host other than the EU app host and a missing window.
+ * The PostHog read, run through its own self-test: a loopback stand-in for the EU project and query endpoints, which the script reaches as a HogQLQuery POST with a Bearer personal key. Then the usage refusals: a missing key, a project that is not digits, an unknown mode, a host other than the EU app host, a missing window and a missing or quoted probe; and the help, which names the five modes.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -89,12 +89,42 @@ describe('posthog-read.sh', () => {
         '2026-11-18T12:00:00Z'
       ],
       ['--project', '1', '--mode', 'probe-count', ...WINDOW],
-      ['--project', '1', '--mode', 'probe-count', '--probe', "x' OR 1=1", ...WINDOW]
+      ['--project', '1', '--mode', 'probe-count', '--probe', "x' OR 1=1", ...WINDOW],
+      ['--project', '1', '--mode', 'exception-count', ...WINDOW],
+      ['--project', '1', '--mode', 'exception-count', '--probe', "x' OR 1=1", ...WINDOW],
+      ['--project', '1', '--mode', 'exception-count', '--probe', 'st-probe_1']
     ]) {
       const { status, stdout, stderr } = run(args, env);
       expect(status, args.join(' ')).toBe(2);
       expect(`${stdout}${stderr}`).not.toContain(FAKE_KEY);
     }
+  });
+
+  it('exits 2 for exception-count without --probe, naming the flag and the mode', () => {
+    const { status, stdout, stderr } = run(['--project', '1', '--mode', 'exception-count', ...WINDOW], {
+      POSTHOG_PERSONAL_API_KEY: FAKE_KEY
+    });
+    expect(status).toBe(2);
+    expect(stderr).toContain('--probe is required for --mode exception-count');
+    expect(`${stdout}${stderr}`).not.toContain(FAKE_KEY);
+  });
+
+  it('names the five modes in its refusal of an unknown mode and in its usage line', () => {
+    const { status, stderr } = run(['--project', '1', '--mode', 'everything'], { POSTHOG_PERSONAL_API_KEY: FAKE_KEY });
+    expect(status).toBe(2);
+    expect(stderr).toContain('--mode must be settings, probe-count, exception-count, window-count or privacy');
+    expect(stderr).toMatch(
+      /^usage: posthog-read\.sh .*--mode settings\|probe-count\|exception-count\|window-count\|privacy /m
+    );
+  });
+
+  it('describes five fixed questions in its help, exception-count and its line among them', () => {
+    const { status, stdout } = run(['--help']);
+    expect(status).toBe(0);
+    expect(stdout).toContain('one of five fixed questions');
+    expect(stdout).toMatch(/^ {2}exception-count: .*ph_exception_events=<n>/m);
+    expect(stdout).toMatch(/^ {2}--mode <mode> .*exception-count/m);
+    expect(stdout).toMatch(/--mode exception-count/);
   });
 
   it('exits 2 for a host other than the EU app host outside the self-test', () => {
