@@ -1,11 +1,10 @@
 -- Contestant App access: read, or set one key of one project's settings
 --
 -- Reads the Contestant App's access settings of the project named by PUBLIC_PROJECT_ID from its row of public.app_settings, or sets one of them. The keys a run sets, one per run:
---   contestantApp               true | false                          at access.contestantApp: the Contestant App is open, or closed to every contestant
---   contestantEditing           open | nominationsLocked | locked     at access.contestantEditing: what an entity's own editor may still change; `locked` also stops registration
---   underMaintenance            true | false                          at access.underMaintenance: the maintenance page every app shows while it is true
---   candidateRegistrationModes  a comma list of identity_provider, email and code, or nothing
---                                                                     at contestantApp.servedEntityTypes.candidate.registrationModes: how a candidate may register. Each mode is stored once, in the order identity_provider, email, code; the empty value stores an empty list, and the other served entity types are kept
+--   contestantApp:               `true` or `false`, at access.contestantApp. The Contestant App is open, or closed to every contestant.
+--   contestantEditing:           `open`, `nominationsLocked` or `locked`, at access.contestantEditing. What an entity's own editor may still change; `locked` also stops registration.
+--   underMaintenance:            `true` or `false`, at access.underMaintenance. The maintenance page every app shows while it is true.
+--   candidateRegistrationModes:  a comma list of `identity_provider`, `email` and `code`, or nothing, at contestantApp.servedEntityTypes.candidate.registrationModes. How a candidate may register. Each mode is stored once, in the order identity_provider, email, code; the empty value stores an empty list, and the other served entity types are kept.
 --
 -- A key or a value outside this list is refused before anything is written. A set builds whatever member is missing on the way to its key, because the settings row bootstrap.sql writes holds no `access` member and jsonb_set adds nothing under a member that is not there. It then reads the row back and fails when the stored value is not the one asked for or another member of the settings changed, and asks the database's own readers of the settings, private.contestant_editing_in, private.contestant_app_served_entity_types_valid and public.get_public_app_settings, whether they accept the new row. A value that is already the stored one is not written again, so `updated_at` stays as it was.
 --
