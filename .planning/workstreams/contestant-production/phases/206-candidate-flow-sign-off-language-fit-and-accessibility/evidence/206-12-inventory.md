@@ -154,3 +154,37 @@ Classes: **move** = "href Button → move to link"; **stays-button** = "a `<butt
 | `contestantNoQuestionsPage.expectNeutralPage` | spec `perm-organization-editing.spec.ts:411,842,1009` |
 | `admin-access.spec.ts:94`, `admin-contestants.spec.ts:220`, `perm-closed-project.spec.ts:155` | their own specs |
 | `screenShape.fixture.ts:78` | every caller of the screen-shape fixture (Table 3) |
+
+## Table 3: the affected-project map (Task 3)
+
+Projects whose specs Task 2 changed, or whose specs or setups call a changed fixture method (followed from each fixture method to its callers, then `npx playwright test -c tests/playwright.config.ts --list` to map spec files to projects), plus the three scan projects. The `screenShape` extension reaches every caller of `contestantEmailSentPage.shape` and `contestantLoginPage.refusalShape`.
+
+| project | how it is reached | moved tests (titles) |
+|---|---|---|
+| `admin-access` | spec line 94 (`postGateContent`), `adminLoginPage.expectAdminHome`, `expectHomeShownAtAnyAddress` | every test of the project that signs in or asserts the home behind the gate (17 tests) |
+| `admin-contestants` | spec line 219, `signInToAdminApp` → `expectAdminHome` | `list: the candidates tab shows the reserved contestants with their states and nomination cells`; every test that signs in through `signInToAdminApp` |
+| `admin-nomination-review` | `signInToAdminApp` → `expectAdminHome` | every test that signs in through `signInToAdminApp` |
+| `admin-account-flows` | `expectAdminHome` (spec and `fixtures/admin/admin-account-flows.ts`), `contestantEmailSentPage` | e.g. `an invited admin with no password who opens the Admin App is asked to choose one there and reaches the Admin home` |
+| `invitation-landing` | `expectAdminHome` | e.g. `a link opened in a browser signed in to another account is confirmed only after a notice, and Cancel keeps that account` |
+| `perm-closed-project` | spec line 155 | `a grant holder sees the real voter app and the admin shell on a closed project` |
+| `data-setup-perm-candidate-editing` (setup) | `perm-candidate-editing.setup.ts:42` → `expectAdminHome` | the setup's one test |
+| `contestant-identity-provider` | `contestantHomePage.followEmailTask` | `an identity whose address awaits its link opens its settings from the reminder, …`; `axe accessibility scan — identity-provider-settings-email-pending` and its `(dark)` twin |
+| `perm-organization-editing` | `contestantNoQuestionsPage.expectNeutralPage` | `questions: a candidate with no opinion question to answer is offered no questions entry, and the questions URL says so`; `phone: the page for an entity with no opinion question fits the viewport, and its Return link is of full size` (320 and 390 px; renamed from `… and its button is of full size`); `axe accessibility scan — contestant-questions-none` and its `(dark)` twin |
+| `contestant-email-registration`, `contestant-password-recovery` | `screenShape` (extend) | the screen-shape comparisons (no locator moved; the selector gained `[role="link"]`) |
+| `contestant-entry-scan`, `contestant-a11y-scan`, `a11y-smoke` | scan projects | — |
+
+More than 8 projects: per the covering choice, one covering run `--project perm-closed-project` (its closure is every project but `_probes`) is the targeted green run of every project in it.
+
+### Dependency-closure check of each red run
+
+The plant is scoped to the named controls of one run. Before each red run, the target project's closure (`npx playwright test -c tests/playwright.config.ts --list --project <p>`) was checked for a setup or another project that uses a planted control:
+
+| red run | plant | closure | uses a planted control outside the moved tests? |
+|---|---|---|---|
+| `admin-contestants` | `text:Contestants` | `data-setup-base`, `data-teardown-base` | no |
+| `admin-account-flows` | `text:Jobs Monitoring` | `data-setup-base`, `data-teardown-base` | no |
+| `invitation-landing` | `text:Jobs Monitoring` | `data-setup-base`, `data-teardown-base` | no |
+| `contestant-identity-provider` | `icon:mail` (the email task row; its text carries the address, it has no test id, and it is the one `href` Button with the `mail` icon) | 896 tests; it holds `data-setup-perm-candidate-editing`, `admin-account-flows`, `admin-contestants`, `admin-nomination-review`, which use 'Jobs Monitoring', so that control is not planted here | no (nothing else finds the email task row by its role) |
+| `perm-organization-editing` | `testid:contestant-questions-none-return` | the perm chain up to its own setup | no (`expectNeutralPage` is called only by this project) |
+
+**'Jobs Monitoring' in `admin-access`, `perm-closed-project` and `data-setup-perm-candidate-editing`.** The closure of each of these three holds `admin-account-flows`, `admin-contestants` and `admin-nomination-review` (the anchor projects before the perm chain), which sign in through `expectAdminHome` and so find 'Jobs Monitoring' by its role. A plant of 'Jobs Monitoring' stops them, and with them every project after the anchor, so a red run of any of the three, the setup project included, would have its target "did not run" and could not pass `--red`. The control is a product `Button` that a plant in `Button.svelte` cannot tell apart by the test that reaches it. So 'Jobs Monitoring' is proven red where its closure is clean: `expectAdminHome` (`adminLoginPage.fixture.ts:166`, the locator `data-setup-perm-candidate-editing` uses) in `admin-account-flows` and `invitation-landing`. The three other lines that find the same control by the same `getByRole('link', { name: 'Jobs Monitoring' })` (`admin-access.spec.ts:94`, `adminLoginPage.fixture.ts:268`, `perm-closed-project.spec.ts:155`) are not seen red in a run of their own; they are green in the covering run.
