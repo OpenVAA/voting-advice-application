@@ -139,3 +139,19 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
 - **To reverse:** in the command's readers check, ask `get_public_app_settings` and the served-types reader only when
   the key set is one of theirs (`contestantApp`, `contestantEditing`, `candidateRegistrationModes`), and keep the
   read-back; the check's assertions stay green.
+
+## 210-03-A: closing the Contestant App is documented as not refusing a signed-in candidate's write
+
+- **Decided:** the runbook says what the database does with `access.contestantApp = false`, as read in the schema: it
+  honours no entity invitation (`private.invitation_mode_allowed`, `506-invitation-rpcs.sql`) and registers nobody
+  through the identity provider (`public.identity_provider_entity_types`), and the app shows the maintenance page. No
+  row-level policy reads the switch, so a signed-in candidate's write through the data API is not refused by it. The
+  planning research had stated that the database enforces `contestantApp=false` on the next write; the page does not
+  repeat that. Its § Closing the Contestant App tells the operator to lock editing first (`contestantEditing=locked`)
+  when the answers are final, and its § The settings command states the narrower enforcement.
+- **Alternatives:** make every contestant-write policy refuse while the app is closed (a schema change with pgTAP and
+  E2E tests, a gap round); leave the page silent on it.
+- **Why:** the lock already refuses every contestant write, at once and in the database, so pairing the two costs
+  nothing at the close; a schema change is the operator's call.
+- **To reverse:** ask for a gap round (`/gsd-plan-phase 210 --gaps`) naming the closed-app write refusal; the page's
+  closing section then drops the "lock editing first" sentence.
