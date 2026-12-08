@@ -1,9 +1,13 @@
 -- Contestant App access: read, or set one key of one project's settings
 --
--- Reads the Contestant App's access settings of the project named by PUBLIC_PROJECT_ID from its row of public.app_settings, or sets one of them. The key a run sets:
---   underMaintenance   true | false   at access.underMaintenance: the maintenance page every app shows while it is true
+-- Reads the Contestant App's access settings of the project named by PUBLIC_PROJECT_ID from its row of public.app_settings, or sets one of them. The keys a run sets, one per run:
+--   contestantApp               true | false                          at access.contestantApp: the Contestant App is open, or closed to every contestant
+--   contestantEditing           open | nominationsLocked | locked     at access.contestantEditing: what an entity's own editor may still change; `locked` also stops registration
+--   underMaintenance            true | false                          at access.underMaintenance: the maintenance page every app shows while it is true
+--   candidateRegistrationModes  a comma list of identity_provider, email and code, or nothing
+--                                                                     at contestantApp.servedEntityTypes.candidate.registrationModes: how a candidate may register. Each mode is stored once, in the order identity_provider, email, code; the empty value stores an empty list, and the other served entity types are kept
 --
--- A key or a value outside this list is refused before anything is written. A set builds whatever member is missing on the way to its key, because the settings row bootstrap.sql writes holds no `access` member and jsonb_set adds nothing under a member that is not there. It then reads the row back and fails when the stored value is not the one asked for or another member of the settings changed. A value that is already the stored one is not written again, so `updated_at` stays as it was.
+-- A key or a value outside this list is refused before anything is written. A set builds whatever member is missing on the way to its key, because the settings row bootstrap.sql writes holds no `access` member and jsonb_set adds nothing under a member that is not there. It then reads the row back and fails when the stored value is not the one asked for or another member of the settings changed, and asks the database's own readers of the settings, private.contestant_editing_in, private.contestant_app_served_entity_types_valid and public.get_public_app_settings, whether they accept the new row. A value that is already the stored one is not written again, so `updated_at` stays as it was.
 --
 -- Run:
 --   psql -X -f infra/scripts/contestant-access.sql
@@ -23,7 +27,7 @@
 -- Exit status, which is psql's own:
 --   0:  the values are printed, and a set is stored and read back
 --   2:  the connection was refused or lost
---   3:  a finding, reported in an error whose message begins `contestant-access:`: PUBLIC_PROJECT_ID is not set or not a uuid, the project or its settings row does not exist, CONTESTANT_ACCESS_SET names an unknown key or a value its key does not take, or the value read back is not the one written. Nothing has been written.
+--   3:  a finding, reported in an error whose message begins `contestant-access:`: PUBLIC_PROJECT_ID is not set or not a uuid, the project or its settings row does not exist, the row's `settings` is not a JSON object, CONTESTANT_ACCESS_SET is not `<key>=<value>` or names an unknown key or a value its key does not take, the value read back is not the one written, or a reader of the settings refuses the new row, which happens too when the row held a value they refuse before the run. Nothing has been written.
 --
 -- Output, one `name=value` line each: `contestant_app`, `contestant_editing`, `under_maintenance` and `candidate_registration_modes` (a comma list), each followed by `source=stored` for a stored value, `source=default` for the shipped default of a value the row does not hold, or `source=invalid` for a stored value the database or the screens do not read as one of its words; then `open_for_voters`, which decides who can read the stored settings. A set prints each of the four twice, with the prefixes `before_` and `after_`, then `open_for_voters` and `changed=yes` or `changed=no`. The project id is never printed.
 \set ON_ERROR_STOP on
@@ -76,10 +80,21 @@ FROM (
     v.input = '' AS read_only,
     strpos(v.input, '=') > 0 AS pair,
     CASE v.key
+      WHEN 'contestantApp' THEN '{access,contestantApp}'
+      WHEN 'contestantEditing' THEN '{access,contestantEditing}'
       WHEN 'underMaintenance' THEN '{access,underMaintenance}'
+      WHEN 'candidateRegistrationModes' THEN '{contestantApp,servedEntityTypes,candidate,registrationModes}'
     END AS path,
     CASE
-      WHEN v.key = 'underMaintenance' AND v.word IN ('true', 'false') THEN v.word
+      WHEN v.key IN ('contestantApp', 'underMaintenance') AND v.word IN ('true', 'false') THEN v.word
+      WHEN v.key = 'contestantEditing' AND v.word IN ('open', 'nominationsLocked', 'locked') THEN to_jsonb(v.word)::text
+      WHEN v.key = 'candidateRegistrationModes' AND NOT EXISTS (
+        SELECT 1 FROM unnest(string_to_array(v.word, ',')) AS m (mode) WHERE btrim(m.mode) NOT IN ('', 'identity_provider', 'email', 'code')
+      ) THEN (
+        SELECT coalesce(jsonb_agg(c.mode ORDER BY c.position), '[]'::jsonb)::text
+        FROM unnest(ARRAY['identity_provider', 'email', 'code']) WITH ORDINALITY AS c (mode, position)
+        WHERE c.mode IN (SELECT btrim(m.mode) FROM unnest(string_to_array(v.word, ',')) AS m (mode))
+      )
     END AS value
   FROM (
     SELECT i.input, btrim(split_part(i.input, '=', 1)) AS key, btrim(substr(i.input, strpos(i.input, '=') + 1)) AS word
@@ -92,10 +107,10 @@ FROM (
   DO $$ BEGIN RAISE EXCEPTION 'contestant-access: CONTESTANT_ACCESS_SET is not of the form <key>=<value>, and nothing was written'; END $$;
 \endif
 \if :set_key_unknown
-  DO $$ BEGIN RAISE EXCEPTION 'contestant-access: CONTESTANT_ACCESS_SET names a key other than underMaintenance, and nothing was written'; END $$;
+  DO $$ BEGIN RAISE EXCEPTION 'contestant-access: CONTESTANT_ACCESS_SET names a key other than contestantApp, contestantEditing, underMaintenance and candidateRegistrationModes, and nothing was written'; END $$;
 \endif
 \if :set_value_refused
-  DO $$ BEGIN RAISE EXCEPTION 'contestant-access: CONTESTANT_ACCESS_SET gives a value its key does not take (underMaintenance takes true or false), and nothing was written'; END $$;
+  DO $$ BEGIN RAISE EXCEPTION 'contestant-access: CONTESTANT_ACCESS_SET gives a value its key does not take (contestantApp and underMaintenance take true or false, contestantEditing open, nominationsLocked or locked, candidateRegistrationModes a comma list of identity_provider, email and code), and nothing was written'; END $$;
 \endif
 
 -- One transaction. Each refusal below raises inside it, and psql then leaves without committing.
@@ -107,7 +122,8 @@ FROM (
 
 SELECT
   NOT EXISTS (SELECT 1 FROM public.projects WHERE id = $1::uuid) AS project_missing,
-  NOT EXISTS (SELECT 1 FROM public.app_settings WHERE project_id = $1::uuid) AS row_missing
+  NOT EXISTS (SELECT 1 FROM public.app_settings WHERE project_id = $1::uuid) AS row_missing,
+  EXISTS (SELECT 1 FROM public.app_settings WHERE project_id = $1::uuid AND jsonb_typeof(settings) <> 'object') AS settings_not_object
 \bind :project_uuid \gset
 
 \if :project_missing
@@ -115,6 +131,9 @@ SELECT
 \endif
 \if :row_missing
   DO $$ BEGIN RAISE EXCEPTION 'contestant-access: the project has no settings row; infra/scripts/bootstrap.sql writes it. Nothing was written'; END $$;
+\endif
+\if :settings_not_object
+  DO $$ BEGIN RAISE EXCEPTION 'contestant-access: the settings of the project are not a JSON object, and nothing was written'; END $$;
 \endif
 
 \if :read_only
@@ -126,11 +145,17 @@ SELECT
   -- Each member on the path is kept when it is an object and replaced by an empty one when it is not, and the key is set in the innermost. A value equal to the stored one is not written.
   WITH written AS (
     UPDATE public.app_settings AS s
-    SET settings = jsonb_set(s.settings, ($2::text[])[1:1],
-      CASE WHEN jsonb_typeof(s.settings #> ($2::text[])[1:1]) = 'object' THEN s.settings #> ($2::text[])[1:1] ELSE '{}'::jsonb END
-        || jsonb_build_object(($2::text[])[2], $3::jsonb))
+    SET settings = jsonb_set(s.settings, a.p[1:1],
+      CASE WHEN jsonb_typeof(s.settings #> a.p[1:1]) = 'object' THEN s.settings #> a.p[1:1] ELSE '{}'::jsonb END
+        || jsonb_build_object(a.p[2], CASE WHEN cardinality(a.p) = 2 THEN a.v ELSE
+          CASE WHEN jsonb_typeof(s.settings #> a.p[1:2]) = 'object' THEN s.settings #> a.p[1:2] ELSE '{}'::jsonb END
+            || jsonb_build_object(a.p[3],
+              CASE WHEN jsonb_typeof(s.settings #> a.p[1:3]) = 'object' THEN s.settings #> a.p[1:3] ELSE '{}'::jsonb END
+                || jsonb_build_object(a.p[4], a.v))
+        END))
+    FROM (SELECT $2::text[] AS p, $3::jsonb AS v) AS a
     WHERE s.project_id = $1::uuid
-      AND s.settings #> $2::text[] IS DISTINCT FROM $3::jsonb
+      AND s.settings #> a.p IS DISTINCT FROM a.v
     RETURNING 1
   )
   SELECT count(*) > 0 AS changed FROM written
@@ -154,6 +179,20 @@ SELECT
 
   \if :read_back_differs
     DO $$ BEGIN RAISE EXCEPTION 'contestant-access: the row read back does not hold the value asked for, or another member of its settings changed, so nothing was written'; END $$;
+  \endif
+
+  -- The database's own readers of the settings: the editing word the policies read, the served entity types the registration rule reads, and the four values a visitor of a closed project is answered, none of which may read as "invalid".
+  SELECT NOT coalesce(
+    (r.p <> '{access,contestantEditing}'::text[] OR private.contestant_editing_in(r.n) IS NOT DISTINCT FROM (r.v #>> '{}'))
+    AND private.contestant_app_served_entity_types_valid(r.n)
+    AND NOT jsonb_path_exists(public.get_public_app_settings(r.project), '$.** ? (@ == "invalid")'),
+    false
+  ) AS readers_refuse
+  FROM (SELECT $1::uuid AS project, $2::jsonb AS n, $3::text[] AS p, $4::jsonb AS v) AS r
+  \bind :project_uuid :new_settings :set_path :set_value \gset
+
+  \if :readers_refuse
+    DO $$ BEGIN RAISE EXCEPTION 'contestant-access: the database reads the new settings as invalid, so nothing was written; read the row with CONTESTANT_ACCESS_SET not set, where a value it refuses shows source=invalid'; END $$;
   \endif
 \endif
 

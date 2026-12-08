@@ -8,6 +8,12 @@
 #   1. bootstrap.sql runs once and exits 0, and its settings row holds no `access` member and the registration modes it was given.
 #   2. The read form (CONTESTANT_ACCESS_SET not set) exits 0, prints the shipped defaults for the three `access` values with `source=default`, the stored registration modes with `source=stored` and `open_for_voters=false`, never prints the project id, and leaves the row byte-identical with the same `updated_at`.
 #   3. `underMaintenance=true` exits 0, prints the value before and after and `changed=yes`, stores `true` at `access.underMaintenance` and leaves every other member of `settings` as it was; `underMaintenance=false` then stores `false`.
+#   4. `contestantEditing=locked`, then `nominationsLocked`, then `open`, each exits 0, and private.project_contestant_editing answers the word set.
+#   5. `contestantApp=false` exits 0 and private.project_contestant_app_closed answers true; `contestantApp=true` then answers false.
+#   6. With an `organization` entry planted in `contestantApp.servedEntityTypes`, `candidateRegistrationModes=identity_provider` exits 0, public.get_public_app_settings answers `["identity_provider"]` for the candidate type and the `organization` entry is unchanged; the empty value then stores `[]`.
+#   7. `candidateRegistrationModes=email,identity_provider,email` stores `["identity_provider", "email"]`: each mode once, in the order identity_provider, email, code.
+#   8. Each of these exits 3, says why on standard error in a message that begins `contestant-access:`, and leaves the settings row byte-identical with the same `updated_at`: an unknown key, a value outside its key's words for each of the four keys, a value with no `=`, a malformed project id, an id that names no project, a project with no settings row and a settings row whose `settings` is a JSON array.
+#   9. A second `underMaintenance=true` right after the first prints `changed=no` and leaves the row byte-identical with the same `updated_at`.
 #
 # How it connects. Every PG* variable is unset when the check starts, and every statement runs through `docker exec` in the database container of the instance this check started, so no other database can be reached. Each value a script reads is passed to the container by name with `docker exec -e NAME`, never on a command line, and each script is read from standard input.
 #
@@ -318,6 +324,88 @@ check_runs() {
   expect 3 maintenance_off_exit "$RUN_EXIT" 0
   value_of "SELECT coalesce((settings #> '{access,underMaintenance}')::text, 'absent') FROM public.app_settings WHERE project_id = '$PROJECT_ID';"
   expect 3 maintenance_off_stored "$VALUE" false
+
+  # 4. Contestant editing, read back by the database's own reader.
+  local word
+  for word in locked nominationsLocked open; do
+    run_command "editing-$word" "$PROJECT_ID" "contestantEditing=$word"
+    expect 4 "editing_${word}_exit" "$RUN_EXIT" 0
+    value_of "SELECT private.project_contestant_editing('$PROJECT_ID');"
+    expect 4 "editing_${word}_read_by_database" "$VALUE" "$word"
+  done
+
+  # 5. The Contestant App switched off and on.
+  run_command app-closed "$PROJECT_ID" "contestantApp=false"
+  expect 5 app_closed_exit "$RUN_EXIT" 0
+  value_of "SELECT private.project_contestant_app_closed('$PROJECT_ID');"
+  expect 5 app_closed_read_by_database "$VALUE" t
+  run_command app-open "$PROJECT_ID" "contestantApp=true"
+  expect 5 app_open_exit "$RUN_EXIT" 0
+  value_of "SELECT private.project_contestant_app_closed('$PROJECT_ID');"
+  expect 5 app_open_read_by_database "$VALUE" f
+
+  # 6. The candidate's registration modes, beside a served organization.
+  local organization_before
+  value_of "UPDATE public.app_settings SET settings = jsonb_set(settings, '{contestantApp,servedEntityTypes,organization}', '{\"registrationModes\": [\"email\"]}') WHERE project_id = '$PROJECT_ID' RETURNING (settings #> '{contestantApp,servedEntityTypes,organization}')::text;"
+  organization_before="$VALUE"
+  run_command modes-identity-provider "$PROJECT_ID" "candidateRegistrationModes=identity_provider"
+  expect 6 modes_identity_provider_exit "$RUN_EXIT" 0
+  value_of "SELECT (public.get_public_app_settings('$PROJECT_ID') #> '{contestantApp,servedEntityTypes,candidate,registrationModes}')::text;"
+  expect 6 modes_identity_provider_public_answer "$VALUE" '["identity_provider"]'
+  value_of "SELECT (settings #> '{contestantApp,servedEntityTypes,organization}')::text FROM public.app_settings WHERE project_id = '$PROJECT_ID';"
+  expect 6 modes_organization_unchanged "$([ "$VALUE" = "$organization_before" ] && echo true || echo false)" true
+  run_command modes-empty "$PROJECT_ID" "candidateRegistrationModes="
+  expect 6 modes_empty_exit "$RUN_EXIT" 0
+  value_of "SELECT (settings #> '{contestantApp,servedEntityTypes,candidate,registrationModes}')::text FROM public.app_settings WHERE project_id = '$PROJECT_ID';"
+  expect 6 modes_empty_stored "$VALUE" '[]'
+
+  # 7. Repeats and order.
+  run_command modes-repeated "$PROJECT_ID" "candidateRegistrationModes=email,identity_provider,email"
+  expect 7 modes_repeated_exit "$RUN_EXIT" 0
+  value_of "SELECT (settings #> '{contestantApp,servedEntityTypes,candidate,registrationModes}')::text FROM public.app_settings WHERE project_id = '$PROJECT_ID';"
+  expect 7 modes_repeated_stored "$VALUE" '["identity_provider", "email"]'
+
+  # 8. Refusals. Each case is `<label> <project whose row is compared> <PUBLIC_PROJECT_ID> <CONTESTANT_ACCESS_SET>`.
+  local bare_project array_project label row_project project input state_before
+  value_of 'SELECT gen_random_uuid();'
+  bare_project="$VALUE"
+  value_of "INSERT INTO public.projects (id, account_id, name) VALUES ('$bare_project', '00000000-0000-0000-0000-000000000001', 'no settings row') RETURNING id;"
+  value_of 'SELECT gen_random_uuid();'
+  array_project="$VALUE"
+  value_of "INSERT INTO public.projects (id, account_id, name) VALUES ('$array_project', '00000000-0000-0000-0000-000000000001', 'array settings') RETURNING id;"
+  value_of "INSERT INTO public.app_settings (project_id, settings) VALUES ('$array_project', '[]'::jsonb) RETURNING project_id;"
+  value_of 'SELECT gen_random_uuid();'
+  while read -r label row_project project input; do
+    row_state "$row_project"
+    state_before="$STATE"
+    run_command "refused-$label" "$project" "$input"
+    expect 8 "refused_${label}_exit" "$RUN_EXIT" 3
+    expect 8 "refused_${label}_says_why" "$(grep -q -F 'contestant-access:' "$WORK_DIR/refused-$label.err" && echo true || echo false)" true
+    row_state "$row_project"
+    expect 8 "refused_${label}_row_unchanged" "$([ "$STATE" = "$state_before" ] && echo true || echo false)" true
+  done <<CASES
+unknown_key $PROJECT_ID $PROJECT_ID voterApp=false
+app_not_boolean $PROJECT_ID $PROJECT_ID contestantApp=no
+editing_not_word $PROJECT_ID $PROJECT_ID contestantEditing=closed
+maintenance_not_boolean $PROJECT_ID $PROJECT_ID underMaintenance=yes
+mode_unknown $PROJECT_ID $PROJECT_ID candidateRegistrationModes=email,sms
+no_equals $PROJECT_ID $PROJECT_ID underMaintenance
+malformed_project_id $PROJECT_ID not-a-uuid underMaintenance=true
+no_such_project $PROJECT_ID $VALUE underMaintenance=true
+no_settings_row $bare_project $bare_project underMaintenance=true
+settings_not_object $array_project $array_project underMaintenance=true
+CASES
+
+  # 9. A repeated set writes nothing.
+  run_command repeat-first "$PROJECT_ID" "underMaintenance=true"
+  expect 9 repeat_first_changed "$(output_line repeat-first changed)" "changed=yes"
+  row_state "$PROJECT_ID"
+  state_before="$STATE"
+  run_command repeat-second "$PROJECT_ID" "underMaintenance=true"
+  expect 9 repeat_second_exit "$RUN_EXIT" 0
+  expect 9 repeat_second_changed "$(output_line repeat-second changed)" "changed=no"
+  row_state "$PROJECT_ID"
+  expect 9 repeat_second_row_unchanged "$([ "$STATE" = "$state_before" ] && echo true || echo false)" true
 }
 
 main "$@"
