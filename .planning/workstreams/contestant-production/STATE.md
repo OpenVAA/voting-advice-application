@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
-current_plan: 210-02 (210-01 done; 207-09, the operator session, in progress)
+current_plan: 210-03 (210-01 and 210-02 done; 207-09, the operator session, in progress)
 status: executing
-stopped_at: Completed 210-01-PLAN.md
-last_updated: "2026-12-08T22:23:57.027Z"
-last_activity: 2026-12-08 -- 210-01 done (contestant-access settings command and its isolated-instance check in sql-lint); 210-02 next
-state_head: a34396fc55c9dc5b96fb78045245fa5d5dca5bc5
+stopped_at: Completed 210-02-PLAN.md
+last_updated: "2026-12-08T22:29:00.917Z"
+last_activity: 2026-12-09 -- 210-02 done (posthog-read exception-count, the $exception count of one probe build); 210-03 and 210-04 next
+state_head: 100e69d56288f9ce70d65f72ae2be10bafb8bcdf
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 115
-  completed_plans: 109
+  completed_plans: 110
   percent: 88
 ---
 
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 210 (beside 207, whose 207-09 operator session is in progress)
-Plan: 1 of 7 (done: 210-01; next 210-02, wave 1, then 210-03 and 210-04); phase 207: 8 of 9 done, 207-09 in progress
+Plan: 2 of 7 (done: 210-01, 210-02; next 210-03 and 210-04, wave 2); phase 207: 8 of 9 done, 207-09 in progress
 Status: Executing
-Last activity: 2026-12-08
+Last activity: 2026-12-09
 
 Progress: [█████████░] 88%
 
@@ -257,6 +257,7 @@ Progress: [█████████░] 88%
 - [Phase 210]: 210-01: infra/scripts/contestant-access.sql is the settings command: PUBLIC_PROJECT_ID required, CONTESTANT_ACCESS_SET <key>=<value> (contestantApp, contestantEditing, underMaintenance, candidateRegistrationModes); unset = read only (BEGIN READ ONLY, works under default_transaction_read_only=on)
 - [Phase 210]: 210-01: a set builds missing parents, reads the value back per level, and requires contestant_editing_in, contestant_app_served_entity_types_valid and get_public_app_settings to accept the whole new row; a row already refused blocks every set (210-01-A)
 - [Phase 210]: 210-01: check-contestant-access.sh (instance contestant-access-check, port base 55700) runs in sql-lint after the bootstrap check; neither file has a package.json key; sql-lint timeout 30
+- [Phase 210]: 210-02: posthog-read exception-count filters on the top-level property clientBuild (the record's build), not a search inside $exception_list; its first use is the sitting's read, and a count that stays 0 is checked in PostHog's SQL editor before any conclusion
 
 ### Carried to later phases
 
@@ -290,6 +291,7 @@ Progress: [█████████░] 88%
 | 208.1-06 | ~63 min (55 min run) | 2 | 5 |
 | 208.1-07 | ~3 h 5 min | 2 | 11 |
 | Phase 210 P01 | 25 min | 3 tasks | 6 files |
+| Phase 210 P02 | 3min | 2 tasks | 2 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -366,7 +368,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-08T22:23:56.492Z
-**Stopped At:** Completed 210-01-PLAN.md
+**Last session:** 2026-12-08T22:29:00.345Z
+**Stopped At:** Completed 210-02-PLAN.md
 **Resume File:** None
 **Next:** 210-02 (`/gsd-execute-phase 210 --ws contestant-production`), then 210-03 and 210-04; 207-09's sitting runs alongside.
