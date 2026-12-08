@@ -75,3 +75,5 @@ The commits after `be0fb64ab` change `.planning/` only: `git diff --stat be0fb64
 is empty. **The operator deploys this HEAD at session 1 step 1**: the HEAD of `feat/v2.18-contestant-production` after
 plan 207-08's last commit, whose `apps/`, `packages/`, `tests/` and `infra/` equal those of `be0fb64ab`. Step 0 of the
 session script refuses any other commit than the checked-out HEAD.
+
+**Superseded 2026-12-08:** session 1 deploys the HEAD of phase 206's full run, named in `206-13-full-run.md`; this tree predates F-01 and the commits since `be0fb64ab`.

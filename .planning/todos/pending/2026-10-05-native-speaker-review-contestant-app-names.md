@@ -804,3 +804,8 @@ for (const [ns, keys] of byNamespace) {
 ```
 
 The merged todo is kept at `.planning/todos/completed/2026-11-12-179.2-native-speaker-review-of-the-phase-strings.md`.
+
+## Resolved parts
+
+- **fi and sv:** reviewed by native speakers on 2026-12-08 in phase 206 (the export at `18be0dbeb`); no corrections returned, so none applied (OD-206-10-2). Evidence: `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/206-FINDINGS.md`, `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-11-apply.md`.
+- **da, et, fr and lb stay open:** out of phase 206's scope (D-71). This todo stays pending for them.

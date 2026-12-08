@@ -49,17 +49,21 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 - [x] **I18N-08**: A Finnish-default instance serves Finnish at unprefixed URLs and Swedish and English under their prefixes (`2026-05-30-paraglide-baselocale-vs-runtime-default-divergence.md`)
 - [x] **I18N-09**: The project's default locale has one source, `projects.default_locale`, read by every place that needs a default (`2026-10-09-175-three-unconnected-default-locales.md`)
 - [ ] **I18N-10**: The Contestant App's fi and sv strings are reviewed by native speakers and corrected (`2026-10-05-native-speaker-review-contestant-app-names.md`, with the sv parts of `2026-11-11-179-1-da-sv-strings-native-reader.md`)
-- [ ] **I18N-11**: The entry flow's strings and long button labels fit 320 px in fi, sv and en (`2026-10-16-178-entry-flow-strings-at-320-px-in-six-locales.md`)
+  - Waived (OD-206-10-2): fi and sv reviewed by native speakers on the export at `18be0dbeb`; no text changes returned, so none applied. Not shown: the reviewers' roles (not recorded). da/et/fr/lb out of scope (D-71).
+- [x] **I18N-11**: The entry flow's strings and long button labels fit 320 px in fi, sv and en (`2026-10-16-178-entry-flow-strings-at-320-px-in-six-locales.md`)
+  - Complete: 320 px fit in fi, sv and en pinned by `contestant-entry-phone` (+39) and `contestant-identity-provider` (+4), green in `206-full`.
 - [x] **I18N-12**: Account-access mails carry the project's app name and translation overrides (`2026-11-28-account-access-mails-use-project-customisation.md`)
 
 ### Accessibility sign-off (A11Y)
 
-- [ ] **A11Y-08**: The whole candidate entry flow is walked by keyboard alone and with a screen reader, in fi and en, and every defect found is fixed (`2026-10-16-178-the-entry-flow-by-keyboard-and-with-a-screen-reader.md`)
+- [x] **A11Y-08**: The whole candidate entry flow is walked by keyboard alone and with a screen reader, in fi and en, and every defect found is fixed (`2026-10-16-178-the-entry-flow-by-keyboard-and-with-a-screen-reader.md`)
+  - Complete (C.16–C.19 carried to 207-09): walked 2026-12-08 in fi and en, keyboard and screen reader, 49 flow rows pass (`206-WALK.md`); the one defect (F-01) fixed and pinned (206-12). Not shown: the readers, browsers and versions (not recorded); the staging rows C.16–C.19, carried to 207-09.
 - [x] **A11Y-09**: Form-control edges on the shaded page meet 3:1 contrast (`2026-10-16-178-control-edge-contrast-on-the-shaded-page.md`)
 - [x] **A11Y-10**: The logout modal's unsaved-changes state, reached over a dirty profile, a dirty question and the dirty nomination-details editor (the three routes that raise the navigation guard), and the empty-answer candidate states are covered by the axe scan; the native `window.confirm` that PreventNavigation raises is a stated limit no axe scan can reach, covered by the behaviour tests (amended 2026-11-28 by operator ruling: the prevent-navigation prompt is a native confirm) (`2026-08-27-147-prevent-navigation-modal-unscanned.md`, `2026-08-27-147-empty-answer-candidate-states-unscanned.md`)
 - [x] **A11Y-11**: The Tabs component follows the APG tabs pattern (roles, roving tabindex, arrow keys) (`2026-11-28-tabs-component-apg-keyboard-pattern.md`)
 - [x] **A11Y-12**: The Expander follows the disclosure pattern (`2026-11-28-expander-disclosure-pattern-refactor.md`)
 - [ ] **A11Y-13**: A password a major browser suggests on the set-password view passes the rule list (`2026-10-16-178-browser-suggested-passwords-against-the-rule-list.md`)
+  - Waived (OD-206-10-1): no browser shape was recorded (`SITTING` null, `RECORDED_SHAPES` empty). The rule list asks only for length, and not the address, since `011be2a88`, and the publicly described suggestion shapes (`PUBLIC_DESCRIBED_SHAPES`) pass in the unit tests. Not shown: a recorded browser suggestion passing.
 
 ### Candidate experience (UX)
 
@@ -120,15 +124,15 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | LOAD-06 | Phase 207 | Pending |
 | I18N-08 | Phase 202 | Complete |
 | I18N-09 | Phase 202 | Complete |
-| I18N-10 | Phase 206 | Pending |
-| I18N-11 | Phase 206 | Pending |
+| I18N-10 | Phase 206 | Waived (OD-206-10-2) |
+| I18N-11 | Phase 206 | Complete |
 | I18N-12 | Phase 203 | Complete |
-| A11Y-08 | Phase 206 | Pending |
+| A11Y-08 | Phase 206 | Complete (C.16–C.19 carried to 207-09) |
 | A11Y-09 | Phase 200 | Complete |
 | A11Y-10 | Phase 200 | Complete (as amended 2026-11-28) |
 | A11Y-11 | Phase 200 | Complete |
 | A11Y-12 | Phase 200 | Complete |
-| A11Y-13 | Phase 206 | Pending |
+| A11Y-13 | Phase 206 | Waived (OD-206-10-1) |
 | UX-01 | Phase 205 | Complete |
 | UX-02 | Phase 205 | Complete |
 | UX-03 | Phase 205 | Complete |

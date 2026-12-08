@@ -24,3 +24,9 @@ At 320 px wide (a phone, or a desktop browser's device mode), in each of `da`, `
 - Also seen by nobody yet: `ErrorMessage inline` centred under start-aligned labels; the forgot-password link announced as a button (`Button` with an `href` renders `role="button"`); the code sign-in's long refusal sentence; the login screen's footer placed last in its actions; the reset page's support button under the main button.
 
 `contestant-entry-phone` measures these screens for overflow at 320 and 390 px in `en` only; the identity-provider panel at phone width is not measured (the base dataset does not allow that mode).
+
+## Resolved parts
+
+- **fi and sv, with en:** the entry flow's screens and the identity provider's views are measured at 320 px by phase 206's fit tests (`contestant-entry-phone` +39, `contestant-identity-provider` +4), green in the phase's full run `tests/e2e-runs/206-full` (`.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`).
+- **The forgot-password link announced as a button:** fixed by 206-12 (a `Button` with an `href` is a link; F-01).
+- **da, et, fr and lb stay open.** This todo stays pending for them.

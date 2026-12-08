@@ -17,7 +17,7 @@ stops the script with `GATE_FAIL step=N reason=…` (exit 3); fix the cause and 
 | `SUPABASE_PUBLISHABLE_KEY` exported (staging's publishable key) | 4, 7 |
 | `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` of the staging database (`postgres`), as in `infra/envs/staging/supabase/README.md` | 5 (served copy), 9, 10 |
 | `SMOKE_CONTESTANT_EMAIL` and `SMOKE_CONTESTANT_PASSWORD` from the keychain item `openvaa-staging-smoke-contestant` (tests/README.md, Deployed smoke run) | 8 |
-| The commit to deploy: the HEAD of `feat/v2.18-contestant-production` named in `evidence/207-08-full-run.md`, checked out | 0, 1 |
+| The commit to deploy: the HEAD of `feat/v2.18-contestant-production` named in phase 206's `206-13-full-run.md` (`tests/e2e-runs/206-full/head`), checked out | 0, 1 |
 | A screen reader, and the identity provider's test identities for staging | the C.16–C.19 walk |
 | About two and a half hours, with the workstation kept awake (`caffeinate -i`) | all |
 

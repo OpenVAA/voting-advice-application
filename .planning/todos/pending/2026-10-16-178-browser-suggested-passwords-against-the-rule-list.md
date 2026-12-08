@@ -23,3 +23,9 @@ In three browsers (Chrome, Safari and Firefox), open the set-password view (a ma
 - The auth service requires 8 characters as well; a suggestion the rule list accepts is never refused by it.
 
 Record each browser's version and one suggested password's shape (not the password itself). No automated test covers this.
+
+## Status
+
+- The phase 206 sitting's password part was skipped at the operator's decision (OD-206-10-1); no browser shape was recorded (`SITTING` null, `RECORDED_SHAPES` empty). A11Y-13 is Waived (OD-206-10-1).
+- Since `011be2a88` the rule list asks only for length, and not the address; the publicly described suggestion shapes (`PUBLIC_DESCRIBED_SHAPES`) pass in the unit tests.
+- Reopening needs the shape recording of `.planning/workstreams/contestant-production/phases/206-candidate-flow-sign-off-language-fit-and-accessibility/206-WALK.md` § Browser-suggested passwords (Chrome, Firefox, Safari, a password manager; set-password and reset), with `SITTING` filled. This todo stays pending (operator ruling, 2026-12-08).

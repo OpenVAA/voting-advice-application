@@ -66,7 +66,9 @@
 
 ## Gap round
 
-Phase 206 open: gap round required.
+Phase 206 closed 2026-12-08: gap round 206-12, 206-13; full run `tests/e2e-runs/206-full` (1018/1018, `evidence/206-13-full-run.md`).
+
+Todos: the keyboard and screen-reader todo is resolved (moved to `completed/`); the fi/sv parts of the 2026-10-05 native-names todo, the sv part of the 179.1 todo and the fi/sv/en parts of the 320 px todo are resolved, their da/et/fr/lb (179.1: da) parts stay open in `pending/`; the browser-suggested passwords todo stays pending (OD-206-10-1); the dialog delayed-autofocus item is filed as a pending todo.
 
 Plan it with `/gsd-plan-phase 206 --gaps`. The gap round always has at least one plan, even with zero findings, because it makes the phase's one full-suite run. That run is judged against `209-full-2` (973) plus the summed deltas: +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, plus the gap round's own. Every finding (F-01 to F-03) is pinned by a test or a scan seen red first, or for F-02/F-03 carried by name to the Phase 207 staging session. Its last plan closes the todos of CONTEXT § Todos: only the 179.1 sv part and the 2026-10-05 fi/sv parts (D-71), whose da/et/fr/lb parts stay open. It also records the PreventNavigation confirm and the 201 stated limits as accepted (C.4, C.5).
 

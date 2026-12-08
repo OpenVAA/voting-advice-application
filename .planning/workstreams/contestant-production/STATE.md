@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 206-13 (206-01..206-12 done, gap round: 206-13 next; 207-01..207-08 done, 207-09 next)
+current_plan: 207-09 (phase 206 complete, 13/13; 207-01..207-08 done, 207-09 next)
 status: executing
-stopped_at: Completed 206-12-PLAN.md (Button href role fix; covering run 206-12-perm-closed-project 1018/1018)
-last_updated: "2026-12-08T17:30:00.000Z"
-last_activity: 2026-12-08 -- 206-12 closed (F-01 fixed: a Button with an href is a link); 206-13, the phase's full run, next
+stopped_at: Completed 206-13-PLAN.md (phase 206 closed; full run 206-full 1018/1018)
+last_updated: "2026-12-08T18:50:00.000Z"
+last_activity: 2026-12-08 -- phase 206 closed by 206-13 (full run 206-full 1018/1018; C.16–C.20 carried to 207-09); 207-09 next
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 108
-  completed_plans: 106
-  percent: 98
+  completed_plans: 107
+  percent: 99
 ---
 
 # Project State
@@ -27,17 +27,21 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207
-Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session); phase 206: 12 of 13 done (gap round: 206-12 fixed F-01; next 206-13, the phase's full run)
+Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session, which deploys the HEAD of `206-full` and walks 206's C.16–C.20); phase 206: complete 2026-12-08 (13 of 13)
 Status: Ready to execute
 Last activity: 2026-12-08
 
-Progress: [██████████] 97%
+Progress: [██████████] 99%
 
 ## Progress
 
-**Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 206-13 (206-01..206-12 done; 207-01..207-08 done, 207-09 next)
-**Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
+**Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
+**Current Plan:** 207-09 (phase 206 complete; 207-01..207-08 done, 207-09 next)
+**Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (Phase 206 closing run, 206-13): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `207-full` (1017): `perm-candidate-editing` +1 (`656ffd9fa`, `answer-all.spec.ts` replaced by `questions-overview.spec.ts`), all else +0; titles renamed by `e5a3cfca2` (`perm-contestant-nominations`, 1) and 206-12 `3f80765d5` (`perm-organization-editing`, 2). Against `209-full-2` (973): +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, +1 `voter-portrait-cache`, +1 `perm-candidate-editing`. Record in `phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`. It is the baseline for the next phase's deltas.
+
+**Previous full run:** `tests/e2e-runs/207-full`, 1017/1017 at `be0fb64ab` (Phase 207 plans 01-08 and phase 206's agent plans): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `209-full-2` (973): `contestant-entry-phone` +39, `contestant-identity-provider` +4, `voter-portrait-cache` +1; record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-08-full-run.md`.
+
+**Previous full run:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
 
@@ -223,6 +227,7 @@ Progress: [██████████] 97%
 - [Phase 206]: 206-11: no corrections, no run
 - [Phase 206]: 206-12: F-01 fixed: a `Button` with `href` is an `<a>` with no role (link), a disabled/loading one `role="link"` with `aria-disabled`, a `<button>` `role="button"`; no `href` Button acts, so no call site passes `role="button"`; 7 E2E locators and 8 unit assertions moved to link; covering run `206-12-perm-closed-project` 1018/1018 (`207-full` 1017 + `perm-candidate-editing` +1)
 - [Phase 206]: 206-12: 'Jobs Monitoring' cannot be planted red in admin-access, perm-closed-project or the perm-candidate-editing setup (their closures hold the admin anchor projects that sign in through it); proven through `expectAdminHome` in admin-account-flows and invitation-landing
+- [Phase 206]: 206-13: F-02 (C.16–C.19) carried by name to 207-09 with a local coverage map by test title (`evidence/206-13-carry.md`), F-03 (C.20) is 207-09 step 10; a non-pass outcome there is a pending todo naming A11Y-08 and does not reopen 206. Full run `206-full` 1018/1018 at `d8666e2dd` closes the phase; 207-09 deploys that HEAD. I18N-11 and A11Y-08 complete; I18N-10 and A11Y-13 waived (OD-206-10-2, OD-206-10-1), left unticked
 - [Phase 206]: 206-08: the default edge runtime serves account-access only with apps/supabase/supabase/functions/.env; the walk's recipe makes it with the suite project id and removes it afterwards
 - [Phase 206]: 206-06: review screenshots are opt-in (PLAYWRIGHT_REVIEW_SHOTS): full-page PNGs at 390 px for the entry flow and 320 px for the nomination editor, artefacts not baselines
 - [Phase 206]: 206-06: the 24 sheet rows no screen shows stay in the sheets, listed in the README as probably unused (OD-206-06-1)
