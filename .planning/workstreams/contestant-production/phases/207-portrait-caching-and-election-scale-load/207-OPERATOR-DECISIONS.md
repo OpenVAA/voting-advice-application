@@ -88,3 +88,59 @@ option; none blocks a later plan.
 - **Alternatives:** create the probe and then delete it before the full run.
 - **Why:** no extra write or delete, and the teardown's prefix covers both files' accounts.
 - **To reverse:** run one `create --count <n>` in step 5.
+
+## 207-09-A: unattended, a step-2 configuration value the API does not give is recorded as unknown
+
+- **Decided:** with `--secrets-file`, `api_or_ask` records `<KEY>=unknown source=api-unset` instead of asking.
+  This covers the plan, compute, PostgREST pool and max rows, and the pooler mode, size and client limit. With
+  `--first-sign-in` off, `rate_limit_verify` is covered too. A missing `rate_limit_otp` still stops the run as an
+  unattended question, because the sign-in budget is computed from it.
+- **Alternatives:** stop at step 2 on any such value (`reason=unattended-question`). That is the orchestrator's
+  general rule for questions.
+- **Why:** step 2 runs after the deploy, and the D-85 configuration block is a record, not a gate. The Management API
+  returns `db_pool: null` when the default applies. A stop there would end every unattended sitting after its deploy,
+  for a value Task 3 can report as unknown.
+- **To reverse:** in `evidence/207-session-1.sh`, delete the `elif [ "$UNATTENDED" = yes ]` branch of `api_or_ask` and
+  the unattended `rate_limit_verify` branch.
+
+## 207-09-B: unattended, step 7 records BOUND=unnamed and the bound is named afterwards
+
+- **Decided:** with `--secrets-file`, step 7 records `BOUND=unnamed` and `bound_unattended=deferred` instead of asking.
+  Steps 8 and 9 then restore staging and tear down at once. When the peak was not met, step 11 routes
+  `LOAD06_ROUTE=name-the-bound-then-rerun-from-11-with-bound`. The new flag `--bound NAME`, accepted only with
+  `--from 11`, records the name (`bound_source=flag`) and recomputes the route.
+- **Alternatives:** stop at step 7. The override and the 5,000 accounts would then stay on staging until someone
+  resumed with `--from 8`. Step 11 would also print `BOUND=none` for a bound nobody named.
+- **Why:** the bound is a judgement over the per-step lines, which are all in the record. Stopping would keep staging
+  on the load project for no gain.
+- **To reverse:** replace the unattended branch at the end of `step7` with `ask "BOUND:"`. Unattended, that stops with
+  `unattended-question`.
+
+## 207-09-C: unattended, the database connection and the smoke contestant are derived
+
+- **Decided:** when the secrets file lacks them, the script derives the following:
+  - `PGPASSWORD` from `SUPABASE_DB_PASSWORD`;
+  - `PGHOST` from the Management API's pooler config (`database_type` `PRIMARY`, `db_host`, which must have the shape
+    `*.pooler.supabase.com`);
+  - `PGUSER=postgres.<ref>`, `PGPORT=5432` and `PGDATABASE=postgres`;
+  - `PGSSLMODE=verify-full` against `infra/certs/supabase-root-2021-ca.crt`;
+  - the smoke contestant from the keychain item `openvaa-staging-smoke-contestant`, waiting at most 30 s.
+
+  Step 0 then makes one `select 1` before any write.
+- **Alternatives:** require every `PG*` and `SMOKE_CONTESTANT_*` name in the file itself.
+- **Why:** the standing secrets file holds the Supabase keys and `SUPABASE_DB_PASSWORD`, not libpq variables. The
+  derivation is the one 190.1.1-16's sitting used, and it was measured as working from a workstation (the direct host
+  resolves to IPv6 only). A missing name still stops the run before step 0, named, and `--secrets-check` shows which
+  names were derived.
+- **To reverse:** delete `derive_secrets`'s pooler and keychain blocks. The missing names are then reported, and the
+  operator adds them to the file.
+
+## 207-09-D: the unattended approval wait is bounded at 3600 s from the run's start
+
+- **Decided:** `--approval-timeout` (default 3600 s) bounds the whole wait, including the build before the `staging`
+  job asks. The script polls `pending_deployments` every 15 s and prints the `AWAITING_STAGING_APPROVAL` line once.
+- **Alternatives:** a separate bound for the build and for the approval; or no bound, as in the attended
+  `gh run watch`.
+- **Why:** one bound is simple, and an hour covers the 15-20 minutes step 1 takes with room to spare. A run that
+  completes before it reaches the environment goes on to `gh run watch`, whose exit status decides.
+- **To reverse:** pass `--approval-timeout <seconds>`, or change `APPROVAL_TIMEOUT` in the script.
