@@ -304,7 +304,7 @@ Plans:
 - [x] 206-10-PLAN.md — Operator checkpoint: the sitting, `206-FINDINGS.md` ("gap round required"), recorded shapes (I18N-10, A11Y-08, A11Y-13) (wave 6, `autonomous: false`)
 - [x] 206-11-PLAN.md — Returned review sheets applied as text only, guards, targeted runs of fi/sv-reading projects (I18N-10) (wave 7)
 - [ ] 206-12-PLAN.md — Gap round, F-01: a `Button` with an `href` announced as a link (`role` per element: none on `<a href>`, `link` on the disabled `<a>`, `button` on `<button>`), unit tests red first, href-Button locators moved to `link` and seen red with the old role planted, targeted runs of the affected and scan projects (A11Y-08) (wave 8)
-- [ ] 206-13-PLAN.md — Gap round close: F-02 (C.16–C.19) and F-03 (C.20) carried by name to 207-09 with the local coverage map, dialog-focus item filed; the phase's one full-suite run `206-full` reconciled against `207-full` (1017) and `209-full-2` plus deltas; requirements ticked (I18N-10 per OD-206-10-2, A11Y-13 per OD-206-10-1), todos closed by part, phase complete (I18N-10, I18N-11, A11Y-08, A11Y-13) (wave 9)
+- [ ] 206-13-PLAN.md — Gap round close: F-02 (C.16–C.19) and F-03 (C.20) carried by name to 207-09 with the local coverage map, dialog-focus item filed; the phase's one full-suite run `206-full` reconciled against `207-full` (1017) plus deltas (1018 at planning); I18N-11 and A11Y-08 ticked, I18N-10 and A11Y-13 waived (OD-206-10-2, OD-206-10-1), 207-09 repointed to the `206-full` HEAD, todos closed by part, phase complete (I18N-10, I18N-11, A11Y-08, A11Y-13) (wave 9)
 **UI hint**: yes
 
 ### Phase 207: Portrait Caching and Election-Scale Load
