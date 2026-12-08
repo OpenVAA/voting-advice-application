@@ -27,7 +27,7 @@ A card whose nomination has a decided parent notice that has not been dismissed 
 
 ### Edit, Delete and Add
 
-A card of a nomination the editor manages offers Edit and Delete while an entry to the editor is offered and neither lock is on; any other card holds no control.
+A card of a nomination the editor manages offers Delete and Edit, side by side in that order, while an entry to the editor is offered and neither lock is on; any other card holds no control.
 
 - **Edit** leads to the editor's details step with the election and the constituency of every nomination the editor manages chosen, so that the card's nomination is shown with the others and none of them is about to be removed. For an organization each constituency is chosen in its own nomination's election alone, so two elections over one constituency group are not given each other's constituencies.
 - **Delete** writes nothing and opens no dialog: it is a `ButtonWithConfirmation` that confirms inline. The card then asks whether the nomination is to be deleted, holds no Edit, and offers Confirm and Cancel; Cancel takes the question back.
@@ -442,7 +442,23 @@ Return follows it and leads to the entity's home wherever the main button leads 
               </p>
             {/if}
             {#if actionIds.has(nomination.id)}
-              <div class="mt-md gap-sm flex flex-wrap">
+              <!-- Delete and Edit share a row; the inline question of Delete takes the whole row in place of both. -->
+              <div class="mt-md gap-sm grid grid-cols-2">
+                <div class={confirming === nomination.id ? 'col-span-2' : undefined}>
+                  <ButtonWithConfirmation
+                    confirmationType="inline"
+                    bind:open={() => confirming === nomination.id, (open) => setConfirming(nomination, open)}
+                    text={t('contestantApp.nominations.delete')}
+                    icon="removeFromList"
+                    iconPos="left"
+                    color="warning"
+                    disabled={deleting}
+                    modalTitle={t('contestantApp.nominations.deletePrompt')}
+                    confirmLabel={t('contestantApp.nominations.deleteConfirm')}
+                    cancelLabel={t('contestantApp.nominations.deleteCancel')}
+                    onConfirm={() => confirmDelete(nomination)}
+                    data-testid="contestant-nomination-delete" />
+                </div>
                 {#if confirming !== nomination.id}
                   <Button
                     text={t('contestantApp.nominations.edit')}
@@ -451,19 +467,6 @@ Return follows it and leads to the entity's home wherever the main button leads 
                     href={editHref}
                     data-testid="contestant-nomination-edit" />
                 {/if}
-                <ButtonWithConfirmation
-                  confirmationType="inline"
-                  bind:open={() => confirming === nomination.id, (open) => setConfirming(nomination, open)}
-                  text={t('contestantApp.nominations.delete')}
-                  icon="removeFromList"
-                  iconPos="left"
-                  color="warning"
-                  disabled={deleting}
-                  modalTitle={t('contestantApp.nominations.deletePrompt')}
-                  confirmLabel={t('contestantApp.nominations.deleteConfirm')}
-                  cancelLabel={t('contestantApp.nominations.deleteCancel')}
-                  onConfirm={() => confirmDelete(nomination)}
-                  data-testid="contestant-nomination-delete" />
               </div>
             {/if}
           </NominationCard>
