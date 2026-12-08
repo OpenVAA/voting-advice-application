@@ -4,6 +4,8 @@ This page is for whoever runs a deployed OpenVAA instance after it is up. It cov
 
 Each section below says when the procedure is used, gives its command and the result to expect, and links to the step of the staging runbooks where it was carried out and measured. The runbooks hold the full procedure, with every check; this page is the summary. The values quoted are staging's, each with the date it was read.
 
+The operator of a Contestant App launch follows [Contestant App launch](/developers-guide/deployment/contestant-app-launch): opening, locking, re-opening and closing the app, its incidents and its pre-launch checks.
+
 ## Election-day scaling
 
 **When:** ahead of a peak whose time is known, such as an election day. Target tracking adds tasks only once it sees the load, so for a known peak the floor is raised beforehand by a scheduled action, and the tasks are running when the voters arrive.
@@ -65,6 +67,8 @@ git push origin <fixed commit>:refs/heads/deploy/staging
 Expected: the run asks the `staging` environment's reviewer twice. Once the first review is approved the plan job builds, plans and prints the plan in the run's summary. Once the second is approved, given with that plan on screen, the deploy job plans again and refuses a plan that differs from the one shown, then runs the migrations and the functions, applies, waits for the rollout to read `COMPLETED`, runs the smoke specs and reads `/api/health` serving the pushed commit. A red run keeps what it already did, pushed migrations included, so a later fix is again a new commit on `deploy/staging`. See [§ The gated job and its order](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#the-gated-job-and-its-order) and [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery) of the infrastructure README, and [Step 11](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-11-the-restore-and-the-stop-signal) for the apply that brought staging's state and service back together.
 
 A release that starts but fails the smoke run is not rolled back automatically: the stack keeps serving it until a fixed commit is deployed. Rolling back to the previous task definition when the smoke run fails is future work (FUT-10).
+
+A release that starts but misbehaves can be returned to an earlier image by a hand plan and apply of that image's digest, as [Contestant App launch § Incident: rolling back](/developers-guide/deployment/contestant-app-launch#incident-rolling-back) describes.
 
 ## Client errors
 
