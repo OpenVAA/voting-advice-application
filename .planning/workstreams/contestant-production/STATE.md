@@ -1,18 +1,20 @@
 ---
-gsd_state_version: 1.0
+gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 207-09 (phase 206 complete, 13/13; 207-01..207-08 done, 207-09 next)
+current_phase: 210
+current_plan: 210-02 (210-01 done; 207-09, the operator session, in progress)
 status: executing
-stopped_at: Completed 206-13-PLAN.md (phase 206 closed; full run 206-full 1018/1018)
-last_updated: "2026-12-08T18:50:00.000Z"
-last_activity: 2026-12-08 -- phase 206 closed by 206-13 (full run 206-full 1018/1018; C.16–C.20 carried to 207-09); 207-09 next
+stopped_at: Completed 210-01-PLAN.md
+last_updated: "2026-12-08T22:23:57.027Z"
+last_activity: 2026-12-08 -- 210-01 done (contestant-access settings command and its isolated-instance check in sql-lint); 210-02 next
+state_head: a34396fc55c9dc5b96fb78045245fa5d5dca5bc5
 progress:
   total_phases: 16
   completed_phases: 14
-  total_plans: 108
-  completed_plans: 107
-  percent: 99
+  total_plans: 115
+  completed_plans: 109
+  percent: 88
 ---
 
 # Project State
@@ -26,17 +28,17 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 207
-Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session, which deploys the HEAD of `206-full` and walks 206's C.16–C.20); phase 206: complete 2026-12-08 (13 of 13)
-Status: Ready to execute
+Phase: 210 (beside 207, whose 207-09 operator session is in progress)
+Plan: 1 of 7 (done: 210-01; next 210-02, wave 1, then 210-03 and 210-04); phase 207: 8 of 9 done, 207-09 in progress
+Status: Executing
 Last activity: 2026-12-08
 
-Progress: [██████████] 99%
+Progress: [█████████░] 88%
 
 ## Progress
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
-**Current Plan:** 207-09 (phase 206 complete; 207-01..207-08 done, 207-09 next)
+**Current Plan:** 210-02 (210-01 done 2026-12-08; 207-09, the operator session, in progress)
 **Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (Phase 206 closing run, 206-13): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `207-full` (1017): `perm-candidate-editing` +1 (`656ffd9fa`, `answer-all.spec.ts` replaced by `questions-overview.spec.ts`), all else +0; titles renamed by `e5a3cfca2` (`perm-contestant-nominations`, 1) and 206-12 `3f80765d5` (`perm-organization-editing`, 2). Against `209-full-2` (973): +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, +1 `voter-portrait-cache`, +1 `perm-candidate-editing`. Record in `phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/207-full`, 1017/1017 at `be0fb64ab` (Phase 207 plans 01-08 and phase 206's agent plans): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `209-full-2` (973): `contestant-entry-phone` +39, `contestant-identity-provider` +4, `voter-portrait-cache` +1; record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-08-full-run.md`.
@@ -252,6 +254,9 @@ Progress: [██████████] 99%
 - [Phase 207]: 207-07: one account per session, the wrapper refuses a short accounts file; the run aborts on page/save errors only (operator decisions 207-07-A..C)
 - [Phase 207]: 207-08: the phase full run is judged against 1017 (209-full-2 973 + phase 206 +43 + 207-02 +1); 207-full green 1017/1017, 0 removed, 44 added
 - [Phase 207]: 207-08: operator session 1 is evidence/207-session-1.sh (steps 0-11, --copy override primary, gates exit 3, writes after y, --from STEP); the operator deploys the HEAD after 207-08, code-identical to be0fb64ab
+- [Phase 210]: 210-01: infra/scripts/contestant-access.sql is the settings command: PUBLIC_PROJECT_ID required, CONTESTANT_ACCESS_SET <key>=<value> (contestantApp, contestantEditing, underMaintenance, candidateRegistrationModes); unset = read only (BEGIN READ ONLY, works under default_transaction_read_only=on)
+- [Phase 210]: 210-01: a set builds missing parents, reads the value back per level, and requires contestant_editing_in, contestant_app_served_entity_types_valid and get_public_app_settings to accept the whole new row; a row already refused blocks every set (210-01-A)
+- [Phase 210]: 210-01: check-contestant-access.sh (instance contestant-access-check, port base 55700) runs in sql-lint after the bootstrap check; neither file has a package.json key; sql-lint timeout 30
 
 ### Carried to later phases
 
@@ -284,6 +289,7 @@ Progress: [██████████] 99%
 | 208-05 | ~95 min | 3 | 25 |
 | 208.1-06 | ~63 min (55 min run) | 2 | 5 |
 | 208.1-07 | ~3 h 5 min | 2 | 11 |
+| Phase 210 P01 | 25 min | 3 tasks | 6 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -360,6 +366,7 @@ Progress: [██████████] 99%
 
 ## Session Continuity
 
-**Stopped At:** Completed 206-12-PLAN.md (Button href role fix; covering run 206-12-perm-closed-project 1018/1018)
+**Last session:** 2026-12-08T22:23:56.492Z
+**Stopped At:** Completed 210-01-PLAN.md
 **Resume File:** None
-**Next:** 206-13, the phase's full-suite run (`/gsd-execute-phase 206 --ws contestant-production`), judged against `207-full` plus the deltas (1018); then 207-09, the operator session.
+**Next:** 210-02 (`/gsd-execute-phase 210 --ws contestant-production`), then 210-03 and 210-04; 207-09's sitting runs alongside.

@@ -424,10 +424,10 @@ Plans:
   3. **Needs the operator** (same session): the pre-launch auth checks are run once against the production project, with dated results.
   4. **Needs the operator**: the operator approves the runbook as the launch procedure.
 **Operator**: one attended session at the end of the phase: the staging rehearsal, the production pre-launch checks, the approval.
-**Plans**: 7 plans in 5 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07). Plans 01 to 05 need no operator; no E2E run until 07's full run.
+**Plans**: 1/7 plans executed in 5 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07). Plans 01 to 05 need no operator; no E2E run until 07's full run.
 
 Plans:
-- [ ] 210-01-PLAN.md — The settings command `infra/scripts/contestant-access.sql` (read, four keys, guarded write and read-back) with its isolated-instance check red against four mutants, wired into CI's sql-lint (wave 1)
+- [x] 210-01-PLAN.md — The settings command `infra/scripts/contestant-access.sql` (read, four keys, guarded write and read-back) with its isolated-instance check red against four mutants, wired into CI's sql-lint (wave 1)
 - [ ] 210-02-PLAN.md — `posthog-read.sh --mode exception-count`: the `$exception` count of one probe build, red first, with its refusals and the fifth question (wave 1)
 - [ ] 210-03-PLAN.md — The runbook page `developers-guide/deployment/contestant-app-launch` (closing the production app before launch as a hand step), links from four pages, the infra README rows, and the navigation entry committed from the index alone (wave 2)
 - [ ] 210-04-PLAN.md — Local checks 2 and 3 and the maintenance title; the sitting script `evidence/210-session.sh`, its core and staging rehearsal part, with the stubbed self-test (wave 2)
@@ -499,4 +499,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
 | 209. Admin Nomination Review and Party Confirmation | D | 16/16 | Complete (verified passed 4/4; review fixes; `209-full-2` 973/973) | 2026-12-05 |
-| 210. Launch Runbook | E | 0/0 | Not started | - |
+| 210. Launch Runbook | E | 1/7 | In Progress | - |

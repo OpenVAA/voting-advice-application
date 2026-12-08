@@ -122,3 +122,20 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
 - **Why:** the standing arrangement for unattended sittings stops at any mismatch, and a rollback after a failed apply
   goes to the operator first.
 - **To reverse:** in the trap, call the restore without its plan gate (not recommended).
+
+## 210-01-A: a settings row the database already refuses blocks every set, the maintenance switch included
+
+- **Decided:** after every write, `infra/scripts/contestant-access.sql` asks the database's own readers whether they
+  accept the whole new row (`private.contestant_editing_in` for the key it set, `private.contestant_app_served_entity_types_valid`,
+  and no `"invalid"` in `public.get_public_app_settings`). A row that already held a value they refuse before the run,
+  for example a stray member under `contestantApp` or a non-boolean `analytics.trackEvents`, therefore makes every set
+  exit 3 with nothing written, `underMaintenance=true` during an incident included. The read form shows such a value
+  as `source=invalid` (for the four values it prints), and the error message points to it.
+- **Alternatives:** validate only the value the run sets, so an unrelated refused value never blocks the switch; or
+  repair the row as part of the set.
+- **Why:** the command never stores a row the screens or the database would refuse, and a production row is written
+  only by `bootstrap.sql` and by this command, both of which store valid values. The runbook's first step on
+  production is the read form, which would show the problem before launch day.
+- **To reverse:** in the command's readers check, ask `get_public_app_settings` and the served-types reader only when
+  the key set is one of theirs (`contestantApp`, `contestantEditing`, `candidateRegistrationModes`), and keep the
+  read-back; the check's assertions stay green.
