@@ -44,6 +44,8 @@ describe('posthog-read.sh', () => {
       'probe-count-prints-count',
       'window-count-prints-count',
       'privacy-prints-every-line',
+      'exception-count-prints-count',
+      'exception-count-sends-the-event-and-the-probe',
       'every-mode-prints-named-lines-only',
       'every-query-is-a-hogql-post-with-the-bearer-key',
       'status-401-prints-the-status',

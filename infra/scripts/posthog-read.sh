@@ -106,6 +106,9 @@ query_text() {
     probe-count)
       printf "SELECT count() FROM events WHERE %s AND properties.questionId = '%s'" "$window" "$PROBE"
       ;;
+    exception-count)
+      printf "SELECT count() FROM events WHERE %s AND event = '\$exception' AND properties.clientBuild = '%s'" "$window" "$PROBE"
+      ;;
     window-count)
       printf 'SELECT count() FROM events WHERE %s AND %s' "$window" "$APP_CLAUSE"
       ;;
@@ -203,6 +206,7 @@ run_read() {
   request "$HOST/api/projects/$PROJECT/query/" post || exit 1
   case "$MODE" in
     probe-count) print_counts '["ph_probe_events"]' || exit 1 ;;
+    exception-count) print_counts '["ph_exception_events"]' || exit 1 ;;
     window-count) print_counts '["ph_window_events"]' || exit 1 ;;
     privacy) print_counts "$(names_json "$PRIVACY_NAMES")" || exit 1 ;;
   esac
@@ -252,11 +256,13 @@ const server = http.createServer((request, response) => {
     const text = String(body?.query?.query ?? "");
     const windowed = text.includes("2026-11-18 12:00:00") && text.includes("2026-11-18 12:30:00") ? "yes" : "no";
     const probed = text.includes("st-probe_1") ? "yes" : "no";
-    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed}\n`);
+    const exception = text.includes("$exception") ? "yes" : "no";
+    fs.appendFileSync(requestLog, `POST ${kind} auth=${auth} window=${windowed} probe=${probed} exception=${exception}\n`);
     if (kind !== "HogQLQuery") return send(400, {});
     if (project === "402") return send(200, { results: [["body-that-must-not-be-recorded"]] });
     let row;
     if (text.includes("questionId")) row = [3];
+    else if (text.includes("$exception")) row = [2];
     else if (text.includes("$ip")) row = [5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 4];
     else row = [7];
     return send(200, { results: [row], columns: [], hogql: echoed });
@@ -330,6 +336,13 @@ self_test() {
 
   status=0
   # shellcheck disable=SC2086
+  st_run exception --project 1 --mode exception-count --probe st-probe_1 $window || status=$?
+  st_expect "exception-count-prints-count" equals "$status:$(cat "$ST/exception.out")" "0:ph_exception_events=2"
+  st_expect "exception-count-sends-the-event-and-the-probe" eval \
+    '[ "$(tail -n 1 "$ST/requests.log")" = "POST HogQLQuery auth=ok window=yes probe=yes exception=yes" ]'
+
+  status=0
+  # shellcheck disable=SC2086
   st_run window --project 1 --mode window-count $window || status=$?
   st_expect "window-count-prints-count" equals "$status:$(cat "$ST/window.out")" "0:ph_window_events=7"
 
@@ -346,7 +359,7 @@ self_test() {
   st_expect "privacy-prints-every-line" equals "$status:$(cat "$ST/privacy.out")" "0:$expected_privacy"
 
   st_expect "every-mode-prints-named-lines-only" eval \
-    'st_named_lines_only "$ST/settings.out" && st_named_lines_only "$ST/probe.out" && st_named_lines_only "$ST/window.out" && st_named_lines_only "$ST/privacy.out"'
+    'st_named_lines_only "$ST/settings.out" && st_named_lines_only "$ST/probe.out" && st_named_lines_only "$ST/window.out" && st_named_lines_only "$ST/privacy.out" && st_named_lines_only "$ST/exception.out"'
   st_expect "every-query-is-a-hogql-post-with-the-bearer-key" st_posts_well_formed
 
   status=0
@@ -367,7 +380,7 @@ self_test() {
 
   # Globbing is off, so the streams are named one by one.
   : > "$ST/all-streams.txt"
-  for name in settings probe window privacy status401 settings401 shape; do
+  for name in settings probe exception window privacy status401 settings401 shape; do
     cat "$ST/$name.out" "$ST/$name.err" >> "$ST/all-streams.txt"
   done
   st_expect "streams-collected" grep -qxF "ph_anonymize_ips=true" "$ST/all-streams.txt"
@@ -449,7 +462,7 @@ main() {
   [ -n "$PROJECT" ] || usage_error "--project is required"
   [[ "$PROJECT" =~ $project_re ]] || usage_error "--project must be the numeric project id"
   case "$MODE" in
-    settings | probe-count | window-count | privacy) ;;
+    settings | probe-count | window-count | privacy | exception-count) ;;
     "") usage_error "--mode is required" ;;
     *) usage_error "--mode must be settings, probe-count, window-count or privacy" ;;
   esac
@@ -460,8 +473,8 @@ main() {
     [[ "$UNTIL" =~ $time_re ]] || usage_error "--until must be YYYY-MM-DDTHH:MM:SSZ"
     [[ "$SINCE" < "$UNTIL" ]] || usage_error "--since must be before --until"
   fi
-  if [ "$MODE" = "probe-count" ]; then
-    [ -n "$PROBE" ] || usage_error "--probe is required for --mode probe-count"
+  if [ "$MODE" = "probe-count" ] || [ "$MODE" = "exception-count" ]; then
+    [ -n "$PROBE" ] || usage_error "--probe is required for --mode $MODE"
     [[ "$PROBE" =~ $probe_re ]] || usage_error "--probe must be 1 to 64 letters, digits, _ or -"
   fi
   command -v curl > /dev/null 2>&1 || usage_error "curl is not on the PATH"
