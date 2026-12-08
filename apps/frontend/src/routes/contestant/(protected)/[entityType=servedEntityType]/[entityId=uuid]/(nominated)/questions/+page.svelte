@@ -32,8 +32,9 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
-  import { OpinionQuestionInput, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
+  import { OpinionQuestionInput, QuestionBasicInfo, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
+  import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { questionsResumeRoute } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
@@ -217,8 +218,9 @@ A write refused because the entity was changed elsewhere since it was read says 
           href={getRoute.current(resumeRoute)}
           variant="main"
           icon="next"
-          text={t('common.continue')}
+          text={t('contestantApp.questions.answerOneByOne')}
           data-testid="contestant-questions-start" />
+        <TextDivider text={t('contestantApp.questions.orAnswerAllInOneGo')} data-testid="contestant-questions-or" />
       {/if}
     {:else}
       <p class="text-center">
@@ -243,6 +245,7 @@ A write refused because the entity was changed elsewhere since it was read says 
             variant="main"
             icon="next"
             data-testid="contestant-questions-continue" />
+          <TextDivider text={t('contestantApp.questions.orAnswerAllInOneGo')} data-testid="contestant-questions-or" />
         {/if}
       {/if}
     {/if}
@@ -262,6 +265,10 @@ A write refused because the entity was changed elsewhere since it was read says 
           {#each questions as question (question.id)}
             {@const elections = getElectionsToShow({ question, elections: contestantCtx.selectedElections })}
             {@const customData = getCustomData(question)}
+            {@const showInfo =
+              !(appSettings.contestantApp.questions.hideVideo && customData.video) &&
+              !!question.info &&
+              question.info !== ''}
 
             <div
               class="gap-lg before:border-md relative grid before:absolute before:top-[-1.8rem] before:right-0 before:left-0 before:content-[''] first:before:content-none"
@@ -286,6 +293,9 @@ A write refused because the entity was changed elsewhere since it was read says 
                 {@const answer = getSavedAnswer(question)}
                 {#if answer != null}
                   <OpinionQuestionInput {question} mode="display" {answer} />
+                  {#if showInfo}
+                    <QuestionBasicInfo info={question.info} />
+                  {/if}
                   {#if answer.info}
                     <QuestionOpenAnswer content={answer.info} />
                   {/if}
@@ -299,6 +309,9 @@ A write refused because the entity was changed elsewhere since it was read says 
                   warnUnmetConstraint
                   onChange={handleValueChange}
                   data-testid="contestant-questions-card-answer" />
+                {#if showInfo}
+                  <QuestionBasicInfo info={question.info} />
+                {/if}
                 {#if customData.allowOpen}
                   <OpenAnswerField
                     id="contestant-questions-comment-{question.id}"

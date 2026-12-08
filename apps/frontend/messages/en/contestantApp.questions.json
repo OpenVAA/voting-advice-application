@@ -1,8 +1,9 @@
 {
   "contestantApp.questions": {
+    "answerOneByOne": "Answer questions one by one",
     "answerQuestionFirst": "Please answer the question first",
     "answerSaveError": "Saving answer failed",
-    "enterMissingAnswers": "Enter Missing Answers",
+    "enterMissingAnswers": "Enter missing answers one by one",
     "error": {
       "answerNotFound": "Answer not found for question {questionId}",
       "invalidAnswer": "Answer is invalid for question {questionId}",
@@ -19,6 +20,7 @@
     },
     "notAnswered": "You didn't answer this question.",
     "openAnswerPrompt": "Arguments",
+    "orAnswerAllInOneGo": "or answer all in one go",
     "selectionOutOfLimits": "Choose as many options as the question allows to save your answer.",
     "start": "Enter your opinions",
     "tip": "You can see all your answers on this page when you come back to it later.",

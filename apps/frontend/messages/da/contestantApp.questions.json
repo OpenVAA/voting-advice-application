@@ -1,8 +1,9 @@
 {
   "contestantApp.questions": {
+    "answerOneByOne": "Besvar spørgsmålene ét ad gangen",
     "answerQuestionFirst": "Besvar venligst spørgsmålet først",
     "answerSaveError": "Det lykkedes ikke at gemme svaret",
-    "enterMissingAnswers": "Indtast manglende svar",
+    "enterMissingAnswers": "Indtast manglende svar ét ad gangen",
     "error": {
       "answerNotFound": "Der findes ikke noget svar til spørgsmål {questionId}",
       "invalidAnswer": "Ugyldigt svar til spørgsmål {questionId}",
@@ -19,6 +20,7 @@
     },
     "notAnswered": "Du har ikke besvaret dette spørgsmål.",
     "openAnswerPrompt": "Begrundelser",
+    "orAnswerAllInOneGo": "eller besvar alle på én gang",
     "selectionOutOfLimits": "Vælg så mange muligheder, som spørgsmålet tillader, for at gemme dit svar.",
     "start": "Angiv dine holdninger",
     "tip": "Du kan se alle dine svar på denne side, når du vender tilbage senere.",

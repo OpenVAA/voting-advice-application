@@ -8,6 +8,7 @@
  * 3. **The open answer.** It is stored as it is reported while the question has an answer, held while it has none and stored with the answer once one is chosen. Leaving while the page holds one asks first.
  * 4. **A refused write.** One refused because the entity changed elsewhere says so in the question's status line; one that is not stored while answers turn out to be locked shows the lock and takes the inputs away.
  * 5. **Answers locked.** The answers are shown without inputs.
+ * 6. **One by one or all at once.** The button that leads to the questions one by one is followed by a divider offering to answer them all on the page, and neither is shown when nothing is left to answer. A question's info is shown between its answer and its open answer.
  *
  * Messages are their keys, and a route is its name.
  */
@@ -38,6 +39,8 @@ type Box = {
   saved: Record<string, LocalizedAnswer>;
   blocks: Array<Array<FakeQuestion>>;
   unansweredOpinionQuestions: Array<FakeQuestion>;
+  /** Whether the questions task leads on to a question to answer. */
+  resume?: boolean;
 };
 
 const ECONOMY: FakeCategory = { id: 'qc-a', name: 'Economy' };
@@ -82,9 +85,20 @@ const { writes, invalidateAll, readAnswersLocked } = vi.hoisted(() => ({
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   translate: (value: unknown) => (typeof value === 'string' ? value : ''),
-  appSettings: { elections: { showElectionTags: false }, entities: {} },
+  appSettings: {
+    contestantApp: { questions: { hideVideo: false } },
+    elections: { showElectionTags: false },
+    entities: {}
+  },
   selectedElections: [],
-  taskState: { tasks: [], allComplete: false },
+  get taskState() {
+    return {
+      tasks: held.current.resume
+        ? [{ id: 'questions', resume: { route: 'ContestantAppQuestion', questionId: 'a-1' } }]
+        : [],
+      allComplete: false
+    };
+  },
   unansweredRequiredInfoQuestions: [],
   get questionBlocks() {
     return { blocks: held.current.blocks };
@@ -370,5 +384,34 @@ describe('the questions page', () => {
     expect(fields.size).toBe(0);
     expect(target.querySelector(LOCKED)).not.toBeNull();
     expect(target.textContent).toContain('Because');
+  });
+
+  it('offers answering one by one, followed by the divider, while a question is left to answer', () => {
+    const cases: Array<[Partial<Box>, string]> = [
+      [{ resume: true }, 'contestant-questions-start'],
+      [{ resume: true, unansweredOpinionQuestions: [A2, B1] }, 'contestant-questions-continue']
+    ];
+    for (const [state, button] of cases) {
+      const target = render(state);
+      const intro = target.querySelector<HTMLElement>('[data-testid="contestant-questions-intro"]')!;
+      const shown = intro.querySelector(`[data-testid="${button}"]`);
+      const divider = intro.querySelector('[data-testid="contestant-questions-or"]');
+      expect(shown).not.toBeNull();
+      expect(divider?.textContent?.trim()).toBe('contestantApp.questions.orAnswerAllInOneGo');
+      expect(shown!.compareDocumentPosition(divider!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('shows no divider when nothing is left to answer', () => {
+    const target = render({ resume: false, unansweredOpinionQuestions: [] });
+    expect(target.querySelector('[data-testid="contestant-questions-or"]')).toBeNull();
+  });
+
+  it('shows a question’s info, and none for a question without info', () => {
+    const withInfo = question('c-1', ECONOMY, { info: 'Some background' } as Partial<FakeQuestion>);
+    const target = render({ blocks: [[withInfo, A2]], unansweredOpinionQuestions: [withInfo, A2] });
+    const cards = [...target.querySelectorAll<HTMLElement>(CARD)];
+    expect(cards[0].textContent).toContain('common.readMore');
+    expect(cards[1].textContent).not.toContain('common.readMore');
   });
 });

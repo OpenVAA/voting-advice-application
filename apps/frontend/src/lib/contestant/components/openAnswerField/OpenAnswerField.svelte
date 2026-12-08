@@ -151,7 +151,7 @@
       aria-label={label}
       placeholder={label}
       {disabled}
-      class="{textareaClass} w-full"
+      class="{textareaClass} min-h-touch w-full"
       oninput={handleCompactInput}
       data-testid="{testId}-compact"></textarea>
   {/if}

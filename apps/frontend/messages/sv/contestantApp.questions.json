@@ -1,8 +1,9 @@
 {
   "contestantApp.questions": {
+    "answerOneByOne": "Besvara frågorna en i taget",
     "answerQuestionFirst": "Vänligen svara frågan först",
     "answerSaveError": "Det gick inte att spara svaret",
-    "enterMissingAnswers": "Fyll i saknade svar",
+    "enterMissingAnswers": "Fyll i saknade svar ett i taget",
     "error": {
       "answerNotFound": "Svar hittades inte för frågan {questionId}",
       "invalidAnswer": "Svaret är ogiltigt för frågan {questionId}",
@@ -19,6 +20,7 @@
     },
     "notAnswered": "Du besvarade inte denna fråga.",
     "openAnswerPrompt": "Argument",
+    "orAnswerAllInOneGo": "eller besvara alla på en gång",
     "selectionOutOfLimits": "Välj så många alternativ som frågan tillåter för att spara ditt svar.",
     "start": "Ange dina åsikter",
     "tip": "Du kan se alla dina svar på denna sida när du kommer tillbaka senare.",
