@@ -18,6 +18,7 @@ stops the script with `GATE_FAIL step=N reason=…` (exit 3); fix the cause and 
 | `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` of the staging database (`postgres`), as in `infra/envs/staging/supabase/README.md` | 5 (served copy), 9, 10 |
 | `SMOKE_CONTESTANT_EMAIL` and `SMOKE_CONTESTANT_PASSWORD` from the keychain item `openvaa-staging-smoke-contestant` (tests/README.md, Deployed smoke run) | 8 |
 | The commit to deploy: the HEAD of `feat/v2.18-contestant-production` named in `evidence/207-08-full-run.md`, checked out | 0, 1 |
+| A screen reader, and the identity provider's test identities for staging | the C.16–C.19 walk |
 | About two and a half hours, with the workstation kept awake (`caffeinate -i`) | all |
 
 The script generates the synthetic candidates' password itself and never prints it. It refuses the secret keys on the
@@ -64,9 +65,33 @@ The record file must lie outside the repository and must not exist yet. Its sess
 If step 7 or anything after step 5 stops, do not leave the override or the accounts in place for long: resume at the
 stopped step, or run `--from 8` (override) and `--from 9` to restore and clean up.
 
+## Phase 206's staging rows (C.16–C.19)
+
+After step 10, with the deployed build still served, walk these four rows by hand (they are not script steps). They
+need the identity provider's test environment on staging, its test identities and a screen reader. Walk each in fi
+and en, with the keyboard and with the screen reader, in the light and dark theme, at phone and desktop width.
+
+| Row | Step | What should happen |
+| --- | --- | --- |
+| C.16 | The selector's identity-provider panel at phone width | Laid out without overflow; acceptable |
+| C.17 | CI2 in its three classes (cancelled, retry, noRetry), light and dark theme, phone and desktop width | One anchor per surface, no overflow, readable contrast; the contact-support text is a link |
+| C.18 | CI1 in its five variants, light and dark theme, phone and desktop width | One anchor per surface, no overflow, readable contrast; the party option reads "A party or constituency association" / "Puolue tai valitsijayhdistys" |
+| C.19 | CI1 with a pending address: press "Use a different address" by mistake | The one-way switch is acceptable, with Log out or a new address as the way out |
+
+Add one line per row to the record file, in this form:
+
+```
+ROW C.16=<pass|finding|not walked: environment> <note>
+ROW C.17=<pass|finding|not walked: environment> <note>
+ROW C.18=<pass|finding|not walked: environment> <note>
+ROW C.19=<pass|finding|not walked: environment> <note>
+```
+
+An outcome other than pass becomes a pending todo naming A11Y-08 and the row; it does not reopen phase 206.
+
 ## What to send back
 
 The record file, `~/207-session-1-record.txt`, and nothing else: it holds every figure, status and decision line and
-no secret. Its last lines are `PEAK_MET=…`, `LOAD06_NEEDED=… BOUND=…`, `LOAD06_ROUTE=…` and `SESSION_COMPLETE=yes`.
+no secret, with the four `ROW C.16=` … `ROW C.19=` lines of Phase 206's staging rows. Its last lines are `PEAK_MET=…`, `LOAD06_NEEDED=… BOUND=…`, `LOAD06_ROUTE=…` and `SESSION_COMPLETE=yes`.
 `LOAD06_NEEDED=yes` routes to `/gsd-plan-phase 207 --gaps` and a session 2; `BOUND=generator` routes to a re-run with
 more generators instead.

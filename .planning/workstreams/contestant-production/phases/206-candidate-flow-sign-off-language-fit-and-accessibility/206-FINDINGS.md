@@ -69,3 +69,11 @@
 Phase 206 open: gap round required.
 
 Plan it with `/gsd-plan-phase 206 --gaps`. The gap round always has at least one plan, even with zero findings, because it makes the phase's one full-suite run. That run is judged against `209-full-2` (973) plus the summed deltas: +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, plus the gap round's own. Every finding (F-01 to F-03) is pinned by a test or a scan seen red first, or for F-02/F-03 carried by name to the Phase 207 staging session. Its last plan closes the todos of CONTEXT § Todos: only the 179.1 sv part and the 2026-10-05 fi/sv parts (D-71), whose da/et/fr/lb parts stay open. It also records the PreventNavigation confirm and the 201 stated limits as accepted (C.4, C.5).
+
+## Gap round decisions
+
+- **F-01 → fixed by 206-12.** `Button.svelte`'s `<a href>` branch is a link; pinned by a unit test seen red first and the moved locators' targeted runs. Evidence: `evidence/206-12-runs.md`.
+- **F-02 → carried to 207-09.** C.16–C.19 are carried by name to Phase 207's operator staging session; what the browser already pins for each row is mapped by test title in `evidence/206-13-carry.md`. A non-pass outcome there becomes a pending todo naming A11Y-08 and does not reopen phase 206.
+- **F-03 → carried, not new.** C.20 is the same served column walk Phase 207 already carries from Phase 202 (207-09, `207-session-1-guide.md` step 10).
+- **PreventNavigation `window.confirm`:** accepted as a stated limit of the axe scan (passed in the flow walk).
+- **C.4 and C.5:** accepted as stated limits (201 limit-7, limit-rebuild).
