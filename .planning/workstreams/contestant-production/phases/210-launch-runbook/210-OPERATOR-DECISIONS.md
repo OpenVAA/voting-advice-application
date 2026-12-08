@@ -155,3 +155,19 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
   nothing at the close; a schema change is the operator's call.
 - **To reverse:** ask for a gap round (`/gsd-plan-phase 210 --gaps`) naming the closed-app write refusal; the page's
   closing section then drops the "lock editing first" sentence.
+
+## 210-04-A: the todo's check 2 rests on its unit test; the local runtime could not show `500 configuration`
+
+- **Decided:** 210-Q2 planned one local observation of check 2 on the local stack's default edge runtime, assumed to
+  carry no `IDENTITY_CALLBACK_SERVER_SECRET`. It carries one: a POST with a wrong credential header was answered
+  `401 {"result":"refused"}` (`evidence/210-04-local-checks.md`, `CHECK2_STATUS=401`). Where the value comes from was not
+  looked for, and no local runtime was restarted without it. Check 2 is recorded as established by
+  `serverCredential.test.ts` ("throws ERR_ENV_UNCONFIGURED naming the variable when the secret is unset|empty", green)
+  and by `identity-callback/index.ts` step 0 and its catch arm, which answers that code as `configuration` (500).
+- **Alternatives:** serve `identity-callback` locally with an environment file that lacks the secret (the E2E wrapper's
+  function server is the model) and make the POST there; make check 2 on the production project before it serves voters,
+  as the todo allows; the staging alternative of 210-Q2 (two hosted-settings applies).
+- **Why:** the shared stack's edge runtime is also the E2E suite's, and swapping its environment is the wrapper's job; the
+  code path is decided by the unit test, and a wrong-header refusal on the running function shows the other half of step 0.
+- **To reverse:** a gap step that serves the function once without the secret (or the production check before voter
+  launch), records `500 configuration` and the log line naming the variable, and adds it to the evidence.

@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
-current_plan: 210-04 (210-01, 210-02 and 210-03 done; 207-09, the operator session, in progress)
+current_plan: 210-05 (210-01 to 210-04 done; 207-09, the operator session, in progress)
 status: executing
-stopped_at: Completed 210-03-PLAN.md
-last_updated: "2026-12-08T22:38:07.914Z"
-last_activity: 2026-12-09 -- 210-03 done (the Contestant App launch runbook page, its four links, the infra README rows and the navigation entry at HEAD); 210-04 next
-state_head: ef7b8572e4807988a5d8a938ef2a3c117df4ad18
+stopped_at: Completed 210-04-PLAN.md
+last_updated: "2026-12-08T22:58:04.510Z"
+last_activity: 2026-12-09 -- 210-04 done (local checks 2, 3 and A4; the sitting script evidence/210-session.sh, its core and staging rehearsal part, with its stubbed self-test); 210-05 next
+state_head: 4aa0d8261f4ae76cc1a6ea35784fb72baeb20521
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 115
-  completed_plans: 111
+  completed_plans: 112
   percent: 88
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 210 (beside 207, whose 207-09 operator session is in progress)
-Plan: 3 of 7 (done: 210-01, 210-02, 210-03; next 210-04, wave 2); phase 207: 8 of 9 done, 207-09 in progress
+Plan: 4 of 7 (done: 210-01, 210-02, 210-03, 210-04; next 210-05, wave 3); phase 207: 8 of 9 done, 207-09 in progress
 Status: Executing
 Last activity: 2026-12-09
 
@@ -259,6 +259,10 @@ Progress: [█████████░] 88%
 - [Phase 210]: 210-01: check-contestant-access.sh (instance contestant-access-check, port base 55700) runs in sql-lint after the bootstrap check; neither file has a package.json key; sql-lint timeout 30
 - [Phase 210]: 210-02: posthog-read exception-count filters on the top-level property clientBuild (the record's build), not a search inside $exception_list; its first use is the sitting's read, and a count that stays 0 is checked in PostHog's SQL editor before any conclusion
 - [Phase 210]: 210-03: the runbook documents that contestantApp=false does not refuse a signed-in candidate's write (no policy reads it); closing pairs it with contestantEditing=locked (210-03-A)
+- [Phase 210]: 210-04: the sitting is one script with parts (evidence/210-session.sh); the rehearsal part is steps 0 to 3, its helpers copied from 207-session-1.sh (210-P2)
+- [Phase 210]: 210-04: the rehearsal's exit trap switches maintenance off and restores the running digest through the step's two-change plan gate; after a failed apply or a differing plan it applies nothing and records RESTORE_PENDING=yes (210-P3)
+- [Phase 210]: 210-04: the maintenance title is not in the server-rendered HTML (A4 false); the sitting reads underMaintenance from the served page's embedded settings instead
+- [Phase 210]: 210-04-A: the todo's check 2 rests on serverCredential.test.ts; the local edge runtime holds the secret and answered 401 refused
 
 ### Carried to later phases
 
@@ -294,6 +298,7 @@ Progress: [█████████░] 88%
 | Phase 210 P01 | 25 min | 3 tasks | 6 files |
 | Phase 210 P02 | 3min | 2 tasks | 2 files |
 | Phase 210 P03 | 10min | 3 tasks | 7 files |
+| Phase 210 P04 | 17min | 3 tasks | 4 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -370,7 +375,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-08T22:38:07.338Z
-**Stopped At:** Completed 210-03-PLAN.md
+**Last session:** 2026-12-08T22:58:03.913Z
+**Stopped At:** Completed 210-04-PLAN.md
 **Resume File:** None
 **Next:** 210-02 (`/gsd-execute-phase 210 --ws contestant-production`), then 210-03 and 210-04; 207-09's sitting runs alongside.
