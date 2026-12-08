@@ -12,6 +12,16 @@
 # sign-in with the identity provider's test environment, and the halves of the
 # shared sign-in budget that 207-09 left open.
 #
+# The production part makes the pre-launch checks on the production project,
+# attended, and writes nothing to it, by construction: every psql call runs with
+# PGOPTIONS='-c default_transaction_read_only=on', so the database refuses any
+# write; CONTESTANT_ACCESS_SET is unset for every call of the settings command,
+# which then only reads; no Terraform runs; aws is asked only for
+# sts get-caller-identity, logs start-query and logs get-query-results; and the
+# one POST is check 1's, which the function refuses before it reads anything.
+# Closing the production Contestant App before launch is the runbook's own
+# step, made by hand with the settings command; it is not part of this script.
+#
 # Run it from anywhere, on the operator's workstation (macOS bash 3.2 is fine):
 #   bash <path to this file> --part rehearsal --record FILE [--from STEP]
 #     [--rollback-to TAG] [--posthog-project ID] [--client-error-wait SECONDS]
@@ -19,6 +29,9 @@
 #   bash <path to this file> --part rehearsal --secrets-check --secrets-file F
 #   bash <path to this file> --part staging-auth --record FILE
 #     --budget email|code|both|none [--budget-codes FILE] [--from STEP]
+#   bash <path to this file> --part production --record FILE
+#     --downstream-root PATH [--probe-checkout PATH]
+#     [--production-log-group NAME] [--from STEP]
 #
 # Flags:
 #   --part NAME              Required. The part to run: rehearsal (steps 0 to
@@ -53,6 +66,15 @@
 #                            one per line; mode 600 or 400, outside the working
 #                            tree. Without it (or when FILE does not exist) the
 #                            code half records BUDGET_CODE=not-run.
+#   --downstream-root PATH   Required for production: the downstream clone's
+#                            infra/envs/nuorten-2027/supabase. Its
+#                            terraform.tfvars gives the production ref and
+#                            project id, which are never printed or recorded.
+#   --probe-checkout PATH    The upstream checkout the conformance probe runs
+#                            from, at the upstream commit the downstream deploy
+#                            took. Default: this checkout.
+#   --production-log-group N The production frontend's log group. Default
+#                            /openvaa/nuorten-2027/frontend.
 #
 # Unattended (--secrets-file F): the secrets come from F, NAME=value lines,
 # mode 600 or 400, outside the working tree unless Git ignores it. Only these
@@ -184,6 +206,49 @@
 #      none, BUDGET=not-run reason=settled-by-207-09, and nothing is sent.
 #   The part leaves nothing to put back: its exit trap does nothing.
 #
+# The production part (attended only; it writes nothing). The production ref
+# and project id are redacted from every line written to the record or the
+# terminal; the ref is recorded as PRODUCTION_REF_SHA8, the first 8 hex digits
+# of its SHA-256. Steps 7 to 11 record their findings and never stop on them;
+# only step 6's safety checks stop, and they run again before the first step of
+# a resumed run.
+#   6  Preconditions. Reads only. The tools; the downstream root's
+#      terraform.tfvars gives the ref and the project id, and the ref differs
+#      from staging's project_ref (PRODUCTION_REF_SHA8); PGHOSTADDR and
+#      PGSERVICE unset; the PG* connection from the operator's shell names the
+#      production ref (pooler user postgres.<ref> on a session pooler host, or
+#      the direct host db.<ref>.supabase.co), not staging's, not port 6543
+#      (PG_REF_OK); SUPABASE_ACCESS_TOKEN and SUPABASE_PUBLISHABLE_KEY set,
+#      names only, the key's prefix publishable (SUPABASE_NAMES_OK); select 1,
+#      and the session's default_transaction_read_only reads on (PG_READ_ONLY);
+#      AWS reachable (AWS_REACHABLE). Needs PG*, the two Supabase names, AWS.
+#   7  The conformance probe. Reads only. node infra/scripts/probe-hosted.mjs
+#      --root <downstream root>, run from --probe-checkout (PROBE_EXIT,
+#      PROBE_UPSTREAM_COMMIT, DOWNSTREAM_COMMIT, PROBE_PASSED, and the names of
+#      failed checks only, PROBE_FAILED). Its own psql runs read-only too. A
+#      function or migration finding may be version skew: run it from an
+#      upstream checkout at the commit the downstream deploy took.
+#   8  The todo's check 1. Reads only. One POST of {} to the project's
+#      identity-callback with a wrong x-identity-callback-secret, the url and
+#      header given to curl on standard input (CHECK1_STATUS, CHECK1_RESULT;
+#      401 refused expected, 500 configuration means the secret is unset).
+#   9  The deployment settings. Reads only. check-deployment-settings.sql
+#      (SETTINGS_CHECK_EXIT, ACCESS_CALLER_MAX, and SETTINGS_CHECK_FINDING on
+#      a finding).
+#  10  The carried reads. Reads only. DEFAULT_LOCALE (projects.default_locale),
+#      APP_NAME_OVERRIDE=present|absent (customization #>
+#      array['translationOverrides','dynamic.appName'] of the project's
+#      settings), and BASE_LOCALE_LINES_30D, the Logs Insights count of the
+#      boot-log line "but this build's base locale is" over 30 days in
+#      --production-log-group, or LOG_READ=not-found when the group does not
+#      exist. The query id is never recorded.
+#  11  The launch state. Reads only. The settings command's read form
+#      (LAUNCH_CONTESTANT_APP, LAUNCH_CONTESTANT_EDITING,
+#      LAUNCH_UNDER_MAINTENANCE, LAUNCH_CANDIDATE_REGISTRATION_MODES,
+#      LAUNCH_OPEN_FOR_VOTERS); then the part's last line before its done
+#      line, PRODUCTION_WRITES=none.
+#   The part writes nothing, so its exit trap does nothing.
+#
 # The record: a failed gate prints GATE_FAIL step=N reason=... and exits 3;
 # resume with --from N, which appends to the same record and reads earlier
 # values back from it. Step 2 refuses to start while the record shows a
@@ -223,6 +288,8 @@ usage() {
   echo "       bash $0 --part rehearsal --secrets-check --secrets-file F" >&2
   echo "       bash $0 --part staging-auth --record FILE --budget email|code|both|none" >&2
   echo "         [--budget-codes FILE] [--from STEP]" >&2
+  echo "       bash $0 --part production --record FILE --downstream-root PATH" >&2
+  echo "         [--probe-checkout PATH] [--production-log-group NAME] [--from STEP]" >&2
   exit 2
 }
 refuse() { echo "REFUSED: $*" >&2; exit 2; }
@@ -237,6 +304,9 @@ PH_PROJECT=347462
 CLIENT_ERROR_WAIT=600
 BUDGET=
 BUDGET_CODES=
+DOWNSTREAM_ROOT=
+PROBE_CHECKOUT=
+PROD_LOG_GROUP=/openvaa/nuorten-2027/frontend
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -250,6 +320,9 @@ while [ $# -gt 0 ]; do
     --client-error-wait) [ $# -ge 2 ] || usage; CLIENT_ERROR_WAIT=$2; shift 2 ;;
     --budget) [ $# -ge 2 ] || usage; BUDGET=$2; shift 2 ;;
     --budget-codes) [ $# -ge 2 ] || usage; BUDGET_CODES=$2; shift 2 ;;
+    --downstream-root) [ $# -ge 2 ] || usage; DOWNSTREAM_ROOT=$2; shift 2 ;;
+    --probe-checkout) [ $# -ge 2 ] || usage; PROBE_CHECKOUT=$2; shift 2 ;;
+    --production-log-group) [ $# -ge 2 ] || usage; PROD_LOG_GROUP=$2; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -286,7 +359,16 @@ case " $PART_STEPS " in
   *" $FROM "*) ;;
   *) refuse "step $FROM is not a step of the part $PART ($PART_STEPS)" ;;
 esac
-[ "$PART" != production ] || refuse "the production part's steps are not written yet"
+if [ "$PART" = production ]; then
+  [ -n "$DOWNSTREAM_ROOT" ] \
+    || refuse "--downstream-root PATH is required for the part production: the downstream clone's infra/envs/nuorten-2027/supabase"
+  printf '%s' "$PROD_LOG_GROUP" | grep -Eq '^/[A-Za-z0-9/_.-]+$' \
+    || refuse "--production-log-group must be a log group name beginning with /"
+  # Every psql call of this part, the probe's own included, runs in a read-only
+  # transaction, and no settings value is ever set.
+  export PGOPTIONS='-c default_transaction_read_only=on'
+  unset CONTESTANT_ACCESS_SET
+fi
 if [ "$PART" = staging-auth ]; then
   case $BUDGET in
     email | code | both | none) ;;
@@ -319,6 +401,29 @@ SB_TFVARS=$REPO/infra/envs/staging/supabase/terraform.tfvars
 tfvar() { sed -n "s/^$1 *= *\"*\([^\"]*\)\"*.*/\1/p" "$2" 2> /dev/null | head -n 1 | tr -d ' '; }
 REF=$(tfvar project_ref "$SB_TFVARS")
 [ -n "$REF" ] || refuse "no project_ref in infra/envs/staging/supabase/terraform.tfvars"
+
+# The production ref and project id, from the downstream root; read here so
+# that every line written from now on is redacted of them.
+PROD_REF=
+PROD_PROJECT_ID=
+if [ "$PART" = production ]; then
+  DOWNSTREAM_ROOT=$(cd "$DOWNSTREAM_ROOT" 2> /dev/null && pwd -P) || refuse "the downstream root does not exist"
+  [ -f "$DOWNSTREAM_ROOT/terraform.tfvars" ] || refuse "the downstream root holds no terraform.tfvars"
+  PROBE_CHECKOUT=$(cd "${PROBE_CHECKOUT:-$REPO}" 2> /dev/null && pwd -P) || refuse "the probe checkout does not exist"
+  PROD_REF=$(tfvar project_ref "$DOWNSTREAM_ROOT/terraform.tfvars")
+  PROD_PROJECT_ID=$(tfvar public_project_id "$DOWNSTREAM_ROOT/terraform.tfvars")
+fi
+# Every occurrence of the production ref and project id, as fixed strings.
+redact() {
+  awk -v a="$PROD_REF" -v b="$PROD_PROJECT_ID" '
+    function r(s, t, w,   i, o) {
+      if (t == "") return s
+      o = ""
+      while ((i = index(s, t)) > 0) { o = o substr(s, 1, i - 1) w; s = substr(s, i + length(t)) }
+      return o s
+    }
+    { print r(r($0, a, "<production-ref>"), b, "<production-project>") }'
+}
 
 if [ -n "$RECORD" ]; then
   REC_DIR=$(cd "$(dirname "$RECORD")" 2> /dev/null && pwd -P) || refuse "the record's directory does not exist"
@@ -520,7 +625,12 @@ fi
 # ---- helpers ------------------------------------------------------------------
 
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
-emit() { echo "$1"; echo "$1" >> "$RECORD"; }
+emit() {
+  local line=$1
+  if [ -n "$PROD_REF$PROD_PROJECT_ID" ]; then line=$(printf '%s\n' "$1" | redact); fi
+  echo "$line"
+  echo "$line" >> "$RECORD"
+}
 # The mode line; unattended, how many names came from the file and which were derived.
 emit_mode() {
   if [ "$UNATTENDED" = yes ]; then
@@ -1397,6 +1507,219 @@ staging_auth_step5() {
 # The staging-auth part writes no row and changes no setting: nothing to put back.
 exit_trap_staging_auth() { return 0; }
 
+# ---- production: the pre-launch checks (attended; writes nothing) -------------------
+
+# Every psql call of the production part: a read-only transaction, no settings
+# value, and the project id as the only input. PGOPTIONS is given whole here,
+# so nothing the shell set can reopen a writable transaction.
+ro_psql() {
+  env -u CONTESTANT_ACCESS_SET PGOPTIONS='-c default_transaction_read_only=on' \
+    PUBLIC_PROJECT_ID="$PROD_PROJECT_ID" psql "$@"
+}
+sha8() {
+  if command -v shasum > /dev/null 2>&1; then
+    printf '%s' "$1" | shasum -a 256 | cut -c1-8
+  else
+    printf '%s' "$1" | sha256sum | cut -c1-8
+  fi
+}
+
+# The safety checks of step 6. They run before any production call, in step 6
+# and again before the first step of a resumed run; each one that fails stops.
+production_safety() {
+  local t ref rc
+  attended_only 6
+  for t in node psql curl jq aws git awk sed env; do
+    command -v "$t" > /dev/null 2>&1 || gate 6 "missing-tool-$t"
+  done
+  command -v shasum > /dev/null 2>&1 || command -v sha256sum > /dev/null 2>&1 || gate 6 missing-tool-shasum
+  echo "$PROD_REF" | grep -Eq '^[a-z]{20}$' || gate 6 downstream-tfvars-no-project-ref
+  echo "$PROD_PROJECT_ID" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' \
+    || gate 6 downstream-tfvars-no-project-id
+  [ "$PROD_REF" != "$REF" ] || gate 6 production-ref-is-staging
+  emit "PRODUCTION_REF_SHA8=$(sha8 "$PROD_REF")"
+
+  # The connection must reach the production ref and nothing else: no
+  # address or service file that could stand in for the host checked here.
+  [ -z "${PGHOSTADDR:-}" ] && [ -z "${PGSERVICE:-}" ] || gate 6 pghostaddr-or-pgservice-set
+  need_env 6 PGHOST PGUSER
+  [ "${PGPORT:-5432}" != 6543 ] || gate 6 pg-transaction-pooler-port
+  case $PGUSER in
+    postgres.*)
+      ref=${PGUSER#postgres.}
+      printf '%s' "$PGHOST" | grep -Eq '^[a-z0-9-]+[.]pooler[.]supabase[.]com$' || gate 6 pg-host-not-a-session-pooler
+      ;;
+    *) ref=$(printf '%s' "$PGHOST" | sed -n 's/^db[.]\([a-z0-9]*\)[.]supabase[.]co$/\1/p') ;;
+  esac
+  [ -n "$ref" ] || gate 6 pg-ref-unknown
+  [ "$ref" != "$REF" ] || gate 6 pg-is-staging
+  [ "$ref" = "$PROD_REF" ] || gate 6 pg-not-the-downstream-ref
+  emit "PG_REF_OK=yes"
+
+  need_env 6 SUPABASE_ACCESS_TOKEN SUPABASE_PUBLISHABLE_KEY
+  case $SUPABASE_PUBLISHABLE_KEY in
+    sb_publishable_*) ;;
+    *) gate 6 publishable-key-not-publishable ;;
+  esac
+  emit "SUPABASE_NAMES_OK=yes"
+
+  ro_psql -X -w -A -t -q -c 'select 1' > "$SCRATCH/pg-pre" 2> /dev/null
+  rc=$?
+  emit "pg_preflight_exit=$rc"
+  [ "$rc" = 0 ] || gate 6 pg-connection
+  ro_psql -X -w -A -t -q -c 'show default_transaction_read_only' > "$SCRATCH/pg-ro" 2> /dev/null
+  rc=$?
+  emit "PG_READ_ONLY=$(tr -d '[:space:]' < "$SCRATCH/pg-ro")"
+  [ "$rc" = 0 ] && [ "$(tr -d '[:space:]' < "$SCRATCH/pg-ro")" = on ] || gate 6 pg-not-read-only
+}
+
+# ---- production step 6: preconditions (reads only) ----------------------------------
+
+production_step6() {
+  local rc
+  production_safety
+  aws sts get-caller-identity --query Account --output text > /dev/null 2>&1
+  rc=$?
+  emit "aws_sts_exit=$rc"
+  [ "$rc" = 0 ] || gate 6 aws-session
+  emit "AWS_REACHABLE=yes"
+}
+
+# ---- production step 7: the conformance probe (reads only) ---------------------------
+
+production_step7() {
+  local rc names
+  attended_only 7
+  emit "PROBE_UPSTREAM_COMMIT=$(git -C "$PROBE_CHECKOUT" rev-parse HEAD 2> /dev/null)"
+  emit "DOWNSTREAM_COMMIT=$(git -C "$DOWNSTREAM_ROOT" rev-parse HEAD 2> /dev/null)"
+  if [ ! -f "$PROBE_CHECKOUT/infra/scripts/probe-hosted.mjs" ]; then
+    emit "PROBE_EXIT=not-run reason=no-probe-in-the-checkout"
+    return 0
+  fi
+  (cd "$PROBE_CHECKOUT" && node infra/scripts/probe-hosted.mjs --root "$DOWNSTREAM_ROOT") \
+    > "$SCRATCH/probe.out" 2> /dev/null
+  rc=$?
+  emit "PROBE_EXIT=$rc"
+  redact < "$SCRATCH/probe.out" | sed 's/^/  probe: /'
+  emit "PROBE_PASSED=$(grep -c '^PASS ' "$SCRATCH/probe.out")"
+  names=$(sed -n 's/^FAIL \([^:]*\):.*/\1/p' "$SCRATCH/probe.out" | tr -cd 'A-Za-z0-9._\n-' | paste -sd, -)
+  emit "PROBE_FAILED=${names:-none}"
+  names=$(sed -n 's/^COULD NOT RUN \([^:]*\):.*/\1/p' "$SCRATCH/probe.out" | tr -cd 'A-Za-z0-9._\n-' | paste -sd, -)
+  [ -z "$names" ] || emit "PROBE_COULD_NOT_RUN=$names"
+  rm -f "$SCRATCH/probe.out"
+}
+
+# ---- production step 8: the todo's check 1 (reads only) -----------------------------
+
+production_step8() {
+  local wrong code result
+  attended_only 8
+  wrong=wrong-$(LC_ALL=C tr -dc 'a-f0-9' < /dev/urandom 2> /dev/null | head -c 32)
+  printf 'url = "https://%s.supabase.co/functions/v1/identity-callback"\nheader = "x-identity-callback-secret: %s"\nheader = "Content-Type: application/json"\n' \
+    "$PROD_REF" "$wrong" > "$SCRATCH/check1.cfg"
+  code=$(curl -sS -m 20 -K - -o "$SCRATCH/check1.json" -w '%{http_code}' -X POST --data-binary '{}' \
+    < "$SCRATCH/check1.cfg" 2> /dev/null)
+  rm -f "$SCRATCH/check1.cfg"
+  result=$(jq -r '.result // .error // empty' "$SCRATCH/check1.json" 2> /dev/null | tr -cd 'a-z-' | cut -c1-30)
+  rm -f "$SCRATCH/check1.json"
+  emit "CHECK1_STATUS=${code:-000}"
+  emit "CHECK1_RESULT=${result:-none}"
+}
+
+# ---- production step 9: the deployment settings (reads only) -----------------------
+
+production_step9() {
+  local rc v
+  attended_only 9
+  ro_psql -X -w -f "$SCRIPTS/check-deployment-settings.sql" > "$SCRATCH/ds.out" 2> "$SCRATCH/ds.err"
+  rc=$?
+  emit "SETTINGS_CHECK_EXIT=$rc"
+  v=$(sed -n 's/^access_caller_max=//p' "$SCRATCH/ds.out" | tail -n 1 | tr -cd '0-9')
+  emit "ACCESS_CALLER_MAX=${v:-none}"
+  if [ "$rc" = 3 ]; then
+    emit "SETTINGS_CHECK_FINDING=$(grep -o 'check-deployment-settings: [^;]*' "$SCRATCH/ds.err" | head -n 1 | cut -c1-160)"
+  fi
+}
+
+# ---- production step 10: the carried reads (reads only) -----------------------------
+
+# The Logs Insights count of the boot-log line over 30 days, or not-read. A
+# start-query that failed leaves its error in qid.err, read by the caller.
+base_locale_count() {
+  local qid t1 i=0 st
+  t1=$(date -u +%s)
+  aws logs start-query --log-group-name "$PROD_LOG_GROUP" --start-time "$((t1 - 30 * 86400))" --end-time "$t1" \
+    --query-string "filter @message like \"but this build's base locale is\" | stats count() as n" \
+    --query queryId --output text > "$SCRATCH/qid" 2> "$SCRATCH/qid.err"
+  if [ $? != 0 ]; then
+    echo not-read
+    return
+  fi
+  rm -f "$SCRATCH/qid.err"
+  qid=$(tr -d '[:space:]' < "$SCRATCH/qid")
+  rm -f "$SCRATCH/qid"
+  while :; do
+    i=$((i + 1))
+    aws logs get-query-results --query-id "$qid" --output json > "$SCRATCH/q.json" 2> /dev/null \
+      || { echo not-read; return; }
+    st=$(jq -r '.status' "$SCRATCH/q.json")
+    [ "$st" = Complete ] && break
+    [ "$i" -lt 60 ] || { echo not-read; return; }
+    nap 2
+  done
+  jq -r '[.results[] | (map({(.field): .value}) | add) | .n // "0" | tonumber] | add // 0' "$SCRATCH/q.json"
+}
+
+production_step10() {
+  local rc v n
+  attended_only 10
+  cat > "$SCRATCH/carry.sql" << 'SQL'
+\set ON_ERROR_STOP on
+\unset project_id
+\getenv project_id PUBLIC_PROJECT_ID
+SELECT 'default_locale=' || coalesce((SELECT default_locale FROM public.projects WHERE id = $1::uuid), 'none') \bind :project_id \g
+SELECT 'app_name_override=' || coalesce((SELECT (customization #> array['translationOverrides', 'dynamic.appName']) IS NOT NULL FROM public.app_settings WHERE project_id = $1::uuid)::text, 'no-row') \bind :project_id \g
+SQL
+  ro_psql -X -w -A -t -q -f "$SCRATCH/carry.sql" > "$SCRATCH/carry.out" 2> /dev/null
+  rc=$?
+  emit "carry_read_exit=$rc"
+  v=$(sed -n 's/^default_locale=//p' "$SCRATCH/carry.out" | tr -cd 'A-Za-z_-' | cut -c1-20)
+  emit "DEFAULT_LOCALE=${v:-unread}"
+  case $(sed -n 's/^app_name_override=//p' "$SCRATCH/carry.out") in
+    true) emit "APP_NAME_OVERRIDE=present" ;;
+    false) emit "APP_NAME_OVERRIDE=absent" ;;
+    no-row) emit "APP_NAME_OVERRIDE=absent reason=no-settings-row" ;;
+    *) emit "APP_NAME_OVERRIDE=unread" ;;
+  esac
+  n=$(base_locale_count)
+  if [ "$n" = not-read ]; then
+    if grep -q ResourceNotFoundException "$SCRATCH/qid.err" 2> /dev/null; then
+      emit "LOG_READ=not-found"
+    else
+      emit "LOG_READ=failed"
+    fi
+  else
+    emit "LOG_READ=yes"
+  fi
+  emit "BASE_LOCALE_LINES_30D=$n"
+}
+
+# ---- production step 11: the launch state, then the end of the part (reads only) -----
+
+production_step11() {
+  local rc k
+  attended_only 11
+  ro_psql -X -w -f "$SCRIPTS/contestant-access.sql" > "$SCRATCH/launch.out" 2> /dev/null
+  rc=$?
+  emit "LAUNCH_READ_EXIT=$rc"
+  for k in contestant_app contestant_editing under_maintenance candidate_registration_modes open_for_voters; do
+    emit "LAUNCH_$(printf '%s' "$k" | tr 'a-z' 'A-Z')=$(sed -n "s/^$k=//p" "$SCRATCH/launch.out" | tail -n 1)"
+  done
+}
+
+# The production part writes nothing: nothing to put back.
+exit_trap_production() { return 0; }
+
 # ---- the run --------------------------------------------------------------------
 
 case $PART in
@@ -1405,6 +1728,10 @@ case $PART in
     ;;
   staging-auth)
     staging_auth_prepare
+    ;;
+  production)
+    # A resumed run makes step 6's safety checks before its first step.
+    [ "$FROM" = 6 ] || production_safety
     ;;
 esac
 
@@ -1417,5 +1744,7 @@ for s in $PART_STEPS; do
   "${PFX}_step$s"
   emit "step${s}_done=yes"
 done
+# The production part ends with its statement that it wrote nothing.
+[ "$PART" != production ] || emit "PRODUCTION_WRITES=none"
 emit "part=$PART done=$(now)"
 exit 0

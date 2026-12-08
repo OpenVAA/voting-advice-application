@@ -32,6 +32,10 @@ FX_CODE2="FXSD-FGHJ-KLZX"
 FX_CODE3="FXCV-BNMQ-WERT"
 FX_CODE4="FXYU-IOPA-SDFG"
 FX_EMAIL="smoke-fixture-candidate7@example.invalid"
+FX_PUB="${SB}_publishable_fixture3Key4Value5"
+PROD_REF=prodfixturerefqwxyzk
+PROD_PROJECT=1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+OTHER_REF=otherfixturerefabcde
 SECRETS="$FX_TOKEN $FX_PG $FX_PH $FX_OTHER $FX_CODE1 $FX_CODE2 $FX_CODE3 $FX_CODE4"
 rep() { local i=0 s=; while [ "$i" -lt "$2" ]; do s="$s$1"; i=$((i + 1)); done; printf '%s' "$s"; }
 TAG_R=$(rep a 40)
@@ -43,12 +47,14 @@ PROJECT=00000000-0000-0000-0000-000000000001
 printf '%s' "$FX_PG" > "$ST_STATE/fx-pg"
 printf '%s' "$FX_PH" > "$ST_STATE/fx-ph"
 export SC_TR=$TAG_R SC_TP=$TAG_P SC_DR=$DIGEST_R SC_DP=$DIGEST_P SC_REF=$REF SC_PROJECT=$PROJECT
+export SC_PROD_REF=$PROD_REF SC_PROD_PROJECT=$PROD_PROJECT SC_UPSTREAM=$(rep e 40) SC_DOWNSTREAM=$(rep f 40)
 
 # ---- the stub tree in place of infra/scripts --------------------------------
 
 T=$ST_SCRATCH/scripts
 mkdir -p "$T"
 : > "$T/contestant-access.sql"
+: > "$T/check-deployment-settings.sql"
 # A repository script: logs its call, then runs BODY.
 repo_script() {
   {
@@ -93,9 +99,17 @@ case "$1 $2" in
     n=$(cat "$ST_STATE/wait-n" 2> /dev/null || echo 0); n=$((n + 1)); echo $n > "$ST_STATE/wait-n"
     [ "${STUB_WAIT_FAIL_AT:-0}" = "$n" ] && exit 255
     exit 0 ;;
-  "logs start-query") echo q-1 ;;
+  "logs start-query")
+    if [ "${STUB_LOGS_NOT_FOUND:-}" = yes ]; then
+      echo "An error occurred (ResourceNotFoundException) when calling the StartQuery operation: Log group does not exist" >&2
+      exit 254
+    fi
+    case "$*" in *"base locale is"*) echo q-base ;; *) echo q-1 ;; esac ;;
   "logs get-query-results")
-    echo "{\"status\":\"Complete\",\"results\":[[{\"field\":\"attributes.app\",\"value\":\"voter\"},{\"field\":\"n\",\"value\":\"${STUB_CW_N:-1}\"}]]}" ;;
+    case "$*" in
+      *q-base*) echo "{\"status\":\"Complete\",\"results\":[[{\"field\":\"n\",\"value\":\"${STUB_BASE_N:-0}\"}]]}" ;;
+      *) echo "{\"status\":\"Complete\",\"results\":[[{\"field\":\"attributes.app\",\"value\":\"voter\"},{\"field\":\"n\",\"value\":\"${STUB_CW_N:-1}\"}]]}" ;;
+    esac ;;
   *) echo "aws stub: unknown $*" >&2; exit 97 ;;
 esac'
 
@@ -151,6 +165,8 @@ st_stub git '
 case "$*" in
   *"check-ignore"*) [ "${STUB_IGNORED:-}" = yes ] ;;
   *"rev-parse --show-toplevel"*) echo "$SITTING_ROOT" ;;
+  *"/downstream"*"rev-parse HEAD"*) echo "$SC_DOWNSTREAM" ;;
+  *"rev-parse HEAD"*) echo "$SC_UPSTREAM" ;;
   *) exit 97 ;;
 esac'
 
@@ -240,8 +256,12 @@ esac
 [ "$wfmt" = "%{http_code}" ] && printf "%s" "$code"
 exit 0'
 
-# psql: select 1, and the settings command (-f) over an in-memory
-# underMaintenance; STUB_OPEN gives open_for_voters.
+# psql: select 1, show default_transaction_read_only, the settings command (-f)
+# over an in-memory underMaintenance, the deployment settings check and the
+# carried reads (a file under the run's scratch directory); STUB_OPEN gives
+# open_for_voters. Each call's PGOPTIONS and whether CONTESTANT_ACCESS_SET was
+# in its environment are kept in psql-env; the server refuses a write in a
+# read-only transaction as a real one would.
 st_stub psql '
 sql= file=
 while [ $# -gt 0 ]; do
@@ -252,11 +272,22 @@ while [ $# -gt 0 ]; do
     *) shift ;;
   esac
 done
+printf "opts=%s cas=%s\n" "${PGOPTIONS:-}" "${CONTESTANT_ACCESS_SET+set}" >> "$ST_STATE/psql-env"
 [ "${PGPASSWORD:-}" = "$(cat "$ST_STATE/fx-pg")" ] || { echo "no PGPASSWORD" >&2; exit 2; }
 printf "%s@%s:%s/%s sslmode=%s\n" "${PGUSER:-}" "${PGHOST:-}" "${PGPORT:-}" "${PGDATABASE:-}" "${PGSSLMODE:-}" >> "$ST_STATE/pg-conn"
+ro=$(printf "%s" "${PGOPTIONS:-}" | grep -o "default_transaction_read_only=[a-z]*" | tail -n 1 | cut -d= -f2)
 if [ -n "$file" ]; then
-  case $file in */contestant-access.sql) ;; *) exit 97 ;; esac
-  [ "${PUBLIC_PROJECT_ID:-}" = "$SC_PROJECT" ] || { echo "contestant-access: no project" >&2; exit 3; }
+  case $file in
+    */contestant-access.sql) ;;
+    */check-deployment-settings.sql) echo "access_caller_max=40"; exit 0 ;;
+    */carry.sql)
+      [ "${PUBLIC_PROJECT_ID:-}" = "$SC_PROD_PROJECT" ] || { echo "no project" >&2; exit 3; }
+      grep -q "projects" "$file" && echo "default_locale=fi"
+      grep -q "translationOverrides" "$file" && echo "app_name_override=true"
+      exit 0 ;;
+    *) exit 97 ;;
+  esac
+  case ${PUBLIC_PROJECT_ID:-} in "$SC_PROJECT" | "$SC_PROD_PROJECT") ;; *) echo "contestant-access: no project" >&2; exit 3 ;; esac
   echo "${CONTESTANT_ACCESS_SET:-read} ${PGOPTIONS:-}" >> "$ST_STATE/settings-calls"
   m=$(cat "$ST_STATE/maint" 2> /dev/null || echo false)
   o=${STUB_OPEN:-true}
@@ -271,7 +302,7 @@ if [ -n "$file" ]; then
     echo "open_for_voters=$o"
     exit 0
   fi
-  case "${PGOPTIONS:-}" in *read_only=on*) echo "read-only transaction" >&2; exit 3 ;; esac
+  [ "$ro" = on ] && { echo "ERROR: cannot execute UPDATE in a read-only transaction" >&2; exit 3; }
   case $CONTESTANT_ACCESS_SET in underMaintenance=true | underMaintenance=false) ;; *) exit 3 ;; esac
   new=${CONTESTANT_ACCESS_SET#underMaintenance=}
   lines before_ "$m"
@@ -283,6 +314,7 @@ if [ -n "$file" ]; then
 fi
 case $sql in
   "select 1") echo 1 ;;
+  "show default_transaction_read_only") echo "${ro:-off}" ;;
   *) echo "psql stub: unknown $sql" >&2; exit 97 ;;
 esac'
 
@@ -294,7 +326,25 @@ case " $* " in
   *) exit 44 ;;
 esac'
 
-st_stub node 'exit 97'
+# node: the conformance probe. It needs the two Supabase names, reaches the
+# catalog through psql (the stub, so the call's environment is kept), and
+# reports a finding naming the production ref with STUB_PROBE_FAIL=yes.
+st_stub node '
+case "$*" in
+  *"infra/scripts/probe-hosted.mjs --root "*)
+    [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] && [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ] || { echo "COULD NOT RUN management: no token"; exit 2; }
+    psql -X -w -A -t -q -c "select 1" > /dev/null 2>&1 || { echo "COULD NOT RUN catalog: psql"; exit 2; }
+    echo "PASS management.preflight"
+    echo "PASS auth.other-settings"
+    if [ "${STUB_PROBE_FAIL:-}" = yes ]; then
+      echo "FAIL functions.deployed: account-access is not deployed on $SC_PROD_REF"
+      echo "NOTE key-model: issued publishable/default; legacy keys disabled"
+      exit 1
+    fi
+    echo "NOTE key-model: issued publishable/default; legacy keys disabled"
+    exit 0 ;;
+  *) exit 97 ;;
+esac'
 st_stub openssl 'exit 97'
 st_stub docker 'exit 97'
 
@@ -405,6 +455,39 @@ no_budget_secret() {
     for f in "$ST_OUT" "$REC" "$ST_CALLS"; do [ -f "$f" ] && grep -qF -- "$v" "$f" && found=$((found + 1)); done
   done
   st_check "no sign-in password, code or address in the output, record or call log (0 found)" test "$found" = 0
+}
+DOWN=$ST_SCRATCH/downstream/infra/envs/nuorten-2027/supabase
+# The downstream root: its terraform.tfvars names the production ref and project id ($1 and $2).
+downstream_root() {
+  mkdir -p "$DOWN"
+  {
+    echo "project_ref       = \"${1:-$PROD_REF}\""
+    echo "public_origin     = \"https://production.example.invalid\""
+    echo "public_project_id = \"${2:-$PROD_PROJECT}\""
+  } > "$DOWN/terraform.tfvars"
+}
+# Attended production: the session pooler of the production ref, the two
+# Supabase names, and a shell that sets a settings value and a writable
+# transaction, both of which the part must override.
+prod_env() {
+  export PGHOST=aws-0-eu-north-1.pooler.supabase.com PGPORT=5432 PGUSER=postgres.$PROD_REF PGDATABASE=postgres
+  export PGPASSWORD=$FX_PG SUPABASE_ACCESS_TOKEN=$FX_TOKEN SUPABASE_PUBLISHABLE_KEY=$FX_PUB
+  export CONTESTANT_ACCESS_SET=contestantApp=false PGOPTIONS="-c default_transaction_read_only=off"
+  unset SUPABASE_DB_PASSWORD PGSSLMODE PGSSLROOTCERT POSTHOG_PERSONAL_API_KEY SMOKE_CONTESTANT_EMAIL PGHOSTADDR PGSERVICE
+  export SITTING_TTY=$ST_SCRATCH/no-such-terminal
+  st_tty
+}
+# No production ref or project id in the output, the record or the call log.
+no_production_id() {
+  local f found=0
+  for f in "$ST_OUT" "$REC" "$ST_CALLS"; do
+    [ -f "$f" ] && grep -qF -e "$PROD_REF" -e "$PROD_PROJECT" "$f" && found=$((found + 1))
+  done
+  st_check "no production ref or project id in the output, record or call log (0 found)" test "$found" = 0
+}
+# Nothing but reads reached the production project.
+no_production_call() {
+  st_assert_not_called "^(psql|curl|node|aws|terraform|gh) "
 }
 # The number of lines of a state file, 0 when it is absent.
 seen_n() { [ -f "$ST_STATE/$1" ] && wc -l < "$ST_STATE/$1" | tr -d " " || echo 0; }
@@ -1013,6 +1096,199 @@ case_production_refuses_a_secrets_file() {
   st_assert_no_secret $SECRETS
 }
 
+# ---- the production part -------------------------------------------------------
+
+case_production_no_write() {
+  st_scenario production_no_write
+  fresh_state
+  prod_env
+  downstream_root
+  rec_new prod-full
+  run prod-full --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 0
+  rec_has "UNATTENDED=no"
+  for n in 6 7 8 9 10 11; do rec_has_re "^step${n}_date=20[0-9-]+T[0-9:]+Z$"; done
+  rec_has "PRODUCTION_REF_SHA8=$(printf '%s' "$PROD_REF" | shasum -a 256 | cut -c1-8)"
+  rec_has "PG_REF_OK=yes"
+  rec_has "PG_READ_ONLY=on"
+  rec_has "SUPABASE_NAMES_OK=yes"
+  rec_has "AWS_REACHABLE=yes"
+  rec_has "PROBE_UPSTREAM_COMMIT=$(rep e 40)"
+  rec_has "DOWNSTREAM_COMMIT=$(rep f 40)"
+  rec_has "PROBE_EXIT=0"
+  rec_has "PROBE_PASSED=2"
+  rec_has "PROBE_FAILED=none"
+  rec_has "CHECK1_STATUS=401"
+  rec_has "CHECK1_RESULT=refused"
+  rec_has "SETTINGS_CHECK_EXIT=0"
+  rec_has "ACCESS_CALLER_MAX=40"
+  rec_has "DEFAULT_LOCALE=fi"
+  rec_has "APP_NAME_OVERRIDE=present"
+  rec_has "BASE_LOCALE_LINES_30D=0"
+  rec_has "LAUNCH_READ_EXIT=0"
+  rec_has "LAUNCH_CONTESTANT_APP=true source=default"
+  rec_has "LAUNCH_CONTESTANT_EDITING=open source=default"
+  rec_has "LAUNCH_UNDER_MAINTENANCE=false source=stored"
+  rec_has "LAUNCH_CANDIDATE_REGISTRATION_MODES=email,code source=stored"
+  rec_has "LAUNCH_OPEN_FOR_VOTERS=true"
+  st_check "the record ends the part with PRODUCTION_WRITES=none" \
+    test "$(tail -n 2 "$REC" | head -n 1)" = "PRODUCTION_WRITES=none"
+  rec_has_re "^part=production done="
+  rec_not "^GATE_FAIL"
+  # Every database call ran in a read-only transaction, with no settings value set.
+  st_check "psql was called at least six times" test "$(seen_n psql-env)" -ge 6
+  st_check "every psql call saw default_transaction_read_only=on last in PGOPTIONS" \
+    test "$(grep -vc "^opts=-c default_transaction_read_only=on cas=$" "$ST_STATE/psql-env")" = 0
+  st_check "the probe's own psql call ran read-only too" \
+    test "$(grep -c "^psql -X -w -A -t -q -c select 1$" "$ST_CALLS")" -ge 2
+  st_check "the settings command ran once, as a read" \
+    test "$(cat "$ST_STATE/settings-calls")" = "read -c default_transaction_read_only=on"
+  st_assert_not_called "^terraform "
+  st_check "aws was asked only sts get-caller-identity, logs start-query and logs get-query-results" \
+    test "$(grep "^aws " "$ST_CALLS" | grep -vcE "^aws (sts get-caller-identity|logs start-query|logs get-query-results) ")" = 0
+  st_assert_called "^aws logs start-query --log-group-name /openvaa/nuorten-2027/frontend .*but this build's base locale is"
+  st_check "curl made one request, a POST to the production project's identity-callback" \
+    test "$(cat "$ST_STATE/curl-urls")" = "POST https://$PROD_REF.supabase.co/functions/v1/identity-callback"
+  st_check "that POST carried a wrong x-identity-callback-secret" \
+    grep -qE "^POST .*\|x-identity-callback-secret: wrong-[0-9a-f]{32}" "$ST_STATE/callback-posts"
+  st_assert_called "^node infra/scripts/probe-hosted.mjs --root /.*/downstream/infra/envs/nuorten-2027/supabase$"
+  st_assert_not_called "^(security|gh|docker|openssl) "
+  no_production_id
+  st_assert_no_secret $SECRETS $FX_PUB
+}
+
+case_production_findings_are_recorded_not_gated() {
+  st_scenario production-findings-are-recorded-and-redacted-not-gated
+  fresh_state
+  prod_env
+  export PGHOST=db.$PROD_REF.supabase.co PGUSER=postgres
+  export STUB_PROBE_FAIL=yes STUB_LOGS_NOT_FOUND=yes
+  downstream_root
+  rec_new prod-findings
+  run prod-findings --part production --downstream-root "$DOWN" --record "$REC" \
+    --production-log-group /openvaa/elsewhere/frontend
+  st_assert_status 0
+  rec_has "PROBE_EXIT=1"
+  rec_has "PROBE_FAILED=functions.deployed"
+  rec_has "LOG_READ=not-found"
+  rec_has "BASE_LOCALE_LINES_30D=not-read"
+  rec_has "PRODUCTION_WRITES=none"
+  st_assert_out "account-access is not deployed on <production-ref>"
+  st_assert_called "^aws logs start-query --log-group-name /openvaa/elsewhere/frontend "
+  st_assert_not_called "^aws logs get-query-results"
+  no_production_id
+}
+
+case_production_refuses_staging_ref() {
+  st_scenario production-refuses-a-connection-on-staging-s-ref
+  fresh_state
+  prod_env
+  export PGUSER=postgres.$REF
+  downstream_root
+  rec_new prod-staging
+  run prod-staging --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=pg-is-staging"
+  rec_not "^PG_REF_OK"
+  no_production_call
+  no_production_id
+}
+
+case_production_refuses_another_ref() {
+  st_scenario production-refuses-a-ref-other-than-the-downstream-root-s
+  fresh_state
+  prod_env
+  export PGHOST=db.$OTHER_REF.supabase.co PGUSER=postgres
+  downstream_root
+  rec_new prod-other
+  run prod-other --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=pg-not-the-downstream-ref"
+  no_production_call
+  no_production_id
+}
+
+case_production_refuses_port_6543() {
+  st_scenario production-refuses-the-transaction-pooler-port
+  fresh_state
+  prod_env
+  export PGPORT=6543
+  downstream_root
+  rec_new prod-6543
+  run prod-6543 --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=pg-transaction-pooler-port"
+  no_production_call
+  no_production_id
+}
+
+case_production_refuses_other_unsafe_starts() {
+  st_scenario production-refuses-a-staging-downstream-root-a-secret-key-and-no-root
+  fresh_state
+  prod_env
+  downstream_root "$REF" "$PROJECT"
+  export PGUSER=postgres.$REF
+  rec_new prod-root-staging
+  run prod-root-staging --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=production-ref-is-staging"
+  no_production_call
+  fresh_state
+  prod_env
+  downstream_root
+  export SUPABASE_PUBLISHABLE_KEY="${SB}_secret_fixture9Key0Value1"
+  rec_new prod-secret-key
+  run prod-secret-key --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=publishable-key-not-publishable"
+  st_assert_not_out "_secret_fixture9Key0Value1"
+  no_production_call
+  fresh_state
+  prod_env
+  export PGHOSTADDR=192.0.2.10
+  rec_new prod-hostaddr
+  run prod-hostaddr --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=pghostaddr-or-pgservice-set"
+  no_production_call
+  fresh_state
+  prod_env
+  rec_new prod-noroot
+  run prod-noroot --part production --record "$REC"
+  st_assert_status 2
+  st_assert_out "--downstream-root"
+  st_check "nothing ran" test ! -s "$ST_CALLS"
+  st_check "no record was written" test ! -e "$REC"
+  no_production_id
+}
+
+case_production_resume_runs_the_safety_checks() {
+  st_scenario production-from-9-runs-the-safety-checks-first
+  fresh_state
+  prod_env
+  export PGUSER=postgres.$REF
+  downstream_root
+  rec_new prod-resume
+  echo "part=production started=2026-12-09T00:00:00Z" > "$REC"
+  run prod-resume-bad --part production --downstream-root "$DOWN" --record "$REC" --from 9
+  st_assert_status 3
+  rec_has "GATE_FAIL step=6 reason=pg-is-staging"
+  no_production_call
+  fresh_state
+  prod_env
+  run prod-resume --part production --downstream-root "$DOWN" --record "$REC" --from 9
+  st_assert_status 0
+  rec_has "resumed_from=9"
+  rec_has "PG_READ_ONLY=on"
+  rec_has "SETTINGS_CHECK_EXIT=0"
+  rec_has "PRODUCTION_WRITES=none"
+  st_check "steps 6 to 8 did not run" test "$(grep -cE "^step[678]_date=" "$REC")" = 0
+  st_assert_not_called "^(node|curl) "
+  st_check "every psql call ran read-only" \
+    test "$(grep -vc "^opts=-c default_transaction_read_only=on cas=$" "$ST_STATE/psql-env")" = 0
+  no_production_id
+}
+
 CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_rollback_plan_with_a_third_change case_trap_switches_maintenance_off case_trap_restores_the_digest
   case_trap_pending_when_the_restore_plan_differs case_trap_pending_after_a_failed_apply
@@ -1023,7 +1299,10 @@ CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_deploy_run_active
   case_staging_auth_budget_shared case_staging_auth_budget_per_client case_staging_auth_budget_inconclusive
   case_staging_auth_per_client_by_the_auth_log case_staging_auth_budget_none_from_5
-  case_staging_auth_refuses_a_secrets_file case_production_refuses_a_secrets_file"
+  case_staging_auth_refuses_a_secrets_file case_production_refuses_a_secrets_file
+  case_production_no_write case_production_findings_are_recorded_not_gated case_production_refuses_staging_ref
+  case_production_refuses_another_ref case_production_refuses_port_6543 case_production_refuses_other_unsafe_starts
+  case_production_resume_runs_the_safety_checks"
 
 for c in $CASES; do
   "$c"
