@@ -303,7 +303,7 @@ Plans:
 - [x] 206-09-PLAN.md — Visual baselines regenerated in the pinned container, verified; one repair of the procedure allowed (A11Y-08, carried P200) (wave 5)
 - [x] 206-10-PLAN.md — Operator checkpoint: the sitting, `206-FINDINGS.md` ("gap round required"), recorded shapes (I18N-10, A11Y-08, A11Y-13) (wave 6, `autonomous: false`)
 - [x] 206-11-PLAN.md — Returned review sheets applied as text only, guards, targeted runs of fi/sv-reading projects (I18N-10) (wave 7)
-- [ ] 206-12-PLAN.md — Gap round, F-01: a `Button` with an `href` announced as a link (`role` per element: none on `<a href>`, `link` on the disabled `<a>`, `button` on `<button>`), unit tests red first, href-Button locators moved to `link` and seen red with the old role planted, targeted runs of the affected and scan projects (A11Y-08) (wave 8)
+- [x] 206-12-PLAN.md — Gap round, F-01: a `Button` with an `href` announced as a link (`role` per element: none on `<a href>`, `link` on the disabled `<a>`, `button` on `<button>`), unit tests red first, href-Button locators moved to `link` and seen red with the old role planted, targeted runs of the affected and scan projects (A11Y-08) (wave 8)
 - [ ] 206-13-PLAN.md — Gap round close: F-02 (C.16–C.19) and F-03 (C.20) carried by name to 207-09 with the local coverage map, dialog-focus item filed; the phase's one full-suite run `206-full` reconciled against `207-full` (1017) plus deltas (1018 at planning); I18N-11 and A11Y-08 ticked, I18N-10 and A11Y-13 waived (OD-206-10-2, OD-206-10-1), 207-09 repointed to the `206-full` HEAD, todos closed by part, phase complete (I18N-10, I18N-11, A11Y-08, A11Y-13) (wave 9)
 **UI hint**: yes
 
@@ -484,7 +484,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 204. Client Error Reporting | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872; frame fix `waveB-204-frames-green`) | 2026-12-02 |
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
-| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 11/11 | In progress (gap round required: F-01..F-03) | - |
+| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 12/13 | In progress (gap round: F-01 fixed in 206-12; 206-13 next) | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |

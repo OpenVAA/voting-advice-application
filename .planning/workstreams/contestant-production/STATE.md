@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_plan: 207-09 (207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08 done; 206-01..206-11 done, gap round required)
+current_plan: 206-13 (206-01..206-12 done, gap round: 206-13 next; 207-01..207-08 done, 207-09 next)
 status: executing
-stopped_at: Completed 207-08-PLAN.md (session-1 script and the phase full run, 207-full 1017/1017)
-last_updated: "2026-12-08T00:00:00.000Z"
-last_activity: 2026-12-08 -- 206-10 and 206-11 closed on the operator's report; phase 206 open: gap round required
+stopped_at: Completed 206-12-PLAN.md (Button href role fix; covering run 206-12-perm-closed-project 1018/1018)
+last_updated: "2026-12-08T17:30:00.000Z"
+last_activity: 2026-12-08 -- 206-12 closed (F-01 fixed: a Button with an href is a link); 206-13, the phase's full run, next
 progress:
   total_phases: 16
   completed_phases: 14
-  total_plans: 106
-  completed_plans: 105
-  percent: 97
+  total_plans: 108
+  completed_plans: 106
+  percent: 98
 ---
 
 # Project State
@@ -27,16 +27,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207
-Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session); phase 206: 11 of 11 done, gap round required (F-01..F-03)
+Plan: 8 of 9 (8 done: 207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07, 207-08; next 207-09, the operator session); phase 206: 12 of 13 done (gap round: 206-12 fixed F-01; next 206-13, the phase's full run)
 Status: Ready to execute
-Last activity: 2026-12-06
+Last activity: 2026-12-08
 
 Progress: [██████████] 97%
 
 ## Progress
 
 **Phases Complete:** 11 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03)
-**Current Plan:** 207-08 (207-01, 207-02, 207-03, 207-04, 207-05, 207-06, 207-07 done; 206-01..206-11 done, gap round required)
+**Current Plan:** 206-13 (206-01..206-12 done; 207-01..207-08 done, 207-09 next)
 **Last full run on record:** `tests/e2e-runs/208.1-full`, 926/926 at `a596177f5` (Phase 208.1 closing run; migrations 00001..00020, database reset before the run): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `208-full-2` (911): `admin-contestants` +11 (208.1-08), `perm-candidate-editing` +4 (208.1-07), all else +0; record in `phases/208.1-admin-act-as-in-the-contestant-app/evidence/208.1-09-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/208-full-2`, 911/911 at `af2201d04` (Phase 208 closing run, after the code-review fixes; migrations 00001..00019), same per-project counts as `208-full` (911/911 at `e048af022`, the run before the review fixes): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, migrations 00001..00015 applied (database reset before the run). Per-project deltas against `merge-kit3-full` (872, `5808a4e68`): `admin-contestants` +35 (208-02 +2, 208-09 +12, 208-10 +21), `perm-candidate-editing` +4 (208-07). It is the baseline for the next phase's deltas.
@@ -221,6 +221,8 @@ Progress: [██████████] 97%
 - [Phase 206]: 206-08: the walk seeds with yarn db:seed --template e2e/base --project-id <suite project>; a data-setup-base run deletes its dataset through its paired teardown
 - [Phase 206]: 206-10: phase 206 open: gap round required. Walk passed (operator report, 2026-12-08), password part skipped (OD-206-10-1), no native-review text changes (OD-206-10-2); findings F-01 (Button href role), F-02 (C.16–C.19), F-03 (C.20)
 - [Phase 206]: 206-11: no corrections, no run
+- [Phase 206]: 206-12: F-01 fixed: a `Button` with `href` is an `<a>` with no role (link), a disabled/loading one `role="link"` with `aria-disabled`, a `<button>` `role="button"`; no `href` Button acts, so no call site passes `role="button"`; 7 E2E locators and 8 unit assertions moved to link; covering run `206-12-perm-closed-project` 1018/1018 (`207-full` 1017 + `perm-candidate-editing` +1)
+- [Phase 206]: 206-12: 'Jobs Monitoring' cannot be planted red in admin-access, perm-closed-project or the perm-candidate-editing setup (their closures hold the admin anchor projects that sign in through it); proven through `expectAdminHome` in admin-account-flows and invitation-landing
 - [Phase 206]: 206-08: the default edge runtime serves account-access only with apps/supabase/supabase/functions/.env; the walk's recipe makes it with the suite project id and removes it afterwards
 - [Phase 206]: 206-06: review screenshots are opt-in (PLAYWRIGHT_REVIEW_SHOTS): full-page PNGs at 390 px for the entry flow and 320 px for the nomination editor, artefacts not baselines
 - [Phase 206]: 206-06: the 24 sheet rows no screen shows stay in the sheets, listed in the README as probably unused (OD-206-06-1)
@@ -329,6 +331,7 @@ Progress: [██████████] 97%
 | Phase 207 P02 | 90 min | 2 tasks | 4 files |
 | Phase 207 P07 | 45 min | 3 tasks | 12 files |
 | Phase 207 P08 | 110 min | 2 tasks | 6 files |
+| Phase 206 P12 | 195 min | 3 tasks | 16 files |
 
 ### Prerequisites recorded (Phase 196, 2026-11-30)
 
@@ -352,6 +355,6 @@ Progress: [██████████] 97%
 
 ## Session Continuity
 
-**Stopped At:** Completed 207-08-PLAN.md (session-1 script and the phase full run, 207-full 1017/1017)
+**Stopped At:** Completed 206-12-PLAN.md (Button href role fix; covering run 206-12-perm-closed-project 1018/1018)
 **Resume File:** None
-**Next:** the next plan of phase 206 or 207 (`/gsd-execute-phase 206 --ws contestant-production`); 206-10 and 206-11 are operator checkpoints.
+**Next:** 206-13, the phase's full-suite run (`/gsd-execute-phase 206 --ws contestant-production`), judged against `207-full` plus the deltas (1018); then 207-09, the operator session.
