@@ -41,30 +41,30 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
 
 ## 210-Q3: the shared sign-in budget is checked only for the half 207-09 did not settle
 
-- **Decided:** plan 210-05 Task 1 reads `207-09-session-1.md` before the sitting. A half of the budget check (the email
+- **Decided:** plan 210-06 Task 1 reads `207-09-session-1.md` before the sitting. A half of the budget check (the email
   sign-in through the frontend server, or the code sign-in through `account-access`) counts as settled by 207-09 only if
   its record shows both a rate-limit refusal on that path and a sign-in from a second client address answered during
   the refusal window. Every half that is not settled is run in the sitting (`--budget email|code|both`), attended.
-  Plan 210-05 records the halves chosen and why.
+  Plan 210-06 records the halves chosen and why.
 - **Alternatives:** run both halves whatever 207-09 shows; skip the budget check and keep the residual open.
 - **Why:** the load run drives sign-ins from one generator address through one server, so it shows a limit but not
   whose address the auth service counts. Reading it first avoids repeating a measurement that already settles a half.
 - **To reverse:** pass `--budget both` to the staging-auth part of the sitting.
 
-## 210-Q4: the first production action of the runbook closes the Contestant App until launch day
+## 210-Q4: closing the production Contestant App before launch is a runbook step, not a sitting step
 
 - **Decided:** a project bootstrapped by `infra/scripts/bootstrap.sql` has no `access` member in its settings, so it
-  serves an open Contestant App (`contestantApp` defaults to `true`, editing to `open`). The runbook's first production
-  action is `contestantApp=false` with the settings command, kept until launch day. In the sitting it is the last step of
-  the production part (step 12): attended only, a write after the operator types `y`, read back. The operator may answer
-  `n`; the record then says `PROD_CONTESTANT_APP_CLOSED=declined` and the runbook step stays for launch preparation.
-  It is the sitting's only write to the production project.
-- **Alternatives:** leave the production project as bootstrapped and only record the state (the read of step 11); close
-  it later from the runbook, outside the sitting.
-- **Why:** an open Contestant App before launch lets anyone with a working sign-in path register against the production
-  project. Closing it is one reversible key.
-- **To reverse:** on production, `CONTESTANT_ACCESS_SET=contestantApp=true psql -X -f infra/scripts/contestant-access.sql`
-  (with the production connection and `PUBLIC_PROJECT_ID`); or drop step 12 from the script.
+  serves an open Contestant App (`contestantApp` defaults to `true`, editing to `open`). The runbook's first
+  launch-preparation step is `contestantApp=false` with the settings command, kept until launch day, run by the
+  operator by hand with the production connection, outside the sitting and when the operator chooses. The sitting's
+  production part makes no write of any kind (D-97, D-99): it reads the launch state with the settings command's read
+  (step 11) and records it, and its self-test asserts that the part issues no write.
+- **Alternatives:** a write step in the sitting's production part, attended and after `y`, if the operator overrules
+  D-97's read-only rule for that one key; leave the production project as bootstrapped until launch day.
+- **Why:** D-97 keeps the sitting's contact with the production project read-only, and the runbook is where an
+  operator's production actions are written down. The launch-state read shows whether the step has been taken.
+- **To reverse:** overrule D-97 for this key, and add an attended step after step 11 of `210-session.sh` that runs
+  `CONTESTANT_ACCESS_SET=contestantApp=false` through the settings command with a read-back, and its self-test case.
 
 ## 210-Q5: `notifications.contestantApp` is not a key of the settings command
 
@@ -91,15 +91,15 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
 ## 210-P1: the capacity figure is filled at the start of the operator-session plan, before the approval
 
 - **Decided:** D-96 forbids asking for the approval while the capacity section holds its marked fill-in, and the
-  approval is asked at the end of the operator-session plan (210-05). So 210-05 Task 1 fills the capacity section from
+  approval is asked at the end of the operator-session plan (210-06). So 210-06 Task 1 fills the capacity section from
   `207-09-session-1.md` (or from session 2's evidence, when 207-09 recorded `LOAD06_NEEDED=yes` and a session 2 has run)
-  as soon as that file exists, before the sitting. The closing plan (210-06) re-reads the 207 evidence and, if a later
+  as soon as that file exists, before the sitting. The closing plan (210-07) re-reads the 207 evidence and, if a later
   207 session changed the figure after the approval, updates the section and reports that the approved page changed.
 - **Alternatives:** ask for the approval in the closing plan, after every page edit (moves the approval out of the
   session the roadmap names for it); hold the whole operator plan until 207 closes.
 - **Why:** the operator approves the page with its figure in it, in the same sitting the roadmap schedules, and the
   agent plans can run tonight regardless of 207-09.
-- **To reverse:** move the capacity edit and the approval checkpoint into 210-06.
+- **To reverse:** move the capacity edit and the approval checkpoint into 210-07.
 
 ## 210-P2: the sitting script copies 207's helpers rather than sharing them
 
