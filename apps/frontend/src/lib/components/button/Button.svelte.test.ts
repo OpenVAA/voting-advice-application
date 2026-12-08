@@ -244,3 +244,54 @@ describe('Button — disabled with a reason', () => {
     expect(button.getAttribute('tabindex')).toBe('-1');
   });
 });
+
+describe('Button — its role per element', () => {
+  it('is a link with no role attribute when it has an href', () => {
+    const button = render({ text: 'Open', href: '/somewhere' });
+
+    expect(button.tagName).toBe('A');
+    expect(button.getAttribute('href')).toBe('/somewhere');
+    expect(button.hasAttribute('role')).toBe(false);
+  });
+
+  it('is a button with the button role when it has no href', () => {
+    const button = render({ text: 'Save' });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('role')).toBe('button');
+  });
+
+  it('is a disabled link, out of the Tab order and with no target, when it has an href and is disabled', () => {
+    const button = render({ text: 'Open', href: '/somewhere', disabled: true });
+
+    expect(button.tagName).toBe('A');
+    expect(button.hasAttribute('href')).toBe(false);
+    expect(button.getAttribute('role')).toBe('link');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('is a disabled link with no target when it has an href and is loading', () => {
+    const button = render({ text: 'Open', href: '/somewhere', loading: true });
+
+    expect(button.tagName).toBe('A');
+    expect(button.hasAttribute('href')).toBe(false);
+    expect(button.getAttribute('role')).toBe('link');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('is a button marked unavailable when it has an href and is disabled with a reason', () => {
+    const button = render({ text: 'Open', href: '/somewhere', disabled: true, disabledReasonId: 'the-reason' });
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('role')).toBe('button');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps the role its caller gives it', () => {
+    const button = render({ text: 'Open', href: '/somewhere', role: 'button' });
+
+    expect(button.tagName).toBe('A');
+    expect(button.getAttribute('role')).toBe('button');
+  });
+});
