@@ -32,7 +32,8 @@ A code may be typed or pasted with or without separators and in either case. The
   bind:error={codeError}
   errorReason={codeErrorReason}
   data-testid="register-code"
-  errorTestId="register-code-error" />
+  errorTestId="register-code-error"
+/>
 ```
 
 ## Source

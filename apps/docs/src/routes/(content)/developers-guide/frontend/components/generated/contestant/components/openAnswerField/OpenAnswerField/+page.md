@@ -26,7 +26,8 @@ The field of a question's open answer that starts compact. While the answer hold
   id="open-answer-{question.id}"
   label={t('contestantApp.questions.openAnswerPrompt')}
   value={answer?.info}
-  onChange={(info) => saveInfo(question.id, info)} />
+  onChange={(info) => saveInfo(question.id, info)}
+/>
 ```
 
 ## Source

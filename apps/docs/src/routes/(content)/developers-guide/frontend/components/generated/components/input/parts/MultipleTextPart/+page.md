@@ -5,6 +5,7 @@ The row list `Input` renders for its multi-text kinds: one text input per value,
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Behaviour
+
 - Empty rows are dropped on save (`onChange`); duplicates are preserved; array
   order equals on-screen row order.
 - When `multilingual`, a row carries one text per locale and is dropped only when
@@ -18,19 +19,23 @@ Internal to the `input` package — not exported from its barrel. See `./README.
 - When `multilingual`, each field and its language label carry `lang` set to their locale. Every field names `describedBy` in its `aria-describedby`, and is marked `aria-invalid` while `invalid`. The first row's field of the displayed locale also names `translationInfoId` when it is given.
 
 ### Accessibility
+
 - Each field is named by the input's label and its row's position of the count ("item 2 of 3"), and in multilingual mode by its language too. Each row's Move up, Move down and Remove button is named by its action and the row's position.
 - Rows are rendered by their position, so a move changes the rows' text rather than moving a row. After a move, focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
 - After a removal, focus goes to the previous row's first field, or to the new first row's when the first row was removed.
 - An assertive live region, rendered from the start, announces the result of a move, the row by its text and its new position of the count ("“Oslo” moved to position 1 of 2"), and of a removal ("“Oslo” removed"); a row with no text is named by its position. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Properties
+
 See `MultipleTextPart.type.ts`.
 
 ### Callbacks
+
 - `onChange`: triggered on every edit / add / remove / reorder with the filtered,
   order-preserving value array.
 
 ### Bindable functions
+
 - `focus`: Moves focus to the first row's first field.
 
 ## Source

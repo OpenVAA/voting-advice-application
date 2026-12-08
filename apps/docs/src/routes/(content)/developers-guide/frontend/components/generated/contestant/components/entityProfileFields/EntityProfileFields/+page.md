@@ -33,7 +33,8 @@ The identity, image and colour fields of an entity's profile, as the Contestant 
   nameEditable
   onNameChange={(property, value) => (names[property] = value)}
   color={{ value: color, onChange: (value) => (color = value) }}
-  testIdPrefix="admin-create-party-" />
+  testIdPrefix="admin-create-party-"
+/>
 ```
 
 ## Source

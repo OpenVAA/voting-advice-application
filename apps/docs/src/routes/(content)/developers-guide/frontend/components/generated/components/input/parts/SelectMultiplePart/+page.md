@@ -7,14 +7,17 @@ The combobox is named by the input's label, names the current selection and `des
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
+
 See `SelectMultiplePart.type.ts`.
 
 ### Callbacks
+
 - `onAddOption`: triggered when an option is chosen in the combobox, with its id.
 - `onDeleteOption`: triggered when a selected option's delete button is pressed.
 - `onMoveOption`: triggered when a chosen option's Move up or Move down button is pressed.
 
 ### Accessibility
+
 - The combobox behaves as `Select`'s: its list opens on focus, a click or an arrow key; the arrow keys move the highlighted option, which is the combobox's `aria-activedescendant`, and nothing is added until Enter, Tab or a click chooses an option. Typing filters the options.
 - After a choice the combobox is emptied for the next one, and its placeholder says whether to select the first, another or that all are selected. Focus stays on it after Enter.
 - The combobox is described by the current selection, numbered when `ordered` ("Selected: 1. Finnish, 2. English", or "None selected"), so that a screen reader reads it whenever focus enters the combobox.
@@ -25,6 +28,7 @@ See `SelectMultiplePart.type.ts`.
 - An assertive live region, rendered from the start, announces the result of each action: an added or a removed option with the selection that results ("English added. Selected: 1. Finnish, 2. English"), and a moved option's new position of the count. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus, which would otherwise drop it.
 
 ### Bindable functions
+
 - `focus`: Moves focus to the combobox, which opens its list.
 
 ## Source

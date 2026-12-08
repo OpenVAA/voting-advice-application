@@ -41,7 +41,8 @@ Nothing is chosen until the user chooses or the caller writes `selected`. Choosi
   bind:error={typeError}
   legend={t('contestantApp.register.identityProvider.types.legend')}
   name="entityType"
-  options={typeOptions} />
+  options={typeOptions}
+/>
 ```
 
 ## Source

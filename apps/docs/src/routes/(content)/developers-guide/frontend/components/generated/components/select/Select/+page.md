@@ -23,7 +23,6 @@ If there's only one option available, the selected value will be set automatical
 
 - `focus()`: Move focus to the control, which opens the list of the combobox.
 
-
 ### Accessiblity
 
 In the `autocomplete` mode, the input can be controlled using the keyboard:
@@ -39,11 +38,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 ### Usage
 
 ```tsx
-<Select
-  label="Select option"
-  options={[{ id: '1', label: "Label" }]}
-  bind:selected
-  autocomplete="on" />
+<Select label="Select option" options={[{ id: '1', label: 'Label' }]} bind:selected autocomplete="on" />
 ```
 
 ## Source

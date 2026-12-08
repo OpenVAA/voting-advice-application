@@ -7,9 +7,11 @@ The button is the control a user operates, so it names `describedBy` in its `ari
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
 ### Properties
+
 See `ImagePart.type.ts`.
 
 ### Callbacks
+
 - `onChange`: triggered when a file is chosen, with the originating change event.
 
 ## Source
