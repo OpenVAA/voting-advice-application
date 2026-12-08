@@ -61,7 +61,7 @@ export function createContestantNoQuestionsPage(page: Page, admin: SupabaseAdmin
       await expect(returnButton).toBeVisible({ timeout: TIMEOUTS.page });
       await expect(neutralPage.getByRole('link')).toHaveCount(1);
       await expect(page.getByRole('progressbar')).toHaveCount(0);
-      await geometry.expectAtLeast(returnButton, MIN_TARGET_SIZE, MIN_TARGET_SIZE, 'the Return button');
+      await geometry.expectAtLeast(returnButton, MIN_TARGET_SIZE, MIN_TARGET_SIZE, 'the Return link');
     },
 
     /**

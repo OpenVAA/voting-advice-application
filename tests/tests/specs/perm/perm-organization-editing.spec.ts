@@ -1000,7 +1000,7 @@ for (const viewport of PHONE_VIEWPORTS) {
         await contestantProfilePage.expectPersonNameRowsFit();
       });
 
-      test('phone: the page for an entity with no opinion question fits the viewport, and its button is of full size', async ({
+      test('phone: the page for an entity with no opinion question fits the viewport, and its Return link is of full size', async ({
         contestantNoQuestionsPage
       }) => {
         await setCandidateState(UNCONFIRMED_CANDIDATE_EXTERNAL_ID, { confirmed: false });
