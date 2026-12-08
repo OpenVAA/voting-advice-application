@@ -301,8 +301,8 @@ Plans:
 - [x] 206-07-PLAN.md — Browser-suggested password shape harness with the sitting guard (browsers and the manager) (A11Y-13) (wave 1)
 - [x] 206-08-PLAN.md — Walk script `206-WALK.md` (flow in fi/en, every carried row, two rulings, password form) and `manual-walk-setup.ts` (A11Y-08, A11Y-13) (wave 1)
 - [x] 206-09-PLAN.md — Visual baselines regenerated in the pinned container, verified; one repair of the procedure allowed (A11Y-08, carried P200) (wave 5)
-- [ ] 206-10-PLAN.md — Operator checkpoint: the sitting, `206-FINDINGS.md` ("gap round required"), recorded shapes (I18N-10, A11Y-08, A11Y-13) (wave 6, `autonomous: false`)
-- [ ] 206-11-PLAN.md — Returned review sheets applied as text only, guards, targeted runs of fi/sv-reading projects (I18N-10) (wave 7)
+- [x] 206-10-PLAN.md — Operator checkpoint: the sitting, `206-FINDINGS.md` ("gap round required"), recorded shapes (I18N-10, A11Y-08, A11Y-13) (wave 6, `autonomous: false`)
+- [x] 206-11-PLAN.md — Returned review sheets applied as text only, guards, targeted runs of fi/sv-reading projects (I18N-10) (wave 7)
 - [ ] Gap round (`/gsd-plan-phase 206 --gaps`, planned after 11) — every finding fixed and pinned by a test or scan; its last plan makes the phase's full-suite run
 **UI hint**: yes
 
@@ -483,9 +483,9 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 203. Candidate Mail in the Candidate's Language and the Instance's Brand | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 204. Client Error Reporting | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872; frame fix `waveB-204-frames-green`) | 2026-12-02 |
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
-| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 3/11 | In progress | - |
+| 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 11/11 | In progress (gap round required: F-01..F-03) | - |
 | 207. Portrait Caching and Election-Scale Load | C | 0/0 | Not started | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
-| 209. Admin Nomination Review and Party Confirmation | D | 0/16 | Planned | - |
+| 209. Admin Nomination Review and Party Confirmation | D | 16/16 | Complete (verified passed 4/4; review fixes; `209-full-2` 973/973) | 2026-12-05 |
 | 210. Launch Runbook | E | 0/0 | Not started | - |
