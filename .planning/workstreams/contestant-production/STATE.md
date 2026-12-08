@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
-current_plan: 210-05 (210-01 to 210-04 done; 207-09, the operator session, in progress)
+current_plan: 210-06 (210-01 to 210-05 done; 207-09, the operator session, in progress)
 status: executing
-stopped_at: Completed 210-04-PLAN.md
-last_updated: "2026-12-08T22:58:04.510Z"
-last_activity: 2026-12-09 -- 210-04 done (local checks 2, 3 and A4; the sitting script evidence/210-session.sh, its core and staging rehearsal part, with its stubbed self-test); 210-05 next
-state_head: 4aa0d8261f4ae76cc1a6ea35784fb72baeb20521
+stopped_at: Completed 210-05-PLAN.md
+last_updated: "2026-12-08T23:18:57.527Z"
+last_activity: 2026-12-09 -- 210-05 done (the sitting's staging-auth part and its production part, read-only by construction, with the self-test's production_no_write case, and the operator's guide evidence/210-session-guide.md); 210-06 next
+state_head: e80adbe1f62c98a003d0019cfcb09768374f0485
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 115
-  completed_plans: 112
+  completed_plans: 113
   percent: 88
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 210 (beside 207, whose 207-09 operator session is in progress)
-Plan: 4 of 7 (done: 210-01, 210-02, 210-03, 210-04; next 210-05, wave 3); phase 207: 8 of 9 done, 207-09 in progress
+Plan: 5 of 7 (done: 210-01, 210-02, 210-03, 210-04, 210-05; next 210-06, wave 4, once 207-09's session-1 evidence exists); phase 207: 8 of 9 done, 207-09 in progress
 Status: Executing
 Last activity: 2026-12-09
 
@@ -38,7 +38,7 @@ Progress: [█████████░] 88%
 ## Progress
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
-**Current Plan:** 210-02 (210-01 done 2026-12-08; 207-09, the operator session, in progress)
+**Current Plan:** 210-06 (210-01 to 210-05 done 2026-12-08/09; 207-09, the operator session, in progress)
 **Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (Phase 206 closing run, 206-13): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `207-full` (1017): `perm-candidate-editing` +1 (`656ffd9fa`, `answer-all.spec.ts` replaced by `questions-overview.spec.ts`), all else +0; titles renamed by `e5a3cfca2` (`perm-contestant-nominations`, 1) and 206-12 `3f80765d5` (`perm-organization-editing`, 2). Against `209-full-2` (973): +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, +1 `voter-portrait-cache`, +1 `perm-candidate-editing`. Record in `phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/207-full`, 1017/1017 at `be0fb64ab` (Phase 207 plans 01-08 and phase 206's agent plans): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `209-full-2` (973): `contestant-entry-phone` +39, `contestant-identity-provider` +4, `voter-portrait-cache` +1; record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-08-full-run.md`.
@@ -263,6 +263,11 @@ Progress: [█████████░] 88%
 - [Phase 210]: 210-04: the rehearsal's exit trap switches maintenance off and restores the running digest through the step's two-change plan gate; after a failed apply or a differing plan it applies nothing and records RESTORE_PENDING=yes (210-P3)
 - [Phase 210]: 210-04: the maintenance title is not in the server-rendered HTML (A4 false); the sitting reads underMaintenance from the served page's embedded settings instead
 - [Phase 210]: 210-04-A: the todo's check 2 rests on serverCredential.test.ts; the local edge runtime holds the secret and answered 401 refused
+- [Phase 210]: 210-Q3: the sign-in budget halves the sitting checks are the --budget flag of the staging-auth part, set by plan 210-06 from 207-09's record
+- [Phase 210]: 210-Q4: the sitting's production part writes nothing; closing the production Contestant App before launch is the runbook's hand step, not a script step
+- [Phase 210]: D-97 is kept by a read-only transaction (PGOPTIONS default_transaction_read_only=on) for every production database call, the probe's own included, read back and gated
+- [Phase 210]: 210-05-A: the budget verdict also takes the operator's optional auth-log answer as proof the limit was reached, since both sign-in paths answer a rate-limit refusal as a wrong password
+- [Phase 210]: 210-05-B: the production part takes only an sb_publishable_ key; the email half needs SMOKE_CONTESTANT_EMAIL from the shell
 
 ### Carried to later phases
 
@@ -299,6 +304,7 @@ Progress: [█████████░] 88%
 | Phase 210 P02 | 3min | 2 tasks | 2 files |
 | Phase 210 P03 | 10min | 3 tasks | 7 files |
 | Phase 210 P04 | 17min | 3 tasks | 4 files |
+| Phase 210 P05 | 15min | 3 tasks | 4 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -375,7 +381,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-08T22:58:03.913Z
-**Stopped At:** Completed 210-04-PLAN.md
+**Last session:** 2026-12-08T23:18:56.888Z
+**Stopped At:** Completed 210-05-PLAN.md
 **Resume File:** None
 **Next:** 210-02 (`/gsd-execute-phase 210 --ws contestant-production`), then 210-03 and 210-04; 207-09's sitting runs alongside.

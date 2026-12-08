@@ -171,3 +171,36 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
   code path is decided by the unit test, and a wrong-header refusal on the running function shows the other half of step 0.
 - **To reverse:** a gap step that serves the function once without the secret (or the production check before voter
   launch), records `500 configuration` and the log line naming the variable, and adds it to the evidence.
+
+## 210-05-A: the budget verdict also takes the operator's optional auth-log answer as proof the limit was reached
+
+- **Decided:** both sign-in paths answer a refusal for the auth service's rate limit as they answer a wrong password:
+  the email form with 400 (`passwordLogin` returns `invalidCredentials` for any sign-in error) and the code sign-in of
+  `account-access` with `{"result":"invalid-credentials"}` (`codeSignIn` maps every sign-in error to it). So the first
+  client's `BUDGET_<HALF>_FIRST_CLIENT` reads 0 even when the 31 attempts reached the limit, and the plan's rule could
+  never give `per-client`. Step 5 therefore asks one optional question after the other-network sign-in: whether
+  staging's auth log (Supabase dashboard, Logs, Auth) shows rate-limit refusals in the window
+  (`BUDGET_<HALF>_AUTH_LOG_429=yes|no|not-read`). The rule: `shared` when the other network was refused for the rate
+  limit; `per-client` when it signed in, the 31 were inside 300 s, and the limit was seen reached (a rate-limited
+  answer to the first client, or the auth log's yes); otherwise `inconclusive`. Skipping the question leaves the plan's
+  rule as it was.
+- **Alternatives:** an automated read of the auth log through the Management API's analytics endpoint (its SQL schema
+  for auth logs is not confirmed here); a CloudWatch read of the frontend's `Contestant sign-in failed:` lines for the
+  email half (needs an AWS session in the staging-auth part); leave the rule as planned and accept that it cannot give
+  `per-client`.
+- **Why:** the question is attended, optional and a read; it costs the operator one dashboard look and makes the
+  `per-client` verdict reachable. A `shared` verdict never depends on it.
+- **To reverse:** answer `skip` at the sitting, or remove the question from `budget_half` in `evidence/210-session.sh`
+  and the auth-log arm of its rule, with the self-test case `case_staging_auth_per_client_by_the_auth_log`.
+
+## 210-05-B: the production part takes only a publishable key, and the email half needs the smoke contestant's address
+
+- **Decided:** step 6 stops (`publishable-key-not-publishable`) unless `SUPABASE_PUBLISHABLE_KEY` begins
+  `sb_publishable_`; a legacy anon JWT, which the probe itself would accept, is refused too. The email half of step 5
+  posts for `SMOKE_CONTESTANT_EMAIL` from the shell and records `BUDGET_EMAIL=not-run
+  reason=no-smoke-contestant-email` without it, as the code half does without its file.
+- **Alternatives:** accept any key the probe accepts; take the address as a flag.
+- **Why:** the deployment moved to publishable and secret keys (phase 189.1.2), so a key of another form in the
+  operator's shell is more likely the wrong value than the right one, and a stop costs one export. An address on the
+  command line would reach the shell history and the process list.
+- **To reverse:** widen the `case` on `SUPABASE_PUBLISHABLE_KEY` in `production_safety` to the forms the probe accepts.
