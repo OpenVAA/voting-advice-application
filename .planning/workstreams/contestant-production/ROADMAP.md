@@ -424,7 +424,15 @@ Plans:
   3. **Needs the operator** (same session): the pre-launch auth checks are run once against the production project, with dated results.
   4. **Needs the operator**: the operator approves the runbook as the launch procedure.
 **Operator**: one attended session at the end of the phase: the staging rehearsal, the production pre-launch checks, the approval.
-**Plans**: TBD
+**Plans**: 6 plans in 4 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05, which starts once 207-09's session-1 evidence exists; wave 4: 06). Plans 01 to 04 need no operator; no E2E run until 06's full run.
+
+Plans:
+- [ ] 210-01-PLAN.md — The settings command `infra/scripts/contestant-access.sql` (read, four keys, guarded write and read-back) with its isolated-instance check red against four mutants, wired into CI's sql-lint (wave 1)
+- [ ] 210-02-PLAN.md — `posthog-read.sh --mode exception-count`: the `$exception` count of one probe build, red first, with its refusals and the fifth question (wave 1)
+- [ ] 210-03-PLAN.md — The runbook page `developers-guide/deployment/contestant-app-launch`, links from four pages, the infra README rows, and the navigation entry committed from the index alone (wave 2)
+- [ ] 210-04-PLAN.md — Local checks 2 and 3 and the maintenance title; the sitting script `evidence/210-session.sh` (rehearsal, staging-auth, production parts), its stubbed self-test and guide (wave 2)
+- [ ] 210-05-PLAN.md — Operator sitting: capacity figure from 207's evidence, the staging rehearsal (unattended-capable), the attended staging auth and production read-only checks, the operator's approval (wave 3, not autonomous)
+- [ ] 210-06-PLAN.md — Close: the session evidence, dated docs observations, the budget residual, the todo, OPS-04, and the phase's one full-suite run against `206-full` + 0 (wave 4)
 
 ## Operator touchpoints
 

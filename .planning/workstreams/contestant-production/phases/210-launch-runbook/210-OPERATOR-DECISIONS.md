@@ -1,0 +1,124 @@
+# Phase 210 operator decisions (deferred)
+
+Choices made on the operator's behalf where the operator's judgement may differ. The operator was away overnight on
+2026-12-08 and asked for planning to run without them. Each entry below is the conservative, reversible option, taken
+from the recommendation of `210-RESEARCH.md` § Open Questions; none blocks a later plan. Executors append their own
+entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in their report.
+
+## 210-Q1: the maintenance page stays the existing setting, and its closed-project limit is documented
+
+- **Decided:** D-92 stands. `access.underMaintenance` is the maintenance page; no new mechanism is built. The runbook
+  states the limit the research found: an anonymous visitor of a project closed to voters is answered four stored values
+  only (`get_public_app_settings`), and `underMaintenance` is not one of them, so the Contestant App's sign-in and
+  registration pages do not show the maintenance page while voters are shut out. For an incident during candidate
+  registration the runbook pairs the two settings: `contestantEditing=locked` (the database refuses every contestant
+  write at once) with `underMaintenance=true` (signed-in candidates and administrators see the page). The rehearsal
+  records staging's `open_for_voters`, so the record says which case it exercised.
+- **Alternatives:** a fifth public value, `access.underMaintenance`, answered by `get_public_app_settings` (a migration,
+  a frontend change and an E2E test in `perm-closed-project`); an edge-level static page (deferred by D-92).
+- **Why:** the limit costs nothing during an incident when the lock is paired with the page, and the fix is a schema and
+  frontend change that a gap round can make if the operator wants the sign-in pages covered before launch.
+- **To reverse:** ask for a gap round (`/gsd-plan-phase 210 --gaps`) naming the fifth public value; the runbook's
+  maintenance section then drops the pairing sentence.
+
+## 210-Q2: the todo's check 3 is recorded as superseded, check 2 is shown locally, and staging's Terraform is not changed
+
+- **Decided:** check 3 ("with the frontend variable unset, a bank sign-in ends on the provider's error screen with
+  `configuration_error`") cannot be observed any more: with an identity provider configured, the server refuses to start
+  without `IDENTITY_CALLBACK_SERVER_SECRET` (`hooks.server.ts` throws on a missing required variable; `requiredEnv.ts`
+  lists the secret when a provider is set), and the circuit breaker rolls such a task back (rehearsed on staging
+  2026-11-13). It is recorded as superseded by that start-up rule, with the unit test that pins it. Check 2 (the
+  function secret unset answers `500 {"result":"configuration"}` and the function's log names the variable) is observed
+  once on the local stack's default edge runtime, which carries no provider secret, together with the code facts
+  (`serverCredential.test.ts`). Plan 210-04 Task 1 makes both observations.
+- **Alternatives:** a Supabase-root apply on staging with `identity_provider = null` and its reversal (it removes all six
+  identity-provider secrets, and is a hosted-settings apply and a second apply to put them back); running checks 2 and 3
+  on the production project before it serves voters, as the todo allows.
+- **Why:** the local observation falsifies the same code path for nothing, and the staging alternative is two
+  hosted-settings applies for a behaviour the code and its tests already decide.
+- **To reverse:** add a step to `evidence/210-session.sh` that plans and applies `infra/envs/staging/supabase` with
+  `identity_provider = null`, makes the POST, and applies the original values back; record it in the session.
+
+## 210-Q3: the shared sign-in budget is checked only for the half 207-09 did not settle
+
+- **Decided:** plan 210-05 Task 1 reads `207-09-session-1.md` before the sitting. A half of the budget check (the email
+  sign-in through the frontend server, or the code sign-in through `account-access`) counts as settled by 207-09 only if
+  its record shows both a rate-limit refusal on that path and a sign-in from a second client address answered during
+  the refusal window. Every half that is not settled is run in the sitting (`--budget email|code|both`), attended.
+  Plan 210-05 records the halves chosen and why.
+- **Alternatives:** run both halves whatever 207-09 shows; skip the budget check and keep the residual open.
+- **Why:** the load run drives sign-ins from one generator address through one server, so it shows a limit but not
+  whose address the auth service counts. Reading it first avoids repeating a measurement that already settles a half.
+- **To reverse:** pass `--budget both` to the staging-auth part of the sitting.
+
+## 210-Q4: the first production action of the runbook closes the Contestant App until launch day
+
+- **Decided:** a project bootstrapped by `infra/scripts/bootstrap.sql` has no `access` member in its settings, so it
+  serves an open Contestant App (`contestantApp` defaults to `true`, editing to `open`). The runbook's first production
+  action is `contestantApp=false` with the settings command, kept until launch day. In the sitting it is the last step of
+  the production part (step 12): attended only, a write after the operator types `y`, read back. The operator may answer
+  `n`; the record then says `PROD_CONTESTANT_APP_CLOSED=declined` and the runbook step stays for launch preparation.
+  It is the sitting's only write to the production project.
+- **Alternatives:** leave the production project as bootstrapped and only record the state (the read of step 11); close
+  it later from the runbook, outside the sitting.
+- **Why:** an open Contestant App before launch lets anyone with a working sign-in path register against the production
+  project. Closing it is one reversible key.
+- **To reverse:** on production, `CONTESTANT_ACCESS_SET=contestantApp=true psql -X -f infra/scripts/contestant-access.sql`
+  (with the production connection and `PUBLIC_PROJECT_ID`); or drop step 12 from the script.
+
+## 210-Q5: `notifications.contestantApp` is not a key of the settings command
+
+- **Decided:** the command's vocabulary is closed to four keys whose values are words or a list of words:
+  `contestantApp`, `contestantEditing`, `underMaintenance`, `candidateRegistrationModes`. The optional notification of the
+  Contestant App is a localised object, so the runbook names it as optional and set in Supabase Studio's table editor, as
+  the publishers' guide already advises.
+- **Alternatives:** a fifth key that takes a JSON object and validates it against the stored notification schema.
+- **Why:** a free-form JSON value cannot be refused by a closed vocabulary, which is the command's safety property.
+- **To reverse:** add the key to `infra/scripts/contestant-access.sql` with a shape check, and a refusal case to
+  `infra/scripts/check-contestant-access.sh`.
+
+## 210-Q6: the staging rollback rehearsal goes back to the newest image other than the running one
+
+- **Decided:** the sitting records the running digest `R`, then lists the registry's images newest first and takes the
+  newest whose digest differs from `R`, unless `--rollback-to <40-hex tag>` names one. Both tags and digests are recorded;
+  the step stops if the two digests are equal or not in digest form.
+- **Alternatives:** require the operator to name the tag; take the image pushed immediately before the running one by
+  push time only.
+- **Why:** staging images are built from source-only commits (the build refuses a tree holding `.planning/`), so "the
+  previous good commit" is not a commit of this branch; the registry is the record of what can be deployed.
+- **To reverse:** pass `--rollback-to <tag>` at the sitting.
+
+## 210-P1: the capacity figure is filled at the start of the operator-session plan, before the approval
+
+- **Decided:** D-96 forbids asking for the approval while the capacity section holds its marked fill-in, and the
+  approval is asked at the end of the operator-session plan (210-05). So 210-05 Task 1 fills the capacity section from
+  `207-09-session-1.md` (or from session 2's evidence, when 207-09 recorded `LOAD06_NEEDED=yes` and a session 2 has run)
+  as soon as that file exists, before the sitting. The closing plan (210-06) re-reads the 207 evidence and, if a later
+  207 session changed the figure after the approval, updates the section and reports that the approved page changed.
+- **Alternatives:** ask for the approval in the closing plan, after every page edit (moves the approval out of the
+  session the roadmap names for it); hold the whole operator plan until 207 closes.
+- **Why:** the operator approves the page with its figure in it, in the same sitting the roadmap schedules, and the
+  agent plans can run tonight regardless of 207-09.
+- **To reverse:** move the capacity edit and the approval checkpoint into 210-06.
+
+## 210-P2: the sitting script copies 207's helpers rather than sharing them
+
+- **Decided:** `evidence/210-session.sh` copies the helper block of `207-session-1.sh` (secrets-file loading, record,
+  gates, reads, the digest plan gate) with a header line naming its origin; its self-test sources the same
+  `189.1.2-sitting-selftest-lib.sh`.
+- **Alternatives:** factor the helpers into a shared file now.
+- **Why:** 207-09 runs `207-session-1.sh` next; changing it under that sitting would change a script whose self-test and
+  guide the operator depends on. Factoring can follow once 207 closes.
+- **To reverse:** after 207 closes, move the shared helpers into one sourced file and point both scripts at it.
+
+## 210-P3: an unattended sitting never applies Terraform after a failed apply
+
+- **Decided:** the exit trap of `210-session.sh` restores staging on any exit: `underMaintenance=false` when the record
+  shows it switched on and not off, and the running digest when the record shows a rollback applied and not restored.
+  The digest half runs the same gated restore as the step (a plan with the recorded digest that must show exactly the
+  task-definition replacement and the service update). After an apply that failed, or a plan that differs, it applies
+  nothing, prints the restore command and records `RESTORE_PENDING=yes` (exit 3), for the operator.
+- **Alternatives:** always re-apply the recorded digest in the trap.
+- **Why:** the standing arrangement for unattended sittings stops at any mismatch, and a rollback after a failed apply
+  goes to the operator first.
+- **To reverse:** in the trap, call the restore without its plan gate (not recommended).
