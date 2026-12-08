@@ -91,7 +91,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
 
     // The negative half of every positive assertion below. A redirect is followed silently, so an address assertion on its own cannot tell a landing from a bounce that came back.
     const loginAddress = new RegExp(`${adminLogin}(\\?|$)`);
-    const postGateContent = page.getByRole('button', { name: 'Jobs Monitoring' });
+    const postGateContent = page.getByRole('link', { name: 'Jobs Monitoring' });
 
     // ---------------------------------------------------------------------
     // 1. COLD ENTRY — a fresh document load, never a click-through.

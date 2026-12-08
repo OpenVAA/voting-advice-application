@@ -516,18 +516,19 @@ describe('the contestant home page — an entity with no nomination', () => {
     expect(locked).toBe(unlocked);
   });
 
-  it('puts every status sentence inside a button, and no view-transition name on what it renders', () => {
+  it('puts every status sentence inside its row’s link or button, and no view-transition name on what it renders', () => {
     const target = render(CANDIDATE_NONE);
 
     const list = shown(target, TASK_LIST);
     for (const row of list.querySelectorAll<HTMLElement>(TASK_ROW)) {
       expect(row.children).toHaveLength(1);
-      expect(row.children[0].getAttribute('role')).toBe('button');
-      expect(row.textContent).toBe(row.children[0].textContent);
+      const control = row.children[0];
+      expect(control.getAttribute('role')).toBe(control.tagName === 'A' ? null : 'button');
+      expect(row.textContent).toBe(control.textContent);
     }
     const sentences = Array.from(list.querySelectorAll('.sr-only'));
     expect(sentences).toHaveLength(3);
-    expect(sentences.every((sentence) => sentence.closest('[role="button"]') !== null)).toBe(true);
+    expect(sentences.every((sentence) => sentence.closest('a[href], [role="button"]') !== null)).toBe(true);
     const heading = shown(target, 'h1');
     const named = Array.from(target.querySelectorAll<HTMLElement>('[style*="view-transition-name"]'));
     expect(named.filter((element) => !element.contains(heading))).toEqual([]);
@@ -682,7 +683,7 @@ describe('the contestant home page — an entity that has a nomination and somet
       const target = render({ ...CANDIDATE, ...NOTHING_FILLED });
 
       const button = shown(target, selector);
-      expect(button.getAttribute('role')).toBe('button');
+      expect(button.hasAttribute('role')).toBe(false);
       expect(button.getAttribute('href')).toBe(`/route/${route}`);
       expect(button.getAttribute('aria-disabled')).toBeNull();
       expect(button.getAttribute('tabindex')).toBe('0');
@@ -807,18 +808,19 @@ describe('the contestant home page — an entity that has a nomination and somet
     }
   );
 
-  it('puts every status sentence inside a button, and no view-transition name on what it renders', () => {
+  it('puts every status sentence inside its row’s link or button, and no view-transition name on what it renders', () => {
     const target = render({ ...CANDIDATE, ...NOTHING_FILLED });
 
     const list = shown(target, TASK_LIST);
     for (const row of list.querySelectorAll<HTMLElement>(TASK_ROW)) {
       expect(row.children).toHaveLength(1);
-      expect(row.children[0].getAttribute('role')).toBe('button');
-      expect(row.textContent).toBe(row.children[0].textContent);
+      const control = row.children[0];
+      expect(control.getAttribute('role')).toBe(control.tagName === 'A' ? null : 'button');
+      expect(row.textContent).toBe(control.textContent);
     }
     const sentences = Array.from(list.querySelectorAll('.sr-only'));
     expect(sentences).toHaveLength(3);
-    expect(sentences.every((sentence) => sentence.closest('[role="button"]') !== null)).toBe(true);
+    expect(sentences.every((sentence) => sentence.closest('a[href], [role="button"]') !== null)).toBe(true);
     const heading = shown(target, 'h1');
     const named = Array.from(target.querySelectorAll<HTMLElement>('[style*="view-transition-name"]'));
     expect(named.filter((element) => !element.contains(heading))).toEqual([]);
@@ -1103,7 +1105,7 @@ describe('the contestant home page — the email task of an address awaiting its
       expect(rows[0].children).toHaveLength(1);
       const link = rows[0].children[0] as HTMLElement;
       expect(link.tagName).toBe('A');
-      expect(link.getAttribute('role')).toBe('button');
+      expect(link.hasAttribute('role')).toBe(false);
       expect(link.getAttribute('href')).toBe('/route/ContestantAppSettings');
       expect(link.getAttribute('aria-disabled')).toBeNull();
       expect(link.getAttribute('tabindex')).toBe('0');
@@ -1205,7 +1207,7 @@ describe('the contestant home page — switching profile', () => {
     expect(buttons).toHaveLength(1);
     const button = buttons[0];
     expect(button.tagName).toBe('A');
-    expect(button.getAttribute('role')).toBe('button');
+    expect(button.hasAttribute('role')).toBe(false);
     expect(button.getAttribute('href')).toBe('/route/ContestantAppHome');
     expect(button.getAttribute('aria-disabled')).toBeNull();
     expect(button.textContent?.trim()).toBe('contestantApp.entitySelection.switch');
