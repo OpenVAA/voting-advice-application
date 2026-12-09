@@ -4,18 +4,18 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 207
 current_phase_name: Portrait Caching and Election-Scale Load
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 207-10-PLAN.md
-last_updated: "2026-12-09T12:30:43.749Z"
+stopped_at: Completed 207-11-PLAN.md
+last_updated: "2026-12-09T12:48:55.840Z"
 last_activity: 2026-12-09
-last_activity_desc: Completed 207-10 (LOAD-06 gap round, part 1)
-state_head: b17e6511ba94463de1b5189da5c1377e6cd4705f
+last_activity_desc: Completed 207-11 (LOAD-06 gap round, part 2: the session-2 sitting script)
+state_head: 6cc0db0c7ce6bed1e0a3c01cddd4f176c9f224ba
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 120
-  completed_plans: 114
+  completed_plans: 115
   percent: 88
 ---
 
@@ -31,8 +31,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207 (Portrait Caching and Election-Scale Load) — EXECUTING
-Plan: 11 of 14 (207-01 to 207-10 done; next 207-11 and 207-14, wave 8)
-Status: Executing Phase 207
+Plan: 12 of 14 (207-01 to 207-10 done; next 207-11 and 207-14, wave 8)
+Status: Ready to execute
 Last activity: 2026-12-09 — Completed 207-10 (the governing Auth key, staging value 600, k6 refusal counts)
 
 Progress: [█████████░] 88%
@@ -40,7 +40,7 @@ Progress: [█████████░] 88%
 ## Progress
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
-**Current Plan:** 11
+**Current Plan:** 12
 **Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (Phase 206 closing run, 206-13): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `207-full` (1017): `perm-candidate-editing` +1 (`656ffd9fa`, `answer-all.spec.ts` replaced by `questions-overview.spec.ts`), all else +0; titles renamed by `e5a3cfca2` (`perm-contestant-nominations`, 1) and 206-12 `3f80765d5` (`perm-organization-editing`, 2). Against `209-full-2` (973): +39 `contestant-entry-phone`, +4 `contestant-identity-provider`, +1 `voter-portrait-cache`, +1 `perm-candidate-editing`. Record in `phases/206-candidate-flow-sign-off-language-fit-and-accessibility/evidence/206-13-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/207-full`, 1017/1017 at `be0fb64ab` (Phase 207 plans 01-08 and phase 206's agent plans): 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Per-project deltas against `209-full-2` (973): `contestant-entry-phone` +39, `contestant-identity-provider` +4, `voter-portrait-cache` +1; record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-08-full-run.md`.
@@ -276,6 +276,9 @@ Progress: [█████████░] 88%
 - [Phase 207]: The hosted key limiting the password sign-in (POST /auth/v1/token?grant_type=password) is rate_limit_token_refresh (150 per 5 min, burst 30), not rate_limit_otp: auth v2.199.0 source, the platform docs and session 1 agree
 - [Phase 207]: Staging sets rate_limit_token_refresh = 600 per 5 min in its tracked tfvars, from 5x(50x2+17)=585 rounded up; the module default stays 150; rate_limit_verify is not raised (207-10-A to C)
 - [Phase 207]: k6's signin_refused per step is the count of record for refused sign-ins; the frontend's log lines are a lower bound
+- [Phase 207]: 207-11: session 2 passes --skip-steps 3,4,10; PERF-04 and the column walk are not repeated (207-11-A)
+- [Phase 207]: 207-11: the sitting script builds the deploy snapshot itself (temporary index, no .planning/, pushed without force) (207-11-B)
+- [Phase 207]: 207-11: with --apply-auth-limits the auth-budget-below-peak gate runs at step 0 on the tracked value, before the deploy
 
 ### Carried to later phases
 
@@ -315,6 +318,7 @@ Progress: [█████████░] 88%
 | Phase 210 P05 | 15min | 3 tasks | 4 files |
 | Phase 207 P09 | 2 days (sitting 2h16m) | 3 tasks | 21 files |
 | Phase 207 P10 | 30 min | 2 tasks | 8 files |
+| Phase 207 P11 | 20 min | 3 tasks | 4 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -392,7 +396,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-09T12:30:42.927Z
-**Stopped At:** Completed 207-10-PLAN.md
+**Last session:** 2026-12-09T12:48:54.350Z
+**Stopped At:** Completed 207-11-PLAN.md
 **Resume File:** None
 **Next:** `/gsd-plan-phase 207 --gaps --ws contestant-production` (LOAD-06: confirm the Auth key, Terraform change in `infra/envs/staging/supabase/terraform.tfvars`, session 2 reruns the same command); 210-06 (`/gsd-execute-phase 210 --ws contestant-production`) can run alongside from `phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md`. The shared local Supabase stack was stopped at the sitting: `yarn db:start` before local gates.
