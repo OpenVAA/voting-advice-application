@@ -203,3 +203,30 @@ option; none blocks a later plan.
   orchestrator made by hand in session 1 are now gates.
 - **To reverse:** build the snapshot by hand and pass it as the deploy commit with `--from 1`, as session 1 did. Its tree
   holds no `.planning/`, so step 1 reuses it when it is already the tip and otherwise commits the same tree on the tip.
+
+## 207-12-A: two leftovers outside `apps/docs` count as residue for the phase-end gates
+
+- **Decided:** `lint:check` and `format:check` were red on this workstation only from leftovers no commit holds, and
+  both were recorded as `GATE_RED_FROM_RESIDUE`, not fixed: the gitignored `tests/node_modules/` (`@types/node`
+  20.14.15 of 2024-11-02, shadowing the workspace's 24.19.2 for files under `tests/`: the 11 `typecheck:tests` errors
+  207-09 also met) and the untracked root `frontend/` (an older repo layout; 1639 `prettier` warnings under its
+  `.svelte-kit/`). With each set aside, the gate's chain was green; `tests/node_modules/` was moved aside only for the
+  check and put back, and nothing was deleted. The plan names only the `apps/docs` files as residue.
+- **Alternatives:** delete both directories and re-run the gates; treat the reds as gate failures and stop the plan.
+- **Why:** neither is in any commit, a clean checkout (CI, and plan 207-13's run) has neither, and deleting files on
+  the operator's workstation that no plan made is not reversible from the repository.
+- **To reverse:** delete `tests/node_modules/` and the root `frontend/` (and `docs/.svelte-kit/`) on the workstation;
+  `yarn lint:check` and `prettier --check .` then run green as they are, without the set-aside.
+
+## 207-12-B: the full run gets the `.env.example` environment without a root `.env`
+
+- **Decided:** this checkout has no root `.env`. The full run was given the environment the documented setup has (a
+  `.env` copied from `.env.example` with the local stack's two keys): a runner in the session scratchpad put the
+  assignments of `.env.example` into the wrapper's environment and the two keys from `supabase status -o env`,
+  printing no value. No `.env` was written. The first attempt without it ran no spec (wrapper exit 4); the second,
+  with only the URL and the keys, failed `voter-pageview-only` for lack of `ANALYTICS_PROVIDER=log`.
+- **Alternatives:** write a root `.env` from `.env.example` and the local keys (what the cloud setup script does).
+- **Why:** a `.env` is the operator's file and holds keys; the environment does the same for one run and leaves nothing
+  behind.
+- **To reverse:** create the root `.env` (`cp .env.example .env` and fill `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+  `SUPABASE_SECRET_KEY` from `yarn db:status`); later runs then need no runner.
