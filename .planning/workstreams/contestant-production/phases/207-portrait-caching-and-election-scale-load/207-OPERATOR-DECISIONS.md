@@ -230,3 +230,23 @@ option; none blocks a later plan.
   behind.
 - **To reverse:** create the root `.env` (`cp .env.example .env` and fill `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
   `SUPABASE_SECRET_KEY` from `yarn db:status`); later runs then need no runner.
+
+## 207-13-A: the generated Supabase types are regenerated on a freshly reset database, without the pgTAP helpers
+
+- **Decided:** `packages/supabase-types/src/database.ts` was regenerated with `yarn db:types` right after
+  `yarn db:reset` (migrations and `seed.sql`, nothing of the pgTAP suite), which is how CI's `supabase-types-drift`
+  job generates it (`supabase start`, then `yarn db:types`). That removed the 15 test-only functions
+  (`00-helpers.test.sql` and the `invitation-link-witness.psql` fixture) that `937809f27` had brought in and that
+  reddened the job in run 48402901655 (fix `0886c8984`). This contradicts this phase's `EXECUTOR-BRIEF.md` rule
+  "When you regenerate types, do it after the suite has installed the pgTAP helpers": that rule, followed, produces
+  the file the job rejects. Later plans regenerate types on a reset database, before pgTAP; the brief itself was not
+  edited.
+- **Alternatives:** (a) keep the helpers in the committed types and make the CI job install the pgTAP helpers before
+  generating; (b) generate the types from a dedicated schema dump that excludes test objects by name.
+- **Why:** the job is the repository's stated contract for the file, the helpers are not part of any migration or of
+  a deployed database, and no TypeScript caller reads their declarations (their callers use untyped clients). (a)
+  would publish test-only RPCs as if they were the API and change CI; (b) is new machinery. The chosen fix touches one
+  generated file and is undone by one revert.
+- **To reverse:** `git revert 0886c8984`, then change `main.yaml`'s `supabase-types-drift` job to run the pgTAP setup
+  (`supabase test db`, or `psql` of `00-helpers.test.sql` and the fixture) before `yarn db:types`, so that the job
+  generates what the brief's rule generates.
