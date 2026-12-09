@@ -42,7 +42,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 ### Load and capacity (LOAD)
 
 - [x] **LOAD-05**: A load test drives the candidate sign-in, profile save and answer save at election scale (several thousand candidates, a launch-day burst) against a staging copy, and its measured limits are recorded with the stack's configuration
-- [ ] **LOAD-06**: Any limit the load test finds below the expected peak is raised or mitigated, and the test re-run shows the peak served
+- [x] **LOAD-06**: Any limit the load test finds below the expected peak is raised or mitigated, and the test re-run shows the peak served
 
 ### Localization (I18N)
 
@@ -121,7 +121,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | PERF-04 | Phase 207 | Complete (207-09 session 1, 2026-12-09: `CDN_STATUS_P2=HIT:50`, new upload `max-age=31536000, immutable`, 1,816,349 B a voter journey against 30,277,970 B) |
 | PERF-05 | Phase 197 | Complete (closed on evidence, operator decision 2026-11-29) |
 | LOAD-05 | Phase 207 | Complete (207-09 session 1, 2026-12-09: 25 sessions a minute on the staging copy, with the D-85 configuration, `evidence/207-09-session-1.md`) |
-| LOAD-06 | Phase 207 | Pending (session 1: `PEAK_MET=no figure=25 peak=50`, bound `auth`: the Supabase Auth per-address sign-in budget of the one frontend task; session 2 via `/gsd-plan-phase 207 --gaps`) |
+| LOAD-06 | Phase 207 | Complete (session 2: PEAK_MET=yes figure=75 peak=50; rate_limit_token_refresh 600 applied through the staging Supabase root and read back; 207-12, 2026-12-09, `evidence/207-12-session-2.md`) |
 | I18N-08 | Phase 202 | Complete |
 | I18N-09 | Phase 202 | Complete |
 | I18N-10 | Phase 206 | Waived (OD-206-10-2) |

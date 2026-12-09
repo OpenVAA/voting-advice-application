@@ -61,6 +61,16 @@ created: 2026-12-05
 | 207-09-01 | 09 | 6 | LOAD-05, LOAD-06 | — | — | operator decision | — | — | ✅ answered (override, D-83 peak, password only) |
 | 207-09-02 | 09 | 6 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-29 | hosted settings only through Terraform | operator session | session 1 script (operator) | — | ✅ ran 2026-12-09 (steps 0–11, `SESSION_COMPLETE=yes`) |
 | 207-09-03 | 09 | 6 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-30 | no secret in evidence; clean-up lines all zero | record check | `grep -E "LOAD06_NEEDED=(yes|no)" evidence/207-09-session-1.md` | ✅ | ✅ green (`LOAD06_NEEDED=yes`, secret grep 0) |
+| 207-10-01 | 10 | 7 | LOAD-06 | T-207-31 | the token limit raised only in the staging root's tracked tfvars, sized to the peak; module default unchanged | module test + record check | `terraform -chdir=infra/modules/supabase test -no-color` (`auth_rate_limit_override_is_sent`, 17 passed); `grep GOVERNING_KEY=rate_limit_token_refresh evidence/207-10-auth-key.md` | ✅ extend | ✅ green |
+| 207-10-02 | 10 | 7 | LOAD-06 | T-207-33 | k6's refusals are the count of record; log lines a lower bound | unit + self-test (red first) | `yarn vitest run --config infra/vitest.config.ts infra/scripts/load-check.test.ts && bash infra/scripts/load-check/candidate-load-check.sh --self-test` (`cases=35 failed=0`) | ✅ extend | ✅ green |
+| 207-11-01 | 11 | 8 | LOAD-06 | T-207-34, T-207-35 | one-change gate on the saved plan; secrets never written or printed; re-plan and read-back | stubbed self-test | `bash evidence/207-session-1-selftest.sh` | ✅ extend | ✅ green |
+| 207-11-02 | 11 | 8 | LOAD-06 | T-207-37 | k6 refusals recorded per step; native terraform gated before any write | stubbed self-test | same as 207-11-01 | ✅ extend | ✅ green |
+| 207-11-03 | 11 | 8 | LOAD-06 | T-207-36 | deploy snapshot equal outside `.planning/`, empty under it, pushed without force | stubbed self-test | same as 207-11-01 (37 scenarios) | ✅ extend | ✅ green |
+| 207-14-01 | 14 | 8 | LOAD-06 | T-207-44 | sizing rule beside the defaults table; defaults unchanged | docs + unit | `yarn vitest run --config infra/vitest.config.ts hosted-settings-reference` (22 passed) + plan 14 Task 1 verify | ✅ extend | ✅ green |
+| 207-14-02 | 14 | 8 | LOAD-06 | T-207-45 | the verify budget's residual routed to phase 210 | docs grep | plan 14 Task 2 verify (`TASK2_VERIFY_OK`) | ✅ extend | ✅ green |
+| 207-12-01 | 12 | 9 | PERF-04, LOAD-05, LOAD-06 | — | — | phase-end gates + full E2E | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/207-final-full-3 --no-db-reset --no-watch` + `206-run-check.py --green` | ✅ | ✅ green (1018/1018 at `c07971dfe`, `evidence/207-12-full-run.md`) |
+| 207-12-02 | 12 | 9 | LOAD-06 | T-207-38..T-207-41 | hosted settings only through Terraform; only the named deploy run approved; teardown read back at zero | operator session | session script, session 2 (orchestrator, unattended) | — | ✅ ran 2026-12-09 (`SESSION_COMPLETE=yes`, attempt `207-12-2` bound) |
+| 207-12-03 | 12 | 9 | LOAD-06 | T-207-38 | no secret in evidence; clean-up lines all zero | record check | `grep -E '^PEAK_MET=(yes\|no) figure=' evidence/207-12-session-2.md` | ✅ | ✅ green (`PEAK_MET=yes figure=75 peak=50`, secret grep 0) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -85,7 +95,7 @@ Each is created red-first by the task that owns it (no separate wave-0 plan):
 |----------|-------------|------------|-------------------|--------------------------------|
 | Second fetch of a staging portrait served from browser cache or CDN; egress per voter journey against 30.3 MB | PERF-04 (SC2) | needs the operator's deploy approval and staging | session 1 steps 1, 3, 4 (`207-session-1.sh`) | ✅ `CDN_STATUS_P2=HIT:50`, `CACHE_CONTROL_NEW_UPLOAD=public, max-age=31536000, immutable`, `bytes_received_per_journey=1816349` (6.0 % of 30,277,970) |
 | Candidate load run against the staging copy, limits recorded with configuration and date | LOAD-05 (SC3) | staging AWS/Supabase sessions are the operator's | session 1 steps 2, 5-9 | ✅ figure 25 sessions a minute, D-85 block recorded, staging restored (`RESTORE_PLAN=No changes`, `SMOKE_EXIT=0`) and torn down (0/0/0, `CHECK_SEED_EXIT=0`) |
-| Peak served, or the limit raised and re-run | LOAD-06 (SC4) | hosted limit and re-run; session 2 only if needed (`--gaps`) | session 1 step 11; session 2 re-runs the same command | ⬜ pending: `PEAK_MET=no figure=25 peak=50`, bound `auth`; session 2 via `/gsd-plan-phase 207 --gaps` |
+| Peak served, or the limit raised and re-run | LOAD-06 (SC4) | hosted limit and re-run; session 2 only if needed (`--gaps`) | session 1 step 11; session 2 re-runs the same command | ✅ session 2 2026-12-09: PEAK_MET=yes figure=75 peak=50 (`rate_limit_token_refresh` 600 applied through Terraform and read back; 0 refused sign-ins at every step; `evidence/207-12-session-2.md`). Session 1: `PEAK_MET=no figure=25 peak=50`, bound `auth` |
 | Phase 202's served column walk | carried | staging database writes | session 1 step 10 | ✅ made and restored; locale followed the column, name fallback unshown and sv served on 1 of 2 fetches (todo `2026-12-09-c20-…`) |
 
 ---
@@ -102,3 +112,5 @@ Each is created red-first by the task that owns it (no separate wave-0 plan):
 **Approval:** approved 2026-12-06 (plan 08): full run `207-full` green, 1017/1017 against `209-full-2` + 44; the manual-only rows and 207-09 stay pending for the operator session.
 
 **Session 1 (2026-12-09, plan 09):** PERF-04 and LOAD-05 shown on staging; LOAD-06 pending at bound `auth` (figure 25 against peak 50), routed to `/gsd-plan-phase 207 --gaps` and session 2. Evidence: `evidence/207-09-session-1.md`.
+
+**Session 2 (2026-12-09, plan 12):** `rate_limit_token_refresh` raised from 150 to 600 through the staging Supabase root (one-change plan, apply, `No changes`, read back 600); the same load test on the same served application signed in every session at every step: figure 75 sessions a minute against peak 50 (`PEAK_MET=yes`), LOAD-06 complete. Staging restored and torn down (`RESTORE_PLAN=No changes`, `SMOKE_EXIT=0`, 0/0/0, `ACCOUNTS_BALANCE_OK=yes`, `CHECK_SEED_EXIT=0`). Phase full run `207-final-full-3` 1018/1018 at `c07971dfe`, the tree the session deployed. Evidence: `evidence/207-12-session-2.md`, `evidence/207-12-full-run.md`.
