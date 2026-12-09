@@ -5,9 +5,11 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
 -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { OrderedSelection } from './orderedSelection.svelte';
   import RankingPool from './RankingPool.svelte';
+  import RankNumber from './RankNumber.svelte';
   import { createNativeSortable, createPointerSortable } from './sortable.svelte';
   import { log } from './spikeLog.svelte';
   import type { Id } from '@openvaa/core';
@@ -20,7 +22,9 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
     items,
     value = $bindable([]),
     variant = '041a',
-    drag
+    drag,
+    poolStyle = 'chips',
+    removable = false
   }: {
     id: string;
     label: string;
@@ -28,13 +32,17 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
     value?: Array<Id>;
     variant?: string;
     drag?: 'native' | 'pointer';
+    /** `rows` draws the pool items like the ranked rows, without the move buttons. */
+    poolStyle?: 'chips' | 'rows';
+    /** Whether a ranked item can be returned to the pool, for a partial ranking. */
+    removable?: boolean;
   } = $props();
 
   const selection = new OrderedSelection<Item>({
     items: () => items,
     value: () => value,
     onChange: (v) => (value = v),
-    options: () => ({ ordered: true, removable: false })
+    options: () => ({ ordered: true, removable })
   });
 
   const announcer = createLiveAnnouncer();
@@ -50,18 +58,22 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
   const sortable = drag && (drag === 'native' ? createNativeSortable : createPointerSortable)(selection, (itemId, rank, from) => {
     const item = items.find((i) => i.id === itemId)!;
     log(variant, from === 'pool' ? 'drag-add' : 'drag-move', `${item.label} → ${rank}`);
-    announce(`${item.label}, ${position(rank - 1)}.${from === 'pool' && selection.pool.length ? ` ${selection.pool.length} left to rank.` : ''}`);
+    announce(from === 'pool' ? added(item, rank) : moved(item, rank - 1));
   });
   const dragHandle = sortable ? sortable.handle : undefined;
   const dropZone = sortable ? sortable.zone : undefined;
 
   const position = (index: number) => `rank ${index + 1} of ${items.length}`;
+  const left = () => (selection.pool.length ? `${selection.pool.length} left to rank.` : 'All ranked.');
+  const added = (item: Item, rank: number) => `Added ${item.label} at rank ${rank} of ${items.length}. ${left()}`;
+  const moved = (item: Item, index: number) => `Moved ${item.label} to ${position(index)}.`;
+  /** The cue of the insertion point, hidden where a drop would not change the order. */
+  const cue = $derived(sortable?.gap);
 
   async function handleAdd(item: Item, rank: number): Promise<void> {
     log(variant, 'add', `${item.label} → ${rank}`);
-    const left = selection.pool.length;
-    announce(`${item.label} ranked ${rank} of ${items.length}. ${left ? `${left} left to rank.` : 'All ranked.'}`);
-    if (!left) {
+    announce(added(item, rank));
+    if (selection.complete) {
       await tick();
       const target =
         root?.querySelector<HTMLButtonElement>(`[data-move="up"][data-index="${rank - 1}"]`) ??
@@ -80,46 +92,84 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
       `[data-move="${direction === 'up' ? 'down' : 'up'}"][data-index="${to}"]`
     );
     (same && !same.disabled ? same : other)?.focus();
-    announce(`${item.label}, ${position(to)}`);
+    announce(moved(item, to));
+  }
+
+  async function handleRemove(item: Item, index: number): Promise<void> {
+    if (!selection.remove(item.id)) return;
+    log(variant, 'remove', `${item.label} from ${index + 1}`);
+    announce(`Removed ${item.label} from the ranking. ${left()}`);
+    await tick();
+    const count = selection.selected.length;
+    const target = count
+      ? root?.querySelector<HTMLButtonElement>(`[data-remove][data-index="${Math.min(index, count - 1)}"]`)
+      : root?.querySelector<HTMLElement>(`#${id}-ranking-heading`);
+    target?.focus();
   }
 </script>
 
 <div bind:this={root} data-testid="ranking-{variant}" class="max-w-md">
   <h3 id="{id}-ranking-heading" tabindex="-1" class="text-md mb-sm">{label}: your ranking</h3>
-  <div class="min-h-[3rem] rounded-md border-2 border-dashed border-base-300 p-xs" data-testid="ranking-list" {@attach dropZone}>
-  <ol class="flex flex-col gap-xs">
-    {#each selection.selected as item, index}
-      {#if sortable?.gap === index}<li class="h-1 rounded bg-primary" aria-hidden="true" data-testid="drop-cue"></li>{/if}
-      <li class="flex items-center gap-sm rounded-md bg-base-200 px-sm py-xs" class:opacity-40={sortable?.draggingId === item.id} data-ranked-item data-item-id={item.id} data-index={index}>
-        {#if dragHandle}
-          <span class="cursor-grab touch-none select-none px-xs text-secondary" aria-hidden="true" data-item-id={item.id} {@attach dragHandle}>⠿</span>
-        {/if}
-        <span class="w-8 shrink-0 text-right font-bold" aria-hidden="true">{index + 1}.</span>
-        <span class="grow" data-testid="ranked-label">{item.label}</span>
-        <button
-          type="button"
-          class="btn btn-ghost btn-xs"
-          data-move="up"
-          data-index={index}
-          aria-label="Move {item.label} up, {position(index)}"
-          disabled={index === 0}
-          onclick={() => handleMove(item, index, 'up')}>▲</button>
-        <button
-          type="button"
-          class="btn btn-ghost btn-xs"
-          data-move="down"
-          data-index={index}
-          aria-label="Move {item.label} down, {position(index)}"
-          disabled={index === selection.selected.length - 1}
-          onclick={() => handleMove(item, index, 'down')}>▼</button>
-      </li>
-    {/each}
-    {#if sortable && sortable.gap === selection.selected.length}<li class="h-1 rounded bg-primary" aria-hidden="true" data-testid="drop-cue"></li>{/if}
-  </ol>
-  {#if !selection.selected.length}
-    <p class="p-sm text-secondary">Choose the items below in your order of preference.</p>
-  {/if}
+  <div class="min-h-[3rem]" data-testid="ranking-list" {@attach dropZone}>
+    {#if selection.selected.length}
+      <!-- The rank numbers sit outside the rows in a column as wide as the largest rank, and stay put while a row is dragged. The cue is absolute in the 8px gap, so it moves no row. -->
+      <ol class="m-0 grid list-none grid-cols-[max-content_1fr] gap-x-sm gap-y-8 p-0">
+        {#each selection.selected as item, index}
+          <li class="col-span-2 grid grid-cols-subgrid items-center">
+            <RankNumber n={index + 1} max={items.length} />
+            <div
+              class="relative flex grow items-center gap-sm rounded-md bg-base-200 px-sm py-xs"
+              class:opacity-40={sortable?.draggingId === item.id}
+              data-ranked-item
+              data-drag-source
+              data-item-id={item.id}
+              data-index={index}>
+              {#if cue === index}
+                <span class="pointer-events-none absolute inset-x-0 -top-6 h-4 rounded-full bg-primary" aria-hidden="true" data-testid="drop-cue"></span>
+              {/if}
+              {#if cue === selection.selected.length && index === selection.selected.length - 1}
+                <span class="pointer-events-none absolute inset-x-0 -bottom-6 h-4 rounded-full bg-primary" aria-hidden="true" data-testid="drop-cue"></span>
+              {/if}
+              {#if dragHandle}
+                <span class="flex cursor-grab touch-none select-none text-secondary" aria-hidden="true" data-item-id={item.id} {@attach dragHandle}><Icon name="dragHandle" /></span>
+              {/if}
+              <span class="grow" data-testid="ranked-label">{item.label}</span>
+              <button
+                type="button"
+                class="btn btn-ghost btn-xs"
+                data-move="up"
+                data-index={index}
+                aria-label="Move {item.label} up, {position(index)}"
+                disabled={index === 0}
+                onclick={() => handleMove(item, index, 'up')}><Icon name="moveUp" /></button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-xs"
+                data-move="down"
+                data-index={index}
+                aria-label="Move {item.label} down, {position(index)}"
+                disabled={index === selection.selected.length - 1}
+                onclick={() => handleMove(item, index, 'down')}><Icon name="moveDown" /></button>
+              {#if removable}
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs"
+                  data-remove
+                  data-index={index}
+                  aria-label="Remove {item.label} from the ranking, {position(index)}"
+                  onclick={() => handleRemove(item, index)}><Icon name="close" /></button>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ol>
+    {:else}
+      <p class="relative p-sm text-secondary">
+        Choose the items below in your order of preference.
+        {#if cue === 0}<span class="pointer-events-none absolute inset-x-0 bottom-0 h-4 rounded-full bg-primary" aria-hidden="true" data-testid="drop-cue"></span>{/if}
+      </p>
+    {/if}
   </div>
-  <RankingPool {id} {selection} onAdd={handleAdd} {dragHandle} />
+  <RankingPool {id} {selection} onAdd={handleAdd} {dragHandle} {poolStyle} max={items.length} />
   <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="ranking-status">{announcer.message}</div>
 </div>

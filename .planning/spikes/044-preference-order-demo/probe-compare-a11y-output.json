@@ -1,0 +1,23 @@
+{
+  "caption": "Policy priorities: Virtanen’s ranking and yours",
+  "shared": [
+    {
+      "headers": [
+        "11 5",
+        "Virtanen",
+        "You"
+      ],
+      "text": "You & Virtanen: Economy"
+    },
+    {
+      "headers": [
+        "33 5",
+        "Virtanen",
+        "You"
+      ],
+      "text": "You & Virtanen: Healthcare"
+    }
+  ],
+  "snapshot": "- 'table \"Policy priorities: Virtanen’s ranking and yours\"':\n  - caption: \"Policy priorities: Virtanen’s ranking and yours\"\n  - rowgroup:\n    - row \"Rank Virtanen You\":\n      - columnheader \"Rank\"\n      - columnheader \"Virtanen\"\n      - columnheader \"You\"\n  - rowgroup:\n    - 'row \"1 You & Virtanen: Economy\"':\n      - rowheader \"1\"\n      - 'cell \"You & Virtanen: Economy\"'\n    - row \"2 Security Climate\":\n      - rowheader \"2\"\n      - cell \"Security\"\n      - cell \"Climate\"\n    - 'row \"3 You & Virtanen: Healthcare\"':\n      - rowheader \"3\"\n      - 'cell \"You & Virtanen: Healthcare\"'\n    - row \"4 Education, research and lifelong learning for all ages\":\n      - rowheader \"4\"\n      - cell\n      - cell \"Education, research and lifelong learning for all ages\"\n    - 'row \"Not ranked Not ranked: Climate, Education, research and lifelong learning for all ages Not ranked: Security\"':\n      - rowheader \"Not ranked\"\n      - 'cell \"Not ranked: Climate, Education, research and lifelong learning for all ages\"'\n      - 'cell \"Not ranked: Security\"'",
+  "errors": []
+}

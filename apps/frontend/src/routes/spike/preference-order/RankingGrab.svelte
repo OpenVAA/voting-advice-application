@@ -134,6 +134,6 @@ Each row is a button with `aria-roledescription="sortable item"`, `aria-pressed`
       <p class="p-sm text-secondary">Choose the items below in your order of preference.</p>
     {/if}
   </div>
-  <RankingPool {id} {selection} onAdd={handleAdd} />
+  <RankingPool {id} {selection} max={items.length} onAdd={handleAdd} />
   <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="ranking-status">{announcer.message}</div>
 </div>
