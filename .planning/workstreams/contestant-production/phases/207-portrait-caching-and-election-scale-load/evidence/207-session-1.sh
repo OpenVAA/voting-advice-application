@@ -1030,7 +1030,11 @@ step5() {
     rc=$?
   fi
   emit "SEED_EXIT=$rc"
-  [ "$rc" = 0 ] || gate 5 seed
+  if [ "$rc" != 0 ]; then
+    emit "SEED_ERROR=$(grep -iE 'error|timeout|failed' "$SCRATCH/seed.log" | head -3 | tr '\n' ' ' \
+      | sed -E 's/(sb_(secret|publishable)_|eyJ)[A-Za-z0-9._-]*/[redacted]/g' | cut -c1-400)"
+    gate 5 seed
+  fi
   rm -f "$SESSION_DIR/probe-accounts.json" "$SESSION_DIR/accounts.json"
   dev_seed create --project-id "$TEARDOWN_PROJECT" $served_flag $links --count 1 --offset 0 \
     --out "$SESSION_DIR/probe-accounts.json" > "$SCRATCH/probe.log" 2>&1
