@@ -42,6 +42,12 @@ The database stores `preferenceOrder` questions with validated bounds and valida
 ### Plan split (B10)
 - **D-10:** Two plans. 212-01: the `schema/` edits (`000-enums.sql` with the label last, `103-questions.sql`, `011-validation-functions.sql`, `105-answers.sql`), migration `00026_*` with its manifest line, and the pgTAP file written red first (DB-01, DB-02). 212-02: `yarn db:types`, the dev-seed cases, the provider lift, the app-shared stubs and test, the database-skill listings (enum count 9 → 10, pgTAP census), and the phase's closing full run (DB-03).
 
+### Clarifications from research (2026-12-09, decided by the orchestrator while the operator was away)
+- **D-11 (amends D-10):** The project rule that regenerated types and invalidated skill listings land in the same commit as the schema change (`apps/supabase/README.md`, the database skill's extension patterns, precedent 061a7b709) wins over D-10's split. 212-01 therefore also carries `yarn db:types`, dev-seed's two exhaustive-switch cases with their tests (they are keyed to the database enum, so they need no Phase 211 code), and the database-skill listings the schema change makes wrong (the pgTAP census re-measured, not incremented). 212-02 keeps the provider lift, the app-shared stubs and test, anything that needs Phase 211's executed class, and the phase's closing full run.
+- **D-12 (extends D-04):** For `preferenceOrder`, the database also refuses a choice whose `id` is not a string or number, with its own refusal test.
+- **D-13:** `buildMinimal`'s `defaultAnswerForQuestion` in dev-seed gains a ranking branch in this phase (a valid ranking within the effective bounds), so no seeding path emits a scalar for a ranking question.
+- **D-14:** D-07's "`QuestionsGenerator` gives the type choices" is met by a small extracted, directly tested helper; `TYPE_ROTATION` is not changed, so seeded datasets stay as they are. Every pgTAP refusal asserts its exact error message (a bare `throws_ok` passes vacuously on the pre-migration enum error). The `StoredAnswersSchema` test's seen-failing control is a temporary deliberate break, reverted. Migration `00026` holds only PL/pgSQL bodies naming the label (no SQL-language function, CHECK, DEFAULT or explicit transaction naming it), keeps `SET search_path = ''`, and the type-change guard compares only `custom_data.min`/`max`. Run `yarn db:reset` before the first targeted run.
+
 ### Claude's Discretion
 - Function and helper names inside the SQL, the migration's descriptive suffix, and the pgTAP plan count.
 
