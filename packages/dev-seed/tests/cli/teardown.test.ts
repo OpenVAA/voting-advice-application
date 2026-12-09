@@ -208,13 +208,21 @@ describe('SupabaseAdminClient storage cleanup surface', () => {
 // ---------------------------------------------------------------------------
 
 // eslint-disable-next-line import-x/first
-import { createTeardownClient, resolveTeardownTarget, runTeardown } from '../../src/cli/teardown';
+import { BULK_CALL_MAX_ROWS } from '../../src/bulkCalls';
+// eslint-disable-next-line import-x/first
+import {
+  ALLOWED_TEARDOWN_TABLES,
+  createTeardownClient,
+  resolveTeardownTarget,
+  runTeardown
+} from '../../src/cli/teardown';
 // eslint-disable-next-line import-x/first
 import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
 
 interface FakeClient {
   bulkDelete: ReturnType<typeof vi.fn>;
   listCandidateIdsByPrefix: ReturnType<typeof vi.fn>;
+  listTeardownRows: ReturnType<typeof vi.fn>;
   listCandidatePortraitPaths: ReturnType<typeof vi.fn>;
   removePortraitStorageObjects: ReturnType<typeof vi.fn>;
   setProjectOpenForVoters: ReturnType<typeof vi.fn>;
@@ -235,6 +243,7 @@ function makeFakeClient(overrides: Partial<FakeClient> = {}): FakeClient {
       elections: { deleted: 0 }
     }),
     listCandidateIdsByPrefix: vi.fn().mockResolvedValue([]),
+    listTeardownRows: vi.fn().mockResolvedValue([]),
     listCandidatePortraitPaths: vi.fn().mockResolvedValue([]),
     removePortraitStorageObjects: vi.fn().mockResolvedValue(0),
     setProjectOpenForVoters: vi.fn().mockResolvedValue(undefined),
@@ -396,6 +405,64 @@ describe('runTeardown (CLI-03)', () => {
     await expect(runTeardown('seed_', client as unknown as SupabaseAdminClient)).rejects.toThrow(
       /Unknown collection for deletion: feedback/
     );
+  });
+
+  describe('splitting an election-scale teardown', () => {
+    /** A fake whose `listTeardownRows` serves the given rows per table and whose `bulkDelete` reports each call's ids as deleted. */
+    function clientWithRows(rowsByTable: Record<string, Array<{ id: string; parent_nomination_id?: string | null }>>) {
+      return makeFakeClient({
+        listTeardownRows: vi.fn(async (table: string) => rowsByTable[table] ?? []),
+        bulkDelete: vi.fn(async (collections: Record<string, { ids?: Array<string> }>) =>
+          Object.fromEntries(
+            Object.entries(collections).map(([table, spec]) => [table, { deleted: spec.ids?.length ?? 0 }])
+          )
+        )
+      });
+    }
+
+    function rows(prefix: string, count: number): Array<{ id: string }> {
+      return Array.from({ length: count }, (_, i) => ({ id: `${prefix}-${i}` }));
+    }
+
+    it('reads every allowed table and keeps a dataset of BULK_CALL_MAX_ROWS rows in the one prefix call', async () => {
+      const client = clientWithRows({ candidates: rows('cand', BULK_CALL_MAX_ROWS - 2), questions: rows('q', 2) });
+
+      await runTeardown('load_', client as unknown as SupabaseAdminClient);
+
+      expect(client.listTeardownRows.mock.calls.map(([table]) => table).sort()).toEqual(
+        [...ALLOWED_TEARDOWN_TABLES].sort()
+      );
+      expect(client.listTeardownRows.mock.calls.every(([, prefix]) => prefix === 'load_')).toBe(true);
+      expect(client.bulkDelete).toHaveBeenCalledTimes(1);
+      expect(client.bulkDelete.mock.calls[0][0]).toEqual(
+        Object.fromEntries(ALLOWED_TEARDOWN_TABLES.map((table) => [table, { prefix: 'load_' }]))
+      );
+    });
+
+    it('deletes a larger dataset by ids in calls of at most BULK_CALL_MAX_ROWS, candidates before questions, and sums the counts', async () => {
+      const nominations = rows('nom', 2500);
+      const candidates = rows('cand', 2500);
+      const questions = rows('q', 22);
+      const client = clientWithRows({ nominations, candidates, questions });
+
+      const result = await runTeardown('load_', client as unknown as SupabaseAdminClient);
+
+      const calls = client.bulkDelete.mock.calls.map(
+        ([collections]) => collections as Record<string, { ids: Array<string> }>
+      );
+      expect(calls.map((call) => Object.keys(call))).toEqual([
+        ['nominations'],
+        ['nominations'],
+        ['nominations'],
+        ['candidates'],
+        ['candidates'],
+        ['candidates'],
+        ['questions']
+      ]);
+      for (const call of calls) expect(Object.values(call)[0].ids.length).toBeLessThanOrEqual(BULK_CALL_MAX_ROWS);
+      expect(calls.flatMap((call) => call.candidates?.ids ?? [])).toEqual(candidates.map((row) => row.id));
+      expect(result.rowsDeleted).toBe(2500 + 2500 + 22);
+    });
   });
 
   describe('reopening the project (162.1 D-19)', () => {
