@@ -32,6 +32,7 @@
  */
 
 import { sleep } from 'k6';
+import { SharedArray } from 'k6/data';
 import encoding from 'k6/encoding';
 import exec from 'k6/execution';
 import http from 'k6/http';
@@ -124,14 +125,30 @@ const PASSWORD = __ENV.LOAD_CANDIDATE_PASSWORD ?? '';
 if (!FIRST_SIGN_IN && PASSWORD === '') fail('LOAD_CANDIDATE_PASSWORD is empty');
 
 const SHAPE = JSON.parse(open('./candidate-journey-shape.json'));
-const ACCOUNTS = JSON.parse(open(__ENV.ACCOUNTS));
-if (!Array.isArray(ACCOUNTS.accounts) || ACCOUNTS.accounts.length === 0) fail('the accounts file holds no account');
-const OPINION_IDS = ACCOUNTS.questions?.opinion ?? [];
-const LONG_TEXT_ID = ACCOUNTS.questions?.infoLongText?.[0];
-const INFO_ID = ACCOUNTS.questions?.info?.[0];
+// Every VU reads the accounts through shared read-only arrays: parsed once, not once per VU.
+const ACCOUNT_LIST = new SharedArray('accounts', () => {
+  const file = JSON.parse(open(__ENV.ACCOUNTS));
+  return Array.isArray(file.accounts) ? file.accounts : [];
+});
+const ACCOUNTS_META = new SharedArray('accounts-meta', () => {
+  const file = JSON.parse(open(__ENV.ACCOUNTS));
+  return [{ projectId: file.projectId, questions: file.questions ?? {} }];
+})[0];
+if (ACCOUNT_LIST.length === 0) fail('the accounts file holds no account');
+const OPINION_IDS = ACCOUNTS_META.questions.opinion ?? [];
+const LONG_TEXT_ID = ACCOUNTS_META.questions.infoLongText?.[0];
+const INFO_ID = ACCOUNTS_META.questions.info?.[0];
 if (OPINION_IDS.length < QUESTIONS) fail('QUESTIONS is more than the opinion questions of the accounts file');
 if (LONG_TEXT_ID === undefined || INFO_ID === undefined) fail('the accounts file names no long-text or info question');
-if (FIRST_SIGN_IN && ACCOUNTS.accounts.some((account) => !account.tokenHash || !LINK_TYPES.includes(account.linkType)))
+/** Whether an account lacks a link token of a mailed type (a shared array has no `some`). */
+function hasAccountWithoutLink() {
+  for (let i = 0; i < ACCOUNT_LIST.length; i++) {
+    const entry = ACCOUNT_LIST[i];
+    if (!entry.tokenHash || !LINK_TYPES.includes(entry.linkType)) return true;
+  }
+  return false;
+}
+if (FIRST_SIGN_IN && hasAccountWithoutLink())
   fail('FIRST_SIGN_IN needs a link token of a mailed type for every account');
 
 /** Checks one shape entry against the refusals; returns it. */
@@ -243,14 +260,14 @@ export const options = {
 function account() {
   const step = Number(exec.scenario.name.replace('step_', ''));
   const index = ACCOUNT_OFFSETS[step - 1] + exec.scenario.iterationInTest;
-  return ACCOUNTS.accounts[index % ACCOUNTS.accounts.length];
+  return ACCOUNT_LIST[index % ACCOUNT_LIST.length];
 }
 
 function fill(text, ids) {
   return text
     .replace(/\{entityType\}/g, 'candidate')
     .replace(/\{entityId\}/g, ids.entityId)
-    .replace(/\{projectId\}/g, ACCOUNTS.projectId)
+    .replace(/\{projectId\}/g, ACCOUNTS_META.projectId)
     .replace(/\{questionId\}/g, ids.questionId ?? '');
 }
 
@@ -341,7 +358,7 @@ function errorCode(response) {
 function readVersion(ids, token) {
   const response = http.post(
     `${SUPABASE_URL}/rest/v1/rpc/get_entity_user_data`,
-    JSON.stringify({ p_project_id: ACCOUNTS.projectId, p_entity_type: 'candidate', p_entity_id: ids.entityId }),
+    JSON.stringify({ p_project_id: ACCOUNTS_META.projectId, p_entity_type: 'candidate', p_entity_id: ids.entityId }),
     {
       headers: supabaseHeaders(token, true),
       responseType: 'text',
