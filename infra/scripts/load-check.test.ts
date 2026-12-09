@@ -685,6 +685,7 @@ describe('candidate-load-check.sh', () => {
       'key-named-without-value',
       'secrets-kept-off-command-line-and-output',
       'accounts-mounted-read-only',
+      'k6-container-named',
       'first-sign-in-passed',
       'password-sign-in-by-default',
       'valid-run-prints-exit-and-figure'
@@ -776,9 +777,9 @@ describe('figure.mjs on a candidate summary', () => {
     );
     expect(status).toBe(0);
     expect(stdout.trim().split('\n')).toEqual([
-      'step=1 rate_per_min=5 signed_in_sessions=25 signin_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 signin_success=1.0000 error_rate=0.0000 save_changed=0 dropped=0 met=yes',
-      'step=2 rate_per_min=10 signed_in_sessions=50 signin_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 signin_success=1.0000 error_rate=0.0020 save_changed=0 dropped=0 met=yes',
-      'step=3 rate_per_min=25 signed_in_sessions=90 signin_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 signin_success=0.7200 error_rate=0.0800 save_changed=0 dropped=0 met=no',
+      'step=1 rate_per_min=5 signed_in_sessions=25 signin_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0000 save_changed=0 dropped=0 met=yes',
+      'step=2 rate_per_min=10 signed_in_sessions=50 signin_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0020 save_changed=0 dropped=0 met=yes',
+      'step=3 rate_per_min=25 signed_in_sessions=90 signin_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 signin_success=0.7200 signin_attempts=100 signin_refused=28 error_rate=0.0800 save_changed=0 dropped=0 met=no',
       'figure_sessions_per_minute=10',
       'figure_step=2',
       'figure_meets_assumed_peak=no',
@@ -791,6 +792,21 @@ describe('figure.mjs on a candidate summary', () => {
       'session_autosaves=3',
       'session_first_sign_in=no'
     ]);
+  });
+
+  it("counts a step's sign-in attempts and refusals from k6's own passes and fails of signin_success", () => {
+    const content = candidateSummary([
+      { rate: 50, sessions: 149, signin: 400, save: 110, page: 490, success: 1, failed: 0 }
+    ]);
+    (content.metrics as Record<string, unknown>)['signin_success{step:1}'] = {
+      type: 'rate',
+      contains: 'default',
+      values: { passes: 149, fails: 102, rate: 149 / 251 }
+    };
+    const { status, stdout } = figure('candidate-refusals', JSON.stringify(content));
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^step=1 .* signin_success=0\.5936 signin_attempts=251 signin_refused=102 error_rate=/m);
+    expect(stdout).toMatch(/ met=no$/m);
   });
 
   it('fails a step on each candidate threshold', () => {
@@ -834,7 +850,7 @@ describe('figure.mjs on a candidate summary', () => {
     (content.load_check as { steps: Array<number> }).steps.push(10);
     const { stdout } = figure('candidate-aborted', JSON.stringify(content));
     expect(stdout).toContain(
-      'step=2 rate_per_min=10 signed_in_sessions=0 signin_p95_ms=none save_p95_ms=none page_p95_ms=none signin_success=none error_rate=none save_changed=0 dropped=0 met=no'
+      'step=2 rate_per_min=10 signed_in_sessions=0 signin_p95_ms=none save_p95_ms=none page_p95_ms=none signin_success=none signin_attempts=0 signin_refused=0 error_rate=none save_changed=0 dropped=0 met=no'
     );
     expect(stdout).toMatch(/^figure_sessions_per_minute=5$/m);
   });
