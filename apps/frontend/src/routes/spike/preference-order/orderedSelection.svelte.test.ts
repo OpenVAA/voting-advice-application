@@ -32,6 +32,12 @@ describe('OrderedSelection', () => {
     cleanup();
   });
 
+  it('follows the items\' order when unordered, whatever the order of value', () => {
+    const { selection, ids, cleanup } = setup({}, ['c', 'a']);
+    expect(ids(selection.selected)).toEqual(['a', 'c']);
+    cleanup();
+  });
+
   it('appends when ordered and sorts by items when not', () => {
     const o = setup({ ordered: true }, ['c']);
     o.selection.add('a');

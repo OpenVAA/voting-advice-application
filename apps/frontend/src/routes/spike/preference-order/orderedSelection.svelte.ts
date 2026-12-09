@@ -18,10 +18,12 @@ export class OrderedSelection<TItem extends { id: Id }> {
     this.#options = options;
   }
 
-  /** The chosen items, in the order of `value`. Ids not among `items` are dropped. */
+  /** The chosen items, in the order of `value` when `ordered`, else in the order of `items`. Ids not among `items` are dropped. */
   readonly selected: Array<TItem> = $derived.by(() => {
+    const ids = this.#value() ?? [];
+    if (!this.ordered) return this.#items().filter((item) => ids.includes(item.id));
     const byId = new Map(this.#items().map((item) => [item.id, item]));
-    return (this.#value() ?? []).flatMap((id) => byId.get(id) ?? []);
+    return ids.flatMap((id) => byId.get(id) ?? []);
   });
 
   /** The items not yet chosen, in the order of `items`. */
