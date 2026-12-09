@@ -61,7 +61,13 @@ A wave's phases have no dependency on each other and can run at the same time. A
   5. A party with no answer of its own to a ranking question is matched on the Borda-count ranking of its candidates' rankings (ties broken by choice order, capped at the question's `max`), shown by unit tests of `imputeParentAnswers` (MATCH-05).
 **Operator**: none.
 **Notes**: `imputeParentAnswers` lives in `apps/frontend/src/lib/utils/matching/`, but it is a pure function that needs only the question class, so MATCH-05 sits here. The closing full run expects no test-count delta; it also covers the two uncovered commits named under § Standing rules.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 211-01-PLAN.md — Core pairwise-encoding helper and its contract tests (MATCH-01)
+- [ ] 211-02-PLAN.md — `PreferenceOrderQuestion` in `@openvaa/data`: validity, bounds, guards, `formatAnswer`, `QuestionInput` placeholder (DATA-01..03)
+- [ ] 211-03-PLAN.md — `RankedPreferenceQuestion`, worked distances and properties, reference filter fix (MATCH-01..04)
+- [ ] 211-04-PLAN.md — Borda imputation for parties, closing full run (MATCH-05)
 
 ### Phase 212: Ranking Questions in the Database and Bulk Import
 **Goal**: A ranking question and its answers can be stored, and the database refuses every ranking the data model would not accept.
@@ -74,7 +80,11 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. `app-shared`'s stored-answer schema and the regenerated `packages/supabase-types` know `preferenceOrder`, and a bulk import of ranking questions succeeds on a local database (DB-03).
   4. The change is one appended migration, and `yarn db:types` and `yarn db:lint:sql` pass on the applied database.
 **Operator**: none.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 212-01-PLAN.md — Enum label, settings and answer validation, migration 00026, pgTAP, types, dev-seed (DB-01..03)
+- [ ] 212-02-PLAN.md — Provider bounds lift, app-shared, dev-seed on the shared bounds rule, closing full run (DB-03)
 
 ### Phase 213: Shared Ranking Input
 **Goal**: A user can rank a question's choices with a pointer, touch, keyboard or screen reader through one input, which both apps reach through their existing question inputs.
@@ -89,7 +99,12 @@ A wave's phases have no dependency on each other and can run at the same time. A
   5. A ranking question renders the ranking input with its choices and bounds in the Contestant App's info input (`QuestionInput`) and in the opinion input both apps share (`OpinionQuestionInput`), never the multiple-choice checkboxes or the unsupported-question message (INPUT-01).
 **Operator**: none.
 **Notes**: The spike's `orderedSelection.svelte.ts` moves into `apps/frontend/src/lib/` (spike 043), and the input renders rows by position, not keyed, so the focused control never moves (spike 041). The pool items use the project `Button`, not `btn-outline`, which has no border under the themes (spike 044). This phase owns the ranking branch of `OpinionQuestionInput` so that Phases 214 and 215 can run in parallel.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 213-01-PLAN.md — `OrderedSelection` into `lib`, select-multiple rebuilt on it (INPUT-04)
+- [ ] 213-02-PLAN.md — `RankingInput`: buttons, keyboard, drag, announcements, focus, 7 locales, probes (INPUT-01..03)
+- [ ] 213-03-PLAN.md — `Input` ranking kind, `QuestionInput` and `OpinionQuestionInput` dispatch, docs, closing full run (INPUT-01..04)
 **UI hint**: yes
 
 ### Phase 214: Ranking Answers in the Contestant App
