@@ -2,17 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_phase: 210
+current_phase: 207
+current_phase_name: Portrait Caching and Election-Scale Load
 current_plan: 210-06 (210-01 to 210-05 done; phase 207 9/9 plans done, LOAD-06 routed to /gsd-plan-phase 207 --gaps)
 status: executing
 stopped_at: Completed 207-09-PLAN.md (LOAD-06 routed to /gsd-plan-phase 207 --gaps)
-last_updated: "2026-12-09T08:35:27.517Z"
-last_activity: 2026-12-09 -- 207-09 done (session 1 on staging: PERF-04 and LOAD-05 Complete; LOAD-06 not met at bound auth, figure 25 against peak 50, routed to /gsd-plan-phase 207 --gaps); 210-06 can start from 207-09's evidence
-state_head: b679206420620c1b71c69e7955a13655ba3898a8
+last_updated: "2026-12-09T10:04:32.241Z"
+last_activity: 2026-12-09
+last_activity_desc: Phase 207 planning complete
+state_head: e65be4ebc71fc8663879d72cd49c7eaa8520169c
 progress:
   total_phases: 16
   completed_phases: 14
-  total_plans: 115
+  total_plans: 120
   completed_plans: 113
   percent: 88
 ---
@@ -28,10 +30,10 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 210 (beside 207, whose plans are all done; its LOAD-06 gap round is next)
+Phase: 207 (Portrait Caching and Election-Scale Load) — READY TO EXECUTE
 Plan: 5 of 7 (done: 210-01, 210-02, 210-03, 210-04, 210-05; next 210-06, wave 4, once 207-09's session-1 evidence exists); phase 207: 9 of 9 done, LOAD-06 Pending (bound auth) and routed to `/gsd-plan-phase 207 --gaps` and session 2
-Status: Executing
-Last activity: 2026-12-09
+Status: Ready to execute
+Last activity: 2026-12-09 — Phase 207 planning complete
 
 Progress: [█████████░] 88%
 

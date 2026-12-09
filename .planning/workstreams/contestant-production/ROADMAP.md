@@ -322,18 +322,42 @@ Plans:
 **Carried from Phase 202** (202-05 Task 2, not made in wave B; see `202-06-full-run.md` § Not covered by the browser): the served column walk — on a served instance (the `fi` overlay or staging), change `projects.default_locale` en → fi → sv and see, after the 60 s memo, the served `defaultLocale` and an election name's fallback follow it, with the build/column disagreement line logged only on disagreement. The RPC half, the follow unit test and the disagreement line under the `fi` overlay are already green. Phase 206's sitting did not serve the `fi` build (206 C.20), so it stays here.
 **Carried from Phase 206** (206-FINDINGS F-02, F-03; `206-13-carry.md`): walked on staging with the provider's test identities, fi and en, keyboard and screen reader, light and dark, phone and desktop; a non-pass outcome becomes a pending todo naming A11Y-08. C.16: the selector's identity-provider panel at phone width, laid out without overflow and acceptable. C.17: CI2 in its three classes (cancelled, retry, noRetry), one anchor per surface, no overflow, readable contrast, the contact-support text a link. C.18: CI1 in its five variants, the same, with the party option reading "A party or constituency association" / "Puolue tai valitsijayhdistys". C.19: CI1 with a pending address, "Use a different address" pressed by mistake: the one-way switch acceptable, with Log out or a new address as the way out. C.20 is the Phase 202 walk above.
 **Carried from Phase 199** (199-01 SUMMARY): the answering flow now sends one extra background entity request (`__data.json`) per question-to-question move (FIX-05's refresh), and the full-load hydration of the questions overview measured about 5 to 6 s in dev mode; both belong in the load model (LOAD-05/06).
-**Plans**: 9/9 plans executed in 6 waves (wave 1: 01, 06; wave 2: 03, 04; wave 3: 05; wave 4: 02, 07; wave 5: 08; wave 6: 09, the operator checkpoint)
+**Plans**: 9/14 plans executed in 10 waves (wave 1: 01, 06; wave 2: 03, 04; wave 3: 05; wave 4: 02, 07; wave 5: 08; wave 6: 09, the operator checkpoint; gap round for LOAD-06: wave 7: 10; wave 8: 11, 14; wave 9: 12, operator session 2; wave 10: 13, the CI evidence run)
 
 Plans:
+**Wave 1**
 - [x] 207-01-PLAN.md — PERF-04: thumbnail rendition URLs in `parseStoredImage`, one `31536000, immutable` upload lifetime (app writers and dev-seed), Avatar falls back to the original; unit and component tests, docs
-- [x] 207-02-PLAN.md — PERF-04: `voter-portrait-cache` E2E (CDP, red against the old URL builder, then green) and the covering `perm-closed-project` run over plans 01, 03, 04, 05 (wave 4)
+- [x] 207-06-PLAN.md — LOAD-05/PERF-04: harness `common.sh` (pinned image and staging ref), `--add-host`, local Supabase origin, `--no-relay`, bytes per journey, renditions staging journey, local voter smoke
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [x] 207-03-PLAN.md — D-86: the autosave follow-up write binds to the staged entity (`answerSaver`), red-first unit tests, todo closed (wave 2)
 - [x] 207-04-PLAN.md — LOAD-05: dev-seed portraits-off switch and the `load` / `load-served` templates (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [x] 207-05-PLAN.md — LOAD-05: project-scoped seed teardown; `load-accounts` CLI (staging-ref gate, paged teardown, verify-clean); local integration (wave 3)
-- [x] 207-06-PLAN.md — LOAD-05/PERF-04: harness `common.sh` (pinned image and staging ref), `--add-host`, local Supabase origin, `--no-relay`, bytes per journey, renditions staging journey, local voter smoke
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 207-02-PLAN.md — PERF-04: `voter-portrait-cache` E2E (CDP, red against the old URL builder, then green) and the covering `perm-closed-project` run over plans 01, 03, 04, 05 (wave 4)
 - [x] 207-07-PLAN.md — LOAD-05: measured question-move shape, `candidate-journey.js` + `candidate-load-check.sh` (sub-budget first step), candidate figure, README SC5 command, local dry run (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [x] 207-08-PLAN.md — Session-1 script with stubbed self-test and guide (staging-host gate, zero read-back gates); the phase's full-suite E2E run (expected 974) and VALIDATION (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [x] 207-09-PLAN.md — Operator session 1 (checkpoint, not autonomous): choices, the staging sitting, evidence; LOAD-06 met or routed to `/gsd-plan-phase 207 --gaps` (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 207-10-PLAN.md — LOAD-06 gap: the governing key confirmed (`rate_limit_token_refresh`), raised to 600 in the staging Supabase tfvars with a module test; k6 counts refusals; the k6 container named; the load-check README (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 207-11-PLAN.md — LOAD-06 gap: the session script applies the auth limit through Terraform (one-change gate, re-plan, read-back), budgets from the binding key, records k6 refusals, gates on native terraform, deploys a snapshot (wave 8)
+- [ ] 207-14-PLAN.md — LOAD-06 gap: the token limit and its sizing rule in the example root, the hosted-settings and authentication pages, and the pre-launch todo, which routes the verify budget to phase 210 (wave 8, beside 11)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 207-12-PLAN.md — LOAD-06 gap: the phase's full-suite run, operator session 2 on staging (checkpoint, not autonomous), evidence and the LOAD-06 decision (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 207-13-PLAN.md — The phase-end CI evidence run through `ci-evidence/207-final` (checkpoint, not autonomous), read job by job (wave 10)
 
 ### Phase 208: Admin Candidate Management
 **Goal**: An administrator handles the candidate support cases of a running election in the Admin App instead of the Supabase dashboard.
@@ -495,7 +519,7 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 204. Client Error Reporting | B | 4/4 | Complete (verified passed; `waveB-final-full` 872/872; frame fix `waveB-204-frames-green`) | 2026-12-02 |
 | 205. Candidate Editing Experience | B | 7/7 | Complete (verified passed; `waveB-final-full` 872/872) | 2026-12-02 |
 | 206. Candidate Flow Sign-off — Language, Fit and Accessibility | C | 13/13 | Complete (full run `206-full` 1018/1018; C.16–C.20 carried to 207-09) | 2026-12-08 |
-| 207. Portrait Caching and Election-Scale Load | C | 9/9 | In Progress | - |
+| 207. Portrait Caching and Election-Scale Load | C | 9/14 | In Progress | - |
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
 | 209. Admin Nomination Review and Party Confirmation | D | 16/16 | Complete (verified passed 4/4; review fixes; `209-full-2` 973/973) | 2026-12-05 |
