@@ -36,12 +36,12 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 
 - [x] **PERF-02**: Account lookups an identity-provider sign-in and an account-access link request make use an index rather than a scan of `auth.users` (`2026-11-15-invitation-link-request-sequential-scan.md`; the unindexed `identity_match_value` noted when `2026-10-21-179-identity-lookup-pages-every-auth-user.md` was closed)
 - [x] **PERF-03**: A protected Contestant App page load makes one `getUser()` round trip, not two (`2026-10-02-writer-second-getuser-round-trip.md`)
-- [ ] **PERF-04**: Candidate portraits are served with cache headers (or through the CDN) so a results page of hundreds of candidates does not refetch them (`2026-11-19-check-whether-candidate-and-party-images-can-be-cached-or-served-via-a-cdn.md`)
+- [x] **PERF-04**: Candidate portraits are served with cache headers (or through the CDN) so a results page of hundreds of candidates does not refetch them (`2026-11-19-check-whether-candidate-and-party-images-can-be-cached-or-served-via-a-cdn.md`)
 - [x] **PERF-05**: The intermittent slow first route load that turns full E2E runs red has a named root cause and a fix shown by a negative control (`2026-11-01-e2e-intermittent-slow-first-route-load.md`) — closed on evidence (operator decision 2026-11-29): criterion 1 closed as not reproducible at 3 workers, criterion 2 (negative control) waived, no fix made; three consecutive green full runs and no timeout or retry as the fix
 
 ### Load and capacity (LOAD)
 
-- [ ] **LOAD-05**: A load test drives the candidate sign-in, profile save and answer save at election scale (several thousand candidates, a launch-day burst) against a staging copy, and its measured limits are recorded with the stack's configuration
+- [x] **LOAD-05**: A load test drives the candidate sign-in, profile save and answer save at election scale (several thousand candidates, a launch-day burst) against a staging copy, and its measured limits are recorded with the stack's configuration
 - [ ] **LOAD-06**: Any limit the load test finds below the expected peak is raised or mitigated, and the test re-run shows the peak served
 
 ### Localization (I18N)
@@ -118,16 +118,16 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | NOM-12 | Phase 201 | Complete |
 | PERF-02 | Phase 198 | Complete |
 | PERF-03 | Phase 198 | Complete |
-| PERF-04 | Phase 207 | Pending |
+| PERF-04 | Phase 207 | Complete (207-09 session 1, 2026-12-09: `CDN_STATUS_P2=HIT:50`, new upload `max-age=31536000, immutable`, 1,816,349 B a voter journey against 30,277,970 B) |
 | PERF-05 | Phase 197 | Complete (closed on evidence, operator decision 2026-11-29) |
-| LOAD-05 | Phase 207 | Pending |
-| LOAD-06 | Phase 207 | Pending |
+| LOAD-05 | Phase 207 | Complete (207-09 session 1, 2026-12-09: 25 sessions a minute on the staging copy, with the D-85 configuration, `evidence/207-09-session-1.md`) |
+| LOAD-06 | Phase 207 | Pending (session 1: `PEAK_MET=no figure=25 peak=50`, bound `auth`: the Supabase Auth per-address sign-in budget of the one frontend task; session 2 via `/gsd-plan-phase 207 --gaps`) |
 | I18N-08 | Phase 202 | Complete |
 | I18N-09 | Phase 202 | Complete |
 | I18N-10 | Phase 206 | Waived (OD-206-10-2) |
 | I18N-11 | Phase 206 | Complete |
 | I18N-12 | Phase 203 | Complete |
-| A11Y-08 | Phase 206 | Complete (C.16–C.19 carried to 207-09) |
+| A11Y-08 | Phase 206 | Complete (C.16–C.19 carried to 207-09; not walked there, environment: pending todos 2026-12-09-a11y-08-c16 to c19) |
 | A11Y-09 | Phase 200 | Complete |
 | A11Y-10 | Phase 200 | Complete (as amended 2026-11-28) |
 | A11Y-11 | Phase 200 | Complete |

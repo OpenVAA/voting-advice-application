@@ -12,6 +12,8 @@ files:
 tags: [voter, frontend, infra, improvement]
 keywords: [images, cdn, storage-egress, cache-control, cloudfront]
 resolves_phase: 207
+resolved: 2026-12-09
+resolution: "done in phase 207 (PERF-04): portraits are served as 100 px renditions with a one-year immutable lifetime on new uploads. Staging session 1 (evidence/207-09-session-1.md, build a04debaf8) shows RENDER_STATUS=200:50, CDN_STATUS_P2=HIT:50, CACHE_CONTROL_NEW_UPLOAD=public, max-age=31536000, immutable, and 1,816,349 B a voter journey (storage 158,900 B) against 188-18's 30,277,970 B."
 ---
 
 ## Problem
@@ -30,3 +32,15 @@ The measured figures:
 - **Cost per 1,000 journeys over quota, prices read 2026-12-02.** `keep` is 0.86 USD (cached egress at 0.03 USD/GB). `renditions` is 0.005 USD, plus 5 USD a month per started 1,000 distinct portraits over 100. CloudFront in front of the originals is about 2.49 USD (0.085 USD/GB after its 1 TB free allowance). CloudFront adds a second CDN at a higher per-GB price and needs a second origin, a path behaviour and a new URL builder, for no saving that renditions do not already give.
 
 **The change, as a later phase's work.** In `parseStoredImage` (`apps/frontend/src/lib/api/adapters/supabase/utils/storageUrl.ts`), fill `image.formats.thumbnail` with the render URL (`/storage/v1/render/image/public/public-assets/<path>?width=100&height=100&resize=cover`, and its dark variant), so that `Avatar`'s existing `format="thumbnail"` request uses it. Keep `url` as the original for the "show full image" link. Raise the upload's `cacheControl` in `supabaseDataWriter.ts` to a long immutable lifetime: every upload goes to a fresh UUID path, so no object changes under its URL. Then re-record the staging journey and re-measure with the load check (`infra/scripts/load-check.sh`) and the render step of `190.1.1-14-storage-cache-measure.sh`. This todo stays open until that phase lands. Phase 190.1.1's last plan carries it over to that phase.
+
+## Resolution (2026-12-09)
+
+Phase 207 made the change this todo describes (plans 207-01 and 207-02). Phase 207's operator session 1 measured it on staging on
+2026-12-09, at build `a04debaf8`; see `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md`.
+
+- **Renditions.** All 50 render URLs of the voter journey answered 200, at about 3 KB each.
+- **CDN.** The second pass was `HIT:50`.
+- **New uploads.** A new upload and its rendition carry `public, max-age=31536000, immutable`.
+- **Egress.** A voter journey received 1,816,349 B, 6.0 % of 188-18's 30,277,970 B. Its storage part was 158,900 B.
+
+Existing objects keep `max-age=3600`: no backfill was made, by design.

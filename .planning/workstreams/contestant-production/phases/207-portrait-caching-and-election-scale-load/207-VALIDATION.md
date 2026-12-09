@@ -58,9 +58,9 @@ created: 2026-12-05
 | 207-07-03 | 07 | 4 | LOAD-05 | T-207-20 | evidence redacts keys | local dry run | `grep -E "figure_sessions_per_minute=" evidence/207-07-local-dry-run.md` | ❌ (written by the task) | ✅ green |
 | 207-08-01 | 08 | 5 | PERF-04, LOAD-05, LOAD-06 | T-207-23..T-207-27 | override-plan and restore gates; staging-host gate; zero read-back gates; no secret in the record | stubbed self-test | `bash evidence/207-session-1-selftest.sh` | ❌ W0 (session script and self-test) | ✅ green |
 | 207-08-02 | 08 | 5 | PERF-04, LOAD-05 | — | — | full E2E | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/207-full --no-db-reset --no-watch` | ✅ | ✅ green (1017/1017, `evidence/207-08-full-run.md`) |
-| 207-09-01 | 09 | 6 | LOAD-05, LOAD-06 | — | — | operator decision | — | — | ⬜ pending |
-| 207-09-02 | 09 | 6 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-29 | hosted settings only through Terraform | operator session | session 1 script (operator) | — | ⬜ pending |
-| 207-09-03 | 09 | 6 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-30 | no secret in evidence; clean-up lines all zero | record check | `grep -E "LOAD06_NEEDED=(yes|no)" evidence/207-09-session-1.md` | ❌ (written by the task) | ⬜ pending |
+| 207-09-01 | 09 | 6 | LOAD-05, LOAD-06 | — | — | operator decision | — | — | ✅ answered (override, D-83 peak, password only) |
+| 207-09-02 | 09 | 6 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-29 | hosted settings only through Terraform | operator session | session 1 script (operator) | — | ✅ ran 2026-12-09 (steps 0–11, `SESSION_COMPLETE=yes`) |
+| 207-09-03 | 09 | 6 | PERF-04, LOAD-05, LOAD-06 | T-207-28, T-207-30 | no secret in evidence; clean-up lines all zero | record check | `grep -E "LOAD06_NEEDED=(yes|no)" evidence/207-09-session-1.md` | ✅ | ✅ green (`LOAD06_NEEDED=yes`, secret grep 0) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -81,12 +81,12 @@ Each is created red-first by the task that owns it (no separate wave-0 plan):
 
 ## Manual-Only Verifications
 
-| Behavior | Requirement | Why Manual | Test Instructions |
-|----------|-------------|------------|-------------------|
-| Second fetch of a staging portrait served from browser cache or CDN; egress per voter journey against 30.3 MB | PERF-04 (SC2) | needs the operator's deploy approval and staging | session 1 steps 1, 3, 4 (`207-session-1.sh`) |
-| Candidate load run against the staging copy, limits recorded with configuration and date | LOAD-05 (SC3) | staging AWS/Supabase sessions are the operator's | session 1 steps 2, 5-9 |
-| Peak served, or the limit raised and re-run | LOAD-06 (SC4) | hosted limit and re-run; session 2 only if needed (`--gaps`) | session 1 step 11; session 2 re-runs the same command |
-| Phase 202's served column walk | carried | staging database writes | session 1 step 10 |
+| Behavior | Requirement | Why Manual | Test Instructions | Result (session 1, 2026-12-09) |
+|----------|-------------|------------|-------------------|--------------------------------|
+| Second fetch of a staging portrait served from browser cache or CDN; egress per voter journey against 30.3 MB | PERF-04 (SC2) | needs the operator's deploy approval and staging | session 1 steps 1, 3, 4 (`207-session-1.sh`) | ✅ `CDN_STATUS_P2=HIT:50`, `CACHE_CONTROL_NEW_UPLOAD=public, max-age=31536000, immutable`, `bytes_received_per_journey=1816349` (6.0 % of 30,277,970) |
+| Candidate load run against the staging copy, limits recorded with configuration and date | LOAD-05 (SC3) | staging AWS/Supabase sessions are the operator's | session 1 steps 2, 5-9 | ✅ figure 25 sessions a minute, D-85 block recorded, staging restored (`RESTORE_PLAN=No changes`, `SMOKE_EXIT=0`) and torn down (0/0/0, `CHECK_SEED_EXIT=0`) |
+| Peak served, or the limit raised and re-run | LOAD-06 (SC4) | hosted limit and re-run; session 2 only if needed (`--gaps`) | session 1 step 11; session 2 re-runs the same command | ⬜ pending: `PEAK_MET=no figure=25 peak=50`, bound `auth`; session 2 via `/gsd-plan-phase 207 --gaps` |
+| Phase 202's served column walk | carried | staging database writes | session 1 step 10 | ✅ made and restored; locale followed the column, name fallback unshown and sv served on 1 of 2 fetches (todo `2026-12-09-c20-…`) |
 
 ---
 
@@ -100,3 +100,5 @@ Each is created red-first by the task that owns it (no separate wave-0 plan):
 - [x] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** approved 2026-12-06 (plan 08): full run `207-full` green, 1017/1017 against `209-full-2` + 44; the manual-only rows and 207-09 stay pending for the operator session.
+
+**Session 1 (2026-12-09, plan 09):** PERF-04 and LOAD-05 shown on staging; LOAD-06 pending at bound `auth` (figure 25 against peak 50), routed to `/gsd-plan-phase 207 --gaps` and session 2. Evidence: `evidence/207-09-session-1.md`.
