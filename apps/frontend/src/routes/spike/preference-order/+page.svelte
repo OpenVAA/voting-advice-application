@@ -34,6 +34,10 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
       <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value />
     {:else if variant === '041b'}
       <RankingGrab id="q1" label="Policy priorities" items={ITEMS} bind:value />
+    {:else if variant === '042a'}
+      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value variant="042a" drag="native" />
+    {:else if variant === '042b'}
+      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value variant="042b" drag="pointer" />
     {:else}
       <p>Not built yet.</p>
     {/if}
@@ -48,4 +52,5 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
       {/each}
     </ol>
   </section>
+  <div class="h-[150vh]" aria-hidden="true"></div>
 </main>

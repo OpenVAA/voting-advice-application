@@ -39,7 +39,7 @@ After a click focus goes to the item that took the clicked one's place, else to 
         <li>
           <button
             type="button"
-            class="btn btn-outline btn-sm {dragHandle ? 'touch-none' : ''}"
+            class="btn btn-outline btn-sm"
             data-pool-item
             data-item-id={item.id}
             aria-label="Rank {item.label} as number {selection.selected.length + 1}"

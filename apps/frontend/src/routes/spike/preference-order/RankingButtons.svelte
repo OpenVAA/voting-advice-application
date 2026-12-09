@@ -8,9 +8,9 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { OrderedSelection } from './orderedSelection.svelte';
   import RankingPool from './RankingPool.svelte';
+  import { createNativeSortable, createPointerSortable } from './sortable.svelte';
   import { log } from './spikeLog.svelte';
   import type { Id } from '@openvaa/core';
-  import type { Attachment } from 'svelte/attachments';
 
   type Item = { id: Id; label: string };
 
@@ -20,16 +20,14 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
     items,
     value = $bindable([]),
     variant = '041a',
-    dragHandle,
-    dropZone
+    drag
   }: {
     id: string;
     label: string;
     items: Array<Item>;
     value?: Array<Id>;
     variant?: string;
-    dragHandle?: Attachment<HTMLElement>;
-    dropZone?: Attachment<HTMLElement>;
+    drag?: 'native' | 'pointer';
   } = $props();
 
   const selection = new OrderedSelection<Item>({
@@ -46,6 +44,16 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
   }
 
   let root: HTMLElement | undefined = $state();
+
+  /** Not reactive: the drag kind is fixed for the component's life. */
+  // svelte-warning: accepted — spike: the variant never changes after mount
+  const sortable = drag && (drag === 'native' ? createNativeSortable : createPointerSortable)(selection, (itemId, rank, from) => {
+    const item = items.find((i) => i.id === itemId)!;
+    log(variant, from === 'pool' ? 'drag-add' : 'drag-move', `${item.label} → ${rank}`);
+    announce(`${item.label}, ${position(rank - 1)}.${from === 'pool' && selection.pool.length ? ` ${selection.pool.length} left to rank.` : ''}`);
+  });
+  const dragHandle = sortable ? sortable.handle : undefined;
+  const dropZone = sortable ? sortable.zone : undefined;
 
   const position = (index: number) => `rank ${index + 1} of ${items.length}`;
 
@@ -81,7 +89,8 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
   <div class="min-h-[3rem] rounded-md border-2 border-dashed border-base-300 p-xs" data-testid="ranking-list" {@attach dropZone}>
   <ol class="flex flex-col gap-xs">
     {#each selection.selected as item, index}
-      <li class="flex items-center gap-sm rounded-md bg-base-200 px-sm py-xs" data-ranked-item data-item-id={item.id} data-index={index}>
+      {#if sortable?.gap === index}<li class="h-1 rounded bg-primary" aria-hidden="true" data-testid="drop-cue"></li>{/if}
+      <li class="flex items-center gap-sm rounded-md bg-base-200 px-sm py-xs" class:opacity-40={sortable?.draggingId === item.id} data-ranked-item data-item-id={item.id} data-index={index}>
         {#if dragHandle}
           <span class="cursor-grab touch-none select-none px-xs text-secondary" aria-hidden="true" data-item-id={item.id} {@attach dragHandle}>⠿</span>
         {/if}
@@ -105,6 +114,7 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
           onclick={() => handleMove(item, index, 'down')}>▼</button>
       </li>
     {/each}
+    {#if sortable && sortable.gap === selection.selected.length}<li class="h-1 rounded bg-primary" aria-hidden="true" data-testid="drop-cue"></li>{/if}
   </ol>
   {#if !selection.selected.length}
     <p class="p-sm text-secondary">Choose the items below in your order of preference.</p>
