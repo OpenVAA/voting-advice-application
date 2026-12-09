@@ -1,0 +1,51 @@
+<!--
+Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted with the spike.
+-->
+<script lang="ts">
+  import { page } from '$app/state';
+  import RankingButtons from './RankingButtons.svelte';
+  import RankingGrab from './RankingGrab.svelte';
+  import { exportLog, spikeLog } from './spikeLog.svelte';
+  import type { Id } from '@openvaa/core';
+
+  const ITEMS = [
+    { id: 'climate', label: 'Climate' },
+    { id: 'economy', label: 'Economy' },
+    { id: 'health', label: 'Healthcare' },
+    { id: 'education', label: 'Education' },
+    { id: 'security', label: 'Security' }
+  ];
+  const VARIANTS = ['041a', '041b', '042a', '042b', '044'];
+
+  const variant = $derived(page.url.searchParams.get('v') ?? '041a');
+  let value = $state<Array<Id>>([]);
+</script>
+
+<main class="mx-auto max-w-xl p-lg">
+  <h1 class="text-xl mb-md">Preference order spike</h1>
+  <nav class="mb-lg flex gap-sm">
+    {#each VARIANTS as v}
+      <a class="btn btn-sm" class:btn-primary={v === variant} href="?v={v}" data-sveltekit-reload>{v}</a>
+    {/each}
+  </nav>
+
+  {#key variant}
+    {#if variant === '041a'}
+      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value />
+    {:else if variant === '041b'}
+      <RankingGrab id="q1" label="Policy priorities" items={ITEMS} bind:value />
+    {:else}
+      <p>Not built yet.</p>
+    {/if}
+  {/key}
+
+  <section class="mt-xl text-sm">
+    <p>value: <code data-testid="ranking-value">{JSON.stringify(value)}</code></p>
+    <button type="button" class="btn btn-xs mt-sm" onclick={exportLog}>Export log ({spikeLog.events.length})</button>
+    <ol class="mt-sm max-h-48 overflow-auto font-mono text-xs" data-testid="spike-log">
+      {#each spikeLog.events.slice(-12) as e}
+        <li>{e.at.slice(11, 23)} [{e.variant}] {e.kind}: {e.detail}</li>
+      {/each}
+    </ol>
+  </section>
+</main>

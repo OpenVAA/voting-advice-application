@@ -1,0 +1,127 @@
+import type { Id } from '@openvaa/core';
+
+/**
+ * The selection and ordering logic shared by every multi-item input: a pool of items not yet chosen and the chosen ones, kept in the order the user gives them or in the items' own order.
+ *
+ * Controlled: it holds no state of its own. `value` is read through a getter and every change goes out through `onChange`, so the owner keeps `value` in a `$state`, a `$bindable` prop or a store.
+ */
+export class OrderedSelection<TItem extends { id: Id }> {
+  readonly #items: () => ReadonlyArray<TItem>;
+  readonly #value: () => ReadonlyArray<Id> | undefined;
+  readonly #onChange: (value: Array<Id>) => void;
+  readonly #options: () => OrderedSelectionOptions;
+
+  constructor({ items, value, onChange, options = () => ({}) }: OrderedSelectionInit<TItem>) {
+    this.#items = items;
+    this.#value = value;
+    this.#onChange = onChange;
+    this.#options = options;
+  }
+
+  /** The chosen items, in the order of `value`. Ids not among `items` are dropped. */
+  readonly selected: Array<TItem> = $derived.by(() => {
+    const byId = new Map(this.#items().map((item) => [item.id, item]));
+    return (this.#value() ?? []).flatMap((id) => byId.get(id) ?? []);
+  });
+
+  /** The items not yet chosen, in the order of `items`. */
+  readonly pool: Array<TItem> = $derived.by(() => {
+    const chosen = new Set(this.#value() ?? []);
+    return this.#items().filter((item) => !chosen.has(item.id));
+  });
+
+  get ordered(): boolean {
+    return !!this.#options().ordered;
+  }
+
+  /** Whether a chosen item can be removed and returned to the pool. */
+  get removable(): boolean {
+    return this.#options().removable ?? true;
+  }
+
+  get complete(): boolean {
+    return this.pool.length === 0;
+  }
+
+  /** The 0-based position of a chosen item, or -1. */
+  indexOf(id: Id): number {
+    return this.selected.findIndex((item) => item.id === id);
+  }
+
+  /**
+   * Choose an item from the pool: last when `ordered`, at `index` if given, else in the order of `items`.
+   * @returns The position it took, or -1 if it is not in the pool.
+   */
+  add(id: Id, index?: number): number {
+    if (!this.pool.some((item) => item.id === id)) return -1;
+    const ids = this.selected.map((item) => item.id);
+    if (!this.ordered) {
+      ids.push(id);
+      const sorted = this.#items()
+        .map((item) => item.id)
+        .filter((itemId) => ids.includes(itemId));
+      this.#onChange(sorted);
+      return sorted.indexOf(id);
+    }
+    const at = clamp(index ?? ids.length, 0, ids.length);
+    ids.splice(at, 0, id);
+    this.#onChange(ids);
+    return at;
+  }
+
+  /** Choose every item left in the pool, in the pool's order. */
+  addAll(): void {
+    if (this.complete) return;
+    this.#onChange([...this.selected, ...this.pool].map((item) => item.id));
+  }
+
+  /**
+   * Return a chosen item to the pool. Does nothing unless `removable`.
+   * @returns Whether it was removed.
+   */
+  remove(id: Id): boolean {
+    if (!this.removable || this.indexOf(id) < 0) return false;
+    this.#onChange(this.selected.filter((item) => item.id !== id).map((item) => item.id));
+    return true;
+  }
+
+  /**
+   * Move a chosen item to `index`, shifting the others. Does nothing unless `ordered`.
+   * @returns The position it took, or -1 if it did not move.
+   */
+  move(id: Id, index: number): number {
+    const from = this.indexOf(id);
+    if (!this.ordered || from < 0) return -1;
+    const ids = this.selected.map((item) => item.id);
+    const to = clamp(index, 0, ids.length - 1);
+    if (to === from) return -1;
+    ids.splice(from, 1);
+    ids.splice(to, 0, id);
+    this.#onChange(ids);
+    return to;
+  }
+
+  /** Move a chosen item by `delta` places: -1 is up. */
+  moveBy(id: Id, delta: number): number {
+    const from = this.indexOf(id);
+    return from < 0 ? -1 : this.move(id, from + delta);
+  }
+}
+
+export type OrderedSelectionOptions = {
+  /** Whether the user gives the order. Otherwise the chosen items follow `items`. @default false */
+  ordered?: boolean;
+  /** Whether a chosen item can be returned to the pool. @default true */
+  removable?: boolean;
+};
+
+export type OrderedSelectionInit<TItem> = {
+  items: () => ReadonlyArray<TItem>;
+  value: () => ReadonlyArray<Id> | undefined;
+  onChange: (value: Array<Id>) => void;
+  options?: () => OrderedSelectionOptions;
+};
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(Math.max(n, min), max);
+}
