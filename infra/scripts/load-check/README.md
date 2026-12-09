@@ -280,15 +280,18 @@ measures the sessions that got in.
 `figure.mjs` reads a summary whose `load_check.kind` is `candidate` and prints, per step,
 
 ```
-step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
+step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
 ```
 
 then `figure_sessions_per_minute=<r>` and `figure_step=<i>` (the highest step that met every threshold with every
 step below it), `figure_meets_assumed_peak=yes|no`, and the `assumed_…` and `session_…` lines.
 
-A refused sign-in answers 400 from the form action whatever Auth's reason, so a run against a throttle is read with the
-frontend's log: the server writes `Contestant sign-in failed:` with the cause for each one. The local stack enforces no
-Auth rate limit, so a local run proves the script and says nothing about the hosted Auth budget.
+`signin_attempts` and `signin_refused` are k6's own counts of the step's sign-ins and of those not answered with a
+session, the passes plus the fails, and the fails, of `signin_success{step:<i>}`. A refused sign-in answers 400 from the
+form action whatever Auth's reason, so k6's `signin_refused` is the count of refused sign-ins per step, the count of
+record. The frontend's `Contestant sign-in failed:` lines name the reason and are a lower bound: the task's log driver
+runs non-blocking and can drop lines when its buffer is full, and Logs Insights indexes lines after a delay. The local
+stack enforces no Auth rate limit, so a local run proves the script and says nothing about the hosted Auth budget.
 
 ### The wrapper's refusals
 
@@ -338,7 +341,8 @@ The same sequence against the staging project, the command a launch runbook call
 and `SUPABASE_SECRET_KEY` are the staging project's. The staging frontend serves the load project only while its
 `PUBLIC_PROJECT_ID` is overridden to `$L` for the run's duration and restored afterwards; the alternate keeps the
 served project and seeds into it with the `load_` prefix (`--template load-served`, `--served-project` on `create`,
-`teardown` and `verify-clean`, no `ensure-project` or `drop-project`). The provider is `log` for the run.
+`teardown` and `verify-clean`, no `ensure-project` or `drop-project`). The provider is `log` for the run. The wrapper
+names the k6 container `openvaa-k6-candidate-<pid>`, so a monitor of the generator finds it in `docker stats`.
 
 ```bash
 L=$(node -e "console.log(crypto.randomUUID())")
@@ -360,8 +364,10 @@ yarn workspace @openvaa/dev-seed load-accounts verify-clean --allow-remote --con
 rm -rf "$S"; unset LOAD_CANDIDATE_PASSWORD
 ```
 
-The first step, 5 a minute, sits under the likely hosted sign-in budget (Auth's `rate_limit_otp` default, 30 per 5
-minutes per caller address, every sign-in coming from the frontend task's address, so 6 a minute): it measures the
-save and page latencies of signed-in sessions even when the steps above it measure only the throttle. The assumed peak, 50
-a minute, lies inside the range. The 825 sessions of these steps need 830 accounts at least (each step one more than
+The password sign-in spends Auth's token limit, `rate_limit_token_refresh` (150 per 5 minutes with bursts of 30 by
+default, so 30 a minute), and every sign-in arrives from the frontend task's address. The first step, 5 a minute, sits
+under it: it measures the save and page latencies of signed-in sessions even when the steps above it meet the limit. A
+deployment sizes the limit from its own peak, as the deployment guide's hosted-settings page
+(`apps/docs/src/routes/(content)/developers-guide/deployment/hosted-settings/+page.md`) describes; the staging root
+sets 600. The assumed peak, 50 a minute, lies inside the range. The 825 sessions of these steps need 830 accounts at least (each step one more than
 its rate times five), which the 5,000 cover.

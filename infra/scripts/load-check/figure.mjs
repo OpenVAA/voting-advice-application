@@ -39,7 +39,7 @@
  * A candidate summary prints one line per step:
  *
  *   ```text
- *   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
+ *   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
  *   ```
  *
  * then the figure in sessions per minute, by the same rule as above, whether it reaches the assumed peak minute, and the assumptions and session parameters the run was made with:
@@ -53,6 +53,8 @@
  *   ```
  *
  * A candidate step meets the thresholds when its sign-in p95 is under 2000 ms, its save p95 and its page p95 under 1000 ms, at least 99 % of its sign-ins succeeded, its error rate is under 1 %, no save was refused as changed and it dropped no session. The save and page p95 are those of the signed-in sessions: a session whose sign-in failed sends nothing after it. The values are read from `http_req_duration{kind:signin|save|page,step:<i>}`, `signin_success{step:<i>}`, `http_req_failed{step:<i>}`, `save_changed{step:<i>}`, `signed_in_sessions{step:<i>}` and `dropped_iterations{scenario:step_<i>}`; an absent count reads as 0.
+ *
+ * `signin_attempts` and `signin_refused` are the passes plus the fails, and the fails, of `signin_success{step:<i>}`: k6's own count of the step's sign-ins and of those not answered with a session. They are the count of record for refused sign-ins; the frontend's log lines of a refusal are a lower bound. They do not enter the thresholds.
  *
  * Exit codes: 0 when the lines were printed; 1 when the summary is unreadable, holds no step or holds steps that do not rise strictly; 2 on a usage error.
  */
@@ -174,6 +176,8 @@ export function computeCandidateFigure(summary) {
     const saveP95 = valueOf(metrics, `http_req_duration{kind:save,step:${step}}`, 'p(95)');
     const pageP95 = valueOf(metrics, `http_req_duration{kind:page,step:${step}}`, 'p(95)');
     const signinSuccess = valueOf(metrics, `signin_success{step:${step}}`, 'rate');
+    const signinSucceeded = valueOf(metrics, `signin_success{step:${step}}`, 'passes') ?? 0;
+    const signinRefused = valueOf(metrics, `signin_success{step:${step}}`, 'fails') ?? 0;
     const errorRate = valueOf(metrics, `http_req_failed{step:${step}}`, 'rate');
     const sessions = valueOf(metrics, `signed_in_sessions{step:${step}}`, 'count') ?? 0;
     const changed = valueOf(metrics, `save_changed{step:${step}}`, 'count') ?? 0;
@@ -191,7 +195,21 @@ export function computeCandidateFigure(summary) {
       errorRate < STEP_ERROR_RATE &&
       changed === 0 &&
       dropped === 0;
-    return { step, rate, sessions, signinP95, saveP95, pageP95, signinSuccess, errorRate, changed, dropped, met };
+    return {
+      step,
+      rate,
+      sessions,
+      signinP95,
+      saveP95,
+      pageP95,
+      signinSuccess,
+      signinAttempts: signinSucceeded + signinRefused,
+      signinRefused,
+      errorRate,
+      changed,
+      dropped,
+      met
+    };
   });
   const highest = highestMet(steps);
   const check = summary.load_check;
@@ -222,6 +240,7 @@ export function candidateFigureLines(result) {
       `step=${entry.step} rate_per_min=${entry.rate} signed_in_sessions=${entry.sessions} ` +
       `signin_p95_ms=${show(entry.signinP95, 1)} save_p95_ms=${show(entry.saveP95, 1)} ` +
       `page_p95_ms=${show(entry.pageP95, 1)} signin_success=${show(entry.signinSuccess, 4)} ` +
+      `signin_attempts=${entry.signinAttempts} signin_refused=${entry.signinRefused} ` +
       `error_rate=${show(entry.errorRate, 4)} save_changed=${entry.changed} dropped=${entry.dropped} ` +
       `met=${entry.met ? 'yes' : 'no'}`
   );
