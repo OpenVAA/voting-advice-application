@@ -422,16 +422,19 @@ Not a rename/migration phase. The spike route's files move or are re-pointed; no
 | A5 | Within 213-03, the closing full run also serves as the plan's post-commit targeted run, because nearly every project drives a route rendering `QuestionInput`/`OpinionQuestionInput` | Validation Architecture | If the planner reads CLAUDE.md as requiring separate targeted runs too, ~20 extra one-project runs |
 | A6 | Probes are copied into the phase directory rather than edited in place | Pitfall 2 | If the operator wants the spike probes themselves updated, the evidence files there are overwritten |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does Phase 211 export a pure effective-bounds function?**
    - Known: 211 D-04 defines the rule and promises getters on the class.
    - Unclear: whether a free function exists for a base component to call without the class.
    - Recommendation: check at 213-02 execution; otherwise implement the formula once in `components/ranking/` with a parity test (C3).
+   - **RESOLVED:** 211 exports `getEffectiveRankingBounds` (213-CONTEXT D-18).
 2. **Which projects make 213-03's targeted run?**
    - Known: `OpinionQuestionInput` is on the voter question page, the voter/preview entity opinions and both contestant question pages; `QuestionInput` on the contestant profile. Nearly every voter and contestant project passes through one of them (list below).
    - Recommendation: a fast early set (`voter-journey` 2, `contestant-journey` 3, `perm-candidate-editing` 37, `a11y-smoke` 20, `contestant-a11y-scan` 41) right after the dispatch commits, then the phase's full run as the closing and covering run (A5).
+   - **RESOLVED:** 213-CONTEXT D-20.
 3. **Should 213 trim the spike route's superseded variants?** Recommendation: yes in 213-02 (drop `041b`/`042a`, `RankingGrab`, `RankingButtons`, `RankingPool`, native sortable, `spikeLog`), keeping `RankingCompare`/`RankingDisplay` for 215; fewer files on non-production code to keep compiling.
+   - **RESOLVED:** yes, 213-CONTEXT D-19.
 
 ## Environment Availability
 

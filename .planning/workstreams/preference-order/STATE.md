@@ -3,13 +3,13 @@ gsd_state_version: "1.0"
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 status: planning
-stopped_at: Roadmap created (Phases 211-216); Phase 211 ready to plan
+stopped_at: Phases 211-213 planned and plan-checked; nothing executed; awaiting operator review
 last_updated: "2026-12-09T19:58:28.000Z"
 last_activity: 2026-12-09 -- roadmap created, 6 phases (211-216) in 4 waves, 25/25 requirements mapped
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 9
   completed_plans: 0
   percent: 0
 ---
@@ -26,9 +26,9 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 ## Current Position
 
 Phase: 211 of 211-216 (Ranking Answers in the Data Model and Matching)
-Plan: not planned yet
-Status: Ready to plan
-Last activity: 2026-12-09 — roadmap created
+Plan: 211-01 of 4 (not started)
+Status: Ready to execute (after operator review of the 211-213 discussion points)
+Last activity: 2026-12-09 — Phases 211 (4 plans), 212 (2), 213 (3) researched, planned and plan-checked
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -62,6 +62,8 @@ Progress: [░░░░░░░░░░] 0%
 - Phase 213 owns the ranking branch of `OpinionQuestionInput` (shared by the contestant's opinion pages and the voter's flow) and the ranking kind of `QuestionInput`, so Phases 214 and 215 run in parallel without editing the same file.
 - MATCH-05 (Borda imputation in `apps/frontend/src/lib/utils/matching/imputeParentAnswers.ts`) sits in Phase 211 as a unit-tested pure function; its effect in the results is observed in Phase 215.
 - Every phase closes on one full-suite run (CLAUDE.md); phases of one wave make their closing runs one after the other on the shared stack. Phase 216's run closes the milestone.
+- 2026-12-09 (orchestrator, operator away): the discussion points for 211-213 (`v2.19-211-213-DISCUSSION-POINTS.md`) were applied as their ★ recommended options; the operator may overrule any tomorrow, which re-plans the affected phase. Research clarifications are recorded as later D-numbers in each CONTEXT (211 D-14..D-17, 212 D-11..D-14, 213 D-16..D-20).
+- 2026-12-09: wave B executes serially on this host — 211, then 212, then 213 (212 closes with its SUMMARY and full run before 213-01 starts), so no phase's builds or E2E runs overlap another's; each closing full run is judged against the previous phase's.
 
 ### Pending Todos
 
@@ -81,5 +83,5 @@ Progress: [░░░░░░░░░░] 0%
 ## Session Continuity
 
 Last session: 2026-12-09 19:58
-Stopped at: Roadmap created; Phase 211 ready to plan
+Stopped at: Phases 211-213 planned; next is `/gsd-execute-phase 211 --ws=preference-order` once the operator has reviewed the discussion points
 Resume file: None
