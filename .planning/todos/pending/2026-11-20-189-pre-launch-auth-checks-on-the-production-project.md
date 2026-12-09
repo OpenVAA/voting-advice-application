@@ -83,3 +83,33 @@ Close both todos together, and update the residual on the authentication page.
 Carry over the auth-log (Logs Explorer) read of which address each sign-in is recorded under, the open question of which forwarded-address header a hosted auth service trusts and that only the deployment's servers may set it, and the instruction to update the docs' Known residuals on closing.
 
 The merged todo is kept at `.planning/todos/completed/2026-10-26-179.1-deployment-measure-the-shared-sign-in-budget-on-a-hosted-project.md`.
+
+## Measured in phase 207 (2026-12-09)
+
+Nothing above is closed by this section; it corrects the key the check names and routes two findings to phase 210.
+
+- **The limit that counts password sign-ins is the token limit**, `rate_limit_token_refresh` on a hosted project and
+  `[auth.rate_limit] token_refresh` locally (150 per five minutes, bursts of 30), not the sign-up and sign-in limit the
+  check above names. The auth service applies its token limiter to the password, refresh-token, ID-token and PKCE
+  grants. The check's remedy is therefore a higher `rate_limit_token_refresh`, not a higher
+  `Rate limit for sign-ups and sign-ins`. Evidence: `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-10-auth-key.md`.
+- **The email-sign-in half is settled for staging:** one budget per frontend task address. Every candidate's sign-in
+  counted against the one frontend task's address, and the refusals were the auth service's
+  `Request rate limit reached`. Session 1's evidence:
+  `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md`.
+  The code-sign-in half (from the edge runtime's address) is not measured.
+- **After session 2 the staging value is 600** per five minutes (`infra/envs/staging/supabase/terraform.tfvars`), but
+  the burst stays 30, fixed in the auth service. The check's 31 quick wrong sign-ins from one client still reach the
+  limit, so the procedure above stands as written.
+- **The bank callback and the mailed links verify from the frontend's address and spend `rate_limit_verify`:** 30 per
+  five minutes, about 6 a minute after a burst of 30. A launch-day rush of bank sign-ins can meet that. It is not raised
+  in phase 207 (operator decision 207-10-C in
+  `.planning/workstreams/contestant-production/phases/207-portrait-caching-and-election-scale-load/207-OPERATOR-DECISIONS.md`):
+  a higher verify limit widens the guessing room of six-digit codes. Phase 210 sizes it against the launch's expected
+  bank sign-in peak.
+- **The platform's rate-limit page now documents an `Sb-Forwarded-For` header** (`https://supabase.com/docs/guides/auth/rate-limits`).
+  It is honoured only on a request made with a secret API key, and only when IP-address forwarding is enabled for the
+  project; publishable and legacy keys are not supported, and the frontend server's sign-in client
+  (`apps/frontend/src/lib/supabase/server.ts`) uses the publishable key today. Read 2026-12-09 from the page's markdown
+  copy. The authentication page's sentence about `GOTRUE_RATE_LIMIT_HEADER` (§ Known residuals) does not yet reflect
+  this. Phase 210 checks it before deciding on per-client keying of the token and verify budgets.
