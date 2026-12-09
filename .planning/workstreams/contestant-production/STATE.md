@@ -6,16 +6,16 @@ current_phase: 207
 current_phase_name: Portrait Caching and Election-Scale Load
 current_plan: 12
 status: executing
-stopped_at: Completed 207-11-PLAN.md
-last_updated: "2026-12-09T12:48:55.840Z"
+stopped_at: Completed 207-14-PLAN.md
+last_updated: "2026-12-09T12:54:13.249Z"
 last_activity: 2026-12-09
-last_activity_desc: Completed 207-11 (LOAD-06 gap round, part 2: the session-2 sitting script)
-state_head: 6cc0db0c7ce6bed1e0a3c01cddd4f176c9f224ba
+last_activity_desc: "Completed 207-14 (LOAD-06 gap round, part 1b: the token limit and its sizing rule in the docs, the example root and the pre-launch todo)"
+state_head: 8390321b8a4e861e71664cbe91182ff6de84f9fb
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 120
-  completed_plans: 115
+  completed_plans: 116
   percent: 88
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207 (Portrait Caching and Election-Scale Load) — EXECUTING
-Plan: 12 of 14 (207-01 to 207-10 done; next 207-11 and 207-14, wave 8)
+Plan: 12 of 14 (207-01 to 207-11 and 207-14 done; next 207-12, operator session 2, wave 9; then 207-13, the CI evidence run)
 Status: Ready to execute
-Last activity: 2026-12-09 — Completed 207-10 (the governing Auth key, staging value 600, k6 refusal counts)
+Last activity: 2026-12-09 — Completed 207-14 (the token limit and its sizing rule in the example root, the hosted-settings and authentication pages, and the pre-launch todo)
 
 Progress: [█████████░] 88%
 
@@ -279,6 +279,7 @@ Progress: [█████████░] 88%
 - [Phase 207]: 207-11: session 2 passes --skip-steps 3,4,10; PERF-04 and the column walk are not repeated (207-11-A)
 - [Phase 207]: 207-11: the sitting script builds the deploy snapshot itself (temporary index, no .planning/, pushed without force) (207-11-B)
 - [Phase 207]: 207-11: with --apply-auth-limits the auth-budget-below-peak gate runs at step 0 on the tracked value, before the deploy
+- [Phase 207]: 207-14: the sizing rule for rate_limit_token_refresh (5 × (peak sign-ins a minute × 2 + first-hour sessions / 60) per 5 min, burst 30 fixed) lives in the example root and the hosted-settings page; the table keeps the module's defaults; rate_limit_verify and the Sb-Forwarded-For header (secret key only, per-project opt-in) are routed to phase 210's pre-launch todo
 
 ### Carried to later phases
 
@@ -319,6 +320,7 @@ Progress: [█████████░] 88%
 | Phase 207 P09 | 2 days (sitting 2h16m) | 3 tasks | 21 files |
 | Phase 207 P10 | 30 min | 2 tasks | 8 files |
 | Phase 207 P11 | 20 min | 3 tasks | 4 files |
+| Phase 207 P14 | 10 min | 2 tasks | 4 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -396,7 +398,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-09T12:48:54.350Z
-**Stopped At:** Completed 207-11-PLAN.md
+**Last session:** 2026-12-09T12:54:12.572Z
+**Stopped At:** Completed 207-14-PLAN.md
 **Resume File:** None
-**Next:** `/gsd-plan-phase 207 --gaps --ws contestant-production` (LOAD-06: confirm the Auth key, Terraform change in `infra/envs/staging/supabase/terraform.tfvars`, session 2 reruns the same command); 210-06 (`/gsd-execute-phase 210 --ws contestant-production`) can run alongside from `phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md`. The shared local Supabase stack was stopped at the sitting: `yarn db:start` before local gates.
+**Next:** 207-12 (`/gsd-execute-phase 207 --ws contestant-production`): the phase's full-suite run and operator session 2 on staging (checkpoint, not autonomous; the guide's § Session 2 command applies `rate_limit_token_refresh = 600` through Terraform), then 207-13, the CI evidence run; 210-06 (`/gsd-execute-phase 210 --ws contestant-production`) can run alongside from `phases/207-portrait-caching-and-election-scale-load/evidence/207-09-session-1.md`. The shared local Supabase stack was stopped at the sitting: `yarn db:start` before local gates.
