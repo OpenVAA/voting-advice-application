@@ -347,8 +347,10 @@ printf '%s' "$FX_PG" > "$ST_STATE/fx-pg"
 
 # yarn: dev-seed load-accounts, the seed and its teardown, the deployed smoke.
 # STUB_CREATE_FAIL=yes fails every create but the one-account probe, and
-# STUB_TEARDOWN_FAIL=yes every teardown, each with an Error: line on stderr
-# that carries the secret key, a bearer token and the accounts' password.
+# STUB_TEARDOWN_FAIL=yes every teardown (=nocount: with an error that names
+# no count), STUB_SEED_TEARDOWN_FAIL=yes the seed teardown and
+# STUB_DROP_FAIL=yes drop-project, each with an Error: line on stderr that
+# carries the secret key, a bearer token and the accounts' password.
 st_stub yarn '
 case "$*" in
   "workspace @openvaa/dev-seed load-accounts "*)
@@ -375,12 +377,27 @@ case "$*" in
           echo "Error: removing the accounts failed after 0 of 2: fetch failed (apikey $SUPABASE_SECRET_KEY, Bearer $(cat "$ST_STATE/fx-jwt"), password ${LOAD_CANDIDATE_PASSWORD:-})" >&2
           exit 1
         fi
+        if [ "${STUB_TEARDOWN_FAIL:-}" = nocount ]; then
+          echo "Error: listing the users failed: Service Unavailable (apikey $SUPABASE_SECRET_KEY, Bearer $(cat "$ST_STATE/fx-jwt"), password $(cat "$ST_STATE/fx-pass"))" >&2
+          exit 1
+        fi
         echo "accounts_removed=${STUB_REMOVED:-5000}" ;;
-      drop-project) echo "settings_dropped=1"; echo "project_dropped=1" ;;
+      drop-project)
+        if [ "${STUB_DROP_FAIL:-}" = yes ]; then
+          echo "Error: deleting the project row failed: Service Unavailable (apikey $SUPABASE_SECRET_KEY)" >&2
+          exit 1
+        fi
+        echo "settings_dropped=1"; echo "project_dropped=1" ;;
       verify-clean) echo "clean_users=0"; echo "clean_candidates=0"; echo "clean_project=0" ;;
       *) exit 97 ;;
     esac ;;
-  "db:seed --template load"* | "db:seed:teardown --prefix load_ "*) echo "done" ;;
+  "db:seed:teardown --prefix load_ "*)
+    if [ "${STUB_SEED_TEARDOWN_FAIL:-}" = yes ]; then
+      echo "Error: deleting the rows failed: timeout (apikey $SUPABASE_SECRET_KEY, Bearer $(cat "$ST_STATE/fx-jwt"))" >&2
+      exit 1
+    fi
+    echo "done" ;;
+  "db:seed --template load"*) echo "done" ;;
   "test:e2e:deployed"*)
     [ -z "${SUPABASE_SECRET_KEY:-}" ] && [ -z "${PGPASSWORD:-}" ] && [ -z "${SUPABASE_ACCESS_TOKEN:-}" ] \
       || { echo "a refused variable reached the smoke run"; exit 1; }
@@ -454,7 +471,7 @@ fresh_state() {
   unset SITTING_CLAUDE_SESSION
   unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER \
     STUB_NO_TOKEN_REFRESH STUB_NO_VERIFY STUB_SB_PLAN_EXIT STUB_SB_AFTER STUB_SB_PLAN_EXTRA STUB_READBACK_STALE \
-    STUB_K6_NAME STUB_CREATE_FAIL STUB_TEARDOWN_FAIL STUB_TF_PLATFORM STUB_ARCH STUB_SNAPSHOT_REUSE STUB_SNAPSHOT_DIFF STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
+    STUB_K6_NAME STUB_CREATE_FAIL STUB_TEARDOWN_FAIL STUB_SEED_TEARDOWN_FAIL STUB_DROP_FAIL STUB_TF_PLATFORM STUB_ARCH STUB_SNAPSHOT_REUSE STUB_SNAPSHOT_DIFF STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
   export SITTING_ROOT=$ST_REPO
   secrets_env
 }
@@ -579,7 +596,8 @@ rec_has "SMOKE_EXIT=0"
 rec_has "LOAD_USERS_LEFT=0"
 rec_has "LOAD_CANDIDATES_LEFT=0"
 rec_has "LOAD_PROJECT_LEFT=0"
-rec_has "ACCOUNTS_BALANCE_OK=yes"
+rec_has "ACCOUNTS_BALANCE_OK=yes basis=count created=5000 removed=5000 attempts=1"
+rec_has "ACCOUNTS_REMOVED_COUNT=read"
 rec_has "CHECK_SEED_EXIT=0"
 rec_has "SESSION_DIR_REMOVED=yes"
 rec_has "WALK_START_DEFAULT_LOCALE=en"
@@ -762,8 +780,173 @@ export STUB_REMOVED=10
 st_tty y
 run balance --record "$REC" --copy override --from 9
 st_assert_status 3
-rec_has "ACCOUNTS_BALANCE_OK=no created=5000 removed=10"
+rec_has "ACCOUNTS_BALANCE_OK=no basis=count created=5000 removed=10 attempts=1"
 rec_has "GATE_FAIL step=9 reason=accounts-removed-below-created"
+
+# Session 2's first teardown: a failure whose error names no count.
+st_scenario step-9-teardown-failure-records-the-error-redacted-and-a-zero-count
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override td9fail
+export STUB_TEARDOWN_FAIL=nocount
+run td9fail --record "$REC" --copy override --from 9 --secrets-file "$SF" --skip-steps 10
+st_assert_status 3
+rec_has "ACCOUNTS_TEARDOWN_EXIT=1"
+rec_has "ACCOUNTS_REMOVED=0"
+rec_has "ACCOUNTS_REMOVED_COUNT=unread"
+rec_not "^ACCOUNTS_REMOVED=$"
+rec_has_re "^ACCOUNTS_TEARDOWN_ERROR=Error: listing the users failed: Service Unavailable [(]apikey \\[redacted\\], Bearer \\[redacted\\], password \\[redacted\\][)]"
+st_check "the error line is at most 400 characters" \
+  test "$(sed -n 's/^ACCOUNTS_TEARDOWN_ERROR=//p' "$REC" | awk '{ print length($0) }')" -le 400
+rec_has "GATE_FAIL step=9 reason=accounts-teardown"
+rec_not "^TEARDOWN_EXIT="
+st_assert_no_secret $SECRETS
+rec_no_secret
+st_assert_scratch_gone
+
+st_scenario step-9-teardown-failure-with-a-count-records-it-as-partial
+fresh_state
+rec_prepared override td9partial
+export STUB_TEARDOWN_FAIL=yes
+st_tty y
+run td9partial --record "$REC" --copy override --from 9
+st_assert_status 3
+rec_has "ACCOUNTS_REMOVED=0"
+rec_has "ACCOUNTS_REMOVED_COUNT=partial"
+rec_has_re "^ACCOUNTS_TEARDOWN_ERROR=Error: removing the accounts failed after 0 of 2: fetch failed [(]apikey \\[redacted\\], Bearer \\[redacted\\],"
+rec_has "GATE_FAIL step=9 reason=accounts-teardown"
+st_assert_no_secret $SECRETS
+rec_no_secret
+
+for f in SEED_TEARDOWN:TEARDOWN:seed-teardown DROP:DROP_PROJECT:drop-project; do
+  st_scenario "step-9-${f##*:}-failure-records-the-error-redacted"
+  fresh_state
+  rec_prepared override "fail-${f%%:*}"
+  export "STUB_${f%%:*}_FAIL=yes"
+  st_tty y
+  run "fail-${f%%:*}" --record "$REC" --copy override --from 9
+  st_assert_status 3
+  g=${f#*:}
+  g=${g%%:*}
+  rec_has "${g}_EXIT=1"
+  rec_has_re "^${g}_ERROR=Error: [a-z ]+ failed: [A-Za-z ]+ [(]apikey \\[redacted\\]"
+  rec_has "GATE_FAIL step=9 reason=${f##*:}"
+  rec_not "^ACCOUNTS_BALANCE_OK="
+  st_assert_no_secret $SECRETS
+  rec_no_secret
+done
+
+st_scenario step-9-resume-after-a-teardown-without-a-count-balances-on-the-readback
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override resume9
+export STUB_TEARDOWN_FAIL=nocount
+run resume9a --record "$REC" --copy override --from 9 --secrets-file "$SF" --skip-steps 10
+st_assert_status 3
+rec_has "GATE_FAIL step=9 reason=accounts-teardown"
+unset STUB_TEARDOWN_FAIL
+export STUB_REMOVED=4989
+: > "$ST_CALLS"
+run resume9b --record "$REC" --copy override --from 9 --secrets-file "$SF" --skip-steps 10
+st_assert_status 0
+rec_has "ACCOUNTS_REMOVED=4989"
+rec_has "LOAD_USERS_LEFT=0"
+rec_has "ACCOUNTS_BALANCE_OK=yes basis=readback created=5000 removed=4989 attempts=2 users_left=0"
+rec_has "ACCOUNTS_UNACCOUNTED=11 counts_not_exact=1"
+rec_not "^ACCOUNTS_BALANCE_OK=no"
+rec_has "step9_done=yes"
+rec_has "step10_skipped=yes reason=flag"
+rec_has_re "^SESSION_COMPLETE=yes at="
+st_check "the session directory is gone" test ! -e "$REC.d"
+rec_no_secret
+
+# Session 2's record as it stood: a teardown that recorded no count (the
+# empty value of the earlier script), a rerun that removed the rest and
+# stopped on the balance; resumed --from 9, the teardown removes 0.
+st_scenario step-9-resume-of-the-session-2-record-passes-and-continues
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override session2
+cat >> "$REC" <<'REC2'
+at_step=9 started=2026-12-09T20:10:20Z
+step9_confirmed=y unattended=yes
+ACCOUNTS_TEARDOWN_EXIT=1
+ACCOUNTS_REMOVED=
+GATE_FAIL step=9 reason=accounts-teardown
+resumed_from=9 at=2026-12-09T20:10:58Z
+at_step=9 started=2026-12-09T20:10:58Z
+step9_confirmed=y unattended=yes
+ACCOUNTS_TEARDOWN_EXIT=0
+ACCOUNTS_REMOVED=4989
+TEARDOWN_EXIT=0
+DROP_PROJECT_EXIT=0
+VERIFY_CLEAN_EXIT=0
+clean_users=0
+clean_candidates=0
+clean_project=0
+LOAD_USERS_LEFT=0
+LOAD_CANDIDATES_LEFT=0
+LOAD_PROJECT_LEFT=0
+ACCOUNTS_BALANCE_OK=no created=5000 removed=4989
+GATE_FAIL step=9 reason=accounts-removed-below-created
+REC2
+export STUB_REMOVED=0
+run session2 --record "$REC" --copy override --from 9 --secrets-file "$SF" --skip-steps 10
+st_assert_status 0
+st_check "the third attempt removed 0, read" test "$(sed -n 's/^ACCOUNTS_REMOVED=//p' "$REC" | tail -n 1):$(sed -n 's/^ACCOUNTS_REMOVED_COUNT=//p' "$REC" | tail -n 1)" = 0:read
+rec_has "ACCOUNTS_BALANCE_OK=yes basis=readback created=5000 removed=4989 attempts=3 users_left=0"
+rec_has "ACCOUNTS_UNACCOUNTED=11 counts_not_exact=1"
+st_assert_called "load-accounts teardown --prefix load-207- --project-id $LOADID"
+st_assert_called "load-accounts drop-project --project-id $LOADID"
+st_assert_called "load-accounts verify-clean"
+rec_has "CHECK_SEED_EXIT=0"
+rec_has "SESSION_DIR_REMOVED=yes"
+rec_has "LOAD06_NEEDED=no BOUND=none"
+rec_has_re "^SESSION_COMPLETE=yes at="
+rec_no_secret
+
+st_scenario step-9-resume-with-users-left-still-stops
+fresh_state
+rec_prepared override resumeleft
+printf '%s\n' "ACCOUNTS_TEARDOWN_EXIT=1" "ACCOUNTS_REMOVED=0" "ACCOUNTS_REMOVED_COUNT=unread" \
+  "GATE_FAIL step=9 reason=accounts-teardown" >> "$REC"
+export STUB_REMOVED=4989 STUB_USERS_LEFT=1
+st_tty y
+run resumeleft --record "$REC" --copy override --from 9
+st_assert_status 3
+rec_has "LOAD_USERS_LEFT=1"
+rec_has "GATE_FAIL step=9 reason=load-users-left"
+rec_not "^ACCOUNTS_BALANCE_OK=yes"
+rec_not "^ACCOUNTS_UNACCOUNTED="
+st_assert_not_called "check-seed"
+
+st_scenario step-9-resume-removing-more-than-created-on-the-readback-stops
+fresh_state
+rec_prepared override resumeabove
+printf '%s\n' "ACCOUNTS_TEARDOWN_EXIT=1" "ACCOUNTS_REMOVED=0" "ACCOUNTS_REMOVED_COUNT=unread" \
+  "GATE_FAIL step=9 reason=accounts-teardown" >> "$REC"
+export STUB_REMOVED=5001
+st_tty y
+run resumeabove --record "$REC" --copy override --from 9
+st_assert_status 3
+rec_has "ACCOUNTS_BALANCE_OK=no basis=readback created=5000 removed=5001 attempts=2 users_left=0"
+rec_has "GATE_FAIL step=9 reason=accounts-removed-above-created"
+
+st_scenario step-9-exact-counts-across-attempts-balance-on-the-count
+fresh_state
+rec_prepared override resumeexact
+printf '%s\n' "ACCOUNTS_REMOVED=7" "ACCOUNTS_REMOVED_COUNT=read" "ACCOUNTS_REMOVED=99" "ACCOUNTS_REMOVED_COUNT=unread" \
+  "ACCOUNTS_CREATED=5000" "ACCOUNTS_TEARDOWN_EXIT=0" "ACCOUNTS_REMOVED=11" "ACCOUNTS_REMOVED_COUNT=read" \
+  "GATE_FAIL step=9 reason=seed-teardown" >> "$REC"
+export STUB_REMOVED=4989
+st_tty y y
+run resumeexact --record "$REC" --copy override --from 9
+st_check "step 9 passed the balance" grep -qx "step9_done=yes" "$REC"
+rec_has "ACCOUNTS_BALANCE_OK=yes basis=count created=5000 removed=5000 attempts=2"
+rec_not "^ACCOUNTS_UNACCOUNTED="
 
 st_scenario served-path-stops-when-the-settings-checksum-differs
 fresh_state
@@ -811,7 +994,8 @@ rec_has "BOUND=unnamed"
 rec_has "RESTORE_PLAN=No changes"
 rec_has "SMOKE_EXIT=0"
 rec_has "LOAD_USERS_LEFT=0"
-rec_has "ACCOUNTS_BALANCE_OK=yes"
+rec_has "ACCOUNTS_BALANCE_OK=yes basis=count created=5000 removed=5000 attempts=1"
+rec_has "ACCOUNTS_REMOVED_COUNT=read"
 rec_has "CHECK_SEED_EXIT=0"
 rec_has "WALK_END_DEFAULT_LOCALE=en"
 rec_has "PEAK_MET=yes figure=50 peak=50"

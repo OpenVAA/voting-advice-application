@@ -149,7 +149,17 @@
 #      check-seed.sql; the session directory removed. Needs
 #      SUPABASE_SECRET_KEY and PG*. Records LOAD_USERS_LEFT=0,
 #      LOAD_CANDIDATES_LEFT=0, LOAD_PROJECT_LEFT=0, ACCOUNTS_BALANCE_OK,
-#      SERVED_SETTINGS_UNCHANGED, CHECK_SEED_EXIT.
+#      SERVED_SETTINGS_UNCHANGED, CHECK_SEED_EXIT. Each attempt records
+#      ACCOUNTS_REMOVED (0 when no count can be read) and
+#      ACCOUNTS_REMOVED_COUNT=read|partial|unread, and a failed teardown,
+#      seed teardown, drop-project or verify-clean its first error lines
+#      (ACCOUNTS_TEARDOWN_ERROR, TEARDOWN_ERROR, DROP_PROJECT_ERROR,
+#      VERIFY_CLEAN_ERROR), redacted as in step 5. The balance sums every
+#      attempt's removals since the last ACCOUNTS_CREATED, so --from 9 can
+#      follow a failed teardown: basis=count when every count is exact,
+#      basis=readback (with ACCOUNTS_UNACCOUNTED) when one is not, which
+#      passes only with LOAD_USERS_LEFT=0 and the removals not above the
+#      accounts created.
 #   10 Phase 202's served column walk. WRITES (after y), reversible: a
 #      temporary election of the served project, default_locale set to fi,
 #      sv and back to en with the served page and the disagreement lines read
@@ -1616,6 +1626,55 @@ step8() {
 
 # ---- step 9: teardown (WRITES after y, then gated read-backs) ------------------
 
+# The removals of every step-9 attempt since the last ACCOUNTS_CREATED, as
+# "removed attempts unread": the summed ACCOUNTS_REMOVED values, how many
+# attempts recorded one, and how many of those counts are not exact (an empty
+# value, or ACCOUNTS_REMOVED_COUNT partial or unread).
+removals_since_create() {
+  awk '
+    /^ACCOUNTS_CREATED=/ { sum = 0; attempts = 0; unread = 0; next }
+    /^ACCOUNTS_REMOVED=/ {
+      v = substr($0, 18); attempts++
+      if (v ~ /^[0-9]+$/) sum += v; else unread++
+      next
+    }
+    /^ACCOUNTS_REMOVED_COUNT=/ { if (substr($0, 24) != "read") unread++ }
+    END { print sum + 0, attempts + 0, unread + 0 }' "$RECORD"
+}
+# The accounts balance, given the users-left readback. With every count exact
+# (basis=count): the removals summed across attempts cover the accounts
+# created. With a count an earlier, failed attempt could not give
+# (basis=readback): no account under the prefix is left and the summed
+# removals do not exceed the accounts created; ACCOUNTS_UNACCOUNTED names the
+# difference.
+accounts_balance() {
+  local users_left=$1 created removed attempts unread
+  created=$(recall ACCOUNTS_CREATED)
+  read -r removed attempts unread <<< "$(removals_since_create)"
+  case $created in '' | *[!0-9]*)
+    emit "ACCOUNTS_BALANCE_OK=no created=none removed=$removed attempts=$attempts"
+    gate 9 accounts-removed-below-created ;;
+  esac
+  if [ "$unread" = 0 ]; then
+    if [ "$removed" -ge "$created" ]; then
+      emit "ACCOUNTS_BALANCE_OK=yes basis=count created=$created removed=$removed attempts=$attempts"
+      return
+    fi
+    emit "ACCOUNTS_BALANCE_OK=no basis=count created=$created removed=$removed attempts=$attempts"
+    gate 9 accounts-removed-below-created
+  fi
+  if [ "$users_left" != 0 ]; then
+    emit "ACCOUNTS_BALANCE_OK=no basis=readback created=$created removed=$removed attempts=$attempts users_left=$users_left"
+    gate 9 accounts-removed-below-created
+  fi
+  if [ "$removed" -gt "$created" ]; then
+    emit "ACCOUNTS_BALANCE_OK=no basis=readback created=$created removed=$removed attempts=$attempts users_left=0"
+    gate 9 accounts-removed-above-created
+  fi
+  emit "ACCOUNTS_BALANCE_OK=yes basis=readback created=$created removed=$removed attempts=$attempts users_left=0"
+  emit "ACCOUNTS_UNACCOUNTED=$((created - removed)) counts_not_exact=$unread"
+}
+
 step9() {
   need_env 9 SUPABASE_URL SUPABASE_SECRET_KEY PGHOST PGUSER PGPASSWORD
   local host=${SUPABASE_URL%/}
@@ -1625,32 +1684,59 @@ step9() {
     "project $TEARDOWN_PROJECT$([ "$COPY" = override ] && echo ", and the load project itself")."
   local served_flag= rc
   [ "$COPY" = served ] && served_flag=--served-project
+  # Read for log_errors' redaction only; a resumed session has not read it yet.
+  if [ -z "${LOAD_CANDIDATE_PASSWORD:-}" ] && [ -f "$SESSION_DIR/password" ]; then
+    LOAD_CANDIDATE_PASSWORD=$(cat "$SESSION_DIR/password")
+  fi
   dev_seed teardown --prefix "$ACCOUNT_PREFIX" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/td.log" 2>&1
   rc=$?
   emit "ACCOUNTS_TEARDOWN_EXIT=$rc"
-  emit "ACCOUNTS_REMOVED=$(sed -n 's/^accounts_removed=//p' "$SCRATCH/td.log" | tail -n 1)"
-  [ "$rc" = 0 ] || gate 9 accounts-teardown
+  # The count: accounts_removed= on success; on a failure, the deletions the
+  # error line names as done before it, a lower bound; else 0, unread.
+  local removed_now count_kind=read
+  removed_now=$(sed -n 's/^accounts_removed=//p' "$SCRATCH/td.log" | tail -n 1)
+  if [ "$rc" != 0 ]; then
+    removed_now=$(sed -n 's/.*removing the accounts failed after \([0-9][0-9]*\) of .*/\1/p' "$SCRATCH/td.log" | tail -n 1)
+    count_kind=partial
+  fi
+  if [ -z "$removed_now" ]; then removed_now=0 count_kind=unread; fi
+  emit "ACCOUNTS_REMOVED=$removed_now"
+  emit "ACCOUNTS_REMOVED_COUNT=$count_kind"
+  if [ "$rc" != 0 ]; then
+    emit "ACCOUNTS_TEARDOWN_ERROR=$(log_errors "$SCRATCH/td.log")"
+    gate 9 accounts-teardown
+  fi
   (cd "$REPO" && yarn db:seed:teardown --prefix load_ --allow-remote --project-id "$TEARDOWN_PROJECT") > "$SCRATCH/st.log" 2>&1
   rc=$?
   emit "TEARDOWN_EXIT=$rc"
-  [ "$rc" = 0 ] || gate 9 seed-teardown
+  if [ "$rc" != 0 ]; then
+    emit "TEARDOWN_ERROR=$(log_errors "$SCRATCH/st.log")"
+    gate 9 seed-teardown
+  fi
   if [ "$COPY" = override ]; then
     dev_seed drop-project --project-id "$LOAD_PROJECT_ID" > "$SCRATCH/drop.log" 2>&1
     rc=$?
     emit "DROP_PROJECT_EXIT=$rc"
-    [ "$rc" = 0 ] || gate 9 drop-project
+    if [ "$rc" != 0 ]; then
+      emit "DROP_PROJECT_ERROR=$(log_errors "$SCRATCH/drop.log")"
+      gate 9 drop-project
+    fi
   fi
   dev_seed verify-clean --prefix "$ACCOUNT_PREFIX" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/vc.log" 2>&1
   rc=$?
   emit "VERIFY_CLEAN_EXIT=$rc"
   grep -E '^clean_[a-z]+=' "$SCRATCH/vc.log" > "$SCRATCH/vc"
   while IFS= read -r line; do emit "$line"; done < "$SCRATCH/vc"
-  [ "$rc" = 0 ] || gate 9 verify-clean
+  if [ "$rc" != 0 ]; then
+    emit "VERIFY_CLEAN_ERROR=$(log_errors "$SCRATCH/vc.log")"
+    gate 9 verify-clean
+  fi
 
-  local v
+  local v users_left
   v=$(sql "select count(*) from auth.users where lower(email) like '$ACCOUNT_PREFIX%'") || gate 9 users-read
   emit "LOAD_USERS_LEFT=$v"
   [ "$v" = 0 ] || gate 9 load-users-left
+  users_left=$v
   v=$(sql "select count(*) from public.candidates where project_id = '$TEARDOWN_PROJECT' and external_id like 'load\\_%'") \
     || gate 9 candidates-read
   emit "LOAD_CANDIDATES_LEFT=$v"
@@ -1660,15 +1746,7 @@ step9() {
     emit "LOAD_PROJECT_LEFT=$v"
     [ "$v" = 0 ] || gate 9 load-project-left
   fi
-  local created removed
-  created=$(recall ACCOUNTS_CREATED)
-  removed=$(recall ACCOUNTS_REMOVED)
-  if [ -n "$created" ] && [ -n "$removed" ] && [ "$removed" -ge "$created" ]; then
-    emit "ACCOUNTS_BALANCE_OK=yes"
-  else
-    emit "ACCOUNTS_BALANCE_OK=no created=${created:-none} removed=${removed:-none}"
-    gate 9 accounts-removed-below-created
-  fi
+  accounts_balance "$users_left"
   if [ "$COPY" = served ]; then
     v=$(sql "select md5(settings::text) from public.app_settings where project_id = '$DEFAULT_PROJECT'") || gate 9 settings-read
     emit "SERVED_SETTINGS_MD5_AFTER=$v"

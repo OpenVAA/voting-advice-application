@@ -160,6 +160,14 @@ It exits 0 with `SESSION_COMPLETE=yes` as the record's last line, or 3 with `GAT
   `ACCOUNTS_PRECLEAN_ERROR`, `ACCOUNT_PROBE_ERROR` or `ACCOUNTS_CREATE_ERROR`, with keys and the accounts' password
   redacted. After `accounts-create`, read that line, then resume with `--from 5`: the pre-clean removes the accounts
   the stopped create left.
+- **Step 9** records each attempt's `ACCOUNTS_REMOVED` (0 when unreadable) and `ACCOUNTS_REMOVED_COUNT=read`,
+  `partial` or `unread`, and a failed teardown, seed teardown, drop-project or verify-clean its redacted
+  `ACCOUNTS_TEARDOWN_ERROR`, `TEARDOWN_ERROR`, `DROP_PROJECT_ERROR` or `VERIFY_CLEAN_ERROR`. After `accounts-teardown`
+  (or any later step-9 gate), resume with `--from 9`: every step-9 write is idempotent, and the balance sums the
+  removals of every attempt since the last `ACCOUNTS_CREATED`. With every count exact it reads
+  `ACCOUNTS_BALANCE_OK=yes basis=count`; when a failed attempt's count is partial or unread it reads
+  `ACCOUNTS_BALANCE_OK=yes basis=readback` plus `ACCOUNTS_UNACCOUNTED=<n>`, which passes only with `LOAD_USERS_LEFT=0`
+  and the summed removals not above the accounts created; any account left still stops it.
 
 ### The deploy approval
 
