@@ -232,6 +232,31 @@ import { loadTemplate } from '/path/to/repo/packages/dev-seed/src/templates/load
 export default { ...loadTemplate, candidates: { count: 50 }, nominations: { count: 50 } };
 ```
 
+### Writes at election scale
+
+PostgREST runs each `bulk_import` and `bulk_delete` call as one statement under
+the role's `statement_timeout`, which a hosted project holds to a few seconds.
+The seed and the teardown therefore size their calls by `BULK_CALL_MAX_ROWS`
+(1,000 rows, in `src/bulkCalls.ts`):
+
+- **At most 1,000 rows** in all, which is every E2E template and `default`: one
+  `bulk_import` call, one transaction. A failure rolls the whole write back.
+  The teardown makes its one `bulk_delete` call naming every table by the
+  prefix.
+- **More than 1,000 rows**, such as `load`, `load-served` and `smoke`: several
+  calls of at most 1,000 rows each, **each its own transaction**. The seed sends
+  the elections, constituency groups and constituencies in the first call and
+  the rest in `bulk_import`'s collection order, so every reference names a row
+  of the same or an earlier call. The teardown reads the prefix's row ids and
+  deletes them by id, nominations first and children before parents, then the
+  candidates and other entities, and the questions only after the entities
+  that answered them.
+
+Above the limit a failed call leaves the calls before it committed, and the
+seed's error names the call (`call 3 of 11; calls 1 to 2 are committed`).
+Running the same seed again completes it, since `bulk_import` upserts by
+external id; running the teardown again removes what is left.
+
 ### Load-test accounts
 
 `yarn workspace @openvaa/dev-seed load-accounts <subcommand>` gives the seeded
@@ -612,6 +637,13 @@ Check the `external_id` prefix — teardown filters on `external_id LIKE ${prefi
 If your rows use a different prefix, pass `--prefix <your-prefix>`. The
 2-char minimum guard (T-58-07-02) prevents accidental mass-delete from a
 single-character prefix.
+
+**`bulkImport failed: canceling statement due to statement timeout`** (or `bulkDelete failed: …`)
+One call outlasted the role's `statement_timeout`. A dataset of more than
+`BULK_CALL_MAX_ROWS` rows is already split into calls of that size (see
+_Writes at election scale_); a call that still times out needs a smaller
+`BULK_CALL_MAX_ROWS` in `src/bulkCalls.ts`. Re-run the same command afterwards:
+the rows earlier calls committed are upserted or deleted again without harm.
 
 **Portrait upload fails mid-run.**
 Storage upload failure is a seed-blocking error (not a warning) — the run
