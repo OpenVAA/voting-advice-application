@@ -33,7 +33,9 @@ FX_SMTP_USER="fixture-smtp-User9Value0"
 FX_SMTP_PASS="fixture-smtp-Password1Value2"
 FX_JWKS="fixture-jwks-Private3Value4"
 FX_CALLBACK="fixture-callback-Secret5Value6"
-SECRETS="$FX_SECRET $FX_PUB $FX_TOKEN $FX_PASS $FX_PG $FX_SMOKE $FX_LEGACY $FX_SMTP_USER $FX_SMTP_PASS $FX_JWKS $FX_CALLBACK"
+JW=eyJ
+FX_JWT="${JW}fixture7Bearer8Jwt9Value0"
+SECRETS="$FX_SECRET $FX_PUB $FX_TOKEN $FX_PASS $FX_PG $FX_SMOKE $FX_LEGACY $FX_SMTP_USER $FX_SMTP_PASS $FX_JWKS $FX_CALLBACK $FX_JWT"
 DEPLOY=$(printf 'b%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
   21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40)
 DIGEST=sha256:$(printf 'c%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
@@ -47,6 +49,7 @@ printf '%s' "$FX_SMTP_USER" > "$ST_STATE/fx-smtp-user"
 printf '%s' "$FX_SMTP_PASS" > "$ST_STATE/fx-smtp-pass"
 printf '%s' "$FX_JWKS" > "$ST_STATE/fx-jwks"
 printf '%s' "$FX_CALLBACK" > "$ST_STATE/fx-callback"
+printf '%s' "$FX_JWT" > "$ST_STATE/fx-jwt"
 hex40() { printf "$1%.0s" 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 \
   31 32 33 34 35 36 37 38 39 40; }
 TIP=$(hex40 d)
@@ -343,6 +346,9 @@ esac'
 printf '%s' "$FX_PG" > "$ST_STATE/fx-pg"
 
 # yarn: dev-seed load-accounts, the seed and its teardown, the deployed smoke.
+# STUB_CREATE_FAIL=yes fails every create but the one-account probe, and
+# STUB_TEARDOWN_FAIL=yes every teardown, each with an Error: line on stderr
+# that carries the secret key, a bearer token and the accounts' password.
 st_stub yarn '
 case "$*" in
   "workspace @openvaa/dev-seed load-accounts "*)
@@ -357,9 +363,19 @@ case "$*" in
         set -- "$@"; n= o=
         while [ $# -gt 0 ]; do case $1 in --count) n=$2; shift 2 ;; --out) o=$2; shift 2 ;; *) shift ;; esac; done
         [ ! -e "$o" ] || exit 2
+        if [ "${STUB_CREATE_FAIL:-}" = yes ] && [ "$n" != 1 ]; then
+          echo "load-accounts create: starting"
+          echo "Error: creating the accounts failed after 0 of $n: load-207-0001@example.org: fetch failed (apikey $SUPABASE_SECRET_KEY, Bearer $(cat "$ST_STATE/fx-jwt"), password $LOAD_CANDIDATE_PASSWORD). The accounts made so far remain; remove them with \`load-accounts teardown\`." >&2
+          exit 1
+        fi
         echo "{\"accounts\":[]}" > "$o"
         echo "accounts_created=$n"; echo "out=$o" ;;
-      teardown) echo "accounts_removed=${STUB_REMOVED:-5000}" ;;
+      teardown)
+        if [ "${STUB_TEARDOWN_FAIL:-}" = yes ]; then
+          echo "Error: removing the accounts failed after 0 of 2: fetch failed (apikey $SUPABASE_SECRET_KEY, Bearer $(cat "$ST_STATE/fx-jwt"), password ${LOAD_CANDIDATE_PASSWORD:-})" >&2
+          exit 1
+        fi
+        echo "accounts_removed=${STUB_REMOVED:-5000}" ;;
       drop-project) echo "settings_dropped=1"; echo "project_dropped=1" ;;
       verify-clean) echo "clean_users=0"; echo "clean_candidates=0"; echo "clean_project=0" ;;
       *) exit 97 ;;
@@ -438,7 +454,7 @@ fresh_state() {
   unset SITTING_CLAUDE_SESSION
   unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER \
     STUB_NO_TOKEN_REFRESH STUB_NO_VERIFY STUB_SB_PLAN_EXIT STUB_SB_AFTER STUB_SB_PLAN_EXTRA STUB_READBACK_STALE \
-    STUB_K6_NAME STUB_TF_PLATFORM STUB_ARCH STUB_SNAPSHOT_REUSE STUB_SNAPSHOT_DIFF STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
+    STUB_K6_NAME STUB_CREATE_FAIL STUB_TEARDOWN_FAIL STUB_TF_PLATFORM STUB_ARCH STUB_SNAPSHOT_REUSE STUB_SNAPSHOT_DIFF STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
   export SITTING_ROOT=$ST_REPO
   secrets_env
 }
@@ -541,6 +557,8 @@ rec_has "JOURNEY_OBJECT_URLS=0"
 rec_has "bytes_received_per_journey=1200000"
 rec_has "BASELINE_188_18=30277970"
 rec_has "ACCOUNTS_CREATED=5000"
+rec_has "ACCOUNTS_PRECLEAN_EXIT=0"
+rec_not "^ACCOUNTS_(PRECLEAN|CREATE)_ERROR=|^ACCOUNT_PROBE_ERROR="
 rec_has "override_change=delete-create module.frontend.aws_ecs_task_definition.app"
 rec_has "OVERRIDE_PROJECT_SERVED=yes"
 rec_has "FIGURE_SESSIONS_PER_MINUTE=50"
@@ -678,6 +696,52 @@ run nonstaging --record "$REC" --copy override --from 5
 st_assert_status 3
 rec_has "GATE_FAIL step=5 reason=not-staging"
 st_assert_not_called "^yarn "
+
+# The line number in the call log of the first call matching a pattern.
+call_line() { grep -nE -- "$1" "$ST_CALLS" | head -n 1 | cut -d: -f1; }
+
+st_scenario step-5-create-failure-records-the-error-redacted
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override createfail
+export STUB_CREATE_FAIL=yes STUB_REMOVED=2
+run createfail --record "$REC" --copy override --from 5 --secrets-file "$SF"
+st_assert_status 3
+rec_has "ACCOUNTS_PRECLEAN_EXIT=0"
+rec_has "ACCOUNTS_PRECLEAN_REMOVED=2"
+rec_has "ACCOUNT_PROBE_EXIT=0"
+rec_has "ACCOUNTS_CREATE_EXIT=1"
+rec_has "ACCOUNTS_CREATED=1"
+rec_has_re "^ACCOUNTS_CREATE_ERROR=Error: creating the accounts failed after 0 of 4999: load-207-0001@example[.]org: fetch failed [(]apikey \\[redacted\\], Bearer \\[redacted\\], password \\[redacted\\][)][.] The accounts made so far remain"
+st_check "the error line is at most 400 characters" \
+  test "$(sed -n 's/^ACCOUNTS_CREATE_ERROR=//p' "$REC" | awk '{ print length($0) }')" -le 400
+rec_has "GATE_FAIL step=5 reason=accounts-create"
+st_check "the pre-clean ran before the probe" \
+  test "$(call_line "load-accounts teardown --prefix load-207- --project-id $LOADID --allow-remote --confirm-ref $REF")" \
+  -lt "$(call_line "load-accounts create .*--count 1 --offset 0")"
+st_assert_called "load-accounts create .*--count 4999 --offset 1"
+st_assert_no_secret $SECRETS
+rec_no_secret
+st_assert_scratch_gone
+
+st_scenario step-5-preclean-failure-stops-before-the-probe
+fresh_state
+rec_prepared override precleanfail
+export STUB_TEARDOWN_FAIL=yes
+st_tty y
+run precleanfail --record "$REC" --copy override --from 5
+st_assert_status 3
+rec_has "SEED_EXIT=0"
+rec_has "ACCOUNTS_PRECLEAN_EXIT=1"
+rec_has_re "^ACCOUNTS_PRECLEAN_ERROR=Error: removing the accounts failed after 0 of 2: fetch failed [(]apikey \\[redacted\\], Bearer \\[redacted\\], password \\[redacted\\][)]"
+rec_has "GATE_FAIL step=5 reason=accounts-preclean"
+st_assert_called "load-accounts teardown --prefix load-207- --project-id $LOADID --allow-remote --confirm-ref $REF"
+st_assert_not_called "load-accounts create"
+rec_not "^ACCOUNT_PROBE_EXIT="
+st_assert_no_secret $SECRETS
+rec_no_secret
+st_assert_scratch_gone
 
 for left in USERS:load-users-left CANDS:load-candidates-left PROJECT:load-project-left; do
   st_scenario "step-9-stops-on-${left#*:}"

@@ -154,6 +154,12 @@ It exits 0 with `SESSION_COMPLETE=yes` as the record's last line, or 3 with `GAT
   - `AUTH_LIMIT_READBACK_OK=yes`;
   - `AUTH_BUDGET_PER_MINUTE=120` and `PEAK_WITHIN_AUTH_BUDGET=yes peak=50 budget=120`.
 - **Steps 3, 4 and 10** record `step<N>_skipped=yes reason=flag` and do nothing else.
+- **Step 5** first removes every Auth user under `load-207-` that an earlier, stopped attempt left, with step 9's
+  `load-accounts teardown` (`ACCOUNTS_PRECLEAN_EXIT=0`, `ACCOUNTS_PRECLEAN_REMOVED=<n>`); a failure stops it with
+  `accounts-preclean`. A failed seed, pre-clean, probe or create records its first error lines as `SEED_ERROR`,
+  `ACCOUNTS_PRECLEAN_ERROR`, `ACCOUNT_PROBE_ERROR` or `ACCOUNTS_CREATE_ERROR`, with keys and the accounts' password
+  redacted. After `accounts-create`, read that line, then resume with `--from 5`: the pre-clean removes the accounts
+  the stopped create left.
 
 ### The deploy approval
 
@@ -201,7 +207,7 @@ on the load project: resume at once, or with `--from 8` to restore and clean up.
 | 2 | The stack's configuration; you are asked for any value the API does not give | no | 2 min |
 | 3 | Render-URL headers in two passes, then one probe upload, read and delete | one probe object | 3 min |
 | 4 | Re-record the voter journey, a 4-minute egress run with no relay | no | 8 min |
-| 5 | The load project, the seed (no portraits), 5,000 accounts | yes | 20-40 min |
+| 5 | The load project, the seed (no portraits), removing accounts an earlier attempt left, 5,000 accounts | yes | 20-40 min |
 | 6 | The `PUBLIC_PROJECT_ID` override: plan (gated), apply, stable | yes | 5 min |
 | 7 | The candidate load test; then you name the bound (`auth`, `task-cpu`, `database`, `generator`, `none`) | load only | 35 min |
 | 8 | The restore, a `No changes` plan, the deployed smoke run | yes | 8 min |

@@ -113,6 +113,13 @@
 #      ensure-project, the load template, a one-account probe, then the
 #      accounts; --copy served: SERVED_SETTINGS_MD5 read, the load-served
 #      template into the served project, the accounts with --served-project.
+#      Before the probe, step 9's load-accounts teardown of the
+#      load-207- prefix removes the accounts an earlier, stopped attempt
+#      left, so --from 5 can follow a partial create (ACCOUNTS_PRECLEAN_EXIT,
+#      ACCOUNTS_PRECLEAN_REMOVED). A failed seed, pre-clean, probe or create
+#      records its first error lines (SEED_ERROR, ACCOUNTS_PRECLEAN_ERROR,
+#      ACCOUNT_PROBE_ERROR, ACCOUNTS_CREATE_ERROR), keys and the accounts'
+#      password redacted.
 #      Every load-accounts call carries --allow-remote --confirm-ref <ref>.
 #      LOAD_CANDIDATE_PASSWORD is generated here (openssl rand -base64 24)
 #      and kept in a mode-600 file of the session directory. Needs
@@ -599,6 +606,18 @@ auth_budget_gate() {
     emit "PEAK_WITHIN_AUTH_BUDGET=no peak=$PEAK_PER_MINUTE budget=$b source=$3"
     gate "$1" auth-budget-below-peak
   fi
+}
+# The first three error lines of a log on one line, cut to 400 characters,
+# with the keys and the accounts' password (LOAD_CANDIDATE_PASSWORD, given to
+# awk through its environment) redacted before the cut.
+log_errors() {
+  grep -iE 'error|timeout|failed' "$1" 2> /dev/null | head -3 | tr '\n' ' ' \
+    | PW=${LOAD_CANDIDATE_PASSWORD:-} awk '{
+        pw = ENVIRON["PW"]
+        if (pw != "") while ((i = index($0, pw)) > 0) $0 = substr($0, 1, i - 1) "[redacted]" substr($0, i + length(pw))
+        print
+      }' \
+    | sed -E 's/(sb_(secret|publishable)_|sbp_|eyJ)[A-Za-z0-9._-]*/[redacted]/g' | cut -c1-400
 }
 dev_seed() { yarn workspace @openvaa/dev-seed load-accounts "$@" --allow-remote --confirm-ref "$REF"; }
 # Logs Insights: the result rows of QUERY over [FROM, TO] as "count|message" lines.
@@ -1323,11 +1342,13 @@ step5() {
   if [ "$COPY" = override ]; then
     confirm 5 "Step 5 WRITES to the staging project: a load project $LOAD_PROJECT_ID, the" \
       "load template's rows in it (no portraits), and $CANDIDATES Auth accounts" \
-      "$ACCOUNT_PREFIX<NNNN>@example.org with their grants and terms rows."
+      "$ACCOUNT_PREFIX<NNNN>@example.org with their grants and terms rows. Before the" \
+      "accounts it deletes every Auth user under $ACCOUNT_PREFIX an earlier attempt left."
   else
     confirm 5 "Step 5 WRITES to the served project $DEFAULT_PROJECT: the load-served" \
       "template's load_ rows (no settings) and $CANDIDATES Auth accounts" \
-      "$ACCOUNT_PREFIX<NNNN>@example.org. They are visible on staging until step 9."
+      "$ACCOUNT_PREFIX<NNNN>@example.org. They are visible on staging until step 9." \
+      "Before the accounts it deletes every Auth user under $ACCOUNT_PREFIX an earlier attempt left."
     sql "select md5(settings::text) from public.app_settings where project_id = '$DEFAULT_PROJECT'" > "$SCRATCH/md5"
     rc=$?
     emit "settings_md5_read_exit=$rc"
@@ -1352,16 +1373,28 @@ step5() {
   fi
   emit "SEED_EXIT=$rc"
   if [ "$rc" != 0 ]; then
-    emit "SEED_ERROR=$(grep -iE 'error|timeout|failed' "$SCRATCH/seed.log" | head -3 | tr '\n' ' ' \
-      | sed -E 's/(sb_(secret|publishable)_|eyJ)[A-Za-z0-9._-]*/[redacted]/g' | cut -c1-400)"
+    emit "SEED_ERROR=$(log_errors "$SCRATCH/seed.log")"
     gate 5 seed
+  fi
+  # Step 9's teardown of the load prefix: an earlier attempt's accounts would
+  # collide with the probe and the create.
+  dev_seed teardown --prefix "$ACCOUNT_PREFIX" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/preclean.log" 2>&1
+  rc=$?
+  emit "ACCOUNTS_PRECLEAN_EXIT=$rc"
+  emit "ACCOUNTS_PRECLEAN_REMOVED=$(sed -n 's/^accounts_removed=//p' "$SCRATCH/preclean.log" | tail -n 1)"
+  if [ "$rc" != 0 ]; then
+    emit "ACCOUNTS_PRECLEAN_ERROR=$(log_errors "$SCRATCH/preclean.log")"
+    gate 5 accounts-preclean
   fi
   rm -f "$SESSION_DIR/probe-accounts.json" "$SESSION_DIR/accounts.json"
   dev_seed create --project-id "$TEARDOWN_PROJECT" $served_flag $links --count 1 --offset 0 \
     --out "$SESSION_DIR/probe-accounts.json" > "$SCRATCH/probe.log" 2>&1
   rc=$?
   emit "ACCOUNT_PROBE_EXIT=$rc"
-  [ "$rc" = 0 ] || gate 5 account-probe
+  if [ "$rc" != 0 ]; then
+    emit "ACCOUNT_PROBE_ERROR=$(log_errors "$SCRATCH/probe.log")"
+    gate 5 account-probe
+  fi
   local p n
   p=$(sed -n 's/^accounts_created=//p' "$SCRATCH/probe.log" | tail -n 1)
   emit "ACCOUNT_PROBE_CREATED=${p:-0}"
@@ -1372,7 +1405,10 @@ step5() {
   emit "ACCOUNTS_CREATE_EXIT=$rc"
   n=$(sed -n 's/^accounts_created=//p' "$SCRATCH/create.log" | tail -n 1)
   emit "ACCOUNTS_CREATED=$((${p:-0} + ${n:-0}))"
-  [ "$rc" = 0 ] || gate 5 accounts-create
+  if [ "$rc" != 0 ]; then
+    emit "ACCOUNTS_CREATE_ERROR=$(log_errors "$SCRATCH/create.log")"
+    gate 5 accounts-create
+  fi
 }
 
 # ---- step 6: the PUBLIC_PROJECT_ID override (override only; WRITES after y) ---
