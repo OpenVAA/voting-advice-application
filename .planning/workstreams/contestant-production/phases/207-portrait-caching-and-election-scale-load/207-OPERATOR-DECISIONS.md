@@ -179,3 +179,14 @@ option; none blocks a later plan.
   pre-launch todo with the figures.
 - **To reverse:** add `rate_limit_verify = <value>` to the staging root's `auth_rate_limits`, then plan, apply and read
   back.
+
+## 207-11-A: session 2 passes `--skip-steps 3,4,10`
+
+- **Decided:** session 2 runs `evidence/207-session-1.sh` with `--skip-steps 3,4,10`. Steps 3 and 4 (PERF-04, already
+  Complete) and step 10 (Phase 202's served column walk, recorded in session 1) are not repeated. Each skipped step
+  records `step<N>_skipped=yes reason=flag`. The load test of step 7 is the same command as in session 1 (D-88).
+- **Alternatives:** run every step again; skip only step 10.
+- **Why:** fewer hosted writes (step 3's probe upload, step 10's temporary election and locale switches) and a shorter
+  sitting, with nothing LOAD-06 needs. No later step reads a value those three steps record (step 4 reads only
+  `SERVED_BUILD`, which step 1 records).
+- **To reverse:** drop `--skip-steps 3,4,10` from the session-2 command; the flag admits only 3, 4 and 10.

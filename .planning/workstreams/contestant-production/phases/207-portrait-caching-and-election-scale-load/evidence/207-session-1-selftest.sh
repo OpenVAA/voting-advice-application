@@ -85,8 +85,8 @@ repo_script candidate-load-check.sh '
 [ -n "$SUPABASE_PUBLISHABLE_KEY" ] || exit 2
 f=${STUB_FIGURE:-50}
 echo "k6_exit=0"
-echo "step=1 rate_per_min=5 signed_in_sessions=26 signin_p95_ms=410 save_p95_ms=80 page_p95_ms=120 signin_success=1.0000 error_rate=0.0000 save_changed=0 dropped=0 met=yes"
-echo "step=2 rate_per_min=50 signed_in_sessions=251 signin_p95_ms=900 save_p95_ms=95 page_p95_ms=150 signin_success=1.0000 error_rate=0.0000 save_changed=0 dropped=0 met=yes"
+echo "step=1 rate_per_min=5 signed_in_sessions=26 signin_p95_ms=410 save_p95_ms=80 page_p95_ms=120 signin_success=1.0000 signin_attempts=26 signin_refused=0 error_rate=0.0000 save_changed=0 dropped=0 met=yes"
+echo "step=2 rate_per_min=50 signed_in_sessions=251 signin_p95_ms=900 save_p95_ms=95 page_p95_ms=150 signin_success=1.0000 signin_attempts=251 signin_refused=0 error_rate=0.0000 save_changed=0 dropped=0 met=yes"
 echo "figure_sessions_per_minute=$f"
 echo "figure_step=2"
 echo "figure_meets_assumed_peak=yes"
@@ -135,7 +135,12 @@ sub=$1
 tfv=$(env | sed -n "s/^\(TF_VAR_[a-z_]*\)=.*/\1/p" | sort | tr "\n" " " | sed "s/ $//")
 echo "${dir##*/} $sub ${tfv:-none}" >> "$ST_STATE/tf-env"
 case $sub in
-  version) echo "Terraform v1.17.2"; exit 0 ;;
+  version)
+    case " $* " in
+      *" -json "*) echo "{\"terraform_version\":\"1.17.2\",\"platform\":\"${STUB_TF_PLATFORM:-darwin_arm64}\"}" ;;
+      *) echo "Terraform v1.17.2" ;;
+    esac
+    exit 0 ;;
   init) case " $* " in *" -lockfile=readonly "*) exit 0 ;; *) exit 96 ;; esac ;;
 esac
 case $dir in
@@ -253,7 +258,9 @@ exit 0'
 st_stub docker '
 case $1 in
   pull) echo "pulled" ;;
-  stats) echo "k6-run 85.00% 1MB / 2MB" ;;
+  stats)
+    if [ "${STUB_K6_NAME:-}" = other ]; then echo "brave_turing 85.00% 1MB / 2MB"
+    else echo "openvaa-k6-candidate-4242 85.00% 1MB / 2MB"; fi ;;
 esac'
 
 # gh: the pending staging environment shows after STUB_PENDING_BEFORE polls
@@ -376,7 +383,14 @@ case " $* " in
   *) printf "keychain: \"login\"\nattributes:\n    \"acct\"<blob>=\"smoke@example.org\"\n    \"svce\"<blob>=\"openvaa-staging-smoke-contestant\"\n" ;;
 esac'
 
-st_require aws terraform curl docker gh git psql yarn node openssl uuidgen unzip security
+# uname: the host's architecture, arm64 unless STUB_ARCH says otherwise.
+st_stub uname '
+case "$1" in
+  -m) echo "${STUB_ARCH:-arm64}" ;;
+  *) echo Darwin ;;
+esac'
+
+st_require aws terraform curl docker gh git psql yarn node openssl uuidgen unzip security uname
 
 # ---- helpers ----------------------------------------------------------------
 
@@ -398,7 +412,7 @@ fresh_state() {
     "$ST_STATE/sb-values" "$ST_STATE/tf-env"
   unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER \
     STUB_NO_TOKEN_REFRESH STUB_NO_VERIFY STUB_SB_PLAN_EXIT STUB_SB_AFTER STUB_SB_PLAN_EXTRA STUB_READBACK_STALE \
-    STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
+    STUB_K6_NAME STUB_TF_PLATFORM STUB_ARCH STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
   export SITTING_ROOT=$ST_REPO
   secrets_env
 }
@@ -504,7 +518,16 @@ rec_has "ACCOUNTS_CREATED=5000"
 rec_has "override_change=delete-create module.frontend.aws_ecs_task_definition.app"
 rec_has "OVERRIDE_PROJECT_SERVED=yes"
 rec_has "FIGURE_SESSIONS_PER_MINUTE=50"
-rec_has_re "^signin_failed_step1_count=3 "
+rec_has "signin_log_lines_step1=3 rate_per_min=5"
+rec_has "signin_log_step1_by_message=3|Contestant sign-in failed: Request rate limit reached"
+rec_has "signin_refused_step1=0 attempts=26 source=k6"
+rec_has "signin_refused_step2=0 attempts=251 source=k6"
+rec_has "generator_k6_samples=1"
+rec_has "generator_k6_cpu_max_pct=85"
+rec_has "TERRAFORM_PLATFORM=darwin_arm64"
+rec_has "HOST_ARCH=arm64"
+rec_has "SKIP_STEPS=none"
+rec_not "^signin_failed_"
 rec_has_re "^ecs_step2_CPUUtilization=max=55 "
 rec_has "BOUND=none"
 rec_has "RESTORE_PLAN=No changes"
@@ -525,6 +548,7 @@ st_assert_called "git -C .* push origin $DEPLOY:refs/heads/deploy/staging"
 st_assert_called "environment_overrides=\{PUBLIC_PROJECT_ID=\"$LOADID\""
 st_assert_not_called "staging/(supabase|dns-mail) "
 st_assert_called "candidate-load-check.sh .*--steps 5,10,25,50,75 --max-rate 75"
+st_assert_called "logs start-query .*filter @message like \"Contestant sign-in\" \|"
 st_assert_called "load-check.sh .*--no-relay"
 st_assert_called "load-accounts ensure-project --project-id $LOADID --allow-remote --confirm-ref $REF"
 st_assert_called "load-accounts create .*--count 1 --offset 0"
@@ -889,8 +913,19 @@ secrets_file
 export STUB_FIGURE=75
 rec_new session2
 run session2 --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
-  $PEAK_FLAGS --secrets-file "$SF" --session 2 --apply-auth-limits
+  $PEAK_FLAGS --secrets-file "$SF" --session 2 --apply-auth-limits --skip-steps 3,4,10
 st_assert_status 0
+rec_has "SKIP_STEPS=3,4,10"
+rec_has "step3_skipped=yes reason=flag"
+rec_has "step4_skipped=yes reason=flag"
+rec_has "step10_skipped=yes reason=flag"
+rec_not "^step(3|4|10)_done="
+rec_not "^at_step=(3|4|10) "
+st_check "no storage upload was made" test ! -e "$ST_STATE/storage-calls"
+st_assert_not_called "207-probe|test:e2e:deployed tests/tests/deployed/voter|insert into public.elections"
+rec_has "signin_refused_step1=0 attempts=26 source=k6"
+rec_has "generator_k6_cpu_max_pct=85"
+rec_has "log_ingestion_wait_s=120"
 rec_has_re "^session=207-session-2 started="
 rec_has "SESSION=2"
 rec_has "APPLY_AUTH_LIMITS=yes"
@@ -994,5 +1029,46 @@ rec_has_re "^GATE_FAIL step=[02] reason=auth-budget-below-peak$"
 st_assert_not_called "staging/supabase (plan|apply)"
 st_assert_not_called "push origin"
 rec_no_secret
+
+# ---- the generator, the native terraform and the skipped steps ---------------
+
+st_scenario amd64-terraform-on-an-arm64-host-stops-at-step-0
+fresh_state
+unattended_env
+secrets_file
+export STUB_TF_PLATFORM=darwin_amd64
+rec_new amd64
+run amd64 --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  $PEAK_FLAGS --secrets-file "$SF" --apply-auth-limits --session 2
+st_assert_status 3
+rec_has "TERRAFORM_PLATFORM=darwin_amd64"
+rec_has "HOST_ARCH=arm64"
+rec_has "GATE_FAIL step=0 reason=terraform-not-native"
+st_assert_not_called "push origin"
+st_assert_not_called "terraform -chdir=[^ ]* (plan|apply)"
+st_assert_not_called "docker pull"
+rec_no_secret
+
+st_scenario monitor-without-a-k6-container-records-none
+fresh_state
+rec_prepared override nok6
+export STUB_K6_NAME=other
+st_tty none y y y
+run nok6 --record "$REC" --copy override --from 7
+st_assert_status 0
+rec_has "generator_k6_samples=0"
+rec_has "generator_k6_cpu_max_pct=none"
+rec_not "^generator_k6_cpu_max_pct=0$"
+rec_has "generator_samples=1"
+
+st_scenario skip-steps-outside-3-4-10-is-refused
+fresh_state
+rec_new skip5
+st_tty y
+run skip5 --record "$REC" --copy override --deploy-commit "$DEPLOY" --skip-steps 5
+st_assert_status 2
+st_assert_out "--skip-steps admits 3, 4 and 10"
+st_check "nothing ran" test ! -s "$ST_CALLS"
+st_check "no record was written" test ! -e "$REC"
 
 st_end

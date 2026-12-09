@@ -13,7 +13,7 @@
 #     [--peak-factor K] [--steps LIST] [--max-rate R] [--step-seconds S]
 #     [--first-sign-in] [--load-project-id UUID] [--from STEP]
 #     [--secrets-file F [--approval-timeout S]] [--bound NAME]
-#     [--apply-auth-limits] [--session N]
+#     [--apply-auth-limits] [--session N] [--skip-steps LIST]
 #   bash <path to this file> --secrets-check --secrets-file F --copy override|served
 #
 # --apply-auth-limits makes step 2 WRITES (after y): it plans the staging
@@ -25,7 +25,9 @@
 # SMTP user and password come from the dns-mail root's outputs and the two
 # identity secrets from SSM under the AWS root's parameter_path, and all of
 # them reach terraform through its environment only. --session N (1 to 9,
-# default 1) names the sitting in the record.
+# default 1) names the sitting in the record. --skip-steps LIST skips any of
+# steps 3, 4 and 10 (a comma list; no later step reads what they record),
+# recorded as stepN_skipped=yes reason=flag.
 #
 # Unattended (--secrets-file F): the secrets come from F, NAME=value lines,
 # mode 600 or 400, outside the working tree unless Git ignores it. Only the
@@ -63,7 +65,9 @@
 #      account (aws sts), terraform version, the k6 image pulled by the digest
 #      in common.sh, no deploy.yml run active (gh), the deploy commit equal to
 #      HEAD; terraform init of infra/envs/staging/aws (lock file read-only) and
-#      its outputs. Needs AWS SSO and gh. Records COPY, FIRST_SIGN_IN,
+#      its outputs. On an arm64 host it stops when terraform is not an arm64
+#      build (terraform-not-native: the x86_64 AWS provider crashes under
+#      Rosetta). Needs AWS SSO and gh. Records COPY, FIRST_SIGN_IN,
 #      PEAK_PER_MINUTE, PEAK_CONFIRMED, ACCOUNT_OK, K6_DIGEST_OK,
 #      NO_RUN_ACTIVE, CLUSTER, SERVICE, LOG_GROUP, LOAD_PROJECT_ID.
 #   1  Deploy. WRITES (after y): pushes --deploy-commit to deploy/staging,
@@ -114,10 +118,13 @@
 #      service stable; the served page naming the load project. AWS SSO.
 #   7  The candidate load. Reads staging, generates load: the README's staging
 #      command of candidate-load-check.sh, the generator's own load each
-#      minute, per step the ECS CPU and memory from CloudWatch and a Logs
-#      Insights count of `Contestant sign-in failed:` by message; the bound
-#      asked of the operator. Needs AWS SSO, SUPABASE_PUBLISHABLE_KEY.
-#      Records the figure lines, FIGURE_SESSIONS_PER_MINUTE and BOUND.
+#      minute (its k6 container, named openvaa-k6-...), per step the refused
+#      sign-ins k6 counted (the count of record), the ECS CPU and memory from
+#      CloudWatch and, after a wait for log ingestion, a Logs Insights count
+#      of the frontend's `Contestant sign-in` lines by message (a lower
+#      bound); the bound asked of the operator. Needs AWS SSO,
+#      SUPABASE_PUBLISHABLE_KEY. Records the figure lines,
+#      signin_refused_step<i>, FIGURE_SESSIONS_PER_MINUTE and BOUND.
 #   8  The restore (override only). WRITES (after y): a plain apply with the
 #      digest alone, a plan reading No changes, the deployed smoke run
 #      (SMOKE_EXIT=0). Needs AWS SSO and the smoke contestant's two inputs.
@@ -173,7 +180,7 @@ usage() {
   echo "         [--steps LIST] [--max-rate R] [--step-seconds S] [--first-sign-in]" >&2
   echo "         [--load-project-id UUID] [--from STEP]" >&2
   echo "         [--secrets-file F [--approval-timeout S]] [--bound NAME]" >&2
-  echo "         [--apply-auth-limits] [--session N]" >&2
+  echo "         [--apply-auth-limits] [--session N] [--skip-steps LIST]" >&2
   echo "       bash $0 --secrets-check --secrets-file F --copy override|served" >&2
   exit 2
 }
@@ -202,6 +209,7 @@ GIVEN_FACTOR=no
 APPLY_AUTH_LIMITS=no
 SESSION_NO=1
 GIVEN_SESSION=no
+SKIP_STEPS=
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -223,6 +231,7 @@ while [ $# -gt 0 ]; do
     --from) [ $# -ge 2 ] || usage; FROM=$2; shift 2 ;;
     --apply-auth-limits) APPLY_AUTH_LIMITS=yes; shift ;;
     --session) [ $# -ge 2 ] || usage; SESSION_NO=$2; GIVEN_SESSION=yes; shift 2 ;;
+    --skip-steps) [ $# -ge 2 ] || usage; SKIP_STEPS=$2; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -237,6 +246,9 @@ fi
 case $COPY in override | served) ;; *) refuse "--copy must be override or served" ;; esac
 case $FROM in 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11) ;; *) refuse "--from must be a step, 0 to 11" ;; esac
 case $SESSION_NO in [1-9]) ;; *) refuse "--session must be one digit, 1 to 9" ;; esac
+if [ -n "$SKIP_STEPS" ]; then
+  echo "$SKIP_STEPS" | grep -Eq '^(3|4|10)(,(3|4|10))*$' || refuse "--skip-steps admits 3, 4 and 10"
+fi
 case $CANDIDATES in '' | *[!0-9]*) refuse "--candidates must be a whole number" ;; esac
 case $MAX_RATE in '' | *[!0-9]*) refuse "--max-rate must be a whole number" ;; esac
 case $STEP_SECONDS in '' | *[!0-9]*) refuse "--step-seconds must be a whole number" ;; esac
@@ -623,6 +635,7 @@ step0() {
   emit "SESSION=$SESSION_NO"
   emit_mode
   emit "APPLY_AUTH_LIMITS=$APPLY_AUTH_LIMITS"
+  emit "SKIP_STEPS=${SKIP_STEPS:-none}"
   mkdir -m 700 "$SESSION_DIR" || gate 0 session-dir
   emit "COPY=$COPY"
   emit "FIRST_SIGN_IN=$FIRST_SIGN_IN"
@@ -681,6 +694,15 @@ step0() {
   emit "terraform_version_exit=$rc"
   [ "$rc" = 0 ] || gate 0 terraform-version
   emit "TERRAFORM_VERSION=$(head -n 1 "$SCRATCH/tfv" | sed 's/^Terraform v//')"
+  local platform arch
+  platform=$(terraform version -json 2> /dev/null | jq -r '.platform // empty' 2> /dev/null)
+  arch=$(uname -m 2> /dev/null)
+  emit "TERRAFORM_PLATFORM=${platform:-unknown}"
+  emit "HOST_ARCH=${arch:-unknown}"
+  # The x86_64 AWS provider crashed under Rosetta in session 1: an arm64 host runs an arm64 build.
+  if [ "$arch" = arm64 ]; then
+    case $platform in *_arm64) ;; *) gate 0 terraform-not-native ;; esac
+  fi
 
   local image
   image=$(sed -n 's/^K6_IMAGE="\(.*\)"$/\1/p' "$SCRIPTS/load-check/common.sh")
@@ -1356,10 +1378,31 @@ step7() {
   figure=$(sed -n 's/^figure_sessions_per_minute=//p' "$SESSION_DIR/candidate-run.txt" | tail -n 1)
   [ -n "$figure" ] || gate 7 no-figure
   emit "FIGURE_SESSIONS_PER_MINUTE=$figure"
+  # The refused sign-ins of each step, as k6 counted them: the count of record.
+  local sl si sr sa
+  grep '^step=' "$SCRATCH/fig" > "$SCRATCH/steplines"
+  while IFS= read -r sl; do
+    si=$(printf '%s\n' "$sl" | sed -n 's/^step=\([0-9][0-9]*\) .*/\1/p')
+    sr=$(printf '%s\n' "$sl" | sed -n 's/.* signin_refused=\([0-9][0-9]*\).*/\1/p')
+    sa=$(printf '%s\n' "$sl" | sed -n 's/.* signin_attempts=\([0-9][0-9]*\).*/\1/p')
+    [ -n "$si" ] || continue
+    if [ -n "$sr" ] && [ -n "$sa" ]; then
+      emit "signin_refused_step${si}=$sr attempts=$sa source=k6"
+    else
+      emit "signin_refused_step${si}=unknown source=k6-line-without-the-field"
+    fi
+  done < "$SCRATCH/steplines"
   emit "generator_samples=$(grep -c '^20[0-9][0-9]-' "$gen")"
-  emit "generator_k6_cpu_max_pct=$(awk '/k6/ { gsub(/%/, "", $2); if ($2 + 0 > m) m = $2 + 0 } END { printf "%g", m }' "$gen")"
+  # The k6 container is named openvaa-k6-<...> by the wrapper; none matched means no sample, never 0 %.
+  emit "generator_k6_samples=$(awk '$1 ~ /^openvaa-k6-/ { n++ } END { printf "%d", n }' "$gen")"
+  emit "generator_k6_cpu_max_pct=$(awk '$1 ~ /^openvaa-k6-/ { gsub(/%/, "", $2); v = $2 + 0; if (!n++ || v > m) m = v }
+    END { if (n) printf "%g", m; else printf "none" }' "$gen")"
   emit "GENERATOR_LOG=$gen"
 
+  # Logs Insights reads a line minutes after it is written.
+  nap 120
+  emit "log_ingestion_wait_s=120"
+  emit "signin_log_reading=lower-bound count_of_record=k6"
   local i=0 a b cpu mem n
   for r in $(echo "$STEPS" | tr ',' ' '); do
     i=$((i + 1))
@@ -1378,12 +1421,12 @@ step7() {
         emit "ecs_step${i}_${metric}=unreadable exit=$rc"
       fi
     done
-    if logs_query "$a" "$b" 'filter @message like "Contestant sign-in failed:" | stats count() as n by @message as m | sort n desc | limit 10' > "$SCRATCH/fails"; then
-      n=$(awk -F'|' '{ s += $1 } END { printf "%d", s }' "$SCRATCH/fails")
-      emit "signin_failed_step${i}_count=$n rate_per_min=$r"
-      while IFS= read -r line; do emit "signin_failed_step${i}_by_message=$(printf '%s' "$line" | tr -d '=')"; done < "$SCRATCH/fails"
+    if logs_query "$a" "$b" 'filter @message like "Contestant sign-in" | stats count() as n by @message as m | sort n desc | limit 10' > "$SCRATCH/signin"; then
+      n=$(awk -F'|' '{ s += $1 } END { printf "%d", s }' "$SCRATCH/signin")
+      emit "signin_log_lines_step${i}=$n rate_per_min=$r"
+      while IFS= read -r line; do emit "signin_log_step${i}_by_message=$(printf '%s' "$line" | tr -d '=')"; done < "$SCRATCH/signin"
     else
-      emit "signin_failed_step${i}_count=unreadable rate_per_min=$r"
+      emit "signin_log_lines_step${i}=unreadable rate_per_min=$r"
     fi
   done
   aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
@@ -1640,6 +1683,13 @@ while [ "$s" -le 11 ]; do
   echo
   echo "==== step $s"
   CUR_STEP=$s
+  case ",$SKIP_STEPS," in
+    *",$s,"*)
+      emit "step${s}_skipped=yes reason=flag"
+      s=$((s + 1))
+      continue
+      ;;
+  esac
   emit "at_step=$s started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   "step$s"
   emit "step${s}_done=yes"
