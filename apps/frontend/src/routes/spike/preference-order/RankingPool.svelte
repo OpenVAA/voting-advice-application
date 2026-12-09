@@ -34,12 +34,12 @@ After a click focus goes to the item that took the clicked one's place, else to 
 {#if !selection.complete}
   <section aria-labelledby="{id}-pool-heading" class="mt-lg">
     <h3 id="{id}-pool-heading" class="text-md mb-sm">Not yet ranked</h3>
-    <ul bind:this={list} class="flex flex-wrap gap-sm" data-testid="ranking-pool">
+    <ul bind:this={list} class="flex list-none flex-wrap gap-sm p-0" data-testid="ranking-pool">
       {#each selection.pool as item, index (item.id)}
         <li>
           <button
             type="button"
-            class="btn btn-outline btn-sm"
+            class="btn btn-sm border border-base-content/40 bg-base-100"
             data-pool-item
             data-item-id={item.id}
             aria-label="Rank {item.label} as number {selection.selected.length + 1}"

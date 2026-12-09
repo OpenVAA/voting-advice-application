@@ -94,7 +94,7 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
         {#if dragHandle}
           <span class="cursor-grab touch-none select-none px-xs text-secondary" aria-hidden="true" data-item-id={item.id} {@attach dragHandle}>⠿</span>
         {/if}
-        <span class="w-6 text-right font-bold" aria-hidden="true">{index + 1}.</span>
+        <span class="w-8 shrink-0 text-right font-bold" aria-hidden="true">{index + 1}.</span>
         <span class="grow" data-testid="ranked-label">{item.label}</span>
         <button
           type="button"

@@ -4,6 +4,7 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
 <script lang="ts">
   import { page } from '$app/state';
   import RankingButtons from './RankingButtons.svelte';
+  import RankingDisplay from './RankingDisplay.svelte';
   import RankingGrab from './RankingGrab.svelte';
   import { exportLog, spikeLog } from './spikeLog.svelte';
   import type { Id } from '@openvaa/core';
@@ -15,6 +16,7 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
     { id: 'education', label: 'Education' },
     { id: 'security', label: 'Security' }
   ];
+  const CANDIDATE = ['economy', 'security', 'health'];
   const VARIANTS = ['041a', '041b', '042a', '042b', '044'];
 
   const variant = $derived(page.url.searchParams.get('v') ?? '041a');
@@ -39,7 +41,13 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
     {:else if variant === '042b'}
       <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value variant="042b" drag="pointer" />
     {:else}
-      <p>Not built yet.</p>
+      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value variant="044" drag="pointer" />
+      <section class="mt-xl" data-testid="display-section">
+        <h2 class="text-md mb-sm">Candidate's answer (InfoAnswer / entity opinions)</h2>
+        <RankingDisplay items={ITEMS} answer={CANDIDATE} otherAnswer={value} />
+        <h2 class="text-md mb-sm mt-lg">Your answer as an info answer</h2>
+        <RankingDisplay items={ITEMS} answer={value} />
+      </section>
     {/if}
   {/key}
 
