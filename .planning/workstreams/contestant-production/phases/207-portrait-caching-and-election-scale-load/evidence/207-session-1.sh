@@ -923,7 +923,9 @@ step3() {
   emit "RENDER_CACHE_CONTROL_NEW_UPLOAD=$(header "$SCRATCH/rh" cache-control)"
   code=$(storage DELETE "$path")
   emit "PROBE_DELETE_STATUS=${code:-000}"
-  code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$SUPABASE_URL/storage/v1/object/public/$path" 2> /dev/null)
+  # The CDN keeps serving the deleted object under its plain URL (immutable),
+  # so the read-back asks the origin with a query the cache has never seen.
+  code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$SUPABASE_URL/storage/v1/object/public/$path?readback=$(date +%s)$$" 2> /dev/null)
   emit "PROBE_READBACK_STATUS=${code:-000}"
   case $code in 400 | 404) emit "PROBE_REMOVED=1" ;; *) gate 3 probe-not-removed ;; esac
 }
