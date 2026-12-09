@@ -144,3 +144,38 @@ option; none blocks a later plan.
 - **Why:** one bound is simple, and an hour covers the 15-20 minutes step 1 takes with room to spare. A run that
   completes before it reaches the environment goes on to `gh run watch`, whose exit status decides.
 - **To reverse:** pass `--approval-timeout <seconds>`, or change `APPROVAL_TIMEOUT` in the script.
+
+## 207-10-A: staging's token limit is 600 requests per 5 minutes
+
+- **Decided:** the staging Supabase root sets `auth_rate_limits = { rate_limit_token_refresh = 600 }` in its tracked
+  `infra/envs/staging/supabase/terraform.tfvars`, 120 a minute with the source's fixed burst of 30. Session 2 applies
+  it through Terraform.
+- **Alternatives:** 250, the bare sign-in peak (50 a minute) with no room for refreshes; 450; 750.
+- **Why:** the formula in `evidence/207-10-auth-key.md`: 5 × (50 × 2 + 17) = 585 per 5 minutes, rounded up. It counts
+  the D-83 peak of 50 sign-ins a minute, a refresh after each first sign-in that claims an invitation, and the hourly
+  refreshes of the first hour's 1,000 sessions, all from the frontend task's address. The load test's top step (75 a
+  minute, one grant each) stays under it. A higher value widens password guessing per site for no measured need.
+- **To reverse:** change or remove the `auth_rate_limits` line in the staging tfvars, then plan, apply and read back the
+  Supabase root. Removing it restores the module's 150.
+
+## 207-10-B: the module's default token limit stays 150; only the staging root overrides it
+
+- **Decided:** `infra/modules/supabase/variables.tf` keeps `rate_limit_token_refresh = optional(number, 150)`. The
+  override lives in the staging root alone.
+- **Alternatives:** raise the module default, so every deployment gets the higher limit.
+- **Why:** the module's defaults are the platform's own values and those of the docs table, which
+  `infra/scripts/hosted-settings-reference.test.ts` compares. A deployment sizes the limit from its own peak, as the
+  hosted-settings docs will describe (plan 207-14).
+- **To reverse:** change the default in `variables.tf` and the docs table's row together, and drop the staging
+  override if it equals the new default.
+
+## 207-10-C: `rate_limit_verify` is not raised in this round
+
+- **Decided:** the staging root leaves `rate_limit_verify` at its default of 30 per 5 minutes.
+- **Alternatives:** raise it beside the token limit, for example to the same 600.
+- **Why:** session 2 measures the password path only, with `--first-sign-in` off, so no verify request is part of the
+  run. A higher verify limit widens the guessing room of six-digit codes. The bank sign-in and the mailed links spend it
+  from the frontend's address, about 6 a minute after a burst of 30; plan 207-14 routes that residual to phase 210's
+  pre-launch todo with the figures.
+- **To reverse:** add `rate_limit_verify = <value>` to the staging root's `auth_rate_limits`, then plan, apply and read
+  back.

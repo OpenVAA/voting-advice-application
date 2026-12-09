@@ -2,6 +2,8 @@
 #
 # A conditional whose other branch is an empty object makes Terraform unify both branches into a map of strings: booleans and numbers then arrive as "true" and "3600", `validate` still passes, and the hosted API refuses or misreads the value. The assertions compare the decoded settings with `==`, which is type-strict, so a quoted value fails them. The provider is mocked: no run needs credentials, state or network beyond `init`.
 #
+# The rate-limit override run sets one limit as a root does and checks that it is sent as a bare number while the other limits keep the module's defaults.
+#
 # The SMTP runs cover both sides of the send-email hook: with the hook on, `smtp` configures only the Edge Functions' mail, and no SMTP key, credential or mail rate limit reaches the auth settings; with it off, the auth service's SMTP settings are sent too, the user name and the password through their own settings resource.
 #
 # The identity-provider runs cover both sides of `identity_provider`: null sends no identity-provider secret, and set sends the six `identity-callback` reads, each with its variable's value. `identity_provider.identity_match_mask` is sent as IDENTITY_MATCH_MASK only when set, and a value that is not a JSON object fails the plan on the variable.
@@ -115,6 +117,26 @@ run "defaults" {
       for p in jsondecode(file("${path.module}/hosted-settings.json")).redirect_callback_paths : "${var.public_origin}${p}"
     ])
     error_message = "uri_allow_list is not the public origin joined with each redirect path of the JSON."
+  }
+}
+
+run "auth_rate_limit_override_is_sent" {
+  command = plan
+
+  variables {
+    auth_rate_limits = {
+      rate_limit_token_refresh = 600
+    }
+  }
+
+  assert {
+    condition     = jsondecode(supabase_settings.this.auth).rate_limit_token_refresh == 600
+    error_message = "The overridden token limit is missing or is not the bare number 600."
+  }
+
+  assert {
+    condition     = jsondecode(supabase_settings.this.auth).rate_limit_otp == 30 && jsondecode(supabase_settings.this.auth).rate_limit_verify == 30
+    error_message = "Overriding one rate limit changed another: the OTP and verify limits are not their defaults of 30."
   }
 }
 
