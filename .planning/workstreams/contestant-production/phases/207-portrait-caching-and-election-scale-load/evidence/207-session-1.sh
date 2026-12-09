@@ -70,11 +70,18 @@
 #      Rosetta). Needs AWS SSO and gh. Records COPY, FIRST_SIGN_IN,
 #      PEAK_PER_MINUTE, PEAK_CONFIRMED, ACCOUNT_OK, K6_DIGEST_OK,
 #      NO_RUN_ACTIVE, CLUSTER, SERVICE, LOG_GROUP, LOAD_PROJECT_ID.
-#   1  Deploy. WRITES (after y): pushes --deploy-commit to deploy/staging,
-#      waits for the deploy.yml run, which the operator approves in GitHub
-#      (the staging environment); then reads /api/health twice 30 s apart and
-#      the ECS rollout. Needs gh with push rights and environment approval,
-#      AWS SSO. Records DEPLOY_RUN_ID, DEPLOY_RUN_EXIT, SERVED_BUILD, ROLLOUT.
+#   1  Deploy. WRITES (after y): builds a snapshot commit, the deploy commit's
+#      tree without .planning/ (in a temporary index, never the real one),
+#      parented on the fetched deploy/staging tip, checks it equals the deploy
+#      commit outside .planning/ and holds nothing under it, and pushes it to
+#      deploy/staging without force (a tip that already holds the tree is
+#      reused, with no push). Waits for the deploy.yml run, which the operator
+#      approves in GitHub (the staging environment); then reads /api/health
+#      twice 30 s apart, each naming the snapshot, and the ECS rollout. Needs
+#      gh with push rights and environment approval, AWS SSO. Records
+#      DEPLOY_SNAPSHOT, DEPLOY_SNAPSHOT_REUSED, DEPLOY_RUN_ID, DEPLOY_RUN_EXIT,
+#      SERVED_BUILD, ROLLOUT. SITTING_CLAUDE_SESSION, when set, adds a
+#      Claude-Session trailer to the snapshot's message.
 #   2  The stack's configuration (D-85). Reads only, but WRITES (after y)
 #      with --apply-auth-limits: the auth limit's plan, one-change gate,
 #      apply, re-plan and read-back above. Then ECS desired and running
@@ -197,6 +204,7 @@ STEP_SECONDS=300
 FIRST_SIGN_IN=off
 LOAD_PROJECT_ID=
 DEPLOY_COMMIT=
+DEPLOY_SNAPSHOT=
 FROM=0
 SECRETS_FILE=
 SECRETS_CHECK=no
@@ -541,6 +549,14 @@ health_build() {
   curl -sS -m 20 -o "$SCRATCH/health.json" "$STAGING/api/health" 2> /dev/null || return 1
   jq -r '.build // empty' "$SCRATCH/health.json"
 }
+# The build the deployed smoke expects: the served build, else the snapshot, else the deploy commit.
+expected_build() {
+  local b
+  b=$(recall SERVED_BUILD)
+  [ -n "$b" ] || b=$DEPLOY_SNAPSHOT
+  [ -n "$b" ] || b=$DEPLOY_COMMIT
+  echo "$b"
+}
 # A Management API GET; the token reaches curl on standard input.
 mgmt() {
   printf 'Authorization: Bearer %s\n' "$SUPABASE_ACCESS_TOKEN" \
@@ -618,6 +634,8 @@ if [ "$FROM" -gt 0 ]; then
   [ "$(recall COPY)" = "$COPY" ] || refuse "--copy differs from the record's COPY=$(recall COPY)"
   LOAD_PROJECT_ID=$(recall LOAD_PROJECT_ID)
   [ -n "$DEPLOY_COMMIT" ] || DEPLOY_COMMIT=$(recall DEPLOY_COMMIT)
+  DEPLOY_SNAPSHOT=$(recall DEPLOY_SNAPSHOT)
+  DEPLOY_SNAPSHOT=${DEPLOY_SNAPSHOT%% *}
   CLUSTER=$(recall CLUSTER)
   SERVICE=$(recall SERVICE)
   LOG_GROUP=$(recall LOG_GROUP)
@@ -807,20 +825,78 @@ await_staging_approval() {
   done
 }
 
+# A failed git command of the snapshot: its first error line, then the gate.
+snapshot_fail() {
+  emit "snapshot_error=$(grep -m 1 . "$1" 2> /dev/null | tr -d '=' | cut -c1-200)"
+  gate 1 snapshot-build
+}
+
+# The snapshot of the deploy commit: its tree without .planning/, built in a
+# temporary index, as a commit on the fetched deploy/staging tip, or that tip
+# itself when it already holds the tree.
+build_snapshot() {
+  local idx=$SCRATCH/snapshot.index err=$SCRATCH/snapshot.err tip tree tiptree msg session_line= rc left
+  git -C "$REPO" fetch -q origin +refs/heads/deploy/staging:refs/remotes/origin/deploy/staging > "$err" 2>&1 \
+    || snapshot_fail "$err"
+  tip=$(git -C "$REPO" rev-parse --verify refs/remotes/origin/deploy/staging 2> "$err") || snapshot_fail "$err"
+  GIT_INDEX_FILE=$idx git -C "$REPO" read-tree "$DEPLOY_COMMIT" > "$err" 2>&1 || snapshot_fail "$err"
+  GIT_INDEX_FILE=$idx git -C "$REPO" rm -r -q -f --cached --ignore-unmatch .planning > "$err" 2>&1 \
+    || snapshot_fail "$err"
+  tree=$(GIT_INDEX_FILE=$idx git -C "$REPO" write-tree 2> "$err") || snapshot_fail "$err"
+  rm -f "$idx"
+  tiptree=$(git -C "$REPO" rev-parse --verify "$tip^{tree}" 2> "$err") || snapshot_fail "$err"
+  if [ "$tiptree" = "$tree" ]; then
+    DEPLOY_SNAPSHOT=$tip
+    emit "DEPLOY_SNAPSHOT=$DEPLOY_SNAPSHOT source=$DEPLOY_COMMIT parent=$tip"
+    emit "DEPLOY_SNAPSHOT_REUSED=yes"
+  else
+    if [ -n "${SITTING_CLAUDE_SESSION:-}" ]; then
+      session_line="Claude-Session: $(printf '%s' "$SITTING_CLAUDE_SESSION" | tr -cd 'A-Za-z0-9:/._-')"
+    fi
+    msg="deploy: phase 207 session $SESSION_NO source at $(printf '%s' "$DEPLOY_COMMIT" | cut -c1-9)
+
+Source: $DEPLOY_COMMIT
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>${session_line:+
+$session_line}"
+    DEPLOY_SNAPSHOT=$(printf '%s\n' "$msg" | git -C "$REPO" commit-tree "$tree" -p "$tip" 2> "$err") \
+      || snapshot_fail "$err"
+    emit "DEPLOY_SNAPSHOT=$DEPLOY_SNAPSHOT source=$DEPLOY_COMMIT parent=$tip"
+    emit "DEPLOY_SNAPSHOT_REUSED=no"
+  fi
+  git -C "$REPO" diff --quiet "$DEPLOY_COMMIT" "$DEPLOY_SNAPSHOT" -- . ':!.planning' > "$err" 2>&1
+  rc=$?
+  emit "snapshot_diff_outside_planning_exit=$rc"
+  case $rc in 0) ;; 1) gate 1 snapshot-not-the-tree ;; *) snapshot_fail "$err" ;; esac
+  left=$(git -C "$REPO" ls-tree -r --name-only "$DEPLOY_SNAPSHOT" -- .planning 2> "$err") || snapshot_fail "$err"
+  [ -z "$left" ] || gate 1 snapshot-not-the-tree
+  emit "SNAPSHOT_PLANNING_FILES=0"
+}
+
 step1() {
-  confirm 1 "Step 1 WRITES: pushes $DEPLOY_COMMIT to deploy/staging. The deploy" \
-    "workflow then builds the image and applies infra/envs/staging/aws; you approve" \
-    "its staging environment job in GitHub when it asks."
-  git -C "$REPO" push origin "$DEPLOY_COMMIT:refs/heads/deploy/staging" > "$SCRATCH/push.log" 2>&1
-  local rc=$?
-  emit "DEPLOY_PUSH_EXIT=$rc"
-  [ "$rc" = 0 ] || gate 1 push
+  build_snapshot
+  local rc
+  if [ "$(recall DEPLOY_SNAPSHOT_REUSED)" = yes ]; then
+    confirm 1 "Step 1: deploy/staging already holds $DEPLOY_COMMIT's tree without .planning/ at" \
+      "$DEPLOY_SNAPSHOT; nothing is pushed. The step waits for that commit's deploy run and" \
+      "reads the served build."
+    emit "DEPLOY_PUSH=skipped reused-tip"
+  else
+    confirm 1 "Step 1 WRITES: pushes the snapshot $DEPLOY_SNAPSHOT (the tree of $DEPLOY_COMMIT" \
+      "without .planning/, on the deploy/staging tip) to deploy/staging, without force. The" \
+      "deploy workflow then builds the image and applies infra/envs/staging/aws; you approve" \
+      "its staging environment job in GitHub when it asks."
+    git -C "$REPO" push origin "$DEPLOY_SNAPSHOT:refs/heads/deploy/staging" > "$SCRATCH/push.log" 2>&1
+    rc=$?
+    emit "DEPLOY_PUSH_EXIT=$rc"
+    [ "$rc" = 0 ] || gate 1 push
+  fi
   local run= i=0 line
   while [ -z "$run" ]; do
     i=$((i + 1))
     line=$(gh run list --workflow deploy.yml --branch deploy/staging --limit 1 \
       --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"' 2> /dev/null)
-    case $line in *" $DEPLOY_COMMIT") run=${line%% *} ;; esac
+    case $line in *" $DEPLOY_SNAPSHOT") run=${line%% *} ;; esac
     [ -n "$run" ] && break
     [ "$i" -lt 30 ] || gate 1 no-deploy-run-for-the-commit
     nap 10
@@ -841,7 +917,7 @@ step1() {
   b2=$(health_build) || gate 1 health-read-2
   emit "health_build_1=$b1"
   emit "health_build_2=$b2"
-  [ "$b1" = "$DEPLOY_COMMIT" ] && [ "$b2" = "$DEPLOY_COMMIT" ] || gate 1 served-build-not-the-commit
+  [ "$b1" = "$DEPLOY_SNAPSHOT" ] && [ "$b2" = "$DEPLOY_SNAPSHOT" ] || gate 1 served-build-not-the-commit
   emit "SERVED_BUILD=$b2"
   aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
     --query 'services[0].deployments[?status==`PRIMARY`].rolloutState | [0]' --output text \
@@ -1183,8 +1259,7 @@ step4() {
   local w=$SESSION_DIR/egress rc build
   rm -rf "$w"
   mkdir -m 700 "$w" || gate 4 work-dir
-  build=$(recall SERVED_BUILD)
-  [ -n "$build" ] || build=$DEPLOY_COMMIT
+  build=$(expected_build)
   (cd "$REPO" && env -u SUPABASE_SECRET_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_ACCESS_TOKEN \
     -u SUPABASE_DB_PASSWORD -u TF_VAR_database_password -u PGPASSWORD \
     SMOKE_EXPECTED_SHA="$build" yarn test:e2e:deployed tests/tests/deployed/voter.smoke.ts \
@@ -1496,7 +1571,7 @@ step8() {
   rm -rf "$w"
   (cd "$REPO" && env -u SUPABASE_SECRET_KEY -u SUPABASE_SERVICE_ROLE_KEY -u SUPABASE_ACCESS_TOKEN \
     -u SUPABASE_DB_PASSWORD -u TF_VAR_database_password -u PGPASSWORD \
-    SMOKE_EXPECTED_SHA="$DEPLOY_COMMIT" PLAYWRIGHT_JSON_OUTPUT_FILE="$w/results.json" \
+    SMOKE_EXPECTED_SHA="$(expected_build)" PLAYWRIGHT_JSON_OUTPUT_FILE="$w/results.json" \
     yarn test:e2e:deployed --output "$w/results" > "$SCRATCH/smoke.log" 2>&1)
   rc=$?
   emit "SMOKE_EXIT=$rc"

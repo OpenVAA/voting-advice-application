@@ -190,3 +190,16 @@ option; none blocks a later plan.
   sitting, with nothing LOAD-06 needs. No later step reads a value those three steps record (step 4 reads only
   `SERVED_BUILD`, which step 1 records).
 - **To reverse:** drop `--skip-steps 3,4,10` from the session-2 command; the flag admits only 3, 4 and 10.
+
+## 207-11-B: the sitting script builds the deploy snapshot
+
+- **Decided:** step 1 of `evidence/207-session-1.sh` builds the deploy snapshot itself: the deploy commit's tree
+  without `.planning/`, written from a temporary index (`GIT_INDEX_FILE` in the sitting's scratch directory, never the
+  real index), committed on the fetched `deploy/staging` tip and pushed without force. It checks the snapshot equals the
+  deploy commit outside `.planning/` and holds nothing under it, and gates the served build on the snapshot. A tip that
+  already holds the tree is reused with no push.
+- **Alternatives:** the orchestrator builds the snapshot by hand before the sitting, as in session 1 (`a04debaf8`).
+- **Why:** one script, with no hand step between its gates (the standing rule for operator sittings). The checks the
+  orchestrator made by hand in session 1 are now gates.
+- **To reverse:** build the snapshot by hand and pass it as the deploy commit with `--from 1`, as session 1 did. Its tree
+  holds no `.planning/`, so step 1 reuses it when it is already the tip and otherwise commits the same tree on the tip.

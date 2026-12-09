@@ -90,12 +90,96 @@ What changes unattended:
 
 - **Values the API does not give.** A step-2 configuration value the API does not return is recorded as
   `unknown source=api-unset` instead of being asked. With `--first-sign-in` off, this also applies to
-  `rate_limit_verify`. A missing `rate_limit_otp` still stops the run, because the budget needs it.
+  `rate_limit_verify`. A missing `rate_limit_token_refresh` still stops the run, because the budget needs it.
 - **The bound.** Step 7 records `BOUND=unnamed` instead of asking. When the peak was not met, step 11 routes to
   `name-the-bound-then-rerun-from-11-with-bound`. Read the per-step lines and run the script again with the same
   `--record`, `--copy` and `--secrets-file`, plus `--from 11 --bound auth|task-cpu|database|generator|none`.
 - **Resuming.** A stop between steps 6 and 8 leaves staging on the load project. Resume at once with the same command,
   `--from <step>` in place of `--deploy-commit` and the peak flags, or with `--from 8` to restore and clean up.
+
+## Session 2
+
+Session 2 runs the same script unattended, with three more flags: `--apply-auth-limits` raises staging's sign-in
+limit through Terraform in step 2, `--session 2` names the sitting, and `--skip-steps 3,4,10` leaves out the steps
+session 1 already settled (decision 207-11-A). Step 1 deploys a snapshot commit the script builds itself (decision
+207-11-B), so nothing is done by hand between the gates.
+
+### Before you start
+
+- A native arm64 `terraform` is first on the `PATH`. Step 0 stops with `terraform-not-native` when the binary is an
+  amd64 build on an arm64 host, because the x86_64 AWS provider crashed under Rosetta in session 1.
+- AWS SSO is signed in to account `471112560111`, and `gh` is signed in.
+- No `deploy.yml` run is active, and no other staging sitting is running.
+- The tracked value of plan 207-10, `rate_limit_token_refresh = 600` in `infra/envs/staging/supabase/terraform.tfvars`,
+  is committed at HEAD.
+- The secrets file holds `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`. The script reads the SMTP user and
+  password from the `infra/envs/staging/dns-mail` outputs and the two identity secrets from SSM itself.
+
+### The command
+
+Run it from the repository root, at the checked-out HEAD, with `SITTING_CLAUDE_SESSION` set to the running session's
+address (it becomes the snapshot's `Claude-Session` trailer):
+
+```bash
+S=$(git ls-files '*/207-session-1.sh')
+export SITTING_CLAUDE_SESSION=<the session's address>
+caffeinate -i bash "$S" \
+  --secrets-file ~/.config/openvaa/staging-sitting.env \
+  --record ~/207-session-2-record.txt \
+  --copy override \
+  --deploy-commit "$(git rev-parse HEAD)" \
+  --candidates 5000 --first-hour-share 0.20 \
+  --peak-factor 3 --apply-auth-limits \
+  --session 2 --skip-steps 3,4,10 \
+  < /dev/null > ~/207-session-2-run.log 2>&1
+```
+
+It exits 0 with `SESSION_COMPLETE=yes` as the record's last line, or 3 with `GATE_FAIL step=N reason=…`.
+
+### What the steps do now
+
+- **Step 0** records `SESSION=2`, `APPLY_AUTH_LIMITS=yes`, `SKIP_STEPS=3,4,10`, `TERRAFORM_PLATFORM` and `HOST_ARCH`.
+  It reads `AUTH_LIMITS_WANTED=rate_limit_token_refresh=600` from the tfvars and stops with `auth-budget-below-peak`
+  when 600 / 5 = 120 sign-ins a minute cannot serve the assumed peak. Then it initialises the Supabase and dns-mail
+  roots with the lock file read-only.
+- **Step 1** fetches `deploy/staging`, builds the snapshot (HEAD's tree without `.planning/`, parented on the tip) and
+  records `DEPLOY_SNAPSHOT=<sha> source=<HEAD> parent=<tip>`. It pushes the snapshot without force and gates the served
+  build on it. A tip that already holds the tree is reused with no push (`DEPLOY_SNAPSHOT_REUSED=yes`).
+- **Step 2** plans the staging Supabase root. It applies the saved plan only when the plan's one change is
+  `module.supabase.supabase_settings.this` updating the auth key `rate_limit_token_refresh` to 600. Any other plan stops
+  the sitting before the apply with `auth-limits-plan-not-the-one-change`, and the `auth_limits_*` lines name what the
+  plan held. After the apply it plans again, which must read No changes, and reads the served value back. These lines
+  show that it worked:
+  - `AUTH_LIMITS_PLAN_OK=yes` (or `AUTH_LIMITS_PLAN=no-changes` when the limit was already applied);
+  - `AUTH_LIMIT_READBACK_OK=yes`;
+  - `AUTH_BUDGET_PER_MINUTE=120` and `PEAK_WITHIN_AUTH_BUDGET=yes peak=50 budget=120`.
+- **Steps 3, 4 and 10** record `step<N>_skipped=yes reason=flag` and do nothing else.
+
+### The deploy approval
+
+When `AWAITING_STAGING_APPROVAL run=<id> environment_id=<id>` prints, the orchestrator approves the `staging`
+environment under the standing authorisation, as in the unattended section above. The script never approves it.
+
+### Reading step 7
+
+- `signin_refused_step<i>=<n> attempts=<m> source=k6` is k6's own count of the step's refused sign-ins: the count of
+  record.
+- `signin_log_lines_step<i>` and the `signin_log_step<i>_by_message` lines count the frontend's `Contestant sign-in`
+  log lines after a 120 s ingestion wait (`log_ingestion_wait_s=120`). They are a lower bound only.
+- `generator_k6_cpu_max_pct` is the highest CPU of the k6 container (`openvaa-k6-candidate-<pid>`) over
+  `generator_k6_samples` samples. `none` means the monitor found no such container, not an idle generator.
+
+### The decision lines
+
+Step 11 writes `PEAK_MET=yes|no figure=<f> peak=50`, `LOAD06_NEEDED=…` and `LOAD06_ROUTE=…`. Unattended, step 7 records
+`BOUND=unnamed`. When the peak was not met, read the per-step lines and rerun with the same `--record`, `--copy` and
+`--secrets-file`, plus `--from 11 --bound <name>`.
+
+### Resuming
+
+Run the same command against the same record, with `--from <step>` in place of `--deploy-commit` and the peak flags,
+and keep `--apply-auth-limits`, `--session 2` and `--skip-steps 3,4,10`. A stop between steps 6 and 8 leaves staging
+on the load project: resume at once, or with `--from 8` to restore and clean up.
 
 ## The choices at step 0
 

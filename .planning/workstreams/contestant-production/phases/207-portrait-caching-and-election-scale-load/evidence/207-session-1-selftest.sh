@@ -47,7 +47,12 @@ printf '%s' "$FX_SMTP_USER" > "$ST_STATE/fx-smtp-user"
 printf '%s' "$FX_SMTP_PASS" > "$ST_STATE/fx-smtp-pass"
 printf '%s' "$FX_JWKS" > "$ST_STATE/fx-jwks"
 printf '%s' "$FX_CALLBACK" > "$ST_STATE/fx-callback"
+hex40() { printf "$1%.0s" 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 \
+  31 32 33 34 35 36 37 38 39 40; }
+TIP=$(hex40 d)
+SNAP=$(hex40 a)
 export SC_DEPLOY=$DEPLOY SC_DIGEST=$DIGEST SC_LOADID=$LOADID SC_REF=$REF
+export SC_TIP=$TIP SC_SNAP=$SNAP SC_TREE=$(hex40 e) SC_TIPTREE=$(hex40 f)
 export SC_SECRETS="$SECRETS" SC_SMOKE="$FX_SMOKE"
 
 # ---- the stub tree in place of infra/scripts --------------------------------
@@ -226,7 +231,10 @@ done
 [ "$stdin" = yes ] && cat >> "$ST_STATE/curl-stdin"
 code=200 body= hdr="cache-control: max-age=3600"
 case $url in
-  */api/health) body="{\"build\":\"$SC_DEPLOY\"}" ;;
+  */api/health)
+    b=$SC_SNAP
+    [ "${STUB_SNAPSHOT_REUSE:-}" = yes ] && b=$SC_TIP
+    body="{\"build\":\"$b\"}" ;;
   https://api.supabase.com/v1/projects/*/config/auth)
     tr=$(cat "$ST_STATE/sb-served" 2> /dev/null || echo 150)
     if [ "${STUB_NO_TOKEN_REFRESH:-}" = yes ]; then body="{\"rate_limit_otp\":30,\"rate_limit_verify\":30,\"site_url\":\"x\"}"
@@ -272,15 +280,31 @@ case "$*" in
     b=${STUB_PENDING_BEFORE:-1}; p=${STUB_PENDING_POLLS:-2}
     if [ "${STUB_NEVER_APPROVE:-}" = yes ] || { [ "$n" -gt "$b" ] && [ "$n" -le $((b + p)) ]; }; then echo 77; fi ;;
   *"run view 4242 --json status"*) echo in_progress ;;
-  *"run list"*"--branch deploy/staging"*) echo "4242 $SC_DEPLOY" ;;
+  *"run list"*"--branch deploy/staging"*)
+    if [ "${STUB_SNAPSHOT_REUSE:-}" = yes ]; then echo "4242 $SC_TIP"; else echo "4242 $SC_SNAP"; fi ;;
   *"run list"*) echo 0 ;;
   *"run watch"*) echo "completed" ;;
   *) exit 97 ;;
 esac'
 
+# git: the deploy commit is HEAD; the deploy/staging tip is a fixture whose
+# tree differs from the snapshot's unless STUB_SNAPSHOT_REUSE=yes; the index
+# commands log the index they were given; commit-tree keeps its message; the
+# diff outside .planning differs with STUB_SNAPSHOT_DIFF=yes.
 st_stub git '
+idx() { [ -n "${GIT_INDEX_FILE:-}" ] || exit 98; echo "$1 $GIT_INDEX_FILE" >> "$ST_STATE/git-index"; }
 case "$*" in
   *"rev-parse HEAD"*) echo "$SC_DEPLOY" ;;
+  *" fetch -q origin +refs/heads/deploy/staging:refs/remotes/origin/deploy/staging") ;;
+  *" rev-parse --verify refs/remotes/origin/deploy/staging") echo "$SC_TIP" ;;
+  *" rev-parse --verify $SC_TIP^{tree}")
+    if [ "${STUB_SNAPSHOT_REUSE:-}" = yes ]; then echo "$SC_TREE"; else echo "$SC_TIPTREE"; fi ;;
+  *" read-tree $SC_DEPLOY") idx read-tree ;;
+  *" rm -r -q -f --cached --ignore-unmatch .planning") idx rm ;;
+  *" write-tree") idx write-tree; echo "$SC_TREE" ;;
+  *" commit-tree $SC_TREE -p $SC_TIP") cat > "$ST_STATE/commit-msg"; echo "$SC_SNAP" ;;
+  *" diff --quiet $SC_DEPLOY "*" -- . :!.planning") [ "${STUB_SNAPSHOT_DIFF:-}" = yes ] && exit 1; exit 0 ;;
+  *" ls-tree -r --name-only "*" -- .planning") ;;
   *"push origin"*) echo "pushed" ;;
   *"check-ignore"*) [ "${STUB_IGNORED:-}" = yes ] ;;
   *"rev-parse --show-toplevel"*) echo "$SITTING_ROOT" ;;
@@ -344,6 +368,7 @@ case "$*" in
   "test:e2e:deployed"*)
     [ -z "${SUPABASE_SECRET_KEY:-}" ] && [ -z "${PGPASSWORD:-}" ] && [ -z "${SUPABASE_ACCESS_TOKEN:-}" ] \
       || { echo "a refused variable reached the smoke run"; exit 1; }
+    echo "${SMOKE_EXPECTED_SHA:-}" >> "$ST_STATE/smoke-sha"
     o=
     while [ $# -gt 0 ]; do case $1 in --output) o=$2; shift 2 ;; *) shift ;; esac; done
     case "$*" in *) mkdir -p "$o/voter"; echo zip > "$o/voter/trace.zip" ;; esac
@@ -409,10 +434,11 @@ secrets_env() {
 fresh_state() {
   rm -f "$ST_STATE/locale" "$ST_STATE/md5-read" "$ST_STATE/probe-deleted" "$ST_STATE/storage-calls" \
     "$ST_STATE/curl-stdin" "$ST_STATE/pending-n" "$ST_STATE/pg-conn" "$ST_STATE/sb-applied" "$ST_STATE/sb-served" \
-    "$ST_STATE/sb-values" "$ST_STATE/tf-env"
+    "$ST_STATE/sb-values" "$ST_STATE/tf-env" "$ST_STATE/git-index" "$ST_STATE/commit-msg" "$ST_STATE/smoke-sha"
+  unset SITTING_CLAUDE_SESSION
   unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER \
     STUB_NO_TOKEN_REFRESH STUB_NO_VERIFY STUB_SB_PLAN_EXIT STUB_SB_AFTER STUB_SB_PLAN_EXTRA STUB_READBACK_STALE \
-    STUB_K6_NAME STUB_TF_PLATFORM STUB_ARCH STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
+    STUB_K6_NAME STUB_TF_PLATFORM STUB_ARCH STUB_SNAPSHOT_REUSE STUB_SNAPSHOT_DIFF STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
   export SITTING_ROOT=$ST_REPO
   secrets_env
 }
@@ -496,7 +522,7 @@ rec_has "PEAK_CONFIRMED=yes"
 rec_has "ACCOUNT_OK=yes"
 rec_has "K6_DIGEST_OK=yes"
 rec_has "NO_RUN_ACTIVE=yes"
-rec_has "SERVED_BUILD=$DEPLOY"
+rec_has "SERVED_BUILD=$SNAP"
 rec_has "ROLLOUT=COMPLETED"
 rec_has "SESSION=1"
 rec_has "APPLY_AUTH_LIMITS=no"
@@ -544,7 +570,9 @@ rec_has "WALK_ELECTION_LEFT=0"
 rec_has "PEAK_MET=yes figure=50 peak=50"
 rec_has "LOAD06_NEEDED=no BOUND=none"
 rec_has "SESSION_COMPLETE=yes at=$(sed -n 's/^SESSION_COMPLETE=yes at=//p' "$REC")"
-st_assert_called "git -C .* push origin $DEPLOY:refs/heads/deploy/staging"
+st_assert_called "git -C .* push origin $SNAP:refs/heads/deploy/staging"
+rec_has "DEPLOY_SNAPSHOT=$SNAP source=$DEPLOY parent=$TIP"
+st_check "the deployed smoke expected the served snapshot" test "$(tail -n 1 "$ST_STATE/smoke-sha")" = "$SNAP"
 st_assert_called "environment_overrides=\{PUBLIC_PROJECT_ID=\"$LOADID\""
 st_assert_not_called "staging/(supabase|dns-mail) "
 st_assert_called "candidate-load-check.sh .*--steps 5,10,25,50,75 --max-rate 75"
@@ -710,7 +738,7 @@ rec_has "pg_preflight_exit=0"
 rec_has "AWAITING_STAGING_APPROVAL run=4242 environment_id=77"
 st_check "the approval line is printed once" test "$(grep -c '^AWAITING_STAGING_APPROVAL run=4242 environment_id=77$' "$ST_OUT")" = 1
 rec_has_re "^STAGING_APPROVAL_PASSED=yes polls=4$"
-rec_has "SERVED_BUILD=$DEPLOY"
+rec_has "SERVED_BUILD=$SNAP"
 rec_has "POSTGREST_DB_POOL=unknown source=api-unset"
 rec_has "AUTH_BUDGET_PER_MINUTE=30"
 rec_has "PROBE_REMOVED=1"
@@ -1070,5 +1098,66 @@ st_assert_status 2
 st_assert_out "--skip-steps admits 3, 4 and 10"
 st_check "nothing ran" test ! -s "$ST_CALLS"
 st_check "no record was written" test ! -e "$REC"
+
+# ---- step 1: the deploy snapshot ----------------------------------------------
+
+st_scenario deploy-pushes-a-snapshot-without-planning
+fresh_state
+unattended_env
+secrets_file
+export SITTING_CLAUDE_SESSION=https://claude.ai/code/session_fixture
+rec_new snapshot
+run snapshot --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  $PEAK_FLAGS --secrets-file "$SF" --session 2 --skip-steps 3,4,10
+st_assert_status 0
+rec_has "DEPLOY_SNAPSHOT=$SNAP source=$DEPLOY parent=$TIP"
+rec_has "DEPLOY_SNAPSHOT_REUSED=no"
+rec_has "SNAPSHOT_PLANNING_FILES=0"
+rec_has "SERVED_BUILD=$SNAP"
+rec_has "health_build_2=$SNAP"
+st_assert_called "^git -C [^ ]* fetch -q origin \+refs/heads/deploy/staging:refs/remotes/origin/deploy/staging$"
+st_assert_called "^git -C [^ ]* commit-tree $SC_TREE -p $TIP$"
+st_assert_called "^git -C [^ ]* rm -r -q -f --cached --ignore-unmatch \.planning$"
+st_assert_called "^git -C [^ ]* push origin $SNAP:refs/heads/deploy/staging$"
+st_assert_not_called "push(.*[[:space:]]|[[:space:]])(--force|-f([[:space:]]|$)|[+])"
+st_check "the index commands used a temporary index of the sitting" \
+  test "$(grep -c " $ST_SCRATCH/tmp/" "$ST_STATE/git-index")" = 3
+st_check "the snapshot's message names the session" grep -qx "deploy: phase 207 session 2 source at bbbbbbbbb" "$ST_STATE/commit-msg"
+st_check "the snapshot's message names its source" grep -qx "Source: $DEPLOY" "$ST_STATE/commit-msg"
+st_check "the snapshot's message carries the co-author trailer" \
+  grep -qx "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" "$ST_STATE/commit-msg"
+st_check "the snapshot's message carries the session trailer" \
+  grep -qx "Claude-Session: https://claude.ai/code/session_fixture" "$ST_STATE/commit-msg"
+st_check "the deployed smoke expected the snapshot" test "$(tail -n 1 "$ST_STATE/smoke-sha")" = "$SNAP"
+rec_no_secret
+
+st_scenario snapshot-reused-when-the-tip-holds-the-tree
+fresh_state
+unattended_env
+secrets_file
+export STUB_SNAPSHOT_REUSE=yes
+rec_new reuse
+run reuse --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  $PEAK_FLAGS --secrets-file "$SF" --skip-steps 3,4,10
+st_assert_status 0
+rec_has "DEPLOY_SNAPSHOT_REUSED=yes"
+rec_has "DEPLOY_PUSH=skipped reused-tip"
+rec_has "SERVED_BUILD=$TIP"
+st_assert_not_called "push origin"
+st_assert_not_called "commit-tree"
+
+st_scenario snapshot-that-differs-outside-planning-stops-before-the-push
+fresh_state
+unattended_env
+secrets_file
+export STUB_SNAPSHOT_DIFF=yes
+rec_new snapdiff
+run snapdiff --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  $PEAK_FLAGS --secrets-file "$SF"
+st_assert_status 3
+rec_has "snapshot_diff_outside_planning_exit=1"
+rec_has "GATE_FAIL step=1 reason=snapshot-not-the-tree"
+st_assert_not_called "push origin"
+rec_not "^step1_confirmed="
 
 st_end
