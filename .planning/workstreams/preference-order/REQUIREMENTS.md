@@ -76,3 +76,28 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| DATA-01 | Phase 211 | Pending |
+| DATA-02 | Phase 211 | Pending |
+| DATA-03 | Phase 211 | Pending |
+| MATCH-01 | Phase 211 | Pending |
+| MATCH-02 | Phase 211 | Pending |
+| MATCH-03 | Phase 211 | Pending |
+| MATCH-04 | Phase 211 | Pending |
+| MATCH-05 | Phase 211 | Pending |
+| DB-01 | Phase 212 | Pending |
+| DB-02 | Phase 212 | Pending |
+| DB-03 | Phase 212 | Pending |
+| INPUT-01 | Phase 213 | Pending |
+| INPUT-02 | Phase 213 | Pending |
+| INPUT-03 | Phase 213 | Pending |
+| INPUT-04 | Phase 213 | Pending |
+| INPUT-05 | Phase 216 | Pending |
+| CAND-01 | Phase 214 | Pending |
+| CAND-02 | Phase 214 | Pending |
+| VOTER-01 | Phase 215 | Pending |
+| VOTER-02 | Phase 215 | Pending |
+| VOTER-03 | Phase 215 | Pending |
+| VOTER-04 | Phase 215 | Pending |
+| DEV-01 | Phase 216 | Pending |
+| DEV-02 | Phase 216 | Pending |
+| DEV-03 | Phase 216 | Pending |
