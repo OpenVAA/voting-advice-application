@@ -13,9 +13,15 @@ Defines the outer layout for the application, including the header and menu.
 
 - `menuId`: the id of the navigation menu in the `menu` slot.
 - `isDrawerOpen`: a bindable boolean indicating whether the drawer is open or not. NB. To close the drawer, use the method in `LayoutContext.navigation`.
+
+### Keyboard
+
+- Escape closes the open drawer and returns focus to the menu button, unless a modal dialog is open or another handler has already taken the key.
 -->
 
 <script lang="ts">
+  import { tick } from 'svelte';
+  import { hasOpenDialog } from '#lib/components/modal/openDialogs.ts';
   import { Video } from '#lib/components/video/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -42,25 +48,51 @@ Defines the outer layout for the application, including the header and menu.
   /** The menu button in `Header` that opens the drawer. Bound from `Header` so that `closeDrawer()` can return focus to it. */
   let drawerOpenElement = $state<HTMLButtonElement>();
 
+  /** How many animation frames opening the drawer waits at most for its close button to take focus. */
+  const FOCUS_FRAME_LIMIT = 60;
+
   /**
-   * Open the drawer. We also focus on the relevant element to make it easy to toggle it back when using keyboard navigation.
+   * Open the drawer and move focus to its close button. The rest of the page is inert while the drawer is open, so the keyboard stays in the menu.
    */
   function openDrawer() {
     if (navigationSettings.current.hide) return;
     isDrawerOpen = true;
-    // We need a small timeout for drawerCloseButton to be focusable
-    setTimeout(() => document.getElementById('drawerCloseButton')?.focus(), 50);
+    focusWhenShown('drawerCloseButton');
     track('menu_open');
   }
 
   /**
-   * Close the drawer and return focus to the menu button that opened it, so keyboard navigation continues from there (WCAG 2.4.3).
+   * Focus an element of the drawer as soon as it can take focus. The drawer is shown with a transition, during which its elements are not yet focusable, so the focus is retried on each animation frame until it lands or the drawer closes.
+   * @param id - The id of the element to focus.
    */
-  function closeDrawer() {
+  function focusWhenShown(id: string, frame = 0): void {
+    if (!isDrawerOpen || frame > FOCUS_FRAME_LIMIT) return;
+    const element = document.getElementById(id);
+    element?.focus();
+    if (!element || document.activeElement !== element) requestAnimationFrame(() => focusWhenShown(id, frame + 1));
+  }
+
+  /**
+   * Close the drawer and return focus to the menu button that opened it, so keyboard navigation continues from there (WCAG 2.4.3). The button is focused once the page is no longer inert.
+   */
+  async function closeDrawer() {
     isDrawerOpen = false;
+    await tick();
     drawerOpenElement?.focus();
   }
+
+  /**
+   * Close the open drawer on Escape. The listener is on `window`, so it runs after the modals' `document` listeners, and a key one of them took arrives `defaultPrevented`. A drawer beneath an open modal is never closed.
+   * @param e - The keyboard event.
+   */
+  function handleKeydown(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !isDrawerOpen || e.defaultPrevented || hasOpenDialog()) return;
+    e.preventDefault();
+    closeDrawer();
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <!-- Skip link for screen readers and keyboard users. We use tabindex="1" so that's it's available before any alerts injected by layouts. -->
 <!-- svelte-ignore a11y_positive_tabindex -->
@@ -81,7 +113,7 @@ Defines the outer layout for the application, including the header and menu.
     aria-label={t('common.openCloseMenu')} />
 
   <!-- Drawer content -->
-  <div class="drawer-content flex flex-col">
+  <div class="drawer-content flex flex-col" inert={isDrawerOpen}>
     <Header {menuId} {openDrawer} {isDrawerOpen} bind:drawerOpenElement />
     <main id={mainContentId} class="flex flex-grow flex-col items-stretch">
       <!-- Video -->

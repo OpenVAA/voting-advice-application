@@ -1,6 +1,8 @@
 /**
  * The load of an entity's nominations tree states the facts the nominations view and the nomination editor both rest on: whether the nominations may be edited, which elections admit the entity's type, and which of its nominations the editor manages.
  *
+ * An admin acting as the entity, whom the parent's `actAs` names, may edit the nominations under every lock of the entity's own users.
+ *
  * The load is driven directly with a fake event whose `parent` resolves the parent loads' data. The event is a recording Proxy, so the last case can say which of its members the load took.
  */
 
@@ -155,6 +157,15 @@ describe('contestant/(protected)/[entityType]/[entityId]/nominations/+layout.ts'
     { title: 'everything is locked', access: { contestantEditing: 'locked' as const }, editable: false }
   ])('says the nominations are editable: $editable when $title', async ({ access, editable }) => {
     expect((await factsOf(parentDataOf({ access })))?.editable).toBe(editable);
+  });
+
+  it.each([
+    { title: 'nominations are locked', access: { contestantEditing: 'nominationsLocked' as const } },
+    { title: 'everything is locked', access: { contestantEditing: 'locked' as const } }
+  ])('says the nominations are editable for an admin acting as the entity when $title', async ({ access }) => {
+    const actAs = { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: access.contestantEditing };
+
+    expect((await factsOf(parentDataOf({ access, overrides: { entities: [], actAs } })))?.editable).toBe(true);
   });
 
   it('takes parent from the event and nothing else', async () => {

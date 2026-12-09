@@ -12,7 +12,36 @@
       "candidate": "Fyll i dina grundläggande uppgifter och ladda upp ett foto om du vill.",
       "organization": "Fyll i ditt partis grundläggande uppgifter och ladda upp en logotyp om du vill."
     },
+    "invalidField": "Innehållet i ”{field}” kan inte sparas. Rätta det eller töm fältet för att spara.",
     "logoInfo": "En kvadratisk bild fungerar bäst: logotypen visas i en liten kvadrat, och det som hamnar utanför beskärs bort.",
+    "nameRequest": {
+      "approved": "Namnbytet till {names} godkändes.",
+      "blocked": {
+        "nameMissing": "Fyll i de obligatoriska namnen för att skicka begäran.",
+        "unchanged": "Ändra namnet för att skicka begäran."
+      },
+      "cancel": "Avbryt",
+      "dismiss": "Dölj",
+      "dismissFailed": "Meddelandet kunde inte döljas. Försök igen.",
+      "intro": {
+        "candidate": "Ditt namn kan inte längre ändras här eftersom din profil har bekräftats. Skriv det namn du vill ha, så behandlar administratörerna din begäran.",
+        "organization": "Ditt partis namn kan inte längre ändras här eftersom partiet har bekräftats. Skriv det namn och den förkortning du vill ha på varje språk, så behandlar administratörerna din begäran."
+      },
+      "loadFailed": "Begärandena om namnbyte kunde inte läsas in.",
+      "open": "Begär namnbyte",
+      "openReplace": "Ändra begäran",
+      "pending": "Begärt: {names}. Väntar på administratörerna.",
+      "reasonLabel": "Motivering",
+      "refused": {
+        "failure": "Begäran kunde inte skickas. Försök igen.",
+        "locked": "Namnbyte kan inte begäras nu eftersom redigeringen är låst.",
+        "notConfirmed": "Ingen begäran behövs: namnet kan redigeras direkt på den här sidan."
+      },
+      "rejected": "Namnbytet till {names} godkändes inte.",
+      "replaceNote": "Den här begäran ersätter den som väntar på administratörerna.",
+      "submit": "Skicka begäran",
+      "title": "Begär namnbyte"
+    },
     "removeImage": {
       "candidate": "Ta bort porträtt",
       "organization": "Ta bort logotyp"

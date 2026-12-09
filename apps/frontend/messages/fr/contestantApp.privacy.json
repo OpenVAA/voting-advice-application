@@ -1,5 +1,6 @@
 {
   "contestantApp.privacy": {
+    "acceptTermsFirst": "Acceptez les conditions d’utilisation pour continuer.",
     "shortTitle": "Confidentialité",
     "title": "Confidentialité et conditions d’utilisation"
   }

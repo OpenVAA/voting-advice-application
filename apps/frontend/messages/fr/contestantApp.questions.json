@@ -1,10 +1,9 @@
 {
   "contestantApp.questions": {
-    "answerQuestion": "Répondre à cette question",
+    "answerOneByOne": "Répondre aux questions une par une",
     "answerQuestionFirst": "Veuillez d’abord répondre à la question",
     "answerSaveError": "Échec de l’enregistrement de la réponse",
-    "editAnswer": "Modifier votre réponse",
-    "enterMissingAnswers": "Saisir les réponses manquantes",
+    "enterMissingAnswers": "Saisir les réponses manquantes une par une",
     "error": {
       "answerNotFound": "Réponse introuvable pour la question {questionId}",
       "invalidAnswer": "Réponse invalide pour la question {questionId}",
@@ -21,6 +20,8 @@
     },
     "notAnswered": "Vous n’avez pas répondu à cette question.",
     "openAnswerPrompt": "Arguments",
+    "orAnswerAllInOneGo": "ou répondez à toutes en une fois",
+    "selectionOutOfLimits": "Choisissez autant d’options que la question le permet pour enregistrer votre réponse.",
     "start": "Indiquer vos opinions",
     "tip": "Vous pouvez revoir toutes vos réponses sur cette page plus tard.",
     "title": "Vos opinions",
@@ -33,7 +34,6 @@
           "numUnansweredQuestions=*": "Il vous reste {numUnansweredQuestions} questions sans réponse."
         }
       }
-    ],
-    "viewAnswer": "Voir votre réponse"
+    ]
   }
 }

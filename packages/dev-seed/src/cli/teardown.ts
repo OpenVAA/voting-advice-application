@@ -3,14 +3,15 @@
  * `yarn workspace @openvaa/dev-seed seed:teardown` — entry.
  *
  * Sequence:
- *   1. Parse `--prefix` (alias `--external-id-prefix`, the spelling `seed` uses) / `--help` via `parseArgs` (node:util; keygen.ts precedent; NOT commander/yargs).
+ *   1. Parse `--prefix` (alias `--external-id-prefix`, the spelling `seed` uses) / `--project-id` / `--help` via `parseArgs` (node:util; keygen.ts precedent; NOT commander/yargs).
  *   2. `--help` short-circuit => print TEARDOWN_USAGE => exit 0.
  *   3. Prefix length guard — `--prefix ''` or a single char would `LIKE %` against effectively every external_id; refuse.
- *   4. Construct the client with {@link createTeardownClient}, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset variable falls through to the local defaults in supabaseAdminClient.ts; Writer's env enforcement is not replayed here since bulk_delete works against the local demo key too. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
+ *   3b. {@link resolveTeardownTarget}: a `--project-id` that is not a UUID is refused, and so is a non-local Supabase URL without one, both before any client is built.
+ *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset variable falls through to the local defaults in supabaseAdminClient.ts; Writer's env enforcement is not replayed here since bulk_delete works against the local demo key too. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
  *   5. `bulkDelete({ nominations, candidates, ... 10 tables }, { prefix })`.
  *      RPC enforces reverse-dependency order server-side.
  *   6. Storage Path 2 cleanup: list + remove portraits (authoritative — the pg_net trigger, Path 1, is async-racy).
- *   6b. Reopen the targeted project to voters (`open_for_voters = true`, 162.1 D-19), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
+ *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`, 162.1 D-19), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
  *   7. Print summary to stdout (rows deleted + storage objects removed +
  *      echo the prefix used), exit 0.
  *   8. On any error: rephrase `fetch failed`/`ECONNREFUSED`/`ENOTFOUND` to actionable form, stderr + exit 1.
@@ -24,7 +25,9 @@
 
 import { parseArgs } from 'node:util';
 import { TEARDOWN_USAGE } from './teardown-help';
+import { isLocalSupabaseUrl } from '../localSupabaseUrl';
 import { SupabaseAdminClient } from '../supabaseAdminClient';
+import { UUID_SHAPE } from '../template/schema';
 import type { LocalityGuardOptions } from '../localSupabaseUrl';
 
 // Load repo-root .env if present (Node 22+ built-in). Silent no-op if missing.
@@ -44,10 +47,47 @@ if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
  * ESM evaluates `supabaseAdminClient.ts` before this module's body, so that module's own `SUPABASE_URL` and `SUPABASE_SECRET_KEY` fallbacks are captured before the repo-root `.env` above is loaded. Passing the values explicitly here is what lets a URL or key that only the `.env` sets reach the client. An unset variable passes `undefined`, which falls through to those local defaults.
  *
  * @param options - locality guard options, passed to the {@link SupabaseAdminClient} constructor.
+ * @param projectId - the project every scoped query targets; `undefined` targets the default project.
  * @throws Error when the resolved URL is not local and neither opt-out is set.
  */
-export function createTeardownClient(options: LocalityGuardOptions = {}): SupabaseAdminClient {
-  return new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, undefined, options);
+export function createTeardownClient(options: LocalityGuardOptions = {}, projectId?: string): SupabaseAdminClient {
+  return new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, projectId, options);
+}
+
+/**
+ * The project the teardown CLI clears, and whether it reopens it afterwards.
+ */
+export interface TeardownTarget {
+  /** The project to clear; `undefined` is the default project. */
+  projectId: string | undefined;
+  /** Reopen the project to voters after clearing it: only for the default project. */
+  reopenProject: boolean;
+}
+
+/**
+ * Decide the teardown CLI's target before any client is built.
+ *
+ * Without a project id the CLI clears the default project and reopens it, as it always has. With one it clears that project only and never reopens it, so tearing down a project that was never open, such as a load-test project, cannot open it to voters. A non-local Supabase URL requires a project id, as the seed CLI does, so a hosted run never falls back to the default project.
+ *
+ * @param args.projectId - the `--project-id` value, if given.
+ * @param args.supabaseUrl - the Supabase URL the client will use, if set.
+ * @returns the target.
+ * @throws Error when the project id is not a UUID, or when the URL is not local and no project id is given.
+ */
+export function resolveTeardownTarget({
+  projectId,
+  supabaseUrl
+}: {
+  projectId?: string;
+  supabaseUrl?: string;
+}): TeardownTarget {
+  if (projectId !== undefined && !UUID_SHAPE.test(projectId)) {
+    throw new Error(`--project-id must be a UUID (got '${projectId}').`);
+  }
+  if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && projectId === undefined) {
+    throw new Error('a non-local Supabase host requires --project-id <uuid>: name the project to clear.');
+  }
+  return { projectId, reopenProject: projectId === undefined };
 }
 
 /**
@@ -187,6 +227,7 @@ if (isDirectInvocation) {
       prefix: { type: 'string' },
       // `seed` spells this same concept `--external-id-prefix`, and its help says teardown filters on it. Under `strict: true` the natural carry-over of that spelling was ERR_PARSE_ARGS_UNKNOWN_OPTION — a hard error whose text names no alternative, which reads as "teardown cannot target this prefix" rather than "teardown spells the flag differently". Accepting both removes the trap; `--prefix` remains the documented primary.
       'external-id-prefix': { type: 'string' },
+      'project-id': { type: 'string' },
       'allow-remote': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' }
     },
@@ -214,14 +255,24 @@ if (isDirectInvocation) {
 
   const prefix = values.prefix ?? values['external-id-prefix'] ?? 'seed_';
 
+  let target: TeardownTarget;
   try {
-    const client = createTeardownClient({ allowRemote: values['allow-remote'] === true });
-    // The CLI reopens the project it targets (162.1 D-19), which undoes a `perm-closed-project` seed.
-    const { rowsDeleted, storageRemoved } = await runTeardown(prefix, client, { reopenProject: true });
+    target = resolveTeardownTarget({ projectId: values['project-id'], supabaseUrl: process.env.SUPABASE_URL });
+  } catch (err) {
+    process.stderr.write(`Error: ${(err as Error).message}\n`);
+    process.exit(1);
+  }
+
+  try {
+    const client = createTeardownClient({ allowRemote: values['allow-remote'] === true }, target.projectId);
+    // Without --project-id the CLI reopens the default project, which undoes a `perm-closed-project` seed; a named project is never reopened.
+    const { rowsDeleted, storageRemoved } = await runTeardown(prefix, client, { reopenProject: target.reopenProject });
     process.stdout.write(
       `Teardown complete: ${rowsDeleted} rows deleted, ${storageRemoved} storage objects removed.\n` +
         `Prefix: ${prefix}\n` +
-        'Project reopened to voters (open_for_voters = true).\n'
+        (target.reopenProject
+          ? 'Project reopened to voters (open_for_voters = true).\n'
+          : `Project: ${target.projectId} (not reopened).\n`)
     );
     process.exit(0);
   } catch (err) {

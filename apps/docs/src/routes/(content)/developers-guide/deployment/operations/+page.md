@@ -4,6 +4,8 @@ This page is for whoever runs a deployed OpenVAA instance after it is up. It cov
 
 Each section below says when the procedure is used, gives its command and the result to expect, and links to the step of the staging runbooks where it was carried out and measured. The runbooks hold the full procedure, with every check; this page is the summary. The values quoted are staging's, each with the date it was read.
 
+The operator of a Contestant App launch follows [Contestant App launch](/developers-guide/deployment/contestant-app-launch): opening, locking, re-opening and closing the app, its incidents and its pre-launch checks.
+
 ## Election-day scaling
 
 **When:** ahead of a peak whose time is known, such as an election day. Target tracking adds tasks only once it sees the load, so for a known peak the floor is raised beforehand by a scheduled action, and the tasks are running when the voters arrive.
@@ -65,6 +67,62 @@ git push origin <fixed commit>:refs/heads/deploy/staging
 Expected: the run asks the `staging` environment's reviewer twice. Once the first review is approved the plan job builds, plans and prints the plan in the run's summary. Once the second is approved, given with that plan on screen, the deploy job plans again and refuses a plan that differs from the one shown, then runs the migrations and the functions, applies, waits for the rollout to read `COMPLETED`, runs the smoke specs and reads `/api/health` serving the pushed commit. A red run keeps what it already did, pushed migrations included, so a later fix is again a new commit on `deploy/staging`. See [§ The gated job and its order](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#the-gated-job-and-its-order) and [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery) of the infrastructure README, and [Step 11](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-11-the-restore-and-the-stop-signal) for the apply that brought staging's state and service back together.
 
 A release that starts but fails the smoke run is not rolled back automatically: the stack keeps serving it until a fixed commit is deployed. Rolling back to the previous task definition when the smoke run fails is future work (FUT-10).
+
+A release that starts but misbehaves can be returned to an earlier image by a hand plan and apply of that image's digest, as [Contestant App launch § Incident: rolling back](/developers-guide/deployment/contestant-app-launch#incident-rolling-back) describes.
+
+## Client errors
+
+**What:** an error thrown in the browser, an unhandled promise rejection, and an unexpected error while loading or rendering a page (status 500 or above), in the Voter, Contestant and Admin Apps.
+
+The browser reduces each error to a short record and posts it to the app's own `/api/client-error` endpoint. The server checks the record again and writes it as one JSON line on the container's stderr, so it lands in the service's CloudWatch log group with `msg` `Client error` and level `ERROR`. The feature has no setting: it runs on every deployment.
+
+| Field                    | What it holds                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attributes.kind`        | `error` (thrown), `rejection` (unhandled rejection) or `navigation` (an error while loading or rendering a page)                                                                                                                                                                                                                       |
+| `attributes.app`         | `voter`, `contestant` or `admin`, or `null` when the page is not a page of the apps                                                                                                                                                                                                                                                    |
+| `attributes.routeId`     | The page's route id, such as `/(voters)/elections`, or `null`. A route id names its parameters and holds none of their values                                                                                                                                                                                                          |
+| `attributes.status`      | The error page's status, for `navigation` only                                                                                                                                                                                                                                                                                         |
+| `attributes.build`       | The server's build id                                                                                                                                                                                                                                                                                                                  |
+| `attributes.clientBuild` | The build id the browser was running                                                                                                                                                                                                                                                                                                   |
+| `err.type`               | The error's class name, such as `TypeError`; `NonError` for a rejection whose reason is not an error                                                                                                                                                                                                                                   |
+| `err.message`            | Kept only for the error types the JavaScript engine composes (`TypeError`, `ReferenceError`, `RangeError`, `SyntaxError`, `URIError`, `EvalError`): the first line, with URLs, quoted text, email addresses, tokens, UUIDs and runs of four or more digits replaced by placeholders, cut to 300 characters. Empty for every other type |
+| `err.stack`              | At most five frames of the app's own scripts, each `function path:line:column`, with no host, query or fragment                                                                                                                                                                                                                        |
+
+Never recorded: the page's URL, query or fragment, route parameters, the locale, cookies, the client's address, the user agent, and any message an application error carries. The browser sends the report without cookies, and the endpoint reads no header but the four it needs to judge the request (`Sec-Fetch-Site`, `Origin`, `Content-Type`, `Content-Length`) and `Sec-GPC`, which only decides the PostHog forward below.
+
+Limits:
+
+- The browser sends at most 10 reports per page load and the same error once, in a body of at most 2048 bytes.
+- The server reads at most 4096 bytes of a body, and refuses a request from another origin (403), one that is not JSON (415), one that is too large (413) or one outside the record's vocabulary (400).
+- Each task admits a burst of 60 reports and then 1 a second. A report over that is answered 429 and only counted; the count is written before the next accepted report as one line with `msg` `Client error reports dropped` and `attributes.dropped`. With N tasks the service admits N times that rate.
+- No per-address limit is applied at the edge: the optional WAF rate rule covers `/api/usage` only.
+
+### Consent
+
+No consent is asked for this record, and it does not follow the analytics consent or `Sec-GPC`:
+
+1. The record holds no personal data: no identifier, no address, no user agent, no cookie and no text the application composes; a route id carries no values.
+2. The endpoint reads no client address or user agent, and the browser sends no cookie, so nothing in the record can be joined to a visitor.
+3. It is the service's own fault reporting, needed to keep the service the visitor asked for working.
+4. The connection carries the visitor's address, as every page request does; the application does not log it.
+
+Residual risk: an engine error message can still hold unquoted text that a visitor typed, when code passes that text to an engine function that echoes it. Firefox's `URL` constructor does this: its message reads `URL constructor: <input> is not a valid URL.`, so a name passed to `new URL()` could survive the redaction.
+
+### PostHog
+
+On a deployment with `ANALYTICS_PROVIDER=posthog`, each accepted report is also sent to PostHog as an `$exception` event, through the analytics relay's queue and PostHog provider, with nothing else to configure. The event carries the record's fields and nothing that identifies the visitor: no visit id, a fresh random id per event, no person profile and no location. It is not sent for a request that carries `Sec-GPC`, nor for a record without a route id. With any other provider nothing goes to PostHog. The server log stays the complete record. Whether analytics as such needs consent is for the deployer to determine. Forwarding the log group to PostHog through a CloudWatch Logs subscription is the other route, and it is not built.
+
+### Reading them
+
+In CloudWatch Logs Insights, on the service's log group:
+
+```
+fields @timestamp, attributes.app, attributes.routeId, err.type, err.message, attributes.build
+| filter msg = "Client error"
+| sort @timestamp desc
+```
+
+A record whose `attributes.clientBuild` differs from `attributes.build` comes from a browser tab still running the previous deployment.
 
 ## Teardown
 
@@ -160,7 +218,7 @@ Last, point the frontend at the new project: overwrite the publishable key param
 
 **When:** a secret has leaked or may have, someone who held it leaves, or a scheduled rotation is due.
 
-Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, four were carried out on staging, each with its window or its propagation measured: the origin header secret's on 2026-11-20, the publishable and secret keys' on 2026-12-01, and the database password's and the identity-callback server secret's on 2026-12-02. The others are written from the mechanism in the files they name.
+Each procedure below says what the secret protects, where it lives, how it reaches what uses it, the steps in order, what breaks in between and the check afterwards. Every command takes the secret at a prompt, on standard input or from a file only you can read, so that no value reaches a command line, the process list or a shell history, and no step prints one. Of these procedures, the origin header secret's was carried out on staging, on 2026-11-20, and the publishable and secret keys', on 2026-12-01, each with its window measured; the others are written from the mechanism in the files they name.
 
 ### The two parameters
 
@@ -226,95 +284,37 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The function secrets
 
-The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
+The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
 
 ### The identity-callback server secret
 
 `IDENTITY_CALLBACK_SERVER_SECRET` proves to the `identity-callback` function that a call comes from the frontend server: the server's `constants.IDENTITY_CALLBACK_SERVER_SECRET` (`apps/frontend/src/lib/server/constants.ts`) is sent in the `x-identity-callback-secret` header by the bank-authentication callback, and the function refuses every call whose header does not match its own value. The two sides must hold the same value. With bank authentication on, the Supabase root sends it to the function from `TF_VAR_identity_callback_server_secret`, and the AWS task reads it from its parameter of that name ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide); neither root reads the other's. With bank authentication off, neither side holds it and there is nothing to rotate.
 
-Keep the old value and make one new value, each in a file that only you can read, and set the new one on both sides back to back. `P` is the AWS root's `parameter_path`:
+Make one new value in a file that only you can read, and set it on both sides back to back:
 
 ```bash
 L=$(umask 077; mktemp -d)
-N=IDENTITY_CALLBACK_SERVER_SECRET
-(umask 077; aws ssm get-parameter --name "$P/$N" --with-decryption \
-  --query Parameter.Value --output text > "$L/old")
 (umask 077; openssl rand -hex 32 > "$L/callback")
 ```
 
-1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters), here from the file: `aws ssm put-parameter --name "$P/$N" --type SecureString --value file:///dev/stdin --overwrite < "$L/callback"`.
-2. At once, in the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan into a saved plan and apply it. Apply only a plan that updates `supabase_edge_function_secrets.this` in place, keeps its secret names and changes the one value `IDENTITY_CALLBACK_SERVER_SECRET`, and nothing else.
-3. Start new tasks, as in [§ The two parameters](#the-two-parameters), and wait for the service to be stable.
-4. Check the function with both values. A call with an empty JSON body and the new value passes the secret check and is refused for its body, `400` with the result `bad_request`; the old value is refused at the secret check, `401` with the result `refused`:
+1. Overwrite the parameter `IDENTITY_CALLBACK_SERVER_SECRET` under the AWS root's `parameter_path` with the file's value, as the publishable key is overwritten in [§ The two parameters](#the-two-parameters).
+2. In the Supabase root's shell, `export TF_VAR_identity_callback_server_secret="$(cat "$L/callback")"`, then plan and apply the root. Expected: the plan updates `supabase_edge_function_secrets.this` in place and nothing else.
+3. Start new tasks, as in [§ The two parameters](#the-two-parameters).
 
-   ```bash
-   F="https://$REF.supabase.co/functions/v1/identity-callback"
-   call() {
-     printf 'header = "x-identity-callback-secret: %s"\n' "$(cat "$1")" \
-       | curl -sS -K - -o "$L/answer.json" -w '%{http_code} ' -X POST \
-         -H 'Content-Type: application/json' --data-binary '{}' "$F"
-     jq -r '.result' "$L/answer.json"
-   }
-   call "$L/callback"   # expected: 400 bad_request
-   call "$L/old"        # expected: 401 refused
-   rm -rf "$L"
-   ```
-
-In between, the running tasks send the old value. The function takes the new one during the apply, so from the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`; keep steps 1 and 2 back to back too, since a task a scale-out starts between them holds the new value while the function still has the old. Expected afterwards: the two answers above, a second plan of the Supabase root that reads `No changes`, and `/api/health` answering 200. One identification through the provider, which signs in, is the check of the whole path; it needs a person at the provider's test login.
-
-On staging, on 2026-12-02, the secret was rotated by this route in the unattended sitting that rotated the database password, `190.1.1-15-staging-secrets-sitting.sh`, kept with the phase's planning record. The parameter was written at 10:26:30Z and read back equal. The plan held the one in-place update of `module.supabase.supabase_edge_function_secrets.this`, its secret names kept and `IDENTITY_CALLBACK_SERVER_SECRET` the one changed value, and its apply returned at 10:26:44Z. A forced new deployment of the frontend service was stable at 10:29:20Z, its one running task started after the parameter was written. A poll once a second from 10:26:40Z, of `/api/health` and of the function with the old and the new value, saw the function accept the new value at 10:26:43Z, inside the apply, so the window in which the running task could send a value the function refuses lay between the apply and the steady rollout, **156 seconds at most**. The poll took 116 samples with no gap over 6 seconds and no 5xx. Afterwards the new value got `400 bad_request` and the old `401 refused`, a plan with the new value read no change, and `/api/health` answered 200. No real identification through the provider was part of the rehearsal, which ran unattended. No value was printed.
+Remove the file with `rm -rf "$L"` afterwards. From the apply until the new tasks serve, every bank identification is refused by the function and ends on the error screen with `configuration_error`. Expected afterwards: one identification through the provider signs in.
 
 ### The database password
 
-The password of the `postgres` role opens a database connection as the role that owns the application's tables and runs the migrations, so whoever holds it can read and change every row and the schema itself. It lives in the Supabase project. The Supabase root's `database_password` variable is required by the provider but never sent: the project resource ignores changes to it (`ignore_changes` in `infra/modules/supabase/main.tf`), so a new password needs no Terraform change. It is used by the deploy job, as the `staging` environment's secret `SUPABASE_DB_PASSWORD`, to link the project, push the migrations and check the deployment settings, and by the operator's shells for `psql`, the migrations and the bootstrap.
+The password of the `postgres` role lives in the Supabase project. The Supabase root's `database_password` variable is required by the provider but never sent: the project resource ignores changes to it (`ignore_changes` in `infra/modules/supabase/main.tf`), so a new password needs no Terraform change. It is used by the deploy job, as the `staging` environment's secret `SUPABASE_DB_PASSWORD`, to link the project, push the migrations and check the deployment settings, and by the operator's shells for `psql`, the migrations and the bootstrap.
 
-1. Make the new password in a file only you can read, and set it through the Management API's `PATCH /v1/projects/{ref}/database/password`, with an access token that has the scope `database:write`. The body comes from a file, and the access token from a header on standard input, as in [§ What Supabase keeps](#what-supabase-keeps). The dashboard's Database Settings reset the password too. [Supabase documents](https://supabase.com/docs/guides/database/postgres/roles) that the change causes no downtime and that its own services follow it.
-
-   ```bash
-   L=$(umask 077; mktemp -d)
-   (umask 077; openssl rand -base64 48 | tr -dc 'A-Za-z0-9' \
-     | cut -c 1-40 > "$L/password")
-   jq -n --rawfile p "$L/password" '{password: ($p | rtrimstr("\n"))}' \
-     > "$L/body.json"
-   printf 'header = "Authorization: Bearer %s"\n' "$SUPABASE_ACCESS_TOKEN" \
-     | curl -sS -K - -o /dev/null -w 'patch_http=%{http_code}\n' \
-       -X PATCH -H 'Content-Type: application/json' \
-       --data-binary @"$L/body.json" \
-       "https://api.supabase.com/v1/projects/$REF/database/password"
-   rm -f "$L/body.json"
-   ```
-
-   Expected: `patch_http=200`.
-
-2. Check over the session pooler, as the deploy job connects, that the new password connects and the old one is refused. The host is the session pooler's, from the dashboard's Connect dialog ([Step 15 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-15-the-connection-psql-uses)), and the connection is verified against the root certificate committed under `infra/certs`:
+1. Reset it in the dashboard's Database Settings. [Supabase documents](https://supabase.com/docs/guides/database/postgres/roles) that the change causes no downtime and that its own services follow it.
+2. Update the GitHub secret, typed at the prompt, and the store you keep it in:
 
    ```bash
-   printf 'session pooler host: '; read -r PGHOST; export PGHOST
-   export PGPORT=5432 PGUSER="postgres.$REF" PGDATABASE=postgres
-   export PGCONNECT_TIMEOUT=10 PGSSLMODE=verify-full
-   export PGSSLROOTCERT=infra/certs/supabase-root-2021-ca.crt
-   PGPASSWORD=$(tr -d '\n' < "$L/password") \
-     psql -X -w -At -c 'select 1'; echo "new_exit=$?"
-   printf 'old password: '; read -rs OLD; echo
-   PGPASSWORD=$OLD psql -X -w -At -c 'select 1'; echo "old_exit=$?"
-   unset OLD
+   gh secret set SUPABASE_DB_PASSWORD --env staging
    ```
 
-   Expected: `1` and `new_exit=0`, then a refused authentication and an `old_exit=` other than 0. Repeat the pair a few seconds apart until both hold; if the new password does not connect within a few minutes, set the old one back by the same call and stop.
-
-3. Set the deployment environment's secret from the file, then the store you keep the password in, and only then remove the directory:
-
-   ```bash
-   tr -d '\n' < "$L/password" \
-     | gh secret set SUPABASE_DB_PASSWORD --env staging
-   rm -rf "$L"   # once the store holds the new password
-   ```
-
-4. Plan the Supabase root with the new password as `TF_VAR_database_password`. Expected: no change, since the project resource does not send it.
-
-From step 1 until step 3, everything that connects with the old password is refused: the deploy job at its link and its migrations push, and an operator's shell until it reads the new one. Make no deploy meanwhile. Expected afterwards: the next deploy passes its migrations push and its settings check on the new password.
-
-On staging, on 2026-12-02, the password was changed by this route in one unattended sitting, `190.1.1-15-staging-secrets-sitting.sh`, kept with the phase's planning record. The `PATCH` answered 200 at 10:26:15Z. The new password connected over the session pooler, under `verify-full`, at the first try, and the old one was refused one second later. The environment's secret was set two seconds after the `PATCH`, at 10:26:17Z, and the plan of the Supabase root with the new password read no change. No deploy ran in between. The deploy runs that followed connected with the new password: run 46877899932 pushed migration `00008` with it, and [run 46881146815](https://github.com/OpenVAA/voting-advice-application/actions/runs/46881146815), green end to end, read the database's migration history equal to the manifest and its schema diff empty, then passed its settings check. No password was printed. See the [Observations of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#observations).
+A deploy between the two steps fails at the link of the migrations, so make none. Expected afterwards: `psql` connects with the new password read at a prompt, and the next deploy passes its migrations step.
 
 ### The publishable key and the secret key
 

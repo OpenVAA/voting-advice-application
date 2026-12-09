@@ -100,18 +100,20 @@ export class Writer {
    *      `bulk_import`'s internal `processing_order` resolves ref sentinels between collections. An election's constituency groups and a constituency group's constituencies travel as the items' link keys, and `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` after the constituencies and before the first nomination, in the same transaction.
    *   4. `importAnswers` — stitches `candidate.answersByExternalId` → `candidate.answers` JSONB by resolving question external_ids to UUIDs (separate transaction).
    *   5. `linkQuestionScopes` — processes the `_elections` / `_constituencies` sentinels of question categories and questions: updates their `election_ids` / `constituency_ids` JSONB (separate transaction). The constituency join tables are already written by step 3.
+   *   5b. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.
    *   6. **Pass 5** — the question references of every `app_settings` row are resolved to the ids of the questions written by step 3, and `updateAppSettings` writes each row (`merge_jsonb_column` RPC) — routes around the `UNIQUE(project_id)` conflict that `bulk_import` cannot handle for this table. The rows are written as the template states them, not as the schema's parse normalises them.
    *   7. `feedback` rows are SKIPPED with a logger warning.
    *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place (162.1 D-21).
    *
    * @param options.openForVoters - the resolved template's `openForVoters`; both callers (`cli/seed.ts`, the E2E `setupFromTemplate`) pass it, because this method receives rows, not the template.
+   * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual.
    * @param options.templateName - the template's name or path, which a refusal of its settings names.
    * @throws Error when an `app_settings` row is refused by `StoredSettingsSchema`; nothing is written then.
    */
   async write(
     data: Record<string, Array<Record<string, unknown>>>,
     externalIdPrefix = 'seed_',
-    options: { openForVoters?: boolean; templateName?: string } = {}
+    options: { openForVoters?: boolean; portraits?: boolean; templateName?: string } = {}
   ): Promise<{ portraits: number }> {
     const bulkData: Record<string, Array<Record<string, unknown>>> = { ...data };
 
@@ -153,9 +155,9 @@ export class Writer {
     // Pass 3: question category and question → election and constituency refs. The constituency join tables were written by Pass 1.
     await this.client.linkQuestionScopes(bulkData);
 
-    // Pass 4: portrait upload.
+    // Pass 4: portrait upload, unless the template turns portraits off.
     // Runs AFTER linkQuestionScopes (candidates have UUIDs assigned by bulk_import) and BEFORE updateAppSettings. Skips silently if no candidates present; throws on upload/update errors to keep the run atomic.
-    const portraits = await this.uploadPortraits(externalIdPrefix);
+    const portraits = options.portraits === false ? 0 : await this.uploadPortraits(externalIdPrefix);
 
     // Pass 5: app_settings via merge_jsonb_column.
     // Each row is deep-merged into the stored settings, except that a row naming `contestantApp.servedEntityTypes` replaces the stored map whole (`SETTINGS_REPLACED_WHOLE`), so the project serves exactly the types the row lists.

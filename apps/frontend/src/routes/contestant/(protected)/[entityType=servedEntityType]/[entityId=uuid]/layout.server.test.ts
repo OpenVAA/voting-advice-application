@@ -11,6 +11,7 @@
  * 5. **A failed read of the entity** is answered as data, whatever its cause: the load logs it and resolves `{ entityReadFailed: true }`, and nobody is signed out or redirected.
  * 6. **An entity with no nomination** is served like any other: nobody is signed out or redirected, no question is read, and the load resolves the entity's user data with question data that holds no category and no question.
  * 7. **The request's locale.** The entity, with its nominations, and the questions are both read in the locale of the request.
+ * 8. **An admin acting as the entity** is served the entity the parent names, read through the admin's reads, with no membership check: the empty list decides nothing. An entity the read does not find is redirected to the Admin App's contestant list with status 307, a failed read is answered as for any user, and the questions are read as for any user.
  *
  * `#lib/api/dataWriter` and `#lib/api/dataProvider` are replaced, so no Supabase client is built, and the runtime's `getLocale` answers what a case sets. The fake locals carry a sign-out spy, and the cases that could reach a sign-out assert that it was never called.
  */
@@ -36,9 +37,11 @@ vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider }));
 vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({ ...(await importOriginal<object>()), getLocale }));
 
 const APP_ROOT = '/contestant';
+const ADMIN_CONTESTANT_LIST = '/admin/contestants';
 
 /** The generated event type names this route's own id and locals; the erased signature below is the surface the load touches. */
 type FakeEvent = {
+  depends: (...deps: Array<string>) => void;
   fetch: typeof fetch;
   locals: { supabase: { auth: { signOut: (options: { scope: string }) => Promise<{ error: null }> } } };
   params: { entityType: string; entityId: string; questionId?: string };
@@ -90,6 +93,7 @@ function paramsOf({ type, id }: Pick<UserEntity, 'type' | 'id'>): FakeEvent['par
  */
 function makeEvent(params: FakeEvent['params'], parent: unknown): FakeEvent {
   return {
+    depends: vi.fn(),
     fetch: fakeFetch,
     locals: { supabase: { auth: { signOut } } },
     params,
@@ -394,4 +398,71 @@ describe("routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.t
       expect(getQuestionData).toHaveBeenCalledWith({ electionId: ['election-1'], locale });
     }
   );
+});
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.server.ts — an admin acting as the entity', () => {
+  /** What the user-level load resolves to for an admin acting as the given entity. */
+  function actingAs(entity: Pick<UserEntity, 'type' | 'id'>) {
+    return {
+      gate: null,
+      user: USER,
+      entities: [],
+      actAs: { entityType: entity.type, entityId: entity.id, contestantLock: null }
+    };
+  }
+
+  it.each([
+    ['a candidate', CANDIDATE],
+    ['an organization', ORGANIZATION]
+  ] as const)(
+    "reads %s no list holds through the admin's reads, and resolves its user data and the question data",
+    async (_, entity) => {
+      const entityData = entityDataFor(entity);
+      getEntityUserData.mockResolvedValue(entityData);
+      getQuestionData.mockResolvedValue(QUESTION_DATA);
+
+      const data = await runLoad(makeEvent(paramsOf(entity), actingAs(entity)));
+
+      expect(getEntityUserData).toHaveBeenCalledWith({
+        type: entity.type,
+        id: entity.id,
+        loadNominations: true,
+        locale: 'en',
+        asAdmin: true
+      });
+      expect(getQuestionData).toHaveBeenCalledWith({ electionId: ['election-1'], locale: 'en' });
+      expect(data).toEqual({ questionData: QUESTION_DATA, contestantUserData: entityData });
+      expect(signOut).not.toHaveBeenCalled();
+    }
+  );
+
+  it("redirects to the Admin App's contestant list when the admin's read finds no entity", async () => {
+    getEntityUserData.mockResolvedValue(undefined);
+
+    const redirected = await redirectOf(runLoad(makeEvent(paramsOf(CANDIDATE), actingAs(CANDIDATE))));
+
+    expect(redirected).toMatchObject({ status: 307, location: ADMIN_CONTESTANT_LIST });
+    expect(getQuestionData).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("answers a failed read of the admin's as a failed read, and redirects nowhere", async () => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    getEntityUserData.mockRejectedValue(new TypeError('fetch failed'));
+
+    const data = await runLoad(makeEvent(paramsOf(CANDIDATE), actingAs(CANDIDATE)));
+
+    expect(data).toEqual({ entityReadFailed: true });
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('serves an entity with no nomination with no question read', async () => {
+    const entityData = entityDataFor(CANDIDATE, []);
+    getEntityUserData.mockResolvedValue(entityData);
+
+    const data = await runLoad(makeEvent(paramsOf(CANDIDATE), actingAs(CANDIDATE)));
+
+    expect(data).toEqual({ questionData: { categories: [], questions: [] }, contestantUserData: entityData });
+    expect(getQuestionData).not.toHaveBeenCalled();
+  });
 });

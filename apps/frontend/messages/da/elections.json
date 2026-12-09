@@ -1,5 +1,6 @@
 {
   "elections": {
+    "selectFirst": "Vælg mindst ét valg for at fortsætte.",
     "title": "Vælg et valg"
   }
 }

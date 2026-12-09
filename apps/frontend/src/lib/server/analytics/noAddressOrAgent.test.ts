@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Standing assertion that the analytics source never reads a client address or a user agent, and never computes a hash.
+ * Standing assertion that the source of analytics and of client error reporting never reads a client address or a user agent, and never computes a hash.
  *
- * Usage events must not be joinable to a person. The relay reads a fixed set of request headers and builds every event from scratch; nothing derives an identifier from who sent the request. A hash of address and user agent is the usual way such an identifier creeps back in, so the guard forbids the means of building one as well as the inputs: the client address accessor, the user-agent and forwarded-address headers, and the hashing functions.
+ * Usage events and client error records must not be joinable to a person. The relay and the client error handler each read a fixed set of request headers and build every event or record from scratch; nothing derives an identifier from who sent the request. A hash of address and user agent is the usual way such an identifier creeps back in, so the guard forbids the means of building one as well as the inputs: the client address accessor, the user-agent and forwarded-address headers, and the hashing functions.
  *
  * ## Correctness invariants, each one a distinct way this file could hand back a false pass
  *
- * 1. **The scan must reach real source.** Each of the four roots must yield at least one scanned file, asserted first in its own block. A mis-rooted walk would pass every zero-count check while measuring nothing.
+ * 1. **The scan must reach real source.** Each of the seven roots must yield at least one scanned file, asserted first in its own block. A mis-rooted walk would pass every zero-count check while measuring nothing.
  * 2. **The scan must be able to fail.** The control hands the same scanning function a text that holds a forbidden token and expects it reported.
  * 3. **The exclusion must not widen.** Test files plant these tokens on purpose, and the shared event fixtures are test data. Both are excluded by a rule that is itself asserted, so it cannot silently grow to cover application source.
  *
@@ -22,12 +22,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** The frontend source root, resolved from this file's own location so a run from any working directory measures the same set. */
 const SOURCE_ROOT = path.resolve(HERE, '..', '..', '..');
 
-/** The directories that hold analytics code, relative to the source root, with forward slashes. */
+/** The directories that hold analytics and client error reporting code, relative to the source root, with forward slashes. */
 const SCANNED_ROOTS: ReadonlyArray<string> = [
   'lib/server/analytics',
   'lib/analytics',
   'lib/contexts/app/tracking',
-  'routes/api/usage'
+  'routes/api/usage',
+  'lib/clientErrors',
+  'lib/server/clientErrors',
+  'routes/api/client-error'
 ];
 
 /** Directory names that never hold hand-written source. */
@@ -149,11 +152,11 @@ describe('the scan is not vacuous', () => {
   });
 });
 
-describe('the analytics source reads no address and no user agent, and computes no hash', () => {
+describe('the analytics and client error source reads no address and no user agent, and computes no hash', () => {
   it('no scanned file holds a forbidden token', () => {
     expect(
       FINDINGS,
-      `These lines read a client address or a user agent, or compute a hash:\n${FINDINGS.join('\n')}\nUsage events must not be joinable to a person; remove the read from the file instead of widening the exclusion.`
+      `These lines read a client address or a user agent, or compute a hash:\n${FINDINGS.join('\n')}\nUsage events and client error records must not be joinable to a person; remove the read from the file instead of widening the exclusion.`
     ).toEqual([]);
   });
 });

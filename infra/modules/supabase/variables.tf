@@ -106,12 +106,13 @@ variable "public_project_id" {
 }
 
 variable "identity_provider" {
-  description = "The non-secret settings of bank authentication, which identity-callback reads: the provider type, signicat-ftn or idura-ftn, the client id the token's audience must be, the URL of the provider's signing key set and its issuer, the last two verbatim from its live openid-configuration. Sent to the function as IDENTITY_PROVIDER_TYPE, IDENTITY_PROVIDER_CLIENT_ID, IDENTITY_PROVIDER_JWKS_URI and IDENTITY_PROVIDER_ISSUER, with the two secrets identity_provider_decryption_jwks and identity_callback_server_secret. Each must equal the frontend task's value of the same name, PUBLIC_IDENTITY_PROVIDER_TYPE and PUBLIC_IDENTITY_PROVIDER_CLIENT_ID for the first two. Null, the default, sends no identity-provider secret, and identity-callback refuses every call."
+  description = "The non-secret settings of bank authentication, which identity-callback reads: the provider type, signicat-ftn or idura-ftn, the client id the token's audience must be, the URL of the provider's signing key set and its issuer, the last two verbatim from its live openid-configuration. Sent to the function as IDENTITY_PROVIDER_TYPE, IDENTITY_PROVIDER_CLIENT_ID, IDENTITY_PROVIDER_JWKS_URI and IDENTITY_PROVIDER_ISSUER, with the two secrets identity_provider_decryption_jwks and identity_callback_server_secret. The optional identity_match_mask, a JSON object such as {\"keepStart\":7,\"keepEnd\":1,\"mask\":\"***\"}, sets how contestant-admin masks an identifier the provider matched on (the characters kept at its start and end, 0 to 64, and the text between them, at most 16 characters); it is sent as IDENTITY_MATCH_MASK only when set, and unset means that default. Each must equal the frontend task's value of the same name, PUBLIC_IDENTITY_PROVIDER_TYPE and PUBLIC_IDENTITY_PROVIDER_CLIENT_ID for the first two. Null, the default, sends no identity-provider secret, and identity-callback refuses every call."
   type = object({
-    type      = string
-    client_id = string
-    jwks_uri  = string
-    issuer    = string
+    type                = string
+    client_id           = string
+    jwks_uri            = string
+    issuer              = string
+    identity_match_mask = optional(string)
   })
   default = null
 
@@ -123,6 +124,11 @@ variable "identity_provider" {
   validation {
     condition     = var.identity_provider == null || (startswith(try(var.identity_provider.jwks_uri, ""), "https://") && startswith(try(var.identity_provider.issuer, ""), "https://") && try(var.identity_provider.client_id, "") != "")
     error_message = "identity_provider needs a client_id, and a jwks_uri and an issuer that start with https://."
+  }
+
+  validation {
+    condition     = try(var.identity_provider.identity_match_mask, null) == null || can(keys(jsondecode(var.identity_provider.identity_match_mask)))
+    error_message = "identity_provider.identity_match_mask must be null or a JSON object, such as {\"keepStart\":7,\"keepEnd\":1,\"mask\":\"***\"}."
   }
 }
 

@@ -1,0 +1,302 @@
+# Contestant App launch
+
+This page is the procedure for opening, running and closing the Contestant App of the deployment `nuorten-2027`, which serves `https://nuortenvaalikone.openvaa.org` and deploys from the branch `deploy/nuorten-2027`. It is written for the deployment's operator. The deployment's own roots are in the repository `OpenVAA/deploy-nuortenvaalikone`, and this page names its production Supabase project only by its root there, `infra/envs/nuorten-2027/supabase`: the project's ref, its keys and its address are kept in that repository and in the operator's shell, never here.
+
+Each section below says when the procedure is used, gives its command and the result to expect, and names where it was carried out or which tests prove its effect. The commands run from a checkout of this repository, with the connection and the credentials each one needs in the operator's own shell. Scaling, restoring and tearing a deployment down are on [Operations](/developers-guide/deployment/operations).
+
+## The settings command
+
+**When:** every step below that opens, locks, re-opens or closes the Contestant App, or switches the maintenance page, and every read of the launch state.
+
+The Contestant App's access is four values of the project's settings, held in the `settings` column of its row of `public.app_settings`. [`infra/scripts/contestant-access.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/scripts/contestant-access.sql) reads them, or sets one of them and reads the row back. It connects as `postgres` with the libpq variables `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE` and `PGPASSWORD`, through the session pooler or a direct connection, never through the transaction pooler on port 6543. `PUBLIC_PROJECT_ID` names the project. Without `CONTESTANT_ACCESS_SET` the command reads and writes nothing; with `CONTESTANT_ACCESS_SET=<key>=<value>` it sets that one key. No value is given with `-v` or in a connection URL.
+
+```bash
+# The read: writes nothing
+PUBLIC_PROJECT_ID=<project id> psql -X -f infra/scripts/contestant-access.sql
+
+# A set of one key
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=<key>=<value> \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+| Key                          | Setting it writes                                             | Values                                                                                    |
+| ---------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `contestantApp`              | `access.contestantApp`                                        | `true`, the app is open; `false`, it is closed to every contestant                        |
+| `contestantEditing`          | `access.contestantEditing`                                    | `open`, `nominationsLocked` or `locked`                                                   |
+| `underMaintenance`           | `access.underMaintenance`                                     | `true`, every app shows the maintenance page; `false`                                     |
+| `candidateRegistrationModes` | `contestantApp.servedEntityTypes.candidate.registrationModes` | a comma list of `identity_provider`, `email` and `code`, or nothing, which stores no mode |
+
+Expected: the read prints `contestant_app`, `contestant_editing`, `under_maintenance` and `candidate_registration_modes`, each followed by `source=stored` for a value the row holds, `source=default` for the shipped default of a value it does not hold, or `source=invalid` for a stored value the database or the screens do not read; then `open_for_voters`. A set prints the four values twice, with the prefixes `before_` and `after_`, then `open_for_voters` and `changed=yes`, or `changed=no` when the value already was the stored one and nothing was written. For example, closing the app on a project as `infra/scripts/bootstrap.sql` leaves it:
+
+```
+before_contestant_app=true source=default
+before_contestant_editing=open source=default
+before_under_maintenance=false source=default
+before_candidate_registration_modes=identity_provider source=stored
+after_contestant_app=false source=stored
+after_contestant_editing=open source=default
+after_under_maintenance=false source=default
+after_candidate_registration_modes=identity_provider source=stored
+open_for_voters=false
+changed=yes
+```
+
+The exit status is psql's: 0 when the values are printed and a set is stored and read back, 2 when the connection is refused or lost, and 3 for a finding, in an error whose message begins `contestant-access:`, with nothing written. A finding is an unknown key or value, a project without a settings row, a value read back other than the one asked for, or a new row that the database's own readers of the settings refuse. A row that already holds a value those readers refuse makes every set exit 3 until it is repaired; the read shows that value as `source=invalid`. The project id is never printed.
+
+When a change reaches whom:
+
+- Pages are not cached at the edge, and every document load reads the settings, so a new page load sees a change at once.
+- The database enforces `contestantEditing` on the next write, whatever an open tab still shows: a locked write is refused at once. While `contestantApp` is `false` it also honours no entity invitation and registers nobody through the identity provider.
+- A tab that is already open keeps the settings it loaded until its next reload.
+
+Three more things the command does not change:
+
+- `access.voterApp` and the project's `open_for_voters` are separate. `open_for_voters` is a column of the project's row of `public.projects`: while it is false, an anonymous visitor reads none of the project's content and only four of its settings values. `access.voterApp` is a setting that shows or hides the Voter App. The command prints `open_for_voters` and writes neither.
+- A project made by `infra/scripts/bootstrap.sql` holds no `access` member, so until the first write it serves an open Contestant App with editing `open`. Closing it is the first step [before launch](#before-launch).
+- The Contestant App's notification, `notifications.contestantApp`, is optional and is not a key of the command, because its value is a translated object rather than a word. It is set in Supabase Studio's table editor, as [App settings § notifications](/publishers-guide/app-settings#notifications) describes.
+
+The command is checked on an isolated database seeded by `bootstrap.sql` by [`infra/scripts/check-contestant-access.sh`](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/scripts/check-contestant-access.sh), which CI runs.
+
+## Before launch
+
+**When:** in the weeks before the Contestant App opens, once the deployment serves its production build and the production project is bootstrapped.
+
+### Closing the Contestant App until launch day
+
+**When:** first of all, as soon as the production project is bootstrapped. The operator runs it by hand with the production connection, outside any checking session, and the app stays closed until launch day.
+
+```bash
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantApp=false \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`, or `changed=no` when the app was already closed. A new load of `https://nuortenvaalikone.openvaa.org/contestant` shows the maintenance page instead of the sign-in page.
+
+### Checks on the production project
+
+**When:** before launch day, after the closing step. Each check below reads and writes nothing; the settings command is used here in its read form only.
+
+1. **The conformance probe**, run from a checkout of this repository at the commit the downstream deploy took, with `SUPABASE_ACCESS_TOKEN`, the production project's `SUPABASE_PUBLISHABLE_KEY` and its session-pooler connection in the `PG*` variables:
+
+   ```bash
+   node infra/scripts/probe-hosted.mjs \
+     --root <downstream clone>/infra/envs/nuorten-2027/supabase
+   ```
+
+   Expected: a `PASS` line for every check and exit 0. The probe compares the project with the configuration, the functions and the migrations of the checkout it runs from, so a function or migration finding from a checkout at another version is version skew, not a defect: run it again from the right commit before reading it as one. See [Hosted Supabase settings § How to verify](/developers-guide/deployment/hosted-settings#how-to-verify).
+
+2. **The identity callback refuses a wrong secret.** `PROJECT_URL` is the project's API address, from the downstream repository:
+
+   ```bash
+   curl -sS -X POST -H 'Content-Type: application/json' \
+     -H "x-identity-callback-secret: wrong-$(openssl rand -hex 8)" \
+     --data '{}' -w '\n%{http_code}\n' \
+     "$PROJECT_URL/functions/v1/identity-callback"
+   ```
+
+   Expected: `{"result":"refused"}` and `401`. The function refuses a caller with a wrong secret before it reads the body, so nothing is written. `{"result":"configuration"}` with `500` instead means the function's `IDENTITY_CALLBACK_SERVER_SECRET` is not set on the project, a finding to fix through the deployment's Supabase root before launch.
+
+3. **The deployment settings**, with the same connection:
+
+   ```bash
+   psql -X -f infra/scripts/check-deployment-settings.sql
+   ```
+
+   Expected: exit 0 and one line `access_caller_max=<n>`.
+
+4. **The project's default locale:**
+
+   ```bash
+   psql -X -At -c "select default_locale from public.projects where id = '$PUBLIC_PROJECT_ID'"
+   ```
+
+   Expected: `fi`.
+
+5. **The app name's translation override:**
+
+   ```bash
+   psql -X -At -c "select customization #> array['translationOverrides','dynamic.appName'] is not null from public.app_settings where project_id = '$PUBLIC_PROJECT_ID'"
+   ```
+
+   Expected: `t`. The key holds a dot, so the path is written as an array.
+
+6. **The frontend's start-up log.** In CloudWatch Logs Insights, on the deployment's log group (`terraform output -raw log_group_name` of its AWS root, `/openvaa/nuorten-2027/frontend`), over the time since the running task started:
+
+   ```
+   filter @message like "but this build's base locale is"
+   | stats count() as n
+   ```
+
+   Expected: no row, or `n` 0. A line means the build's base locale and `projects.default_locale` disagree, and the line names the fix.
+
+7. **The launch state**, the settings command's read:
+
+   ```bash
+   PUBLIC_PROJECT_ID=<project id> psql -X -f infra/scripts/contestant-access.sql
+   ```
+
+   Expected: exit 0, `contestant_app=false source=stored` once the closing step has run, and the other four lines as the launch is planned. The five lines are recorded as the launch state.
+
+### Checks made off production
+
+**When:** in the same period, on staging or on a local stack, because on the production project they would write accounts, need a real person's bank identity or change its configuration.
+
+- **A bank sign-in completes.** On staging, whose identity provider is the provider's test environment, a sign-in with a test identity reaches the candidate home. On production it would need a real person's bank identity and would create an account.
+- **The shared per-address sign-in budget.** Measured on staging, because it writes test accounts and drives the auth service into its rate limit. The result is recorded under [Known residuals](/developers-guide/backend/authentication#known-residuals) of the authentication page.
+- **The identity callback's secret unset on the function's side.** Observed on a local stack, whose default edge runtime carries no identity provider secret: a POST that carries the header is answered `500 {"result":"configuration"}`, and the function's log names `IDENTITY_CALLBACK_SERVER_SECRET`. [`serverCredential.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/identity-callback/serverCredential.test.ts) pins the same.
+- **The secret unset on the frontend's side** cannot be reached: while an identity provider is configured, the frontend server refuses to start without `IDENTITY_CALLBACK_SERVER_SECRET` ([`requiredEnv.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/startup/requiredEnv.test.ts)), so a task without it never starts and the circuit breaker rolls the release back, as [Incident: rolling back](#incident-rolling-back) describes.
+
+## Opening the Contestant App
+
+**When:** launch day, when candidates may register and answer.
+
+```bash
+export PUBLIC_PROJECT_ID=<project id>
+CONTESTANT_ACCESS_SET=candidateRegistrationModes=identity_provider \
+  psql -X -f infra/scripts/contestant-access.sql
+CONTESTANT_ACCESS_SET=contestantEditing=open \
+  psql -X -f infra/scripts/contestant-access.sql
+CONTESTANT_ACCESS_SET=contestantApp=true \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+Expected: each run exits 0, and the three runs print `after_candidate_registration_modes=identity_provider source=stored`, `after_contestant_editing=open source=stored` and `after_contestant_app=true source=stored`. The app opens last, so it opens with its registration and editing already as launched. A new load of `https://nuortenvaalikone.openvaa.org/contestant` shows the sign-in page, with registration through the identity provider. The effect of `contestantApp` is proven by [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts), and the sign-in and registration pages a candidate is offered while the project is still closed to voters by [`perm-closed-project.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-closed-project.spec.ts).
+
+## Locking answers
+
+**When:** the candidates' editing period ends. When nominations are to be frozen before the answers, lock the nominations first and the answers later.
+
+```bash
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantEditing=nominationsLocked \
+  psql -X -f infra/scripts/contestant-access.sql
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantEditing=locked \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+Expected: `after_contestant_editing=nominationsLocked source=stored`, then `after_contestant_editing=locked source=stored`. The database enforces both on the next write. Under `nominationsLocked` candidates can no longer add, change or remove their own nominations, and still edit their answers and profile. Under `locked` they can change nothing of their own, neither answers, profile, images nor nominations, and nobody can register. Administrators still edit for them by acting as them, which [`act-as-locks.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-candidate-editing/act-as-locks.spec.ts) proves under each lock, together with the candidate's own session staying locked out.
+
+## Re-opening
+
+**When:** answers were locked and candidates must edit again, for instance after a deadline is extended.
+
+```bash
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantEditing=open \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+Expected: `after_contestant_editing=open source=stored`. The next write of a candidate is accepted; an open tab shows the editable pages on its next reload.
+
+## Closing the Contestant App
+
+**When:** the candidate period is over and the app is no longer to be served to contestants.
+
+```bash
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=contestantApp=false \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+Expected: `after_contestant_app=false source=stored`. The Contestant App shows the maintenance page to every contestant, and the database honours no entity invitation and registers nobody through the identity provider. It does not refuse a signed-in candidate's write by itself, so lock editing first (`contestantEditing=locked`, [Locking answers](#locking-answers)) when the answers are final. The Voter App and the Admin App are not affected, and administrators can still act as a contestant.
+
+## Incident: the maintenance page
+
+**When:** the service must be taken out of use for a while, for instance during a fault or a repair.
+
+```bash
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=underMaintenance=true \
+  psql -X -f infra/scripts/contestant-access.sql
+# when the incident is over
+PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=underMaintenance=false \
+  psql -X -f infra/scripts/contestant-access.sql
+```
+
+Expected: `after_under_maintenance=true source=stored`, and a new page load of every app shows the maintenance page; then `after_under_maintenance=false source=stored`, and the apps are served again. The page shows in every app, the Admin App included, so it is switched off with the command, not from the Admin App. [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts) proves that both the Voter App and the Contestant App show it.
+
+Its limits:
+
+- It needs the frontend and the database to answer, because the page is drawn from the settings the frontend reads.
+- An anonymous visitor of a project closed to voters reads only four settings values, and `underMaintenance` is not one of them, so the Contestant App's sign-in and registration pages do not show the maintenance page while `open_for_voters` is false. During candidate registration, set `contestantEditing=locked` beside it as well, which the database enforces on every contestant write at once, and back to `open` afterwards.
+- It hides the interface and refuses no write. When writes must stop, lock editing too.
+- When the frontend itself is down, the page cannot be drawn. The ECS circuit breaker keeps the old task serving while a release fails to start, and when no task answers, the CDN passes its own error answer through.
+- The page does not reload itself when maintenance ends, so support asks visitors to reload.
+
+## Incident: rolling back
+
+**When:** a release misbehaves in production.
+
+There are three layers, and nothing in them is built for this page:
+
+1. **A release whose tasks fail to start** is rolled back by the ECS deployment circuit breaker without anyone acting, and the old task serves meanwhile. It was rehearsed on staging; see [Operations § Rollback](/developers-guide/deployment/operations#rollback).
+2. **A release that starts but misbehaves** is returned to the image of the last good commit by a hand plan and apply of the deployment's AWS root with that image's digest. It changes the task definition's image and nothing else, so it reverts the frontend only. It is made from a clone of `OpenVAA/deploy-nuortenvaalikone`, with a shell signed in to the AWS account, and never while a deploy run waits or runs, because a saved plan is refused once the state changes under it. The registry keeps the newest 50 images (`max_images`), so the image must still be among them.
+3. **Functions and migrations go forward only.** A fixing or reverting commit is pushed to `deploy/nuorten-2027` and goes through the gated pipeline. The deploy branch is never force-pushed.
+
+The second layer, step by step:
+
+```bash
+# No deploy run may wait or run: none of these may be queued, waiting, pending or in progress
+gh run list --repo OpenVAA/deploy-nuortenvaalikone --workflow deploy.yml --limit 5
+
+T=infra/envs/nuorten-2027/aws
+CLUSTER=$(terraform -chdir="$T" output -raw cluster_name)    # openvaa-nuorten-2027
+SERVICE=$(terraform -chdir="$T" output -raw service_name)    # openvaa-nuorten-2027-frontend
+
+# Record the digest that runs now, for the restore
+R=$(infra/scripts/running-image-digest.sh --cluster "$CLUSTER" --service "$SERVICE" \
+  | sed -n 's/^running_image_digest=//p')
+
+# The earlier image's digest, by its tag, the full commit id
+P=$(aws ecr describe-images --repository-name <repository> \
+  --image-ids imageTag=<last good commit> \
+  --query 'imageDetails[0].imageDigest' --output text)
+
+terraform -chdir="$T" plan -input=false -var "image_digest=$P" -out=tfplan
+terraform -chdir="$T" apply -input=false tfplan
+aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+curl -sS https://nuortenvaalikone.openvaa.org/api/health
+```
+
+`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected: `R` and `P` are both `sha256:` digests and differ. The plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`; any other plan is not applied. After the apply the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, make the same plan, apply, wait and health read with `R`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
+
+## Incident: errors and support
+
+**When:** candidates report problems, or errors appear in the logs.
+
+- **Accounts and contestants.** The Admin App's contestant list, `/admin/contestants`, finds a candidate by name, address or external id, and the contestant page fixes the account: it changes an address, mails or copies a sign-in link, and invites a new address. See [Admin app § Contestants](/developers-guide/admin-app#contestants).
+- **Editing for a candidate.** The contestant page's **Open in Contestant App** acts as the candidate, and the administrator edits the profile, the answers and the nominations, also while editing is locked. See [Admin app § Acting as a contestant](/developers-guide/admin-app#acting-as-a-contestant).
+- **What waits for an administrator.** The pending-tasks queue, `/admin/pending-tasks`, lists what waits for review, oldest first. See [Admin app § Pending tasks](/developers-guide/admin-app#pending-tasks).
+- **Errors in the browser.** The client error records are read with the Logs Insights query of [Operations § Client errors](/developers-guide/deployment/operations#reading-them), on the deployment's log group `/openvaa/nuorten-2027/frontend`. Where the deployment forwards to PostHog, the same records are `$exception` events, counted for one build with:
+
+  ```bash
+  POSTHOG_PERSONAL_API_KEY=... infra/scripts/posthog-read.sh --project <digits> \
+    --mode exception-count --probe <build> --since <utc> --until <utc>
+  ```
+
+  Expected: one line `ph_exception_events=<n>`.
+
+- **A known peak**, such as the opening day, is handled by raising the service's floor beforehand, as [Operations § Election-day scaling](/developers-guide/deployment/operations#election-day-scaling) describes.
+
+## Capacity
+
+**When:** before launch, to size the service for the opening day.
+
+The candidate load test measures how many candidates a minute can sign in, fill their profile and answer their questions while the stack stays within its thresholds:
+
+```bash
+infra/scripts/load-check/candidate-load-check.sh
+```
+
+Its arguments, accounts and thresholds are described in [§ The candidate load test](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/scripts/load-check/README.md#the-candidate-load-test) of the load check's README.
+
+<!-- capacity-figure-pending -->
+
+- The figure, in sign-in sessions per minute: to be filled from the staging load run.
+- The bound that set it: to be filled from the staging load run.
+- The date it was measured: to be filled from the staging load run.
+- The build it was measured against: to be filled from the staging load run.
+- The peak it was measured against, with its assumptions: to be filled from the staging load run.
+
+## What this procedure does not cover
+
+**When:** read this before relying on the page during an incident.
+
+- A static page served by the CDN while the frontend is down. Until one exists, visitors then see the CDN's own error answer.
+- An automatic rollback when a deploy's smoke run fails. A release that starts but fails its checks is rolled back by hand, as [Incident: rolling back](#incident-rolling-back) describes.

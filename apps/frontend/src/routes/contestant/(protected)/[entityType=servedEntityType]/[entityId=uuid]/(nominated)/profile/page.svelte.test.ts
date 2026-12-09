@@ -9,7 +9,8 @@
  * 4. **What an edit hands the store.** A name as a plain value by locale, a colour as an object holding `normal` alone, or `null`.
  * 5. **Nothing of the entity's nominations.** The page has no section, heading or field for them whatever the store holds, and looks nothing up on the data root.
  * 6. **The three outcomes of a save.** A stored save navigates, after the list of the user's entities is read again when it shows a stored property. A refused name and a failed save stay on the page, each with its own sentence in the one message region, and with focus on the Save button. A failed save reads the answers lock alone, and runs no load again unless that read finds answers locked: then the page's data is read again and the page shows the answers-locked note and no failure, with focus on the Return button. While the lock is read as open, or cannot be read, the page stays as it is, with its edits, and says that the save failed. The store's `save`, the lock's reader and the navigation module's `goto` and `invalidateAll` are spies.
- * 7. **The Save button's label and where a stored save leads.** The label follows the saved data with the draft, and the target follows the entity's task state as the save leaves it. The fake context's task state is the real `taskStateOf` over the box's saved facts, and a fake save rewrites the box before it resolves, so a case can tell a target read after the save from one computed before it.
+ * 7. **A field that holds an entry it refused.** While a web address field or the colour field holds an entry that is not one, Save stores nothing: it stays focusable, is described by the sentence naming the field, and a press moves focus to the field. The sentence about the required fields describes Save while one is unanswered.
+ * 8. **The Save button's label and where a stored save leads.** The label follows the saved data with the draft, and the target follows the entity's task state as the save leaves it. The fake context's task state is the real `taskStateOf` over the box's saved facts, and a fake save rewrites the box before it resolves, so a case can tell a target read after the save from one computed before it.
  *
  * The fake context is the shared `fakeContestantContext`: its members are reactive behind getters over one raw state box, as the real accessors are. The box is raw so that the user data a case puts in it reaches an `Input` as the plain object the real store hands out. Messages are their keys, except the two locked name sentences, which are their keys followed by the support link's placeholder.
  */
@@ -17,9 +18,12 @@
 import { log } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { hasActiveNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { hasNomination, taskStateOf } from '#lib/contestant/tasks/taskState.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { EntityNomination, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 
 /** A question as the page and `QuestionInput` read one. */
 type FakeQuestion = {
@@ -27,10 +31,17 @@ type FakeQuestion = {
   name: string;
   info: string;
   type: 'text';
+  /** A text question's subtype: `link` makes its field take a web address. */
+  subtype?: 'link' | 'email';
   required: boolean;
-  customData: { locked?: boolean };
+  customData: { locked?: boolean; longText?: boolean };
+  /** The question's category, which the grouping cases set. */
+  category?: FakeCategory;
   isAnswered: (answer?: { value?: unknown } | null) => boolean;
 };
+
+/** A category as the page reads one. */
+type FakeCategory = { id: string; name: string };
 
 /** A fake question's `isAnswered`: any saved value answers it. */
 function answeredByAnyValue(answer?: { value?: unknown } | null): boolean {
@@ -39,11 +50,18 @@ function answeredByAnyValue(answer?: { value?: unknown } | null): boolean {
 
 /** Everything the page reads from the contestant context. */
 type Box = {
+  /** The administrator's act-as state, while one acts as the entity. */
+  actAs: ActAsState | undefined;
   selectedEntity: UserEntity | undefined;
   answersLocked: boolean;
   current: EntityUserData<true> | undefined;
   hasUnsaved: boolean;
+  /** The ids of the drafted answers. */
+  unsavedQuestionIds: Array<string>;
+  /** The staged properties. Unset, a case that is unsaved with no drafted answer stands for one staged property. */
+  unsavedProperties?: Array<string>;
   infoQuestions: Array<FakeQuestion>;
+  infoQuestionCategories: Array<FakeCategory>;
   unansweredRequiredInfoQuestions: Array<FakeQuestion>;
   opinionQuestions: Array<FakeQuestion>;
   unansweredOpinionQuestions: Array<FakeQuestion>;
@@ -53,11 +71,14 @@ type Box = {
 };
 
 const EMPTY_BOX: Box = {
+  actAs: undefined,
   selectedEntity: undefined,
   answersLocked: false,
   current: undefined,
   hasUnsaved: false,
+  unsavedQuestionIds: [],
   infoQuestions: [],
+  infoQuestionCategories: [],
   unansweredRequiredInfoQuestions: [],
   opinionQuestions: [],
   unansweredOpinionQuestions: [],
@@ -70,6 +91,7 @@ const {
   resetProperty,
   setAnswer,
   save,
+  saveAnswers,
   resetUnsaved,
   goto,
   invalidateAll,
@@ -84,6 +106,7 @@ const {
   resetProperty: vi.fn(),
   setAnswer: vi.fn(),
   save: vi.fn(),
+  saveAnswers: vi.fn(),
   resetUnsaved: vi.fn(),
   goto: vi.fn(),
   invalidateAll: vi.fn()
@@ -117,14 +140,30 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     get hasUnsaved() {
       return held.current.hasUnsaved;
     },
+    get unsavedQuestionIds() {
+      return held.current.unsavedQuestionIds;
+    },
+    get unsavedProperties() {
+      const facts = held.current;
+      return facts.unsavedProperties ?? (facts.hasUnsaved && facts.unsavedQuestionIds.length === 0 ? ['image'] : []);
+    },
     setProperty,
     resetProperty,
     setAnswer,
     save,
+    saveAnswers,
+    /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
+    answerSaver: () => saveAnswers,
     resetUnsaved
+  },
+  get infoQuestionCategories() {
+    return held.current.infoQuestionCategories;
   },
   get requiredInfoQuestions() {
     return held.current.infoQuestions.filter((question) => question.required);
+  },
+  get nominationEntryOffered() {
+    return true;
   },
   /** The entity's task state over the box's saved facts. It is not known while the box holds no entity or no list of nominations. */
   get taskState() {
@@ -132,6 +171,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     return taskStateOf({
       entityKnown: !!facts.selectedEntity && !!facts.nominations,
       hasNomination: hasNomination(facts.nominations),
+      nominationEntryOffered: true,
       questionsReady: facts.questionsReady,
       unansweredRequiredInfoCount: facts.unansweredRequiredInfoQuestions.length,
       requiredNameMissing: false,
@@ -175,6 +215,17 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 }));
 
 vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked }));
+
+const { getNotices, requestNameChange, dismissNotice } = vi.hoisted(() => ({
+  getNotices: vi.fn(),
+  requestNameChange: vi.fn(),
+  dismissNotice: vi.fn()
+}));
+
+// The name request's notices and the request itself go through a writer of their own.
+vi.mock('#lib/contexts/utils/prepareDataWriter.ts', () => ({
+  prepareDataWriter: () => ({ getNotices, requestNameChange, dismissNotice })
+}));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
 if (typeof window.matchMedia !== 'function') {
@@ -639,6 +690,25 @@ describe('profile page — an organization', () => {
   });
 });
 
+describe('profile page — an administrator acting as the entity', () => {
+  it.each([
+    ['an unconfirmed candidate', CANDIDATE],
+    ['a confirmed candidate', { ...CANDIDATE, confirmed: true }]
+  ] as const)('locks the names of %s without a name sentence', (_, entity) => {
+    const target = render({
+      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+      selectedEntity: entity,
+      current: candidateData()
+    });
+
+    const identity = identityOf(target);
+    expect(identity.dataset.nameState).toBe('locked-act-as');
+    expect(inputOf(identity, FIRST_NAME).disabled).toBe(true);
+    expect(inputOf(identity, LAST_NAME).disabled).toBe(true);
+    expect(identity.querySelector(NAME_NOTE)).toBeNull();
+  });
+});
+
 describe('profile page — a selected entity that is not known', () => {
   it('renders a candidate’s fields, every one locked, with no name sentence', () => {
     const target = render({ selectedEntity: undefined });
@@ -958,6 +1028,33 @@ describe('profile page — the outcomes of a save', () => {
     expect(fieldsOf(target, NAME)[0].value).toBe('');
     expect(goto).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(submitOf(target));
+  });
+
+  it('stays, keeps the edits, runs no load again and says that the data changed elsewhere when the save is refused as changed, and the next save stores them', async () => {
+    save.mockResolvedValueOnce({ type: 'changed' });
+    const target = render({ selectedEntity: PARTY, current: partyData({ name: { en: 'Edited', fi: 'Muokattu' } }) });
+
+    await pressSave(target);
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    const region = saveMessageOf(target);
+    expect(region.dataset.outcome).toBe('changed');
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')?.textContent).toContain(
+      'contestantApp.common.changedElsewhere'
+    );
+    expect(identityOf(target).dataset.nameState).toBe('editable');
+    expect(submitOf(target).disabled).toBe(false);
+    expect(document.activeElement).toBe(submitOf(target));
+
+    save.mockResolvedValueOnce({ type: 'success', listedPropertySaved: false });
+    await pressSave(target);
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(region.hasAttribute('data-outcome')).toBe(false);
+    expect(goto).toHaveBeenCalledTimes(1);
   });
 
   it('says a candidate’s refused name in the candidate’s sentence', async () => {
@@ -1327,5 +1424,385 @@ describe('profile page — the note while answers are locked', () => {
     expect(identity.querySelector(SUPPORT_BUTTON)).toBeNull();
     expect(target.querySelectorAll(LOCKED_NOTE)).toHaveLength(1);
     expect(target.querySelectorAll(SUPPORT_BUTTON)).toHaveLength(1);
+  });
+});
+
+describe('profile page — the editable info questions under their categories', () => {
+  const BACKGROUND: FakeCategory = { id: 'qc-bg', name: 'Background' };
+  const CONTACT: FakeCategory = { id: 'qc-ct', name: 'Contact' };
+
+  function infoQuestion(id: string, category: FakeCategory): FakeQuestion {
+    return {
+      id,
+      name: `Question ${id}`,
+      info: '',
+      type: 'text',
+      isAnswered: answeredByAnyValue,
+      required: false,
+      customData: {},
+      category
+    };
+  }
+
+  const CATEGORY = '[data-testid="contestant-profile-info-category"]';
+  const HEADING = '[data-testid="contestant-profile-info-category-heading"]';
+  const ITEM = '[data-testid="contestant-profile-info-item"]';
+
+  function labelsIn(section: HTMLElement): Array<string | undefined> {
+    return [...section.querySelectorAll(ITEM)].map((item) => item.querySelector('label')?.textContent?.trim());
+  }
+
+  it('puts each category’s questions in a section named by its heading, in the order of the categories', () => {
+    const target = render({
+      selectedEntity: CANDIDATE,
+      current: candidateData(),
+      infoQuestionCategories: [BACKGROUND, CONTACT],
+      infoQuestions: [
+        infoQuestion('q-site', CONTACT),
+        infoQuestion('q-intro', BACKGROUND),
+        LOCKED_QUESTION,
+        infoQuestion('q-bio', BACKGROUND)
+      ]
+    });
+    const sections = [...target.querySelectorAll<HTMLElement>(CATEGORY)];
+    expect(sections.map((section) => section.tagName)).toEqual(['SECTION', 'SECTION']);
+    expect(sections.map((section) => section.querySelector(HEADING)?.textContent?.trim())).toEqual([
+      'Background',
+      'Contact'
+    ]);
+    for (const section of sections) {
+      const heading = section.querySelector<HTMLElement>(HEADING)!;
+      expect(heading.tagName).toBe('H3');
+      expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
+    }
+    expect(labelsIn(sections[0])).toEqual([
+      expect.stringContaining('Question q-intro'),
+      expect.stringContaining('Question q-bio')
+    ]);
+    expect(labelsIn(sections[1])).toEqual([expect.stringContaining('Question q-site')]);
+    expect(target.querySelectorAll(ITEM)).toHaveLength(3);
+  });
+
+  it('lists the questions of one category as before, with no heading', () => {
+    const target = render({
+      selectedEntity: CANDIDATE,
+      current: candidateData(),
+      infoQuestionCategories: [BACKGROUND],
+      infoQuestions: [infoQuestion('q-intro', BACKGROUND), infoQuestion('q-bio', BACKGROUND)]
+    });
+    expect(target.querySelector(CATEGORY)).toBeNull();
+    expect(target.querySelector(HEADING)).toBeNull();
+    expect(target.querySelectorAll(ITEM)).toHaveLength(2);
+  });
+});
+
+describe('profile page — long text saved as it is typed', () => {
+  const BIO: FakeQuestion = {
+    id: 'q-bio',
+    name: 'Biography',
+    info: '',
+    type: 'text',
+    isAnswered: answeredByAnyValue,
+    required: false,
+    customData: { longText: true }
+  };
+  const SITE: FakeQuestion = {
+    id: 'q-site',
+    name: 'Site',
+    info: '',
+    type: 'text',
+    isAnswered: answeredByAnyValue,
+    required: false,
+    customData: {}
+  };
+
+  /** The candidate's data holding `answers`, as the store hands it out. */
+  function dataWith(answers: Record<string, unknown>): EntityUserData<true> {
+    const data = candidateData();
+    return { ...data, entity: { ...data.entity, answers } } as unknown as EntityUserData<true>;
+  }
+
+  function itemOf(target: HTMLElement, name: string): HTMLElement {
+    const item = [...target.querySelectorAll<HTMLElement>('[data-testid="contestant-profile-info-item"]')].find(
+      (element) => element.textContent?.includes(name)
+    );
+    expect(item, `the item of ${name} should be rendered`).toBeDefined();
+    return item!;
+  }
+
+  /** Type a text into the biography's field and leave it. */
+  function typeBiography(target: HTMLElement, text: string): void {
+    const field = itemOf(target, BIO.name).querySelector<HTMLTextAreaElement>('textarea');
+    expect(field, 'the biography should be a textarea').not.toBeNull();
+    field!.value = text;
+    field!.dispatchEvent(new Event('input', { bubbles: true }));
+    field!.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+  }
+
+  /** The answer the page handed the store for the biography. */
+  function stagedBiography(): unknown {
+    const call = setAnswer.mock.calls.findLast(([id]) => id === BIO.id);
+    expect(call, 'the biography should be drafted').toBeDefined();
+    return call![1];
+  }
+
+  beforeEach(() => {
+    saveAnswers.mockReturnValue(new Promise(() => undefined));
+    goto.mockResolvedValue(undefined);
+  });
+
+  it('stores a long text through the autosave and shows its status, and drafts a short text as before', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [BIO, SITE] });
+    typeBiography(target, 'A long biography');
+    expect(saveAnswers).toHaveBeenCalledWith([BIO.id]);
+    expect(
+      itemOf(target, BIO.name).querySelector('[data-testid="contestant-autosave-status"]')?.getAttribute('data-status')
+    ).toBe('saving');
+    expect(itemOf(target, SITE.name).querySelector('[data-testid="contestant-autosave-status"]')).toBeNull();
+
+    commit(itemOf(target, SITE.name).querySelector<HTMLInputElement>('input[type="text"]')!, 'example.org');
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(setAnswer).toHaveBeenCalledWith(SITE.id, expect.anything());
+  });
+
+  it('asks before leaving only once the autosaved draft is changed by something else', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [BIO, SITE] });
+    typeBiography(target, 'A long biography');
+    const staged = stagedBiography();
+    box.set({
+      current: dataWith({ [BIO.id]: staged }),
+      unsavedQuestionIds: [BIO.id],
+      hasUnsaved: true
+    });
+    flushSync();
+    expect(hasActiveNavigationGuard()).toBe(false);
+
+    box.set({ current: dataWith({ [BIO.id]: { value: { en: 'Changed elsewhere' } } }) });
+    flushSync();
+    expect(hasActiveNavigationGuard()).toBe(true);
+  });
+
+  it('keeps the autosaved draft through Cancel and drops every other draft', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [BIO, SITE] });
+    typeBiography(target, 'A long biography');
+    const staged = stagedBiography();
+    box.set({
+      current: dataWith({ [BIO.id]: staged, [SITE.id]: { value: 'x' } }),
+      unsavedQuestionIds: [BIO.id, SITE.id],
+      hasUnsaved: true
+    });
+    flushSync();
+    target.querySelector<HTMLButtonElement>('[data-testid="profile-cancel"]')!.click();
+    flushSync();
+    expect(resetUnsaved).toHaveBeenCalledWith({ keep: [BIO.id] });
+  });
+});
+
+describe('profile page — a name change request', () => {
+  const OPEN = '[data-testid="profile-name-request-open"]';
+  const PENDING = '[data-testid="profile-name-request-pending"]';
+  const NOTICE = '[data-testid="profile-name-request-notice"]';
+  const DISMISS = '[data-testid="profile-name-request-dismiss"]';
+  const DIALOG = '[data-testid="profile-name-request-dialog"]';
+  const REQUEST_LAST_NAME = '[data-testid="name-request-profile-last-name"]';
+  const REQUEST_SUBMIT = '[data-testid="profile-name-request-submit"]';
+  const REJECTED_NOTICE = {
+    kind: 'name',
+    id: 'notice-1',
+    status: 'rejected',
+    nomination_id: null,
+    details: { first_name: 'Ada', last_name: 'King' },
+    reason: 'Not a legal name',
+    decided_at: '2026-12-01T10:00:00Z'
+  };
+
+  let restoreDialogs: () => void;
+
+  beforeEach(() => {
+    restoreDialogs = polyfillDialogs();
+    getNotices.mockResolvedValue({ pending: null, notices: [] });
+    requestNameChange.mockResolvedValue({ type: 'ok', id: 'r1', version: 'v1' });
+    dismissNotice.mockResolvedValue({ type: 'ok' });
+  });
+
+  afterEach(() => restoreDialogs());
+
+  it('offers a request in the identity section of a confirmed candidate, and reads the notices as its editor', async () => {
+    const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
+    await settle();
+
+    expect(identityOf(target).querySelector(OPEN)).not.toBeNull();
+    expect(identityOf(target).querySelector(SUPPORT_BUTTON)).toBeNull();
+    expectLockedSentence(
+      identityOf(target).querySelector(NAME_NOTE),
+      'dynamic.contestantAppBasicInfo.identity.name.locked.candidate'
+    );
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID });
+  });
+
+  it.each([
+    ['an unconfirmed candidate', { selectedEntity: CANDIDATE }],
+    [
+      'a confirmed candidate while answers are locked',
+      { selectedEntity: { ...CANDIDATE, confirmed: true }, answersLocked: true }
+    ],
+    ['a selected entity that is not known', { selectedEntity: undefined }]
+  ] as const)('offers no request for %s', async (_, state) => {
+    const target = render({ ...state, current: candidateData() });
+    await settle();
+
+    expect(target.querySelector(OPEN)).toBeNull();
+  });
+
+  it('sends the request for the selected entity, apart from the page’s save', async () => {
+    const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
+    await settle();
+
+    target.querySelector<HTMLElement>(OPEN)!.click();
+    await settle();
+    expect(target.querySelector(DIALOG)?.hasAttribute('open')).toBe(true);
+    commit(inputOf(target, REQUEST_LAST_NAME), 'King');
+    target.querySelector<HTMLElement>(REQUEST_SUBMIT)!.click();
+    await settle();
+
+    expect(requestNameChange).toHaveBeenCalledWith({
+      type: 'candidate',
+      id: ENTITY_ID,
+      names: { first_name: 'Ada', last_name: 'King' }
+    });
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(getNotices).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the pending request and a decided notice with Dismiss to the entity’s editor', async () => {
+    getNotices.mockResolvedValue({
+      pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'Lovelace' } },
+      notices: [REJECTED_NOTICE]
+    });
+    const target = render({ selectedEntity: { ...CANDIDATE, confirmed: true }, current: candidateData() });
+    await settle();
+
+    expect(target.querySelector(PENDING)?.textContent?.trim()).toBe('contestantApp.basicInfo.nameRequest.pending');
+    expect(target.querySelector(NOTICE)?.textContent).toContain('Not a legal name');
+    target.querySelector<HTMLElement>(DISMISS)!.click();
+    await settle();
+    expect(dismissNotice).toHaveBeenCalledWith('notice-1');
+  });
+
+  it('shows the pending request and the notice read-only to an administrator acting as the entity, read as one', async () => {
+    getNotices.mockResolvedValue({
+      pending: { id: 'p1', updated_at: 'v1', requested: { first_name: 'Ada', last_name: 'Lovelace' } },
+      notices: [REJECTED_NOTICE]
+    });
+    const target = render({
+      actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+      selectedEntity: { ...CANDIDATE, confirmed: true },
+      current: candidateData()
+    });
+    await settle();
+
+    expect(getNotices).toHaveBeenCalledWith({ type: 'candidate', id: ENTITY_ID, asAdmin: true });
+    expect(target.querySelector(PENDING)).not.toBeNull();
+    expect(target.querySelector(NOTICE)).not.toBeNull();
+    expect(target.querySelector(OPEN)).toBeNull();
+    expect(target.querySelector(DISMISS)).toBeNull();
+  });
+});
+
+describe('profile page — a field that holds an entry it refused', () => {
+  /** An editable info question whose field takes a web address. */
+  const URL_QUESTION: FakeQuestion = {
+    id: 'q-url',
+    name: 'Website',
+    info: '',
+    type: 'text',
+    subtype: 'link',
+    isAnswered: answeredByAnyValue,
+    required: false,
+    customData: {}
+  };
+  const SAVE_REASON = '[data-testid="profile-save-reason"]';
+
+  function urlField(target: HTMLElement): HTMLInputElement {
+    return inputOf(target, `[id="${URL_QUESTION.id}"]`);
+  }
+
+  it('keeps Save from storing a web address that is not one, says which field holds it, and moves focus there when pressed', async () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [URL_QUESTION] });
+
+    commit(urlField(target), 'not a web address');
+
+    expect(setAnswer).not.toHaveBeenCalled();
+    const submit = submitOf(target);
+    expect(submit.disabled, 'Save stays in the Tab order').toBe(false);
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    const reason = target.querySelector<HTMLElement>(SAVE_REASON);
+    expect(reason?.textContent?.trim()).toBe('contestantApp.basicInfo.invalidField');
+    expect(submit.getAttribute('aria-describedby')?.split(' ')).toContain(reason?.id);
+
+    await pressSave(target);
+
+    expect(save).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(urlField(target));
+  });
+
+  it('lets Save store the page again once the entry is corrected', async () => {
+    save.mockResolvedValue({ type: 'success', listedPropertySaved: false });
+    goto.mockResolvedValue(undefined);
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [URL_QUESTION] });
+
+    commit(urlField(target), 'not a web address');
+    commit(urlField(target), 'https://example.org');
+
+    expect(target.querySelector(SAVE_REASON)).toBeNull();
+    expect(submitOf(target).hasAttribute('aria-disabled')).toBe(false);
+    await pressSave(target);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before leaving while a field holds an entry it refused', () => {
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [URL_QUESTION] });
+
+    commit(urlField(target), 'not a web address');
+
+    expect(hasActiveNavigationGuard()).toBe(true);
+  });
+
+  it('keeps Save from storing a colour that is not one, and moves focus to the colour field when pressed', async () => {
+    const target = render({ selectedEntity: PARTY, current: partyData() });
+
+    commit(inputOf(target, COLOR_HEX), 'blue-ish');
+
+    expect(setProperty).not.toHaveBeenCalled();
+    expect(submitOf(target).getAttribute('aria-disabled')).toBe('true');
+    expect(target.querySelector(SAVE_REASON)).not.toBeNull();
+
+    await pressSave(target);
+
+    expect(save).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(inputOf(target, COLOR_HEX));
+  });
+
+  it('describes Save by the sentence about the required fields while one is unanswered, and by nothing once none is', () => {
+    const required: FakeQuestion = { ...URL_QUESTION, id: 'q-required', subtype: undefined, required: true };
+    const target = render({ selectedEntity: CANDIDATE, current: candidateData(), infoQuestions: [required] });
+
+    const note = target.querySelector<HTMLElement>('#profile-required-info');
+    expect(note?.hasAttribute('aria-hidden')).toBe(false);
+    expect(submitOf(target).getAttribute('aria-describedby')).toBe('profile-required-info');
+    expect(submitOf(target).hasAttribute('aria-disabled')).toBe(false);
+
+    box.set({
+      current: {
+        ...candidateData(),
+        entity: { ...candidateData().entity, answers: { [required.id]: { value: 'x' } } }
+      } as never
+    });
+    flushSync();
+
+    expect(note?.getAttribute('aria-hidden')).toBe('true');
+    expect(submitOf(target).hasAttribute('aria-describedby')).toBe(false);
   });
 });

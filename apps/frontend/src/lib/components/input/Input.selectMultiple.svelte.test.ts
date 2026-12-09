@@ -4,7 +4,7 @@
  * A spread with no `value` resets the unbound bindable `value` to `undefined` on every later prop change, so the effect that derives the selected and unselected options must accept a missing value. An id that no option carries is dropped from the selected list.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { InputProps } from './Input.type';
 
@@ -69,12 +69,15 @@ describe('Input select-multiple mounted through a spread props object', () => {
   it.each([
     ['ordered', true],
     ['unordered', false]
-  ])('survives a prop change with no value (%s)', (_name, ordered) => {
+  ])('survives a prop change with no value (%s)', async (_name, ordered) => {
     const setLabel = mountHarness({ type: 'select-multiple', ordered, options: OPTIONS, label: 'L' } as InputProps);
     setLabel('L2');
     expect(() => flushSync()).not.toThrow();
     expect(errors).toEqual([]);
-    const optionLabels = Array.from(target.querySelectorAll('option')).map((o) => o.textContent);
+    target.querySelector<HTMLInputElement>('[role="combobox"]')!.focus();
+    await tick();
+    flushSync();
+    const optionLabels = Array.from(target.querySelectorAll('[role="option"]')).map((o) => o.textContent?.trim());
     expect(optionLabels).toEqual(expect.arrayContaining(['A', 'B']));
   });
 

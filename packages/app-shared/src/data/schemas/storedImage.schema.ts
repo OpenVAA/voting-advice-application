@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
 /**
+ * The `Cache-Control` lifetime every stored image is uploaded with.
+ *
+ * Every upload writes a fresh UUID path, so no object changes under its URL, and the browser and the CDN may keep it for a year without revalidation. Storage repeats the object's lifetime on the renditions its render endpoint serves.
+ */
+export const STORED_IMAGE_CACHE_CONTROL = '31536000, immutable';
+
+/**
  * The shape of the image JSONB stored in the Supabase content tables.
  *
  * ## Stored, not application

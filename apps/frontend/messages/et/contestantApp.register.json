@@ -39,6 +39,7 @@
       "lowercase": "Väiketäht",
       "number": "Number",
       "repetition": "Sisaldab märkide kordumist",
+      "strongerWith": "Tugevam, kui sisaldab:",
       "symbol": "Erimärk (nagu !?%#€)",
       "uppercase": "Suurtäht",
       "username": "Väldi oma nime kasutamist paroolis"

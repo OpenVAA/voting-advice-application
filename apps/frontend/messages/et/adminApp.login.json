@@ -4,6 +4,7 @@
     "appTitle": "Valimiskompass",
     "appSubtitle": "Haldus",
     "instructions": "Sisesta oma sisselogimisandmed.",
+    "fillInFirst": "Sisselogimiseks sisesta oma e-posti aadress ja parool.",
     "email": "E-post",
     "password": "Parool",
     "button": "Logi sisse",

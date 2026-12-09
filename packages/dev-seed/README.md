@@ -32,6 +32,7 @@ relaunches, use `yarn dev:reset-with-data`.
 | `yarn db:seed:teardown`                                 | Delete every generator-produced row (prefix `seed_`) + clean portrait Storage objects |
 | `yarn workspace @openvaa/dev-seed seed --help`          | Full flag reference                                                                   |
 | `yarn workspace @openvaa/dev-seed seed:teardown --help` | Teardown flag reference                                                               |
+| `yarn workspace @openvaa/dev-seed load-accounts --help` | The load test's accounts and clean-up (see [Load-test accounts](#load-test-accounts)) |
 
 The `db:seed*` scripts bubble up from root `package.json` so contributors
 never have to type `yarn workspace @openvaa/dev-seed ...` for common operations.
@@ -58,11 +59,12 @@ Template argument resolution (name-first, path-fallback):
 
 ### `seed:teardown`
 
-| Flag             | Type   | Default | Purpose                                           |
-| ---------------- | ------ | ------- | ------------------------------------------------- |
-| `--prefix <str>` | string | `seed_` | `external_id` prefix to match. Must be ≥ 2 chars. |
-| `--allow-remote` | flag   | off     | Permit a non-local Supabase host (Security Notes) |
-| `-h`, `--help`   | flag   | —       | Show help and exit                                |
+| Flag                  | Type   | Default         | Purpose                                                                             |
+| --------------------- | ------ | --------------- | ----------------------------------------------------------------------------------- |
+| `--prefix <str>`      | string | `seed_`         | `external_id` prefix to match. Must be ≥ 2 chars.                                   |
+| `--project-id <uuid>` | string | default project | Clear this project's rows and never reopen a project; required for a non-local host |
+| `--allow-remote`      | flag   | off             | Permit a non-local Supabase host (Security Notes)                                   |
+| `-h`, `--help`        | flag   | —               | Show help and exit                                                                  |
 
 Teardown is permissive by design: it trusts the `external_id` prefix
 as the contract and does NOT shape-check individual rows. A user who mixes
@@ -72,7 +74,8 @@ accidental mass-delete from a single-character prefix.
 
 After the rows and portraits are gone, the CLI **reopens the project it targets**
 (`open_for_voters = true`, the default project), which undoes a
-`perm-closed-project` seed. Only the CLI does this: `runTeardown` reopens only
+`perm-closed-project` seed. With `--project-id` it clears that project's rows
+and reopens nothing, so tearing down a load project never opens a project. Only the CLI does this: `runTeardown` reopens only
 when its caller passes `{ reopenProject: true }`, so the E2E teardowns, which
 call it without the option, never reopen the E2E project mid-run.
 
@@ -128,7 +131,7 @@ when the canonical base dataset moved under `src/templates/e2e/`, and
 ### `perm-*` and `show-feedback-survey`
 
 Minimal-data settings- and topology-permutation fixtures consumed by the
-Playwright suite — every built-in other than `default`, `e2e/base` and `smoke`. Each carries its own distinct
+Playwright suite — every built-in other than `default`, `e2e/base`, `smoke`, `load` and `load-served`. Each carries its own distinct
 `externalIdPrefix` so per-perm setup and teardown never share a prefix and
 cannot race each other in a parallel run. They are E2E fixtures rather than a
 demo dataset: seed one only when you are reproducing the spec that owns it. The
@@ -154,6 +157,14 @@ nominations: three elections of three nomination shapes (`organization_list`,
 `organization_list_and_independents` and `candidate_only`), a candidate and a
 party with no nomination row, a candidate and a party with nominations, and the
 parties and alliances a nomination can stand under.
+
+**`perm-candidate-editing`** (prefix `e2e-perm-candidate-editing-`) is the
+dataset on which a candidate's editor fills in the profile and the opinion
+questions: one candidate with one nomination under no parent and no answers, two
+info categories holding a required short text, a long biography (`longText`), an
+ordered multiple choice of languages and a short text, and two opinion
+categories holding an open-answer question, two five-step scales and a multiple
+choice of one or two values. It serves candidates only.
 
 **`perm-identity-provider`** (prefix `e2e-bankauth-idp-`) is the identity-provider
 specs' minimal dataset, and their setup adds the identity provider's
@@ -185,6 +196,98 @@ Every row carries the prefix `smoke_`, so
 `yarn db:seed:teardown --prefix smoke_` removes exactly its content rows. Like
 every teardown, it keeps the settings row it merged into and leaves the project
 open for voters.
+
+### `load` and `load-served`
+
+The synthetic election of the load test, seeded into the project named by
+`--project-id`:
+
+- 1 election, 1 constituency group, 1 constituency and 8 organizations, all
+  synthetic
+- 1 opinion category with 20 Likert-5 opinion questions, which the candidate
+  journey answers
+- 1 info category with a long-text biography (`longText`) and a short-text
+  motto, which the candidate journey's profile autosave writes
+- 5,000 candidates, answered by the latent-factor emitter, each with one
+  nomination in the election and constituency
+- `portraits: false`, so seeding uploads no portrait to Storage
+- A fixed seed, English only
+
+`load` writes the minimal application settings the `perm-*` datasets state,
+which open the Contestant App and leave candidates free to edit
+(`access.contestantApp: true`, `access.underMaintenance: false`,
+`access.contestantEditing: 'open'`, candidates served). `load-served` is the
+same data with **no settings row**, for seeding into the project a deployment
+serves without changing that project's settings.
+
+Neither template creates an auth user or an account, sets a project or changes
+whether the project is open for voters. Every row carries the prefix `load_`,
+so `yarn db:seed:teardown --prefix load_ --project-id <id>` removes exactly its
+content rows. For a smaller local run, pass `--template` the path of a file that
+spreads `loadTemplate` and lowers `candidates.count` and `nominations.count`:
+
+```ts
+// a file outside the repository imports the template by its absolute path
+import { loadTemplate } from '/path/to/repo/packages/dev-seed/src/templates/load.ts';
+export default { ...loadTemplate, candidates: { count: 50 }, nominations: { count: 50 } };
+```
+
+### Load-test accounts
+
+`yarn workspace @openvaa/dev-seed load-accounts <subcommand>` gives the seeded
+`load_` candidates their accounts and removes everything a load run made. Each
+account is a confirmed Auth user `<prefix><NNNN>@<domain>` (prefix `load-207-`
+and domain `example.org` by default; never `openvaa.test`) with the password in
+`LOAD_CANDIDATE_PASSWORD`, the editor grant on its candidate and an accepted
+terms of use. Results print as `key=value` lines; `--help` lists every flag.
+
+| Subcommand       | Does                                                                                          | Prints                                                |
+| ---------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                | `project_ensured=`                                    |
+| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)             | `accounts_created=`, `out=`                           |
+| `teardown`       | Pages through every Auth user and deletes those under `--prefix`, with their grants and terms | `accounts_removed=`                                   |
+| `drop-project`   | Deletes the settings row and the project row; the content rows cascade                        | `settings_dropped=`, `project_dropped=`               |
+| `verify-clean`   | Reads back users under the prefix, `load_` candidates and the project row; exit 1 unless 0    | `clean_users=`, `clean_candidates=`, `clean_project=` |
+
+The accounts file lies outside the repository and must not exist yet. It holds
+`{ projectId, electionId, constituencyId, questions: { opinion, infoLongText,
+info }, accounts: [{ email, entityId }] }`, and with `--link-tokens` a
+`tokenHash` and `linkType` per account, minted through the Auth Admin API
+without sending mail. It never holds the password.
+
+**Where it may run.** A local stack needs no flag. Any other host needs both
+`--allow-remote` and `--confirm-ref <ref>`, and is admitted only when the URL is
+`https://<ref>.supabase.co` and `<ref>` equals both `--confirm-ref` and the
+staging `project_ref` in `infra/envs/staging/supabase/terraform.tfvars`, read at
+run time. `DEV_SEED_ALLOW_REMOTE` does not stand in for the flags here. A hosted
+run also needs `--project-id`. `ensure-project` and `drop-project` refuse the
+default and the E2E project always; `create` and `teardown` accept them only
+with `--served-project`.
+
+A run in a project of its own, locally (set `SUPABASE_URL` and
+`SUPABASE_SECRET_KEY` from `supabase status -o env`, or let the repo-root
+`.env` supply them) or on staging (add
+`--allow-remote --confirm-ref <staging ref>` to every `load-accounts` call and
+`--allow-remote` to the seed and teardown calls):
+
+```bash
+L=$(node -e "console.log(crypto.randomUUID())")
+export LOAD_CANDIDATE_PASSWORD=$(openssl rand -base64 24)   # this shell only
+yarn workspace @openvaa/dev-seed load-accounts ensure-project --project-id $L
+yarn db:seed --template load --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts create --project-id $L --count 5000 --out /path/outside/repo/accounts.json
+# … the load run …
+yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L
+yarn db:seed:teardown --prefix load_ --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts drop-project --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L   # exit 0: all three counts 0
+unset LOAD_CANDIDATE_PASSWORD
+```
+
+The served variant seeds into the project a deployment serves and keeps it:
+`--template load-served`, `--served-project` on `create`, `teardown` and
+`verify-clean`, and no `ensure-project` or `drop-project`. Its `verify-clean`
+prints `clean_project=skipped`.
 
 ## Authoring Custom Templates
 
@@ -323,6 +426,9 @@ in your IDE to see field-level docs. Key top-level fields:
   `open_for_voters` to this value as its last pass; when absent, openness is
   untouched. dev-seed never creates a project row. Only `perm-closed-project`
   sets it (`false`).
+- `portraits: boolean` — when `false`, the writer uploads no candidate
+  portrait; absent means `true`. The `load` and `load-served` templates turn
+  it off.
 - `latent: { dimensions, eigenvalues, centroids, spread, loadings, noise }` —
   latent-factor emitter config (see phase 57).
 - Per-entity `{ count?, fixed? }` fragments for each of the 12 non-system

@@ -1,7 +1,7 @@
 /**
  * Where `Input` sends focus, and what a dev build of Svelte says about how it finds the element.
  *
- * `Input` returns focus to its first field in two places: when the translations toggle reveals the other locales, and when a selected option is deleted from a `select-multiple`. The fields are rendered by the parts under `./parts`, so focusing one means crossing a component boundary.
+ * `Input` returns focus to its first field when the translations toggle reveals the other locales, and a `select-multiple` part returns it to its combobox when its only selected option is deleted. The fields are rendered by the parts under `./parts`, so focusing one means crossing a component boundary.
  *
  *  - The first group holds the behaviour. It does not depend on how the boundary is crossed and must stay green through any change to that wiring.
  *  - The second group holds what the wiring must not cost. A dev build of Svelte reports a component that writes into a `$state` object it was handed as a plain prop as `ownership_invalid_mutation`, and mounting an `Input` of any kind logs none. For the two multi-text kinds a zero is necessary and not sufficient: the compiler does not instrument a write through a computed index.
@@ -119,13 +119,14 @@ describe('focus return', () => {
     }
   );
 
-  it('moves focus to the dropdown when a selected option is deleted', () => {
+  it('moves focus to the combobox when the only selected option is deleted', async () => {
     mountKind('select-multiple');
     expect(document.activeElement).toBe(document.body);
 
     click(DELETE_OPTION);
+    await tick();
 
-    expect(document.activeElement).toBe(target.querySelector('select'));
+    expect(document.activeElement).toBe(target.querySelector('[role="combobox"]'));
   });
 });
 

@@ -36,6 +36,8 @@
  *
  * EVERY entry is scanned in BOTH themes — each emits a light scan and a `-dark` twin, so there is no theme-shaped hole in the gate. Raw twins emulate dark before their `goto`; fixture-driven twins take a dark browser context so the fixture walks the whole journey in dark (see `assertDarkThemeApplied` for why flipping the theme after the walk is not equivalent).
  *
+ * Besides the scans, the `navigation-a11y` tests cover the route announcer, the post-navigation focus reset and the keyboard behaviour of the two `Tabs` consumers: the results entity tabs, which switch by navigation, and the entity-detail drawer tabs, which switch by local state.
+ *
  * Per-rule axe-id assertions + global 0-violation gate are PRESERVED — no weakening, per CLAUDE.md WCAG 2.1 AA discipline.
  */
 
@@ -150,7 +152,7 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
         .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
       // Go through the fixture, never a hand-rolled click: the fixture's dialog opener owns the two-conditional-render `.first()` invariant on the filter button AND the fallback from the unreliable `entity-filter-dialog` testid to `getByRole('dialog', { name: /Filters/i })`.
       const dialog = await createEntityFilters(page).openFilterDialog();
-      // Expand EVERY row: EntityFilters defaults `defaultExpanded` to false for non-active/non-text filters, so an unexpanded drawer hides most of the markup this scan exists to check. `getFilter()` auto-expands through the Expander's internal `role=checkbox, name=/expand or collapse/i` toggle — never click an Expander header directly. The loop is bounded by a count read ONCE up front, and each expand is bounded by the fixture's own toggle-visibility assertion, so there is no unbounded polling here and no fixed-duration sleep anywhere in this file.
+      // Expand EVERY row: EntityFilters defaults `defaultExpanded` to false for non-active/non-text filters, so an unexpanded drawer hides most of the markup this scan exists to check. `getFilter()` expands each row through the filter fixture's own disclosure toggle; an Expander header is never clicked directly here. The loop is bounded by a count read ONCE up front, and each expand is bounded by the fixture's own toggle-visibility assertion, so there is no unbounded polling here and no fixed-duration sleep anywhere in this file.
       const rowCount = await dialog.getFilters().count();
       for (let index = 0; index < rowCount; index++) {
         await dialog.getFilter(() => index);
@@ -332,3 +334,95 @@ voterJourneyTest('navigation-a11y — focus lands on heading after Q→Q nav', a
 
   await assertFocusOnHeading(page);
 });
+
+/** The entity plural in a results URL, or `undefined` when the tab is implied and the URL carries none. */
+function resultsPlural(url: string): string | undefined {
+  return new URL(url).pathname.match(/\/(candidates|organizations|alliances)(?:\/|$)/)?.[1];
+}
+
+/** On the results page, ArrowRight moves focus to the next entity tab and navigates to its list, focus survives the navigation, and Home returns to the first tab. */
+async function assertResultsTabsFollowKeys(page: Page): Promise<void> {
+  const tabs = page.getByTestId(testIds.voter.results.entityTabs).getByRole('tab');
+  await expect(tabs.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  const tabCount = await tabs.count();
+  expect(tabCount, 'the results show more than one entity tab').toBeGreaterThan(1);
+  const selectedIndex = await tabs.evaluateAll((elements) =>
+    elements.findIndex((element) => element.getAttribute('aria-selected') === 'true')
+  );
+  expect(selectedIndex, 'one entity tab is selected').toBeGreaterThanOrEqual(0);
+  const nextIndex = (selectedIndex + 1) % tabCount;
+  const pluralBefore = resultsPlural(page.url());
+
+  await tabs.nth(selectedIndex).focus();
+  await page.keyboard.press('ArrowRight');
+
+  await expect(page).toHaveURL((url) => {
+    const plural = resultsPlural(url.toString());
+    return plural !== undefined && plural !== pluralBefore;
+  });
+  await expect(tabs.nth(nextIndex)).toBeFocused();
+  await expect(tabs.nth(nextIndex)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(nextIndex)).toHaveAttribute('tabindex', '0');
+  await expect(tabs.nth(selectedIndex)).toHaveAttribute('tabindex', '-1');
+
+  await page.keyboard.press('Home');
+  await expect(tabs.first()).toBeFocused();
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+}
+
+/** In the entity-detail drawer, End selects the last tab and labels the panel by it, and ArrowRight wraps to the first tab. */
+async function assertDrawerTabsFollowKeys(page: Page): Promise<void> {
+  const card = page.getByTestId(testIds.voter.results.card).first();
+  await card.waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+  await card.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+  const tabs = dialog.getByRole('tablist').getByRole('tab');
+  await expect(tabs.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  expect(await tabs.count(), 'the drawer shows more than one tab').toBeGreaterThan(1);
+  // Opening the dialog first focuses its untabbable backdrop button; the drawer then moves focus to its first tabbable element. A tab focused before that move would lose focus to it.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const active = document.activeElement as HTMLElement | null;
+          return !!active?.closest('dialog[open]') && active.tabIndex >= 0;
+        }),
+      { timeout: TIMEOUTS.slowPage }
+    )
+    .toBe(true);
+
+  // The drawer opens on its first tab.
+  await tabs.first().focus();
+  await page.keyboard.press('End');
+  const lastTab = tabs.last();
+  await expect(lastTab).toBeFocused();
+  await expect(lastTab).toHaveAttribute('aria-selected', 'true');
+  const lastTabId = (await lastTab.getAttribute('id')) ?? '';
+  await expect(lastTab).toHaveAttribute('id', /.+/);
+  await expect(dialog.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', lastTabId);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.first()).toBeFocused();
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+}
+
+/**
+ * The results entity tabs follow the WAI-ARIA tabs pattern by keyboard. They switch by navigation, so this also proves the post-navigation focus reset leaves focus on the tab.
+ */
+voterJourneyTest(
+  'navigation-a11y — results entity tabs follow the arrow keys and keep focus',
+  async ({ answeredVoterPage: page }) => {
+    await assertResultsTabsFollowKeys(page);
+  }
+);
+
+/**
+ * The entity-detail drawer tabs, which switch by local state, follow the WAI-ARIA tabs pattern by keyboard.
+ */
+voterJourneyTest(
+  'navigation-a11y — entity detail drawer tabs follow the arrow keys',
+  async ({ answeredVoterPage: page }) => {
+    await assertDrawerTabsFollowKeys(page);
+  }
+);

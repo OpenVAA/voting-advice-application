@@ -9,7 +9,7 @@
 #   1x PrivateKey -> tests/tests/support/mock-oidc-key.pem
 #   1x CustomRegex (OpenVAACIEvidenceToken) -> 163-RESEARCH.md, the last entry below (run 36429830379)
 #   2x URI (unverified) -> tests/tests/utils/mailedLink.test.ts and
-#        apps/supabase/supabase/functions/account-access/signInLink.test.ts (run 43405262494)
+#        apps/supabase/supabase/functions/_shared/signInLink.test.ts (run 43405262494)
 #
 # On the .pem: it is a throwaway 2048-bit RSA keypair generated for the LOCAL mock OIDC
 # issuer (tests/tests/support/mockOidcIssuer.ts) that the bank-auth E2E suite runs against.
@@ -25,11 +25,12 @@
 #
 # On the two test files: run 43405262494 (2026-11-13) reported two unverified URI findings,
 # at line 98 of tests/tests/utils/mailedLink.test.ts and line 37 of
-# apps/supabase/supabase/functions/account-access/signInLink.test.ts in that run's tree. Both
-# are localhost callback URL fixtures of the mailed-link tests; neither reaches anything real.
+# apps/supabase/supabase/functions/_shared/signInLink.test.ts, measured in that run's tree, when
+# the file lived in the account-access function directory. Both are localhost callback URL
+# fixtures of the mailed-link tests; neither reaches anything real.
 ^yarn\.lock$
 ^\.yarn/releases/.*\.cjs$
 ^tests/tests/support/mock-oidc-key\.pem$
 ^\.planning/phases/163-ci-gates-sql-lint-format-secrets-vulnerability-scanning/163-RESEARCH\.md$
 ^tests/tests/utils/mailedLink\.test\.ts$
-^apps/supabase/supabase/functions/account-access/signInLink\.test\.ts$
+^apps/supabase/supabase/functions/_shared/signInLink\.test\.ts$

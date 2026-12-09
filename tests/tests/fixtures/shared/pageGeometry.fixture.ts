@@ -5,6 +5,7 @@
  *
  * Surface:
  *  - expectNoHorizontalOverflow()          — the document is no wider than its viewport.
+ *  - expectNothingClipped()                — no visible text of the open dialog, or else of `main`, is wider than its box or cut by the viewport or a clipping ancestor.
  *  - expectWithinViewportWidth(target)     — the box of `target` lies between the viewport's left and right edges.
  *  - expectShowsWholeText(target)          — the content of `target` does not reach beyond its own box.
  *  - expectInside(inner, outer)            — the whole box of `inner` lies inside the box of `outer`.
@@ -29,7 +30,7 @@ interface Box {
 /** The least width and height of a pointer target, in CSS pixels. */
 export const MIN_TARGET_SIZE = 44;
 
-/** How many elements a failed page-width check names. */
+/** How many elements a failed page-width or clipped-text check names. */
 const MAX_NAMED_ELEMENTS = 12;
 
 /** How far two edges may differ and still count as the same edge: a box's edges are fractions of a pixel once a layout rounds. */
@@ -86,6 +87,111 @@ export function createPageGeometry(page: Page) {
           { message: 'the document must not be wider than its viewport', timeout: TIMEOUTS.page }
         )
         .toEqual({ overflow: 0, beyondViewport: [] });
+    },
+
+    /**
+     * Assert that no visible text of the page is clipped. The region measured is the open dialog when one is shown, else `main`, else the body. Its headings, paragraphs, legends, labels, list items, terms, summaries, buttons, links and the label of each `.btn` are read, but those not rendered, those hidden visually (the `sr-only` pattern) and those holding no text a sighted user sees, such as a button whose only text is for screen readers. An element is clipped when its content is wider than its own box, or when a line of its own text reaches beyond the viewport's left or right edge or beyond the left or right edge of its nearest ancestor that does not let content overflow horizontally. The first first-level heading of the region must also end within the viewport. A failure names each clipped element and its text.
+     *
+     * The page-width step does not see text that an `overflow-hidden` frame cuts: the frame keeps the document no wider than the viewport. This step does.
+     */
+    async expectNothingClipped(): Promise<void> {
+      await expect
+        .poll(
+          () =>
+            page.evaluate((maxNamed) => {
+              const TOLERANCE = 1;
+              const scope = document.querySelector('dialog[open]') ?? document.querySelector('main') ?? document.body;
+              const viewportWidth = Math.min(window.innerWidth, document.documentElement.clientWidth);
+
+              const isRendered = (element: HTMLElement): boolean =>
+                element.offsetParent !== null || getComputedStyle(element).position === 'fixed';
+
+              /** The element, or an ancestor up to the region, is a box of at most one pixel that shows none of what it holds. */
+              const isVisuallyHidden = (element: HTMLElement): boolean => {
+                for (
+                  let node: HTMLElement | null = element;
+                  node && node !== scope.parentElement;
+                  node = node.parentElement
+                ) {
+                  const style = getComputedStyle(node);
+                  const box = node.getBoundingClientRect();
+                  const hides =
+                    style.clip !== 'auto' ||
+                    style.clipPath !== 'none' ||
+                    (style.overflowX !== 'visible' && style.overflowY !== 'visible');
+                  if (hides && box.width <= TOLERANCE && box.height <= TOLERANCE) return true;
+                }
+                return false;
+              };
+
+              /** The nearest element, from `start` up, whose content may not overflow horizontally. */
+              const clippingAncestor = (start: HTMLElement): HTMLElement | null => {
+                for (let node: HTMLElement | null = start; node; node = node.parentElement)
+                  if (getComputedStyle(node).overflowX !== 'visible') return node;
+                return null;
+              };
+
+              const describe = (element: HTMLElement, reason: string): string => {
+                const testId = element.getAttribute('data-testid');
+                const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+                return `${element.tagName.toLowerCase()}${testId ? `[data-testid=${testId}]` : ''}: ${text} (${reason})`;
+              };
+
+              /** Why a line of the element's own text is cut, or `null` when none is. */
+              const textCut = (element: HTMLElement): string | null => {
+                const frame = clippingAncestor(element);
+                const frameBox = frame?.getBoundingClientRect();
+                for (const node of element.childNodes) {
+                  if (node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? '').trim()) continue;
+                  const range = document.createRange();
+                  range.selectNodeContents(node);
+                  for (const line of range.getClientRects()) {
+                    if (line.width === 0) continue;
+                    if (line.left < -TOLERANCE || line.right > viewportWidth + TOLERANCE) return 'beyond the viewport';
+                    if (
+                      frame &&
+                      frameBox &&
+                      (line.left < frameBox.left - TOLERANCE || line.right > frameBox.right + TOLERANCE)
+                    )
+                      return `cut by <${frame.tagName.toLowerCase()}>`;
+                  }
+                }
+                return null;
+              };
+
+              /** The element holds text a sighted user sees: a text node that is neither empty nor inside a visually hidden element. An element whose only text is for screen readers shows none to clip. */
+              const showsText = (element: HTMLElement): boolean => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                  const parent = node.parentElement;
+                  if ((node.textContent ?? '').trim() && parent && !isVisuallyHidden(parent)) return true;
+                }
+                return false;
+              };
+
+              const clipped: Array<string> = [];
+              const elements = scope.querySelectorAll<HTMLElement>(
+                'h1, h2, h3, p, legend, label, li, dt, dd, summary, button, a, [role=button], .btn > div'
+              );
+              for (const element of elements) {
+                if (!isRendered(element) || isVisuallyHidden(element) || !showsText(element)) continue;
+                if (element.scrollWidth > element.clientWidth + TOLERANCE)
+                  clipped.push(describe(element, 'wider than its box'));
+                else {
+                  const cut = textCut(element);
+                  if (cut) clipped.push(describe(element, cut));
+                }
+              }
+
+              const heading = scope.querySelector('h1');
+              const headingOutside = heading
+                ? heading.getBoundingClientRect().right > viewportWidth + TOLERANCE
+                : false;
+              return { clipped: clipped.slice(0, maxNamed), headingOutside };
+            }, MAX_NAMED_ELEMENTS),
+          { message: 'no text may be wider than its box or cut by a clipping ancestor', timeout: TIMEOUTS.page }
+        )
+        .toEqual({ clipped: [], headingOutside: false });
     },
 
     /**

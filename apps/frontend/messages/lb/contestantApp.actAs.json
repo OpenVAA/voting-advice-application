@@ -1,0 +1,12 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Zréck an d’Administratiouns-Applikatioun",
+    "lock": {
+      "closed": "D’Kandidaten-App ass fir dëse Kandidat zou.",
+      "locked": "D’Ännere fir dëse Kandidat ass gespaart.",
+      "nominationsLocked": "D’Nominatioune fir dëse Kandidat si gespaart."
+    },
+    "names": "Nimm a Bestätegung ginn op der Säit vum Kandidat an der Administratiouns-Applikatioun geännert.",
+    "title": "Dir ännert als Administrator: {name}"
+  }
+}

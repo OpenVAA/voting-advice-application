@@ -29,6 +29,10 @@ export async function POST({ request, locals, cookies, fetch, url }: RequestEven
       getContestantEditing(await createDataProvider({ fetch, locals }).getAppSettings()) === CONTESTANT_EDITING.Locked,
     getBasicUserData: () => writer.getBasicUserData(),
     getUserEntities: () => writer.getUserEntities(),
+    readOrganizationNames: async (id) => {
+      const current = await writer.getEntityUserData({ type: 'organization', id });
+      return current && { name: current.localizedNames?.name ?? null, version: current.version };
+    },
     updateEntityProperties: (opts) => writer.updateEntityProperties(opts),
     requestAddressConfirmation: (opts) => writer.requestAddressConfirmation(opts),
     deleteArrivalMarker: () => cookies.delete(COOKIE.identityProviderArrival, { path: '/' })

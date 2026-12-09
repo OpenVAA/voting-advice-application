@@ -398,7 +398,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNavMenuItems([...CONTESTANT_NAV_LOGGED_OUT]);
       await assertActiveLocaleItemDisabled(navMenu.menu);
       // Close the drawer so the subsequent registration flow starts clean.
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 3: seed invitation + ask for link + read the mail ==
@@ -595,6 +595,15 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantHomePage.expectPreview('closed');
     });
 
+    // ============== Steps 12-13: no unhandled error on the profile =======
+
+    // The profile carries an ordered multiple-choice info question the candidate has not answered; any later change on the page, such as the portrait upload, must not raise an unhandled error from its input.
+    const profileErrors: Array<string> = [];
+    function collectProfileError(err: Error): void {
+      profileErrors.push(err.message);
+    }
+    page.on('pageerror', collectProfileError);
+
     // ============== Step 12: the nomination on its view + profile static info + filtered partition ====
 
     await test.step('12. nominations view: the nomination; profile: no nominations section + static info + filtered questions partition + required badge', async () => {
@@ -671,13 +680,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       );
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextMoveUp).first()
-      ).toHaveAccessibleName('Move up');
+      ).toHaveAccessibleName(/^Move up, item 1 of \d+$/);
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextMoveDown).first()
-      ).toHaveAccessibleName('Move down');
+      ).toHaveAccessibleName(/^Move down, item 1 of \d+$/);
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextRemove).first()
-      ).toHaveAccessibleName('Remove item');
+      ).toHaveAccessibleName(/^Remove item, item 1 of \d+$/);
       await contestantProfilePage.submit();
       // Post-submit lands on home. The required field is still empty, so the profile stays incomplete beside the open opinions, and the preview stays closed.
       await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
@@ -690,11 +699,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
         questions: 'incomplete'
       });
       await contestantHomePage.expectPreview('closed');
+      expect(profileErrors.filter((message) => /reading '(map|includes)'/.test(message))).toEqual([]);
+      page.off('pageerror', collectProfileError);
     });
 
     // ============== Step 13.5: invalid URL → invalidUrl error ============
 
-    await test.step('13.5. profile rejects an invalid URL in a link question with an inline error', async () => {
+    await test.step('13.5. profile rejects an invalid URL in a link question with an inline error, and Save says so and leads to it', async () => {
       // Step 13 submitted from profile → landed on home. Re-enter profile to exercise the Link-type URL validation on test-qu-info-text-link.
       // The base dataset already seeds this URL-type info question (subtype='link', settings.type='link').
       await contestantHomePage.clickTask('profile');
@@ -710,6 +721,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await page.keyboard.press('Tab');
       // Assert the inline ErrorMessage's input-error testid surfaces the invalidUrl error. The element renders the *translated value* (not the key), so the regex matches the actual en + fi strings for components.input.error.invalidUrl: en "The URL is not valid.", fi "Verkko-osoite ei ole kelvollinen."
       await expect.soft(linkFieldError).toContainText(/not valid|ei ole kelvollinen/i, { timeout: TIMEOUTS.element });
+      // The refused entry is not in the draft, so Save would store the page without it: Save is marked unavailable instead, the sentence above it names the question, and pressing it moves focus to the field.
+      await contestantProfilePage.expectSaveBlockedBy(/\[qu-info-text-link\]/);
+      await contestantProfilePage.pressBlockedSave(/\[qu-info-text-link\]/);
       // Clear the field so step 14 isn't blocked by validation when it re-submits the form with the required field filled.
       await contestantProfilePage.fillQuestion(/\[qu-info-text-link\]/, '');
       // Commit the cleared value before clicking Save: the field validates on blur, and the blur also removes the invalid-URL error above it. Blurring by the Save click itself would let that removal shift the button between mousedown and mouseup, and the click would be lost. So blur first and wait for the error to go.
@@ -769,7 +783,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
     await test.step('17. overview: continue prompt + Q1 round-trip + Q2 answer button + expander toggle', async () => {
       // Navigation post-Q1 may land at next question; navigate back to overview explicitly.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       await expect(page).toHaveURL(contestantUrlRe('/questions'), {
         timeout: TIMEOUTS.slowPage
       });
@@ -778,7 +792,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // Q1 card round-trips OPEN_ANSWER_1.
       const q1Card = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
       await expect(q1Card.first()).toBeVisible();
-      await expect(q1Card.first()).toContainText(OPEN_ANSWER_1);
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_1);
       // Q2 card is visible and rendered as an answer-able question.
       const q2Card = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-2-likert4\]/);
       await expect(q2Card.first()).toBeVisible();
@@ -801,9 +815,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.enterInfo(OPEN_ANSWER_1_EDITED);
       await contestantQuestionPage.clickContinue();
       // Return to overview and confirm round-trip of the edited values.
-      await page.goto('/en/contestant/questions');
-      const q1CardEdited = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
-      await expect(q1CardEdited.first()).toContainText(OPEN_ANSWER_1_EDITED);
+      await contestantQuestionsOverviewPage.goToPage();
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_1_EDITED);
     });
 
     // ============== Step 18.5: multi-choice type-specific ========
@@ -854,7 +867,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
       // Overview reflects the answered multi-choice: the card renders the display-mode answer (question-choice markup), which is emitted ONLY when the question is answered (+page.svelte gates the display on `answer != null`).
       // Mirror step 18's post-save overview re-read.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const mcCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-7-multichoice\]/);
       await expect(mcCard.first()).toBeVisible();
       await expect(mcCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -874,7 +887,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const catCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-4-categorical\]/);
       await expect(catCard.first()).toBeVisible();
       await expect(catCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -885,16 +898,16 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const boolId = currentQuestionId(page);
       await expect(contestantQuestionPage.choicesFor(boolId, 'radio')).toHaveCount(2);
       await expect(contestantQuestionPage.choicesFor(boolId, 'checkbox')).toHaveCount(0);
-      // OpinionQuestionInput synthesizes boolean choices as ['no'→false, 'yes'→true], so index 0 saves the FALSY value deliberately: the overview must still show a falsy answer as answered. If it did not, the card below would render no display markup and its action would read "Answer this question", so all three assertions would fail.
+      // OpinionQuestionInput synthesizes boolean choices as ['no'→false, 'yes'→true], so index 0 saves the FALSY value deliberately: the overview must still show a falsy answer as answered. If it did not, the card's answering input below would show no choice checked.
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const boolCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-5-boolean\]/);
       await expect(boolCard.first()).toBeVisible();
       await expect(boolCard.first().getByTestId('question-choice').first()).toBeVisible();
-      // Discriminating assertion: the card's call to action must be the EDIT label ("Edit Your Answer"), not the unanswered "Answer this question" — the card markup alone would render either way once the guard is right.
-      await expect(boolCard.first().getByTestId(testIds.contestant.questions.cardAction)).toHaveText(/edit/i);
+      // Discriminating assertion: the card's answering input must hold the falsy answer as chosen — an input rendered for an unanswered question would show no choice checked.
+      await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-5-boolean\]/, 0);
     });
 
     // ============== Step 19: walk remaining opinions ======================
@@ -935,13 +948,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNominationsItem();
       // The two `nav-menu-item` sets differ (logged-out had Sign in / Register / Forgot Password? which the authenticated menu drops). Compare by regex source so the inequality is a content check, not a reference check.
       expect(CONTESTANT_NAV_LOGGED_IN.map((r) => r.source)).not.toEqual(CONTESTANT_NAV_LOGGED_OUT.map((r) => r.source));
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 20: overview completion message =================
 
     await test.step('20. overview: completion message + no continue prompt', async () => {
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.expectCompletionMessage();
       // No partial-completion continue prompt (all questions answered).
       await contestantQuestionsOverviewPage.expectNoContinuePrompt();
@@ -991,7 +1004,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await contestantLoginPage.goToPage();
     await contestantLoginPage.login(UNREGISTERED_CANDIDATE_EMAIL, PASSWORD_2);
     await expectHomeAfterSignIn(page);
-    await page.goto('/en/contestant/questions');
+    await contestantQuestionsOverviewPage.goToPage();
     await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-1-likert5\]/);
 
     await contestantQuestionPage.expectInfoEditable();
@@ -1006,14 +1019,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await contestantQuestionPage.saveAndLeave();
 
     // Every question is answered now, so the categories start collapsed; the card step expands them.
-    await page.goto('/en/contestant/questions');
-    await contestantQuestionsOverviewPage.expectCardText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
-    await expect(
-      contestantQuestionsOverviewPage
-        .getQuestionCard(/\[qu-opin-base-1-likert5\]/)
-        .first()
-        .getByTestId(testIds.contestant.questions.cardAction)
-    ).toHaveText(/edit/i);
+    await contestantQuestionsOverviewPage.goToPage();
+    await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
+    await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-1-likert5\]/, 2);
   });
 
   test('a candidate removes their portrait, and its stored file is deleted', async ({

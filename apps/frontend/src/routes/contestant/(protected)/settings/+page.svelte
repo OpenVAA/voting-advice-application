@@ -183,14 +183,16 @@ The signed-in user's own settings page: the account's address, which cannot be e
           loadingText={t('common.saving')}
           data-testid="settings-email-save" />
       </form>
-      {#if emailStatus === 'failed'}
-        <ErrorMessage
-          inline
-          role="alert"
-          class="my-md"
-          message={t('contestantApp.identityProvider.saveFailed')}
-          data-testid="settings-email-error" />
-      {/if}
+      <!-- Always rendered, so that a failure put into it is announced. -->
+      <div aria-live="assertive" aria-atomic="true">
+        {#if emailStatus === 'failed'}
+          <ErrorMessage
+            inline
+            class="my-md"
+            message={t('contestantApp.identityProvider.saveFailed')}
+            data-testid="settings-email-error" />
+        {/if}
+      </div>
     {/snippet}
 
     {#if addressPending}

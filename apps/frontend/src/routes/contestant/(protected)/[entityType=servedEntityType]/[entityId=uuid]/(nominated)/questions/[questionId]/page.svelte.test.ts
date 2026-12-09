@@ -8,7 +8,7 @@
  * 3. **A save that is not stored.** Nothing navigates, the failure is said in the alert region rendered before the press, and the label is what it was.
  * 4. **Answers locked.** No Save button.
  * 5. **A save the answers lock refuses.** The page says that answers can no longer be edited rather than that the save failed, and reads its data again: when the save rejects with the answers-locked error, and when any other failed save is followed by a read of the lock alone that finds answers locked. A failed save after which the lock is read as open, or cannot be read, runs no load again: the page stays as it is, with the draft, and says that the save failed.
- * 6. **The open answer before the answer.** The open answer of a question that allows one can be written while the question is unanswered; Save stays disabled, and the sentence that says why is beside it and describes it. What is written is held by the page and staged with the answer once one is chosen, never on its own, so no save can store an open answer with no answer.
+ * 6. **The open answer before the answer.** The open answer of a question that allows one can be written while the question is unanswered; Save stays disabled but in the Tab order, the sentence that says why is beside it and describes it, and a press of it moves focus to the answer. What is written is held by the page and staged with the answer once one is chosen, never on its own, so no save can store an open answer with no answer.
  *
  * The fake context is the shared `fakeContestantContext`, and its task state is the real `taskStateOf` over the facts of its raw state box, behind a getter of this file's own, as the real accessor is a derived value over the store. A fake save rewrites the box before it resolves, as the real save takes the saved question out of the unanswered ones. A case can therefore tell a page that reads the state after the save, with `wasUnanswered` read before it, from one that reads both at one moment. Messages are their keys, and a route is its name, followed by the question's id where it has one.
  */
@@ -35,7 +35,11 @@ type Box = {
   answersLocked: boolean;
   hasUnsaved: boolean;
   /** The answers of the store's current data by question id: the saved ones with the draft. */
-  answers: Record<string, { value: unknown }>;
+  answers: Record<string, { value: unknown; info?: unknown }>;
+  /** The saved answers by question id, without the draft. */
+  savedAnswers: Record<string, { value: unknown; info?: unknown }>;
+  /** The ids of the drafted answers. */
+  unsavedQuestionIds: Array<string>;
   opinionQuestions: Array<FakeQuestion>;
   /** The opinion questions with no saved answer. */
   unansweredOpinionQuestions: Array<FakeQuestion>;
@@ -59,6 +63,8 @@ const EMPTY_BOX: Box = {
   answersLocked: false,
   hasUnsaved: false,
   answers: {},
+  savedAnswers: {},
+  unsavedQuestionIds: [],
   opinionQuestions: QUESTIONS,
   unansweredOpinionQuestions: [],
   unansweredRequiredInfoQuestions: []
@@ -74,15 +80,18 @@ vi.mock('$app/state', async (importOriginal) => ({
   }
 }));
 
-const { getQuestion, setAnswer, save, resetUnsaved, goto, invalidateAll, readAnswersLocked } = vi.hoisted(() => ({
-  readAnswersLocked: vi.fn(),
-  getQuestion: vi.fn(),
-  setAnswer: vi.fn(),
-  save: vi.fn(),
-  resetUnsaved: vi.fn(),
-  goto: vi.fn(),
-  invalidateAll: vi.fn()
-}));
+const { getQuestion, setAnswer, save, saveAnswers, resetUnsaved, goto, invalidateAll, readAnswersLocked } = vi.hoisted(
+  () => ({
+    readAnswersLocked: vi.fn(),
+    getQuestion: vi.fn(),
+    setAnswer: vi.fn(),
+    save: vi.fn(),
+    saveAnswers: vi.fn(),
+    resetUnsaved: vi.fn(),
+    goto: vi.fn(),
+    invalidateAll: vi.fn()
+  })
+);
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   getRoute: {
@@ -102,9 +111,25 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     get hasUnsaved() {
       return held.current.hasUnsaved;
     },
+    get savedEntityData() {
+      return { answers: held.current.savedAnswers };
+    },
+    get unsavedQuestionIds() {
+      return held.current.unsavedQuestionIds;
+    },
+    /** A case that is unsaved with no drafted answer stands for one staged property. */
+    get unsavedProperties() {
+      return held.current.hasUnsaved && held.current.unsavedQuestionIds.length === 0 ? ['image'] : [];
+    },
     setAnswer,
     save,
+    saveAnswers,
+    /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
+    answerSaver: () => saveAnswers,
     resetUnsaved
+  },
+  get nominationEntryOffered() {
+    return true;
   },
   /** The state of an entity that has a nomination and whose question lists are loaded, over the box's saved facts. */
   get taskState() {
@@ -112,6 +137,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     return taskStateOf({
       entityKnown: true,
       hasNomination: true,
+      nominationEntryOffered: true,
       questionsReady: true,
       unansweredRequiredInfoCount: facts.unansweredRequiredInfoQuestions.length,
       requiredNameMissing: false,
@@ -160,7 +186,8 @@ vi.mock('#lib/contestant/utils/readAnswersLocked.ts', () => ({ readAnswersLocked
 vi.mock('#lib/dynamic-components/questionHeading/index.ts', () => ({ QuestionHeading: () => undefined }));
 /** The props the page last handed the answer input, through which a case chooses an answer. */
 const answerInput = vi.hoisted(() => ({
-  props: undefined as { onChange: (change: { value: unknown; question: unknown }) => void } | undefined
+  props: undefined as
+    { onChange: (change: { value: unknown; question: unknown }) => void; warnUnmetConstraint?: boolean } | undefined
 }));
 vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -277,6 +304,14 @@ function storeOnSave(saved: FakeQuestion): void {
     return { type: 'success' };
   });
 }
+
+describe('question page — the answer input', () => {
+  it('asks for the warning colour of a multiple-choice constraint while it is not met', () => {
+    render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    expect(answerInput.props?.warnUnmetConstraint).toBe(true);
+  });
+});
 
 describe('question page — the label of the Save button', () => {
   it.each([
@@ -419,6 +454,30 @@ describe('question page — a save that is not stored', () => {
     expect(saveOf(target).textContent).toContain(SAVE_AND_CONTINUE);
   });
 
+  it('stays, keeps the draft and says that the data changed elsewhere when the save is refused as changed, and the next save stores it', async () => {
+    save.mockResolvedValueOnce({ type: 'changed' });
+    const target = render(SECOND, { hasUnsaved: true, unansweredOpinionQuestions: [SECOND] });
+    const region = target.querySelector<HTMLElement>(SAVE_MESSAGE)!;
+
+    await pressSave(target);
+
+    expect(goto).not.toHaveBeenCalled();
+    expect(resetUnsaved).not.toHaveBeenCalled();
+    expect(readAnswersLocked).not.toHaveBeenCalled();
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')?.textContent).toContain(
+      'contestantApp.common.changedElsewhere'
+    );
+    expect(region.textContent).not.toContain(SAVE_FAILED);
+    expect(saveOf(target).disabled).toBe(false);
+
+    save.mockResolvedValueOnce({ type: 'success' });
+    await pressSave(target);
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(region.querySelector('[data-testid="contestant-save-changed"]')).toBeNull();
+    expect(goto).toHaveBeenCalledTimes(1);
+  });
+
   it('puts the failure into an alert region that is rendered before the press, so that it is announced', async () => {
     save.mockResolvedValue({ type: 'failure' });
     const target = render(SECOND, { hasUnsaved: true, unansweredOpinionQuestions: [SECOND] });
@@ -486,11 +545,22 @@ describe('question page — the open answer before the answer', () => {
     expect(comment.getAttribute('placeholder') ?? '').not.toContain(ANSWER_FIRST);
 
     const save = saveOf(target);
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    expect(save.disabled, 'Save stays in the Tab order').toBe(false);
     const reason = target.querySelector<HTMLElement>(SAVE_REASON);
     expect(reason, 'the reason Save is disabled should be rendered').not.toBeNull();
     expect(reason!.textContent?.trim()).toBe(ANSWER_FIRST);
     expect(save.getAttribute('aria-describedby')?.split(' ')).toContain(reason!.id);
+  });
+
+  it('saves nothing when the disabled Save is pressed', async () => {
+    const target = renderOpen();
+
+    saveOf(target).click();
+    await settle();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(setAnswer).not.toHaveBeenCalled();
   });
 
   /** Write an open answer into the field, as a change of the field hands it on. */
@@ -513,7 +583,7 @@ describe('question page — the open answer before the answer', () => {
     expect(setAnswer).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
     expect(commentOf(target).value).toBe('Because');
-    expect(saveOf(target).disabled).toBe(true);
+    expect(saveOf(target).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('stages the open answer written first together with the answer once one is chosen', () => {
@@ -661,4 +731,113 @@ describe('question page — a save the answers lock refuses', () => {
       expect(saveOf(target).disabled).toBe(false);
     }
   );
+});
+
+describe('question page — the open answer saved as it is typed', () => {
+  /** Two opinion questions that take an open answer in one text field. */
+  const OPEN = { ...question('q-open'), customData: { allowOpen: true, disableMultilingual: true } };
+  const OTHER_OPEN = { ...question('q-other-open'), customData: { allowOpen: true, disableMultilingual: true } };
+  const OPEN_QUESTIONS = [OPEN, OTHER_OPEN];
+  const COMMENT = '[data-testid="contestant-questions-comment"]';
+  const STATUS = '[data-testid="contestant-autosave-status"]';
+  const STORED = { [OPEN.id]: { value: 'choice' }, [OTHER_OPEN.id]: { value: 'choice' } };
+
+  beforeEach(() => {
+    getQuestion.mockImplementation((id: string) => {
+      const found = OPEN_QUESTIONS.find((candidate) => candidate.id === id);
+      if (!found) throw new Error(`Question with id ${id} not found`);
+      return found;
+    });
+    saveAnswers.mockReturnValue(new Promise(() => undefined));
+  });
+
+  /** Mount the page of the first open question, both questions answered and stored. */
+  function renderStored(state: Partial<Box> = {}): HTMLElement {
+    return render(OPEN, {
+      opinionQuestions: OPEN_QUESTIONS,
+      unansweredOpinionQuestions: [],
+      answers: STORED,
+      savedAnswers: STORED,
+      ...state
+    });
+  }
+
+  function commentOf(target: HTMLElement): HTMLTextAreaElement {
+    const comment = target.querySelector<HTMLTextAreaElement>(COMMENT);
+    expect(comment, 'the open answer should be rendered').not.toBeNull();
+    return comment!;
+  }
+
+  /** Type into the open answer without leaving it. */
+  function typeOpenAnswer(target: HTMLElement, text: string): void {
+    const comment = commentOf(target);
+    comment.value = text;
+    comment.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+  }
+
+  it('stores the open answer of a stored, unchanged choice through the autosave, with a status line', () => {
+    const target = renderStored();
+    typeOpenAnswer(target, 'Because');
+    commentOf(target).dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    expect(setAnswer).toHaveBeenCalledWith(OPEN.id, { value: 'choice', info: 'Because' });
+    expect(saveAnswers).toHaveBeenCalledWith([OPEN.id]);
+    expect(target.querySelector(STATUS)?.getAttribute('data-status')).toBe('saving');
+  });
+
+  it('drafts the open answer as before, with no status line, beside a changed choice', () => {
+    const target = renderStored({ answers: { ...STORED, [OPEN.id]: { value: 'other' } } });
+    expect(target.querySelector(STATUS)).toBeNull();
+    typeOpenAnswer(target, 'Because');
+    commentOf(target).dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    expect(saveAnswers).not.toHaveBeenCalled();
+    expect(setAnswer).toHaveBeenCalledWith(OPEN.id, { value: 'other', info: 'Because' });
+  });
+
+  it('asks before leaving once the choice is changed after an autosaved open answer, and Cancel drops the change', () => {
+    goto.mockResolvedValue(undefined);
+    const target = renderStored();
+    typeOpenAnswer(target, 'Because');
+    commentOf(target).dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    box.set({
+      answers: { ...STORED, [OPEN.id]: { value: 'choice', info: 'Because' } },
+      unsavedQuestionIds: [OPEN.id],
+      hasUnsaved: true
+    });
+    flushSync();
+    expect(hasActiveNavigationGuard()).toBe(false);
+
+    answerInput.props!.onChange({ value: 'other', question: OPEN });
+    box.set({ answers: { ...STORED, [OPEN.id]: { value: 'other', info: 'Because' } } });
+    flushSync();
+    expect(hasActiveNavigationGuard()).toBe(true);
+    expect(saveOf(target).textContent).toContain(SAVE_AND_RETURN);
+
+    target.querySelector<HTMLButtonElement>('[data-testid="contestant-questions-cancel"]')!.click();
+    flushSync();
+    expect(resetUnsaved).toHaveBeenCalledWith({ keep: [] });
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('reports text still pending when the page moves to another question for the question it was typed for', () => {
+    vi.useFakeTimers();
+    try {
+      const target = renderStored();
+      typeOpenAnswer(target, 'Typed for the first');
+      routePage.params = { questionId: OTHER_OPEN.id };
+      flushSync();
+
+      expect(setAnswer).toHaveBeenCalledTimes(1);
+      expect(setAnswer).toHaveBeenCalledWith(OPEN.id, { value: 'choice', info: 'Typed for the first' });
+      expect(saveAnswers).toHaveBeenCalledTimes(1);
+      expect(saveAnswers).toHaveBeenCalledWith([OPEN.id]);
+      expect(commentOf(target).value).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

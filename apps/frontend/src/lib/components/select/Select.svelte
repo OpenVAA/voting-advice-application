@@ -4,7 +4,7 @@
 
 Displays a select input with optional autocomplete support.
 
-If there's only one option available, the selected value will be set automatically and a non-interactive 'input' will be displayed.
+If there's only one option available, the selected value will be set automatically and a non-interactive 'input' will be displayed, unless `autoSelectSingle` is `false`.
 
 ### Properties
 
@@ -14,7 +14,14 @@ If there's only one option available, the selected value will be set automatical
 - `onChange`: A callback function triggered when the selection changes.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default `false`
 - `autocomplete`: Controls autocomplete behavior; supported values: `on` or `off`. @default `off`
-- Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element).
+- `autoSelectSingle`: Whether a single option is chosen automatically and shown as text instead of a control. With `false`, a single option is offered like any number of options. @default `true`
+- `disabled`: Whether the control is disabled. A disabled combobox cannot be focused and opens no list. @default `false`
+- `aria-labelledby`: Names the control by the elements it lists instead of by `label`, which is then only the placeholder.
+- Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element), such as `id`, `aria-describedby`, `aria-invalid` and `aria-required`.
+
+### Functions
+
+- `focus()`: Move focus to the control, which opens the list of the combobox.
 
 
 ### Accessiblity
@@ -24,7 +31,8 @@ In the `autocomplete` mode, the input can be controlled using the keyboard:
 - Move between options using the `Up` and `Down` arrow keys. If `Shift` is pressed, the focus moves by 10. The focused option is scrolled into view and outlined.
 - Select an option using the `Enter` key
 - The focused option is automatically selected when defocusing the input by `Tab`
-- Defocus without selecting with `Esc`
+- Close the list without selecting with `Esc`, keeping focus on the input
+- The highlighted option is the input's `aria-activedescendant`, and each option reports whether it is the chosen one with `aria-selected`
 
 The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/).
 
@@ -54,6 +62,8 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     selected = $bindable(''),
     onChange,
     autocomplete,
+    autoSelectSingle = true,
+    disabled = false,
     ...restProps
   }: SelectProps = $props();
 
@@ -70,8 +80,11 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   const id = getUUID();
   const selectedPrefix = '✔︎ ';
   let autocompleteInput: HTMLInputElement | undefined = $state();
+  let nativeSelect: HTMLSelectElement | undefined = $state();
 
   let canonicalOptions = $derived(options.map((o) => (typeof o === 'string' ? { id: o, label: o } : o)));
+  /** Whether the only option is chosen automatically and shown as text. */
+  let isSingleShownAsText = $derived(autoSelectSingle && canonicalOptions.length === 1);
 
   // Provide a default label
   let effectiveLabel = $derived(label || t('components.select.placeholder'));
@@ -95,7 +108,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   );
 
   $effect(() => {
-    if (canonicalOptions.length === 1 && !selected) {
+    if (isSingleShownAsText && !selected) {
       handleSelect(canonicalOptions[0]);
     }
   });
@@ -139,7 +152,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
    * Called when the non-autocomplete input is clicked to ensure selection of the only option
    */
   function handleClick(): void {
-    if (canonicalOptions.length === 1) {
+    if (isSingleShownAsText) {
       handleChange();
     }
   }
@@ -155,6 +168,14 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
    * 3. handleSelect
    * 4. handleFocusOut (from the text input or option list)
    */
+
+  /**
+   * Move focus to the control, which opens the list of the combobox. Does nothing while the only option is shown as text.
+   */
+  export function focus(): void {
+    if (autocomplete === 'on') autocompleteInput?.focus();
+    else nativeSelect?.focus();
+  }
 
   async function handleFocus(): Promise<void> {
     // Clear the input (without changing the selected option)
@@ -192,36 +213,60 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
         return;
       case 'Enter':
         event.preventDefault();
-        if (focusIndex >= 0) handleSelect(filteredOptions[focusIndex]);
+        if (focusIndex >= 0) handleSelect(filteredOptions[focusIndex], 'select');
         break;
       case 'Down':
       case 'ArrowDown':
         event.preventDefault();
+        if (openOptionList()) return;
         changeFocusedOptionBy(event.shiftKey ? 10 : 1);
         break;
       case 'Up':
       case 'ArrowUp':
         event.preventDefault();
+        if (openOptionList()) return;
         changeFocusedOptionBy(event.shiftKey ? -10 : -1);
         break;
       case 'Esc':
       case 'Escape':
+        // Close the list and keep focus on the input. With the list closed the key is left to whatever is around the select.
+        if (!isOptionListOpen) return;
+        event.preventDefault();
+        closeOptionList('select');
+        break;
       case 'Tab':
-        // Defocus the input to trigger handleFocusOut and auto-select if Tab was pressed
-        if (event.key === 'Tab' && focusIndex >= 0) handleSelect(filteredOptions[focusIndex]);
-        else autocompleteInput?.blur();
+        // Choose the highlighted option, close the list and let the browser move focus on
+        if (focusIndex >= 0) handleSelect(filteredOptions[focusIndex], 'none');
+        else if (isOptionListOpen) closeOptionList('none');
         break;
       default:
-        // Select the first option by default
+        // Typing opens the list, and the first option is highlighted by default
+        isOptionListOpen = true;
         focusIndex = 0;
         break;
     }
   }
 
-  function handleSelect(option: { id: Id; label: string }) {
+  /**
+   * Choose an option and close the list.
+   * @param option - The option chosen.
+   * @param focus - What becomes of the focus, as in `closeOptionList`. Default: `'blur'`
+   */
+  function handleSelect(option: { id: Id; label: string }, focus: ListCloseFocus = 'blur') {
     selected = option.id;
     handleChange();
-    closeOptionList();
+    closeOptionList(focus);
+  }
+
+  /**
+   * Open the closed list with every option shown, as focusing the input does.
+   * @returns Whether the list was closed and is now opened.
+   */
+  function openOptionList(): boolean {
+    if (isOptionListOpen) return false;
+    inputValue = '';
+    isOptionListOpen = true;
+    return true;
   }
 
   function handleFocusOut(
@@ -248,20 +293,33 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     element?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
   }
 
-  function closeOptionList(): void {
+  /**
+   * What becomes of the focus when the list closes: the input is blurred (`'blur'`), keeps focus with its text selected so that typing replaces it (`'select'`), or is left alone while the browser moves focus on (`'none'`).
+   */
+  type ListCloseFocus = 'blur' | 'select' | 'none';
+
+  /**
+   * Close the list and show the chosen option in the input.
+   * @param focus - What becomes of the focus. Default: `'blur'`
+   */
+  async function closeOptionList(focus: ListCloseFocus = 'blur'): Promise<void> {
     if (selected && !inputValue.startsWith(selectedPrefix))
       inputValue = `${selectedPrefix}${canonicalOptions.find((o) => o.id === selected)?.label}`;
-    else inputValue = '';
+    else if (!selected) inputValue = '';
     isOptionListOpen = false;
-    // Make sure the input is no longer focused
-    autocompleteInput?.blur();
+    if (focus === 'blur') autocompleteInput?.blur();
+    if (focus !== 'select') return;
+    await tick();
+    autocompleteInput?.select();
   }
 
   ////////////////////////////////////////////////////////////////////
   // Styling
   ////////////////////////////////////////////////////////////////////
 
-  let inputClass = $derived(`w-full max-w-md place-self-center ${onShadedBg ? 'bg-base-100' : 'bg-base-300'}`);
+  let inputClass = $derived(
+    `w-full max-w-md place-self-center vaa-control-edge ${onShadedBg ? 'bg-base-100' : 'bg-base-300'}`
+  );
 </script>
 
 {#if name}
@@ -269,7 +327,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   <input type="hidden" {name} bind:value={selected} />
 {/if}
 
-{#if canonicalOptions.length === 1}
+{#if isSingleShownAsText}
   <div
     aria-label={effectiveLabel}
     {...concatClass(
@@ -286,12 +344,14 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
       {...concatClass(restProps, `select ${inputClass}`)}
       class:text-secondary={selected === ''}
       placeholder={effectiveLabel}
+      {disabled}
       bind:this={autocompleteInput}
       bind:value={inputValue}
       onfocus={handleFocus}
+      onclick={openOptionList}
       onkeydown={handleKeydown}
       role="combobox"
-      aria-label={effectiveLabel}
+      aria-label={restProps['aria-labelledby'] ? undefined : effectiveLabel}
       aria-autocomplete="list"
       aria-controls="menu-{id}"
       aria-expanded={isOptionListOpen}
@@ -309,12 +369,12 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
                  onkeydown={handleKeydown} (Enter selects the option at focusIndex; aria-activedescendant points the screen reader at the matching <li>). The click handler here
                  is just the pointer-only path. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- tabindex is necessary for the parents onfocusout to be able to detect focus held by the li element -->
+            <!-- tabindex is necessary for the parents onfocusout to be able to detect focus held by the li element, and -1 keeps the options out of the tab order -->
             <li
               id="option-{optionIndex}-{id}"
               class="cursor-pointer rounded-lg"
               role="option"
-              tabindex="0"
+              tabindex="-1"
               aria-selected={option.id === selected}
               onclick={() => handleSelect(option)}>
               <span
@@ -336,9 +396,11 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 {:else}
   <!-- bind: keep — two-way DOM select bind:value={selected}; selected is $bindable(''). -->
   <select
-    aria-label={effectiveLabel}
+    aria-label={restProps['aria-labelledby'] ? undefined : effectiveLabel}
     {...concatClass(restProps, `select ${inputClass}`)}
     class:text-secondary={selected === ''}
+    {disabled}
+    bind:this={nativeSelect}
     bind:value={selected}
     onclick={handleClick}
     onchange={handleChange}>

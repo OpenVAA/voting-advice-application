@@ -5,6 +5,7 @@
 -- - Candidate cannot insert/delete project data (RLS blocks)
 -- - resolve_email_variables is SECURITY DEFINER (can read auth.users)
 -- - resolve_email_variables is executable by service_role only (anon and authenticated refused)
+-- - account_access_mail_settings is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
 -- - resolve_email_variables resolves entity variables only for the project it was asked for, and refuses the call outright when the project is omitted
 -- - the SECURITY DEFINER functions in `public` that anon and authenticated can execute are pinned by census, and so are those the service role alone can execute
 -- - the auth service's hooks are pinned by census, and the mail hook is executable by supabase_auth_admin and by no API role
@@ -24,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (44);
+  plan (50);
 
 -- Create test fixture data
 SELECT
@@ -227,6 +228,46 @@ SELECT
     'resolve_email_variables returns data for candidate_a user (SECURITY DEFINER reads auth.users)'
   );
 
+-- account_access_mail_settings answers a project's mail customisation to the account-access Edge Function's service-role client and to no API role. Each privilege is read through to_regprocedure, so a missing function fails the assertion rather than raising.
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'anon',
+        to_regprocedure('public.account_access_mail_settings(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'account_access_mail_settings is NOT executable by anon'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'authenticated',
+        to_regprocedure('public.account_access_mail_settings(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'account_access_mail_settings is NOT executable by authenticated'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      has_function_privilege(
+        'service_role',
+        to_regprocedure('public.account_access_mail_settings(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'account_access_mail_settings is executable by service_role'
+  );
+
 -- =====================================================================
 -- Section 8: resolve_email_variables cannot cross a project boundary
 --
@@ -374,8 +415,8 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('anon', p.oid, 'EXECUTE')
     ),
-    'get_public_app_settings,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that anon can execute are exactly the six allow-listed ones'
+    'get_public_app_settings,project_default_locale,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'census: the SECURITY DEFINER functions in public that anon can execute are exactly the seven allow-listed ones'
   );
 
 SELECT
@@ -398,8 +439,8 @@ SELECT
         AND p.proname NOT LIKE 'test\_%'
         AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'claim_invitations,get_entity_basic_data,get_entity_nominations,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_open_for_voters,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
-    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same six plus claim_invitations, get_entity_basic_data, get_entity_nominations, get_nomination_parent_options and get_user_project_grants'
+    'admin_detach_entity_editor,admin_get_entity_nominations,admin_get_entity_notices,admin_get_nomination_panel,admin_get_nomination_parent_options,admin_pending_tasks,claim_invitations,dismiss_contestant_notice,get_entity_basic_data,get_entity_nominations,get_entity_notices,get_nomination_parent_options,get_public_app_settings,get_user_project_grants,project_default_locale,project_open_for_voters,request_entity_name_change,storage_path_can,storage_path_is_public,user_can,user_has_account_grant',
+    'census: the SECURITY DEFINER functions in public that authenticated can execute are the same seven plus admin_detach_entity_editor, admin_get_entity_nominations, admin_get_entity_notices, admin_get_nomination_panel, admin_get_nomination_parent_options, admin_pending_tasks, claim_invitations, dismiss_contestant_notice, get_entity_basic_data, get_entity_nominations, get_entity_notices, get_nomination_parent_options, get_user_project_grants and request_entity_name_change'
   );
 
 -- The definer functions that are RPC endpoints for the service role alone: each reads or writes what no API role may, and checks nothing about its caller, so each is safe only while both API roles stay refused.
@@ -425,8 +466,68 @@ SELECT
         AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
         AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
     ),
-    'access_caller_take,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,recovery_link_request,resolve_email_variables',
-    'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the sixteen listed: the two witness functions among them, which the test setup installs'
+    'access_caller_take,admin_address_change_check,admin_audit_record,admin_contestant_account,admin_contestant_page,admin_identifier_reveal,admin_link_request,admin_request_notice_claim,delete_storage_object,email_confirmation_release,email_confirmation_request,email_invitation_hold,identity_account_find,identity_entity_find_or_create,identity_provider_entity_types,invitation_code_claimant_email,invitation_code_status,invitation_link_release,invitation_link_request,invitation_link_witness,invitation_link_witness_open,recovery_link_request,resolve_email_variables',
+    'census: the SECURITY DEFINER functions in public that service_role can execute and neither anon nor authenticated can are exactly the twenty-three listed: the two witness functions among them, which the test setup installs'
+  );
+
+-- The private definer functions that answer what an API role must not ask directly: they sit outside the public census above and outside 60-function-hardening.test.sql, which reads only `public`, so their hardening is pinned here.
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'private.nomination_is_placeholder(public.nominations)'::regprocedure
+    ),
+    'private.nomination_is_placeholder is SECURITY DEFINER with an empty search_path, and no API role can execute it'
+  );
+
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=""']
+        AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'private.entity_notices_projection(uuid, public.entity_type, uuid)'::regprocedure
+    ),
+    'private.entity_notices_projection is SECURITY DEFINER with an empty search_path, and no API role can execute it'
+  );
+
+-- The private definer helpers admin_nomination_actions calls as its caller: each asks `nomination.confirm` on the project itself, so authenticated and service_role execute them and anon does not.
+SELECT
+  ok (
+    (
+      SELECT
+        bool_and(
+          p.prosecdef
+          AND p.proconfig @> ARRAY['search_path=""']
+          AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+          AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+          AND has_function_privilege('service_role', p.oid, 'EXECUTE')
+        )
+        AND count(*) = 3
+      FROM
+        pg_proc p
+      WHERE
+        p.oid IN (
+          'private.contestant_notice_record(uuid, public.entity_type, uuid, uuid, text, jsonb, text, uuid)'::regprocedure,
+          'private.name_request_decided(uuid, uuid, timestamptz, text, text, uuid)'::regprocedure,
+          'private.nomination_placeholder_checked(uuid, uuid)'::regprocedure
+        )
+    ),
+    'private.contestant_notice_record, private.name_request_decided and private.nomination_placeholder_checked are SECURITY DEFINER with an empty search_path, executable by authenticated and service_role and not by anon'
   );
 
 -- =====================================================================

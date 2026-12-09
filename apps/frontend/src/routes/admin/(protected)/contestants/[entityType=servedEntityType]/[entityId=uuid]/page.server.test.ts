@@ -1,0 +1,398 @@
+/**
+ * The contestant page's nominations: the load's panel and `mayConfirm`, and the three nomination actions. Each action runs the admin gate before the form is read, refuses malformed input with 400 before any write, sends the posted versions as received, and answers `done`, `partial`, `changed` (409, with the nominations read again) or a refusal.
+ *
+ * @vitest-environment node
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => {
+  const getContestantEntity = vi.fn();
+  const getContestantAccount = vi.fn();
+  const getNominationPanel = vi.fn();
+  const callerMayOnProject = vi.fn();
+  const nominationActions = vi.fn();
+  const notifyOutcome = vi.fn();
+  const requireAdminAction = vi.fn();
+  return {
+    getContestantEntity,
+    getContestantAccount,
+    getNominationPanel,
+    callerMayOnProject,
+    nominationActions,
+    notifyOutcome,
+    requireAdminAction,
+    createAdminWriter: vi.fn(() => ({
+      getContestantEntity,
+      getContestantAccount,
+      getNominationPanel,
+      callerMayOnProject,
+      nominationActions,
+      notifyOutcome
+    }))
+  };
+});
+
+vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdminWriter }));
+vi.mock('#lib/server/admin/requireAdminAction.ts', () => ({ requireAdminAction: mocks.requireAdminAction }));
+vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => 'en' }));
+
+const { actions, load } = await import('./+page.server');
+
+const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
+const NOMINATION = '22222222-2222-4222-8222-222222222222';
+const OTHER_NOMINATION = '33333333-3333-4333-8333-333333333333';
+const VERSION = '2026-12-05T10:00:00.123456+00:00';
+const OTHER_VERSION = '2026-12-05T10:01:00.654321+00:00';
+const BATCH = '44444444-4444-4444-8444-444444444444';
+
+const ENTITY = { entityType: 'candidate', id: ENTITY_ID, version: VERSION };
+const SUMMARY = { accounts: [], invitations: [], history: [] };
+const PANEL = [{ id: NOMINATION, updated_at: VERSION, confirmed: false }];
+const REREAD = [{ id: NOMINATION, updated_at: OTHER_VERSION, confirmed: true }];
+
+const params = { entityType: 'candidate', entityId: ENTITY_ID };
+
+function runLoad(admitted = true) {
+  const event = { fetch, locals: {}, params, parent: async () => ({ admitted }) };
+  return load(event as unknown as Parameters<typeof load>[0]);
+}
+
+type ActionName = 'setNominationConfirmed' | 'saveNominationSymbol' | 'confirmAllNominations';
+
+/** Post one of the nomination actions with the given fields, recording when the form is read. */
+async function post(name: ActionName, fields: Record<string, string>, order: Array<string> = []) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  const event = {
+    fetch,
+    locals: {},
+    params,
+    request: {
+      formData: async () => {
+        order.push('formData');
+        return form;
+      }
+    }
+  };
+  return actions[name](event as unknown as Parameters<(typeof actions)[ActionName]>[0]);
+}
+
+beforeEach(() => {
+  for (const mock of [
+    mocks.getContestantEntity,
+    mocks.getContestantAccount,
+    mocks.getNominationPanel,
+    mocks.callerMayOnProject,
+    mocks.nominationActions,
+    mocks.notifyOutcome,
+    mocks.requireAdminAction
+  ])
+    mock.mockReset();
+  mocks.createAdminWriter.mockClear();
+  mocks.getContestantEntity.mockResolvedValue({ type: 'ok', entity: ENTITY });
+  mocks.getContestantAccount.mockResolvedValue({ type: 'ok', summary: SUMMARY });
+  mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: PANEL });
+  mocks.callerMayOnProject.mockResolvedValue(true);
+  mocks.requireAdminAction.mockResolvedValue(undefined);
+});
+
+describe('the contestant page load', () => {
+  it('answers the nominations and mayConfirm from the database', async () => {
+    const data = await runLoad();
+    expect(data).toMatchObject({ nominations: PANEL, mayConfirm: true });
+    expect(mocks.getNominationPanel).toHaveBeenCalledWith('candidate', ENTITY_ID);
+    expect(mocks.callerMayOnProject).toHaveBeenCalledWith('nomination.confirm');
+  });
+
+  it('answers mayConfirm false for a project editor without nomination.confirm', async () => {
+    mocks.callerMayOnProject.mockResolvedValue(false);
+    expect(await runLoad()).toMatchObject({ nominations: PANEL, mayConfirm: false });
+  });
+
+  it.each([['failure'], ['not-found']])(
+    'answers null nominations when the panel read is %s, and the page still renders',
+    async (type) => {
+      mocks.getNominationPanel.mockResolvedValue({ type });
+      const data = await runLoad();
+      expect(data).toMatchObject({ contestant: { type: 'candidate', entity: ENTITY }, nominations: null });
+    }
+  );
+
+  it('makes no call for a user the layout does not admit', async () => {
+    expect(await runLoad(false)).toEqual({ contestant: null });
+    expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+});
+
+describe('the nomination actions', () => {
+  it.each<[ActionName, Record<string, string>]>([
+    ['setNominationConfirmed', { nominationId: NOMINATION, version: VERSION, confirmed: 'true' }],
+    ['saveNominationSymbol', { nominationId: NOMINATION, version: VERSION, symbol: '12' }],
+    ['confirmAllNominations', { nominations: JSON.stringify([{ id: NOMINATION, version: VERSION }]) }]
+  ])(
+    '%s runs the admin gate before the form is read, and answers its refusal without reading it',
+    async (name, fields) => {
+      const order: Array<string> = [];
+      const denial = { status: 403, data: { type: 'error', error: 'Administrator access required' } };
+      mocks.requireAdminAction.mockImplementation(async () => {
+        order.push('gate');
+        return denial;
+      });
+      expect(await post(name, fields, order)).toBe(denial);
+      expect(order).toEqual(['gate']);
+      expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each<[string, ActionName, Record<string, string>]>([
+    ['no nomination id', 'setNominationConfirmed', { version: VERSION, confirmed: 'true' }],
+    [
+      'a nomination id that is not a uuid',
+      'setNominationConfirmed',
+      { nominationId: 'x', version: VERSION, confirmed: 'true' }
+    ],
+    ['no version', 'setNominationConfirmed', { nominationId: NOMINATION, confirmed: 'true' }],
+    ['a blank version', 'setNominationConfirmed', { nominationId: NOMINATION, version: ' ', confirmed: 'true' }],
+    [
+      'a confirmed that is not true or false',
+      'setNominationConfirmed',
+      { nominationId: NOMINATION, version: VERSION, confirmed: 'yes' }
+    ],
+    ['no symbol', 'saveNominationSymbol', { nominationId: NOMINATION, version: VERSION }],
+    [
+      'a symbol over 50 characters',
+      'saveNominationSymbol',
+      { nominationId: NOMINATION, version: VERSION, symbol: 'x'.repeat(51) }
+    ],
+    ['a symbol without a version', 'saveNominationSymbol', { nominationId: NOMINATION, symbol: '1' }],
+    ['no nominations', 'confirmAllNominations', {}],
+    ['nominations that are not JSON', 'confirmAllNominations', { nominations: '[{' }],
+    ['an empty list', 'confirmAllNominations', { nominations: '[]' }],
+    [
+      'an object instead of a list',
+      'confirmAllNominations',
+      { nominations: JSON.stringify({ id: NOMINATION, version: VERSION }) }
+    ],
+    [
+      'an entry with a key it does not take',
+      'confirmAllNominations',
+      { nominations: JSON.stringify([{ id: NOMINATION, version: VERSION, confirmed: false }]) }
+    ],
+    [
+      'an entry whose id is not a uuid',
+      'confirmAllNominations',
+      { nominations: JSON.stringify([{ id: 'x', version: VERSION }]) }
+    ],
+    ['an entry without a version', 'confirmAllNominations', { nominations: JSON.stringify([{ id: NOMINATION }]) }],
+    [
+      'the same nomination twice',
+      'confirmAllNominations',
+      {
+        nominations: JSON.stringify([
+          { id: NOMINATION, version: VERSION },
+          { id: NOMINATION, version: VERSION }
+        ])
+      }
+    ],
+    [
+      'more than 1000 entries',
+      'confirmAllNominations',
+      {
+        nominations: JSON.stringify(
+          Array.from({ length: 1001 }, (_, i) => ({
+            id: `${NOMINATION.slice(0, -4)}${String(i).padStart(4, '0')}`,
+            version: VERSION
+          }))
+        )
+      }
+    ]
+  ])('answers 400 for %s and makes no write', async (_, name, fields) => {
+    expect(await post(name, fields)).toMatchObject({ status: 400, data: { type: 'error' } });
+    expect(mocks.nominationActions).not.toHaveBeenCalled();
+  });
+
+  it('setNominationConfirmed sends one confirm with the version as received, and answers done with the nominations read again', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'done' }]
+    });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    const answer = await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true'
+    });
+    expect(mocks.nominationActions).toHaveBeenCalledWith([{ action: 'confirm', id: NOMINATION, version: VERSION }]);
+    expect(answer).toEqual({ type: 'done', notice: 'nominationConfirmed', nominations: REREAD });
+    expect(mocks.notifyOutcome).not.toHaveBeenCalled();
+  });
+
+  it('setNominationConfirmed sends one unconfirm for confirmed=false', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'done' }]
+    });
+    const answer = await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'false'
+    });
+    expect(mocks.nominationActions).toHaveBeenCalledWith([{ action: 'unconfirm', id: NOMINATION, version: VERSION }]);
+    expect(answer).toMatchObject({ type: 'done', notice: 'nominationUnconfirmed' });
+  });
+
+  it('saveNominationSymbol sends one symbol, trimmed, and a blank symbol as null', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'done' }]
+    });
+    expect(
+      await post('saveNominationSymbol', { nominationId: NOMINATION, version: VERSION, symbol: ' 12 ' })
+    ).toMatchObject({
+      type: 'done',
+      notice: 'symbolSaved'
+    });
+    expect(mocks.nominationActions).toHaveBeenLastCalledWith([
+      { action: 'symbol', id: NOMINATION, version: VERSION, symbol: '12' }
+    ]);
+    await post('saveNominationSymbol', { nominationId: NOMINATION, version: VERSION, symbol: '  ' });
+    expect(mocks.nominationActions).toHaveBeenLastCalledWith([
+      { action: 'symbol', id: NOMINATION, version: VERSION, symbol: null }
+    ]);
+  });
+
+  it('answers a changed row with 409 and the nominations read again', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'changed' }]
+    });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    const answer = await post('saveNominationSymbol', { nominationId: NOMINATION, version: VERSION, symbol: '7' });
+    expect(answer).toMatchObject({ status: 409, data: { type: 'changed', nominations: REREAD } });
+  });
+
+  it('answers a refused row with 422 and its outcome', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'failed' }]
+    });
+    const answer = await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true'
+    });
+    expect(answer).toMatchObject({
+      status: 422,
+      data: { type: 'nominationRefused', outcome: 'failed', nominations: PANEL }
+    });
+  });
+
+  it('answers a row outcome of forbidden with 403', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'forbidden' }]
+    });
+    const answer = await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true'
+    });
+    expect(answer).toMatchObject({ status: 403, data: { type: 'error' } });
+  });
+
+  it.each([
+    ['forbidden', 403],
+    ['bad-input', 400],
+    ['failure', 500]
+  ])('answers a call the writer answers %s with %i', async (type, status) => {
+    mocks.nominationActions.mockResolvedValue({ type });
+    const answer = await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true'
+    });
+    expect(answer).toMatchObject({ status, data: { type: 'error' } });
+  });
+
+  it('answers done with null nominations when the read after a landed write fails', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'done' }]
+    });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'failure' });
+    const answer = await post('setNominationConfirmed', {
+      nominationId: NOMINATION,
+      version: VERSION,
+      confirmed: 'true'
+    });
+    expect(answer).toEqual({ type: 'done', notice: 'nominationConfirmed', nominations: null });
+  });
+
+  it('mails the batch when a call recorded notices', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: BATCH,
+      results: [{ index: 0, outcome: 'done' }]
+    });
+    mocks.notifyOutcome.mockResolvedValue({ type: 'sent', mailed: 1, failed: 0 });
+    await post('setNominationConfirmed', { nominationId: NOMINATION, version: VERSION, confirmed: 'true' });
+    expect(mocks.notifyOutcome).toHaveBeenCalledWith(BATCH);
+  });
+
+  it('confirmAllNominations sends one confirm per entry with its version, and answers done when every one landed', async () => {
+    const entries = [
+      { id: NOMINATION, version: VERSION },
+      { id: OTHER_NOMINATION, version: OTHER_VERSION }
+    ];
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [
+        { index: 0, outcome: 'done' },
+        { index: 1, outcome: 'done' }
+      ]
+    });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    const answer = await post('confirmAllNominations', { nominations: JSON.stringify(entries) });
+    expect(mocks.nominationActions).toHaveBeenCalledWith([
+      { action: 'confirm', id: NOMINATION, version: VERSION },
+      { action: 'confirm', id: OTHER_NOMINATION, version: OTHER_VERSION }
+    ]);
+    expect(answer).toEqual({ type: 'done', notice: 'nominationsConfirmed', nominations: REREAD });
+  });
+
+  it('confirmAllNominations answers partial with the results when only some landed', async () => {
+    const results = [
+      { index: 0, outcome: 'done' },
+      { index: 1, outcome: 'changed' }
+    ];
+    mocks.nominationActions.mockResolvedValue({ type: 'done', batchId: null, results });
+    mocks.getNominationPanel.mockResolvedValue({ type: 'ok', nominations: REREAD });
+    const answer = await post('confirmAllNominations', {
+      nominations: JSON.stringify([
+        { id: NOMINATION, version: VERSION },
+        { id: OTHER_NOMINATION, version: OTHER_VERSION }
+      ])
+    });
+    expect(answer).toEqual({ type: 'partial', results, nominations: REREAD });
+  });
+
+  it('confirmAllNominations answers 409 when every row had changed', async () => {
+    mocks.nominationActions.mockResolvedValue({
+      type: 'done',
+      batchId: null,
+      results: [{ index: 0, outcome: 'changed' }]
+    });
+    const answer = await post('confirmAllNominations', {
+      nominations: JSON.stringify([{ id: NOMINATION, version: VERSION }])
+    });
+    expect(answer).toMatchObject({ status: 409, data: { type: 'changed', nominations: PANEL } });
+  });
+});

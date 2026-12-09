@@ -1,4 +1,11 @@
-import { getLocalized, log, SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import {
+  EntityNoticesSchema,
+  getLocalized,
+  log,
+  NameChangeRequestReplySchema,
+  SERVED_ENTITY_TYPES,
+  staticSettings
+} from '@openvaa/app-shared';
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
@@ -17,6 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
   parseAddressConfirmationAnswer,
@@ -39,18 +47,22 @@ import {
   parseLocalizedStringColumn,
   STORED_HEX_COLOR
 } from '../utils/parseJsonbColumn';
+import { parseRpcAnswer } from '../utils/rpcAnswer';
 import { parseSetEntityNominationsAnswer } from '../utils/setEntityNominationsAnswer';
 import { toDataObject } from '../utils/toDataObject';
 import { parseCallerAccountState, parseRegisteredOrganization, parseUserEntities } from '../utils/userEntities';
-import type { LocalizedString, ServedEntityType } from '@openvaa/app-shared';
+import type { EntityNotices, LocalizedString, ServedEntityType } from '@openvaa/app-shared';
 import type { Colors, EntityType } from '@openvaa/data';
 import type { Json } from '@openvaa/supabase-types';
+import type { Session, User } from '@supabase/supabase-js';
+import type { z } from 'zod';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   AddressConfirmationResult,
   BasicUserData,
   CandidateEditableProps,
   DesiredNomination,
+  DismissNoticeResult,
   DWReturnType,
   EditableEntityColor,
   EditableEntityProperty,
@@ -59,6 +71,7 @@ import type {
   EntityUserData,
   GetEntityUserDataOptions,
   GetNominationParentOptionsOptions,
+  GetNoticesOptions,
   GetUserEntitiesOptions,
   InvitationClaimResult,
   InvitationCodeStatus,
@@ -68,6 +81,8 @@ import type {
   NominationParentOption,
   OrganizationEditableProps,
   RequestAddressConfirmationOptions,
+  RequestNameChangeOptions,
+  RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
   SavedCandidateProps,
@@ -80,7 +95,9 @@ import type {
   SignOutOrigin,
   UpdateEntityPropertiesResult,
   UserEntity,
-  UserRole
+  UserRole,
+  UserSettings,
+  WithUserSettings
 } from '#lib/api/base/dataWriter.type.ts';
 import type { GrantClaim } from '#lib/auth/roles.ts';
 import type { AddressState } from '#lib/contestant/utils/identityProviderAccount.ts';
@@ -90,15 +107,18 @@ import type { NominationParentOptionRow } from '../utils/nominationParentOptions
 import type { ParseSource } from '../utils/parseOutcome.type';
 
 /**
- * The file extensions an entity's upload may end up carrying in its Storage object path.
- *
- * ## Why a whitelist rather than the uploader's own suffix
- *
- * `file.name` is fully controlled by the uploader. Its suffix, `file.name.split('.').pop()`, cannot yield a `..` segment, because it contains no dot by construction, but it CAN contain a `/`: a file named `a.b/c/d` yields `"/d"` and a path of `…/<uuid>./d`, which would let the uploader place objects at chosen sub-paths inside the prefix. It can also be arbitrarily long, or carry control characters, `%`, `?`, `#` or non-ASCII, any of which can confuse a Storage RLS policy or a later parser written against the expected `<project>/<table>/<id>/<uuid>.<ext>` shape. The extension is also copied verbatim into the stored `{ path }`, which `parseImageColumn`/`storageUrl` later turn into a public URL.
- *
- * Deriving the extension from a fixed set makes the produced path a member of a small, known language regardless of what was uploaded.
+ * The user metadata key the account's preferred locale is stored under, the one `public.resolve_email_variables` reads for the account's mail.
  */
-const ALLOWED_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']);
+const PREFERRED_LOCALE_KEY = 'preferred_locale';
+
+/**
+ * The value when it is the code of one of `staticSettings.supportedLocales`, else `undefined`.
+ */
+function supportedLocaleOf(value: unknown): string | undefined {
+  return typeof value === 'string' && staticSettings.supportedLocales.some(({ code }) => code === value)
+    ? value
+    : undefined;
+}
 
 /**
  * How many sign-outs of the browser's client this document is making now. The client reports a sign-out before its `signOut` returns, so a sign-out reported while this is above zero is this document's own. Only a browser counts: a server render has no other tab to tell its own sign-out from.
@@ -157,11 +177,13 @@ const LOCALIZED_NAME_TYPES: ReadonlySet<ServedEntityType> = new Set(['organizati
 /**
  * The SQLSTATE of each database refusal a contestant's save tells apart. Each is raised for that refusal alone, so a refusal is recognised by its code and never by its text:
  * - `nameImmutable`: a changed name or short name of a confirmed entity, raised by `public.enforce_entity_immutability` in `apps/supabase/supabase/schema/011-validation-functions.sql`.
- * - `answersLocked`: a write while the project's contestant editing is `locked`, raised by `public.upsert_answers` and `public.set_entity_nominations` in `apps/supabase/supabase/schema/503-entity-rpcs.sql`.
+ * - `answersLocked`: a write while the project's contestant editing is `locked`, raised by `public.upsert_answers`, `public.update_entity_properties` and `public.set_entity_nominations` in `apps/supabase/supabase/schema/503-entity-rpcs.sql`.
  * - `nominationsChanged`: a set of nominations computed from nominations that have changed since they were read, raised by `public.set_entity_nominations`.
  * - `pendingParentCap`: one unconfirmed parent nomination more than a caller may originate, raised by `public.enforce_nomination_confirmation` in `011-validation-functions.sql`.
  * - `listedUnder`: the removal or move of a nomination that other nominations are listed under, raised by `public.set_entity_nominations`.
  * - `nominationsLocked`: a write of nominations while the project's contestant editing is `nominationsLocked`, raised by `public.set_entity_nominations`.
+ * - `entityChanged`: an answer or property write built on a version of the entity row that has been written since, raised by `public.upsert_answers` and `public.update_entity_properties`.
+ * - `nameRequestNotConfirmed`: a name-change request for an entity that is not confirmed, whose editor changes its names directly, raised by `public.request_entity_name_change` in `509-admin-nomination-review-rpcs.sql`.
  */
 export const REFUSAL_CODES = {
   nameImmutable: 'OV001',
@@ -169,8 +191,16 @@ export const REFUSAL_CODES = {
   nominationsChanged: 'OV003',
   pendingParentCap: 'OV004',
   listedUnder: 'OV005',
-  nominationsLocked: 'OV006'
+  nominationsLocked: 'OV006',
+  entityChanged: 'OV007',
+  nameRequestNotConfirmed: 'OV009'
 } as const;
+
+/** The SQLSTATE a caller without an editor grant on the entity is refused with. */
+const FORBIDDEN_CODE = '42501';
+
+/** The event name of a name-change request or a notice call that did not complete or answered out of shape. The call and the SQLSTATE go in the attributes, never a name or a reason. */
+const NOTICE_CALL_FAILURE_MESSAGE = 'A contestant request or notice call did not complete.';
 
 /**
  * Supabase implementation of the DataWriter.
@@ -185,7 +215,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    */
   constructor(config: SupabaseAdapterConfig) {
     super(config);
+    this.#verifySession = config.verifySession;
   }
+
+  /** The request's own verification, when the writer was built over one; see `_getBasicUserData`. */
+  readonly #verifySession: SupabaseAdapterConfig['verifySession'];
 
   ////////////////////////////////////////////////////////////////////
   // AUTH METHODS
@@ -264,6 +298,14 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // `auth.updateUser({ password })` leaves the session's access token as it is: the auth service answers with the user and issues no new token, and a read made with the same token straight afterwards sees the account's password as set.
     // No `refreshSession()` follows for that reason. It would cost a network round-trip on every password set, and an expired refresh token would turn a working password set into a thrown error.
     return { type: 'success' as const };
+  }
+
+  protected async _updateUserSettings({ settings }: WithUserSettings): DWReturnType<UserSettings> {
+    const language = supportedLocaleOf(settings?.language);
+    if (!language) throw new Error('updateUserSettings: the language is not a supported locale');
+    const { error } = await this.supabase.auth.updateUser({ data: { [PREFERRED_LOCALE_KEY]: language } });
+    if (error) throw new Error(`updateUserSettings: ${error.message}`);
+    return { language };
   }
 
   protected async _acceptTermsOfUse() {
@@ -367,20 +409,9 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   ////////////////////////////////////////////////////////////////////
 
   protected async _getBasicUserData(): DWReturnType<BasicUserData> {
-    // THE VERIFYING ROUND-TRIP, AND IT COMES FIRST. `getSession()` alone reads the session straight out of the configured storage — the request's `sb-*` cookies — and checks only its SELF-REPORTED `expires_at`; `@supabase/auth-js` wraps the `user` it returns in an insecure-use proxy for exactly that reason. Nothing on that path checks a signature, so the authority claim decoded below is attacker-suppliable unless the token it is decoded from has been verified first. `getUser()` is that check: it sends the stored access token to Supabase Auth, which validates it, so a session that survives this call is one whose access token is genuine.
-    //
-    // The ORDER — verify, then read — is the same one `hooks.server.ts`'s `safeGetSession` uses, and it is what lets `requireVerifiedAdmin` gate the `/api/admin/jobs/**` endpoints on a role rather than on a claim. `user` is taken from HERE rather than from `session.user` so the returned identity is the verified one and never the proxy.
-    const {
-      data: { user },
-      error: userError
-    } = await this.supabase.auth.getUser();
-    if (userError || !user) throw new Error('No active session');
-
-    const {
-      data: { session },
-      error
-    } = await this.supabase.auth.getSession();
-    if (error || !session) throw new Error('No active session');
+    // The authority claim decoded below is read only from a VERIFIED session. `getSession()` alone reads the session straight out of the configured storage, the request's `sb-*` cookies, and checks only its self-reported `expires_at`, so a claim decoded from it is attacker-suppliable. On the server the request's `safeGetSession` supplies the pair: it is verified once per request with `getUser()` and pairs the user only with a token storage held both before and after the verification. Elsewhere the writer verifies on its own, `getUser()` first and only then the session. Either way `user` is the verified one from the same pair, never the session's own unverified proxy, and the order is what lets `requireVerifiedAdmin` gate the `/api/admin/jobs/**` endpoints on a role rather than on a claim.
+    const { session, user } = this.#verifySession ? await this.#verifySession() : await this.#verifyOwnSession();
+    if (!session || !user) throw new Error('No active session');
 
     // Read the VERIFIED access token's grant claim through the shared reader rather than decoding it here: `readGrants` is the single place a token's authority claim is parsed, and it fails closed on every malformed shape.
     const grants = readGrants(session.access_token);
@@ -395,8 +426,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       role = 'contestant';
     }
 
-    // Language from user_metadata or default
-    const language = (user.user_metadata?.language as string) ?? 'en';
+    // The verified user's metadata is the auth service's current row, not the token's copy.
+    const language = supportedLocaleOf(user.user_metadata?.[PREFERRED_LOCALE_KEY]);
 
     // At most one row comes back: row-level security returns only the caller's own rows, the scoped helper adds this adapter's project, and the user and project pair is the table's primary key.
     const { data: acceptance, error: acceptanceError } = await this.scopedFrom('terms_of_use_acceptances')
@@ -445,6 +476,47 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       ownOrganizationUnnamed,
       settings: { language }
     };
+  }
+
+  /**
+   * Run a write whose files are already uploaded, or are uploaded inside it, and remove those files again, best effort, when the write does not land: when it answers an error, a refusal included, or throws. A write that lands keeps them, since its row now names them.
+   * @param uploaded - The paths uploaded for the write, read once the write has settled.
+   * @param write - The write, answering a Supabase result.
+   * @returns The write's result, unchanged.
+   * @throws What the write threw, after the removal.
+   */
+  async #removingUploadsUnlessStored<TResult extends { error: unknown }>(
+    uploaded: ReadonlyArray<string>,
+    write: () => PromiseLike<TResult>
+  ): Promise<TResult> {
+    let result: TResult;
+    try {
+      result = await write();
+    } catch (error) {
+      await removeUploadedEntityImages(this.supabase, uploaded);
+      throw error;
+    }
+    if (result.error) await removeUploadedEntityImages(this.supabase, uploaded);
+    return result;
+  }
+
+  /**
+   * Verify the stored session without the request's own verification: `getUser()` sends the stored access token to Supabase Auth, and only a session that survives it is read.
+   * @returns The verified user and the session read after it.
+   */
+  async #verifyOwnSession(): Promise<{ session: Session; user: User }> {
+    const {
+      data: { user },
+      error: userError
+    } = await this.supabase.auth.getUser();
+    if (userError || !user) throw new Error('No active session');
+
+    const {
+      data: { session },
+      error
+    } = await this.supabase.auth.getSession();
+    if (error || !session) throw new Error('No active session');
+    return { session, user };
   }
 
   /**
@@ -507,19 +579,20 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     type,
     id,
     loadNominations,
-    locale
+    locale,
+    asAdmin
   }: GetEntityUserDataOptions<TNominations>): DWReturnType<EntityUserData<TNominations> | undefined> {
     const served = servedEntityType(type);
     const table = ENTITY_TABLES[served];
 
-    // The read answers with no row, and no error, for an entity that is not the caller's. That is a different fact from a failed read, so it resolves with no value rather than rejecting.
-    const { data: entityRow, error } = await this.supabase
-      .rpc('get_entity_user_data', {
-        p_project_id: this.projectId,
-        p_entity_type: type,
-        p_entity_id: id
-      })
-      .maybeSingle();
+    // The read answers with no row, and no error, for an entity that is not the caller's. That is a different fact from a failed read, so it resolves with no value rather than rejecting. The administrator's read answers the same way for an entity outside the projects the caller administers, and also states the entity's confirmation.
+    const { data: entityRow, error } = await (asAdmin
+      ? this.supabase
+          .rpc('admin_get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
+          .maybeSingle()
+      : this.supabase
+          .rpc('get_entity_user_data', { p_project_id: this.projectId, p_entity_type: type, p_entity_id: id })
+          .maybeSingle());
     if (error) throw new Error(`Failed to load entity data: ${error.message}`);
     if (!entityRow) return undefined;
 
@@ -530,6 +603,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       throw new Error(
         'getEntityUserData: the authenticated entity belongs to a different project than this deployment is configured for. Check PUBLIC_PROJECT_ID against the account this session was issued for.'
       );
+
+    // The version every write of the entity carries. It is handed on exactly as received and compared by the database, never parsed here.
+    const version: unknown = entityRow.updated_at;
+    if (typeof version !== 'string' || version === '')
+      throw new Error('getEntityUserData: the entity row holds no version, so no write of it could be made');
 
     const effectiveLocale = locale ?? this.defaultLocale;
     const mapped = toDataObject(entityRow as Record<string, unknown>, effectiveLocale, this.defaultLocale);
@@ -547,7 +625,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
           column: `${table}.image`,
           id: entityRow.id
         })
-      )
+      ),
+      ...('confirmed' in entityRow && typeof entityRow.confirmed === 'boolean' && { confirmed: entityRow.confirmed })
     } as LocalizedEntityData;
 
     // The names by locale, read from the same row for an entity type whose name is a localized column. The mapping above has already reduced each to one locale's text.
@@ -565,11 +644,17 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     let nominations: Array<EntityNomination> | undefined;
     if (loadNominations) {
       // The one read of an entity's nominations. It takes this adapter's project, and answers for an entity the caller edits in it and for no other.
-      const { data: listed, error: nominationsError } = await this.supabase.rpc('get_entity_nominations', {
-        p_project_id: this.projectId,
-        p_entity_type: served,
-        p_entity_id: entityRow.id
-      });
+      const { data: listed, error: nominationsError } = await (asAdmin
+        ? this.supabase.rpc('admin_get_entity_nominations', {
+            p_project_id: this.projectId,
+            p_entity_type: served,
+            p_entity_id: entityRow.id
+          })
+        : this.supabase.rpc('get_entity_nominations', {
+            p_project_id: this.projectId,
+            p_entity_type: served,
+            p_entity_id: entityRow.id
+          }));
       if (nominationsError) throw new Error(`Failed to load nominations: ${nominationsError.message}`);
 
       // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
@@ -579,87 +664,69 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       nominations = rows.map((row) => entityNominationOf(row, effectiveLocale, this.defaultLocale));
     }
 
-    return { entity, ...(localizedNames && { localizedNames }), nominations } as EntityUserData<TNominations>;
+    return { entity, ...(localizedNames && { localizedNames }), nominations, version } as EntityUserData<TNominations>;
   }
 
   ////////////////////////////////////////////////////////////////////
   // ANSWER/PROPERTY METHODS
   ////////////////////////////////////////////////////////////////////
 
-  /**
-   * Upload one file supplied by an entity's editor to the `public-assets` bucket and return the object path it was stored at.
-   *
-   * ONE helper for BOTH upload sites, `_setAnswers` and `_updateEntityProperties`, so the path sanitizing cannot drift between them. The extension is chosen from {@link ALLOWED_IMAGE_EXTENSIONS} rather than taken from the upload, so the returned path is always `<project>/<table>/<id>/<uuid>.<known-ext>` no matter what the uploader named their file.
-   * @param options.projectId - The project the object is written under, which is this adapter's configured project.
-   * @param options.table - The entity's table, which is its folder segment.
-   * @param options.id - The entity's id.
-   * @param options.file - The uploaded file. Its `name` is attacker-controlled and is used only to CHOOSE from the whitelist.
-   * @returns The Storage object path, safe to persist in an image column.
-   */
-  async #uploadEntityFile({
-    projectId,
-    table,
-    id,
-    file
-  }: {
-    projectId: string;
-    table: EntityTable;
-    id: string;
-    file: File;
-  }): Promise<string> {
-    const suffix = file.name.split('.').pop()?.toLowerCase() ?? '';
-    const ext = ALLOWED_IMAGE_EXTENSIONS.has(suffix) ? suffix : 'jpg';
-    const storagePath = `${projectId}/${table}/${id}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await this.supabase.storage
-      .from('public-assets')
-      .upload(storagePath, file, { cacheControl: '3600', upsert: true });
-    if (error) throw new Error(`Image upload failed: ${error.message}`);
-    return storagePath;
-  }
-
   protected async _setAnswers({
     target: { type, id },
     answers,
+    expectedVersion,
     overwrite
   }: SetAnswersOptions & { overwrite: boolean }): DWReturnType<SetAnswersResult> {
     const table = entityTableOf(type);
 
     // Process answers: detect File objects and upload to Storage
     const processedAnswers: Record<string, unknown> = {};
+    // Every file uploaded for this write, removed again when the write does not land.
+    const uploaded: Array<string> = [];
 
-    for (const [questionId, answer] of Object.entries(answers)) {
-      if (answer === null) {
-        processedAnswers[questionId] = null;
-        continue;
+    const { data, error } = await this.#removingUploadsUnlessStored(uploaded, async () => {
+      for (const [questionId, answer] of Object.entries(answers)) {
+        if (answer === null) {
+          processedAnswers[questionId] = null;
+          continue;
+        }
+        // Check if answer value contains a File object (SSR-safe guard)
+        if (answer?.value != null && typeof File !== 'undefined' && answer.value instanceof File) {
+          const storagePath = await uploadEntityImage({
+            client: this.supabase,
+            projectId: this.projectId,
+            table,
+            id,
+            file: answer.value as File
+          });
+          uploaded.push(storagePath);
+          // Replace File with StoredImage-compatible path object
+          processedAnswers[questionId] = { ...answer, value: { path: storagePath } };
+        } else {
+          processedAnswers[questionId] = answer;
+        }
       }
-      // Check if answer value contains a File object (SSR-safe guard)
-      if (answer?.value != null && typeof File !== 'undefined' && answer.value instanceof File) {
-        const storagePath = await this.#uploadEntityFile({
-          projectId: this.projectId,
-          table,
-          id,
-          file: answer.value as File
-        });
-        // Replace File with StoredImage-compatible path object
-        processedAnswers[questionId] = { ...answer, value: { path: storagePath } };
-      } else {
-        processedAnswers[questionId] = answer;
-      }
-    }
 
-    // The RPC writes only the table the entity type names.
-    const { data, error } = await this.supabase.rpc('upsert_answers', {
-      p_entity_type: type,
-      p_entity_id: id,
-      // reason: processedAnswers is jsonb-safe at runtime (File values already replaced with { path } in the loop above); LocalizedAnswer.value's static AnswerValue/File union can't be expressed as Json without a runtime transform.
-      p_answers: processedAnswers as Json,
-      p_overwrite: overwrite
+      // The RPC writes only the table the entity type names.
+      return this.supabase.rpc('upsert_answers', {
+        p_entity_type: type,
+        p_entity_id: id,
+        // reason: processedAnswers is jsonb-safe at runtime (File values already replaced with { path } in the loop above); LocalizedAnswer.value's static AnswerValue/File union can't be expressed as Json without a runtime transform.
+        p_answers: processedAnswers as Json,
+        p_expected_version: expectedVersion,
+        p_overwrite: overwrite
+      });
     });
     if (error) {
       // The lock's refusal is an error of its own, which a page shows as the lock. Its raised text names the function and is not passed on.
       if (isAnswersLockedRefusal(error)) throw new AnswersLockedError();
+      // A write over a newer row stored nothing; the caller keeps what it sent and reads the entity again.
+      if (isEntityChangedRefusal(error)) return { type: 'changed' };
       throw new Error(`setAnswers: ${error.message}`);
     }
+    // The reply is `{ answers, updated_at }`. A reply without a version leaves the write as unverified as a malformed one.
+    const reply = data !== null && typeof data === 'object' && !Array.isArray(data) ? data : undefined;
+    const version = typeof reply?.updated_at === 'string' && reply.updated_at !== '' ? reply.updated_at : undefined;
     // The RPC hands back the whole answers blob it just wrote, which is the same unvalidated jsonb shape a read returns, so it is validated on the way back in rather than asserted.
     //
     // A status BRANCH, not a collapse. Coalescing the outcome's value to an empty object would turn a malformed read-back into an empty answers map — TRUTHY, and therefore indistinguishable from an entity that legitimately has no answers. That map would pass the store's nullish guard and be merged, and the candidate's edit buffer would be cleared on the strength of a state that was never verified.
@@ -667,15 +734,16 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // `absent` joins `malformed` deliberately. From the caller's point of view they are the same fact — the adapter cannot confirm what was stored — and only `ok` licenses a caller to treat the write as verified. `answersOf` is NOT used here for that reason: this site acts on `.status` rather than collapsing it.
     //
     // The `error` record naming the column, the row id and the issue paths is emitted inside `parseAnswersColumn`, so nothing is logged here; a second record would double-report one failure.
-    const readBack = parseAnswersColumn(data, { column: 'upsert_answers.result', id });
-    if (readBack.status === 'ok') return readBack.value;
-    return UNVERIFIED_ANSWERS;
+    const readBack = parseAnswersColumn(reply?.answers ?? null, { column: 'upsert_answers.result', id });
+    if (readBack.status === 'ok' && version !== undefined) return { type: 'saved', answers: readBack.value, version };
+    return { type: 'saved', answers: UNVERIFIED_ANSWERS, version };
   }
 
   protected async _updateEntityProperties({
     target: { type, id },
     properties: given,
-    locale
+    locale,
+    expectedVersion
   }: SetPropertiesOptions): DWReturnType<UpdateEntityPropertiesResult> {
     const served = servedEntityType(type);
     const table = ENTITY_TABLES[served];
@@ -702,28 +770,40 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // `null` clears the image column, and the database then deletes the stored file the row no longer names. Any other image is a new file: it is uploaded to Storage through the same helper `_setAnswers` uses, and the column stores the path. A stored image is never written back here. An image whose file is not a `File` is refused before anything is uploaded or written.
     const { image } = properties;
     const imageColumn = columns.get('image');
+    // The file uploaded for this write, removed again when the write does not land.
+    const uploaded: Array<string> = [];
     if (image === null && imageColumn) {
       updateFields[imageColumn] = null;
     } else if (image && imageColumn) {
       const file = typeof File !== 'undefined' && image.file instanceof File ? image.file : undefined;
       if (!file) throw new Error('updateEntityProperties: the image carries no file');
-      updateFields[imageColumn] = {
-        path: await this.#uploadEntityFile({ projectId: this.projectId, table, id, file })
-      };
+      const path = await uploadEntityImage({ client: this.supabase, projectId: this.projectId, table, id, file });
+      uploaded.push(path);
+      updateFields[imageColumn] = { path };
     }
 
-    // One statement writes every column given, and the same columns are read back: the caller merges the result into the entity it holds, so the result must be what is stored and never a fabricated value.
-    const readBack = [...columns.values()].join(', ');
-    const { data, error } = await this.scopedFrom(table)
-      .update(updateFields)
-      .eq('id', id)
-      .select(readBack)
-      .single<Partial<Record<string, Json>>>();
+    // One call writes every column given, while the row still holds the version the edit was made on, and answers the same columns as stored: the caller merges the result into the entity it holds, so the result must be what is stored and never a fabricated value.
+    const { data: reply, error } = await this.#removingUploadsUnlessStored(uploaded, () =>
+      this.supabase.rpc('update_entity_properties', {
+        p_entity_type: served,
+        p_entity_id: id,
+        // reason: every value was brought to its stored JSON form above; the record's `unknown` values cannot be expressed as `Json` without a runtime transform.
+        p_properties: updateFields as Json,
+        p_expected_version: expectedVersion
+      })
+    );
     if (error) {
-      // The refusal is a result the caller shows in its own words. The raised text names the row and both values, and is not returned.
+      // Each refusal is a result the caller shows in its own words. The raised text names the row and both values, and is not returned.
       if (isNameRefusal(error)) return { type: 'nameRefused' };
+      if (isAnswersLockedRefusal(error)) return { type: 'locked' };
+      if (isEntityChangedRefusal(error)) return { type: 'changed' };
       throw new Error(`updateEntityProperties: ${error.message}`);
     }
+    const data: Partial<Record<string, Json>> =
+      reply !== null && typeof reply === 'object' && !Array.isArray(reply) ? reply : {};
+    const version = data.updated_at;
+    if (typeof version !== 'string' || version === '')
+      throw new Error('updateEntityProperties: the reply holds no version of the stored row');
 
     const effectiveLocale = locale ?? this.defaultLocale;
     const saved: AnySavedProps = {};
@@ -752,7 +832,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
           break;
       }
     }
-    return { type: 'saved', properties: saved, localizedNames };
+    return { type: 'saved', properties: saved, localizedNames, version };
   }
 
   protected async _setEntityNominations({
@@ -794,19 +874,28 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
   protected async _getNominationParentOptions({
     target: { type, id },
     contests,
-    locale
+    locale,
+    asAdmin
   }: GetNominationParentOptionsOptions): DWReturnType<Array<NominationParentOption> | undefined> {
     const served = servedEntityType(type);
-    // The one read of the options. It takes this adapter's project, and answers for an entity the caller edits in it and for no other.
-    const { data, error } = await this.supabase.rpc('get_nomination_parent_options', {
-      p_project_id: this.projectId,
-      p_entity_type: served,
-      p_entity_id: id,
-      p_contests: contests.map(({ electionId, constituencyId }) => ({
-        election_id: electionId,
-        constituency_id: constituencyId
-      }))
-    });
+    // The one read of the options. It takes this adapter's project, and answers for an entity the caller edits in it, or with `asAdmin` for an entity of a project the caller administers, and for no other.
+    const pContests = contests.map(({ electionId, constituencyId }) => ({
+      election_id: electionId,
+      constituency_id: constituencyId
+    }));
+    const { data, error } = await (asAdmin
+      ? this.supabase.rpc('admin_get_nomination_parent_options', {
+          p_project_id: this.projectId,
+          p_entity_type: served,
+          p_entity_id: id,
+          p_contests: pContests
+        })
+      : this.supabase.rpc('get_nomination_parent_options', {
+          p_project_id: this.projectId,
+          p_entity_type: served,
+          p_entity_id: id,
+          p_contests: pContests
+        }));
     if (error) throw new Error(`getNominationParentOptions: ${error.message}`);
 
     // A malformed answer throws inside the narrowing, so it is a failed read and never an empty list.
@@ -814,6 +903,77 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // A refused read is not an empty list: an empty list says that the project lists nothing the entity may be nominated under.
     if (rows === null) return undefined;
     return rows.map((row) => nominationParentOptionOf(row, locale, this.defaultLocale));
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // NAME-CHANGE REQUESTS AND NOTICES
+  ////////////////////////////////////////////////////////////////////
+
+  /**
+   * Record a name-change request of a confirmed entity the caller edits.
+   * @param opts - The entity and the names asked for.
+   * @returns `ok` with the request's id and exact version, `locked`, `not-confirmed`, `forbidden`, or a failure.
+   */
+  protected async _requestNameChange({
+    type,
+    id,
+    names
+  }: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult> {
+    const { data, error } = await this.supabase.rpc('request_entity_name_change', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id,
+      p_names: names
+    });
+    if (error) {
+      if (isAnswersLockedRefusal(error)) return { type: 'locked' };
+      if (error.code === REFUSAL_CODES.nameRequestNotConfirmed) return { type: 'not-confirmed' };
+      log.warn(NOTICE_CALL_FAILURE_MESSAGE, { call: 'request_entity_name_change', code: error.code });
+      if (error.code === FORBIDDEN_CODE) return { type: 'forbidden' };
+      return { type: 'failure' };
+    }
+    const reply = NameChangeRequestReplySchema.safeParse(data);
+    if (!reply.success) return reportReplyFailure('request_entity_name_change', reply.error);
+    return { type: 'ok', id: reply.data.id, version: reply.data.updated_at };
+  }
+
+  /**
+   * Read an entity's pending name request and notices, as its editor or, with `asAdmin`, as an administrator of the project.
+   * @param opts - The entity and whether to read as an administrator.
+   * @returns The notices, or `undefined` for a refused read.
+   * @throws Error when the read fails or its answer does not match the schema; the message names the paths, never a value.
+   */
+  protected async _getNotices({ type, id, asAdmin }: GetNoticesOptions): DWReturnType<EntityNotices | undefined> {
+    const { data, error } = await (asAdmin
+      ? this.supabase.rpc('admin_get_entity_notices', {
+          p_project_id: this.projectId,
+          p_entity_type: type,
+          p_entity_id: id
+        })
+      : this.supabase.rpc('get_entity_notices', {
+          p_project_id: this.projectId,
+          p_entity_type: type,
+          p_entity_id: id
+        }));
+    if (error) throw new Error(`getNotices: ${error.message}`);
+    // A refused read is NULL, never an empty projection, so a caller does not show another entity's state as none.
+    if (data === null) return undefined;
+    return parseRpcAnswer(EntityNoticesSchema, data, asAdmin ? 'admin_get_entity_notices' : 'get_entity_notices');
+  }
+
+  /**
+   * Dismiss one decided notice of an entity the caller edits.
+   * @param requestId - The notice.
+   * @returns `ok`, or a failure for a refused or failed write.
+   */
+  protected async _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult> {
+    const { error } = await this.supabase.rpc('dismiss_contestant_notice', {
+      p_project_id: this.projectId,
+      p_request_id: requestId
+    });
+    if (!error) return { type: 'ok' };
+    log.warn(NOTICE_CALL_FAILURE_MESSAGE, { call: 'dismiss_contestant_notice', code: error.code });
+    return { type: 'failure' };
   }
 }
 
@@ -827,6 +987,21 @@ function shownColorsOf(stored: Json, source: ParseSource): Colors | undefined {
   const storedColor = colorOf(parseColorColumn(stored, source));
   const color = storedColor ? ensureColors(storedColor) : undefined;
   return color?.normal ? color : undefined;
+}
+
+/**
+ * Record a reply that did not match its schema, by the call and the refused paths alone, and answer the failure.
+ * @param call - The RPC the reply came from.
+ * @param error - The zod error.
+ * @returns The failure arm.
+ */
+function reportReplyFailure(call: string, error: z.ZodError): { type: 'failure' } {
+  log.warn(NOTICE_CALL_FAILURE_MESSAGE, {
+    call,
+    code: 'reply',
+    paths: error.issues.map((issue) => issue.path.join('.'))
+  });
+  return { type: 'failure' };
 }
 
 /**
@@ -1024,6 +1199,15 @@ function isChangedRefusal(error: { code?: string }): boolean {
  */
 function isListedUnderRefusal(error: { code?: string }): boolean {
   return error.code === REFUSAL_CODES.listedUnder;
+}
+
+/**
+ * Whether a failed answer or property write was refused because the entity row has been written since the version the write carried.
+ * @param error - The error the write answered with.
+ * @returns `true` for that refusal and for no other failure.
+ */
+function isEntityChangedRefusal(error: { code?: string }): boolean {
+  return error.code === REFUSAL_CODES.entityChanged;
 }
 
 /**

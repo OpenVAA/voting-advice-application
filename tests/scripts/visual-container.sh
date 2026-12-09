@@ -35,8 +35,10 @@
 # Prerequisites -- HOST side. This script ASSERTS them; it never performs them. It runs INSIDE a container against a dev server on the HOST that it cannot own, so unlike tests/scripts/e2e-run.sh it neither spawns nor adopts a server, and it does not reset the database. Run these three, in this order, before invoking it:
 #
 #   1. yarn build (or at minimum `yarn build --filter=@openvaa/app-shared`)
-#   2. yarn db:reset && yarn db:seed --template e2e/base
-#   3. yarn workspace @openvaa/frontend dev --host 0.0.0.0
+#   2. yarn db:start (the stack only: the run's `data-setup-base` project seeds the suite's own project, so no reset or seed is needed)
+#   3. PUBLIC_PROJECT_ID=00000000-0000-0000-0000-0000000000e2 yarn workspace @openvaa/frontend dev --host 0.0.0.0
+#
+#   Step 3's PUBLIC_PROJECT_ID is the project the suite seeds (E2E_PROJECT_ID, whose committed default is shown). The served-application preflight aborts the run when the server queries any other project, and the root .env names the default project, so the prefix is required.
 #
 #   Step 1 is NOT optional. @openvaa/app-shared is ESM-only and the frontend resolves it to its built dist/, so editing staticSettings.ts without rebuilding changes nothing at runtime -- and a stale dist/ would re-baseline against Google-served Inter and pass every gate for the wrong reason.
 #
@@ -446,7 +448,7 @@ if [ "$DEV_UP" != "1" ]; then
   cat "$VC_RUN_DIR/forwarder.log" >&2 || true
   echo "$SELF: FATAL -- nothing accepted on localhost:$FRONTEND_PORT through the forwarder." >&2
   echo "$SELF: The host dev server is almost certainly bound to loopback only. It must be" >&2
-  echo "$SELF: started as: yarn workspace @openvaa/frontend dev --host 0.0.0.0" >&2
+  echo "$SELF: started as: PUBLIC_PROJECT_ID=<the suite project> yarn workspace @openvaa/frontend dev --host 0.0.0.0" >&2
   kill -TERM "$FWD_PID" 2>/dev/null || true
   exit 7
 fi

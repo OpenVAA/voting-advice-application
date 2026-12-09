@@ -1,6 +1,8 @@
 <!--
 @component The view shown in place of a page when the data of the signed-in user could not be read: the error message, a sentence saying that the user is still signed in, a button that tries again, the support block and logout. Trying again reruns every load of the page, and the user stays signed in throughout.
 
+While an administrator acts as the entity the view offers no logout: the session is the administrator's, and the act-as banner's Exit is the way out.
+
 The view shows nothing of the failure itself: the load that met it logs it. It builds no route into the pages of an entity, so it can be rendered on a page whose URL names none.
 
 ### Dynamic component
@@ -87,5 +89,7 @@ Accesses `ContestantContext`.
     text={t('contestantApp.error.readFailed.tryAgain')}
     data-testid="contestant-read-failure-try-again" />
   <ContactSupport variant="normal" />
-  <LogoutButton {logout} warning={logoutWarning} data-testid="contestant-read-failure-logout" />
+  {#if !contestantCtx.actAs}
+    <LogoutButton {logout} warning={logoutWarning} data-testid="contestant-read-failure-logout" />
+  {/if}
 </div>

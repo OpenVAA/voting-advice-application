@@ -13,6 +13,7 @@ import type { LocalizedString } from '@openvaa/app-shared';
 import type { EntityType } from '@openvaa/data';
 import type { Mock } from 'vitest';
 import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from '#lib/api/base/dataWriter.type.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
 import type { QuestionRollupTargets } from '../utils/questionRollup';
 import type { ContestantContextProvider } from './contestantContext.svelte';
 
@@ -90,7 +91,11 @@ const PAGE_ADDRESS = 'http://localhost/route/ContestantAppEntityHome';
 // What the provider calls beside the page: the navigation, and the reset of the store it holds. A case that reads the order fills these with spies of its own; the default `goto` moves the page, as a navigation that went ahead does.
 const { navigationBox, storeBox } = vi.hoisted(() => ({
   navigationBox: { goto: vi.fn() },
-  storeBox: { reset: (() => undefined) as () => void }
+  storeBox: {
+    reset: (() => undefined) as () => void,
+    // What the provider built the store with, so that a case can call the getters it handed over.
+    options: undefined as { asAdmin?: () => boolean } | undefined
+  }
 }));
 
 /** Put every box back to what a test that sets nothing reads. */
@@ -172,20 +177,23 @@ vi.mock('../utils/inheritContextMembers', () => ({
   inheritContextMembers: (target: object, source: object) => Object.assign(target, source)
 }));
 
-// The user data store is constructed in a field initializer. The stub answers its three reads from the box, so construction reaches neither the data writer nor the persisted state.
+// The user data store is constructed in a field initializer. The stub answers its three reads from the box, so construction reaches neither the data writer nor the persisted state, and keeps the options it was built with.
 vi.mock('./entityUserDataState.svelte', () => ({
-  entityUserDataState: () => ({
-    get current() {
-      return world.userData;
-    },
-    get savedEntityData() {
-      return world.userData?.entity;
-    },
-    get savedLocalizedNames() {
-      return world.userData?.localizedNames;
-    },
-    reset: () => storeBox.reset()
-  })
+  entityUserDataState: (options: { asAdmin?: () => boolean }) => {
+    storeBox.options = options;
+    return {
+      get current() {
+        return world.userData;
+      },
+      get savedEntityData() {
+        return world.userData?.entity;
+      },
+      get savedLocalizedNames() {
+        return world.userData?.localizedNames;
+      },
+      reset: () => storeBox.reset()
+    };
+  }
 }));
 
 vi.mock('$app/navigation', async (importOriginal) => ({
@@ -869,6 +877,38 @@ describe('contestantContext — taskState.allComplete and the required name fiel
     expect(candidate.provider.taskState.allComplete).toBe(false);
   });
 
+  it.each([
+    [
+      'an unconfirmed organization whose saved name has no entry in the required locale',
+      { type: 'organization' as const, localizedNames: NAME_IN_OTHER_LOCALE }
+    ],
+    [
+      'an unconfirmed candidate whose saved first name is blank',
+      { type: 'candidate' as const, entity: { firstName: '', lastName: 'Candidate' } }
+    ]
+  ])(
+    'is true for %s while an administrator acts as it, who edits its names in the Admin App',
+    async (_label, loaded) => {
+      loadEntity({ confirmed: false, ...loaded });
+      const userData = world.userData!;
+      pageBox.page = {
+        data: {
+          user: { id: 'admin-1' },
+          actAs: { entityType: loaded.type, entityId: ENTITY_ID, contestantLock: null },
+          contestantUserData: { ...userData, entity: { ...userData.entity, confirmed: false } }
+        },
+        params: { entityType: loaded.type, entityId: ENTITY_ID }
+      };
+      const built = await construct();
+      cleanup = built.cleanup;
+
+      expect(built.provider.selectedEntity?.confirmed).toBe(false);
+      expect(built.provider.unansweredOpinionQuestions).toEqual([]);
+      expect(built.provider.unansweredRequiredInfoQuestions).toEqual([]);
+      expect(built.provider.taskState.allComplete).toBe(true);
+    }
+  );
+
   it('is false with no entity loaded, although no question is unanswered then', async () => {
     const built = await construct();
     cleanup = built.cleanup;
@@ -1343,6 +1383,53 @@ describe('contestantContext — the user-level accessors derived from page data'
     }
   );
 
+  it("names the selected entity as the entity-level read does, and follows that read when it reruns without the list's", async () => {
+    const page = $state<FakePage>({
+      data: {
+        user: USER,
+        entities: [CANDIDATE, ORGANIZATION],
+        contestantUserData: { entity: { type: 'candidate', id: SHARED_ID, firstName: 'A', lastName: 'B' } }
+      },
+      params: { entityType: 'candidate', entityId: SHARED_ID }
+    });
+    const seen = await observe(page);
+    expect(seen.at(-1)?.selectedEntity).toEqual(CANDIDATE);
+
+    page.data = {
+      ...page.data,
+      contestantUserData: { entity: { type: 'candidate', id: SHARED_ID, firstName: 'Renamed', lastName: 'B' } }
+    };
+    flushSync();
+    expect(seen.at(-1)?.selectedEntity).toEqual({ ...CANDIDATE, firstName: 'Renamed' });
+    expect(seen.at(-1)?.entities).toEqual([CANDIDATE, ORGANIZATION]);
+
+    page.params = { entityType: 'organization', entityId: SHARED_ID };
+    page.data = {
+      ...page.data,
+      contestantUserData: { entity: { type: 'organization', id: SHARED_ID, name: 'Renamed Org', shortName: 'RO' } }
+    };
+    flushSync();
+    expect(seen.at(-1)?.selectedEntity).toEqual({ ...ORGANIZATION, name: 'Renamed Org', shortName: 'RO' });
+  });
+
+  it("keeps the list's names while the entity-level read is of another entity, or there is none", async () => {
+    const page = $state<FakePage>({
+      data: {
+        user: USER,
+        entities: [CANDIDATE, ORGANIZATION],
+        // The same id under the other type: not the selected entity.
+        contestantUserData: { entity: { type: 'organization', id: SHARED_ID, name: 'Other' } }
+      },
+      params: { entityType: 'candidate', entityId: SHARED_ID }
+    });
+    const seen = await observe(page);
+    expect(seen.at(-1)?.selectedEntity).toEqual(CANDIDATE);
+
+    page.data = { user: USER, entities: [CANDIDATE, ORGANIZATION], entityReadFailed: true };
+    flushSync();
+    expect(seen.at(-1)?.selectedEntity).toEqual(CANDIDATE);
+  });
+
   it('selects nothing for an id listed under the other type only', async () => {
     const seen = await observe({
       data: { user: USER, entities: [ORGANIZATION, OTHER_CANDIDATE] },
@@ -1564,6 +1651,184 @@ describe('contestantContext — the calls on the nominations of the entity the r
 
     expect(writer.setEntityNominations).not.toHaveBeenCalled();
     expect(writer.getNominationParentOptions).not.toHaveBeenCalled();
+  });
+});
+
+describe('contestantContext — an administrator acting as the entity', () => {
+  const ENTITY: UserEntity = {
+    type: 'organization',
+    id: ENTITY_ID,
+    name: 'Org',
+    shortName: 'O',
+    confirmed: true
+  };
+  const LISTED: UserEntity = { type: 'candidate', id: 'listed-id', firstName: 'L', lastName: 'M', confirmed: true };
+  const ACT_AS: ActAsState = { entityType: 'organization', entityId: ENTITY_ID, contestantLock: 'locked' };
+  /** The entity as the administrator's read of it answers. */
+  const READ = {
+    type: 'organization',
+    id: ENTITY_ID,
+    name: 'Org',
+    shortName: 'O',
+    image: { url: 'https://example.test/logo.png' },
+    color: { normal: '#112233' },
+    confirmed: true,
+    answers: {}
+  };
+  const CONTESTS = [{ electionId: ELECTION.id, constituencyId: CONSTITUENCY.id }];
+
+  let cleanup: (() => void) | undefined;
+
+  afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+    writerBox.writer = undefined;
+    storeBox.options = undefined;
+    resetWorld();
+  });
+
+  /** The page of an entity the administrator acts as, its read in the page data. */
+  function actAsPage(overrides: Record<string, unknown> = {}): FakePage {
+    return {
+      data: {
+        user: { id: 'admin-1' },
+        entities: [LISTED],
+        actAs: ACT_AS,
+        contestantUserData: { entity: READ },
+        ...overrides
+      },
+      params: { entityType: 'organization', entityId: ENTITY_ID }
+    };
+  }
+
+  it('exposes actAs from the page data, and undefined when the page data holds none', async () => {
+    pageBox.page = actAsPage();
+    const acting = await construct();
+    expect(acting.provider.actAs).toEqual(ACT_AS);
+    acting.cleanup();
+
+    pageBox.page = { data: { entities: [LISTED] }, params: {} };
+    const built = await construct();
+    cleanup = built.cleanup;
+    expect(built.provider.actAs).toBeUndefined();
+  });
+
+  it.each([
+    ['locked', { access: { contestantEditing: 'locked' } }],
+    ['nominationsLocked', { access: { contestantEditing: 'nominationsLocked' } }],
+    ['open', { access: { contestantEditing: 'open' } }]
+  ] as const)('reports no lock under %s', async (_label, settings) => {
+    world.settings = settings;
+    pageBox.page = actAsPage();
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect(built.provider.answersLocked).toBe(false);
+    expect(built.provider.nominationsLocked).toBe(false);
+  });
+
+  it('lifts the lock for a consumer reading ctx.answersLocked when actAs arrives with a navigation', async () => {
+    world.settings = { access: { contestantEditing: 'locked' } };
+    const page = $state<FakePage>({
+      data: { entities: [] },
+      params: { entityType: 'organization', entityId: ENTITY_ID }
+    });
+    pageBox.page = page;
+    const { ContestantContextProvider } = await import('./contestantContext.svelte');
+    const seen: Array<boolean> = [];
+    cleanup = $effect.root(() => {
+      const provider = new ContestantContextProvider();
+      $effect(() => {
+        seen.push(provider.answersLocked);
+      });
+    });
+    flushSync();
+    expect(seen).toEqual([true]);
+
+    page.data = { entities: [], actAs: ACT_AS, contestantUserData: { entity: READ } };
+    flushSync();
+    expect(seen).toEqual([true, false]);
+
+    page.data = { entities: [] };
+    flushSync();
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("selects the entity the administrator's read names, with its names, image, colour and confirmation, and lists it alone", async () => {
+    pageBox.page = actAsPage();
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect(built.provider.selectedEntity).toEqual({
+      ...ENTITY,
+      image: READ.image,
+      color: READ.color
+    });
+    expect(built.provider.entities).toEqual([built.provider.selectedEntity]);
+  });
+
+  it('builds a candidate from its first and last name', async () => {
+    pageBox.page = {
+      data: {
+        actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null },
+        contestantUserData: {
+          entity: { type: 'candidate', id: ENTITY_ID, firstName: 'A', lastName: 'B', confirmed: false, answers: {} }
+        }
+      },
+      params: { entityType: 'candidate', entityId: ENTITY_ID }
+    };
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect(built.provider.selectedEntity).toEqual({
+      type: 'candidate',
+      id: ENTITY_ID,
+      firstName: 'A',
+      lastName: 'B',
+      confirmed: false
+    });
+  });
+
+  it.each([
+    ['no entity-level read', { contestantUserData: undefined }],
+    ['a read of another id', { contestantUserData: { entity: { ...READ, id: 'other-id' } } }],
+    ['a read of another type', { contestantUserData: { entity: { ...READ, type: 'candidate' } } }]
+  ])('selects nothing and lists nothing with %s', async (_label, overrides) => {
+    pageBox.page = actAsPage(overrides);
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect(built.provider.selectedEntity).toBeUndefined();
+    expect(built.provider.entities).toEqual([]);
+  });
+
+  it('builds the store with an asAdmin getter that follows actAs', async () => {
+    const page = $state<FakePage>(actAsPage());
+    pageBox.page = page;
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect(storeBox.options?.asAdmin?.()).toBe(true);
+    page.data = { entities: [LISTED] };
+    flushSync();
+    expect(storeBox.options?.asAdmin?.()).toBe(false);
+  });
+
+  it('getNominationParentOptions asks through the administrator read in act-as', async () => {
+    const writer = { getNominationParentOptions: vi.fn(async () => []) };
+    writerBox.writer = writer;
+    pageBox.page = actAsPage();
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    await built.provider.getNominationParentOptions(CONTESTS);
+
+    expect(writer.getNominationParentOptions).toHaveBeenCalledWith({
+      target: { type: 'organization', id: ENTITY_ID },
+      contests: CONTESTS,
+      locale: 'en',
+      asAdmin: true
+    });
   });
 });
 

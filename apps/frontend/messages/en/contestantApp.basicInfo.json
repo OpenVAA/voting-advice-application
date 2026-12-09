@@ -12,7 +12,36 @@
       "candidate": "Fill in your basic details and, if you wish, upload a photo.",
       "organization": "Fill in your party’s basic details and, if you wish, upload a logo."
     },
+    "invalidField": "“{field}” holds an entry that cannot be saved. Correct it or empty the field to save.",
     "logoInfo": "A square image works best: the logo is shown in a small square, and anything outside it is cropped.",
+    "nameRequest": {
+      "approved": "The name change to {names} was approved.",
+      "blocked": {
+        "nameMissing": "Fill in the required names to send the request.",
+        "unchanged": "Change the name to send the request."
+      },
+      "cancel": "Cancel",
+      "dismiss": "Dismiss",
+      "dismissFailed": "The notice could not be dismissed. Please try again.",
+      "intro": {
+        "candidate": "Your name can no longer be changed here because your profile has been confirmed. Type the name you want, and the administrators will review your request.",
+        "organization": "Your party’s name can no longer be changed here because the party has been confirmed. Type the name and short name you want in each language, and the administrators will review your request."
+      },
+      "loadFailed": "Your name change requests could not be loaded.",
+      "open": "Request a name change",
+      "openReplace": "Change your request",
+      "pending": "Requested: {names}. Waiting for the administrators.",
+      "reasonLabel": "Reason",
+      "refused": {
+        "failure": "The request could not be sent. Please try again.",
+        "locked": "A name change cannot be requested now, because editing is locked.",
+        "notConfirmed": "No request is needed: the name can be edited directly on this page."
+      },
+      "rejected": "The name change to {names} was not accepted.",
+      "replaceNote": "This request replaces the one waiting for the administrators.",
+      "submit": "Send request",
+      "title": "Request a name change"
+    },
     "removeImage": {
       "candidate": "Remove portrait",
       "organization": "Remove logo"

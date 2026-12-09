@@ -303,3 +303,33 @@ describe('TermsOfUseGate — Log Out', () => {
     ).toBe(false);
   });
 });
+
+describe('TermsOfUseGate — Continue before the terms are accepted', () => {
+  it('stays in the Tab order, is described by the sentence that says why, and moves focus to the box when pressed', async () => {
+    const target = render();
+
+    const submit = target.querySelector<HTMLButtonElement>('[data-testid="terms-of-use-submit"]');
+    const reason = target.querySelector<HTMLElement>('[data-testid="terms-of-use-continue-reason"]');
+    expect(reason?.textContent?.trim()).toBe('contestantApp.privacy.acceptTermsFirst');
+    expect(submit?.disabled).toBe(false);
+    expect(submit?.getAttribute('aria-disabled')).toBe('true');
+    expect(submit?.getAttribute('aria-describedby')).toBe(reason?.id);
+
+    submit!.click();
+    await settle();
+
+    expect(acceptTermsOfUse).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(target.querySelector('[data-testid="terms-checkbox"]'));
+  });
+
+  it('says nothing and is enabled once the terms are accepted', () => {
+    const target = render();
+
+    setChecked(target.querySelector<HTMLInputElement>('[data-testid="terms-checkbox"]')!, true);
+
+    expect(target.querySelector('[data-testid="terms-of-use-continue-reason"]')).toBeNull();
+    const submit = target.querySelector<HTMLButtonElement>('[data-testid="terms-of-use-submit"]');
+    expect(submit?.hasAttribute('aria-disabled')).toBe(false);
+    expect(submit?.hasAttribute('aria-describedby')).toBe(false);
+  });
+});

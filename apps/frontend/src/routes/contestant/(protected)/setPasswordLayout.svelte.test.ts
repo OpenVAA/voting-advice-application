@@ -406,7 +406,7 @@ describe('contestant protected layout — a password that could not be saved', (
     expect(setPassword).toHaveBeenCalledTimes(1);
     expect(one(target, GATE).getAttribute('data-set-password-state')).toBe('failed');
     const alert = one<HTMLElement>(target, SAVE_ERROR);
-    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(alert.textContent).toContain('common.account.setPassword.error');
     expect(one<HTMLInputElement>(target, PASSWORD).value).toBe(VALID_PASSWORD);
     expect(one<HTMLInputElement>(target, CONFIRMATION).value).toBe(VALID_PASSWORD);
