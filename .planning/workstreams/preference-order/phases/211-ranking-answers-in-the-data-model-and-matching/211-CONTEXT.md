@@ -22,7 +22,7 @@
 
 ### Bounds (A2, A3)
 - **D-03:** New `variants/preferenceOrderQuestion.type.ts` with top-level optional `min`/`max` on the question data (the `NumberQuestionData` pattern). Storage (`custom_data.min/max`) and the Supabase provider lift are Phase 212's — this phase does not touch the provider.
-- **D-04:** The constructor throws `DataProvisionError` only for bounds no ranking could meet: a non-integer, a value below 1, or `min > max`. Bounds above n are clamped to n. The class exposes getters for the effective min, the effective max and whether a complete ranking is required. Effective bounds: neither set → exactly n (min = max = n); otherwise `[min ?? 1, max ?? n]`, clamped to n. A complete ranking is required when the effective min equals n.
+- **D-04:** The constructor throws `DataProvisionError` only for bounds no ranking could meet: a non-integer, a value below 1, or `min > max`. Bounds above n are clamped to n. The class exposes getters for the effective min, the effective max and whether a complete ranking is required. Effective bounds: neither set → exactly n (min = max = n); otherwise `[min ?? 1, max ?? n]`, clamped to n. A complete ranking is required when the effective min equals n. The rule is also exported from `@openvaa/data` as a pure function of `(choiceCount, min?, max?)` named `getEffectiveRankingBounds(choiceCount, min?, max?)`, returning `{ min, max }` that the class getters call, so Phase 213's input and Phase 212's dev-seed use the same rule without a copy.
 
 ### Type guards and formatting (A4, A10)
 - **D-05:** `isMultipleChoiceQuestion` stays categorical-only. The new class joins `isChoiceQuestion`; a new `isPreferenceOrderQuestion` guard is exported. Negative control: a `typeGuards` test asserting `isMultipleChoiceQuestion(ranking) === false`, seen failing against a widened guard.
@@ -48,6 +48,12 @@
 
 ### Plan split (A12)
 - **D-13:** Four plans in three waves: 01 the core helper and its tests (wave 1); 02 the data class, type file, guards, `formatAnswer`, `testData.ts` and D-07's placeholder, with a targeted run of the Contestant App projects that render `QuestionInput` (wave 2); 03 the matching example, the worked-number, exhaustive-property, weighting and SubMatch tests, and the D-10 filter (wave 2); 04 Borda, the real-class MATCH-04 frontend test, D-12's listings, and the phase's closing full run (wave 3).
+
+### Clarifications from research (2026-12-09)
+- **D-14:** The class's bound getters are named `effectiveMin`, `effectiveMax` and `requiresCompleteRanking` (Phases 212 and 213 read these names). `CompatibleQuestionVariants<'multipleText'>` in `packages/data/src/utils/formatAnswer.type.ts` is widened so D-06 typechecks. `QuestionVariant` and `QuestionVariantData` in `variants.ts` gain new entries (only `QUESTION_VARIANT` has a commented stub).
+- **D-15:** D-07 also needs `QuestionInput.svelte` to guard its markup on a defined input type (it calls `type.startsWith`/`endsWith`) and render the unsupported-question message through the existing `ErrorMessage` and component-context translation, and its `isChoiceQuestion` branch must not catch the new type before the guard.
+- **D-16 (amends D-12, D-13):** Each plan fixes the listings its own code makes wrong, in its own commits: the `data` skill and data README in plan 02, the `matching` skill and `packages/matching/README.md` in plan 03. The real-class MATCH-04 frontend test (D-10) is written in plan 03, before the filter change, so it is seen red; plan 04 keeps Borda and the closing full run.
+- **D-17:** Targeted E2E runs: plan 02 runs `contestant-journey`, `contestant-a11y-scan` and `perm-candidate-editing` (which pulls its chain); plan 03 runs `voter-journey`. Plans 02 and 03 run in parallel but share one Supabase stack, so their E2E runs are made one after the other, never at the same time. The closing full run is expected at 1018/1018 (no test changes since `206-full`).
 
 ### Claude's Discretion
 - Exact file names inside the new test files, helper parameter names, and internal structure of the Borda scorer, as long as D-08–D-11's contracts hold.
