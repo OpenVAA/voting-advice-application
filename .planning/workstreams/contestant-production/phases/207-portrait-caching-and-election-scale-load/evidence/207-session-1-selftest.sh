@@ -16,6 +16,8 @@ LIB=$HERE/../../../../deployment/phases/189.1.2-move-the-deployment-to-supabase-
 . "$LIB"
 
 st_init
+# The workstation's own TF_VAR_ names would blur which root saw which variable.
+for v in $(env | sed -n 's/^\(TF_VAR_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
 
 # ---- fixture secrets and values, built at run time --------------------------
 
@@ -27,7 +29,11 @@ FX_PASS="fixture9Candidate0Password1Value2"
 FX_PG="fixture-pg-Password3Value4"
 FX_SMOKE="fixture-smoke-Password5Value6"
 FX_LEGACY="fixture-legacy-Anon7Value8"
-SECRETS="$FX_SECRET $FX_PUB $FX_TOKEN $FX_PASS $FX_PG $FX_SMOKE $FX_LEGACY"
+FX_SMTP_USER="fixture-smtp-User9Value0"
+FX_SMTP_PASS="fixture-smtp-Password1Value2"
+FX_JWKS="fixture-jwks-Private3Value4"
+FX_CALLBACK="fixture-callback-Secret5Value6"
+SECRETS="$FX_SECRET $FX_PUB $FX_TOKEN $FX_PASS $FX_PG $FX_SMOKE $FX_LEGACY $FX_SMTP_USER $FX_SMTP_PASS $FX_JWKS $FX_CALLBACK"
 DEPLOY=$(printf 'b%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
   21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40)
 DIGEST=sha256:$(printf 'c%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 \
@@ -36,6 +42,11 @@ DIGEST=sha256:$(printf 'c%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 2
 REF=cofbsatfrdysyphajsky
 LOADID=11111111-2222-4333-8444-555555555555
 printf '%s' "$FX_PASS" > "$ST_STATE/fx-pass"
+printf '%s' "$FX_TOKEN" > "$ST_STATE/fx-token"
+printf '%s' "$FX_SMTP_USER" > "$ST_STATE/fx-smtp-user"
+printf '%s' "$FX_SMTP_PASS" > "$ST_STATE/fx-smtp-pass"
+printf '%s' "$FX_JWKS" > "$ST_STATE/fx-jwks"
+printf '%s' "$FX_CALLBACK" > "$ST_STATE/fx-callback"
 export SC_DEPLOY=$DEPLOY SC_DIGEST=$DIGEST SC_LOADID=$LOADID SC_REF=$REF
 export SC_SECRETS="$SECRETS" SC_SMOKE="$FX_SMOKE"
 
@@ -96,19 +107,83 @@ case "$1 $2" in
   "ecs describe-task-definition") printf "512\t1024\t00000000-0000-0000-0000-000000000001\n" ;;
   "ecs wait") ;;
   "cloudwatch get-metric-statistics") echo "{\"Datapoints\":[{\"Maximum\":41.5,\"Average\":30.1},{\"Maximum\":55,\"Average\":40}]}" ;;
+  "ssm get-parameter")
+    case " $* " in *" --with-decryption "*) ;; *) exit 254 ;; esac
+    case " $* " in
+      *" --name /openvaa/staging/frontend/IDENTITY_PROVIDER_DECRYPTION_JWKS "*) cat "$ST_STATE/fx-jwks"; echo ;;
+      *" --name /openvaa/staging/frontend/IDENTITY_CALLBACK_SERVER_SECRET "*) cat "$ST_STATE/fx-callback"; echo ;;
+      *) exit 254 ;;
+    esac ;;
   "logs start-query") echo q-1 ;;
   "logs get-query-results")
     echo "{\"status\":\"Complete\",\"results\":[[{\"field\":\"n\",\"value\":\"3\"},{\"field\":\"m\",\"value\":\"Contestant sign-in failed: Request rate limit reached\"}]]}" ;;
   *) echo "aws stub: unknown $*" >&2; exit 97 ;;
 esac'
 
+# terraform: the AWS root as before; the dns-mail root's two SMTP outputs; the
+# Supabase root's plan (2 before an apply, 0 after; STUB_SB_PLAN_EXIT overrides
+# the first), its plan JSON (one update of the settings resource, plus a change
+# of rate_limit_otp with STUB_SB_PLAN_EXTRA=otp, and a fixture secret in a
+# no-op resource) and its apply, which sets the value the curl stub serves
+# unless STUB_READBACK_STALE=yes. Every call logs its root, subcommand and the
+# TF_VAR_ names in its environment to tf-env; the Supabase root's calls log
+# whether its secrets were the fixtures to sb-values.
 st_stub terraform '
 dir=.
 case $1 in -chdir=*) dir=${1#-chdir=}; shift ;; esac
 sub=$1
+tfv=$(env | sed -n "s/^\(TF_VAR_[a-z_]*\)=.*/\1/p" | sort | tr "\n" " " | sed "s/ $//")
+echo "${dir##*/} $sub ${tfv:-none}" >> "$ST_STATE/tf-env"
 case $sub in
-  version) echo "Terraform v1.17.2" ;;
-  init) case " $* " in *" -lockfile=readonly "*) ;; *) exit 96 ;; esac ;;
+  version) echo "Terraform v1.17.2"; exit 0 ;;
+  init) case " $* " in *" -lockfile=readonly "*) exit 0 ;; *) exit 96 ;; esac ;;
+esac
+case $dir in
+  */staging/dns-mail)
+    case "$sub ${2:-} ${3:-}" in
+      "output -raw smtp_username") cat "$ST_STATE/fx-smtp-user" ;;
+      "output -raw smtp_password") cat "$ST_STATE/fx-smtp-pass" ;;
+      *) exit 97 ;;
+    esac
+    exit 0 ;;
+  */staging/supabase)
+    ok=yes
+    [ "${TF_VAR_database_password:-}" = "$(cat "$ST_STATE/fx-pg")" ] || ok=no
+    [ "${TF_VAR_smtp_user:-}" = "$(cat "$ST_STATE/fx-smtp-user")" ] || ok=no
+    [ "${TF_VAR_smtp_password:-}" = "$(cat "$ST_STATE/fx-smtp-pass")" ] || ok=no
+    [ "${TF_VAR_identity_provider_decryption_jwks:-}" = "$(cat "$ST_STATE/fx-jwks")" ] || ok=no
+    [ "${TF_VAR_identity_callback_server_secret:-}" = "$(cat "$ST_STATE/fx-callback")" ] || ok=no
+    [ "${SUPABASE_ACCESS_TOKEN:-}" = "$(cat "$ST_STATE/fx-token")" ] || ok=no
+    [ "${TF_IN_AUTOMATION:-}" = 1 ] && [ "${TF_INPUT:-}" = 0 ] || ok=no
+    echo "$sub $ok" >> "$ST_STATE/sb-values"
+    case $sub in
+      plan)
+        out=
+        for a in "$@"; do case $a in -out=*) out=${a#-out=} ;; esac; done
+        [ -n "$out" ] && echo sbplan > "$out"
+        [ -f "$ST_STATE/sb-applied" ] && { echo "No changes."; exit 0; }
+        echo "Plan: 0 to add, 1 to change, 0 to destroy."
+        exit "${STUB_SB_PLAN_EXIT:-2}" ;;
+      show)
+        after=${STUB_SB_AFTER:-600} ob= oa= pw=$(cat "$ST_STATE/fx-smtp-pass")
+        [ "${STUB_SB_PLAN_EXTRA:-}" = otp ] && ob=",\\\"rate_limit_otp\\\":30" oa=",\\\"rate_limit_otp\\\":60"
+        cat <<JSON
+{"resource_changes":[{"address":"module.supabase.supabase_settings.this","change":{"actions":["update"],
+"before":{"project_ref":"x","api":"{}","auth":"{\"rate_limit_token_refresh\":150,\"site_url\":\"x\"$ob}"},
+"after":{"project_ref":"x","api":"{}","auth":"{\"rate_limit_token_refresh\":$after,\"site_url\":\"x\"$oa}"},
+"after_unknown":{"auth":false}}},
+{"address":"module.supabase.terraform_data.smtp","change":{"actions":["no-op"],"before":{"input":"$pw"},"after":{"input":"$pw"}}}]}
+JSON
+        exit 0 ;;
+      apply)
+        case " $* " in *"/sbplan "*) ;; *) exit 95 ;; esac
+        touch "$ST_STATE/sb-applied"
+        [ "${STUB_READBACK_STALE:-}" = yes ] || echo "${STUB_SB_AFTER:-600}" > "$ST_STATE/sb-served"
+        exit 0 ;;
+      *) exit 97 ;;
+    esac ;;
+esac
+case $sub in
   output) echo "{\"cluster_name\":{\"value\":\"openvaa-staging\"},\"service_name\":{\"value\":\"openvaa-staging-frontend\"},\"log_group_name\":{\"value\":\"/ecs/openvaa-staging\"},\"distribution_id\":{\"value\":\"E123\"}}" ;;
   plan)
     out=
@@ -148,8 +223,10 @@ code=200 body= hdr="cache-control: max-age=3600"
 case $url in
   */api/health) body="{\"build\":\"$SC_DEPLOY\"}" ;;
   https://api.supabase.com/v1/projects/*/config/auth)
-    if [ "${STUB_NO_OTP:-}" = yes ]; then body="{\"rate_limit_token_refresh\":150}"
-    else body="{\"rate_limit_otp\":30,\"rate_limit_verify\":30,\"rate_limit_token_refresh\":150,\"site_url\":\"x\"}"; fi ;;
+    tr=$(cat "$ST_STATE/sb-served" 2> /dev/null || echo 150)
+    if [ "${STUB_NO_TOKEN_REFRESH:-}" = yes ]; then body="{\"rate_limit_otp\":30,\"rate_limit_verify\":30,\"site_url\":\"x\"}"
+    elif [ "${STUB_NO_VERIFY:-}" = yes ]; then body="{\"rate_limit_otp\":30,\"rate_limit_token_refresh\":$tr,\"site_url\":\"x\"}"
+    else body="{\"rate_limit_otp\":30,\"rate_limit_verify\":30,\"rate_limit_token_refresh\":$tr,\"site_url\":\"x\"}"; fi ;;
   https://api.supabase.com/v1/projects/*/billing/addons) body="{\"selected_addons\":[{\"type\":\"compute_instance\",\"variant\":{\"identifier\":\"ci_micro\"}}]}" ;;
   https://api.supabase.com/v1/projects/*/postgrest) body="{\"db_pool\":null,\"max_rows\":1000}" ;;
   https://api.supabase.com/v1/projects/*/config/database/pooler) body="[{\"database_type\":\"PRIMARY\",\"db_host\":\"aws-0-eu-north-1.pooler.supabase.com\",\"pool_mode\":\"transaction\",\"default_pool_size\":20,\"max_client_conn\":200}]" ;;
@@ -317,9 +394,11 @@ secrets_env() {
 }
 fresh_state() {
   rm -f "$ST_STATE/locale" "$ST_STATE/md5-read" "$ST_STATE/probe-deleted" "$ST_STATE/storage-calls" \
-    "$ST_STATE/curl-stdin" "$ST_STATE/pending-n" "$ST_STATE/pg-conn"
+    "$ST_STATE/curl-stdin" "$ST_STATE/pending-n" "$ST_STATE/pg-conn" "$ST_STATE/sb-applied" "$ST_STATE/sb-served" \
+    "$ST_STATE/sb-values" "$ST_STATE/tf-env"
   unset STUB_FIGURE STUB_PLAN_EXTRA STUB_USERS_LEFT STUB_CANDS_LEFT STUB_PROJECT_LEFT STUB_REMOVED STUB_MD5_AFTER \
-    STUB_NO_OTP STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
+    STUB_NO_TOKEN_REFRESH STUB_NO_VERIFY STUB_SB_PLAN_EXIT STUB_SB_AFTER STUB_SB_PLAN_EXTRA STUB_READBACK_STALE \
+    STUB_NEVER_APPROVE STUB_PENDING_BEFORE STUB_PENDING_POLLS STUB_IGNORED STUB_KEYCHAIN
   export SITTING_ROOT=$ST_REPO
   secrets_env
 }
@@ -405,8 +484,14 @@ rec_has "K6_DIGEST_OK=yes"
 rec_has "NO_RUN_ACTIVE=yes"
 rec_has "SERVED_BUILD=$DEPLOY"
 rec_has "ROLLOUT=COMPLETED"
-rec_has "AUTH_BUDGET_PER_MINUTE=6"
-rec_has "AUTH_BUDGET_WARNING=every-step-after-the-first-is-above-the-budget"
+rec_has "SESSION=1"
+rec_has "APPLY_AUTH_LIMITS=no"
+rec_has "AUTH_BUDGET_KEY=rate_limit_token_refresh"
+rec_has "AUTH_BUDGET_PER_MINUTE=30"
+rec_has "AUTH_BUDGET_BURST=30"
+rec_has "PEAK_WITHIN_AUTH_BUDGET=no peak=50 budget=30"
+rec_not "^AUTH_BUDGET_WARNING="
+rec_not "^AUTH_LIMITS_"
 rec_has "POSTGREST_DB_POOL=15 source=operator"
 rec_has "SUPABASE_PLAN=pro source=api"
 rec_has "CDN_STATUS_P2=HIT:2"
@@ -438,6 +523,7 @@ rec_has "LOAD06_NEEDED=no BOUND=none"
 rec_has "SESSION_COMPLETE=yes at=$(sed -n 's/^SESSION_COMPLETE=yes at=//p' "$REC")"
 st_assert_called "git -C .* push origin $DEPLOY:refs/heads/deploy/staging"
 st_assert_called "environment_overrides=\{PUBLIC_PROJECT_ID=\"$LOADID\""
+st_assert_not_called "staging/(supabase|dns-mail) "
 st_assert_called "candidate-load-check.sh .*--steps 5,10,25,50,75 --max-rate 75"
 st_assert_called "load-check.sh .*--no-relay"
 st_assert_called "load-accounts ensure-project --project-id $LOADID --allow-remote --confirm-ref $REF"
@@ -477,8 +563,9 @@ fresh_state
 export STUB_FIGURE=25
 rec_new below
 st_tty y y 15 y y y auth y y y
-run below --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID"
+run below --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" --steps 5,50,75
 st_assert_status 0
+rec_has "AUTH_BUDGET_WARNING=every-step-after-the-first-is-above-the-budget"
 rec_has "PEAK_MET=no figure=25 peak=50"
 rec_has "LOAD06_NEEDED=yes BOUND=auth"
 rec_has "LOAD06_ROUTE=gaps-round-and-session-2"
@@ -601,7 +688,7 @@ st_check "the approval line is printed once" test "$(grep -c '^AWAITING_STAGING_
 rec_has_re "^STAGING_APPROVAL_PASSED=yes polls=4$"
 rec_has "SERVED_BUILD=$DEPLOY"
 rec_has "POSTGREST_DB_POOL=unknown source=api-unset"
-rec_has "AUTH_BUDGET_PER_MINUTE=6"
+rec_has "AUTH_BUDGET_PER_MINUTE=30"
 rec_has "PROBE_REMOVED=1"
 rec_has "OVERRIDE_PROJECT_SERVED=yes"
 rec_has "BOUND=unnamed"
@@ -708,14 +795,40 @@ fresh_state
 unattended_env
 secrets_file
 rec_prepared override question
-export STUB_NO_OTP=yes
+sed -i.bak 's/^FIRST_SIGN_IN=off$/FIRST_SIGN_IN=on/' "$REC"
+export STUB_NO_VERIFY=yes
 run question --record "$REC" --copy override --from 2 --secrets-file "$SF"
 st_assert_status 3
-rec_has_re "^UNATTENDED_QUESTION=Auths rate_limit_otp"
+rec_has_re "^UNATTENDED_QUESTION=Auths rate_limit_verify"
 rec_has "GATE_FAIL step=2 reason=unattended-question"
-rec_not "^AUTH_RATE_LIMIT_OTP="
+rec_not "^AUTH_RATE_LIMIT_VERIFY="
 st_assert_not_called "render/image|running-image-digest"
 st_assert_not_out "no terminal"
+rec_no_secret
+
+st_scenario missing-token-refresh-limit-is-asked-attended-and-stops-unattended
+fresh_state
+rec_prepared override norefresh
+export STUB_NO_TOKEN_REFRESH=yes
+st_tty 15 150
+run norefresh --record "$REC" --copy override --from 2
+st_assert_status 3
+st_assert_out "Auth's rate_limit_token_refresh (password sign-ins and refreshes per 5 minutes per address):"
+rec_has "AUTH_RATE_LIMIT_TOKEN_REFRESH=150 source=operator"
+rec_has "AUTH_BUDGET_PER_MINUTE=30"
+rec_has "GATE_FAIL step=3 reason=operator-declined"
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override norefresh2
+export STUB_NO_TOKEN_REFRESH=yes
+: > "$ST_CALLS"
+run norefresh2 --record "$REC" --copy override --from 2 --secrets-file "$SF"
+st_assert_status 3
+rec_has "GATE_FAIL step=2 reason=no-rate-limit-token-refresh"
+rec_not "^UNATTENDED_QUESTION="
+rec_not "^AUTH_BUDGET_PER_MINUTE="
+st_assert_not_called "render/image|running-image-digest"
 rec_no_secret
 
 st_scenario unattended-approval-wait-times-out
@@ -757,5 +870,129 @@ run boundearly --record "$REC" --copy override --deploy-commit "$DEPLOY" --bound
 st_assert_status 2
 st_assert_out "--bound is given with --from 11"
 st_check "nothing ran" test ! -s "$ST_CALLS"
+
+# ---- session 2: --apply-auth-limits ----------------------------------------------
+
+# The Supabase root's calls carried every secret as a fixture, and no other root saw one.
+sb_env_checks() {
+  st_check "the Supabase root's plan saw the five TF_VAR_ names" grep -qxF \
+    "supabase plan TF_VAR_database_password TF_VAR_identity_callback_server_secret TF_VAR_identity_provider_decryption_jwks TF_VAR_smtp_password TF_VAR_smtp_user" \
+    "$ST_STATE/tf-env"
+  st_check "the Supabase root's secrets were the fixtures" test -z "$(grep -v ' yes$' "$ST_STATE/sb-values")"
+  st_check "no other root saw a TF_VAR_" test -z "$(grep -v '^supabase ' "$ST_STATE/tf-env" | grep TF_VAR_)"
+}
+
+st_scenario unattended-session-2-applies-the-auth-limit-and-meets-the-peak
+fresh_state
+unattended_env
+secrets_file
+export STUB_FIGURE=75
+rec_new session2
+run session2 --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  $PEAK_FLAGS --secrets-file "$SF" --session 2 --apply-auth-limits
+st_assert_status 0
+rec_has_re "^session=207-session-2 started="
+rec_has "SESSION=2"
+rec_has "APPLY_AUTH_LIMITS=yes"
+rec_has "AUTH_LIMITS_WANTED=rate_limit_token_refresh=600"
+rec_has "supabase_root_init_exit=0"
+rec_has "dns_mail_init_exit=0"
+rec_has "step2_confirmed=y unattended=yes"
+rec_has "tf_secrets_read=database_password,smtp_user,smtp_password,identity_provider_decryption_jwks,identity_callback_server_secret"
+rec_has "AUTH_LIMITS_PLAN_EXIT=2"
+rec_has "auth_limits_changed_resources=1"
+rec_has "auth_limits_changed_address=module.supabase.supabase_settings.this"
+rec_has "auth_limits_actions=update"
+rec_has "auth_limits_changed_attributes=auth"
+rec_has "auth_limits_changed_auth_keys=rate_limit_token_refresh"
+rec_has "auth_limits_after=600"
+rec_has "AUTH_LIMITS_PLAN_OK=yes"
+rec_has "AUTH_LIMITS_APPLY_EXIT=0"
+rec_has "AUTH_LIMITS_REPLAN_EXIT=0"
+rec_has "AUTH_LIMIT_READBACK=rate_limit_token_refresh=600"
+rec_has "AUTH_LIMIT_READBACK_OK=yes"
+rec_has "AUTH_RATE_LIMIT_TOKEN_REFRESH=600 source=api"
+rec_has "AUTH_BUDGET_KEY=rate_limit_token_refresh"
+rec_has "AUTH_BUDGET_PER_MINUTE=120"
+rec_has "AUTH_BUDGET_BURST=30"
+rec_has "PEAK_WITHIN_AUTH_BUDGET=yes peak=50 budget=120"
+rec_has "PEAK_MET=yes figure=75 peak=50"
+rec_has "LOAD06_NEEDED=no BOUND=unnamed"
+st_assert_called "^terraform -chdir=[^ ]*/staging/supabase init .*-lockfile=readonly"
+st_assert_called "^terraform -chdir=[^ ]*/staging/dns-mail init .*-lockfile=readonly"
+st_assert_called "^terraform -chdir=[^ ]*/staging/supabase plan .*-detailed-exitcode -out=[^ ]*/sbplan$"
+st_assert_called "^terraform -chdir=[^ ]*/staging/supabase apply .*/sbplan$"
+st_assert_called "^aws ssm get-parameter --with-decryption --name /openvaa/staging/frontend/IDENTITY_CALLBACK_SERVER_SECRET "
+sb_env_checks
+st_assert_no_secret $SECRETS
+rec_no_secret
+st_assert_scratch_gone
+
+st_scenario auth-limits-plan-with-another-key-stops-before-the-apply
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override otherkey
+export STUB_SB_PLAN_EXTRA=otp
+run otherkey --record "$REC" --copy override --from 2 --secrets-file "$SF" --apply-auth-limits
+st_assert_status 3
+rec_has "AUTH_LIMITS_WANTED=rate_limit_token_refresh=600"
+rec_has "auth_limits_changed_auth_keys=rate_limit_otp,rate_limit_token_refresh"
+rec_has "GATE_FAIL step=2 reason=auth-limits-plan-not-the-one-change"
+rec_not "^AUTH_LIMITS_PLAN_OK="
+rec_not "^AUTH_LIMITS_APPLY_EXIT="
+st_assert_not_called "staging/supabase apply"
+st_assert_not_called "render/image|207-probe|ensure-project|environment_overrides|push origin|load-accounts"
+st_assert_no_secret $SECRETS
+rec_no_secret
+st_assert_scratch_gone
+
+st_scenario auth-limits-already-applied-plans-no-changes
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override applied
+export STUB_SB_PLAN_EXIT=0
+echo 600 > "$ST_STATE/sb-served"
+run applied --record "$REC" --copy override --from 2 --secrets-file "$SF" --apply-auth-limits
+st_assert_status 0
+rec_has "AUTH_LIMITS_PLAN_EXIT=0"
+rec_has "AUTH_LIMITS_PLAN=no-changes"
+rec_not "^AUTH_LIMITS_APPLY_EXIT="
+rec_has "AUTH_LIMIT_READBACK_OK=yes"
+rec_has "PEAK_WITHIN_AUTH_BUDGET=yes peak=50 budget=120"
+st_assert_not_called "staging/supabase apply"
+rec_no_secret
+
+st_scenario auth-limit-readback-mismatch-stops
+fresh_state
+unattended_env
+secrets_file
+rec_prepared override stale
+export STUB_READBACK_STALE=yes
+run stale --record "$REC" --copy override --from 2 --secrets-file "$SF" --apply-auth-limits
+st_assert_status 3
+rec_has "AUTH_LIMITS_APPLY_EXIT=0"
+rec_has "AUTH_LIMITS_REPLAN_EXIT=0"
+rec_has "AUTH_LIMIT_READBACK=rate_limit_token_refresh=150"
+rec_has "GATE_FAIL step=2 reason=auth-limit-readback"
+rec_not "^AUTH_LIMIT_READBACK_OK="
+st_assert_not_called "render/image|207-probe"
+rec_no_secret
+
+st_scenario auth-budget-below-the-peak-stops-before-the-apply
+fresh_state
+unattended_env
+secrets_file
+rec_new budget
+run budget --record "$REC" --copy override --deploy-commit "$DEPLOY" --load-project-id "$LOADID" \
+  --candidates 50000 --first-hour-share 0.20 --peak-factor 3 --secrets-file "$SF" --apply-auth-limits
+st_assert_status 3
+rec_has "PEAK_PER_MINUTE=500"
+rec_has "PEAK_WITHIN_AUTH_BUDGET=no peak=500 budget=120 source=tfvars"
+rec_has_re "^GATE_FAIL step=[02] reason=auth-budget-below-peak$"
+st_assert_not_called "staging/supabase (plan|apply)"
+st_assert_not_called "push origin"
+rec_no_secret
 
 st_end

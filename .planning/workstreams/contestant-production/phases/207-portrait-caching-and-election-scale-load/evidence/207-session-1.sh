@@ -13,7 +13,19 @@
 #     [--peak-factor K] [--steps LIST] [--max-rate R] [--step-seconds S]
 #     [--first-sign-in] [--load-project-id UUID] [--from STEP]
 #     [--secrets-file F [--approval-timeout S]] [--bound NAME]
+#     [--apply-auth-limits] [--session N]
 #   bash <path to this file> --secrets-check --secrets-file F --copy override|served
+#
+# --apply-auth-limits makes step 2 WRITES (after y): it plans the staging
+# Supabase root, applies it only when the plan's one change is the auth key
+# rate_limit_token_refresh of module.supabase.supabase_settings.this set to
+# the value in infra/envs/staging/supabase/terraform.tfvars, plans again to
+# No changes and reads the served value back through the Management API. It
+# needs SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD (or PGPASSWORD); the
+# SMTP user and password come from the dns-mail root's outputs and the two
+# identity secrets from SSM under the AWS root's parameter_path, and all of
+# them reach terraform through its environment only. --session N (1 to 9,
+# default 1) names the sitting in the record.
 #
 # Unattended (--secrets-file F): the secrets come from F, NAME=value lines,
 # mode 600 or 400, outside the working tree unless Git ignores it. Only the
@@ -59,13 +71,16 @@
 #      (the staging environment); then reads /api/health twice 30 s apart and
 #      the ECS rollout. Needs gh with push rights and environment approval,
 #      AWS SSO. Records DEPLOY_RUN_ID, DEPLOY_RUN_EXIT, SERVED_BUILD, ROLLOUT.
-#   2  The stack's configuration (D-85). Reads only: ECS desired and running
+#   2  The stack's configuration (D-85). Reads only, but WRITES (after y)
+#      with --apply-auth-limits: the auth limit's plan, one-change gate,
+#      apply, re-plan and read-back above. Then ECS desired and running
 #      count, task cpu and memory, the autoscaling floor, ceiling and target,
 #      the Supabase plan and compute, PostgREST and pooler settings and the
-#      Auth rate limits through the Management API (SUPABASE_ACCESS_TOKEN,
-#      read-only use); a value the API does not give is asked of the operator
-#      and recorded with source=operator. Records AUTH_BUDGET_PER_MINUTE and
-#      VERIFY_BUDGET_PER_MINUTE beside the steps.
+#      Auth rate limits through the Management API (SUPABASE_ACCESS_TOKEN);
+#      a value the API does not give is asked of the operator and recorded
+#      with source=operator. Records AUTH_BUDGET_PER_MINUTE, from
+#      rate_limit_token_refresh / 5 (the key that binds a password sign-in),
+#      VERIFY_BUDGET_PER_MINUTE beside the steps, and PEAK_WITHIN_AUTH_BUDGET.
 #   3  Portrait headers (PERF-04). Reads only, but for one WRITES (after y):
 #      the committed journey's render URLs in two passes at least 60 s apart
 #      (RENDER_STATUS, CDN_STATUS_P2); then a probe object uploaded to
@@ -158,6 +173,7 @@ usage() {
   echo "         [--steps LIST] [--max-rate R] [--step-seconds S] [--first-sign-in]" >&2
   echo "         [--load-project-id UUID] [--from STEP]" >&2
   echo "         [--secrets-file F [--approval-timeout S]] [--bound NAME]" >&2
+  echo "         [--apply-auth-limits] [--session N]" >&2
   echo "       bash $0 --secrets-check --secrets-file F --copy override|served" >&2
   exit 2
 }
@@ -183,6 +199,9 @@ BOUND_FLAG=
 GIVEN_CANDIDATES=no
 GIVEN_SHARE=no
 GIVEN_FACTOR=no
+APPLY_AUTH_LIMITS=no
+SESSION_NO=1
+GIVEN_SESSION=no
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -202,6 +221,8 @@ while [ $# -gt 0 ]; do
     --load-project-id) [ $# -ge 2 ] || usage; LOAD_PROJECT_ID=$2; shift 2 ;;
     --deploy-commit) [ $# -ge 2 ] || usage; DEPLOY_COMMIT=$2; shift 2 ;;
     --from) [ $# -ge 2 ] || usage; FROM=$2; shift 2 ;;
+    --apply-auth-limits) APPLY_AUTH_LIMITS=yes; shift ;;
+    --session) [ $# -ge 2 ] || usage; SESSION_NO=$2; GIVEN_SESSION=yes; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -215,6 +236,7 @@ else
 fi
 case $COPY in override | served) ;; *) refuse "--copy must be override or served" ;; esac
 case $FROM in 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11) ;; *) refuse "--from must be a step, 0 to 11" ;; esac
+case $SESSION_NO in [1-9]) ;; *) refuse "--session must be one digit, 1 to 9" ;; esac
 case $CANDIDATES in '' | *[!0-9]*) refuse "--candidates must be a whole number" ;; esac
 case $MAX_RATE in '' | *[!0-9]*) refuse "--max-rate must be a whole number" ;; esac
 case $STEP_SECONDS in '' | *[!0-9]*) refuse "--step-seconds must be a whole number" ;; esac
@@ -256,6 +278,9 @@ fi
 REPO=$(cd "$REPO" && pwd -P) || refuse "no repository root"
 SCRIPTS=${SITTING_SCRIPTS:-$REPO/infra/scripts}
 AWS_ROOT=$REPO/infra/envs/staging/aws
+SUPABASE_ROOT=$REPO/infra/envs/staging/supabase
+DNS_MAIL_ROOT=$REPO/infra/envs/staging/dns-mail
+SB_SETTINGS_ADDR=module.supabase.supabase_settings.this
 REF=$(sed -n 's/^project_ref *= *"*\([^"]*\)"*.*/\1/p' "$REPO/infra/envs/staging/supabase/terraform.tfvars" 2> /dev/null \
   | head -n 1 | tr -d ' ')
 [ -n "$REF" ] || refuse "no project_ref in infra/envs/staging/supabase/terraform.tfvars"
@@ -368,6 +393,7 @@ derive_secrets() {
 required_secrets() {
   local n=
   [ "$FROM" -le 2 ] && n="$n SUPABASE_ACCESS_TOKEN"
+  [ "$APPLY_AUTH_LIMITS" = yes ] && [ "$FROM" -le 2 ] && ! is_set PGPASSWORD && n="$n SUPABASE_DB_PASSWORD"
   [ "$FROM" -le 9 ] && n="$n SUPABASE_URL SUPABASE_SECRET_KEY"
   [ "$FROM" -le 7 ] && n="$n SUPABASE_PUBLISHABLE_KEY"
   [ "$FROM" -le 10 ] && n="$n PGHOST PGUSER PGPASSWORD"
@@ -524,6 +550,28 @@ plan_changes() {
   jq -r '.resource_changes[] | select(.change.actions != ["no-op"] and .change.actions != ["read"])
     | "\(.change.actions | join("-")) \(.address)"' "$SCRATCH/plan.json" | sort
 }
+# The tracked value of the auth key rate_limit_token_refresh: the uncommented
+# line of the staging Supabase root's tfvars.
+auth_limit_in_tfvars() {
+  sed -n 's/^[[:space:]]*rate_limit_token_refresh[[:space:]]*=[[:space:]]*\([0-9][0-9]*\)[[:space:]]*$/\1/p' \
+    "$SUPABASE_ROOT/terraform.tfvars" 2> /dev/null | head -n 1
+}
+# The first Error: line of a log, cut to 200 characters, keys redacted.
+error_line() {
+  grep -m 1 'Error:' "$1" 2> /dev/null | sed 's/^.*Error:/Error:/' \
+    | sed -E 's/(sb_(secret|publishable)_|sbp_|eyJ)[A-Za-z0-9._-]*/[redacted]/g' | tr -d '=' | cut -c1-200
+}
+# auth_budget_gate STEP LIMIT SOURCE: with --apply-auth-limits, stops when the
+# sign-in budget LIMIT / 5 a minute is below the assumed peak.
+auth_budget_gate() {
+  local b
+  [ "$APPLY_AUTH_LIMITS" = yes ] || return 0
+  b=$(awk -v n="$2" 'BEGIN { printf "%g", n / 5 }')
+  if ! awk -v p="$PEAK_PER_MINUTE" -v b="$b" 'BEGIN { exit !(p <= b) }'; then
+    emit "PEAK_WITHIN_AUTH_BUDGET=no peak=$PEAK_PER_MINUTE budget=$b source=$3"
+    gate "$1" auth-budget-below-peak
+  fi
+}
 dev_seed() { yarn workspace @openvaa/dev-seed load-accounts "$@" --allow-remote --confirm-ref "$REF"; }
 # Logs Insights: the result rows of QUERY over [FROM, TO] as "count|message" lines.
 logs_query() {
@@ -563,6 +611,7 @@ if [ "$FROM" -gt 0 ]; then
   LOG_GROUP=$(recall LOG_GROUP)
   FIRST_SIGN_IN=$(recall FIRST_SIGN_IN)
   PEAK_PER_MINUTE=$(recall PEAK_PER_MINUTE)
+  if [ "$GIVEN_SESSION" = no ] && [ -n "$(recall SESSION)" ]; then SESSION_NO=$(recall SESSION); fi
   [ -d "$SESSION_DIR" ] || [ "$FROM" -ge 10 ] || refuse "the session directory $SESSION_DIR is gone"
 fi
 if [ "$COPY" = override ]; then TEARDOWN_PROJECT=$LOAD_PROJECT_ID; else TEARDOWN_PROJECT=$DEFAULT_PROJECT; fi
@@ -570,8 +619,10 @@ if [ "$COPY" = override ]; then TEARDOWN_PROJECT=$LOAD_PROJECT_ID; else TEARDOWN
 # ---- step 0: preconditions and choices (reads only) ---------------------------
 
 step0() {
-  emit "session=207-session-1 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  emit "session=207-session-$SESSION_NO started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  emit "SESSION=$SESSION_NO"
   emit_mode
+  emit "APPLY_AUTH_LIMITS=$APPLY_AUTH_LIMITS"
   mkdir -m 700 "$SESSION_DIR" || gate 0 session-dir
   emit "COPY=$COPY"
   emit "FIRST_SIGN_IN=$FIRST_SIGN_IN"
@@ -671,6 +722,23 @@ step0() {
   emit "LOG_GROUP=$LOG_GROUP"
   emit "DISTRIBUTION_ID=$(jq -r '.distribution_id.value // "-"' "$SCRATCH/out.json")"
   emit "STAGING_REF=$REF"
+
+  if [ "$APPLY_AUTH_LIMITS" = yes ]; then
+    local wanted
+    wanted=$(auth_limit_in_tfvars)
+    [ -n "$wanted" ] || gate 0 no-auth-limit-in-tfvars
+    emit "AUTH_LIMITS_WANTED=rate_limit_token_refresh=$wanted"
+    # Before the deploy: a tracked value whose budget cannot serve the peak would spend the sitting.
+    auth_budget_gate 0 "$wanted" tfvars
+    terraform -chdir="$SUPABASE_ROOT" init -input=false -no-color -lockfile=readonly > "$SCRATCH/sb-init.log" 2>&1
+    rc=$?
+    emit "supabase_root_init_exit=$rc"
+    [ "$rc" = 0 ] || gate 0 supabase-root-init
+    terraform -chdir="$DNS_MAIL_ROOT" init -input=false -no-color -lockfile=readonly > "$SCRATCH/dm-init.log" 2>&1
+    rc=$?
+    emit "dns_mail_init_exit=$rc"
+    [ "$rc" = 0 ] || gate 0 dns-mail-init
+  fi
 
   if [ "$COPY" = override ]; then
     [ -n "$LOAD_PROJECT_ID" ] || LOAD_PROJECT_ID=$(new_uuid)
@@ -779,6 +847,152 @@ api_or_ask() {
   fi
 }
 
+# The facts of the Supabase root's saved plan, from its JSON: the resources
+# whose action is neither no-op nor read, their addresses and actions, the
+# settings resource's changed top-level attributes, the auth keys whose decoded
+# values differ (an unknown auth after counts as a change of every key), and
+# the after value of rate_limit_token_refresh. Names and that one value only.
+SB_FACTS_JQ='
+def obj: if type == "object" then . else {} end;
+def dec: if type == "string" then ((try fromjson catch {}) | obj) else obj end;
+def list: if length == 0 then "none" else join(",") end;
+[.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $c
+| ([$c[] | select(.address == $a)][0]) as $s
+| (if $s == null then {} else $s.change end) as $ch
+| ($ch.before | obj | .auth | dec) as $ba
+| ($ch.after | obj | .auth | dec) as $aa
+| (($ch.after_unknown | obj | .auth) == true) as $au
+| "auth_limits_changed_resources=\($c | length)",
+  "auth_limits_changed_address=\(if ($c | length) == 0 then "none" else ($c | map(.address) | join(" ")) end)",
+  "auth_limits_actions=\(if ($c | length) == 0 then "none" else ($c | map(.change.actions | join("-")) | join(" ")) end)",
+  "auth_limits_changed_attributes=\(if $s == null then "none" else
+    ((($ch.before | obj) as $b | ($ch.after | obj) as $f | ($ch.after_unknown | obj) as $u
+      | [($b + $f + $u) | keys[] | select($b[.] != $f[.] or $u[.] == true)]) | list) end)",
+  "auth_limits_changed_auth_keys=\(if $au then (($ba + $aa) | keys | list)
+    else ([($ba + $aa) | keys[] | select($ba[.] != $aa[.])] | list) end)",
+  "auth_limits_after=\(if $s == null then "absent" elif $au then "unknown"
+    else ($aa.rate_limit_token_refresh // "absent" | tostring) end)"'
+
+# sb_tf ARGS: terraform in the staging Supabase root, with the access token
+# and the root's sensitive variables in this one command's environment only.
+sb_tf() {
+  SUPABASE_ACCESS_TOKEN=$SUPABASE_ACCESS_TOKEN TF_VAR_database_password=$TFS_DB \
+    TF_VAR_smtp_user=$TFS_SMTP_USER TF_VAR_smtp_password=$TFS_SMTP_PASS \
+    TF_VAR_identity_provider_decryption_jwks=$TFS_JWKS \
+    TF_VAR_identity_callback_server_secret=$TFS_CALLBACK \
+    TF_IN_AUTOMATION=1 TF_INPUT=0 \
+    terraform -chdir="$SUPABASE_ROOT" "$@"
+}
+
+# --apply-auth-limits: the plan, the one-change gate, the apply of the saved
+# plan, the re-plan to No changes and the read-back of the served value.
+apply_auth_limits() {
+  local wanted rc s1 s2 pp missing= f
+  local TFS_DB TFS_SMTP_USER TFS_SMTP_PASS TFS_JWKS TFS_CALLBACK
+  wanted=$(recall AUTH_LIMITS_WANTED)
+  wanted=${wanted#rate_limit_token_refresh=}
+  if [ -z "$wanted" ]; then
+    wanted=$(auth_limit_in_tfvars)
+    [ -n "$wanted" ] || gate 2 no-auth-limit-in-tfvars
+    emit "AUTH_LIMITS_WANTED=rate_limit_token_refresh=$wanted"
+  fi
+  auth_budget_gate 2 "$wanted" tfvars
+  confirm 2 "Step 2 WRITES: plans infra/envs/staging/supabase and applies it only when its" \
+    "one change is the auth key rate_limit_token_refresh of $SB_SETTINGS_ADDR, set to" \
+    "$wanted; then a re-plan that must read No changes and a read-back of the served value."
+  TFS_DB=${SUPABASE_DB_PASSWORD:-${PGPASSWORD:-}}
+  TFS_SMTP_USER=$(terraform -chdir="$DNS_MAIL_ROOT" output -raw smtp_username 2> "$SCRATCH/smtp.err")
+  rc=$?
+  emit "smtp_username_output_exit=$rc"
+  TFS_SMTP_PASS=$(terraform -chdir="$DNS_MAIL_ROOT" output -raw smtp_password 2>> "$SCRATCH/smtp.err")
+  rc=$?
+  emit "smtp_password_output_exit=$rc"
+  pp=$(tfvar parameter_path "$AWS_ROOT/terraform.tfvars")
+  emit "PARAMETER_PATH=${pp:-none}"
+  if [ -n "$pp" ]; then
+    TFS_JWKS=$(aws ssm get-parameter --with-decryption --name "$pp/IDENTITY_PROVIDER_DECRYPTION_JWKS" \
+      --query Parameter.Value --output text 2> "$SCRATCH/ssm.err")
+    rc=$?
+    emit "ssm_identity_jwks_exit=$rc"
+    TFS_CALLBACK=$(aws ssm get-parameter --with-decryption --name "$pp/IDENTITY_CALLBACK_SERVER_SECRET" \
+      --query Parameter.Value --output text 2>> "$SCRATCH/ssm.err")
+    rc=$?
+    emit "ssm_identity_callback_exit=$rc"
+  fi
+  [ -n "$TFS_DB" ] || missing=database_password
+  [ -n "$missing" ] || [ -n "$TFS_SMTP_USER" ] || missing=smtp_user
+  [ -n "$missing" ] || [ -n "$TFS_SMTP_PASS" ] || missing=smtp_password
+  [ -n "$missing" ] || [ -n "$TFS_JWKS" ] || missing=identity_provider_decryption_jwks
+  [ -n "$missing" ] || [ -n "$TFS_CALLBACK" ] || missing=identity_callback_server_secret
+  if [ -n "$missing" ]; then
+    emit "TF_SECRET_UNREADABLE=$missing"
+    gate 2 tf-secret-unreadable
+  fi
+  emit "tf_secrets_read=database_password,smtp_user,smtp_password,identity_provider_decryption_jwks,identity_callback_server_secret"
+
+  sb_tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode -out="$SCRATCH/sbplan" \
+    > "$SCRATCH/sbplan.log" 2>&1
+  rc=$?
+  emit "AUTH_LIMITS_PLAN_EXIT=$rc"
+  case $rc in
+    0)
+      rm -f "$SCRATCH/sbplan"
+      emit "AUTH_LIMITS_PLAN=no-changes"
+      ;;
+    2)
+      emit "AUTH_LIMITS_PLAN=changes"
+      # The plan's JSON carries the root's secrets: it goes through the pipe into jq, never to a file.
+      sb_tf show -json "$SCRATCH/sbplan" 2> "$SCRATCH/sbshow.err" \
+        | jq -r --arg a "$SB_SETTINGS_ADDR" "$SB_FACTS_JQ" > "$SCRATCH/sbfacts" 2> "$SCRATCH/sbjq.err"
+      s1=${PIPESTATUS[0]} s2=${PIPESTATUS[1]}
+      emit "auth_limits_show_exit=$s1"
+      emit "auth_limits_facts_exit=$s2"
+      if [ "$s1" != 0 ] || [ "$s2" != 0 ]; then
+        rm -f "$SCRATCH/sbplan"
+        gate 2 auth-limits-plan
+      fi
+      while IFS= read -r f; do emit "$f"; done < "$SCRATCH/sbfacts"
+      if [ "$(sed -n 's/^auth_limits_changed_resources=//p' "$SCRATCH/sbfacts")" = 1 ] \
+        && [ "$(sed -n 's/^auth_limits_changed_address=//p' "$SCRATCH/sbfacts")" = "$SB_SETTINGS_ADDR" ] \
+        && [ "$(sed -n 's/^auth_limits_actions=//p' "$SCRATCH/sbfacts")" = update ] \
+        && [ "$(sed -n 's/^auth_limits_changed_attributes=//p' "$SCRATCH/sbfacts")" = auth ] \
+        && [ "$(sed -n 's/^auth_limits_changed_auth_keys=//p' "$SCRATCH/sbfacts")" = rate_limit_token_refresh ] \
+        && [ "$(sed -n 's/^auth_limits_after=//p' "$SCRATCH/sbfacts")" = "$wanted" ]; then
+        emit "AUTH_LIMITS_PLAN_OK=yes"
+      else
+        rm -f "$SCRATCH/sbplan"
+        gate 2 auth-limits-plan-not-the-one-change
+      fi
+      sb_tf apply -input=false -no-color -lock-timeout=60s "$SCRATCH/sbplan" > "$SCRATCH/sbapply.log" 2>&1
+      rc=$?
+      rm -f "$SCRATCH/sbplan"
+      emit "AUTH_LIMITS_APPLY_EXIT=$rc"
+      if [ "$rc" != 0 ]; then
+        emit "auth_limits_apply_error=$(error_line "$SCRATCH/sbapply.log")"
+        gate 2 auth-limits-apply
+      fi
+      sb_tf plan -input=false -no-color -lock-timeout=60s -detailed-exitcode > "$SCRATCH/sbreplan.log" 2>&1
+      rc=$?
+      emit "AUTH_LIMITS_REPLAN_EXIT=$rc"
+      [ "$rc" = 0 ] || gate 2 auth-limits-replan-not-empty
+      ;;
+    *)
+      rm -f "$SCRATCH/sbplan"
+      emit "auth_limits_plan_error=$(error_line "$SCRATCH/sbplan.log")"
+      gate 2 auth-limits-plan
+      ;;
+  esac
+  TFS_DB= TFS_SMTP_USER= TFS_SMTP_PASS= TFS_JWKS= TFS_CALLBACK=
+
+  local code v
+  code=$(mgmt "/v1/projects/$REF/config/auth" "$SCRATCH/auth.json")
+  emit "auth_limit_readback_status=$code"
+  v=$(jq -r '.rate_limit_token_refresh // empty' "$SCRATCH/auth.json" 2> /dev/null)
+  emit "AUTH_LIMIT_READBACK=rate_limit_token_refresh=${v:-absent}"
+  [ "$code" = 200 ] && [ "$v" = "$wanted" ] || gate 2 auth-limit-readback
+  emit "AUTH_LIMIT_READBACK_OK=yes"
+}
+
 step2() {
   emit "config_read_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   emit "BUILD_SHA=$(health_build)"
@@ -826,15 +1040,17 @@ step2() {
   api_or_ask POOLER_POOL_MODE "$SCRATCH/pooler.json" '(if type == "array" then .[0] else . end) | .pool_mode' "The pooler's pool mode"
   api_or_ask POOLER_DEFAULT_POOL_SIZE "$SCRATCH/pooler.json" '(if type == "array" then .[0] else . end) | .default_pool_size' "The pooler's pool size"
   api_or_ask POOLER_MAX_CLIENT_CONN "$SCRATCH/pooler.json" '(if type == "array" then .[0] else . end) | .max_client_conn' "The pooler's client connection limit"
+  [ "$APPLY_AUTH_LIMITS" = yes ] && apply_auth_limits
   jq -r 'to_entries[] | select(.key | startswith("rate_limit_")) | "AUTH_\(.key | ascii_upcase)=\(.value)"' \
     "$SCRATCH/auth.json" > "$SCRATCH/limits"
   while IFS= read -r line; do emit "$line source=api"; done < "$SCRATCH/limits"
-  local otp verify
-  otp=$(jq -r '.rate_limit_otp // empty' "$SCRATCH/auth.json")
-  if [ -z "$otp" ]; then
-    ask "Auth's rate_limit_otp (sign-ins per 5 minutes per address):"
-    otp=$(printf '%s' "$ANSWER" | tr -cd '0-9')
-    emit "AUTH_RATE_LIMIT_OTP=$otp source=operator"
+  local refresh verify
+  refresh=$(jq -r '.rate_limit_token_refresh // empty' "$SCRATCH/auth.json")
+  if [ -z "$refresh" ]; then
+    [ "$UNATTENDED" = yes ] && gate 2 no-rate-limit-token-refresh
+    ask "Auth's rate_limit_token_refresh (password sign-ins and refreshes per 5 minutes per address):"
+    refresh=$(printf '%s' "$ANSWER" | tr -cd '0-9')
+    emit "AUTH_RATE_LIMIT_TOKEN_REFRESH=$refresh source=operator"
   fi
   verify=$(jq -r '.rate_limit_verify // empty' "$SCRATCH/auth.json")
   if [ -z "$verify" ] && [ "$UNATTENDED" = yes ] && [ "$FIRST_SIGN_IN" = off ]; then
@@ -844,11 +1060,14 @@ step2() {
     verify=$(printf '%s' "$ANSWER" | tr -cd '0-9')
     emit "AUTH_RATE_LIMIT_VERIFY=$verify source=operator"
   fi
-  [ -n "$otp" ] || gate 2 no-rate-limit-otp
-  local budget vbudget above=
-  budget=$(awk -v n="$otp" 'BEGIN { printf "%g", n / 5 }')
+  [ -n "$refresh" ] || gate 2 no-rate-limit-token-refresh
+  local budget vbudget above= within
+  budget=$(awk -v n="$refresh" 'BEGIN { printf "%g", n / 5 }')
   vbudget=$(awk -v n="${verify:-0}" 'BEGIN { printf "%g", n / 5 }')
+  # A password sign-in spends the token endpoint's limit, 30 at once and then the per-5-minute rate.
+  emit "AUTH_BUDGET_KEY=rate_limit_token_refresh"
   emit "AUTH_BUDGET_PER_MINUTE=$budget"
+  emit "AUTH_BUDGET_BURST=30"
   emit "VERIFY_BUDGET_PER_MINUTE=$vbudget"
   emit "STEPS_BESIDE_BUDGET=$STEPS budget=$budget"
   above=$(echo "$STEPS" | tr ',' '\n' | awk -v b="$budget" 'NR > 1 && $1 > b { printf "%s%s", (n++ ? "," : ""), $1 }')
@@ -859,6 +1078,11 @@ step2() {
     echo "  Every step after the first is above the sign-in budget: the first step carries the"
     echo "  stack's save and page latencies, the higher steps measure the Auth throttle."
   fi
+  if awk -v p="$PEAK_PER_MINUTE" -v b="$budget" 'BEGIN { exit !(p <= b) }'; then within=yes; else within=no; fi
+  emit "PEAK_WITHIN_AUTH_BUDGET=$within peak=$PEAK_PER_MINUTE budget=$budget"
+  # Applying a value that cannot serve the peak would spend the run.
+  [ "$APPLY_AUTH_LIMITS" = yes ] && [ "$within" = no ] && gate 2 auth-budget-below-peak
+  return 0
 }
 
 # ---- step 3: portrait headers and the fresh-upload probe ----------------------
