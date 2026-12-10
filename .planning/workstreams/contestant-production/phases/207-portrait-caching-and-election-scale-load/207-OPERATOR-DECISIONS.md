@@ -250,3 +250,19 @@ option; none blocks a later plan.
 - **To reverse:** `git revert 0886c8984`, then change `main.yaml`'s `supabase-types-drift` job to run the pgTAP setup
   (`supabase test db`, or `psql` of `00-helpers.test.sql` and the fixture) before `yarn db:types`, so that the job
   generates what the brief's rule generates.
+
+## 207-15-A: the code review and the verification are closed by option A
+
+- **Decided (operator, 2026-12-10):** gap plan 207-15 fixes WR-01 (load-accounts teardown and verify-clean scoped to
+  `<prefix>NNNN@<domain>`, the domain required), WR-03 (the shape's measuring script moved to
+  `infra/scripts/load-check/`), WR-04 (decision ids out of the dev-seed teardown comments), WR-05 (no fallback saver
+  in the autosave; a missing target fails explicitly) and WR-06 (the candidate harness counts silent session ends as
+  `journey_failed`). WR-02 is documented on the hosted-settings page and its decision (a shorter lifetime for originals
+  or invalidation on delete) routed to phase 210 by a pending todo. The info items IN-01 to IN-10 are not taken in
+  phase 207. The verifier's human items are routed to phase 210: C.16 to C.19 and C.20 by their existing pending todos,
+  the five D-85 Supabase values by a new one. k6 is not re-run on staging: LOAD-06's measured result stands, and session
+  2's figures predate the stricter accounting of WR-06.
+- **Alternatives:** (B) fix every warning and the info items; (C) defer all findings to phase 210.
+- **Why:** the warnings that can delete real accounts, write to the wrong entity or overstate a figure are fixed where
+  they are; the CDN lifetime is a launch-configuration choice phase 210 owns.
+- **To reverse:** revert the 207-15 commits; reopen the dispositions in `207-REVIEW-DISPOSITION.md`.
