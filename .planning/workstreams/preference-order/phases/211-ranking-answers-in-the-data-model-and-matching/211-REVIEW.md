@@ -199,3 +199,12 @@ The data class is protected by `validateChoices`, so this affects only direct co
 _Reviewed: 2026-12-10T08:30:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+## Fixes Applied (2026-12-10)
+
+- **WR-01** (operator ruling: use the partial order): `c428d9b9b`. `borda` returns the partial ranking its scores support. It ends before the first tie and before any choice scoring no more than an unranked choice; a tie at the top imputes nothing.
+- **WR-02, WR-03**: `417010aa7`. `allowDuplicates` is always `false`, and the data type omits `allowDuplicates`/`ordered`. `getEffectiveRankingBounds` and the constructor both validate through the exported `assertValidRankingBounds`.
+- **WR-04** (operator: remove the spike page, stash the code in `.planning`): `f456d2cc4`. The route moved to `.planning/spikes/044-preference-order-demo/source/` and the pageview exception was dropped. This also clears the `svelte-check` warnings the verification noted.
+- **Info items:** left open.
+- **Gates:** build, test:unit, lint, format, comment hygiene and `svelte-check` (0/0) are green.
+- **Targeted E2E:** `perm-org-matching` passed 488/488 with its chain, and `voter-journey` passed 4/4. Both wrapper runs exited 0 with no void marker.
