@@ -117,7 +117,12 @@ Plans:
   2. The same holds for an info ranking question among the candidate's info questions, and the candidate's progress and the preview's every-question-answered check count a ranking question as answered only while it holds a valid ranking (CAND-01).
   3. A candidate can add, change and remove an open answer on a ranking opinion question, saved with the ranking as on any other opinion question (CAND-02).
 **Operator**: none.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 214-01-PLAN.md — The store keeps a stored deletion, the autosave stages `null`, and the overview and the question page clear a ranking (CAND-01, CAND-02)
+- [ ] 214-02-PLAN.md — The profile's info ranking, progress/preview and open-answer tests, `contestant-journey` step 18.8, and the phase's full run (CAND-01, CAND-02)
+
 **UI hint**: yes
 
 ### Phase 215: Ranking Questions in the Voter App
