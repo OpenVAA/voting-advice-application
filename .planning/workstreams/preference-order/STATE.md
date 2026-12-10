@@ -4,14 +4,14 @@ milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
 status: executing
-stopped_at: Completed 211-02-PLAN.md; next is 211-03
-last_updated: "2026-12-10T07:09:49.866Z"
+stopped_at: Completed 211-03-PLAN.md
+last_updated: "2026-12-10T07:16:34.771Z"
 last_activity: 2026-12-10
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 9
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -27,11 +27,11 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 ## Current Position
 
 Phase: 211 (ranking-answers-in-the-data-model-and-matching) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-12-10
 
-Progress: [██░░░░░░░░] 22%
+Progress: [███░░░░░░░] 33%
 
 ## Progress
 
@@ -55,6 +55,7 @@ Progress: [██░░░░░░░░] 22%
 
 | Phase 211 P01 | 10 min | 2 tasks | 3 files |
 | Phase 211 P02 | 60 min | 3 tasks | 22 files |
+| Phase 211 P03 | 25 min | 3 tasks | 9 files |
 
 ### Roadmap Evolution
 
@@ -71,6 +72,8 @@ Progress: [██░░░░░░░░] 22%
 - 2026-12-09: wave B executes serially on this host — 211, then 212, then 213 (212 closes with its SUMMARY and full run before 213-01 starts), so no phase's builds or E2E runs overlap another's; each closing full run is judged against the previous phase's.
 - [Phase 211]: 211-01: core barrel exports preferenceOrder in alphabetical position (after missingValue.type), as simple-import-sort/exports requires
 - [Phase 211]: 211-02: PreferenceOrderQuestion bounds reach only isAnswered via getEffectiveRankingBounds; isMultipleChoiceQuestion stays categorical-only, isChoiceQuestion includes rankings
+- [Phase 211]: 211-03: the matching reference filter drops a question whose voter answer normalises to all-missing; normalizeValue errors propagate and partly missing vectors still throw
+- [Phase 211]: 211-03: RankedPreferenceQuestion rejects unknown, repeated and non-string ids before delegating to normalizePreferenceOrder
 
 ### Pending Todos
 
@@ -89,6 +92,6 @@ Progress: [██░░░░░░░░] 22%
 
 ## Session Continuity
 
-Last session: 2026-12-10T07:09:49.852Z
-Stopped at: Completed 211-02-PLAN.md; next is 211-03
+Last session: 2026-12-10T07:16:34.756Z
+Stopped at: Completed 211-03-PLAN.md
 Resume file: None
