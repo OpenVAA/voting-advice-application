@@ -23,6 +23,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 - After a move focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
 - After a removal focus goes to the Remove of the row now at that position, else to the previous row's, else to the first pool row; after Start over, to the first pool row. Focus never falls to the page or to a heading.
 - The count sentence, and the cap sentence while it is shown, describe the group; the count sentence also describes each pool row.
+- Ranked rows, by their handle, and pool rows drag with a mouse or a pen; on touch only a ranked row's handle drags, so a swipe that starts on the pool scrolls the page and a tap adds the row. A cue shows where a drop would land; a release at the dragged row's own place or far outside the list, Escape, or leaving the window cancels the drag. Every drag has a button equivalent. After a drop that changes the ranking, focus goes to the dropped row's first enabled control: Move up, Move down, Remove, else Start over.
 - An assertive live region, rendered from the start, announces each change: the choice, its rank of the ranks asked for and how many ranks are left. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus.
 
 ### Usage
@@ -41,6 +42,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   import { concatClass } from '#lib/utils/components.ts';
   import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
   import RankNumber from './RankNumber.svelte';
+  import { createPointerSortable } from './sortable.svelte';
   import type { AnyChoice } from '@openvaa/data';
   import type { RankingInputProps } from './RankingInput.type';
 
@@ -87,6 +89,16 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   const showStartOver = $derived(completeRequired && !locked && selection.selected.length > 0);
 
   const announcer = createLiveAnnouncer();
+
+  /** Dragging: a drop that changes the ranking is announced, and focus moves to a control of the dropped row. */
+  const sortable = createPointerSortable(selection, (choiceId, rank, from) => {
+    const choice = options.find((option) => option.id === choiceId);
+    if (!choice) return;
+    announcer.announce(from === 'pool' ? addedText(choice, rank) : movedText(choice, rank));
+    focusRowAfterUpdate(rank - 1);
+  });
+  const dragHandle = $derived(locked || disabled ? undefined : sortable.handle);
+  const dropZone = $derived(locked || disabled ? undefined : sortable.zone);
 
   /** The input's root, inside which focus targets are found by their data attributes. */
   let root: HTMLElement | undefined = $state();
@@ -151,6 +163,11 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
   function startOverButton(): HTMLButtonElement | undefined {
     return root?.querySelector<HTMLButtonElement>('[data-testid="ranking-start-over"]') ?? undefined;
+  }
+
+  async function focusRowAfterUpdate(index: number): Promise<void> {
+    await tick();
+    rowControl(index)?.focus();
   }
 
   /**
@@ -220,7 +237,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   aria-label={restProps['aria-labelledby'] ? undefined : label}
   aria-describedby={groupDescription}
   {...concatClass(restProps, 'max-w-md')}>
-  <div class="relative min-h-48" data-testid="ranking-list">
+  <div class="relative min-h-48" data-testid="ranking-list" {@attach dropZone}>
     {#if selection.selected.length}
       <!-- Rendered by position, not keyed: a keyed row moved in the document drops the focus of its pressed button -->
       <ol class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
@@ -229,10 +246,30 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <RankNumber n={index + 1} max={bounds.max} />
             <div
               class="gap-sm bg-base-200 px-sm py-xs relative flex min-h-32 grow items-center rounded-md"
+              class:opacity-40={sortable.draggingId === choice.id}
               data-ranked-item
               data-drag-source
               data-item-id={choice.id}
               data-index={index}>
+              {#if sortable.gap === index}
+                <span
+                  class="bg-primary pointer-events-none absolute inset-x-0 -top-6 h-4 rounded-full"
+                  aria-hidden="true"
+                  data-testid="drop-cue"></span>
+              {/if}
+              {#if sortable.gap === selection.selected.length && index === selection.selected.length - 1}
+                <span
+                  class="bg-primary pointer-events-none absolute inset-x-0 -bottom-6 h-4 rounded-full"
+                  aria-hidden="true"
+                  data-testid="drop-cue"></span>
+              {/if}
+              {#if !locked}
+                <span
+                  class="text-secondary flex cursor-grab touch-none select-none"
+                  aria-hidden="true"
+                  data-item-id={choice.id}
+                  {@attach dragHandle}><Icon name="dragHandle" /></span>
+              {/if}
               <span class="grow" data-testid="ranked-label">{choice.label}</span>
               {#if !locked}
                 <Button
@@ -267,7 +304,15 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
         {/each}
       </ol>
     {:else if !locked}
-      <p class="p-sm text-secondary">{t('components.ranking.emptyHint')}</p>
+      <p class="p-sm text-secondary relative">
+        {t('components.ranking.emptyHint')}
+        {#if sortable.gap === 0}
+          <span
+            class="bg-primary pointer-events-none absolute inset-x-0 bottom-0 h-4 rounded-full"
+            aria-hidden="true"
+            data-testid="drop-cue"></span>
+        {/if}
+      </p>
     {/if}
   </div>
 
@@ -313,6 +358,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
               data-pool-item
               data-drag-source
               data-item-id={choice.id}
+              {@attach dragHandle}
               onclick={() => handleAdd(choice, index)}>
               <span class="text-secondary flex" aria-hidden="true"><Icon name="dragHandle" /></span>
               {choice.label}

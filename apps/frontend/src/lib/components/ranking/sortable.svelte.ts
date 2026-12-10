@@ -1,19 +1,37 @@
-import { log } from './spikeLog.svelte';
 import type { Id } from '@openvaa/core';
 import type { Attachment } from 'svelte/attachments';
 import type { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
 
 /**
- * Drag support for a ranking: items are dragged from the pool or within the ranking and dropped into a gap of the ranking. `gap` is the gap under the pointer (0 = before the first row), for the insertion cue.
+ * Pointer dragging for a ranking: a choice is dragged from the pool or within the ranking and dropped into a gap of the ranking.
  */
 export type Sortable = {
+  /** The gap under the pointer while a drop there would change the ranking, 0 being before the first row; for the insertion cue. */
   readonly gap: number | undefined;
+  /** The id of the choice being dragged. */
   readonly draggingId: Id | undefined;
+  /** Attach to each element a drag starts from. It carries the choice's id in `data-item-id`; a ranked row's handle lies inside its `[data-ranked-item]` row. */
   handle: Attachment<HTMLElement>;
+  /** Attach to the element holding the ranked rows, the drop zone. */
   zone: Attachment<HTMLElement>;
 };
 
-type Done = (id: Id, rank: number, from: 'pool' | 'ranking') => void;
+/**
+ * Called after a drop that changed the ranking.
+ * @param id - The dropped choice.
+ * @param rank - Its 1-based rank after the drop.
+ * @param from - Whether it came from the pool or moved within the ranking.
+ */
+export type SortableDone = (id: Id, rank: number, from: 'pool' | 'ranking') => void;
+
+/** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the element. */
+const DRAG_THRESHOLD = 6;
+
+/** How far outside the drop zone, in pixels, a release still drops. */
+const ZONE_TOLERANCE = 24;
+
+/** The data attributes the ghost loses, so that no query for a row or a control finds it. */
+const GHOST_STRIPPED = ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index', 'data-move', 'data-remove'];
 
 /** The gap of the ranking `zone` nearest to `clientY`, by the rows' midpoints. */
 function gapAt(zone: HTMLElement, clientY: number): number {
@@ -25,7 +43,8 @@ function gapAt(zone: HTMLElement, clientY: number): number {
   return index < 0 ? rows.length : index;
 }
 
-function drop(selection: OrderedSelection<{ id: Id }>, id: Id, gap: number, done: Done): void {
+/** Drop `id` into `gap`: add it there from the pool, or move it there within the ranking. Calls `done` only when the ranking changed. */
+function drop(selection: OrderedSelection<{ id: Id }>, id: Id, gap: number, done: SortableDone): void {
   const from = selection.indexOf(id);
   if (from < 0) {
     const at = selection.add(id, gap);
@@ -36,71 +55,13 @@ function drop(selection: OrderedSelection<{ id: Id }>, id: Id, gap: number, done
   }
 }
 
-/** 042a: native HTML5 drag and drop. */
-export function createNativeSortable(selection: OrderedSelection<{ id: Id }>, done: Done): Sortable {
-  let gap = $state<number>();
-  let draggingId = $state<Id>();
-  let zoneEl: HTMLElement | undefined;
-
-  return {
-    get gap() {
-      return gap;
-    },
-    get draggingId() {
-      return draggingId;
-    },
-    handle: (node) => {
-      const draggable = node.closest<HTMLElement>('[data-ranked-item]') ?? node;
-      draggable.draggable = true;
-      function start(e: DragEvent) {
-        draggingId = node.dataset.itemId;
-        e.dataTransfer?.setData('text/plain', String(draggingId));
-        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-        log('042a', 'dragstart', String(draggingId));
-      }
-      function end() {
-        draggingId = undefined;
-        gap = undefined;
-      }
-      draggable.addEventListener('dragstart', start);
-      draggable.addEventListener('dragend', end);
-      return () => {
-        draggable.removeEventListener('dragstart', start);
-        draggable.removeEventListener('dragend', end);
-      };
-    },
-    zone: (node) => {
-      zoneEl = node;
-      function over(e: DragEvent) {
-        e.preventDefault();
-        gap = visibleGap(selection, draggingId, gapAt(node, e.clientY));
-      }
-      function leave(e: DragEvent) {
-        if (!node.contains(e.relatedTarget as Node)) gap = undefined;
-      }
-      function onDrop(e: DragEvent) {
-        e.preventDefault();
-        const id = draggingId ?? e.dataTransfer?.getData('text/plain');
-        if (id != null && zoneEl && gap !== undefined) drop(selection, id, gapAt(zoneEl, e.clientY), done);
-        log('042a', 'drop', `${id} @ gap ${gap}`);
-        gap = undefined;
-      }
-      node.addEventListener('dragover', over);
-      node.addEventListener('dragleave', leave);
-      node.addEventListener('drop', onDrop);
-      return () => {
-        node.removeEventListener('dragover', over);
-        node.removeEventListener('dragleave', leave);
-        node.removeEventListener('drop', onDrop);
-      };
-    }
-  };
-}
-
-/** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the button. */
-const DRAG_THRESHOLD = 6;
-
-/** The insertion cue to show for `gap`: none where dropping would leave the ranking as it is, i.e. right above or below the dragged row itself. */
+/**
+ * The insertion cue to show for `gap`: none where a drop would leave the ranking as it is, right above or below the dragged row itself.
+ * @param selection - The ranking.
+ * @param id - The dragged choice.
+ * @param gap - The gap under the pointer.
+ * @returns `gap`, or `undefined` when there is no drag, no gap or the gap is one of the dragged row's own.
+ */
 export function visibleGap(
   selection: OrderedSelection<{ id: Id }>,
   id: Id | undefined,
@@ -112,11 +73,19 @@ export function visibleGap(
 }
 
 /**
- * 042b: pointer events and a floating ghost. Works for mouse, pen and touch alike.
+ * Create pointer dragging for `selection`, for mouse, pen and touch alike. To be called while a component is initialised: `gap` and `draggingId` are reactive.
  *
- * One press is tracked at a time, whichever handle it began on, and its moves and release are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. Escape, a window blur or a move with no button held cancels it.
+ * One press is tracked at a time, whichever handle it began on, and its moves and release are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
+ *
+ * - A press becomes a drag only after `DRAG_THRESHOLD` pixels, so a click or tap still activates the element, and the click that ends a drag is swallowed.
+ * - On touch only a ranked row's handle drags: a swipe that starts on a pool element scrolls the page, and a tap on it is a click.
+ * - A release more than `ZONE_TOLERANCE` pixels outside the zone, or at one of the dragged row's own gaps, drops nothing.
+ * - While dragging, a stripped, inert clone of the dragged row, marked `data-drag-ghost`, follows the pointer.
+ * @param selection - The ranking the drops change.
+ * @param done - Called after each drop that changed the ranking.
+ * @returns The sortable.
  */
-export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, done: Done): Sortable {
+export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, done: SortableDone): Sortable {
   let gap = $state<number>();
   let draggingId = $state<Id>();
   let zoneEl: HTMLElement | undefined;
@@ -135,9 +104,15 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
   /** The handle whose next click is swallowed, because it is the click that ends a drag. */
   let suppressClickOn: HTMLElement | undefined;
 
-  function overZone(x: number, y: number) {
+  function overZone(x: number, y: number): boolean {
     const r = zoneEl?.getBoundingClientRect();
-    return !!r && x >= r.left - 24 && x <= r.right + 24 && y >= r.top - 24 && y <= r.bottom + 24;
+    return (
+      !!r &&
+      x >= r.left - ZONE_TOLERANCE &&
+      x <= r.right + ZONE_TOLERANCE &&
+      y >= r.top - ZONE_TOLERANCE &&
+      y <= r.bottom + ZONE_TOLERANCE
+    );
   }
 
   function begin(e: PointerEvent): void {
@@ -147,7 +122,7 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     try {
       node.setPointerCapture(e.pointerId);
     } catch {
-      // The pointer is already gone; the window listeners still end the press
+      // The pointer is already gone or capture is unsupported; the window listeners still end the press
     }
     const source = node.closest<HTMLElement>('[data-drag-source]') ?? node;
     const r = source.getBoundingClientRect();
@@ -164,22 +139,22 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
       boxShadow: '0 4px 12px rgb(0 0 0 / .25)'
     });
     ghost.setAttribute('aria-hidden', 'true');
-    ghost.removeAttribute('id');
-    ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-    for (const attr of ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index'])
-      ghost.removeAttribute(attr);
+    ghost.inert = true;
+    for (const el of [ghost, ...ghost.querySelectorAll<HTMLElement>('*')]) {
+      el.removeAttribute('id');
+      for (const attr of GHOST_STRIPPED) el.removeAttribute(attr);
+    }
     ghost.dataset.dragGhost = '';
     document.body.append(ghost);
     press.ghost = ghost;
     press.dx = press.x - r.left;
     press.dy = press.y - r.top;
-    log('042b', 'dragstart', `${press.id} (${e.pointerType})`);
   }
 
   function onMove(e: PointerEvent): void {
     if (!press || e.pointerId !== press.pointerId) return;
     // A mouse released outside the window sends no pointerup
-    if (e.pointerType === 'mouse' && e.buttons === 0) return end('no button held');
+    if (e.pointerType === 'mouse' && e.buttons === 0) return end();
     if (!press.ghost) {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_THRESHOLD) return;
       begin(e);
@@ -193,39 +168,35 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
 
   function onUp(e: PointerEvent): void {
     if (!press || e.pointerId !== press.pointerId) return;
-    if (draggingId) {
-      suppressClickOn = press.node;
-      if (gap !== undefined) drop(selection, draggingId, gap, done);
-      log('042b', 'drop', `${draggingId} @ gap ${gap}`);
-    }
+    const dropped = draggingId;
+    const at = gap;
+    if (dropped !== undefined) suppressClickOn = press.node;
+    end();
+    if (dropped !== undefined && at !== undefined) drop(selection, dropped, at, done);
+  }
+
+  function onKey(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || !press) return;
+    if (draggingId !== undefined) suppressClickOn = press.node;
     end();
   }
 
-  function onCancel() {
-    return end('cancel');
-  }
-  function onKey(e: KeyboardEvent) {
-    if (e.key !== 'Escape' || !press) return;
-    if (draggingId) suppressClickOn = press.node;
-    end('escape');
-  }
   /** No text selection or native drag while a press is tracked: either would steal the pointer. */
-  function prevent(e: Event) {
-    return e.preventDefault();
+  function prevent(e: Event): void {
+    e.preventDefault();
   }
 
-  function end(reason?: string): void {
+  function end(): void {
     if (!press) return;
-    if (reason && draggingId) log('042b', 'drag-cancel', `${draggingId}: ${reason}`);
     press.ghost?.remove();
     press = undefined;
     draggingId = undefined;
     gap = undefined;
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
-    window.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('pointercancel', end);
     window.removeEventListener('keydown', onKey);
-    window.removeEventListener('blur', onCancel);
+    window.removeEventListener('blur', end);
     document.removeEventListener('selectstart', prevent);
     document.removeEventListener('dragstart', prevent);
   }
@@ -239,25 +210,27 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     },
     zone: (node) => {
       zoneEl = node;
-      return () => (zoneEl = undefined);
+      return () => {
+        if (zoneEl === node) zoneEl = undefined;
+      };
     },
     handle: (node) => {
-      function down(e: PointerEvent) {
+      function down(e: PointerEvent): void {
         if (e.button !== 0) return;
-        // On touch only the ranked rows' handles drag; a swipe on a pool item must scroll the page, and a tap adds it
+        // On touch only a ranked row's handle drags: a swipe on a pool element scrolls the page, and a tap adds it
         if (e.pointerType === 'touch' && !node.closest('[data-ranked-item]')) return;
-        end('new press');
+        end();
         suppressClickOn = undefined;
         press = { x: e.clientX, y: e.clientY, id: node.dataset.itemId!, pointerId: e.pointerId, node, dx: 0, dy: 0 };
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', onCancel);
+        window.addEventListener('pointercancel', end);
         window.addEventListener('keydown', onKey);
-        window.addEventListener('blur', onCancel);
+        window.addEventListener('blur', end);
         document.addEventListener('selectstart', prevent);
         document.addEventListener('dragstart', prevent);
       }
-      function click(e: MouseEvent) {
+      function click(e: MouseEvent): void {
         if (suppressClickOn !== node) return;
         suppressClickOn = undefined;
         e.stopImmediatePropagation();
@@ -266,7 +239,7 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
       node.addEventListener('pointerdown', down);
       node.addEventListener('click', click, { capture: true });
       return () => {
-        if (press?.node === node) end('handle removed');
+        if (press?.node === node) end();
         node.removeEventListener('pointerdown', down);
         node.removeEventListener('click', click, { capture: true });
       };
