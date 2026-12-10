@@ -25,7 +25,7 @@ const DEFAULT_LOCALE =
  *
  * ## The union is read off `public.validate_answer_value`, which is the authority
  *
- * `apps/supabase/supabase/schema/011-validation-functions.sql` is what the database actually enforces on this column, so it — not the application's writers — is the specification for what this schema must admit. The array member is a union rather than `z.array(z.string())` because that function admits two non-string item forms: a `multipleText` item may be a string OR a locale object (its `multipleText` branch), and a `multipleChoiceCategorical` item is validated only through `is_valid_choice_id`, whose sibling single-choice branch states outright that a choice id is a "string or number". The union already admitted a bare `z.number()` for a single choice, so rejecting `[1, 2]` was an internal asymmetry as well.
+ * `apps/supabase/supabase/schema/011-validation-functions.sql` is what the database actually enforces on this column, so it — not the application's writers — is the specification for what this schema must admit. The array member is a union rather than `z.array(z.string())` because that function admits two non-string item forms: a `multipleText` item may be a string OR a locale object (its `multipleText` branch), and a `multipleChoiceCategorical` item is validated only through `is_valid_choice_id`, whose sibling single-choice branch states outright that a choice id is a "string or number". The union also admits `[1, 2]`, matching the bare `z.number()` it admits for a single choice.
  */
 const StoredAnswerValueSchema = z.union([
   z.string(),
@@ -53,7 +53,7 @@ const StoredAnswerSchema = z.strictObject({
   /**
    * An optional open answer accompanying the value.
    *
-   * ACCEPTED AS a locale object OR a plain string, because the `info` check of `validate_answer_value` accepts either (`jsonb_typeof(...) = 'string' OR is_localized_string(...)`) and the function's header comment documents exactly that. Rejecting the plain-string form did not cost the field; it cost the entity's WHOLE answer blob, since `parseAnswersColumn` degrades any failure to `undefined`.
+   * ACCEPTED AS a locale object OR a plain string, because the `info` check of `validate_answer_value` accepts either (`jsonb_typeof(...) = 'string' OR is_localized_string(...)`) and the function's header comment documents exactly that. A plain string must be accepted because `parseAnswersColumn` degrades any parse failure to `undefined`, which would discard the entity's WHOLE answer blob, not just this field.
    *
    * NORMALISED TO the locale-object form on output, under {@link DEFAULT_LOCALE}. This keeps the boundary type equal to the application's `LocalizedAnswer['info']` instead of widening that type across the contestant app — where `LocalizedCandidateData.answers` is an `Answers & LocalizedAnswers` INTERSECTION, so `info` resolves to the nonsense type `string & LocalizedString` and the open-answer `<Input>`'s computed `type` prop only typechecks because that intersection satisfies both arms of the `InputProps` union. Untangling that is a separate piece of work. The normalisation is behaviour-neutral for readers: `translateObject` resolves a single-key locale object to its one string for every locale, which is exactly what `translate()` does with a plain string.
    */

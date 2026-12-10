@@ -51,9 +51,9 @@ describe('StoredAnswersSchema', () => {
   });
 
   ////////////////////////////////////////////////////////////////////////
-  // The four shapes `public.validate_answer_value` permits and this schema used to reject.
+  // Shapes `public.validate_answer_value` permits that a stricter schema would reject.
   //
-  // `apps/supabase/supabase/schema/011-validation-functions.sql` is the authority on what the `answers` column may hold, so it is the specification these four cases are read off. Each rejection was TOTAL rather than local: `parseAnswersColumn` returns `undefined` for the whole blob on any failure, so one answer of an admitted-by-the-database shape discarded every OTHER answer the entity had — removing it from matching and, under the default `entities.hideIfMissingAnswers.candidate`, from the results list altogether.
+  // `apps/supabase/supabase/schema/011-validation-functions.sql` is the authority on what the `answers` column may hold, so it is the specification these cases are read off. A rejection would be TOTAL rather than local: `parseAnswersColumn` returns `undefined` for the whole blob on any failure, so one answer of an admitted-by-the-database shape would discard every OTHER answer the entity has — removing it from matching and, under the default `entities.hideIfMissingAnswers.candidate`, from the results list altogether.
   ////////////////////////////////////////////////////////////////////////
 
   it('accepts a plain-string `info`, which the `info` check of validate_answer_value permits alongside a locale object', () => {
@@ -85,7 +85,7 @@ describe('StoredAnswersSchema', () => {
   });
 
   it('accepts numeric choice ids in a `multipleChoiceCategorical` value, per the multiple-choice branch of validate_answer_value', () => {
-    // The multiple-choice branch validates items only through `is_valid_choice_id`, which compares raw JSONB; the sibling single-choice branch states outright that a choice id is a "string or number". The union already admitted a bare `z.number()` for the single-choice case, so rejecting the array form was an internal asymmetry as well as a divergence from the database.
+    // The multiple-choice branch validates items only through `is_valid_choice_id`, which compares raw JSONB; the sibling single-choice branch states outright that a choice id is a "string or number". Admitting the array form matches the database and the bare `z.number()` the union admits for a single choice.
     const input = { q1: { value: [1, 2] }, q2: { value: ['a', 3] } };
     const result = StoredAnswersSchema.safeParse(input);
     expect(result.success).toBe(true);
