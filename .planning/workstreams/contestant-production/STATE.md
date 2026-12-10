@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
-current_phase: 207
-current_phase_name: Portrait Caching and Election-Scale Load
-current_plan: 15
+current_phase: 210
+current_phase_name: Launch Runbook
+current_plan: 6
 status: executing
-stopped_at: Completed 207-15-PLAN.md
-last_updated: "2026-12-10T19:11:30.978Z"
+stopped_at: Phase 207 complete, ready to execute Phase 210
+last_updated: "2026-12-10T19:58:42.727Z"
 last_activity: 2026-12-10
-last_activity_desc: Completed 207-15 (the code-review gap closure by decision 207-15-A, two load-exposed fixes 6a5fe9092 and 142a5c410, and the phase full run 207-final-full-5 1018/1018 at 142a5c410)
-state_head: 88417947fb6e81a3d6ea78b20db36c5a2f8c042f
+last_activity_desc: Phase 207 complete, transitioned to Phase 210
+state_head: 20a5c18b293ab964bb69deec33b31b4e9e789350
 progress:
   total_phases: 16
-  completed_phases: 14
+  completed_phases: 15
   total_plans: 121
   completed_plans: 119
-  percent: 88
+  percent: 94
 ---
 
 # Project State
@@ -26,16 +26,16 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-production`): v2.18 …", updated 2026-11-28)
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 207 — Portrait Caching and Election-Scale Load
+**Current focus:** Phase 210 — Launch Runbook
 
 ## Current Position
 
-Phase: 207 (Portrait Caching and Election-Scale Load) — EXECUTING
-Plan: 15 of 15 (207-01 to 207-15 done; every plan has a SUMMARY; next the phase verification)
-Status: Ready to verify
-Last activity: 2026-12-10 — Completed 207-15 (the code-review gap closure by decision 207-15-A: WR-01, 03, 04, 05, 06 fixed, WR-02 and the verifier's human items routed to phase 210; the load-exposed fixes `6a5fe9092` and `142a5c410`; the phase full run `207-final-full-5`, 1018/1018 at `142a5c410`, deltas +0)
+Phase: 210 — Launch Runbook
+Plan: 6
+Status: Ready to execute
+Last activity: 2026-12-10 — Phase 207 complete, transitioned to Phase 210
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 94%
 
 ## Progress
 
@@ -414,6 +414,6 @@ Progress: [█████████░] 88%
 ## Session Continuity
 
 **Last session:** 2026-12-10T19:11:10.225Z
-**Stopped At:** Completed 207-15-PLAN.md
+**Stopped At:** Phase 207 complete, ready to execute Phase 210
 **Resume File:** None
-**Next:** phase 207 verification (`/gsd-verify-work 207 --ws contestant-production` or the execute-phase verifier): every plan has a SUMMARY; the closing tree `0886c8984` is green in the full run `207-final-full-4` (1018/1018) and in CI (run 48484705573, 13/13 jobs). 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`).
+**Next:** phase 210, plan 210-06 (`/gsd-execute-phase 210 --ws contestant-production`). Phase 207 closed 2026-12-10: verified passed (`e89aed8c5`, 3 human items accepted and routed to 210-07 by decision 207-15-A), full run `207-final-full-5` 1018/1018, CI run 48626024304 13/13 on `ci-evidence/207-final-3`. 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`, measured before WR-06's stricter `journey_failed` accounting).
