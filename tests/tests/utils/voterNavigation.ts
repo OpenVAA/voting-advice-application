@@ -103,6 +103,7 @@ function stageAnchor(page: Page, stage: VoterStage): Locator {
         .getByTestId(testIds.voter.questions.answerOption)
         .first()
         .or(page.getByTestId(testIds.voter.questions.numberSlider).first())
+        .or(page.getByTestId(testIds.voter.questions.input).getByTestId(testIds.shared.ranking.list).first())
         .first();
   }
 }

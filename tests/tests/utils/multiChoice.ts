@@ -29,7 +29,7 @@ import type { Locator } from '@playwright/test';
 /**
  * Polling enabled-probe. Playwright's `locator.waitFor` supports only visible/hidden/attached/detached, and `locator.isEnabled()` is a one-shot snapshot — so poll `isEnabled()` until `timeout` elapses. Resolves `true` as soon as the control is enabled, `false` on timeout. Never throws (a detached element reads as "not enabled").
  */
-async function pollEnabled(locator: Locator, timeout: number): Promise<boolean> {
+export async function pollEnabled(locator: Locator, timeout: number): Promise<boolean> {
   const deadline = Date.now() + timeout;
   for (;;) {
     if (await locator.isEnabled().catch(() => false)) return true;

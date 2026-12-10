@@ -25,6 +25,7 @@ import {
 } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { CaptureNavigationBaseline } from '../../helpers';
@@ -69,6 +70,10 @@ const TEXT_RE = {
   baseOpinion6Number: /Base opinion 6 — Number scale/i,
   baseOpinion7MultiChoice: /Base opinion 7 — Multi-choice/i,
   baseOpinion8MultiChoiceExact: /Base opinion 8 — Multi-choice exact one/i,
+  baseOpinion9Ranking: /Base opinion 9 — Ranking/i,
+  // the voter's action button on a question: Skip until a valid answer is stored, then Next
+  skipButton: /^\s*Skip\s*$/,
+  nextQuestionButton: /^\s*Next question\s*$/,
   regionalOpinionsQuestion: /Regional-only opinion 1/i,
   filtMunNeOpinion: /Filtered Mun-NE opinion/i,
   // candidate name fragments (driven by base first_name)
@@ -343,6 +348,44 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
     const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
     await expect(nextButton).toBeVisible({ timeout: TIMEOUTS.element });
     await expect(nextButton).toBeEnabled({ timeout: TIMEOUTS.element });
+    await capture();
+    await nextButton.click();
+  });
+}
+
+/**
+ * Answer the RANKING question and advance, through its buttons and by keyboard, asserting on the way that the answer follows the ranking's bounds.
+ *
+ * `qu-opin-base-9-ranking` ranks 2 to 3 of its 4 choices. With one choice ranked the ranking is below its minimum, so the layout stores no answer: the delete button stays disabled and the action button reads Skip. A second choice makes it valid: the answer is stored, delete enables and the button reads Next. Move up then reorders the two, and the voter leaves with the ranking every candidate gave, ['a', 'b'] (the matching-neutral value in the e2e/base seed).
+ */
+async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; text: RegExp | string }): Promise<void> {
+  await expectUrlChange(page, async (capture) => {
+    const questionHeading = page.getByTestId(testIds.voter.questions.heading);
+    await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
+    const input = page.getByTestId(testIds.voter.questions.input);
+    const pool = rankingPoolButtons(input);
+    const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+    const deleteButton = page.getByTestId(testIds.shared.questionDelete);
+    await expect(pool).toHaveCount(4, { timeout: TIMEOUTS.element });
+    await expect(nextButton).toHaveText(TEXT_RE.skipButton);
+
+    // One ranked choice: below the minimum of 2, so nothing is stored.
+    await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Rank option B']);
+    await expect(deleteButton).toBeDisabled();
+    await expect(nextButton).toHaveText(TEXT_RE.skipButton);
+
+    // Two ranked choices: within the bounds, so the ranking is stored.
+    await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Rank option B', 'Rank option A']);
+    await expect(deleteButton).toBeEnabled();
+    await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
+
+    // Move up reorders the stored ranking.
+    await input.getByRole('button', { name: /^Move Rank option A up/ }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+    await expect(deleteButton).toBeEnabled();
+
     await capture();
     await nextButton.click();
   });
@@ -741,11 +784,12 @@ test.describe('voter journey', () => {
           optionIndex: (n) => n - 1 // Answer last option for matching test
         });
       }
-      // The MAIN category now ends with Base-6 (number scale), Base-7 (multi-choice 2..3) and Base-8 (multi-choice EXACT one). Answer all three (slider End; first 2 checkboxes; a single checkbox) before the Opt-A intro shows.
+      // The MAIN category now ends with Base-6 (number scale), Base-7 (multi-choice 2..3), Base-8 (multi-choice EXACT one) and Base-9 (ranking 2..3). Answer all four (slider End; first 2 checkboxes; a single checkbox; two ranked choices) before the Opt-A intro shows.
       await expectNumberQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion6Number });
       await expectMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
       // this call carries the `questions.multiChoice.selectExact` resolved-text lock (see expectExactOneMultiChoiceQuestionAndAdvance).
       await expectExactOneMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
+      await expectRankingQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
       // We should now see the next category intro
       await expectCategoryIntroAndAdvance({ page, text: TEXT_RE.optionalOpinionsA });
       // We should now see a question and the results list should be enabled
@@ -755,13 +799,17 @@ test.describe('voter journey', () => {
       const previousButton = page.getByTestId(testIds.voter.questions.previousButton);
       await expect(previousButton).toBeVisible({ timeout: TIMEOUTS.element });
       await previousButton.click();
-      // We should see the previous question (now Base-8 multi-choice exact-one, the last base question) and not the category intro again.
+      // We should see the previous question (now Base-9 ranking, the last base question) and not the category intro again.
       const questionHeading = page.getByTestId(testIds.voter.questions.heading);
-      await expect
-        .soft(questionHeading)
-        .toHaveText(TEXT_RE.baseOpinion8MultiChoiceExact, { timeout: TIMEOUTS.element });
-      // Min-answers gate (minimumAnswers: 5). Base-6, Base-7 and Base-8 are all seeded, so the voter holds 8 base answers here — deleting ONE does not cross the 5-answer threshold. Delete FOUR (Base-8 → Base-7 → Base-6 → Base-5, 8→7→6→5→4) to cross below the gate, asserting the CTA stays enabled until the crossing delete, then re-answer forward to re-enable it.
+      await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion9Ranking, { timeout: TIMEOUTS.element });
+      // Min-answers gate (minimumAnswers: 5). Base-6 to Base-9 are all seeded, so the voter holds 9 base answers here — deleting ONE does not cross the 5-answer threshold. Delete FIVE (Base-9 → Base-8 → Base-7 → Base-6 → Base-5, 9→8→7→6→5→4) to cross below the gate, asserting the CTA stays enabled until the crossing delete, then re-answer forward to re-enable it.
       const deleteButton = page.getByTestId(testIds.shared.questionDelete);
+      await deleteButton.click(); // Base-9 deleted → 8 answers, still ≥ 5
+      // The deleted ranking is cleared from the input, its choices back in the pool.
+      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveCount(0);
+      await expect(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
+      await previousButton.click();
+      await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion8MultiChoiceExact, { timeout: TIMEOUTS.element });
       await deleteButton.click(); // Base-8 deleted → 7 answers, still ≥ 5
       await expect.soft(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
       await previousButton.click();
@@ -787,6 +835,8 @@ test.describe('voter journey', () => {
       await expectMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
       // Second pass — on a question whose answer was DELETED and is being re-entered, so the helper text is re-asserted against a freshly remounted QuestionChoices (deleteEpoch bump) rather than only the first-paint one.
       await expectExactOneMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
+      // The deleted ranking is answered again from an empty ranking, the bounds gating Next as on the first pass.
+      await expectRankingQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
       await expect.soft(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
     });
 
@@ -797,7 +847,14 @@ test.describe('voter journey', () => {
       await expectCategoryIntroAndAdvance({ page, text: TEXT_RE.optionalOpinionsA });
       const previousButton = page.getByTestId(testIds.voter.questions.previousButton);
       const questionHeading = page.getByTestId(testIds.voter.questions.heading);
-      // Go back across the new number + multi-choice questions to the Base-4 Categorical question (opt-a-1 ← Base-8 ← Base-7 ← Base-6 ← Base-5 ← Base-4). This crosses MULTIPLE question.type boundaries (multi-choice → number → boolean → categorical), exercising the `{#key question.type}` remount path each hop. The Base-8 ← Base-7 hop is additionally a SAME-type hop (both multipleChoiceCategorical), which does NOT remount the input — so it also covers the reuse path.
+      // Go back across the ranking, number and multi-choice questions to the Base-4 Categorical question (opt-a-1 ← Base-9 ← Base-8 ← Base-7 ← Base-6 ← Base-5 ← Base-4). This crosses MULTIPLE question.type boundaries (ranking → multi-choice → number → boolean → categorical), exercising the `{#key question.type}` remount path each hop. The Base-8 ← Base-7 hop is additionally a SAME-type hop (both multipleChoiceCategorical), which does NOT remount the input — so it also covers the reuse path.
+      await previousButton.click();
+      await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion9Ranking, { timeout: TIMEOUTS.element });
+      // The stored ranking survives the walk away and back.
+      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveText([
+        'Rank option A',
+        'Rank option B'
+      ]);
       await previousButton.click();
       await expect
         .soft(questionHeading)
@@ -815,7 +872,7 @@ test.describe('voter journey', () => {
       const lastOption = answerOptions.last();
       await expect(lastOption).toBeChecked({ timeout: TIMEOUTS.element });
       // Advance forward again to confirm the round-trip left answers intact.
-      // Base-4/Base-5 are radios (allowPreselected); Base-6/Base-7/Base-8 are the number/multi-choice inputs — re-advance via Next without re-toggling (a re-click would UNCHECK a box, and on Base-8 that would drop the selection below its min of 1).
+      // Base-4/Base-5 are radios (allowPreselected); Base-6 to Base-9 are the number/multi-choice/ranking inputs — re-advance via Next without re-toggling (a re-click would UNCHECK a box, and on Base-8 that would drop the selection below its min of 1).
       await expectQuestionAndAdvance({
         page,
         text: TEXT_RE.baseOpinion4Categorical,
@@ -831,6 +888,7 @@ test.describe('voter journey', () => {
       await settleAndAdvance({ page, text: TEXT_RE.baseOpinion6Number });
       await settleAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
       await settleAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
+      await settleAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
     });
 
     // ====================================================================

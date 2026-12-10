@@ -8,6 +8,7 @@
  *  - expectContinueDisabled()              — assert contestant-questions-save is disabled.
  *  - expectContinueEnabled()               — assert contestant-questions-save is enabled.
  *  - choicesFor(questionId, inputType?)    — the question-choice inputs of the question `questionId`, optionally only those of the native input type `'checkbox'` or `'radio'`.
+ *  - currentRankings()                   — the ranking inputs of the page, except the one `answerCurrentQuestion` answered last.
  *  - selectChoice(value)                   — pick an answer choice. Number = 0-indexed nth choice; string = choice label (substring match).
  *  - enterInfo(text)                       — fill the contestant-questions-comment open-answer textarea.
  *  - commitInfo(text)                      — fill the open answer and leave it, so that the page takes it into the draft.
@@ -34,6 +35,7 @@ import { TIMEOUTS } from '../../helpers';
 import { contestantHomeUrlRe, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
+import { rankSmallestValid } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Dialog, Locator, Page } from '@playwright/test';
@@ -78,8 +80,21 @@ export function createContestantQuestionPage(page: Page) {
     return page.locator(`[data-testid="${testIds.voter.questions.numberSlider}"]${notAnswered}`);
   }
 
+  /** The name of the ranking input `answerCurrentQuestion` answered last. The ranking input is a group named by its question, so a group still carrying this name belongs to the answered question, not the current one. */
+  let answeredRankingName: string | null = null;
+
+  /**
+   * The ranking inputs of the question page, except the one `answerCurrentQuestion` answered last. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used.
+   */
+  function currentRankings(): Locator {
+    const notAnswered = answeredRankingName ? `:not([aria-label=${JSON.stringify(answeredRankingName)}])` : '';
+    // eslint-disable-next-line playwright/no-restricted-locators -- testid+role+attribute negation not expressible via getByTestId
+    return page.locator(`[data-testid="${testIds.contestant.questions.answerInput}"][role="group"]${notAnswered}`);
+  }
+
   return {
     choicesFor,
+    currentRankings,
 
     /**
      * Assert the hero figure carries the expected content variant.
@@ -132,13 +147,23 @@ export function createContestantQuestionPage(page: Page) {
      *   - multi-choice (checkbox) → click choices from index 0 upward until Save
      *     enables (the smallest count inside the authored min/max window).
      *   - radio (single/boolean/ordinal) → click the first choice.
+     *   - ranking → press the pool's first button until Save enables (the smallest ranking inside the effective bounds).
      *
      * Settles first by waiting for whichever answer control of THIS question appears: a choice belonging to it (`name=questionChoices-{questionId}`), or a number slider other than the one answered last. Call it once per visit to a question: a second call on the same visit finds no slider it has not answered.
      */
     async answerCurrentQuestion(questionId: string): Promise<void> {
       const scopedChoices = choicesFor(questionId);
       const slider = currentSliders().first();
-      await expect(scopedChoices.first().or(slider).first()).toBeVisible();
+      const ranking = currentRankings().first();
+      await expect(scopedChoices.first().or(slider).or(ranking).first()).toBeVisible();
+      if ((await scopedChoices.count()) === 0 && (await ranking.isVisible())) {
+        await rankSmallestValid({
+          scope: ranking,
+          validWhenEnabled: page.getByTestId(testIds.contestant.questions.saveButton)
+        });
+        answeredRankingName = await ranking.getAttribute('aria-label');
+        return;
+      }
       const isChoiceQuestion = (await scopedChoices.count()) > 0;
       if (isChoiceQuestion) {
         // Checkbox multi-choice needs a selection count inside the authored min/max window; radio needs 1.
