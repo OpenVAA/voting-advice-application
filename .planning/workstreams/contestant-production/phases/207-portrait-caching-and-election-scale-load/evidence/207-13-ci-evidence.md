@@ -351,3 +351,64 @@ READY_TO_PUSH=yes
 
 Task 2 is the orchestrator's: push `PUSH_COMMIT` to `refs/heads/ci-evidence/207-final-2` at top level and find the
 `main.yaml` run whose `headSha` is `PUSH_COMMIT`.
+
+## Task 3, attempt 2: the run of `ci-evidence/207-final-2`, green
+
+Recorded 2026-12-10T07:00Z (UTC), read-only: nothing was pushed and no workflow was started, rerun or cancelled. The
+orchestrator pushed `984cf30cc` to `refs/heads/ci-evidence/207-final-2` at top level after the operator's "push" and
+bound its reply in attempt `207-13-2b` (id `20261210T060625Z.75275cfec`; the file holds `answer_pushed_commit` equal to
+`PUSH_COMMIT`, `answer_run_id=48484705573`, `answer_run_conclusion=success`).
+`attempt.sh bound 207-13-2b OPERATOR_REPLY plan=207-13 task=2` exited 0. `git ls-remote origin
+refs/heads/ci-evidence/207-final-2` names `984cf30cc7528278c6d4187c1f45f12fab4aa4ca`, equal to
+`git rev-parse refs/evidence/207/ci`.
+
+The run was read with `gh run view 48484705573 --json jobs,conclusion,headSha,url,status,event,headBranch`: workflow
+`Main tests & validation` (`main.yaml`), event `push`, branch `ci-evidence/207-final-2`, status `completed`, created
+2026-12-10T06:06:42Z, last updated 06:58:19Z. 13 jobs, the 13 of the commit's own `main.yaml`; none carries a
+job-level `if:`, so none could be skipped by its own condition, and none was.
+
+CI_PUSHED=yes
+CI_ATTEMPT_KEY=207-13-2b
+CI_RUN_ID=48484705573
+CI_RUN_URL=https://github.com/OpenVAA/voting-advice-application/actions/runs/48484705573
+CI_HEAD_SHA=984cf30cc7528278c6d4187c1f45f12fab4aa4ca
+CI_HEAD_SHA_EQUALS_PUSH_COMMIT=yes
+CI_CONCLUSION=success
+CI_JOB_COUNT=13
+JOB=docker-image-build conclusion=success
+JOB=dependency-audit conclusion=success
+JOB=supabase-tests conclusion=success
+JOB=frontend-and-shared-module-validation conclusion=success
+JOB=e2e-tests conclusion=success
+JOB=skill-drift-check conclusion=success
+JOB=secret-scan conclusion=success
+JOB=infra-validate conclusion=success
+JOB=e2e-visual conclusion=success
+JOB=sql-lint conclusion=success
+JOB=dev-seed-integration conclusion=success
+JOB=node-engine-range-negative-control conclusion=success
+JOB=supabase-types-drift conclusion=success
+CI_SKIPPED_STEPS=1 job=e2e-tests step="Print the edge runtime's log" if=failure()
+RESIDUE_GATE_lint:check_CI=frontend-and-shared-module-validation success
+RESIDUE_GATE_format:check_CI=frontend-and-shared-module-validation success
+ATTEMPT1_FAILURE_supabase-types-drift_CI=supabase-types-drift success
+ATTEMPT1_FAILURE_dependency-audit_CI=dependency-audit success
+
+Reading, step by step from the run's `jobs[].steps`:
+
+- The two jobs that failed in attempt 1 ran every step green: `supabase-types-drift` started Supabase, regenerated the
+  types and asserted the committed `database.ts` equal to them (fix `0886c8984`, decision 207-13-A);
+  `dependency-audit` ran `yarn audit:deps` green (fix `216988577`, `dompurify` 3.5.1).
+- `supabase-tests`: the steps under `steps.changes.outputs.supabase == 'true'` (start, seed check, pgTAP, stop) all
+  ran and concluded `success`; none was skipped by the paths filter.
+- `frontend-and-shared-module-validation` ran `yarn format:check` ("Run Prettier check globally") and
+  `yarn lint:check` ("Run ESlint check on frontend") green on the clean tree. These are the gates every
+  `GATE_RED_FROM_RESIDUE=` line of `evidence/207-12-full-run.md` names (`lint:check` for `apps/docs/.../navigation.config.ts`
+  and `tests/node_modules/...`, `format:check` for `frontend/.svelte-kit` and the generated `apps/docs` directory),
+  and the attempt-2 gate reds above, which named the same residue.
+- The one skipped step in the whole run is `e2e-tests`' "Print the edge runtime's log", whose `if: failure()` holds
+  only when an earlier step failed.
+
+The tree CI judged is `PUSH_TREE` `3e727f1d9`, equal outside `.planning/` to `0886c8984`, the HEAD of the phase's full
+run `207-final-full-4` (1018/1018): `TREE_CHANGE_SINCE_FULL_RUN=none` above, so no file a Playwright project serves
+differs between the two.
