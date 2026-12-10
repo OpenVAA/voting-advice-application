@@ -102,6 +102,14 @@ const OPIN_MULTICHOICE_EN: Array<{ id: string; label: { en: string } }> = [
   { id: 'd', label: { en: 'Multi option D' } }
 ];
 
+// Ranking (preferenceOrder) opinion choices. 4 choices with a 2..3 window, so a partial ranking is allowed and each ranked row has a Remove button.
+const OPIN_RANKING_EN: Array<{ id: string; label: { en: string } }> = [
+  { id: 'a', label: { en: 'Rank option A' } },
+  { id: 'b', label: { en: 'Rank option B' } },
+  { id: 'c', label: { en: 'Rank option C' } },
+  { id: 'd', label: { en: 'Rank option D' } }
+];
+
 const INFO_MULTIPLE_CHOICE_EN: Array<{ id: string; label: { en: string } }> = [
   { id: 'a', label: { en: 'Choice A' } },
   { id: 'b', label: { en: 'Choice B' } },
@@ -245,7 +253,7 @@ function withInfoAnswers(extra: Record<string, { value: unknown }>): Record<stri
 
 // Opinion-answer templates. Every non-special candidate uses ONE of these three templates verbatim; CA-AA-Special retains its asymmetric partial-answer arrangement (see the top-of-file docstring, "Partial-answer candidate arrangement").
 //
-// Coverage: all 14 opinion questions across all categories — base 1-8 (likert5/likert4/likert7/categorical/boolean/number/multi-choice 2..3/multi-choice exact-1), opt-a/opt-b (singleChoiceOrdinal likert5), el-reg-1 (singleChoiceOrdinal), co-mun-se-sw-1 (singleChoiceOrdinal), open-filt-mun-ne/se (singleChoiceOrdinal).
+// Coverage: all 15 opinion questions across all categories — base 1-9 (likert5/likert4/likert7/categorical/boolean/number/multi-choice 2..3/multi-choice exact-1/ranking 2..3), opt-a/opt-b (singleChoiceOrdinal likert5), el-reg-1 (singleChoiceOrdinal), co-mun-se-sw-1 (singleChoiceOrdinal), open-filt-mun-ne/se (singleChoiceOrdinal).
 // Candidates outside a given scope still carry the answer; the matching algorithm picks only in-scope questions per voter, so the extra answers are inert (they cost ~nothing on import).
 const POLAR_MAX: Record<string, { value: unknown }> = {
   'test-e2e-base-qu-opin-base-1-likert5': { value: '5' },
@@ -262,6 +270,8 @@ const POLAR_MAX: Record<string, { value: unknown }> = {
   //
   // Base-7 above remains the multi-choice MATCHING-coverage question (its POLAR_MAX/POLAR_MIN values are disjoint on purpose); base-8's job is the `selectExact` helper-text render guard, not matching discrimination.
   'test-e2e-base-qu-opin-base-8-multichoice-exact': { value: ['a'] },
+  // Base-9 (ranking 2..3) is matching-neutral like base-8: every template ranks ['a', 'b'], and every automated walk ranks the pool's rows from the first, so the voter ranks ['a', 'b'] too, in answerMode 'min' and 'max' alike.
+  'test-e2e-base-qu-opin-base-9-ranking': { value: ['a', 'b'] },
   'test-e2e-base-qu-opin-opt-a-1': { value: '5' },
   'test-e2e-base-qu-opin-opt-b-1': { value: '5' },
   'test-e2e-base-qu-opin-el-reg-1': { value: '5' },
@@ -280,6 +290,7 @@ const NEAR_MAX: Record<string, { value: unknown }> = {
   'test-e2e-base-qu-opin-base-7-multichoice': { value: ['a', 'b', 'c'] },
   // Matching-neutral by construction — see the POLAR_MAX note above.
   'test-e2e-base-qu-opin-base-8-multichoice-exact': { value: ['a'] },
+  'test-e2e-base-qu-opin-base-9-ranking': { value: ['a', 'b'] },
   'test-e2e-base-qu-opin-opt-a-1': { value: '4' },
   'test-e2e-base-qu-opin-opt-b-1': { value: '4' },
   'test-e2e-base-qu-opin-el-reg-1': { value: '4' },
@@ -298,6 +309,7 @@ const POLAR_MIN: Record<string, { value: unknown }> = {
   'test-e2e-base-qu-opin-base-7-multichoice': { value: ['c', 'd'] },
   // Matching-neutral by construction — see the POLAR_MAX note above. NOT the opposite of POLAR_MAX on purpose: base-8 must not shift any score.
   'test-e2e-base-qu-opin-base-8-multichoice-exact': { value: ['a'] },
+  'test-e2e-base-qu-opin-base-9-ranking': { value: ['a', 'b'] },
   'test-e2e-base-qu-opin-opt-a-1': { value: '1' },
   'test-e2e-base-qu-opin-opt-b-1': { value: '1' },
   'test-e2e-base-qu-opin-el-reg-1': { value: '1' },
@@ -323,6 +335,7 @@ const GENERIC: Record<string, { value: unknown }> = {
   'test-e2e-base-qu-opin-base-7-multichoice': { value: ['b', 'c'] },
   // Matching-neutral by construction — see the POLAR_MAX note above.
   'test-e2e-base-qu-opin-base-8-multichoice-exact': { value: ['a'] },
+  'test-e2e-base-qu-opin-base-9-ranking': { value: ['a', 'b'] },
   'test-e2e-base-qu-opin-opt-a-1': { value: '3' },
   'test-e2e-base-qu-opin-opt-b-1': { value: '3' },
   'test-e2e-base-qu-opin-el-reg-1': { value: '3' },
@@ -607,9 +620,9 @@ export const baseTemplate: Template = {
 
   // ------------------------------------------------------------------- questions
 
-  // 26 questions = 12 info + 14 opinion.
+  // 27 questions = 12 info + 15 opinion.
   //   info    (12): 9 general (multipleChoiceCategorical, singleChoiceCategorical, text, text-longText, text-link, number, boolean, date, multipleText) + 3 constituency-filtered (filt-mun-only, filt-co-reg-n, filt-co-reg-s).
-  //   opinion (14): 8 in QG-Opin-Base + Opt-A-1 + Opt-B-1 + EL-Reg-1 + CO-Mun-SE-SW-1 + Filt-Mun-NE + Filt-Mun-SE.
+  //   opinion (15): 9 in QG-Opin-Base + Opt-A-1 + Opt-B-1 + EL-Reg-1 + CO-Mun-SE-SW-1 + Filt-Mun-NE + Filt-Mun-SE.
   // The enumeration above is derived from the `fixed` array below and is the authoritative count — do not trust any figure stated elsewhere.
   questions: {
     count: 0,
@@ -740,7 +753,7 @@ export const baseTemplate: Template = {
         sort_order: 11
       },
 
-      // QG-Opin-Base — 8 opinion questions covering the ordinal / categorical / boolean / number-scale / multi-choice (range AND exact-one) variants
+      // QG-Opin-Base — 9 opinion questions covering the ordinal / categorical / boolean / number-scale / multi-choice (range AND exact-one) / ranking variants
       {
         external_id: 'test-e2e-base-qu-opin-base-1-likert5',
         type: 'singleChoiceOrdinal',
@@ -831,6 +844,17 @@ export const baseTemplate: Template = {
         custom_data: { minSelections: 1, maxSelections: 1 },
         allow_open: true,
         sort_order: 107
+      },
+      // A ranking (preferenceOrder) opinion question in the MAIN category, ranking 2 to 3 of its 4 choices: a partial ranking is allowed, so the voter's Next and the candidate's Save wait for the second ranked choice. Its answers are matching-neutral (see the POLAR_MAX note).
+      {
+        external_id: 'test-e2e-base-qu-opin-base-9-ranking',
+        type: 'preferenceOrder',
+        name: { en: '[qu-opin-base-9-ranking] Base opinion 9 — Ranking.' },
+        choices: OPIN_RANKING_EN,
+        category: { external_id: 'test-e2e-base-qg-opin-base' },
+        custom_data: { min: 2, max: 3 },
+        allow_open: true,
+        sort_order: 108
       },
 
       // QG-Opin-Opt-A (used for testing category intros and selection)
@@ -941,6 +965,8 @@ export const baseTemplate: Template = {
           'test-e2e-base-qu-opin-base-7-multichoice': { value: ['a', 'b'] },
           // base-8 — case (a) both answered. Matching-neutral value, identical across every template (see POLAR_MAX).
           'test-e2e-base-qu-opin-base-8-multichoice-exact': { value: ['a'] },
+          // base-9 — case (a) both answered, with the matching-neutral value of every template.
+          'test-e2e-base-qu-opin-base-9-ranking': { value: ['a', 'b'] },
           // case (c) — voter skips these, entity has answers
           'test-e2e-base-qu-opin-opt-a-1': { value: '5' },
           'test-e2e-base-qu-opin-el-reg-1': { value: '5' },

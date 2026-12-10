@@ -31,6 +31,7 @@ import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/rout
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
+import { rankSmallestValid } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import { followCategoryStart, resolveVoterStage, STAGE_BUDGET, walkVoterStages } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
@@ -122,6 +123,9 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
   //    (continue) or a question (answer per mode). Terminates on /results.
   // A NUMBER-scale opinion question renders ONLY a native range slider (question-number-slider) and carries NO question-choice options, so the answer-surface wait below races the slider in beside the scoped choices.
   const numberSlider = page.getByTestId(testIds.voter.questions.numberSlider);
+  // A ranking question renders neither choices nor a slider: its ranked list and its pool of buttons, inside the question's input.
+  const questionInput = page.getByTestId(testIds.voter.questions.input);
+  const rankingList = questionInput.getByTestId(testIds.shared.ranking.list);
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   const heading = page.getByTestId(testIds.voter.questions.heading);
   const terminal = /\/results/;
@@ -176,7 +180,9 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
         .poll(
           async () =>
             (await heading.allInnerTexts()).join('\n') !== previousHeading &&
-            ((await currentChoices.count()) > 0 || (await numberSlider.first().isVisible())),
+            ((await currentChoices.count()) > 0 ||
+              (await numberSlider.first().isVisible()) ||
+              (await rankingList.first().isVisible())),
           {
             message: `voter-journey: question ${questionId} did not replace the number question answered before it`,
             timeout: STAGE_BUDGET
@@ -184,9 +190,24 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
         )
         .toBe(true);
     } else {
-      await expect(currentChoices.first().or(numberSlider.first()).first()).toBeVisible({ timeout: STAGE_BUDGET });
+      await expect(currentChoices.first().or(numberSlider.first()).or(rankingList.first()).first()).toBeVisible({
+        timeout: STAGE_BUDGET
+      });
     }
     const choiceCount = await currentChoices.count();
+    if (choiceCount === 0 && (await rankingList.first().isVisible())) {
+      // Ranking branch: rank the pool's rows from the first until the app stores the ranking, which it does only once the ranking is within its bounds. The delete button, enabled iff a valid answer is stored, is the signal, as for multi-choice. A ranking does not auto-advance, so Next is clicked. The heading is kept like a slider's: the ranking input stays mounted until the next question renders.
+      await rankSmallestValid({
+        scope: questionInput,
+        validWhenEnabled: page.getByTestId(testIds.shared.questionDelete)
+      });
+      answered++;
+      answeredSliderHeading = (await heading.allInnerTexts()).join('\n');
+      await nextButton.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
+      await nextButton.click();
+      await requireNavigation(page, urlBefore, 'clicking Next on a ranking question');
+      continue;
+    }
     if (choiceCount === 0) {
       // Slider branch: a matchable NUMBER opinion question renders a native range (question-number-slider) and carries NO question-choice options, so the scoped choice count is 0. The surface wait above has already resolved, so a question with neither choices nor a visible slider fails here: skipping it would silently change the answer set. Number questions do NOT auto-advance (the questions layout's `handleAnswer` jumps only for single-choice and boolean inputs), so drive the answer by keyboard — native range Home/End land the EXACT min/max value per answerMode (the keyboard contract) — then click Next explicitly and settle the URL like the radio path.
       const slider = numberSlider.first();

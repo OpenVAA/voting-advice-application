@@ -27,6 +27,7 @@
  *   17.   Return to overview: continue-prompt + Q1 answered (round-trip OPEN_ANSWER_1) + Q2 has answer button + category expander toggles.
  *   18.   Edit Q1: change choice + change info + clickContinue → overview
  *         shows updated values.
+ *   18.5-18.7. The multi-choice, categorical, boolean and ranking opinion questions' type-specific inputs; the ranking is answered by keyboard through its pool and move buttons, Save gated by its bounds, and its saved order shown on the list and on the question's page after a reload.
  *   19.   Walk remaining opinion questions (first choice, clickContinue) then the home lists three complete tasks + the preview open.
  *   20.   Overview shows completion message + no continue prompt.
  *   21.   Preview renders all info answers + portrait + opinion answers + NO voter-comparison messaging.
@@ -83,6 +84,7 @@ import {
 import { SIGN_IN_LINK_EMAIL_SUBJECT } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
+import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
@@ -908,6 +910,48 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(boolCard.first().getByTestId('question-choice').first()).toBeVisible();
       // Discriminating assertion: the card's answering input must hold the falsy answer as chosen — an input rendered for an unanswered question would show no choice checked.
       await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-5-boolean\]/, 0);
+    });
+
+    // ============== Step 18.7: ranking type-specific ===============
+
+    // The ranking question (qu-opin-base-9-ranking) ranks 2 to 3 of its 4 choices. It is answered by keyboard through the pool's buttons and a row's Move up button; Save stays disabled while the ranking is below its minimum. The saved order must show on the list's card and, after a reload, on the question's own page. Pre-answering it here is compatible with the step-19 walk, which covers only the questions still unanswered.
+    await test.step('18.7. ranking opinion — pool and move buttons by keyboard, Save gated by the bounds, saved order shown after a reload', async () => {
+      await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-9-ranking\]/);
+      await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+      const input = page.getByTestId(testIds.contestant.questions.answerInput);
+      const pool = rankingPoolButtons(input);
+      // A ranking renders its pool of buttons, never checkboxes or radios.
+      await expect(pool).toHaveCount(4);
+      await expect(input.getByRole('checkbox')).toHaveCount(0);
+      await expect(input.getByRole('radio')).toHaveCount(0);
+      await contestantQuestionPage.expectContinueDisabled();
+
+      // One ranked choice is below the minimum of 2: Save stays disabled.
+      await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Rank option B']);
+      await contestantQuestionPage.expectContinueDisabled();
+      // Two ranked choices are within the bounds: Save enables.
+      await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Rank option B', 'Rank option A']);
+      await contestantQuestionPage.expectContinueEnabled();
+      // Move up reorders the ranking.
+      await input.getByRole('button', { name: /^Move Rank option A up/ }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+      await contestantQuestionPage.expectContinueEnabled();
+      await contestantQuestionPage.saveAndLeave();
+
+      // The list's card shows the saved order.
+      await contestantQuestionsOverviewPage.goToPage();
+      const rankingCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-9-ranking\]/).first();
+      await expect(rankedLabels(rankingCard)).toHaveText(['Rank option A', 'Rank option B']);
+
+      // The question's own page shows it too, also after a reload, which reads it from the database.
+      await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-9-ranking\]/);
+      await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+      await page.reload();
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], { timeout: TIMEOUTS.slowPage });
+      await contestantQuestionsOverviewPage.goToPage();
     });
 
     // ============== Step 19: walk remaining opinions ======================

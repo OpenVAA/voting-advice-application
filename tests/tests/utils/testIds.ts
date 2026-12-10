@@ -461,6 +461,8 @@ export const testIds = {
     questions: {
       answerOption: 'question-choice',
       heading: 'voter-questions-heading',
+      // The opinion question's input on the question page; a ranking question's ranking input carries it on its group.
+      input: 'voter-questions-input',
       nextButton: 'question-next',
       previousButton: 'question-previous',
       // Question-input locators, used by the answerNumberScale / answerMultiChoice fixtures, the MultipleText round-trip and the voter-journey answer walk. Values match the component-side data-testid strings:
@@ -659,6 +661,14 @@ export const testIds = {
     loading: 'loading-indicator',
     questionActions: 'question-actions',
     questionDelete: 'question-delete',
+    // The ranking input (RankingInput.svelte) of a ranking (preferenceOrder) question: the list of ranked rows, each row's label, the pool of choices not yet ranked, whose rows are buttons, the sentence stating how many choices to rank and the live region.
+    ranking: {
+      list: 'ranking-list',
+      rankedLabel: 'ranked-label',
+      pool: 'ranking-pool',
+      count: 'ranking-count',
+      status: 'ranking-status'
+    },
     navigation: {
       menu: 'nav-menu',
       menuItem: 'nav-menu-item',
