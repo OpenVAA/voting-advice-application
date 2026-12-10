@@ -1,0 +1,242 @@
+<!--
+@component An input that ranks choices in order of preference. The choices not yet ranked form a pool below the ranking; pressing one adds it to the end of the ranking, and each ranked row has a Move up and a Move down button.
+
+How many choices must be ranked follows the effective bounds of `min` and `max` (`getEffectiveRankingBounds` from `@openvaa/data`). The component uses them to choose its controls only: the caller decides whether a value is valid.
+
+### Properties
+See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group.
+
+### Bindable functions
+- `focus`: Moves focus to the first pool row, else to the first enabled control of the first ranked row.
+
+### Accessibility
+- The input is a group named by `label` unless `aria-labelledby` is given. It contains no heading: the page that hosts it owns the outline.
+- Each pool row is a native button named after the choice and the rank it would take, so Enter and Space add it as a click does.
+- The ranked rows are rendered by their position, so a move changes the rows' text rather than moving a row, and the focused button keeps focus.
+- Each row's buttons are named after the action, the choice, its rank of the ranks asked for and `label`. Each move button is disabled at its end of the ranking.
+- After an add focus goes to the pool row that took the added one's place, else to the previous one; once the pool is gone, to the added row's Move up.
+- After a move focus goes to the moved row's button of the same direction, or to its other button when that one is now disabled.
+- An assertive live region, rendered from the start, announces each change: the choice, its rank of the ranks asked for and how many ranks are left. It is written `ANNOUNCEMENT_DELAY_MS` after the action, once the screen reader has begun to read the control that then has focus.
+
+### Usage
+```tsx
+<RankingInput label="Policy priorities" options={question.choices} bind:value />
+```
+-->
+
+<script lang="ts">
+  import { getEffectiveRankingBounds } from '@openvaa/data';
+  import { tick } from 'svelte';
+  import { Button } from '#lib/components/button/index.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
+  import RankNumber from './RankNumber.svelte';
+  import type { AnyChoice } from '@openvaa/data';
+  import type { RankingInputProps } from './RankingInput.type';
+
+  let {
+    id,
+    label,
+    options,
+    min,
+    max,
+    value = $bindable([]),
+    onChange,
+    disabled = false,
+    locked = false,
+    describedBy,
+    warnUnmetConstraint = false,
+    ...restProps
+  }: RankingInputProps = $props();
+
+  const { t } = getComponentContext();
+
+  const uid = $props.id();
+  const baseId = $derived(id ?? uid);
+
+  const bounds = $derived(getEffectiveRankingBounds(options.length, min, max));
+  /** Whether every choice must be ranked, in which case a ranked choice cannot be returned to the pool. */
+  const completeRequired = $derived(bounds.min === options.length);
+
+  const selection = new OrderedSelection<AnyChoice>({
+    items: () => options,
+    value: () => value,
+    onChange: (ids) => {
+      value = ids;
+      onChange?.(ids);
+    },
+    options: () => ({ ordered: true, removable: !completeRequired, max: bounds.max })
+  });
+
+  /** How many ranks are still to be given. */
+  const ranksLeft = $derived(bounds.max - selection.selected.length);
+  const showPool = $derived(!selection.complete && !selection.full);
+
+  const announcer = createLiveAnnouncer();
+
+  /** The input's root, inside which focus targets are found by their data attributes. */
+  let root: HTMLElement | undefined = $state();
+
+  const descriptionIds = $derived([describedBy].filter(Boolean).join(' ') || undefined);
+
+  ////////////////////////////////////////////////////////////////////
+  // Names and announcements
+  ////////////////////////////////////////////////////////////////////
+
+  function rankPosition(index: number): string {
+    return t('components.ranking.rankPosition', { position: index + 1, count: bounds.max });
+  }
+
+  function leftText(): string {
+    return ranksLeft > 0 ? t('components.ranking.left', { count: ranksLeft }) : t('components.ranking.complete');
+  }
+
+  function addedText(choice: AnyChoice, rank: number): string {
+    return `${t('components.ranking.added', { option: choice.label, rank, count: bounds.max })} ${leftText()}`;
+  }
+
+  function movedText(choice: AnyChoice, rank: number): string {
+    return t('components.ranking.moved', { option: choice.label, rank, count: bounds.max });
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // Focus
+  ////////////////////////////////////////////////////////////////////
+
+  function poolRows(): Array<HTMLButtonElement> {
+    return [...(root?.querySelectorAll<HTMLButtonElement>('button[data-pool-item]') ?? [])];
+  }
+
+  /** The first enabled control of the ranked row at `index`, in the order Move up, Move down, Remove. */
+  function rowControl(index: number): HTMLButtonElement | undefined {
+    const candidates = ['[data-move="up"]', '[data-move="down"]', '[data-remove]'].map((selector) =>
+      root?.querySelector<HTMLButtonElement>(`${selector}[data-index="${index}"]`)
+    );
+    return candidates.find((button) => button && !button.disabled) ?? undefined;
+  }
+
+  /**
+   * Move focus to the first pool row, else to the first enabled control of the first ranked row.
+   */
+  export function focus(): void {
+    const target = poolRows()[0] ?? rowControl(0);
+    target?.focus();
+  }
+
+  ////////////////////////////////////////////////////////////////////
+  // Actions
+  ////////////////////////////////////////////////////////////////////
+
+  /** Rank a pool row's choice last, announce it and move focus to the pool row now at `poolIndex`, else the previous one, else into the added row. */
+  async function handleAdd(choice: AnyChoice, poolIndex: number): Promise<void> {
+    const at = selection.add(choice.id);
+    if (at < 0) return;
+    announcer.announce(addedText(choice, at + 1));
+    await tick();
+    const rows = poolRows();
+    const target = rows.length ? rows[Math.min(poolIndex, rows.length - 1)] : rowControl(at);
+    target?.focus();
+  }
+
+  /** Move a ranked row, keep focus on the moved row's button of the same direction, else its other one, and announce its new rank. */
+  async function handleMove(choice: AnyChoice, direction: 'up' | 'down'): Promise<void> {
+    const to = selection.moveBy(choice.id, direction === 'up' ? -1 : 1);
+    if (to < 0) return;
+    await tick();
+    const same = moveButton(direction, to);
+    const target = same && !same.disabled ? same : moveButton(direction === 'up' ? 'down' : 'up', to);
+    target?.focus();
+    announcer.announce(movedText(choice, to + 1));
+  }
+
+  function moveButton(direction: 'up' | 'down', index: number): HTMLButtonElement | null | undefined {
+    return root?.querySelector<HTMLButtonElement>(`[data-move="${direction}"][data-index="${index}"]`);
+  }
+
+  function rowName(action: string, index: number): string {
+    return `${action}, ${rankPosition(index)}, ${label}`;
+  }
+</script>
+
+<div
+  bind:this={root}
+  role="group"
+  aria-label={restProps['aria-labelledby'] ? undefined : label}
+  aria-describedby={descriptionIds}
+  {...concatClass(restProps, 'max-w-md')}>
+  <div class="relative min-h-48" data-testid="ranking-list">
+    {#if selection.selected.length}
+      <!-- Rendered by position, not keyed: a keyed row moved in the document drops the focus of its pressed button -->
+      <ol class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
+        {#each selection.selected as choice, index}
+          <li class="col-span-2 grid grid-cols-subgrid items-center">
+            <RankNumber n={index + 1} max={bounds.max} />
+            <div
+              class="gap-sm bg-base-200 px-sm py-xs relative flex min-h-32 grow items-center rounded-md"
+              data-ranked-item
+              data-drag-source
+              data-item-id={choice.id}
+              data-index={index}>
+              <span class="grow" data-testid="ranked-label">{choice.label}</span>
+              <Button
+                variant="icon"
+                icon="moveUp"
+                text={rowName(t('components.input.moveOptionUp', { option: choice.label }), index)}
+                disabled={disabled || index === 0}
+                data-move="up"
+                data-index={index}
+                onclick={() => handleMove(choice, 'up')} />
+              <Button
+                variant="icon"
+                icon="moveDown"
+                text={rowName(t('components.input.moveOptionDown', { option: choice.label }), index)}
+                disabled={disabled || index === selection.selected.length - 1}
+                data-move="down"
+                data-index={index}
+                onclick={() => handleMove(choice, 'down')} />
+            </div>
+          </li>
+        {/each}
+      </ol>
+    {:else}
+      <p class="p-sm text-secondary">{t('components.ranking.emptyHint')}</p>
+    {/if}
+  </div>
+
+  {#if showPool}
+    <div class="mt-lg">
+      <p id="{baseId}-pool-label" class="small-label mb-sm text-secondary">{t('components.ranking.poolLabel')}</p>
+      <ul
+        class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0"
+        aria-labelledby="{baseId}-pool-label"
+        data-testid="ranking-pool">
+        {#each selection.pool as choice, index (choice.id)}
+          <li class="col-span-2 grid grid-cols-subgrid items-center">
+            <RankNumber max={bounds.max} />
+            <button
+              type="button"
+              class="gap-sm bg-base-200 px-sm py-xs focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+              aria-label={t('components.ranking.rankOption', {
+                option: choice.label,
+                rank: selection.selected.length + 1
+              })}
+              aria-describedby={descriptionIds}
+              {disabled}
+              data-pool-item
+              data-drag-source
+              data-item-id={choice.id}
+              onclick={() => handleAdd(choice, index)}>
+              <span class="text-secondary flex" aria-hidden="true"><Icon name="dragHandle" /></span>
+              {choice.label}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+
+  <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="ranking-status">{announcer.message}</div>
+</div>

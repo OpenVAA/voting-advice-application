@@ -71,6 +71,71 @@
     "preventNavigation": {
       "unsavedChanges": "You have unsaved changes. Are you sure you want to leave this page?"
     },
+    "ranking": {
+      "poolLabel": "Not yet ranked",
+      "emptyHint": "Choose the options below in your order of preference.",
+      "rankOption": "Rank {option} as number {rank}",
+      "rankPosition": "rank {position} of {count}",
+      "removeOption": "Remove {option} from the ranking",
+      "startOver": "Start over",
+      "added": "Added {option} at rank {rank} of {count}.",
+      "moved": "Moved {option} to rank {rank} of {count}.",
+      "removed": "Removed {option} from the ranking.",
+      "cleared": "Ranking cleared.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 more to rank.",
+            "count=*": "{count} more to rank."
+          }
+        }
+      ],
+      "complete": "Ranking complete.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "You have ranked the most allowed, 1 option. Remove it to rank another.",
+            "count=*": "You have ranked the most allowed, {count} options. Remove one to rank another."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rank 1 option.",
+            "count=*": "Rank all {count} options."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Choose your top option.",
+            "count=*": "Rank your top {count} options."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rank at least 1 option.",
+            "count=*": "Rank at least {count} options."
+          }
+        }
+      ],
+      "rankRange": "Rank {min} to {max} options.",
+      "notRanked": "Not ranked"
+    },
     "select": {
       "noMatchingOptions": "No matching options found",
       "placeholder": "Select an option below"
