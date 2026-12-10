@@ -103,7 +103,7 @@ Plans:
 
 Plans:
 - [x] 213-01-PLAN.md — `OrderedSelection` into `lib`, select-multiple rebuilt on it (INPUT-04)
-- [ ] 213-02-PLAN.md — `RankingInput`: buttons, keyboard, drag, announcements, focus, 7 locales, probes (INPUT-01..03)
+- [x] 213-02-PLAN.md — `RankingInput`: buttons, keyboard, drag, announcements, focus, 7 locales, probes (INPUT-01..03)
 - [ ] 213-03-PLAN.md — `Input` ranking kind, `QuestionInput` and `OpinionQuestionInput` dispatch, docs, closing full run (INPUT-01..04)
 **UI hint**: yes
 
@@ -167,7 +167,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 |-------|------|--------------|-------|
 | 211 | 4/4 | Complete    | 2026-12-10 |
 | 212 | 2/2 | Complete    | 2026-12-10 |
-| 213 | 1/3 | In Progress|  |
+| 213 | 2/3 | In Progress|  |
 | 214 | C | CAND-01, CAND-02 | 2 |
 | 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
 | 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
