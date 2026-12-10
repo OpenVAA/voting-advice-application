@@ -6,7 +6,7 @@ Each row is a button with `aria-roledescription="sortable item"`, `aria-pressed`
 <script lang="ts">
   import { tick } from 'svelte';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
-  import { OrderedSelection } from './orderedSelection.svelte';
+  import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
   import RankingPool from './RankingPool.svelte';
   import { log } from './spikeLog.svelte';
   import type { Id } from '@openvaa/core';

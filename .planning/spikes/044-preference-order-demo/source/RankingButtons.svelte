@@ -7,7 +7,7 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
   import { tick } from 'svelte';
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
-  import { OrderedSelection } from './orderedSelection.svelte';
+  import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
   import RankingPool from './RankingPool.svelte';
   import RankNumber from './RankNumber.svelte';
   import { createNativeSortable, createPointerSortable } from './sortable.svelte';

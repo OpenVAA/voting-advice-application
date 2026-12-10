@@ -9,7 +9,7 @@ After a click focus goes to the item that took the clicked one's place, else to 
   import RankNumber from './RankNumber.svelte';
   import type { Id } from '@openvaa/core';
   import type { Attachment } from 'svelte/attachments';
-  import type { OrderedSelection } from './orderedSelection.svelte';
+  import type { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
 
   let {
     id,
