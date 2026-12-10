@@ -201,7 +201,8 @@ describe('Distance properties', () => {
     expect(maxDirectionalError).toBeLessThan(1e-12);
   });
 
-  test('over every top-k list of five choices Manhattan equals the penalty-1/2 distance', () => {
+  // 325 match runs over 325 targets: under a full parallel `yarn test:unit` it takes several times its lone run of under a second, past the default 5 s.
+  test('over every top-k list of five choices Manhattan equals the penalty-1/2 distance', { timeout: 30_000 }, () => {
     const choiceIds = ['A', 'B', 'C', 'D', 'E'];
     const question = rankingQuestion(choiceIds);
     const lists = topKLists(choiceIds);
