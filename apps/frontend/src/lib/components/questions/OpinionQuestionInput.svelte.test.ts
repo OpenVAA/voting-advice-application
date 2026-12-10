@@ -190,6 +190,31 @@ describe('OpinionQuestionInput with a ranking question', () => {
     expect(target.textContent).not.toContain('Other');
   });
 
+  it('passes the caller’s disabled, class and description on to the ranking input', () => {
+    const description = document.createElement('p');
+    description.id = 'caller-note';
+    document.body.append(description);
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: {
+        question: rankingQuestion('question-ranking', { min: 1 }),
+        answer: { value: ['b'] },
+        mode: 'answer',
+        disabled: true,
+        class: 'caller-class',
+        'aria-describedby': 'caller-note'
+      }
+    });
+    flushSync();
+    const group = target.querySelector('[role="group"]');
+    expect(group?.classList.contains('caller-class')).toBe(true);
+    expect(group?.getAttribute('aria-describedby')?.split(' ')[0]).toBe('caller-note');
+    const buttons = [...target.querySelectorAll<HTMLButtonElement>('button')];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) expect(button.disabled).toBe(true);
+    description.remove();
+  });
+
   it('colours the count sentence with warnUnmetConstraint while nothing is ranked', () => {
     mountHarness({ question: rankingQuestion(), warnUnmetConstraint: true });
     expect(target.querySelector('[data-testid="ranking-count"]')?.getAttribute('data-unmet')).toBe('true');
