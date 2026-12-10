@@ -28,7 +28,7 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 
 ## Phases
 
-- [ ] **Phase 211: Ranking Answers in the Data Model and Matching** - `@openvaa/data` has a preference-order question whose answers validate, format and match as the research specifies, and a party without its own ranking gets one from its candidates (DATA-01, DATA-02, DATA-03, MATCH-01, MATCH-02, MATCH-03, MATCH-04, MATCH-05)
+- [x] **Phase 211: Ranking Answers in the Data Model and Matching** - `@openvaa/data` has a preference-order question whose answers validate, format and match as the research specifies, and a party without its own ranking gets one from its candidates (DATA-01, DATA-02, DATA-03, MATCH-01, MATCH-02, MATCH-03, MATCH-04, MATCH-05) (completed 2026-12-10)
 - [ ] **Phase 212: Ranking Questions in the Database and Bulk Import** - The database stores ranking questions and validates ranking answers, and `app-shared`, the generated types and bulk import know the type (DB-01, DB-02, DB-03)
 - [ ] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04)
 - [ ] **Phase 214: Ranking Answers in the Contestant App** - A candidate answers, changes and clears opinion and info ranking questions, with an open answer on opinion ones (CAND-01, CAND-02)
@@ -67,7 +67,7 @@ Plans:
 - [x] 211-01-PLAN.md — Core pairwise-encoding helper and its contract tests (MATCH-01)
 - [x] 211-02-PLAN.md — `PreferenceOrderQuestion` in `@openvaa/data`: validity, bounds, guards, `formatAnswer`, `QuestionInput` placeholder (DATA-01..03)
 - [x] 211-03-PLAN.md — `RankedPreferenceQuestion`, worked distances and properties, reference filter fix (MATCH-01..04)
-- [ ] 211-04-PLAN.md — Borda imputation for parties, closing full run (MATCH-05)
+- [x] 211-04-PLAN.md — Borda imputation for parties, closing full run (MATCH-05)
 
 ### Phase 212: Ranking Questions in the Database and Bulk Import
 **Goal**: A ranking question and its answers can be stored, and the database refuses every ranking the data model would not accept.
@@ -165,7 +165,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
-| 211 | 3/4 | In Progress|  |
+| 211 | 4/4 | Complete   | 2026-12-10 |
 | 212 | B | DB-01, DB-02, DB-03 | 3 |
 | 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
 | 214 | C | CAND-01, CAND-02 | 2 |

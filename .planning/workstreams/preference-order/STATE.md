@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: executing
-stopped_at: Completed 211-03-PLAN.md
-last_updated: "2026-12-10T07:16:34.771Z"
+status: verifying
+stopped_at: Completed 211-04-PLAN.md
+last_updated: "2026-12-10T08:19:56.140Z"
 last_activity: 2026-12-10
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 9
-  completed_plans: 3
-  percent: 0
+  completed_plans: 4
+  percent: 17
 ---
 
 # Project State
@@ -28,10 +28,10 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 
 Phase: 211 (ranking-answers-in-the-data-model-and-matching) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10
 
-Progress: [███░░░░░░░] 33%
+Progress: [████░░░░░░] 44%
 
 ## Progress
 
@@ -56,6 +56,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 211 P01 | 10 min | 2 tasks | 3 files |
 | Phase 211 P02 | 60 min | 3 tasks | 22 files |
 | Phase 211 P03 | 25 min | 3 tasks | 9 files |
+| Phase 211 P04 | 75min | 3 tasks | 15 files |
 
 ### Roadmap Evolution
 
@@ -74,6 +75,8 @@ Progress: [███░░░░░░░] 33%
 - [Phase 211]: 211-02: PreferenceOrderQuestion bounds reach only isAnswered via getEffectiveRankingBounds; isMultipleChoiceQuestion stays categorical-only, isChoiceQuestion includes rankings
 - [Phase 211]: 211-03: the matching reference filter drops a question whose voter answer normalises to all-missing; normalizeValue errors propagate and partly missing vectors still throw
 - [Phase 211]: 211-03: RankedPreferenceQuestion rejects unknown, repeated and non-string ids before delegating to normalizePreferenceOrder
+- [Phase 211]: 211-04: party ranking imputation is a bucket-average Borda count (unranked share the mean of remaining positions, ties by choice order, truncated to effectiveMax)
+- [Phase 211]: 211-04: /spike/preference-order listed in PAGES_WITHOUT_PAGEVIEW; remove the entry with the route
 
 ### Pending Todos
 
@@ -92,6 +95,6 @@ Progress: [███░░░░░░░] 33%
 
 ## Session Continuity
 
-Last session: 2026-12-10T07:16:34.756Z
-Stopped at: Completed 211-03-PLAN.md
+Last session: 2026-12-10T08:19:56.126Z
+Stopped at: Completed 211-04-PLAN.md
 Resume file: None
