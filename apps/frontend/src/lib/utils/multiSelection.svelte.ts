@@ -1,21 +1,21 @@
 import type { Id } from '@openvaa/core';
 
 /**
- * The selection and ordering logic shared by every multi-item input: a pool of items not yet chosen and the chosen ones, kept in the order the user gives them or in the items' own order.
+ * The selection and ordering logic shared by the `select-multiple` kind of `Input` and `RankingInput`: a pool of items not yet chosen and the chosen ones, kept in the order the user gives them or in the items' own order.
  *
  * Controlled: it holds no state of its own. `value` is read through a getter and every change goes out through `onChange`, so the owner keeps `value` in a `$state`, a `$bindable` prop or a store.
  */
-export class OrderedSelection<TItem extends { id: Id }> {
+export class MultiSelection<TItem extends { id: Id }> {
   readonly #items: () => ReadonlyArray<TItem>;
   readonly #value: () => ReadonlyArray<Id> | undefined;
   readonly #onChange: (value: Array<Id>) => void;
-  readonly #options: () => OrderedSelectionOptions;
+  readonly #rules: () => MultiSelectionRules;
 
-  constructor({ items, value, onChange, options = () => ({}) }: OrderedSelectionInit<TItem>) {
+  constructor({ items, value, onChange, rules = () => ({}) }: MultiSelectionInit<TItem>) {
     this.#items = items;
     this.#value = value;
     this.#onChange = onChange;
-    this.#options = options;
+    this.#rules = rules;
   }
 
   /** The chosen items, in the order of `value` when `ordered`, else in the order of `items`. Ids not among `items` are dropped. */
@@ -32,17 +32,25 @@ export class OrderedSelection<TItem extends { id: Id }> {
     return this.#items().filter((item) => !chosen.has(item.id));
   });
 
+  /** Whether the user gives the order of the chosen items. */
   get ordered(): boolean {
-    return !!this.#options().ordered;
+    return !!this.#rules().ordered;
   }
 
   /** Whether a chosen item can be removed and returned to the pool. */
   get removable(): boolean {
-    return this.#options().removable ?? true;
+    return this.#rules().removable ?? true;
   }
 
+  /** Whether every item is chosen, so the pool is empty. */
   get complete(): boolean {
     return this.pool.length === 0;
+  }
+
+  /** Whether `max` is set and that many items are chosen, so nothing more can be added. */
+  get full(): boolean {
+    const { max } = this.#rules();
+    return max != null && this.selected.length >= max;
   }
 
   /** The 0-based position of a chosen item, or -1. */
@@ -52,10 +60,11 @@ export class OrderedSelection<TItem extends { id: Id }> {
 
   /**
    * Choose an item from the pool: last when `ordered`, at `index` if given, else in the order of `items`.
-   * @returns The position it took, or -1 if it is not in the pool.
+   * @returns The position it took, or -1 if it is not in the pool or the selection is `full`.
    */
   add(id: Id, index?: number): number {
     if (!this.pool.some((item) => item.id === id)) return -1;
+    if (this.full) return -1;
     const ids = this.selected.map((item) => item.id);
     if (!this.ordered) {
       ids.push(id);
@@ -71,10 +80,10 @@ export class OrderedSelection<TItem extends { id: Id }> {
     return at;
   }
 
-  /** Choose every item left in the pool, in the pool's order. */
-  addAll(): void {
-    if (this.complete) return;
-    this.#onChange([...this.selected, ...this.pool].map((item) => item.id));
+  /** Return every chosen item to the pool, regardless of `removable`: starting over is allowed where single items cannot be removed. */
+  clear(): void {
+    if (this.selected.length === 0) return;
+    this.#onChange([]);
   }
 
   /**
@@ -110,18 +119,26 @@ export class OrderedSelection<TItem extends { id: Id }> {
   }
 }
 
-export type OrderedSelectionOptions = {
+/** How a `MultiSelection` behaves. */
+export type MultiSelectionRules = {
   /** Whether the user gives the order. Otherwise the chosen items follow `items`. @default false */
   ordered?: boolean;
   /** Whether a chosen item can be returned to the pool. @default true */
   removable?: boolean;
+  /** The most items that can be chosen; `add` stops there. @default undefined, no limit */
+  max?: number;
 };
 
-export type OrderedSelectionInit<TItem> = {
+/** The constructor argument of `MultiSelection`. */
+export type MultiSelectionInit<TItem> = {
+  /** Every item, in their own order. */
   items: () => ReadonlyArray<TItem>;
+  /** The chosen ids, read on every access. */
   value: () => ReadonlyArray<Id> | undefined;
+  /** Called with the new chosen ids; the owner stores them. */
   onChange: (value: Array<Id>) => void;
-  options?: () => OrderedSelectionOptions;
+  /** How the selection behaves, read on every access. @default no rules: unordered, removable, no limit */
+  rules?: () => MultiSelectionRules;
 };
 
 function clamp(n: number, min: number, max: number): number {
