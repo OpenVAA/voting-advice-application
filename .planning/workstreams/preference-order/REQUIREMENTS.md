@@ -15,9 +15,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Data model (DATA)
 
-- [ ] **DATA-01**: `@openvaa/data` has a `PreferenceOrderQuestion` (`QUESTION_TYPE.PreferenceOrder`, answer `Array<Id>`) with choices and optional `min`/`max` ranked counts; with neither set, a valid answer ranks every choice
-- [ ] **DATA-02**: An answer is valid only if its ids are unique choices of the question and their count is within the question's bounds; ids of choices since removed are dropped and the rest keep their order; `[]` is unanswered
-- [ ] **DATA-03**: A ranking answer formats as text (ordered list of choice labels) wherever answers are formatted
+- [x] **DATA-01**: `@openvaa/data` has a `PreferenceOrderQuestion` (`QUESTION_TYPE.PreferenceOrder`, answer `Array<Id>`) with choices and optional `min`/`max` ranked counts; with neither set, a valid answer ranks every choice
+- [x] **DATA-02**: An answer is valid only if its ids are unique choices of the question and their count is within the question's bounds; ids of choices since removed are dropped and the rest keep their order; `[]` is unanswered
+- [x] **DATA-03**: A ranking answer formats as text (ordered list of choice labels) wherever answers are formatted
 
 ### Matching (MATCH)
 
@@ -76,9 +76,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01 | Phase 211 | Pending |
-| DATA-02 | Phase 211 | Pending |
-| DATA-03 | Phase 211 | Pending |
+| DATA-01 | Phase 211 | Complete |
+| DATA-02 | Phase 211 | Complete |
+| DATA-03 | Phase 211 | Complete |
 | MATCH-01 | Phase 211 | Complete |
 | MATCH-02 | Phase 211 | Pending |
 | MATCH-03 | Phase 211 | Pending |
