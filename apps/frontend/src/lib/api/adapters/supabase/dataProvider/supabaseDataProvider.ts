@@ -654,9 +654,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
           ...((obj.customData as Record<string, unknown> | undefined) ?? {})
         };
 
-        // `NumberQuestionData.min` and `max` have no column: a number question's range is authored in `custom_data.{ min, max }`, which the `NumberQuestion` getters read and which gates `isMatchable`. They are lifted to top-level fields for number rows only, and only when they are numbers: other JSONB values are dropped rather than coerced, and absent keys are omitted rather than set to undefined, so the zero-range check never fires on them.
-        const numberRange =
-          row.type === 'number'
+        // `min` and `max` have no column: a number question's range and a ranking question's fewest and most ranked choices are authored in `custom_data.{ min, max }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `PreferenceOrderQuestion` getters read the ranking bounds. Both are lifted to top-level fields for number and `preferenceOrder` rows only, and only when they are numbers: other JSONB values are dropped rather than coerced, and absent keys are omitted rather than set to undefined, so the zero-range check never fires on them and a ranking question with neither bound requires a complete ranking.
+        const bounds =
+          row.type === 'number' || row.type === 'preferenceOrder'
             ? {
                 ...(typeof customData.min === 'number' ? { min: customData.min } : {}),
                 ...(typeof customData.max === 'number' ? { max: customData.max } : {})
@@ -672,7 +672,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
           categoryId: obj.categoryId as string,
           choices,
           customData,
-          ...numberRange,
+          ...bounds,
           image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: 'questions.image', id: row.id }))
         } as AnyQuestionVariantData;
       });

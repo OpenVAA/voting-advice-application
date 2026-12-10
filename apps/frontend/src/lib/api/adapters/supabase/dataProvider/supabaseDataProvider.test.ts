@@ -1,5 +1,5 @@
 import { configureLogger, dynamicSettings } from '@openvaa/app-shared';
-import { ENTITY_TYPE, NOMINATION_SHAPE } from '@openvaa/data';
+import { DataRoot, ENTITY_TYPE, NOMINATION_SHAPE } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseDataProvider } from './supabaseDataProvider';
@@ -2016,7 +2016,7 @@ describe('SupabaseDataProvider', () => {
       expect(cd(result.questions[3]).allowOpen).toBe(false); // explicit JSONB wins over column
     });
 
-    it('bridges custom_data.min/max into top-level min/max for number questions only', async () => {
+    it('bridges custom_data.min/max into top-level min/max for number questions but not for text questions', async () => {
       mockSupabase._mockRpcResponses['get_questions'] = {
         data: {
           categories: [{ id: 'cat1', name: { en: 'C' }, category_type: 'opinion', sort_order: 1 }],
@@ -2328,6 +2328,108 @@ describe('SupabaseDataProvider', () => {
       // Untrusted-JSONB tampering guard: a non-numeric value is dropped, never coerced to a number.
       expect(q(1).min).toBeUndefined();
       expect(q(1).max).toBeUndefined();
+    });
+
+    describe('ranking question bounds', () => {
+      const rankingChoices = [
+        { id: 'a', label: { en: 'A' } },
+        { id: 'b', label: { en: 'B' } },
+        { id: 'c', label: { en: 'C' } }
+      ];
+      const categories = [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: 'opinion' }];
+
+      /** Load the provider's output into a `DataRoot`, so the bounds are read through the question object's getters. */
+      async function loadQuestion(id: string) {
+        const result = await provider.getQuestionData();
+        const root = new DataRoot();
+        root.provideQuestionData(result);
+        return {
+          data: result.questions.find((q) => q.id === id) as { min?: number; max?: number },
+          question: root.getQuestion(id)
+        };
+      }
+
+      function rankingGetters(question: unknown) {
+        const { effectiveMin, effectiveMax, requiresCompleteRanking } = question as {
+          effectiveMin: number;
+          effectiveMax: number;
+          requiresCompleteRanking: boolean;
+        };
+        return { effectiveMin, effectiveMax, requiresCompleteRanking };
+      }
+
+      it('lifts numeric custom_data min/max onto a preferenceOrder question, which reports them as its effective bounds', async () => {
+        mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
+          categories,
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              sort_order: 1,
+              type: 'preferenceOrder',
+              category_id: 'cat1',
+              choices: rankingChoices,
+              custom_data: { min: 1, max: 2 },
+              allow_open: false
+            }
+          ]
+        });
+
+        const { data, question } = await loadQuestion('q1');
+
+        expect(data.min).toBe(1);
+        expect(data.max).toBe(2);
+        expect(question.type).toBe('preferenceOrder');
+        expect(rankingGetters(question)).toEqual({ effectiveMin: 1, effectiveMax: 2, requiresCompleteRanking: false });
+      });
+
+      it('drops non-numeric custom_data min/max on a preferenceOrder question, which then requires a complete ranking', async () => {
+        mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
+          categories,
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              sort_order: 1,
+              type: 'preferenceOrder',
+              category_id: 'cat1',
+              choices: rankingChoices,
+              custom_data: { min: '1', max: true },
+              allow_open: false
+            }
+          ]
+        });
+
+        const { data, question } = await loadQuestion('q1');
+
+        expect(data.min).toBeUndefined();
+        expect(data.max).toBeUndefined();
+        expect(question.type).toBe('preferenceOrder');
+        expect(rankingGetters(question)).toEqual({ effectiveMin: 3, effectiveMax: 3, requiresCompleteRanking: true });
+      });
+
+      it('does not lift custom_data min onto a choice question of another type', async () => {
+        mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
+          categories,
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              sort_order: 1,
+              type: 'singleChoiceCategorical',
+              category_id: 'cat1',
+              choices: rankingChoices,
+              custom_data: { min: 1 },
+              allow_open: false
+            }
+          ]
+        });
+
+        const { data, question } = await loadQuestion('q1');
+
+        expect(data.min).toBeUndefined();
+        expect(question.type).toBe('singleChoiceCategorical');
+      });
     });
 
     it('bridges the allow_open column into customData.allowOpen', async () => {
