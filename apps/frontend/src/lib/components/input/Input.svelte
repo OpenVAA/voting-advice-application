@@ -95,7 +95,7 @@ Multilingual features are only available if the `locales` store contains more th
 <script lang="ts">
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
-  import { getEffectiveRankingBounds } from '@openvaa/data';
+  import { getEffectiveSelectionBounds, isSelectionCountWithinBounds } from '@openvaa/data';
   import { flushSync, onDestroy, onMount } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
@@ -108,7 +108,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
-  import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
+  import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
   import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
@@ -229,8 +229,10 @@ Multilingual features are only available if the `locales` store contains more th
     // A ranking answers the question only once it ranks as many choices as its bounds ask
     if (type === 'ranking') {
       const count = Array.isArray(value) ? value.length : 0;
-      const bounds = getEffectiveRankingBounds(options?.length ?? 0, minItems, maxItems);
-      return count < bounds.min || count > bounds.max;
+      return !isSelectionCountWithinBounds(
+        count,
+        getEffectiveSelectionBounds(options?.length ?? 0, minItems, maxItems)
+      );
     }
     return isEmptyValue(value);
   });
@@ -267,7 +269,7 @@ Multilingual features are only available if the `locales` store contains more th
   ensureValue();
 
   /** The chosen and the remaining options of `select-multiple`. */
-  const selection = new OrderedSelection<AnyChoice>({
+  const selection = new MultiSelection<AnyChoice>({
     items: () => (type === 'select-multiple' && options) || [],
     // A spread parent that passes no `value` resets it to `undefined` on any later prop change.
     value: () => (Array.isArray(value) ? (value as Array<Id>) : []),
@@ -275,7 +277,7 @@ Multilingual features are only available if the `locales` store contains more th
       value = ids;
       onChange?.(value);
     },
-    options: () => ({ ordered })
+    rules: () => ({ ordered })
   });
 
   /**
@@ -295,10 +297,12 @@ Multilingual features are only available if the `locales` store contains more th
     if (multilingual && !isLocalizedString(value)) {
       value = typeof value === 'string' ? { [currentLocale]: value } : {};
     }
-    // A ranking holds only ids of the options
+    // A ranking holds only ids of the options, each once
     if (type === 'ranking') {
       // Narrowed by hand, as for `select-multiple` below.
-      value = Array.isArray(value) ? (value as Array<Id>).filter((v) => options?.some((o) => o.id === v)) : [];
+      value = Array.isArray(value)
+        ? [...new Set(value as Array<Id>)].filter((v) => options?.some((o) => o.id === v))
+        : [];
       return;
     }
     // Ensure `select` values are present in the options
@@ -776,8 +780,8 @@ Multilingual features are only available if the `locales` store contains more th
       {id}
       {label}
       options={options ?? []}
-      min={minItems}
-      max={maxItems}
+      minSelections={minItems}
+      maxSelections={maxItems}
       value={value as Array<Id>}
       disabled={isDisabled}
       {locked}
