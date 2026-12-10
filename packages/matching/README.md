@@ -84,8 +84,7 @@ The process of computing a match goes roughly as follows. (This is a simplified 
 ## Future developments
 
 1. Distances are now measured using combinatios of [`kernels`](./src/distance/metric.ts) and other helper functions. It seems likely that we could simplify all of these to simple distance measurements in a vector space.
-2. Provide an example implementation of a ranked preference question, which involves creating `f(n) / (2 * f(n-2))` subdimensions where `n` is the number of options and `f(•)` the factorial to map each pairwise preference.
-3. Implement Manhattan-directional hybrid and Mahalanobis distance metrics.
+2. Implement Manhattan-directional hybrid and Mahalanobis distance metrics.
 
 [^1]: The questions have to implement a [`normalizeValue()`](/packages/core/src/matching/matchableQuestion.type.ts) method, because otherwise we don’t know how to compare the answer values, whose type is unspecified, to each other.
 

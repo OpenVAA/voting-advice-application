@@ -127,7 +127,8 @@ walkthrough.
 - Missing value imputation: `packages/matching/src/missingValue/impute.ts`
 - OrdinalQuestion: `packages/matching/src/question/ordinalQuestion.ts`
 - CategoricalQuestion: `packages/matching/src/question/categoricalQuestion.ts`
-- Tests: `packages/matching/tests/` (5 test files + utils.ts)
+- RankedPreferenceQuestion: `packages/matching/src/question/rankedPreferenceQuestion.ts`
+- Tests: `packages/matching/tests/` (6 test files + utils.ts)
 
 ## Cross-Package Interfaces
 
@@ -144,14 +145,13 @@ id). The data skill documents how entities implement this interface.
 `MISSING_VALUE` sentinel and `isMissingValue()` guard from `@openvaa/core`. Source:
 `packages/core/src/matching/missingValue.ts`.
 
-Matching's own question classes (`OrdinalQuestion`, `CategoricalQuestion` in `src/question/`) are
+Matching's own question classes (`OrdinalQuestion`, `CategoricalQuestion`, `RankedPreferenceQuestion` in
+`src/question/`) are
 standalone implementations for testing and direct use. Production questions come from @openvaa/data
 through DataRoot.
 
 ## Known Gaps and Future Work
 
-- Ranked preference question type: creates `f(n)/(2*f(n-2))` subdimensions for pairwise preferences
-  (planned, not implemented)
 - Manhattan-directional hybrid distance metric (planned, not implemented)
 - Mahalanobis distance metric (planned, not implemented)
 
