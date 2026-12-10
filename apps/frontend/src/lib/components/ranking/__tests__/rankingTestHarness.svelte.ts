@@ -5,9 +5,9 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { expect, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
-import RankingInput from './RankingInput.svelte';
+import RankingInput from '../RankingInput.svelte';
 import type { Id } from '@openvaa/core';
-import type { RankingInputProps } from './RankingInput.type';
+import type { RankingInputProps } from '../RankingInput.type';
 
 export const LABEL = 'Priorities';
 
@@ -44,8 +44,8 @@ const PROP_NAMES = [
   'label',
   'options',
   'value',
-  'min',
-  'max',
+  'minSelections',
+  'maxSelections',
   'disabled',
   'locked',
   'describedBy',
@@ -129,6 +129,13 @@ export function poolButton(root: HTMLElement, label: string): HTMLButtonElement 
 /** The labels of the ranked rows, in order. */
 export function rankedLabels(root: HTMLElement): Array<string | undefined> {
   return [...root.querySelectorAll('[data-ranked-item] [data-testid="ranked-label"]')].map((el) =>
+    el.textContent?.trim()
+  );
+}
+
+/** The labels of the ranked choices of a read-only `RankingDisplay`, such as a locked input's, in order. */
+export function displayLabels(root: HTMLElement): Array<string | undefined> {
+  return [...root.querySelectorAll('[data-testid="ranking-display"] [data-testid="ranking-display-label"]')].map((el) =>
     el.textContent?.trim()
   );
 }

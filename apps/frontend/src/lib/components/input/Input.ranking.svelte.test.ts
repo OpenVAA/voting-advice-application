@@ -4,7 +4,13 @@
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { poolButton, poolButtons, press, rankedLabels } from '../ranking/rankingTestHarness.svelte';
+import {
+  displayLabels,
+  poolButton,
+  poolButtons,
+  press,
+  rankedLabels
+} from '../ranking/__tests__/rankingTestHarness.svelte';
 import type { InputProps } from './Input.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -99,7 +105,7 @@ describe('Input of the ranking kind', () => {
   it('shows the lock and the locked rendering with no button when locked', () => {
     mountRanking({ locked: true, value: ['b'] });
     expect(target.textContent).toContain(LOCKED);
-    expect(rankedLabels(target)).toEqual(['B']);
+    expect(displayLabels(target)).toEqual(['B']);
     expect(target.querySelector('button')).toBeNull();
   });
 

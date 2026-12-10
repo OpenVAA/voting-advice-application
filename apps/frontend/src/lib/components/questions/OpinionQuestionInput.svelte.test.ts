@@ -1,15 +1,29 @@
 /**
- * `OpinionQuestionInput` with a ranking question.
+ * `OpinionQuestionInput` with a ranking question and with a multiple-choice question.
  *
- * A ranking is not a set of checkbox selections: the ranking branch renders the ranking input with the question's choices and effective bounds, keeps the in-progress ranking per question across an answer the parent clears, and sets the bound `valid` from the class's `isAnswered` before every `onChange`, which the voter layout reads in the same call stack. In display mode the answer is shown locked.
+ * A ranking is not a set of checkbox selections: the ranking branch renders the ranking input with the question's choices and effective bounds, keeps the in-progress ranking per question across an answer the parent clears, and sets the bound `valid` from the class's `isAnswered` before every `onChange`, which the voter layout reads in the same call stack. Its `focus` moves to the ranking input. In display mode the two rankings are compared side by side, or the one there is shown, headed by whose it is when `otherLabel` is given.
+ *
+ * A multiple-choice question sets the bound `valid` from the class's `isAnswered` too.
  */
 
-import { DataRoot, PreferenceOrderQuestion, QUESTION_TYPE, SingleChoiceOrdinalQuestion } from '@openvaa/data';
+import {
+  DataRoot,
+  MultipleChoiceCategoricalQuestion,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE,
+  SingleChoiceOrdinalQuestion
+} from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import BoundValidHarness from './__tests__/BoundValidHarness.svelte';
-import { poolButton, poolButtons, press, rankedLabels } from '../ranking/rankingTestHarness.svelte';
+import {
+  displayLabels,
+  poolButton,
+  poolButtons,
+  press,
+  rankedLabels
+} from '../ranking/__tests__/rankingTestHarness.svelte';
 import type { Answer, AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -34,7 +48,7 @@ const root = new DataRoot();
 
 function rankingQuestion(
   id = 'question-ranking',
-  bounds: { min?: number; max?: number } = {}
+  bounds: { minSelections?: number; maxSelections?: number } = {}
 ): PreferenceOrderQuestion {
   return new PreferenceOrderQuestion({
     data: { id, type: QUESTION_TYPE.PreferenceOrder, name: 'Ranking', categoryId: 'X', choices: CHOICES, ...bounds },
@@ -86,7 +100,17 @@ function mountHarness(initial: {
   return harness;
 }
 
+/** Mount a ranking question in display mode with the given answers. */
+function mountDisplay(props: { answer?: Answer | null; otherAnswer?: Answer | null; otherLabel?: string }): void {
+  component = mount(OpinionQuestionInput, {
+    target: mountTarget(),
+    props: { question: rankingQuestion(), mode: 'display', ...props }
+  });
+  flushSync();
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   if (component) unmount(component);
   component = undefined;
   target?.remove();
@@ -120,7 +144,7 @@ describe('OpinionQuestionInput with a ranking question', () => {
   });
 
   it('is valid after one choice when the question asks for one or two', async () => {
-    const h = mountHarness({ question: rankingQuestion('question-top', { min: 1, max: 2 }) });
+    const h = mountHarness({ question: rankingQuestion('question-top', { minSelections: 1, maxSelections: 2 }) });
 
     await press(poolButton(target, 'A'));
 
@@ -154,9 +178,11 @@ describe('OpinionQuestionInput with a ranking question', () => {
   it('drops an announcement still waiting when the question changes to another ranking question', async () => {
     const h = mountHarness({ question: rankingQuestion() });
 
+    vi.useFakeTimers();
     await press(poolButton(target, 'B'));
     h.setQuestion(rankingQuestion('question-next'));
-    await new Promise((resolve) => setTimeout(resolve, ANNOUNCEMENT_DELAY_MS + 200));
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    flushSync();
 
     expect(target.querySelector('[data-testid="ranking-status"]')?.textContent?.trim()).toBe('');
   });
@@ -170,35 +196,59 @@ describe('OpinionQuestionInput with a ranking question', () => {
     expect(rankedLabels(target)).toEqual(['B']);
   });
 
-  it('shows the answer locked in display mode: the ranked rows, then the rest under the not-ranked caption', () => {
+  it('shows the answer locked in display mode: the ranked rows, then the line of the unranked ones', () => {
     mountHarness({
       question: rankingQuestion(),
       answer: { value: ['b'] },
       mode: 'display'
     });
-    expect(rankedLabels(target)).toEqual(['B']);
-    expect(target.querySelector('[data-ranked-item]')?.closest('li')?.textContent).toContain('1');
-    expect(target.querySelector('[data-testid="ranking-not-ranked"]')).not.toBeNull();
-    expect(
-      [...target.querySelectorAll('[data-testid="ranking-unranked"] li')].map((li) => li.textContent?.trim())
-    ).toEqual(['A', 'C']);
+    expect(displayLabels(target)).toEqual(['B']);
+    expect(target.querySelector('[data-testid="ranking-display"] li')?.textContent).toContain('1');
+    expect(target.querySelector('[data-testid="ranking-display-unranked"]')).not.toBeNull();
+    expect(target.querySelector('[data-ranked-item]')).toBeNull();
     expect(target.querySelector('button')).toBeNull();
   });
 
-  it('draws nothing for the other answer in display mode', () => {
+  it('shows no heading over the one ranking without otherLabel', () => {
+    mountHarness({ question: rankingQuestion(), answer: { value: ['b'] }, mode: 'display' });
+    expect(target.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
+  });
+
+  it('shows the other ranking beside the answer in display mode when both are there', () => {
+    mountDisplay({ answer: { value: ['b'] }, otherAnswer: { value: ['c', 'a'] }, otherLabel: 'Other' });
+    const table = target.querySelector<HTMLTableElement>('[data-testid="ranking-compare"]');
+    expect(table).not.toBeNull();
+    expect(table!.caption?.textContent?.trim()).toBe('Ranking');
+    const headings = [...table!.querySelectorAll('thead th[scope="col"]')].map((th) => th.textContent?.trim());
+    expect(headings.slice(1)).toEqual(['Other', 'questions.answers.yourAnswer']);
+    expect(target.querySelector('[data-testid="ranking-display"]')).toBeNull();
+    expect(target.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
+  });
+
+  it('heads the answer as yours when it is the one ranking there and otherLabel is given', () => {
+    mountDisplay({ answer: { value: ['b'] }, otherAnswer: null, otherLabel: 'Other' });
+    expect(target.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
+      'questions.answers.yourAnswer'
+    );
+    expect(displayLabels(target)).toEqual(['B']);
+    expect(target.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it('heads the other ranking with otherLabel when it is the one ranking there', () => {
+    mountDisplay({ answer: { value: ['gone'] }, otherAnswer: { value: ['c', 'a'] }, otherLabel: 'Other' });
+    expect(target.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe('Other');
+    expect(displayLabels(target)).toEqual(['C', 'A']);
+    expect(target.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it('moves focus to the first unranked choice through its focus function', () => {
     component = mount(OpinionQuestionInput, {
       target: mountTarget(),
-      props: {
-        question: rankingQuestion(),
-        mode: 'display',
-        answer: { value: ['b'] },
-        otherAnswer: { value: ['c', 'a'] },
-        otherLabel: 'Other'
-      }
+      props: { question: rankingQuestion(), answer: { value: ['b'] }, mode: 'answer' }
     });
     flushSync();
-    expect(rankedLabels(target)).toEqual(['B']);
-    expect(target.textContent).not.toContain('Other');
+    (component as { focus: () => void }).focus();
+    expect(document.activeElement).toBe(poolButton(target, 'A'));
   });
 
   it('passes the caller’s disabled, class and description on to the ranking input', () => {
@@ -208,7 +258,7 @@ describe('OpinionQuestionInput with a ranking question', () => {
     component = mount(OpinionQuestionInput, {
       target: mountTarget(),
       props: {
-        question: rankingQuestion('question-ranking', { min: 1 }),
+        question: rankingQuestion('question-ranking', { minSelections: 1 }),
         answer: { value: ['b'] },
         mode: 'answer',
         disabled: true,
@@ -257,5 +307,52 @@ describe('OpinionQuestionInput with a ranking question', () => {
 
     expect(h.records.length).toBeGreaterThan(0);
     for (const record of h.records) expect(record).toEqual({ value: 'yes', valid: true });
+  });
+});
+
+describe('OpinionQuestionInput with a multiple-choice question', () => {
+  function multipleChoiceQuestion(bounds: { minSelections?: number; maxSelections?: number }): AnyQuestionVariant {
+    return new MultipleChoiceCategoricalQuestion({
+      data: {
+        id: 'question-multiple',
+        type: QUESTION_TYPE.MultipleChoiceCategorical,
+        name: 'Multiple',
+        categoryId: 'X',
+        choices: CHOICES,
+        ...bounds
+      },
+      root
+    });
+  }
+
+  function toggle(id: string): void {
+    target.querySelector<HTMLInputElement>(`input[type="checkbox"][value="${id}"]`)!.click();
+    flushSync();
+  }
+
+  it("bubbles every change with the bound valid set by the question's own bounds", () => {
+    const h = mountHarness({ question: multipleChoiceQuestion({ minSelections: 2, maxSelections: 2 }) });
+
+    toggle('a');
+    toggle('b');
+    toggle('c');
+
+    expect(h.records).toEqual([
+      { value: ['a'], valid: false },
+      { value: ['a', 'b'], valid: true },
+      { value: ['a', 'b', 'c'], valid: false }
+    ]);
+  });
+
+  it('counts an empty selection as no answer when the question sets its least number to zero', () => {
+    const h = mountHarness({ question: multipleChoiceQuestion({ minSelections: 0 }), answer: { value: ['a'] } });
+
+    toggle('a');
+    toggle('b');
+
+    expect(h.records).toEqual([
+      { value: [], valid: false },
+      { value: ['b'], valid: true }
+    ]);
   });
 });

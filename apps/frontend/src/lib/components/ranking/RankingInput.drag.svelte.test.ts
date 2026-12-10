@@ -4,6 +4,7 @@
  * jsdom lays nothing out, so each ranked row is given a rectangle 40 px below the previous one, the list one around them and everything else one far below.
  */
 
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import {
@@ -16,7 +17,7 @@ import {
   rowButton,
   settle,
   STATUS
-} from './rankingTestHarness.svelte';
+} from './__tests__/rankingTestHarness.svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -45,13 +46,16 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   expect(document.querySelectorAll('[data-drag-ghost]')).toHaveLength(0);
 });
 
 /** The drag handle of the ranked row at `index`. */
 function handleOf(root: HTMLElement, index: number): HTMLElement {
-  const handle = root.querySelector<HTMLElement>(`[data-ranked-item][data-index="${index}"] .cursor-grab`);
+  const handle = root.querySelector<HTMLElement>(
+    `[data-ranked-item][data-index="${index}"] [data-testid="ranking-drag-handle"]`
+  );
   if (!handle) throw new Error(`No handle at ${index}`);
   return handle;
 }
@@ -93,7 +97,7 @@ describe('RankingInput — drag', () => {
         { id: 'a', label: 'A' },
         { id: 'b', label: 'B' }
       ],
-      min: 1
+      minSelections: 1
     });
     await drag(poolButton(h.root, 'B'), 5);
     expect(h.value).toEqual(['b']);
@@ -104,11 +108,13 @@ describe('RankingInput — drag', () => {
     const h = renderRanking({ value: ['a', 'b', 'c'] });
     const focused = rowButton(h.root, 'up', 2)!;
     focused.focus();
+    vi.useFakeTimers();
     await drag(handleOf(h.root, 1), 45);
     expect(h.onChange).not.toHaveBeenCalled();
     expect(rankedLabels(h.root)).toEqual(['A', 'B', 'C']);
     expect(document.activeElement).toBe(focused);
-    await new Promise((resolve) => setTimeout(resolve, ANNOUNCEMENT_DELAY_MS + 100));
+    vi.advanceTimersByTime(ANNOUNCEMENT_DELAY_MS);
+    flushSync();
     expect(h.root.querySelector(STATUS)?.textContent?.trim()).toBe('');
   });
 
@@ -147,8 +153,8 @@ describe('RankingInput — drag', () => {
 
   it('does not drag a locked input', async () => {
     const h = renderRanking({ locked: true, value: ['a', 'b'] });
-    expect(h.root.querySelector('.cursor-grab')).toBeNull();
-    const row = h.root.querySelector<HTMLElement>('[data-ranked-item][data-index="1"]')!;
+    expect(h.root.querySelector('[data-testid="ranking-drag-handle"]')).toBeNull();
+    const row = h.root.querySelector<HTMLElement>('[data-testid="ranking-display"] li:nth-child(2)')!;
     await drag(row.firstElementChild as HTMLElement, 5);
     expect(h.onChange).not.toHaveBeenCalled();
   });

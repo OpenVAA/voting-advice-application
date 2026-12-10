@@ -16,7 +16,7 @@ import {
   rankedLabels,
   renderRanking,
   rowButton
-} from './rankingTestHarness.svelte';
+} from './__tests__/rankingTestHarness.svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
@@ -96,10 +96,20 @@ describe('RankingInput — ranking from the pool and reordering by button', () =
   it('names each move button after the action, the rank of the count and the label', () => {
     const { root } = renderRanking({ value: ['a', 'b'] });
     expect(rowButton(root, 'up', 1)?.getAttribute('aria-label')).toBe(
-      `${msg('components.input.moveOptionUp', { option: 'B' })}, ${msg('components.ranking.rankPosition', { position: 2, count: 3 })}, ${LABEL}`
+      msg('components.ranking.rowControl', {
+        action: msg('components.input.moveOptionUp', { option: 'B' }),
+        position: 2,
+        count: 3,
+        question: LABEL
+      })
     );
     expect(rowButton(root, 'down', 0)?.getAttribute('aria-label')).toBe(
-      `${msg('components.input.moveOptionDown', { option: 'A' })}, ${msg('components.ranking.rankPosition', { position: 1, count: 3 })}, ${LABEL}`
+      msg('components.ranking.rowControl', {
+        action: msg('components.input.moveOptionDown', { option: 'A' }),
+        position: 1,
+        count: 3,
+        question: LABEL
+      })
     );
   });
 
@@ -143,5 +153,17 @@ describe('RankingInput — ranking from the pool and reordering by button', () =
     expectFocusOnControl();
     await press(rowButton(root, 'down', 0));
     expectFocusOnControl();
+  });
+});
+
+/** A DOM without layout cannot show a label wrapping; the page-width check of the end-to-end suite does that. These cases hold that each row's label may break a word wider than the room beside the row's controls, which `wrap-anywhere` allows in a flex row and `break-words` does not. */
+describe('RankingInput — a long word in a choice label', () => {
+  it('lets the label of a ranked row and of a pool row break anywhere', () => {
+    const { root } = renderRanking({ value: ['a'] });
+    const ranked = root.querySelector('[data-ranked-item] [data-testid="ranked-label"]');
+    expect(ranked?.textContent?.trim()).toBe('A');
+    expect(ranked?.classList.contains('wrap-anywhere')).toBe(true);
+    const poolLabel = poolButton(root, 'B').querySelector('.wrap-anywhere');
+    expect(poolLabel?.textContent?.trim()).toBe('B');
   });
 });
