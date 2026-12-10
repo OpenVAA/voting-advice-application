@@ -1,23 +1,13 @@
 /**
  * Measures the requests of one candidate session in Chromium, for `candidate-journey-shape.json`, which `candidate-journey.js` replays.
  *
- * Run from the repository root against a local stack and a dev server serving a load project, with an accounts file of
- * `load-accounts create` (at least two accounts, from `ACCOUNT_INDEX`, whose candidates have no answers yet, so that
- * the profile's Save leads to the questions and the overview offers Start):
+ * Run from the repository root against a local stack and a dev server serving a load project, with an accounts file of `load-accounts create` (at least two accounts, from `ACCOUNT_INDEX`, whose candidates have no answers yet, so that the profile's Save leads to the questions and the overview offers Start):
  *
- *   BASE_URL=http://127.0.0.1:5276 SUPABASE_URL=http://127.0.0.1:54321 ACCOUNTS=<accounts.json> ACCOUNT_INDEX=0 \
- *     LOAD_CANDIDATE_PASSWORD=<password> node infra/scripts/load-check/measure-candidate-shape.mjs > <out.json>
+ *   BASE_URL=http://127.0.0.1:5276 SUPABASE_URL=http://127.0.0.1:54321 ACCOUNTS=<accounts.json> ACCOUNT_INDEX=0 LOAD_CANDIDATE_PASSWORD=<password> node infra/scripts/load-check/measure-candidate-shape.mjs > <out.json>
  *
- * The walk: sign in at /contestant/login/email, the protected home, the profile (type the long-text info answer in
- * three bursts with pauses longer than the autosave delay, fill the short info answer, Save), then five opinion
- * questions, each answered and left with the page's own Save. The walk runs twice, each in a fresh browser context with
- * its own account: `cold` (the dev server's first compile) and `warm`. Both are printed; the shape is written from the
- * warm one.
+ * The walk: sign in at /contestant/login/email, the protected home, the profile (type the long-text info answer in three bursts with pauses longer than the autosave delay, fill the short info answer, Save), then five opinion questions, each answered and left with the page's own Save. The walk runs twice, each in a fresh browser context with its own account: `cold` (the dev server's first compile) and `warm`. Both are printed; the shape is written from the warm one.
  *
- * Every request to the base or the Supabase origin is recorded as its phase of the walk, method, origin, path template,
- * query keys, the `x-sveltekit-invalidated` value, the query with its ids replaced by placeholders, the member names of
- * a Supabase POST body, resource type and status. Dev-server module requests and static files are left out. No body
- * value, header or cookie is written.
+ * Every request to the base or the Supabase origin is recorded as its phase of the walk, method, origin, path template, query keys, the `x-sveltekit-invalidated` value, the query with its ids replaced by placeholders, the member names of a Supabase POST body, resource type and status. Dev-server module requests and static files are left out. No body value, header or cookie is written.
  */
 
 import { readFileSync } from 'node:fs';
