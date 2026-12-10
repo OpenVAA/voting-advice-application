@@ -29,7 +29,7 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 ## Phases
 
 - [x] **Phase 211: Ranking Answers in the Data Model and Matching** - `@openvaa/data` has a preference-order question whose answers validate, format and match as the research specifies, and a party without its own ranking gets one from its candidates (DATA-01, DATA-02, DATA-03, MATCH-01, MATCH-02, MATCH-03, MATCH-04, MATCH-05) (completed 2026-12-10)
-- [ ] **Phase 212: Ranking Questions in the Database and Bulk Import** - The database stores ranking questions and validates ranking answers, and `app-shared`, the generated types and bulk import know the type (DB-01, DB-02, DB-03)
+- [x] **Phase 212: Ranking Questions in the Database and Bulk Import** - The database stores ranking questions and validates ranking answers, and `app-shared`, the generated types and bulk import know the type (DB-01, DB-02, DB-03) (completed 2026-12-10)
 - [ ] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04)
 - [ ] **Phase 214: Ranking Answers in the Contestant App** - A candidate answers, changes and clears opinion and info ranking questions, with an open answer on opinion ones (CAND-01, CAND-02)
 - [ ] **Phase 215: Ranking Questions in the Voter App** - A voter answers ranking questions, the answers move their results, and entity pages show rankings and the side-by-side comparison (VOTER-01, VOTER-02, VOTER-03, VOTER-04)
@@ -84,7 +84,7 @@ Plans:
 
 Plans:
 - [x] 212-01-PLAN.md — Enum label, settings and answer validation, migration 00026, pgTAP, types, dev-seed (DB-01..03)
-- [ ] 212-02-PLAN.md — Provider bounds lift, app-shared, dev-seed on the shared bounds rule, closing full run (DB-03)
+- [x] 212-02-PLAN.md — Provider bounds lift, app-shared, dev-seed on the shared bounds rule, closing full run (DB-03)
 
 ### Phase 213: Shared Ranking Input
 **Goal**: A user can rank a question's choices with a pointer, touch, keyboard or screen reader through one input, which both apps reach through their existing question inputs.
@@ -166,7 +166,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
 | 211 | 4/4 | Complete    | 2026-12-10 |
-| 212 | 1/2 | In Progress|  |
+| 212 | 2/2 | Complete   | 2026-12-10 |
 | 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
 | 214 | C | CAND-01, CAND-02 | 2 |
 | 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
