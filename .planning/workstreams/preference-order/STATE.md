@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: ready_to_plan
-stopped_at: Phase 212 complete (2/2) — ready to discuss Phase 213
-last_updated: 2026-12-10T13:39:55.271Z
+status: executing
+stopped_at: Completed 213-01-PLAN.md
+last_updated: "2026-12-10T15:26:24.640Z"
 last_activity: 2026-12-10
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 9
+  completed_plans: 7
   percent: 33
 ---
 
@@ -22,21 +22,21 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 213 — shared ranking input
+**Current focus:** Phase 213 — shared-ranking-input
 
 ## Current Position
 
-Phase: 213
-Plan: 2 of 2
-Status: Ready to plan
+Phase: 213 (shared-ranking-input) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
 Last activity: 2026-12-10
 
-Progress: [███████░░░] 67%
+Progress: [████████░░] 78%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** Not started
+**Current Plan:** 2
 **Last full run on record:** `tests/e2e-runs/212-full`, 1018/1018 at `5b694689f` (Phase 212's closing run). It is the baseline for Phase 213's deltas.
 
 ## Performance Metrics
@@ -53,6 +53,7 @@ Progress: [███████░░░] 67%
 | Phase 212 P01 | 55min | 3 tasks | 18 files |
 | Phase 212 P02 | 85min | 3 tasks | 10 files |
 | 212 | 2 | - | - |
+| Phase 213 P01 | 67min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,9 @@ Progress: [███████░░░] 67%
 - [Phase 211]: review WR-01 operator ruling (2026-12-10): the imputed party ranking is the partial order the Borda scores support. It ends before the first tie and before choices scoring no more than an unranked choice; ties are never broken by choice order, and a tie at the top imputes nothing
 - [Phase 211]: 211-04: /spike/preference-order listed in PAGES_WITHOUT_PAGEVIEW; remove the entry with the route
 - [Phase 212]: 212-02: the Supabase provider lifts numeric custom_data.min/max onto number and preferenceOrder rows; dev-seed's rankingBoundsOf delegates to getEffectiveRankingBounds of @openvaa/data
+- [Phase 213]: 213-01: OrderedSelection lives in apps/frontend/src/lib/utils; Input's select-multiple holds no selection arrays of its own
+- [Phase 213]: 213-01: max refuses add on every path (append and drop index), addAll fills only up to max, full is false with no max, clear() ignores removable
+- [Phase 213]: 213-01: the spike source was already stashed in .planning/spikes/044-preference-order-demo/source; the class moved from there, so 213-02 has no spike route left to trim
 
 ### Pending Todos
 
@@ -100,6 +104,6 @@ Progress: [███████░░░] 67%
 
 ## Session Continuity
 
-Last session: 2026-12-10T11:16:43.186Z
-Stopped at: Completed 211-04-PLAN.md
+Last session: 2026-12-10T15:26:24.616Z
+Stopped at: Completed 213-01-PLAN.md
 Resume file: None
