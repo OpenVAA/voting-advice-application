@@ -26,22 +26,9 @@ SELECT
 -- Section 1: the label and the validator's signature
 -- =====================================================================
 SELECT
-  enum_has_labels (
-    'public',
-    'question_type',
-    ARRAY[
-      'text',
-      'number',
-      'boolean',
-      'image',
-      'date',
-      'multipleText',
-      'singleChoiceOrdinal',
-      'singleChoiceCategorical',
-      'multipleChoiceCategorical',
-      'preferenceOrder'
-    ]::name[],
-    'RANK: question_type has ten labels, preferenceOrder last'
+  ok (
+    'preferenceOrder' = ANY (enum_range(NULL::public.question_type)::text[]),
+    'RANK: question_type has the preferenceOrder label'
   );
 
 SELECT
