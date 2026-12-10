@@ -45,6 +45,12 @@ export class OrderedSelection<TItem extends { id: Id }> {
     return this.pool.length === 0;
   }
 
+  /** Whether `max` is set and that many items are chosen, so nothing more can be added. */
+  get full(): boolean {
+    const { max } = this.#options();
+    return max != null && this.selected.length >= max;
+  }
+
   /** The 0-based position of a chosen item, or -1. */
   indexOf(id: Id): number {
     return this.selected.findIndex((item) => item.id === id);
@@ -52,10 +58,11 @@ export class OrderedSelection<TItem extends { id: Id }> {
 
   /**
    * Choose an item from the pool: last when `ordered`, at `index` if given, else in the order of `items`.
-   * @returns The position it took, or -1 if it is not in the pool.
+   * @returns The position it took, or -1 if it is not in the pool or the selection is `full`.
    */
   add(id: Id, index?: number): number {
     if (!this.pool.some((item) => item.id === id)) return -1;
+    if (this.full) return -1;
     const ids = this.selected.map((item) => item.id);
     if (!this.ordered) {
       ids.push(id);
@@ -71,10 +78,18 @@ export class OrderedSelection<TItem extends { id: Id }> {
     return at;
   }
 
-  /** Choose every item left in the pool, in the pool's order. */
+  /** Choose the items left in the pool, in the pool's order, up to `max`. */
   addAll(): void {
-    if (this.complete) return;
-    this.#onChange([...this.selected, ...this.pool].map((item) => item.id));
+    if (this.complete || this.full) return;
+    const { max } = this.#options();
+    const room = max == null ? this.pool.length : max - this.selected.length;
+    this.#onChange([...this.selected, ...this.pool.slice(0, room)].map((item) => item.id));
+  }
+
+  /** Return every chosen item to the pool, regardless of `removable`: starting over is allowed where single items cannot be removed. */
+  clear(): void {
+    if (this.selected.length === 0) return;
+    this.#onChange([]);
   }
 
   /**
@@ -115,6 +130,8 @@ export type OrderedSelectionOptions = {
   ordered?: boolean;
   /** Whether a chosen item can be returned to the pool. @default true */
   removable?: boolean;
+  /** The most items that can be chosen; `add` and `addAll` stop there. @default undefined, no limit */
+  max?: number;
 };
 
 export type OrderedSelectionInit<TItem> = {
