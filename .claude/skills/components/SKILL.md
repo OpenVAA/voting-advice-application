@@ -30,8 +30,9 @@ The split is a dependency rule, not a filing convention: a base component that r
    destructuring of `$props()` typed by a co-located type file (`Button.type.ts` beside
    `Button.svelte`); children and named regions are `Snippet` props rendered with `{@render …}`.
    Measured on the three target directories
-   2026-11-21: `export let` 0 files, `$$Props` 0 files, `<slot` 0 files, against 122 files calling
-   `$props()` and 122 co-located `*.type.ts` files (`git grep -l -F '$props()'` over the directories'
+   2026-12-10: `export let` 0 files, `$$Props` 0 files, `<slot` 0 files, against 133 files calling
+   `$props()` (three of them test-only harnesses, which type their props inline) and
+   130 co-located `*.type.ts` files (`git grep -l -F '$props()'` over the directories'
    `*.svelte` files; `git ls-files` of the directories filtered to `*.type.ts`). The tree has no pre-runes component left, so a
    new one written in the old dialect is a lone regression rather than a local convention.
 
@@ -94,6 +95,13 @@ The split is a dependency rule, not a filing convention: a base component that r
      lowercase `#rrggbb` or nothing. `requiredLocale`, for the two multilingual text kinds, judges
      `required` on that locale's entry and shows that locale's field while the translations are hidden.
      The contract a new part follows is in `apps/frontend/src/lib/components/input/parts/README.md`.
+   - **A ranking of choices is `RankingInput`** (`apps/frontend/src/lib/components/ranking`). Its move
+     buttons are the accessible baseline and pointer drag an enhancement with a button equivalent for
+     every drag; each action is announced through `createLiveAnnouncer`; the ranked rows are rendered by
+     position, so a focused button survives a move; and the effective bounds choose Remove (a partial
+     ranking is allowed) or Start over (every choice must be ranked). It is reached through `Input`'s
+     `ranking` kind, and so `QuestionInput`, and through `OpinionQuestionInput`, whose ranking branch
+     sets the bound `valid` synchronously from the class's `isAnswered` before bubbling `onChange`.
    - **A label that holds text of any length wraps.** DaisyUI's `label` class forbids a line break,
      and a label that cannot wrap makes its container, and so the page, wider than a phone viewport
      (WCAG 1.4.10); where the container is centred, the control at the label's start is pushed beyond

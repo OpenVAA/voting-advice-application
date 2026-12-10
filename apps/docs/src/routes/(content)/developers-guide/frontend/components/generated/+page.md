@@ -252,6 +252,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { RadioGroup } from '#lib/components/input/index.ts';`
 
+- [RankingInput](/developers-guide/frontend/components/generated/components/ranking/RankingInput)
+
+  `import { RankingInput } from '#lib/components/ranking/index.ts';`
+
+- [RankNumber](/developers-guide/frontend/components/generated/components/ranking/RankNumber)
+
+  `import { RankNumber } from '#lib/components/ranking/index.ts';`
+
 - [ScoreGauge](/developers-guide/frontend/components/generated/components/scoreGauge/ScoreGauge)
 
   `import { ScoreGauge } from '#lib/components/scoreGauge/index.ts';`
@@ -283,6 +291,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [Term](/developers-guide/frontend/components/generated/components/term/Term)
 
   `import { Term } from '#lib/components/term/index.ts';`
+
+- [TextDivider](/developers-guide/frontend/components/generated/components/textDivider/TextDivider)
+
+  `import { TextDivider } from '#lib/components/textDivider/index.ts';`
 
 - [TextEntityFilter](/developers-guide/frontend/components/generated/components/entityFilters/text/TextEntityFilter)
 
@@ -468,9 +480,21 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ### Contestant App Components
 
+- [ActAsBanner](/developers-guide/frontend/components/generated/contestant/components/actAsBanner/ActAsBanner)
+
+  `import { ActAsBanner } from '$contestant/components/actAsBanner/index.ts';`
+
 - [AutosaveStatus](/developers-guide/frontend/components/generated/contestant/components/autosaveStatus/AutosaveStatus)
 
   `import { AutosaveStatus } from '$contestant/components/autosaveStatus/index.ts';`
+
+- [EntityProfileFields](/developers-guide/frontend/components/generated/contestant/components/entityProfileFields/EntityProfileFields)
+
+  `import { EntityProfileFields } from '$contestant/components/entityProfileFields/index.ts';`
+
+- [NameChangeRequest](/developers-guide/frontend/components/generated/contestant/components/nameChangeRequest/NameChangeRequest)
+
+  `import { NameChangeRequest } from '$contestant/components/nameChangeRequest/index.ts';`
 
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
 
@@ -483,6 +507,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [NothingToEdit](/developers-guide/frontend/components/generated/contestant/components/nothingToEdit/NothingToEdit)
 
   `import { NothingToEdit } from '$contestant/components/nothingToEdit/index.ts';`
+
+- [OpenAnswerField](/developers-guide/frontend/components/generated/contestant/components/openAnswerField/OpenAnswerField)
+
+  `import { OpenAnswerField } from '$contestant/components/openAnswerField/index.ts';`
 
 - [PasswordSignIn](/developers-guide/frontend/components/generated/contestant/components/passwordSignIn/PasswordSignIn)
 
@@ -518,4 +546,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 126 components
+Total: 133 components
