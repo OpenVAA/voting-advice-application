@@ -1556,6 +1556,7 @@ __metadata:
     "@faker-js/faker": "catalog:"
     "@openvaa/app-shared": "workspace:^"
     "@openvaa/core": "workspace:^"
+    "@openvaa/data": "workspace:^"
     "@openvaa/matching": "workspace:^"
     "@openvaa/shared-config": "workspace:^"
     "@openvaa/supabase-types": "workspace:^"

@@ -50,11 +50,13 @@ export type QuestionTypeSettings =
       display?: QuestionSettingsDisplayType;
       min?: number;
       max?: number;
+    }
+  | {
+      type: typeof QUESTION_TYPE.PreferenceOrder;
+      choices: Array<LocalizedChoice>;
+      min?: number;
+      max?: number;
     };
-// Not supported yet
-// | {
-//     type: typeof QUESTION_TYPE.PreferenceOrder; choices: Array<LocalizedChoice>; min?: number; max?: number;
-//   };
 
 export type QuestionSettingsDateType = 'yearMonthDay' | 'yearMonth' | 'monthDay' | 'month' | 'weekday';
 
@@ -74,5 +76,5 @@ export type AnswerValue = {
   [QUESTION_TYPE.SingleChoiceCategorical]: Choice['id'];
   [QUESTION_TYPE.SingleChoiceOrdinal]: Choice['id'];
   [QUESTION_TYPE.MultipleChoiceCategorical]: Array<Choice['id']>;
-  // preferenceOrder: Array<Choice['id']>;
+  [QUESTION_TYPE.PreferenceOrder]: Array<Choice['id']>;
 };

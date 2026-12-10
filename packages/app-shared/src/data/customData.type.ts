@@ -58,6 +58,8 @@ export type CustomData = {
     longText?: boolean;
     /**
      * For number questions: the maximum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`.
+     *
+     * For ranking (`preferenceOrder`) questions: the most choices a valid ranking holds. With neither `min` nor `max` set, a ranking ranks every choice. The database refuses a bound outside 1 to the number of choices and a `min` above the `max`, and the Supabase data provider bridges both into the question data's `min`/`max`.
      */
     max?: number;
     /**
@@ -74,6 +76,8 @@ export type CustomData = {
     maxSelections?: number;
     /**
      * For number questions: the minimum answer value. When both `min` and `max` are set the question is matchable; the Supabase data provider bridges these into `NumberQuestionData.min`/`max`.
+     *
+     * For ranking (`preferenceOrder`) questions: the fewest choices a valid ranking holds. With neither `min` nor `max` set, a ranking ranks every choice. The database refuses a bound outside 1 to the number of choices and a `min` above the `max`, and the Supabase data provider bridges both into the question data's `min`/`max`.
      */
     min?: number;
     /**
