@@ -87,8 +87,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "Encore 1 position à remplir.",
-            "count=*": "Encore {count} positions à remplir."
+            "count=1": "Il reste 1 position à remplir.",
+            "count=*": "Il reste {count} positions à remplir."
           }
         }
       ],
