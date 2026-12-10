@@ -16,6 +16,7 @@ candidate load test, whose figure is in **sessions per minute**, is described in
 | `candidate-load-check.sh`      | The candidate wrapper: checks the target, the accounts file and the secrets, runs k6, prints the figure.           |
 | `candidate-journey.js`         | The k6 candidate session: sign-in, profile, question moves, at stepped arrival rates.                              |
 | `candidate-journey-shape.json` | The requests of one candidate session, measured in a browser; the script reads it.                                 |
+| `measure-candidate-shape.mjs`  | Walks one candidate session in Chromium and prints its requests, from which the shape file is written.             |
 
 ## The tool
 
@@ -222,7 +223,7 @@ sign-in.
 
 One k6 iteration is one synthetic candidate, with one account of `load-accounts create`
 (`packages/dev-seed/README.md`, "Load-test accounts"), in the order of `candidate-journey-shape.json`, the requests of a
-real session measured in Chromium (see phase 207):
+real session measured in Chromium with `measure-candidate-shape.mjs` (see "Re-measuring the shape" below):
 
 1. the sign-in page and its five anonymous Supabase reads, then the sign-in itself: a form post of the email address
    and the password to `/contestant/login/email` with `Origin` set to the base URL, `Accept: text/html` (a browser without script, which SvelteKit answers with the action's redirect rather than the JSON an enhanced form gets) and no redirect followed, 303
@@ -251,6 +252,28 @@ two sign-in forms and to no RPC but `upsert_answers`, `get_entity_user_data` and
 
 Each session takes its own account: the accounts are dealt out in the order the sessions start, and the wrapper refuses
 a file with fewer accounts than the steps start sessions (each step its rate times its minutes, plus one).
+
+### Re-measuring the shape
+
+When a contestant route, its server loads or its `__data.json` invalidation changes, measure the session again and
+rewrite `candidate-journey-shape.json` from it. On a local stack, make a small load project as in "Running it locally"
+below (a template spreading `loadTemplate` with ten candidates is enough) and at least two accounts, empty those
+accounts' candidates' answers (the `load` template answers every question, and a candidate with answers is not walked
+through the profile and the questions as on a launch day), serve the project, and run the walk from the repository
+root:
+
+```bash
+FRONTEND_PORT=5276 PUBLIC_PROJECT_ID=$L ANALYTICS_PROVIDER=log \
+  yarn workspace @openvaa/frontend dev --host 127.0.0.1 > "$S/dev.log" 2>&1 &
+BASE_URL=http://127.0.0.1:5276 SUPABASE_URL=http://127.0.0.1:54321 ACCOUNTS="$S/accounts.json" ACCOUNT_INDEX=0 \
+  node infra/scripts/load-check/measure-candidate-shape.mjs > "$S/walk.json"
+```
+
+`walk.json` holds a `cold` and a `warm` walk, each a list of requests tagged with the phase of the walk they belong to.
+Write the shape from the warm one: its `signIn`, `home`, `profile` and `questionsList` lists from those phases, one
+question move's requests as `perMove.requests` with their counts, and `measuredAt`, `commit` and `method` naming the
+date, the tree and this script. The relay's `/api/usage` posts stay out (`notSent`). The unit test of the shape file
+checks its per-move counts against its own request list.
 
 ### Assumptions
 

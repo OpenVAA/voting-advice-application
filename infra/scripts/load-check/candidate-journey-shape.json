@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-12-06",
   "commit": "5f97c1c42",
-  "method": "evidence/207-07-measure-shape.mjs, warm walk",
+  "method": "infra/scripts/load-check/measure-candidate-shape.mjs, warm walk",
   "signIn": [
     {
       "kind": "page",

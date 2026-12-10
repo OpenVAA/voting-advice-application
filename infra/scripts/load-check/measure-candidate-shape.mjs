@@ -1,18 +1,23 @@
 /**
- * Measures the requests of one candidate session in Chromium, for the candidate load test's shape file.
+ * Measures the requests of one candidate session in Chromium, for `candidate-journey-shape.json`, which `candidate-journey.js` replays.
  *
- * Run from the `tests` workspace so `@playwright/test` resolves:
- *   cd tests && BASE_URL=http://127.0.0.1:5276 ACCOUNTS=<accounts.json> ACCOUNT_INDEX=0 LOAD_CANDIDATE_PASSWORD=... \
- *     node <this file> > <out.json>
+ * Run from the repository root against a local stack and a dev server serving a load project, with an accounts file of
+ * `load-accounts create` (at least two accounts, from `ACCOUNT_INDEX`, whose candidates have no answers yet, so that
+ * the profile's Save leads to the questions and the overview offers Start):
+ *
+ *   BASE_URL=http://127.0.0.1:5276 SUPABASE_URL=http://127.0.0.1:54321 ACCOUNTS=<accounts.json> ACCOUNT_INDEX=0 \
+ *     LOAD_CANDIDATE_PASSWORD=<password> node infra/scripts/load-check/measure-candidate-shape.mjs > <out.json>
  *
  * The walk: sign in at /contestant/login/email, the protected home, the profile (type the long-text info answer in
  * three bursts with pauses longer than the autosave delay, fill the short info answer, Save), then five opinion
- * questions, each answered and left with the page's own Save. The walk runs twice in one browser context, the second
- * time with a fresh sign-in; both are printed, the warm one is used.
+ * questions, each answered and left with the page's own Save. The walk runs twice, each in a fresh browser context with
+ * its own account: `cold` (the dev server's first compile) and `warm`. Both are printed; the shape is written from the
+ * warm one.
  *
- * Every request is recorded as method, origin (base, supabase or other), path template, query keys, the
- * `x-sveltekit-invalidated` value, the query with its ids replaced by placeholders, the member names of a Supabase POST
- * body, resource type and status. No body value, header or cookie is written.
+ * Every request to the base or the Supabase origin is recorded as its phase of the walk, method, origin, path template,
+ * query keys, the `x-sveltekit-invalidated` value, the query with its ids replaced by placeholders, the member names of
+ * a Supabase POST body, resource type and status. Dev-server module requests and static files are left out. No body
+ * value, header or cookie is written.
  */
 
 import { readFileSync } from 'node:fs';
@@ -49,7 +54,11 @@ async function walk(browser, account, label) {
   page.on('request', (request) => {
     const url = new URL(request.url());
     const origin =
-      url.origin === new URL(BASE_URL).origin ? 'base' : url.origin === new URL(SUPABASE_URL).origin ? 'supabase' : 'other';
+      url.origin === new URL(BASE_URL).origin
+        ? 'base'
+        : url.origin === new URL(SUPABASE_URL).origin
+          ? 'supabase'
+          : 'other';
     if (origin === 'other') return;
     if (url.pathname.startsWith('/@') || url.pathname.startsWith('/node_modules/') || url.pathname.startsWith('/src/'))
       return;
@@ -62,7 +71,8 @@ async function walk(browser, account, label) {
       path: template(url.pathname),
       query: [...url.searchParams.keys()].sort(),
       search: template(decodeURIComponent(url.search)),
-      bodyKeys: origin === 'supabase' && request.method() === 'POST' ? Object.keys(request.postDataJSON() ?? {}).sort() : null,
+      bodyKeys:
+        origin === 'supabase' && request.method() === 'POST' ? Object.keys(request.postDataJSON() ?? {}).sort() : null,
       invalidated: url.searchParams.get('x-sveltekit-invalidated'),
       resourceType: request.resourceType(),
       status: null
@@ -75,7 +85,9 @@ async function walk(browser, account, label) {
     if (entry) entry.status = response.status();
   });
 
-  const settle = () => page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined);
+  function settle() {
+    return page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined);
+  }
 
   await page.goto(`${BASE_URL}/contestant/login/email`);
   await settle();
@@ -116,7 +128,10 @@ async function walk(browser, account, label) {
     await page.waitForURL(/\/questions$/, { timeout: 60_000 });
   }
   await settle();
-  await page.getByTestId(/^contestant-questions-(start|continue)$/).first().click();
+  await page
+    .getByTestId(/^contestant-questions-(start|continue)$/)
+    .first()
+    .click();
   await page.waitForURL(/\/questions\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   await settle();
 
