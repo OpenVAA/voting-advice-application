@@ -3,6 +3,8 @@
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
+A preference-order question renders `RankingInput` with its choices and effective bounds. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode the answer is shown locked; nothing is drawn for `otherAnswer`.
+
 ### Properties
 
 - `question`: The opinion `Question` for which to show the input. Not reactive.
@@ -10,7 +12,8 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
-- `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes is drawn in the warning colour while the number chosen is outside it. @default `false`
+- `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice branch computes it from the selection count and the ranking branch from the question's `isAnswered`; both assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
+- `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
 ### Usage
@@ -31,8 +34,15 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 
 <script lang="ts">
   import { getCustomData, log } from '@openvaa/app-shared';
-  import { isBooleanQuestion, isMultipleChoiceQuestion, isNumberQuestion, isSingleChoiceQuestion } from '@openvaa/data';
+  import {
+    isBooleanQuestion,
+    isMultipleChoiceQuestion,
+    isNumberQuestion,
+    isPreferenceOrderQuestion,
+    isSingleChoiceQuestion
+  } from '@openvaa/data';
   import { untrack } from 'svelte';
+  import { RankingInput } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import NumberScaleInput from './NumberScaleInput.svelte';
@@ -61,12 +71,16 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 
   // The current multi-choice selection, seeded from the ensured answer value and updated on every checkbox toggle. Reset when the question identity changes (voter same-type Q→Q reuse does not remount this component).
   let currentMultiSelection = $state<Array<Id>>([]);
+  // The in-progress ranking of a preference-order question, seeded and reset the same way. The input is driven by it rather than by `answer`, which the voter layout deletes while the ranking is incomplete.
+  let currentRanking = $state<Array<Id>>([]);
   $effect(() => {
     // Track question identity so the seed re-runs on Q→Q navigation; read the answer untracked so a parent answer update does not clobber in-progress toggles.
     void question.id;
     untrack(() => {
       const ensured = question.ensureValue(answer?.value);
-      currentMultiSelection = Array.isArray(ensured) ? [...ensured] : [];
+      const seed = Array.isArray(ensured) ? [...ensured] : [];
+      if (isPreferenceOrderQuestion(question)) currentRanking = seed;
+      else currentMultiSelection = seed;
     });
   });
 
@@ -82,8 +96,17 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
     });
   }
 
-  // Push validity to the bound `valid` prop. Only multi-choice constrains it; every other question type leaves it `true` (the component never disables anything — callers gate on this value). This $effect handles the mount seed, question-identity changes, and the non-multi-choice reset; the multi-choice onChange wrapper additionally assigns `valid` SYNCHRONOUSLY (see below) because this $effect flushes too late for the same-stack read in the voter layout's handleAnswer.
+  /** Whether a ranking is a saveable answer to the ranking question, by the class's own bounds rule. */
+  function computeRankingValid(ids: Array<Id>): boolean {
+    return isPreferenceOrderQuestion(question) && question.isAnswered({ value: ids });
+  }
+
+  // Push validity to the bound `valid` prop. Only multi-choice and ranking questions constrain it; every other question type leaves it `true` (the component never disables anything — callers gate on this value). This $effect handles the mount seed, question-identity changes, and the reset for the other types; the multi-choice and ranking onChange wrappers additionally assign `valid` SYNCHRONOUSLY (see below) because this $effect flushes too late for the same-stack read in the voter layout's handleAnswer.
   $effect(() => {
+    if (isPreferenceOrderQuestion(question)) {
+      valid = computeRankingValid(currentRanking);
+      return;
+    }
     if (!isMultipleChoiceQuestion(question)) {
       valid = true;
       return;
@@ -166,6 +189,33 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
       otherValue={otherNumberValue}
       {otherLabel}
       onChange={onChange ? (d) => onChange({ value: d.value, question: d.question }) : undefined} />
+  {:else if isPreferenceOrderQuestion(question)}
+    <!-- Before the multiple-choice branch. Answer mode is driven by `currentRanking`; display mode shows the answer locked, and the other entity's ranking is not drawn here. -->
+    {#if mode === 'answer'}
+      <RankingInput
+        label={question.shortName}
+        options={question.choices}
+        min={question.effectiveMin}
+        max={question.effectiveMax}
+        bind:value={currentRanking}
+        {warnUnmetConstraint}
+        data-testid={restProps['data-testid']}
+        onChange={(ids) => {
+          // Assigned SYNCHRONOUSLY before bubbling onChange, as in the multi-choice branch below.
+          valid = computeRankingValid(ids);
+          onChange?.({ value: ids, question });
+        }} />
+    {:else}
+      {@const ensured = question.ensureValue(answer?.value)}
+      <RankingInput
+        label={question.shortName}
+        options={question.choices}
+        min={question.effectiveMin}
+        max={question.effectiveMax}
+        value={Array.isArray(ensured) ? ensured : []}
+        locked
+        data-testid={restProps['data-testid']} />
+    {/if}
   {:else if isMultipleChoiceQuestion(question)}
     <!-- Checkbox multi-select mode. Values are choice-Id arrays routed
          through `ensureValue`; missing / non-array answers coerce to `null`.
