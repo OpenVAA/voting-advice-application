@@ -23,6 +23,7 @@
  * JSONB-undefined safety: the deep-merge utility strips `undefined` values before merging. JSONB drops `undefined` keys at write time and the post-seed `toMatchObject` assertion in `setupFromTemplate` fails if an undefined key leaks into the merged settings tree.
  */
 
+import { rankingBoundsOf } from '../../emitters/answers';
 import {
   buildCandidate,
   buildElectionConstituencyNoms,
@@ -128,6 +129,7 @@ function deepMerge<TRow extends Record<string, unknown>>(
  *   - opinion (`singleChoiceOrdinal` / Likert5) → `{ value: choices[middle].id }` (median; Likert-5 resolves to `'3'`)
  *   - opinion (`boolean`) → `{ value: true }`
  *   - opinion categorical → `{ value: <first-category-id> }`
+ *   - ranking (`preferenceOrder`) → `{ value: <the first min choice ids, in choice order> }`, `min` the effective lower bound (`rankingBoundsOf`); `{ value: null }` when there are no choices, because an empty ranking is refused
  */
 export function defaultAnswerForQuestion(question: Record<string, unknown>, fullExtId: string): AnswerEntry {
   const type = question.type as string;
@@ -167,6 +169,14 @@ export function defaultAnswerForQuestion(question: Record<string, unknown>, full
       return { value: mcChoices.slice(0, take).map((c) => c.id) };
     }
     return { value: [] };
+  }
+  if (type === 'preferenceOrder') {
+    const rankingChoices = question.choices as Array<{ id: string }> | undefined;
+    if (Array.isArray(rankingChoices) && rankingChoices.length > 0) {
+      const { min } = rankingBoundsOf(rankingChoices.length, question.custom_data);
+      return { value: rankingChoices.slice(0, min).map((c) => c.id) };
+    }
+    return { value: null };
   }
   // Categorical (or any other choice-based question): pick the first choice's id when available; otherwise fall back to empty string.
   const choices = question.choices as Array<{ id: string }> | undefined;

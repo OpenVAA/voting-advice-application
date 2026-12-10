@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { QuestionsGenerator } from '../../src/generators/QuestionsGenerator';
+import { choicesForType, QuestionsGenerator } from '../../src/generators/QuestionsGenerator';
 import { makeCtx } from '../utils';
 
 describe('QuestionsGenerator', () => {
@@ -97,5 +97,31 @@ describe('QuestionsGenerator', () => {
     const bool = rows.find((r) => r.type === 'boolean');
     if (text) expect(text.choices).toBeUndefined();
     if (bool) expect(bool.choices).toBeUndefined();
+  });
+});
+
+describe('choicesForType', () => {
+  it('gives a ranking question the categorical choices: at least two, with unique string ids', () => {
+    const choices = choicesForType('preferenceOrder');
+    expect(choices).toEqual(choicesForType('singleChoiceCategorical'));
+    const ids = (choices ?? []).map((c) => c.id);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(ids).size).toBe(ids.length);
+    ids.forEach((id) => expect(typeof id).toBe('string'));
+  });
+
+  it('gives singleChoiceOrdinal the Likert-5 set', () => {
+    expect((choicesForType('singleChoiceOrdinal') ?? []).map((c) => c.id)).toEqual(['1', '2', '3', '4', '5']);
+  });
+
+  it('gives text and boolean no choices', () => {
+    expect(choicesForType('text')).toBeUndefined();
+    expect(choicesForType('boolean')).toBeUndefined();
+  });
+
+  it('leaves the synthetic type rotation unchanged', () => {
+    const rows = new QuestionsGenerator(makeCtx()).generate({ count: 8 });
+    const rotation = ['singleChoiceOrdinal', 'boolean', 'singleChoiceCategorical', 'text'];
+    expect(rows.map((r) => r.type)).toEqual([...rotation, ...rotation]);
   });
 });
