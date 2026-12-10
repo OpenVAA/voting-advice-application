@@ -105,3 +105,7 @@ The database stores `preferenceOrder` questions with validated bounds and valida
 
 *Phase: 212-ranking-questions-in-the-database-and-bulk-import*
 *Context gathered: 2026-12-09*
+
+## Amendment (after code review, 2026-12-10)
+
+- **D-05 / D-12 narrowed:** for `preferenceOrder`, a choice id and a ranking item must be a non-blank string, matching `ensureId` in `@openvaa/data`; numbers are refused (review finding CR-01, see `212-REVIEW-FIX.md`).

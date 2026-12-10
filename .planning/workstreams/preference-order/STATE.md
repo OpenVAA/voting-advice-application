@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: verifying
-stopped_at: Completed 212-02-PLAN.md
-last_updated: "2026-12-10T11:16:47.978Z"
+status: ready_to_plan
+stopped_at: Phase 212 complete (2/2) — ready to discuss Phase 213
+last_updated: 2026-12-10T13:39:55.271Z
 last_activity: 2026-12-10
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 9
+  total_plans: 6
   completed_plans: 6
   percent: 33
 ---
@@ -22,13 +22,13 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 212 — ranking-questions-in-the-database-and-bulk-import
+**Current focus:** Phase 213 — shared ranking input
 
 ## Current Position
 
-Phase: 212 (ranking-questions-in-the-database-and-bulk-import) — EXECUTING
+Phase: 213
 Plan: 2 of 2
-Status: Phase complete — ready for verification
+Status: Ready to plan
 Last activity: 2026-12-10
 
 Progress: [███████░░░] 67%
@@ -36,14 +36,14 @@ Progress: [███████░░░] 67%
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** 1
+**Current Plan:** Not started
 **Last full run on record:** `tests/e2e-runs/212-full`, 1018/1018 at `5b694689f` (Phase 212's closing run). It is the baseline for Phase 213's deltas.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 4
+- Total plans completed: 6
 
 **By Phase:**
 
@@ -52,6 +52,7 @@ Progress: [███████░░░] 67%
 | 211 | 4 | - | - |
 | Phase 212 P01 | 55min | 3 tasks | 18 files |
 | Phase 212 P02 | 85min | 3 tasks | 10 files |
+| 212 | 2 | - | - |
 
 ## Accumulated Context
 
