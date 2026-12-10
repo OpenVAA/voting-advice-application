@@ -80,10 +80,12 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     options: () => ({ ordered: true, removable: !completeRequired, max: bounds.max })
   });
 
-  /** How many ranks are still to be given. */
+  /** How many ranks are still to be given, below 0 when a stored value ranks more choices than the effective max. */
   const ranksLeft = $derived(bounds.max - selection.selected.length);
-  /** Whether the effective max is ranked while choices remain, so the pool is replaced by the cap sentence. */
-  const capReached = $derived(selection.full && !selection.complete);
+  /** The ranks a rank is counted of: the effective max, or more while the value ranks more choices than that. */
+  const rankCount = $derived(Math.max(bounds.max, selection.selected.length));
+  /** Whether exactly the effective max is ranked while choices remain, so the pool is replaced by the cap sentence. */
+  const capReached = $derived(selection.full && !selection.complete && ranksLeft === 0);
   const showPool = $derived(!locked && !selection.complete && !selection.full);
   const showRemove = $derived(!completeRequired && !locked);
   const showStartOver = $derived(completeRequired && !locked && selection.selected.length > 0);
@@ -130,19 +132,21 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   ////////////////////////////////////////////////////////////////////
 
   function rankPosition(index: number): string {
-    return t('components.ranking.rankPosition', { position: index + 1, count: bounds.max });
+    return t('components.ranking.rankPosition', { position: index + 1, count: rankCount });
   }
 
+  /** How many ranks are left; over the effective max, the sentence stating how many choices to rank. */
   function leftText(): string {
-    return ranksLeft > 0 ? t('components.ranking.left', { count: ranksLeft }) : t('components.ranking.complete');
+    if (ranksLeft > 0) return t('components.ranking.left', { count: ranksLeft });
+    return ranksLeft === 0 ? t('components.ranking.complete') : countText;
   }
 
   function addedText(choice: AnyChoice, rank: number): string {
-    return `${t('components.ranking.added', { option: choice.label, rank, count: bounds.max })} ${leftText()}`;
+    return `${t('components.ranking.added', { option: choice.label, rank, count: rankCount })} ${leftText()}`;
   }
 
   function movedText(choice: AnyChoice, rank: number): string {
-    return t('components.ranking.moved', { option: choice.label, rank, count: bounds.max });
+    return t('components.ranking.moved', { option: choice.label, rank, count: rankCount });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -244,7 +248,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
       <ol role="list" class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
         {#each selection.selected as choice, index}
           <li class="col-span-2 grid grid-cols-subgrid items-center">
-            <RankNumber n={index + 1} max={bounds.max} />
+            <RankNumber n={index + 1} max={rankCount} />
             <div
               class="gap-sm bg-base-200 px-sm py-xs relative flex min-h-32 grow items-center rounded-md"
               class:opacity-40={sortable.draggingId === choice.id}
@@ -351,7 +355,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
         data-testid="ranking-pool">
         {#each selection.pool as choice, index (choice.id)}
           <li class="col-span-2 grid grid-cols-subgrid items-center">
-            <RankNumber max={bounds.max} />
+            <RankNumber max={rankCount} />
             <button
               type="button"
               class="gap-sm bg-base-200 px-sm py-xs focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2"
