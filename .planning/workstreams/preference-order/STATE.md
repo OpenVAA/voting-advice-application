@@ -1,11 +1,12 @@
 ---
-gsd_state_version: "1.0"
+gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
-status: planning
-stopped_at: Phases 211-213 planned and plan-checked; nothing executed; awaiting operator review
-last_updated: "2026-12-09T19:58:28.000Z"
-last_activity: 2026-12-09 -- roadmap created, 6 phases (211-216) in 4 waves, 25/25 requirements mapped
+current_plan: 1
+status: executing
+stopped_at: Phases 211-213 planned; next is `/gsd-execute-phase 211 --ws=preference-order` once the operator has reviewed the discussion points
+last_updated: "2026-12-10T06:12:47.581Z"
+last_activity: 2026-12-10 -- Phase 211 execution started
 progress:
   total_phases: 6
   completed_phases: 0
@@ -21,26 +22,27 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 211 — Ranking Answers in the Data Model and Matching
+**Current focus:** Phase 211 — ranking-answers-in-the-data-model-and-matching
 
 ## Current Position
 
-Phase: 211 of 211-216 (Ranking Answers in the Data Model and Matching)
-Plan: 211-01 of 4 (not started)
-Status: Ready to execute (after operator review of the 211-213 discussion points)
-Last activity: 2026-12-09 — Phases 211 (4 plans), 212 (2), 213 (3) researched, planned and plan-checked
+Phase: 211 (ranking-answers-in-the-data-model-and-matching) — EXECUTING
+Plan: 1 of 4
+Status: Executing Phase 211
+Last activity: 2026-12-10 -- Phase 211 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** N/A
+**Current Plan:** 1
 **Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (v2.18 Phase 206's closing run), the last full run in this branch's history. It is the baseline for Phase 211's deltas.
 
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 0
 
 **By Phase:**
