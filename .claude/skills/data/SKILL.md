@@ -207,3 +207,17 @@ Interfaces name the module and where its comparison with the database lives; `ob
 an election applies, and `ConstituencySelector` asks the election rather than its first constituency
 group for the implied constituency. `object-model.md`'s constituency-resolution list grows from three
 methods to five and names those callers. Nothing else in the package changed.
+
+**Updated 2026-12-10** (Phase 211, plan 211-02): the ranking question. `PreferenceOrderQuestion`
+(`QUESTION_TYPE.PreferenceOrder` = `'preferenceOrder'`, `OBJECT_TYPE.PreferenceOrderQuestion`) is a
+matchable `MultipleChoiceQuestion` whose answer is an `Array<Id>` in rank order, best first, encoded
+for matching by `normalizePreferenceOrder` from `@openvaa/core` (one dimension per choice pair, one for
+two choices). Its `_ensureValue` drops stale ids, makes a duplicate or malformed item missing, and
+treats an empty result as missing; optional `min`/`max` reach only `isAnswered`, through the exported
+`getEffectiveRankingBounds` behind `effectiveMin`, `effectiveMax` and `requiresCompleteRanking`.
+`isChoiceQuestion()` includes it and the new `isPreferenceOrderQuestion()` matches it, while
+`isMultipleChoiceQuestion()` still matches only the categorical multiple-choice question.
+`DataRoot.formatAnswer` gains a ranking branch that formats the labels in rank order through the
+`multipleTextAnswer` formatter. Listings changed: `object-model.md` (22 concrete types, the tree, the
+matchable list), `extension-patterns.md` step 5 (the guard rule) and `packages/data/README.md` (the
+question class diagram, and the removed "not fully implemented" item).

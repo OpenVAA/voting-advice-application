@@ -25,8 +25,10 @@ import {
   formatName,
   formatNumberAnswer,
   formatTextAnswer,
+  isMissingValue,
   isMultipleChoiceQuestion,
   isNomination,
+  isPreferenceOrderQuestion,
   isSingleChoiceQuestion,
   isValidId,
   order,
@@ -857,6 +859,16 @@ export class DataRoot extends Updatable {
         value: (answer as Answer<Array<Id>>).value!.map((id) => question.getChoice(id)!.label),
         ...multipleAnswerArgs
       });
+    if (isPreferenceOrderQuestion(question)) {
+      const ranking = question.ensureValue(answer.value);
+      if (isMissingValue(ranking)) return this.formatters.missingAnswer({ locale, question });
+      return this.formatters.multipleTextAnswer({
+        locale,
+        question,
+        value: question.getChoices(ranking).map((c) => c.label),
+        ...multipleAnswerArgs
+      });
+    }
     // Otherwise the question is of a simple type
     const { type } = question;
     // `getAnswer()` ensures that the answer value is not missing and of the correct type
