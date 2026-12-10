@@ -271,5 +271,97 @@ describe('imputeParentAnswers', () => {
       expect(match.distance).toBeLessThan(1);
       expect(match.distance).toBeCloseTo(0);
     });
+
+    it("keeps a party's own valid ranking", () => {
+      const question = makeRankingQuestion();
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: { 'rank-q': { value: ['D', 'C'] } },
+        candidates: makeRankingChildren([['A', 'B', 'C', 'D']])
+      });
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'C']);
+    });
+
+    it('imputes over a stored empty ranking, which ensures to no answer', () => {
+      const question = makeRankingQuestion();
+      const ownAnswers: FakeAnswers = { 'rank-q': { value: [] } };
+      const parent = {
+        id: 'org1',
+        objectType: OBJECT_TYPE.OrganizationNomination,
+        answers: ownAnswers,
+        hasFactions: false,
+        candidateNominations: makeRankingChildren([['D', 'B']]),
+        entity: {
+          getAnswer: (q: PreferenceOrderQuestion) => {
+            const stored = ownAnswers[q.id];
+            return stored == null ? undefined : q.ensureAnswer(stored);
+          }
+        }
+      } as never;
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'B', 'A', 'C']);
+    });
+
+    it('skips child values that ensure to missing and counts the valid rankings beside them', () => {
+      const question = makeRankingQuestion();
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: {},
+        candidates: makeRankingChildren([[], 'A', ['A', 'A'], ['D', 'C'], ['D']])
+      });
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      // D>C and D alone: D 6, C 3, A 1.5, B 1.5
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'C', 'A', 'B']);
+    });
+
+    it('imputes nothing when every child value is skipped', () => {
+      const question = makeRankingQuestion();
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: {},
+        candidates: makeRankingChildren([[], 'A', ['A', 'A']])
+      });
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      expect(proxy.answers['rank-q']).toBeUndefined();
+    });
+
+    it('drops a stale id before scoring', () => {
+      const question = makeRankingQuestion();
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: {},
+        candidates: makeRankingChildren([['X', 'D', 'B']])
+      });
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'B', 'A', 'C']);
+    });
+
+    it("truncates the imputed ranking to the question's effective max", () => {
+      const question = makeRankingQuestion(2);
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: {},
+        candidates: makeRankingChildren([['A', 'B', 'C', 'D'], ['B', 'A', 'C', 'D'], ['D']])
+      });
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      expect(proxy.answers['rank-q']?.value).toEqual(['A', 'B']);
+    });
+
+    it('ensures and aggregates the raw rankings of organization proxies for an alliance', () => {
+      const question = makeRankingQuestion();
+      const orgs = ['org1', 'org2', 'org3'].map((id) => makeFakeChild({ id, entityAnswers: {} }));
+      const childProxies = new Map<string, MatchingProxy<never>>();
+      childProxies.set('org1', new MatchingProxy(orgs[0] as never, { 'rank-q': { value: ['C'] } } as never));
+      childProxies.set('org2', new MatchingProxy(orgs[1] as never, { 'rank-q': { value: ['C', 'B'] } } as never));
+      childProxies.set('org3', new MatchingProxy(orgs[2] as never, { 'rank-q': { value: ['A', 'A'] } } as never));
+      const allianceParent = makeFakeAllianceParent({ id: 'all1', ownAnswers: {}, orgs: orgs as never });
+      const [proxy] = imputeParentAnswers({
+        nominations: [allianceParent],
+        questions: [question],
+        childProxies: childProxies as never
+      });
+      expect(proxy.answers['rank-q']?.value).toEqual(['C', 'B', 'A', 'D']);
+    });
   });
 });
