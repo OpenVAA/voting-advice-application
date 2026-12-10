@@ -86,7 +86,7 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | MATCH-05 | Phase 211 | Complete |
 | DB-01 | Phase 212 | Complete |
 | DB-02 | Phase 212 | Complete |
-| DB-03 | Phase 212 | In progress (212-02) |
+| DB-03 | Phase 212 | Complete |
 | INPUT-01 | Phase 213 | Pending |
 | INPUT-02 | Phase 213 | Pending |
 | INPUT-03 | Phase 213 | Pending |

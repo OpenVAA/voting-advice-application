@@ -166,7 +166,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
 | 211 | 4/4 | Complete    | 2026-12-10 |
-| 212 | 2/2 | Complete   | 2026-12-10 |
+| 212 | 2/2 | Complete    | 2026-12-10 |
 | 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
 | 214 | C | CAND-01, CAND-02 | 2 |
 | 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
@@ -186,7 +186,7 @@ Placement notes:
 | Phase | Wave | Plans Complete | Status | Completed |
 |-------|------|----------------|--------|-----------|
 | 211. Ranking Answers in the Data Model and Matching | A | 0/0 | Not started | - |
-| 212. Ranking Questions in the Database and Bulk Import | B | 0/0 | Not started | - |
+| 212. Ranking Questions in the Database and Bulk Import | B | 2/2 | Complete | 2026-12-10 |
 | 213. Shared Ranking Input | B | 0/0 | Not started | - |
 | 214. Ranking Answers in the Contestant App | C | 0/0 | Not started | - |
 | 215. Ranking Questions in the Voter App | C | 0/0 | Not started | - |
