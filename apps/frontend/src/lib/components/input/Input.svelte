@@ -295,10 +295,12 @@ Multilingual features are only available if the `locales` store contains more th
     if (multilingual && !isLocalizedString(value)) {
       value = typeof value === 'string' ? { [currentLocale]: value } : {};
     }
-    // A ranking holds only ids of the options
+    // A ranking holds only ids of the options, each once
     if (type === 'ranking') {
       // Narrowed by hand, as for `select-multiple` below.
-      value = Array.isArray(value) ? (value as Array<Id>).filter((v) => options?.some((o) => o.id === v)) : [];
+      value = Array.isArray(value)
+        ? [...new Set(value as Array<Id>)].filter((v) => options?.some((o) => o.id === v))
+        : [];
       return;
     }
     // Ensure `select` values are present in the options

@@ -90,6 +90,12 @@ describe('Input of the ranking kind', () => {
     expect(target.textContent).not.toContain(REQUIRED);
   });
 
+  it('ranks a choice the value repeats once, at its first place', () => {
+    mountRanking({ value: ['b', 'a', 'b'] });
+    expect(rankedLabels(target)).toEqual(['B', 'A']);
+    expect(poolButtons(target).map((b) => b.textContent?.trim())).toEqual(['C']);
+  });
+
   it('shows the lock and the locked rendering with no button when locked', () => {
     mountRanking({ locked: true, value: ['b'] });
     expect(target.textContent).toContain(LOCKED);
