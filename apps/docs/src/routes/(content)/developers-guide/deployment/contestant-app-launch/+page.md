@@ -286,13 +286,9 @@ infra/scripts/load-check/candidate-load-check.sh
 
 Its arguments, accounts and thresholds are described in [§ The candidate load test](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/scripts/load-check/README.md#the-candidate-load-test) of the load check's README.
 
-<!-- capacity-figure-pending -->
+On staging, on 2026-12-09, the candidate load test signed candidates in at 5, 10, 25, 50 and 75 a minute, in five-minute steps, against build `953763b55`, with Auth's `rate_limit_token_refresh` at 600 per 5 minutes. Every step met its thresholds, and no sign-in was refused at any step. Staging served at least **75 sign-in sessions a minute**. Each session signed in with a password to an account that had signed in before, made 20 question moves 15 s apart and three autosave writes. This is **a lower bound, not a maximum**: 75 a minute was the highest step run, and no limit was reached, so no bound was named. At that step the service's CPU peaked at 70.74 %, above the autoscaling target of 60, and the service ran 2 tasks at the end of the run, the ceiling of staging.
 
-- The figure, in sign-in sessions per minute: to be filled from the staging load run.
-- The bound that set it: to be filled from the staging load run.
-- The date it was measured: to be filled from the staging load run.
-- The build it was measured against: to be filled from the staging load run.
-- The peak it was measured against, with its assumptions: to be filled from the staging load run.
+The figure was measured against an assumed peak of **50 sign-ins a minute**: 5,000 candidates, 20 % of them signing in during the first hour, and the peak minute three times that hour's mean. The peak was met. The figure holds for those assumptions and that token limit: a deployment with more candidates, or a first hour that draws a larger share of them, sizes its own `rate_limit_token_refresh` by the rule of [Hosted Supabase settings § The settings](/developers-guide/deployment/hosted-settings#the-settings) and raises its floor for the opening day as [Operations § Election-day scaling](/developers-guide/deployment/operations#election-day-scaling) describes.
 
 ## What this procedure does not cover
 
