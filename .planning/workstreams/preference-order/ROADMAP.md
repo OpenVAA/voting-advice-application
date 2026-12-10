@@ -65,7 +65,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 
 Plans:
 - [x] 211-01-PLAN.md — Core pairwise-encoding helper and its contract tests (MATCH-01)
-- [ ] 211-02-PLAN.md — `PreferenceOrderQuestion` in `@openvaa/data`: validity, bounds, guards, `formatAnswer`, `QuestionInput` placeholder (DATA-01..03)
+- [x] 211-02-PLAN.md — `PreferenceOrderQuestion` in `@openvaa/data`: validity, bounds, guards, `formatAnswer`, `QuestionInput` placeholder (DATA-01..03)
 - [ ] 211-03-PLAN.md — `RankedPreferenceQuestion`, worked distances and properties, reference filter fix (MATCH-01..04)
 - [ ] 211-04-PLAN.md — Borda imputation for parties, closing full run (MATCH-05)
 
@@ -165,7 +165,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
-| 211 | 1/4 | In Progress|  |
+| 211 | 2/4 | In Progress|  |
 | 212 | B | DB-01, DB-02, DB-03 | 3 |
 | 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
 | 214 | C | CAND-01, CAND-02 | 2 |
