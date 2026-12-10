@@ -158,7 +158,7 @@ $$;
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
--- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "minSelections" and "maxSelections": exactly the number of choices when neither is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
@@ -265,18 +265,18 @@ BEGIN
       -- The bounds need the number of choices, so they are checked only when the choices are known
       IF jsonb_typeof(p_valid_choices) = 'array' THEN
         p_choice_count := jsonb_array_length(p_valid_choices);
-        IF jsonb_typeof(p_custom_data -> 'min') = 'number' THEN
-          p_min := (p_custom_data ->> 'min')::numeric;
+        IF jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN
+          p_min := (p_custom_data ->> 'minSelections')::numeric;
         END IF;
-        IF jsonb_typeof(p_custom_data -> 'max') = 'number' THEN
-          p_max := (p_custom_data ->> 'max')::numeric;
+        IF jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN
+          p_max := (p_custom_data ->> 'maxSelections')::numeric;
         END IF;
         IF p_min IS NULL AND p_max IS NULL THEN
           p_min := p_choice_count::numeric;
           p_max := p_choice_count::numeric;
         ELSE
           p_min := COALESCE(p_min, 1::numeric);
-          p_max := LEAST(COALESCE(p_max, p_choice_count::numeric), p_choice_count::numeric);
+          p_max := COALESCE(p_max, p_choice_count::numeric);
         END IF;
         IF p_count < p_min THEN
           RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';

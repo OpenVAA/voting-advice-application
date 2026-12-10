@@ -1,11 +1,11 @@
 --------------------------------------------------------------------------------
 -- Ranking (preferenceOrder) questions and their answers
 --
--- WHAT IT ADDS. The question_type label 'preferenceOrder', appended last. A ranking question keeps at least two choices whose ids are unique non-blank strings, and optional whole-number bounds custom_data "min" and "max" with 1 <= min <= max <= the number of choices. Its answer is a non-empty array of distinct choice id strings whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from min (default 1) to max (default the number of choices).
+-- WHAT IT ADDS. The question_type label 'preferenceOrder', appended last. A ranking question keeps at least two choices whose ids are unique non-blank strings, and optional whole-number bounds custom_data "minSelections" and "maxSelections" with 1 <= minSelections <= maxSelections <= the number of choices. Its answer is a non-empty array of distinct choice id strings whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices).
 --
--- WHAT IT CHANGES. public.validate_answer_value takes a fourth argument, the question's custom_data (DEFAULT NULL), and validates ranking answers. Because its signature changes, the three-argument function is dropped and the four-argument one created, so no overload is left; it keeps its search_path and its default privileges. public.validate_question_choices validates a ranking question's choice ids and bounds. public.validate_answers_jsonb passes the question's custom_data to validate_answer_value. public.validate_question_type_change also re-validates stored answers when custom_data "min" or "max" changes, and passes the new custom_data.
+-- WHAT IT CHANGES. public.validate_answer_value takes a fourth argument, the question's custom_data (DEFAULT NULL), and validates ranking answers. Because its signature changes, the three-argument function is dropped and the four-argument one created, so no overload is left; it keeps its search_path and its default privileges. public.validate_question_choices validates a ranking question's choice ids and bounds, and also refuses a singleChoiceOrdinal, singleChoiceCategorical or multipleChoiceCategorical question whose choice ids repeat, compared as JSON values the way an answer is matched to a choice, so the numbers 1 and 1.0 are one id; for those three types the rule runs on insert and when the choices change, so a question stored with repeated ids stays editable until its choices are edited. It also refuses a multipleChoiceCategorical question whose custom_data "minSelections" is not absent, null or a whole number of at least 0, whose "maxSelections" is not absent, null or a whole number of at least 1, or whose minSelections exceeds its maxSelections; that rule runs on insert, when the type changes and when either bound changes, so a question stored with invalid bounds stays editable until its bounds are edited. public.validate_answers_jsonb passes the question's custom_data to validate_answer_value. public.validate_question_type_change also re-validates stored answers when a ranking question's custom_data "minSelections" or "maxSelections" changes, and passes the new custom_data.
 --
--- WHAT IT LEAVES. Every table, trigger, policy and grant, every other function, and the validation of every other question type.
+-- WHAT IT LEAVES. Every table, trigger, policy and grant, and every other function.
 --------------------------------------------------------------------------------
 ALTER TYPE public.question_type ADD VALUE 'preferenceOrder';
 
@@ -20,7 +20,7 @@ DROP FUNCTION public.validate_answer_value (jsonb, public.question_type, jsonb);
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
--- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "minSelections" and "maxSelections": exactly the number of choices when neither is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
@@ -127,18 +127,18 @@ BEGIN
       -- The bounds need the number of choices, so they are checked only when the choices are known
       IF jsonb_typeof(p_valid_choices) = 'array' THEN
         p_choice_count := jsonb_array_length(p_valid_choices);
-        IF jsonb_typeof(p_custom_data -> 'min') = 'number' THEN
-          p_min := (p_custom_data ->> 'min')::numeric;
+        IF jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN
+          p_min := (p_custom_data ->> 'minSelections')::numeric;
         END IF;
-        IF jsonb_typeof(p_custom_data -> 'max') = 'number' THEN
-          p_max := (p_custom_data ->> 'max')::numeric;
+        IF jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN
+          p_max := (p_custom_data ->> 'maxSelections')::numeric;
         END IF;
         IF p_min IS NULL AND p_max IS NULL THEN
           p_min := p_choice_count::numeric;
           p_max := p_choice_count::numeric;
         ELSE
           p_min := COALESCE(p_min, 1::numeric);
-          p_max := LEAST(COALESCE(p_max, p_choice_count::numeric), p_choice_count::numeric);
+          p_max := COALESCE(p_max, p_choice_count::numeric);
         END IF;
         IF p_count < p_min THEN
           RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';
@@ -159,9 +159,15 @@ $$;
 --   - choices must contain at least 2 elements
 --   - each choice must be an object with an "id" key
 --
+-- For every one of them also:
+--   - the choice ids must be unique, compared as JSON values the way an answer is matched to a choice (is_valid_choice_id), so the numbers 1 and 1.0 are one id; checked on insert and when the choices change, and for preferenceOrder on every write, so an edit that leaves the choices of another type untouched is not refused for them
+--
 -- For preferenceOrder also:
---   - each choice id must be a non-blank string, and the ids must be unique
---   - custom_data "min" and "max" must each be absent, null or a whole number from 1 to the number of choices, and min must not exceed max
+--   - each choice id must be a non-blank string
+--   - custom_data "minSelections" and "maxSelections" must each be absent, null or a whole number from 1 to the number of choices, and minSelections must not exceed maxSelections
+--
+-- For multipleChoiceCategorical also:
+--   - custom_data "minSelections" must be absent, null or a whole number of at least 0, "maxSelections" absent, null or a whole number of at least 1, with no ceiling at the number of choices, and minSelections must not exceed maxSelections; checked on insert, when the type changes and when either bound changes, so a question stored with invalid bounds stays editable until its bounds are edited
 --
 -- Uses is_valid_choice_id helper from 011-validation-functions.sql.
 --------------------------------------------------------------------------------
@@ -171,9 +177,12 @@ SET
 DECLARE
   p_choice JSONB;
   p_choice_count INTEGER;
+  p_key TEXT;
   p_bound JSONB;
   p_min NUMERIC;
   p_max NUMERIC;
+  p_label TEXT;
+  p_lowest NUMERIC;
 BEGIN
   -- Only validate choice-type questions
   IF NEW.type NOT IN ('singleChoiceOrdinal', 'singleChoiceCategorical', 'multipleChoiceCategorical', 'preferenceOrder') THEN
@@ -214,42 +223,47 @@ BEGIN
         RAISE EXCEPTION 'Ranking question choice ids must be non-blank strings';
       END IF;
     END LOOP;
+  END IF;
 
-    IF (SELECT count(DISTINCT c ->> 'id') FROM jsonb_array_elements(NEW.choices) AS c) != p_choice_count THEN
-      RAISE EXCEPTION 'Ranking question choice ids must be unique';
-    END IF;
+  IF (TG_OP = 'INSERT' OR OLD.choices IS DISTINCT FROM NEW.choices OR NEW.type = 'preferenceOrder')
+     AND (SELECT count(DISTINCT c -> 'id') FROM jsonb_array_elements(NEW.choices) AS c) != p_choice_count THEN
+    RAISE EXCEPTION 'Question choice ids must be unique';
+  END IF;
 
-    -- Bounds are compared as numeric, never cast to integer, so an oversized bound is refused rather than overflowing
-    p_bound := NEW.custom_data -> 'min';
-    IF p_bound IS NOT NULL AND p_bound != 'null'::jsonb THEN
+  IF NEW.type = 'preferenceOrder'
+     OR (NEW.type = 'multipleChoiceCategorical'
+         AND (TG_OP = 'INSERT'
+              OR OLD.type IS DISTINCT FROM NEW.type
+              OR OLD.custom_data -> 'minSelections' IS DISTINCT FROM NEW.custom_data -> 'minSelections'
+              OR OLD.custom_data -> 'maxSelections' IS DISTINCT FROM NEW.custom_data -> 'maxSelections')) THEN
+    p_label := CASE NEW.type WHEN 'preferenceOrder' THEN 'Ranking' ELSE 'Multiple-choice' END;
+    -- Bounds are compared as numeric, never cast to integer, so an oversized bound is refused rather than overflowing. The type check stands in its own IF before any cast, because SQL does not guarantee short-circuit evaluation.
+    FOREACH p_key IN ARRAY ARRAY['minSelections', 'maxSelections']
+    LOOP
+      p_bound := NEW.custom_data -> p_key;
+      CONTINUE WHEN p_bound IS NULL OR p_bound = 'null'::jsonb;
       IF jsonb_typeof(p_bound) != 'number' THEN
-        RAISE EXCEPTION 'Ranking question min must be a whole number or null';
+        RAISE EXCEPTION '% question % must be a whole number or null', p_label, p_key;
       END IF;
-      p_min := (p_bound #>> '{}')::numeric;
-      IF p_min != trunc(p_min) THEN
-        RAISE EXCEPTION 'Ranking question min must be a whole number or null';
+      IF (p_bound #>> '{}')::numeric != trunc((p_bound #>> '{}')::numeric) THEN
+        RAISE EXCEPTION '% question % must be a whole number or null', p_label, p_key;
       END IF;
-      IF p_min < 1 OR p_min > p_choice_count THEN
-        RAISE EXCEPTION 'Ranking question min must be between 1 and the number of choices';
+      IF NEW.type = 'preferenceOrder' THEN
+        IF (p_bound #>> '{}')::numeric < 1 OR (p_bound #>> '{}')::numeric > p_choice_count THEN
+          RAISE EXCEPTION 'Ranking question % must be between 1 and the number of choices', p_key;
+        END IF;
+      ELSE
+        p_lowest := CASE p_key WHEN 'minSelections' THEN 0 ELSE 1 END;
+        IF (p_bound #>> '{}')::numeric < p_lowest THEN
+          RAISE EXCEPTION 'Multiple-choice question % must be at least %', p_key, p_lowest;
+        END IF;
       END IF;
-    END IF;
+    END LOOP;
 
-    p_bound := NEW.custom_data -> 'max';
-    IF p_bound IS NOT NULL AND p_bound != 'null'::jsonb THEN
-      IF jsonb_typeof(p_bound) != 'number' THEN
-        RAISE EXCEPTION 'Ranking question max must be a whole number or null';
-      END IF;
-      p_max := (p_bound #>> '{}')::numeric;
-      IF p_max != trunc(p_max) THEN
-        RAISE EXCEPTION 'Ranking question max must be a whole number or null';
-      END IF;
-      IF p_max < 1 OR p_max > p_choice_count THEN
-        RAISE EXCEPTION 'Ranking question max must be between 1 and the number of choices';
-      END IF;
-    END IF;
-
+    p_min := (NEW.custom_data ->> 'minSelections')::numeric;
+    p_max := (NEW.custom_data ->> 'maxSelections')::numeric;
     IF p_min > p_max THEN
-      RAISE EXCEPTION 'Ranking question min must not exceed its max';
+      RAISE EXCEPTION '% question minSelections must not exceed its maxSelections', p_label;
     END IF;
   END IF;
 
@@ -320,7 +334,7 @@ $$ LANGUAGE plpgsql;
 --------------------------------------------------------------------------------
 -- Question edit protection: type, choices and ranking bounds
 --
--- Re-validates every stored answer of the question when its type, its choices or its custom_data "min" or "max" changes, and refuses the edit naming the first entity whose answer would become invalid. Only those two keys of custom_data are compared, so a write of any other key re-validates nothing.
+-- Re-validates every stored answer of the question when its type or its choices change, or, for a ranking (preferenceOrder) question, its custom_data "minSelections" or "maxSelections", and refuses the edit naming the first entity whose answer would become invalid. Only those two keys of custom_data are compared, and only for a ranking, so a write of any other key, or of any key of another type's custom_data, re-validates nothing.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_question_type_change () RETURNS trigger
 SET
@@ -332,8 +346,9 @@ BEGIN
   -- Only act on type, choices or bounds changes
   IF OLD.type IS NOT DISTINCT FROM NEW.type
      AND OLD.choices IS NOT DISTINCT FROM NEW.choices
-     AND (OLD.custom_data -> 'min') IS NOT DISTINCT FROM (NEW.custom_data -> 'min')
-     AND (OLD.custom_data -> 'max') IS NOT DISTINCT FROM (NEW.custom_data -> 'max') THEN
+     AND (NEW.type != 'preferenceOrder'
+          OR ((OLD.custom_data -> 'minSelections') IS NOT DISTINCT FROM (NEW.custom_data -> 'minSelections')
+              AND (OLD.custom_data -> 'maxSelections') IS NOT DISTINCT FROM (NEW.custom_data -> 'maxSelections'))) THEN
     RETURN NEW;
   END IF;
 

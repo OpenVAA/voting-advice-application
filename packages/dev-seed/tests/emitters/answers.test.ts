@@ -123,12 +123,16 @@ function drawRankings(q: TablesInsert<'questions'>): Array<unknown> {
 describe('rankingBoundsOf', () => {
   it.each([
     { label: 'neither bound', customData: undefined, expected: { min: 4, max: 4 } },
-    { label: 'both bounds null', customData: { min: null, max: null }, expected: { min: 4, max: 4 } },
-    { label: 'min only', customData: { min: 2 }, expected: { min: 2, max: 4 } },
-    { label: 'max only', customData: { max: 2 }, expected: { min: 1, max: 2 } },
-    { label: 'both bounds', customData: { min: 2, max: 3 }, expected: { min: 2, max: 3 } },
-    { label: 'bounds above the choice count', customData: { min: 6, max: 9 }, expected: { min: 4, max: 4 } },
-    { label: 'a bound that is not a number', customData: { min: '2' }, expected: { min: 4, max: 4 } }
+    {
+      label: 'both bounds null',
+      customData: { minSelections: null, maxSelections: null },
+      expected: { min: 4, max: 4 }
+    },
+    { label: 'min only', customData: { minSelections: 2 }, expected: { min: 2, max: 4 } },
+    { label: 'max only', customData: { maxSelections: 2 }, expected: { min: 1, max: 2 } },
+    { label: 'both bounds', customData: { minSelections: 2, maxSelections: 3 }, expected: { min: 2, max: 3 } },
+    { label: 'a bound that is not a number', customData: { minSelections: '2' }, expected: { min: 4, max: 4 } },
+    { label: 'the min and max of a number question', customData: { min: 2, max: 3 }, expected: { min: 4, max: 4 } }
   ])('gives the effective bounds for $label', ({ customData, expected }) => {
     expect(rankingBoundsOf(4, customData)).toEqual(expected);
   });
@@ -137,10 +141,10 @@ describe('rankingBoundsOf', () => {
 describe('defaultRandomValidEmit — ranking answers lie in the effective bounds', () => {
   it.each([
     { label: 'neither bound', custom_data: undefined },
-    { label: 'min only', custom_data: { min: 2 } },
-    { label: 'max only', custom_data: { max: 2 } },
-    { label: 'both bounds', custom_data: { min: 2, max: 3 } },
-    { label: 'explicit null bounds', custom_data: { min: null, max: null } }
+    { label: 'min only', custom_data: { minSelections: 2 } },
+    { label: 'max only', custom_data: { maxSelections: 2 } },
+    { label: 'both bounds', custom_data: { minSelections: 2, maxSelections: 3 } },
+    { label: 'explicit null bounds', custom_data: { minSelections: null, maxSelections: null } }
   ])('emits a ranking of distinct choice ids for $label', ({ custom_data }) => {
     const q = mkRankingQ('seed_q_ranking', custom_data);
     const ids = choiceIdsOf(q);

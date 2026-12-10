@@ -8,7 +8,8 @@
  * shape-valid ONLY. Subdimension projection / MISSING_VALUE handling stays in `@openvaa/matching`. This emitter does NOT produce correlated or clustered answers — the latent-factor emitter does that.
  */
 
-import { getEffectiveRankingBounds } from '@openvaa/data';
+import { getCustomDataBounds } from '@openvaa/app-shared';
+import { getEffectiveSelectionBounds } from '@openvaa/data';
 import type { Faker } from '@faker-js/faker';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../ctx';
@@ -111,9 +112,7 @@ const NUMBER_FALLBACK_RANGE = { min: 0, max: 100 } as const;
  * ONE `faker.number.int` draw whatever the range — the pinned-seed determinism contract depends on the number of faker reads per question staying fixed.
  */
 function emitNumberInDeclaredRange(q: TablesInsert<'questions'>, faker: Faker): number {
-  const customData = (q.custom_data ?? {}) as { min?: unknown; max?: unknown };
-  const min = typeof customData.min === 'number' ? customData.min : NUMBER_FALLBACK_RANGE.min;
-  const max = typeof customData.max === 'number' ? customData.max : NUMBER_FALLBACK_RANGE.max;
+  const { min = NUMBER_FALLBACK_RANGE.min, max = NUMBER_FALLBACK_RANGE.max } = getCustomDataBounds(q.custom_data);
   return faker.number.int({ min, max });
 }
 
@@ -138,22 +137,6 @@ function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Arra
 }
 
 /**
- * The effective bounds of a ranking (`preferenceOrder`) question: how many choices an answer must rank at least and may rank at most.
- *
- * Reads the numeric `custom_data.min` and `custom_data.max` and applies `getEffectiveRankingBounds` of `@openvaa/data`, the one rule shared with the data model: when neither bound is set, the answer ranks every choice; otherwise it ranks from `min` (default 1) to `max` (default every choice), both clamped to the choice count. Only a number counts as set.
- *
- * @param choiceCount - The number of choices the question has.
- * @param customData - The question's `custom_data`.
- * @returns The effective `{ min, max }`.
- */
-export function rankingBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
-  const cd = (customData && typeof customData === 'object' ? customData : {}) as { min?: unknown; max?: unknown };
-  const min = typeof cd.min === 'number' ? cd.min : undefined;
-  const max = typeof cd.max === 'number' ? cd.max : undefined;
-  return getEffectiveRankingBounds(choiceCount, min, max);
-}
-
-/**
  * One `faker.helpers.arrayElements` call: a random subset in random order, which is a ready-made ranking.
  */
 function pickRanking(q: TablesInsert<'questions'>, faker: Faker): Array<string> | null {
@@ -161,6 +144,20 @@ function pickRanking(q: TablesInsert<'questions'>, faker: Faker): Array<string> 
   if (choices.length === 0) return null;
   const { min, max } = rankingBoundsOf(choices.length, q.custom_data);
   return faker.helpers.arrayElements(choices, { min, max });
+}
+
+/**
+ * The effective bounds of a ranking (`preferenceOrder`) question: how many choices an answer must rank at least and may rank at most.
+ *
+ * Reads the numeric `custom_data.minSelections` and `custom_data.maxSelections` and applies `getEffectiveSelectionBounds` of `@openvaa/data`, the one rule shared with the data model: when neither bound is set, the answer ranks every choice; otherwise it ranks from `minSelections` (default 1) to `maxSelections` (default every choice). Only a number counts as set. The database refuses a question whose bound lies above its choice count, so the data model's clamp of such a bound never applies to a seeded question.
+ *
+ * @param choiceCount - The number of choices the question has.
+ * @param customData - The question's `custom_data`.
+ * @returns The effective `{ min, max }`.
+ */
+export function rankingBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
+  const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
+  return getEffectiveSelectionBounds(choiceCount, min, max);
 }
 
 function extractChoiceIds(q: TablesInsert<'questions'>): Array<string> {
