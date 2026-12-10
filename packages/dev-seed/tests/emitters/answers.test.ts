@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { defaultRandomValidEmit } from '../../src/emitters/answers';
+import { defaultRandomValidEmit, rankingBoundsOf } from '../../src/emitters/answers';
 import { makeCtx } from '../utils';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 
@@ -88,5 +88,83 @@ describe('defaultRandomValidEmit — number answers respect the declared range (
     ).toEqual([]);
     // The fallback must remain a real span, not a collapsed constant.
     expect(new Set(values).size).toBeGreaterThan(1);
+  });
+});
+
+const RANKING_CHOICES = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+
+function mkRankingQ(extId: string, customData?: unknown): TablesInsert<'questions'> {
+  return {
+    external_id: extId,
+    project_id: PROJECT_UUID,
+    type: 'preferenceOrder' satisfies Enums<'question_type'>,
+    category_id: CATEGORY_UUID,
+    choices: RANKING_CHOICES,
+    ...(customData !== undefined ? { custom_data: customData } : {})
+  } as TablesInsert<'questions'>;
+}
+
+/** Read the choice ids back off the row — never hardcoded in the assertion. */
+function choiceIdsOf(q: TablesInsert<'questions'>): Array<string> {
+  return (q.choices as Array<{ id: string }>).map((c) => c.id);
+}
+
+/** Draw `ITERATIONS` rankings for `q` through the production emit path, with one shared `Ctx`. */
+function drawRankings(q: TablesInsert<'questions'>): Array<unknown> {
+  const ctx = makeCtx();
+  const cand = { external_id: 'seed_c_test', project_id: PROJECT_UUID } as TablesInsert<'candidates'>;
+  const out: Array<unknown> = [];
+  for (let i = 0; i < ITERATIONS; i++) {
+    out.push(defaultRandomValidEmit(cand, [q], ctx)[q.external_id as string].value);
+  }
+  return out;
+}
+
+describe('rankingBoundsOf', () => {
+  it.each([
+    { label: 'neither bound', customData: undefined, expected: { min: 4, max: 4 } },
+    { label: 'both bounds null', customData: { min: null, max: null }, expected: { min: 4, max: 4 } },
+    { label: 'min only', customData: { min: 2 }, expected: { min: 2, max: 4 } },
+    { label: 'max only', customData: { max: 2 }, expected: { min: 1, max: 2 } },
+    { label: 'both bounds', customData: { min: 2, max: 3 }, expected: { min: 2, max: 3 } },
+    { label: 'bounds above the choice count', customData: { min: 6, max: 9 }, expected: { min: 4, max: 4 } },
+    { label: 'a bound that is not a number', customData: { min: '2' }, expected: { min: 4, max: 4 } }
+  ])('gives the effective bounds for $label', ({ customData, expected }) => {
+    expect(rankingBoundsOf(4, customData)).toEqual(expected);
+  });
+});
+
+describe('defaultRandomValidEmit — ranking answers lie in the effective bounds', () => {
+  it.each([
+    { label: 'neither bound', custom_data: undefined },
+    { label: 'min only', custom_data: { min: 2 } },
+    { label: 'max only', custom_data: { max: 2 } },
+    { label: 'both bounds', custom_data: { min: 2, max: 3 } },
+    { label: 'explicit null bounds', custom_data: { min: null, max: null } }
+  ])('emits a ranking of distinct choice ids for $label', ({ custom_data }) => {
+    const q = mkRankingQ('seed_q_ranking', custom_data);
+    const ids = choiceIdsOf(q);
+    const { min, max } = rankingBoundsOf(ids.length, q.custom_data);
+    const values = drawRankings(q);
+    const offenders = values.filter(
+      (v) =>
+        !Array.isArray(v) ||
+        v.length < min ||
+        v.length > max ||
+        new Set(v).size !== v.length ||
+        v.some((id) => typeof id !== 'string' || !ids.includes(id))
+    );
+    expect(
+      offenders,
+      `${offenders.length}/${ITERATIONS} emitted rankings are not distinct choice ids of length in [${min}, ${max}]`
+    ).toEqual([]);
+    const rankings = values as Array<Array<string>>;
+    expect(new Set(rankings.map((r) => r.join(','))).size).toBeGreaterThan(1);
+    if (min < max) expect(new Set(rankings.map((r) => r.length)).size).toBeGreaterThan(1);
+  });
+
+  it('emits null for a ranking question without choices', () => {
+    const q = { ...mkRankingQ('seed_q_ranking_empty'), choices: [] } as TablesInsert<'questions'>;
+    expect(drawRankings(q)[0]).toBeNull();
   });
 });

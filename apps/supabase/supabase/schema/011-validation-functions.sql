@@ -5,7 +5,7 @@
 -- - is_valid_choice_id(jsonb, jsonb) - whether a value is the id of one of the given choices
 -- - is_image(jsonb) - whether a JSONB value is a well-formed StoredImage object
 -- - validate_image(jsonb) - raise a rule-specific error if a JSONB value is not a well-formed StoredImage object
--- - validate_answer_value(jsonb, question_type, jsonb) - validate an answer value against its question type
+-- - validate_answer_value(jsonb, question_type, jsonb, jsonb) - validate an answer value against its question type, its choices and its custom data
 -- - nomination_shape_rule(nomination_shape, entity_type) - which entity types a nomination shape admits, and where a candidate needs a parent
 -- - validate_nomination() - enforce nomination tenancy, the nomination-shape rule, the constituency rule, hierarchy and parent consistency
 -- - nomination_requests_parent(jsonb) - whether a nomination's custom data asks for a parent that is not in the system
@@ -158,11 +158,13 @@ $$;
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice IDs whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
   p_q_type public.question_type,
-  p_valid_choices JSONB DEFAULT NULL
+  p_valid_choices JSONB DEFAULT NULL,
+  p_custom_data JSONB DEFAULT NULL
 ) RETURNS VOID LANGUAGE plpgsql
 SET
   search_path = '' AS $$
@@ -170,6 +172,10 @@ DECLARE
   p_answer_value JSONB;
   p_answer_info JSONB;
   p_item JSONB;
+  p_count INTEGER;
+  p_choice_count INTEGER;
+  p_min NUMERIC;
+  p_max NUMERIC;
 BEGIN
   p_answer_value := p_answer_val -> 'value';
 
@@ -236,6 +242,49 @@ BEGIN
       END LOOP;
     WHEN 'image' THEN
       PERFORM public.validate_image(p_answer_value);
+    WHEN 'preferenceOrder' THEN
+      IF jsonb_typeof(p_answer_value) != 'array' THEN
+        RAISE EXCEPTION 'Answer for ranking question must be an array';
+      END IF;
+      p_count := jsonb_array_length(p_answer_value);
+      IF p_count = 0 THEN
+        RAISE EXCEPTION 'Answer for ranking question must rank at least one choice';
+      END IF;
+      FOR p_item IN SELECT * FROM jsonb_array_elements(p_answer_value)
+      LOOP
+        IF jsonb_typeof(p_item) NOT IN ('string', 'number') THEN
+          RAISE EXCEPTION 'Each item in ranking answer must be a choice ID (string or number)';
+        END IF;
+        IF NOT public.is_valid_choice_id(p_item, p_valid_choices) THEN
+          RAISE EXCEPTION 'Ranking answer choice ID not in valid choices';
+        END IF;
+      END LOOP;
+      IF (SELECT count(DISTINCT e) FROM jsonb_array_elements(p_answer_value) AS e) != p_count THEN
+        RAISE EXCEPTION 'Ranking answer must not rank a choice twice';
+      END IF;
+      -- The bounds need the number of choices, so they are checked only when the choices are known
+      IF jsonb_typeof(p_valid_choices) = 'array' THEN
+        p_choice_count := jsonb_array_length(p_valid_choices);
+        IF jsonb_typeof(p_custom_data -> 'min') = 'number' THEN
+          p_min := (p_custom_data ->> 'min')::numeric;
+        END IF;
+        IF jsonb_typeof(p_custom_data -> 'max') = 'number' THEN
+          p_max := (p_custom_data ->> 'max')::numeric;
+        END IF;
+        IF p_min IS NULL AND p_max IS NULL THEN
+          p_min := p_choice_count::numeric;
+          p_max := p_choice_count::numeric;
+        ELSE
+          p_min := COALESCE(p_min, 1::numeric);
+          p_max := LEAST(COALESCE(p_max, p_choice_count::numeric), p_choice_count::numeric);
+        END IF;
+        IF p_count < p_min THEN
+          RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';
+        END IF;
+        IF p_count > p_max THEN
+          RAISE EXCEPTION 'Ranking answer ranks more choices than the question allows';
+        END IF;
+      END IF;
   END CASE;
 END;
 $$;

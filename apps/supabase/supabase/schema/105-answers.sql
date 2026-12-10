@@ -6,7 +6,7 @@
 -- Features:
 --   1. Smart validation trigger: validates only changed answer keys on UPDATE
 --   2. Question delete cascade: removes orphaned answer keys when a question is deleted
---   3. Question type change protection: prevents type changes that would invalidate existing answers
+--   3. Question edit protection: prevents a change of type, choices or ranking bounds that would invalidate existing answers
 --
 -- Depends on: 102-entities.sql, 103-questions.sql
 --------------------------------------------------------------------------------
@@ -47,7 +47,7 @@ BEGIN
       CONTINUE;
     END IF;
 
-    SELECT q.type, q.choices
+    SELECT q.type, q.choices, q.custom_data
     INTO p_question_record
     FROM public.questions q
     WHERE q.id = p_question_id::uuid
@@ -60,7 +60,8 @@ BEGIN
     PERFORM public.validate_answer_value(
       p_answer_value,
       p_question_record.type,
-      p_question_record.choices
+      p_question_record.choices,
+      p_question_record.custom_data
     );
   END LOOP;
 
@@ -102,7 +103,9 @@ AFTER DELETE ON public.questions FOR EACH ROW
 EXECUTE FUNCTION public.cascade_question_delete_to_jsonb_answers ();
 
 --------------------------------------------------------------------------------
--- Question type/choices change protection
+-- Question edit protection: type, choices and ranking bounds
+--
+-- Re-validates every stored answer of the question when its type, its choices or its custom_data "min" or "max" changes, and refuses the edit naming the first entity whose answer would become invalid. Only those two keys of custom_data are compared, so a write of any other key re-validates nothing.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_question_type_change () RETURNS trigger
 SET
@@ -111,9 +114,11 @@ DECLARE
   p_entity_record record;
   p_valid_choices jsonb;
 BEGIN
-  -- Only act on type or choices changes
+  -- Only act on type, choices or bounds changes
   IF OLD.type IS NOT DISTINCT FROM NEW.type
-     AND OLD.choices IS NOT DISTINCT FROM NEW.choices THEN
+     AND OLD.choices IS NOT DISTINCT FROM NEW.choices
+     AND (OLD.custom_data -> 'min') IS NOT DISTINCT FROM (NEW.custom_data -> 'min')
+     AND (OLD.custom_data -> 'max') IS NOT DISTINCT FROM (NEW.custom_data -> 'max') THEN
     RETURN NEW;
   END IF;
 
@@ -128,9 +133,9 @@ BEGIN
       AND c.answers ? OLD.id::text
   LOOP
     BEGIN
-      PERFORM public.validate_answer_value(p_entity_record.answer_value, NEW.type, p_valid_choices);
+      PERFORM public.validate_answer_value(p_entity_record.answer_value, NEW.type, p_valid_choices, NEW.custom_data);
     EXCEPTION WHEN OTHERS THEN
-      RAISE EXCEPTION 'Cannot change question % type/choices: existing answer for candidate % would be invalid: %',
+      RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for candidate % would be invalid: %',
         NEW.id, p_entity_record.id, SQLERRM;
     END;
   END LOOP;
@@ -143,9 +148,9 @@ BEGIN
       AND o.answers ? OLD.id::text
   LOOP
     BEGIN
-      PERFORM public.validate_answer_value(p_entity_record.answer_value, NEW.type, p_valid_choices);
+      PERFORM public.validate_answer_value(p_entity_record.answer_value, NEW.type, p_valid_choices, NEW.custom_data);
     EXCEPTION WHEN OTHERS THEN
-      RAISE EXCEPTION 'Cannot change question % type/choices: existing answer for organization % would be invalid: %',
+      RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for organization % would be invalid: %',
         NEW.id, p_entity_record.id, SQLERRM;
     END;
   END LOOP;
