@@ -174,6 +174,28 @@ describe('RankingInput — locked and disabled', () => {
     expect(root.querySelector(START_OVER)).toBeNull();
   });
 
+  it('gives a locked row its rank in text for assistive technology, and every list the list role', () => {
+    const { root } = renderRanking({ locked: true, value: ['b', 'c'], max: 2, min: 1 });
+    const ranks = [...root.querySelectorAll('[data-ranked-item] [data-testid="ranked-rank"]')];
+    expect(ranks.map((el) => el.textContent?.trim())).toEqual([
+      `${msg('components.ranking.rankPosition', { position: 1, count: 2 })},`,
+      `${msg('components.ranking.rankPosition', { position: 2, count: 2 })},`
+    ]);
+    for (const el of ranks) {
+      expect(el.classList.contains('sr-only')).toBe(true);
+      expect(el.closest('[aria-hidden="true"]')).toBeNull();
+    }
+    expect(root.querySelector('ol')?.getAttribute('role')).toBe('list');
+    expect(root.querySelector('[data-testid="ranking-unranked"]')?.getAttribute('role')).toBe('list');
+  });
+
+  it('names the rank through the controls only when not locked, and gives the pool the list role', () => {
+    const { root } = renderRanking({ value: ['b'] });
+    expect(root.querySelector('[data-testid="ranked-rank"]')).toBeNull();
+    expect(root.querySelector('ol')?.getAttribute('role')).toBe('list');
+    expect(root.querySelector('[data-testid="ranking-pool"]')?.getAttribute('role')).toBe('list');
+  });
+
   it('disables every button when disabled, and a click changes nothing', async () => {
     const h = renderRanking({ disabled: true, value: ['a'] });
     const buttons = [...h.root.querySelectorAll<HTMLButtonElement>('button')];

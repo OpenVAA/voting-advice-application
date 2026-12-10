@@ -6,7 +6,7 @@ How many choices must be ranked follows the effective bounds of `min` and `max` 
 - Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
-- `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. `disabled` renders every control disabled.
+- `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. Each locked row states its rank in visually hidden text. `disabled` renders every control disabled.
 
 ### Properties
 See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group.
@@ -240,7 +240,8 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   <div class="relative min-h-48" data-testid="ranking-list" {@attach dropZone}>
     {#if selection.selected.length}
       <!-- Rendered by position, not keyed: a keyed row moved in the document drops the focus of its pressed button -->
-      <ol class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
+      <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
+      <ol role="list" class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
         {#each selection.selected as choice, index}
           <li class="col-span-2 grid grid-cols-subgrid items-center">
             <RankNumber n={index + 1} max={bounds.max} />
@@ -269,6 +270,10 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   aria-hidden="true"
                   data-item-id={choice.id}
                   {@attach dragHandle}><Icon name="dragHandle" /></span>
+              {/if}
+              {#if locked}
+                <!-- The rank number is hidden from assistive technology, and a locked row has no control to carry the rank in its name -->
+                <span class="sr-only" data-testid="ranked-rank">{rankPosition(index)},</span>
               {/if}
               <span class="grow" data-testid="ranked-label">{choice.label}</span>
               {#if !locked}
@@ -320,7 +325,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     <p class="small-label mt-md mb-sm text-secondary" data-testid="ranking-not-ranked">
       {t('components.ranking.notRanked')}
     </p>
-    <ul class="gap-xs m-0 flex list-none flex-col p-0" data-testid="ranking-unranked">
+    <ul role="list" class="gap-xs m-0 flex list-none flex-col p-0" data-testid="ranking-unranked">
       {#each selection.pool as choice (choice.id)}
         <li>{choice.label}</li>
       {/each}
@@ -340,6 +345,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     <div class="mt-lg">
       <p id="{baseId}-pool-label" class="small-label mb-sm text-secondary">{t('components.ranking.poolLabel')}</p>
       <ul
+        role="list"
         class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0"
         aria-labelledby="{baseId}-pool-label"
         data-testid="ranking-pool">
