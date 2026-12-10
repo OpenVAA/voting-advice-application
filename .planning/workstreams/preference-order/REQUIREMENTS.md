@@ -31,7 +31,7 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 - [x] **DB-01**: The database accepts `preferenceOrder` as a question type, with its choices and min/max validated in the question's settings
 - [x] **DB-02**: The answer validation accepts a valid ranking and refuses duplicates, unknown ids and counts outside the bounds; each refusal has a pgTAP test
-- [ ] **DB-03**: The stored-answer schema in `app-shared` and the generated database types know the type; bulk import accepts ranking questions
+- [x] **DB-03**: The stored-answer schema in `app-shared` and the generated database types know the type; bulk import accepts ranking questions
 
 ### Ranking input (INPUT)
 

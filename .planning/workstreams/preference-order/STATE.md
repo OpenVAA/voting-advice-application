@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: executing
-stopped_at: Completed 211-04-PLAN.md
-last_updated: "2026-12-10T10:14:39.113Z"
+status: verifying
+stopped_at: Completed 212-02-PLAN.md
+last_updated: "2026-12-10T11:16:47.978Z"
 last_activity: 2026-12-10
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 9
-  completed_plans: 5
-  percent: 17
+  completed_plans: 6
+  percent: 33
 ---
 
 # Project State
@@ -28,16 +28,16 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 
 Phase: 212 (ranking-questions-in-the-database-and-bulk-import) — EXECUTING
 Plan: 2 of 2
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10
 
-Progress: [██████░░░░] 56%
+Progress: [███████░░░] 67%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
 **Current Plan:** 1
-**Last full run on record:** `tests/e2e-runs/211-full`, 1018/1018 (Phase 211's closing run). It is the baseline for Phase 212's deltas.
+**Last full run on record:** `tests/e2e-runs/212-full`, 1018/1018 at `5b694689f` (Phase 212's closing run). It is the baseline for Phase 213's deltas.
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Progress: [██████░░░░] 56%
 |-------|-------|-------|----------|
 | 211 | 4 | - | - |
 | Phase 212 P01 | 55min | 3 tasks | 18 files |
+| Phase 212 P02 | 85min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -79,6 +80,7 @@ Progress: [██████░░░░] 56%
 - [Phase 211]: 211-04: party ranking imputation is a bucket-average Borda count (unranked share the mean of remaining positions, ties by choice order, truncated to effectiveMax)
 - [Phase 211]: review WR-01 operator ruling (2026-12-10): the imputed party ranking is the partial order the Borda scores support. It ends before the first tie and before choices scoring no more than an unranked choice; ties are never broken by choice order, and a tie at the top imputes nothing
 - [Phase 211]: 211-04: /spike/preference-order listed in PAGES_WITHOUT_PAGEVIEW; remove the entry with the route
+- [Phase 212]: 212-02: the Supabase provider lifts numeric custom_data.min/max onto number and preferenceOrder rows; dev-seed's rankingBoundsOf delegates to getEffectiveRankingBounds of @openvaa/data
 
 ### Pending Todos
 
@@ -97,6 +99,6 @@ Progress: [██████░░░░] 56%
 
 ## Session Continuity
 
-Last session: 2026-12-10T10:14:35.097Z
+Last session: 2026-12-10T11:16:43.186Z
 Stopped at: Completed 211-04-PLAN.md
 Resume file: None
