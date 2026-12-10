@@ -87,8 +87,8 @@
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=1": "1 more to rank.",
-            "count=*": "{count} more to rank."
+            "count=1": "1 left to rank.",
+            "count=*": "{count} left to rank."
           }
         }
       ],
