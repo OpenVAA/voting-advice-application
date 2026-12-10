@@ -83,7 +83,9 @@ export function createAnswerAutosave({
   async function attempt(questionId: Id): Promise<'saved' | 'failed' | 'changed'> {
     refusedByLock.set(questionId, false);
     try {
-      const save = targets.get(questionId) ?? userData.answerSaver();
+      const save = targets.get(questionId);
+      // A write goes only to the entity its text was staged on, never to whichever entity is loaded now.
+      if (!save) throw new Error(`Autosave of question ${questionId} has no entity bound to it`);
       const result = await save([questionId]);
       if (result.type === 'success') return 'saved';
       if (result.type === 'changed') return 'changed';

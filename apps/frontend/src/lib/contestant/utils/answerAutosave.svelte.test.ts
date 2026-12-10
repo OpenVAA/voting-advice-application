@@ -282,4 +282,17 @@ describe('createAnswerAutosave', () => {
     writes[1].resolve({ type: 'success' });
     await settle();
   });
+
+  it('fails a write that has no entity bound to it, and writes it to no entity, not even the loaded one', async () => {
+    const onFailed = vi.fn();
+    const { autosave, userData, saveAnswers, writtenEntities } = setup(onFailed);
+    userData.answerSaver.mockReturnValueOnce(undefined as never);
+    autosave.stage('q', { value: 'a' });
+    await settle();
+    expect(saveAnswers).not.toHaveBeenCalled();
+    expect(writtenEntities).toEqual([]);
+    expect(autosave.status('q')).toBe('failed');
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith('q', { refusedByLock: false });
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Autosave of question q failed'));
+  });
 });
