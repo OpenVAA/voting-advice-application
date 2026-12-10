@@ -27,18 +27,20 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
   const poolStyle = $derived<'rows' | 'chips'>(poolRows ? 'rows' : 'chips');
 </script>
 
-<main class="mx-auto max-w-xl p-lg">
-  <h1 class="text-xl mb-md">Preference order spike</h1>
-  <nav class="mb-lg flex gap-sm">
+<main class="p-lg mx-auto max-w-xl">
+  <h1 class="mb-md text-xl">Preference order spike</h1>
+  <nav class="mb-lg gap-sm flex">
     {#each VARIANTS as v}
       <a class="btn btn-sm" class:btn-primary={v === variant} href="?v={v}" data-sveltekit-reload>{v}</a>
     {/each}
   </nav>
 
-  <fieldset class="mb-lg flex flex-wrap gap-lg text-sm" data-testid="spike-toggles">
+  <fieldset class="mb-lg gap-lg flex flex-wrap text-sm" data-testid="spike-toggles">
     <legend class="sr-only">Spike options</legend>
-    <label class="flex items-center gap-sm"><input type="checkbox" class="toggle toggle-sm" bind:checked={poolRows} /> Pool as rows</label>
-    <label class="flex items-center gap-sm"><input type="checkbox" class="toggle toggle-sm" bind:checked={removable} /> Removable (partial ranking)</label>
+    <label class="gap-sm flex items-center"
+      ><input type="checkbox" class="toggle toggle-sm" bind:checked={poolRows} /> Pool as rows</label>
+    <label class="gap-sm flex items-center"
+      ><input type="checkbox" class="toggle toggle-sm" bind:checked={removable} /> Removable (partial ranking)</label>
   </fieldset>
 
   {#key variant}
@@ -47,15 +49,44 @@ Spike 041–044 demo: /spike/preference-order?v=041a|041b|042a|042b|044. Deleted
     {:else if variant === '041b'}
       <RankingGrab id="q1" label="Policy priorities" items={ITEMS} bind:value />
     {:else if variant === '042a'}
-      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value {poolStyle} {removable} variant="042a" drag="native" />
+      <RankingButtons
+        id="q1"
+        label="Policy priorities"
+        items={ITEMS}
+        bind:value
+        {poolStyle}
+        {removable}
+        variant="042a"
+        drag="native" />
     {:else if variant === '042b'}
-      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value {poolStyle} {removable} variant="042b" drag="pointer" />
+      <RankingButtons
+        id="q1"
+        label="Policy priorities"
+        items={ITEMS}
+        bind:value
+        {poolStyle}
+        {removable}
+        variant="042b"
+        drag="pointer" />
     {:else}
-      <RankingButtons id="q1" label="Policy priorities" items={ITEMS} bind:value {poolStyle} {removable} variant="044" drag="pointer" />
+      <RankingButtons
+        id="q1"
+        label="Policy priorities"
+        items={ITEMS}
+        bind:value
+        {poolStyle}
+        {removable}
+        variant="044"
+        drag="pointer" />
       <section class="mt-xl" data-testid="display-section">
         <h2 class="text-md mb-sm">Comparison (EntityOpinions)</h2>
         <div class="mb-lg max-w-md">
-          <RankingCompare items={ITEMS} entityAnswer={CANDIDATE} voterAnswer={value} entityLabel="Virtanen" caption="Policy priorities: Virtanen’s ranking and yours" />
+          <RankingCompare
+            items={ITEMS}
+            entityAnswer={CANDIDATE}
+            voterAnswer={value}
+            entityLabel="Virtanen"
+            caption="Policy priorities: Virtanen’s ranking and yours" />
         </div>
         <h2 class="text-md mb-sm">Candidate's answer (InfoAnswer / entity opinions)</h2>
         <RankingDisplay items={ITEMS} answer={CANDIDATE} otherAnswer={value} />

@@ -20,8 +20,18 @@ function setup(options: { ordered?: boolean; removable?: boolean } = {}, initial
       options: () => options
     });
   });
-  const ids = (list: Array<{ id: Id }>) => list.map((i) => i.id);
-  return { selection, changes, ids, cleanup, get value() { return value; } };
+  function ids(list: Array<{ id: Id }>) {
+    return list.map((i) => i.id);
+  }
+  return {
+    selection,
+    changes,
+    ids,
+    cleanup,
+    get value() {
+      return value;
+    }
+  };
 }
 
 describe('OrderedSelection', () => {
@@ -32,7 +42,7 @@ describe('OrderedSelection', () => {
     cleanup();
   });
 
-  it('follows the items\' order when unordered, whatever the order of value', () => {
+  it("follows the items' order when unordered, whatever the order of value", () => {
     const { selection, ids, cleanup } = setup({}, ['c', 'a']);
     expect(ids(selection.selected)).toEqual(['a', 'c']);
     cleanup();
