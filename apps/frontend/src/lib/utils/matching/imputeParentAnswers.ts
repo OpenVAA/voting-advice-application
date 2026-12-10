@@ -114,15 +114,14 @@ export function imputeParentAnswers<
           // 3. Number questions use median NB. An option to use mean could be provided
         } else if (isObjectType(question, OBJECT_TYPE.NumberQuestion)) {
           value = median(answers.filter((v) => typeof v === 'number'));
-          // 4. Preference order questions use the Borda count. Child values that ensure to missing are skipped and stale ids dropped
+          // 4. Preference order questions use the Borda count, which ranks only the choices the children's scores strictly order. Child values that ensure to missing are skipped and stale ids dropped
         } else if (isObjectType(question, OBJECT_TYPE.PreferenceOrderQuestion)) {
           const rankings = answers.map((a) => question.ensureValue(a)).filter((v) => Array.isArray(v));
-          if (rankings.length > 0)
-            value = borda({
-              choiceIds: question.choices.map((c) => c.id),
-              rankings,
-              maxLength: question.effectiveMax
-            });
+          const ranking =
+            rankings.length > 0
+              ? borda({ choiceIds: question.choices.map((c) => c.id), rankings, maxLength: question.effectiveMax })
+              : [];
+          if (ranking.length > 0) value = ranking;
         }
       } catch (e) {
         log.error(`Matching.imputeParentAnswers: Error imputing answer for question ${question.id}`, { err: e });

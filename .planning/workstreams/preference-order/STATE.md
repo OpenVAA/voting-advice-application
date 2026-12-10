@@ -76,6 +76,7 @@ Progress: [████░░░░░░] 44%
 - [Phase 211]: 211-03: the matching reference filter drops a question whose voter answer normalises to all-missing; normalizeValue errors propagate and partly missing vectors still throw
 - [Phase 211]: 211-03: RankedPreferenceQuestion rejects unknown, repeated and non-string ids before delegating to normalizePreferenceOrder
 - [Phase 211]: 211-04: party ranking imputation is a bucket-average Borda count (unranked share the mean of remaining positions, ties by choice order, truncated to effectiveMax)
+- [Phase 211]: review WR-01 operator ruling (2026-12-10): the imputed party ranking is the partial order the Borda scores support. It ends before the first tie and before choices scoring no more than an unranked choice; ties are never broken by choice order, and a tie at the top imputes nothing
 - [Phase 211]: 211-04: /spike/preference-order listed in PAGES_WITHOUT_PAGEVIEW; remove the entry with the route
 
 ### Pending Todos

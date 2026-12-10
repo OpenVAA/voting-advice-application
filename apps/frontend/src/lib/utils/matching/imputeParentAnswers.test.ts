@@ -252,12 +252,12 @@ describe('imputeParentAnswers', () => {
       const parent = makeFakeOrgParent({
         id: 'org1',
         ownAnswers: {},
-        candidates: makeRankingChildren([['A', 'B', 'C', 'D'], ['B', 'A', 'C', 'D'], ['D']])
+        candidates: makeRankingChildren([['A', 'B', 'C', 'D'], ['A', 'B', 'D', 'C'], ['D']])
       });
 
       const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
-      // A and B tie on 6 and break by choice order; C and D tie on 3
-      expect(proxy.answers['rank-q']?.value).toEqual(['A', 'B', 'C', 'D']);
+      // A 7, B 5, D 4, C 2
+      expect(proxy.answers['rank-q']?.value).toEqual(['A', 'B', 'D', 'C']);
 
       const algorithm = new MatchingAlgorithm({
         distanceMetric: DISTANCE_METRIC.Manhattan,
@@ -265,7 +265,7 @@ describe('imputeParentAnswers', () => {
       });
       const [match] = algorithm.match({
         questions: [question],
-        reference: { answers: { 'rank-q': { value: ['A', 'B', 'C', 'D'] } } },
+        reference: { answers: { 'rank-q': { value: ['A', 'B', 'D', 'C'] } } },
         targets: [proxy]
       });
       expect(match.distance).toBeLessThan(1);
@@ -300,7 +300,7 @@ describe('imputeParentAnswers', () => {
         }
       } as never;
       const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
-      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'B', 'A', 'C']);
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'B']);
     });
 
     it('skips child values that ensure to missing and counts the valid rankings beside them', () => {
@@ -311,8 +311,8 @@ describe('imputeParentAnswers', () => {
         candidates: makeRankingChildren([[], 'A', ['A', 'A'], ['D', 'C'], ['D']])
       });
       const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
-      // D>C and D alone: D 6, C 3, A 1.5, B 1.5
-      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'C', 'A', 'B']);
+      // D>C and D alone: D 6, C 3, A 1.5, B 1.5, the score of a choice nobody ranks
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'C']);
     });
 
     it('imputes nothing when every child value is skipped', () => {
@@ -334,7 +334,7 @@ describe('imputeParentAnswers', () => {
         candidates: makeRankingChildren([['X', 'D', 'B']])
       });
       const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
-      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'B', 'A', 'C']);
+      expect(proxy.answers['rank-q']?.value).toEqual(['D', 'B']);
     });
 
     it("truncates the imputed ranking to the question's effective max", () => {
@@ -342,10 +342,24 @@ describe('imputeParentAnswers', () => {
       const parent = makeFakeOrgParent({
         id: 'org1',
         ownAnswers: {},
-        candidates: makeRankingChildren([['A', 'B', 'C', 'D'], ['B', 'A', 'C', 'D'], ['D']])
+        candidates: makeRankingChildren([['A', 'B', 'C', 'D'], ['A', 'B', 'D', 'C'], ['D']])
       });
       const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
       expect(proxy.answers['rank-q']?.value).toEqual(['A', 'B']);
+    });
+
+    it("imputes nothing when the candidates' top choices tie", () => {
+      const question = makeRankingQuestion();
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: {},
+        candidates: makeRankingChildren([
+          ['A', 'B'],
+          ['B', 'A']
+        ])
+      });
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      expect(proxy.answers['rank-q']).toBeUndefined();
     });
 
     it('ensures and aggregates the raw rankings of organization proxies for an alliance', () => {
@@ -361,7 +375,7 @@ describe('imputeParentAnswers', () => {
         questions: [question],
         childProxies: childProxies as never
       });
-      expect(proxy.answers['rank-q']?.value).toEqual(['C', 'B', 'A', 'D']);
+      expect(proxy.answers['rank-q']?.value).toEqual(['C', 'B']);
     });
   });
 });

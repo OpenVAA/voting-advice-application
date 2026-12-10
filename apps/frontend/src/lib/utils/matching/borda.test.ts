@@ -10,33 +10,59 @@ describe('borda', () => {
     );
   });
 
-  test('Should score unranked choices by the mean of the remaining positions and break ties by choice order', () => {
-    const rankings = [['A', 'B', 'C', 'D'], ['B', 'A', 'C', 'D'], ['D']];
-    expect(borda({ choiceIds, rankings, maxLength: 4 })).toEqual(['A', 'B', 'C', 'D']);
+  test('Should score unranked choices by the mean of the remaining positions', () => {
+    // A 7, B 5, D 4, C 2
+    const rankings = [['A', 'B', 'C', 'D'], ['A', 'B', 'D', 'C'], ['D']];
+    expect(borda({ choiceIds, rankings, maxLength: 4 })).toEqual(['A', 'B', 'D', 'C']);
   });
 
   test('Should truncate the result to maxLength', () => {
-    const rankings = [['A', 'B', 'C', 'D'], ['B', 'A', 'C', 'D'], ['D']];
+    const rankings = [['A', 'B', 'C', 'D'], ['A', 'B', 'D', 'C'], ['D']];
     expect(borda({ choiceIds, rankings, maxLength: 2 })).toEqual(['A', 'B']);
+    expect(borda({ choiceIds, rankings, maxLength: 0 })).toEqual([]);
   });
 
-  test('Should count partial rankings of different lengths equally', () => {
-    expect(borda({ choiceIds, rankings: [['C'], ['C', 'B']], maxLength: 4 })).toEqual(['C', 'B', 'A', 'D']);
+  test('Should count partial rankings of different lengths equally and leave choices nobody ranked unranked', () => {
+    // C 6, B 3, A 1.5, D 1.5; a choice no ranking ranks scores 1.5
+    expect(borda({ choiceIds, rankings: [['C'], ['C', 'B']], maxLength: 4 })).toEqual(['C', 'B']);
   });
 
-  test('Should order the unranked choices of a single partial ranking by choice order', () => {
-    expect(borda({ choiceIds, rankings: [['D', 'B']], maxLength: 4 })).toEqual(['D', 'B', 'A', 'C']);
-  });
-
-  test('Should return a single complete ranking unchanged', () => {
+  test('Should return a single ranking unchanged', () => {
+    expect(borda({ choiceIds, rankings: [['D', 'B']], maxLength: 4 })).toEqual(['D', 'B']);
     expect(borda({ choiceIds, rankings: [['C', 'A', 'D', 'B']], maxLength: 4 })).toEqual(['C', 'A', 'D', 'B']);
+  });
+
+  test('Should end the ranking before choices that tie', () => {
+    // A 6, B 3, C 3, D 0
+    expect(
+      borda({
+        choiceIds,
+        rankings: [
+          ['A', 'B', 'C', 'D'],
+          ['A', 'C', 'B', 'D']
+        ],
+        maxLength: 4
+      })
+    ).toEqual(['A']);
+  });
+
+  test('Should rank nothing when the top choices tie', () => {
+    expect(
+      borda({
+        choiceIds,
+        rankings: [
+          ['A', 'B'],
+          ['B', 'A']
+        ],
+        maxLength: 4
+      })
+    ).toEqual([]);
   });
 
   test('Should score a choice whose id is __proto__ like any other', () => {
     expect(borda({ choiceIds: ['C', '__proto__', 'B'], rankings: [['B', '__proto__']], maxLength: 3 })).toEqual([
       'B',
-      '__proto__',
-      'C'
+      '__proto__'
     ]);
   });
 });
