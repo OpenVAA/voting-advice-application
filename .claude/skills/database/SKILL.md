@@ -99,10 +99,10 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      `custom_data` `min`/`max` that would invalidate existing answers
      (`validate_question_type_change`); only those two `custom_data` keys are compared.
    - Ranking (`preferenceOrder`) answers are validated by `validate_answer_value`, which takes the
-     question's `custom_data` as its fourth argument: a non-empty array of distinct choice ids whose
+     question's `custom_data` as its fourth argument: a non-empty array of distinct choice id strings whose
      length lies in the effective bounds (every choice when neither `min` nor `max` is set, otherwise
      `min ?? 1` to `max ?? n`). `validate_question_choices` (`103-questions.sql`) refuses a ranking
-     question whose choice ids are not unique strings or numbers, or whose bounds are not whole
+     question whose choice ids are not unique non-blank strings, or whose bounds are not whole
      numbers with 1 <= min <= max <= n.
    - Source: `apps/supabase/supabase/schema/105-answers.sql`.
 

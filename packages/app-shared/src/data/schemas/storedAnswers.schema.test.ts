@@ -93,8 +93,8 @@ describe('StoredAnswersSchema', () => {
   });
 
   it('accepts a `preferenceOrder` value, an ordered array of choice ids', () => {
-    // The ranking branch of validate_answer_value checks each item through `is_valid_choice_id`, so a ranking stores string or numeric ids, most preferred first.
-    const input = { q1: { value: ['c', 'a', 'b'] }, q2: { value: [3, 1] } };
+    // The ranking branch of validate_answer_value admits only string items that are the question's choice ids, most preferred first.
+    const input = { q1: { value: ['c', 'a', 'b'] } };
     const result = StoredAnswersSchema.safeParse(input);
     expect(result.success).toBe(true);
     expect(result.success && result.data).toEqual(input);

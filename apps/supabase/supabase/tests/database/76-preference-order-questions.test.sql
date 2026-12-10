@@ -1,6 +1,6 @@
 -- 76-preference-order-questions.test.sql: ranking (preferenceOrder) questions, their settings and their answers
 --
--- A ranking question keeps at least two choices whose ids are unique strings or numbers, and optional whole-number bounds `custom_data.min` and `custom_data.max` with 1 <= min <= max <= the number of choices. A ranking answer is a non-empty array of distinct choice ids whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from min (default 1) to max (default the number of choices). A question edit that would leave a stored ranking invalid is refused naming the entity, and bulk_import stores a ranking question like any other. Every refusal states its exact message, and every fixture is created inside an assertion. Every assertion's description begins with `RANK: `.
+-- A ranking question keeps at least two choices whose ids are unique non-blank strings, and optional whole-number bounds `custom_data.min` and `custom_data.max` with 1 <= min <= max <= the number of choices. A ranking answer is a non-empty array of distinct choice ids whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from min (default 1) to max (default the number of choices). A question edit that would leave a stored ranking invalid is refused naming the entity, and bulk_import stores a ranking question like any other. Every refusal states its exact message, and every fixture is created inside an assertion. Every assertion's description begins with `RANK: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, reset_role)
@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (59);
+  plan (60);
 
 SELECT
   create_test_data ();
@@ -116,16 +116,6 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007606', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":1},{"id":2},{"id":3}]'::jsonb, NULL)$$,
-      test_id ('project_a'),
-      test_id ('question_category_a')
-    ),
-    'RANK: a ranking question with numeric choice ids is stored'
-  );
-
-SELECT
-  lives_ok (
-    format(
       $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007607', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 3, "max": 3}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
@@ -204,7 +194,7 @@ SELECT
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question choice ids must be strings or numbers',
+    'Ranking question choice ids must be non-blank strings',
     'RANK: a ranking question with an object choice id is refused'
   );
 
@@ -216,7 +206,7 @@ SELECT
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question choice ids must be strings or numbers',
+    'Ranking question choice ids must be non-blank strings',
     'RANK: a ranking question with a boolean choice id is refused'
   );
 
@@ -228,7 +218,7 @@ SELECT
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question choice ids must be strings or numbers',
+    'Ranking question choice ids must be non-blank strings',
     'RANK: a ranking question with a null choice id is refused'
   );
 
@@ -247,13 +237,37 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007619', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":1},{"id":"1"}]'::jsonb, NULL)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007606', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":1},{"id":2},{"id":3}]'::jsonb, NULL)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question choice ids must be unique',
-    'RANK: a ranking question whose ids 1 and "1" collide as text is refused'
+    'Ranking question choice ids must be non-blank strings',
+    'RANK: a ranking question with numeric choice ids is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007619', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":""},{"id":"b"}]'::jsonb, NULL)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Ranking question choice ids must be non-blank strings',
+    'RANK: a ranking question with an empty choice id is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007626', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":" \t "},{"id":"b"}]'::jsonb, NULL)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Ranking question choice ids must be non-blank strings',
+    'RANK: a ranking question with a whitespace-only choice id is refused'
   );
 
 SELECT
@@ -393,15 +407,6 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007606', '{"value": [3,1,2]}'::jsonb) WHERE id = %L$$,
-      test_id ('candidate_a')
-    ),
-    'RANK: a ranking of numeric choice ids is stored'
-  );
-
-SELECT
-  lives_ok (
-    format(
       $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007607', '{"value": null}'::jsonb) WHERE id = %L$$,
       test_id ('candidate_a')
     ),
@@ -445,11 +450,22 @@ SELECT
 SELECT
   throws_ok (
     format(
+      $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007601', '{"value": [3,1,2]}'::jsonb) WHERE id = %L$$,
+      test_id ('candidate_a')
+    ),
+    NULL,
+    'Each item in ranking answer must be a string choice ID',
+    'RANK: a ranking with numeric items is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
       $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007601', '{"value": [{"id":"a"}]}'::jsonb) WHERE id = %L$$,
       test_id ('candidate_a')
     ),
     NULL,
-    'Each item in ranking answer must be a choice ID (string or number)',
+    'Each item in ranking answer must be a string choice ID',
     'RANK: a ranking with an object item is refused'
   );
 
@@ -460,7 +476,7 @@ SELECT
       test_id ('candidate_a')
     ),
     NULL,
-    'Each item in ranking answer must be a choice ID (string or number)',
+    'Each item in ranking answer must be a string choice ID',
     'RANK: a ranking with a boolean item is refused'
   );
 
@@ -471,7 +487,7 @@ SELECT
       test_id ('candidate_a')
     ),
     NULL,
-    'Each item in ranking answer must be a choice ID (string or number)',
+    'Each item in ranking answer must be a string choice ID',
     'RANK: a ranking with a null item is refused'
   );
 
