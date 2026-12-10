@@ -4,18 +4,18 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 207
 current_phase_name: Portrait Caching and Election-Scale Load
-current_plan: 14
+current_plan: 15
 status: executing
-stopped_at: Completed 207-13-PLAN.md
-last_updated: "2026-12-10T07:02:24.961Z"
+stopped_at: Completed 207-15-PLAN.md
+last_updated: "2026-12-10T19:11:30.978Z"
 last_activity: 2026-12-10
-last_activity_desc: "Completed 207-13 (the phase-end CI evidence run: run 48484705573 on ci-evidence/207-final-2 success, 13/13 jobs, after fixes 216988577 and 0886c8984 of the failed run 48402901655)"
-state_head: 21c3b68e8c34e549ffc582ff63f8ceaf674c21f7
+last_activity_desc: Completed 207-15 (the code-review gap closure by decision 207-15-A, two load-exposed fixes 6a5fe9092 and 142a5c410, and the phase full run 207-final-full-5 1018/1018 at 142a5c410)
+state_head: 88417947fb6e81a3d6ea78b20db36c5a2f8c042f
 progress:
   total_phases: 16
   completed_phases: 14
-  total_plans: 120
-  completed_plans: 118
+  total_plans: 121
+  completed_plans: 119
   percent: 88
 ---
 
@@ -31,9 +31,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207 (Portrait Caching and Election-Scale Load) — EXECUTING
-Plan: 14 of 14 (207-01 to 207-14 done; every plan has a SUMMARY; next the phase verification)
+Plan: 15 of 15 (207-01 to 207-15 done; every plan has a SUMMARY; next the phase verification)
 Status: Ready to verify
-Last activity: 2026-12-10 — Completed 207-13 (the phase-end CI evidence run: run 48484705573 on `ci-evidence/207-final-2`, source-only commit `984cf30cc` of `0886c8984`, conclusion success, 13 of 13 jobs success; the first run 48402901655 failed in `supabase-types-drift` and `dependency-audit`, fixed by `0886c8984` and `216988577`)
+Last activity: 2026-12-10 — Completed 207-15 (the code-review gap closure by decision 207-15-A: WR-01, 03, 04, 05, 06 fixed, WR-02 and the verifier's human items routed to phase 210; the load-exposed fixes `6a5fe9092` and `142a5c410`; the phase full run `207-final-full-5`, 1018/1018 at `142a5c410`, deltas +0)
 
 Progress: [█████████░] 88%
 
@@ -41,7 +41,9 @@ Progress: [█████████░] 88%
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
 **Current Plan:** 14
-**Last full run on record:** `tests/e2e-runs/207-final-full-4`, 1018/1018 at `0886c8984` (Phase 207 closing run, redone in 207-13 after the two fixes of CI run 48402901655: `dompurify` 3.5.1 in `yarn.lock` and the generated Supabase types without the pgTAP helpers): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, dev server on port 5273. Against `207-final-full-3` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0. Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-13-ci-evidence.md`. It is the baseline for the next phase's deltas.
+**Last full run on record:** `tests/e2e-runs/207-final-full-5`, 1018/1018 at `142a5c410` (Phase 207 closing run, 207-15, after the review gap closure and its two load-exposed fixes `6a5fe9092` and `142a5c410`; `FRONTEND_PORT=5273 E2E_SLOW_HOST=1`, 3 workers, started at load 9.5 / 11.9): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, no `page reload` in the dev-server log. Against `207-final-full-4` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0 (207-15 changed no file under `tests/`). Record in `phases/207-portrait-caching-and-election-scale-load/207-15-SUMMARY.md`. It is the baseline for the next phase's deltas.
+
+**Previous full run:** `tests/e2e-runs/207-final-full-4`, 1018/1018 at `0886c8984` (Phase 207 closing run, redone in 207-13 after the two fixes of CI run 48402901655: `dompurify` 3.5.1 in `yarn.lock` and the generated Supabase types without the pgTAP helpers): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, dev server on port 5273. Against `207-final-full-3` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0. Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-13-ci-evidence.md`.
 
 **Previous full run:** `tests/e2e-runs/207-final-full-3`, 1018/1018 at `c07971dfe` (Phase 207 closing run, 207-12): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok; every project equal to its `--list` count. Deltas +0 against `206-full` (1018): no file under `tests/` changed since `d8666e2dd`, and 207-09/10/11/14 report +0. Two earlier attempts kept: `207-final-full` (wrapper exit 4, no root `.env`, no spec ran) and `207-final-full-2` (red, `voter-pageview-only` without `ANALYTICS_PROVIDER=log` and its 528-test cascade; the run environment, not the tree). Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-full-run.md`.
 
@@ -289,6 +291,8 @@ Progress: [█████████░] 88%
 - [Phase 207]: 207-12: staging Auth's admin API failed intermittently under sustained admin writes at concurrency 4 (network errors, one 503) — an observation for phase 210, not a LOAD-06 bound; the session script pre-cleans and balances across resumes (0be5d3180, 37e6e5e18)
 - [Phase 207]: 207-13: Supabase types are generated on a freshly reset database, without the pgTAP helpers, as CI's supabase-types-drift job does (207-13-A, overrides the phase brief's rule)
 - [Phase 207]: 207-13: dompurify moved within its range to 3.5.1 for GHSA-hrxw-jjj6-2g2j rather than accepted into the audit baseline
+- [Phase 207]: 207-15: the code review and the verification are closed by option A (207-15-A): WR-01, 03, 04, 05, 06 fixed, WR-02 and the verifier's human items routed to phase 210, IN-01..IN-10 not taken; LOAD-06's session-2 figures predate WR-06's stricter accounting and stand
+- [Phase 207]: 207-15: the dev server drops a hot update of a .svelte-kit/generated file whose content is unchanged (142a5c410); a late watcher notice under host load no longer full-reloads open pages
 
 ### Carried to later phases
 
@@ -409,7 +413,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-10T07:02:22.837Z
-**Stopped At:** Completed 207-13-PLAN.md
+**Last session:** 2026-12-10T19:11:10.225Z
+**Stopped At:** Completed 207-15-PLAN.md
 **Resume File:** None
 **Next:** phase 207 verification (`/gsd-verify-work 207 --ws contestant-production` or the execute-phase verifier): every plan has a SUMMARY; the closing tree `0886c8984` is green in the full run `207-final-full-4` (1018/1018) and in CI (run 48484705573, 13/13 jobs). 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`).
