@@ -13,7 +13,7 @@ Universal data model for Voting Advice Applications. Provides a single source of
 are accessed by reference from `DataRoot`, never copied.
 
 The hierarchy follows `DataRoot` > `Election`/`Constituency`/`QuestionCategory` >
-`Entity`/`Question`/`Nomination` with 21 concrete object types. Questions implement
+`Entity`/`Question`/`Nomination` with 22 concrete object types. Questions implement
 `MatchableQuestion` and entities implement `HasAnswers` from `@openvaa/core`, enabling seamless
 use with `@openvaa/matching` and `@openvaa/filters`.
 
