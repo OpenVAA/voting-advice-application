@@ -21,7 +21,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 <script lang="ts">
   import { getCustomData, isLocalizedString } from '@openvaa/app-shared';
-  import { isEmptyValue, isMultipleChoiceQuestion } from '@openvaa/data';
+  import { isEmptyValue, isMultipleChoiceQuestion, isPreferenceOrderQuestion } from '@openvaa/data';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { OpenAnswerField } from '#contestant/components/openAnswerField/index.ts';
@@ -104,7 +104,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
   /** The open answers written before an answer was chosen, by question id. They are stored with the answer once one is chosen. Replaced whole on every change, so a held text is handed on as it was given, never as a state proxy. */
   let heldInfo = $state.raw<Record<Id, LocalizedString | string>>({});
-  /** The questions whose multiple-choice selection is outside its limits, and so not stored. */
+  /** The questions whose multiple-choice selection is outside its limits, or whose ranking its bounds do not accept, and so not stored. */
   let outOfRange = $state.raw<Record<Id, true>>({});
 
   /** A copy of `record` without `key`. */
@@ -117,7 +117,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   const holdsUnstored = $derived(Object.keys(heldInfo).length > 0 || Object.keys(outOfRange).length > 0);
 
   /**
-   * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits is not stored.
+   * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits, or a ranking its bounds do not accept, is not stored.
    */
   function handleValueChange({ value, question }: { value: unknown; question: AnyQuestionVariant }): void {
     if (answersLocked) return;
@@ -134,6 +134,10 @@ A write refused because the entity was changed elsewhere since it was read says 
         outOfRange = { ...outOfRange, [question.id]: true };
         return;
       }
+    }
+    if (isPreferenceOrderQuestion(question) && Array.isArray(value) && !question.isAnswered({ value })) {
+      outOfRange = { ...outOfRange, [question.id]: true };
+      return;
     }
     outOfRange = without(outOfRange, question.id);
     const answer = { ...userData.current?.entity.answers?.[question.id], value } as LocalizedAnswer;
