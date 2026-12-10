@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: ready_to_plan
-stopped_at: Phase 211 complete (4/4) — ready to discuss Phase 212
-last_updated: 2026-12-10T08:28:33.668Z
+status: executing
+stopped_at: Completed 211-04-PLAN.md
+last_updated: "2026-12-10T10:14:39.113Z"
 last_activity: 2026-12-10
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 9
+  completed_plans: 5
   percent: 17
 ---
 
@@ -22,21 +22,21 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 212 — ranking questions in the database and bulk import
+**Current focus:** Phase 212 — ranking-questions-in-the-database-and-bulk-import
 
 ## Current Position
 
-Phase: 212
-Plan: 4 of 4
-Status: Ready to plan
+Phase: 212 (ranking-questions-in-the-database-and-bulk-import) — EXECUTING
+Plan: 2 of 2
+Status: Ready to execute
 Last activity: 2026-12-10
 
-Progress: [████░░░░░░] 44%
+Progress: [██████░░░░] 56%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** Not started
+**Current Plan:** 1
 **Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (v2.18 Phase 206's closing run), the last full run in this branch's history. It is the baseline for Phase 211's deltas.
 
 ## Performance Metrics
@@ -50,6 +50,7 @@ Progress: [████░░░░░░] 44%
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 211 | 4 | - | - |
+| Phase 212 P01 | 55min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,6 @@ Progress: [████░░░░░░] 44%
 
 ## Session Continuity
 
-Last session: 2026-12-10T08:19:56.126Z
+Last session: 2026-12-10T10:14:35.097Z
 Stopped at: Completed 211-04-PLAN.md
 Resume file: None

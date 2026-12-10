@@ -29,9 +29,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Backend (DB)
 
-- [ ] **DB-01**: The database accepts `preferenceOrder` as a question type, with its choices and min/max validated in the question's settings
-- [ ] **DB-02**: The answer validation accepts a valid ranking and refuses duplicates, unknown ids and counts outside the bounds; each refusal has a pgTAP test
-- [ ] **DB-03**: The stored-answer schema in `app-shared` and the generated database types know the type; bulk import accepts ranking questions
+- [x] **DB-01**: The database accepts `preferenceOrder` as a question type, with its choices and min/max validated in the question's settings
+- [x] **DB-02**: The answer validation accepts a valid ranking and refuses duplicates, unknown ids and counts outside the bounds; each refusal has a pgTAP test
+- [x] **DB-03**: The stored-answer schema in `app-shared` and the generated database types know the type; bulk import accepts ranking questions
 
 ### Ranking input (INPUT)
 
@@ -84,9 +84,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | MATCH-03 | Phase 211 | Complete |
 | MATCH-04 | Phase 211 | Complete |
 | MATCH-05 | Phase 211 | Complete |
-| DB-01 | Phase 212 | Pending |
-| DB-02 | Phase 212 | Pending |
-| DB-03 | Phase 212 | Pending |
+| DB-01 | Phase 212 | Complete |
+| DB-02 | Phase 212 | Complete |
+| DB-03 | Phase 212 | Complete |
 | INPUT-01 | Phase 213 | Pending |
 | INPUT-02 | Phase 213 | Pending |
 | INPUT-03 | Phase 213 | Pending |

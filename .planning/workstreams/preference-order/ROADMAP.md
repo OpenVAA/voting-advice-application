@@ -83,7 +83,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 212-01-PLAN.md — Enum label, settings and answer validation, migration 00026, pgTAP, types, dev-seed (DB-01..03)
+- [x] 212-01-PLAN.md — Enum label, settings and answer validation, migration 00026, pgTAP, types, dev-seed (DB-01..03)
 - [ ] 212-02-PLAN.md — Provider bounds lift, app-shared, dev-seed on the shared bounds rule, closing full run (DB-03)
 
 ### Phase 213: Shared Ranking Input
@@ -166,7 +166,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
 | 211 | 4/4 | Complete    | 2026-12-10 |
-| 212 | B | DB-01, DB-02, DB-03 | 3 |
+| 212 | 1/2 | In Progress|  |
 | 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
 | 214 | C | CAND-01, CAND-02 | 2 |
 | 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
