@@ -37,7 +37,7 @@ Progress: [██████░░░░] 56%
 
 **Phases Complete:** 0 of 6
 **Current Plan:** 1
-**Last full run on record:** `tests/e2e-runs/206-full`, 1018/1018 at `d8666e2dd` (v2.18 Phase 206's closing run), the last full run in this branch's history. It is the baseline for Phase 211's deltas.
+**Last full run on record:** `tests/e2e-runs/211-full`, 1018/1018 (Phase 211's closing run). It is the baseline for Phase 212's deltas.
 
 ## Performance Metrics
 
