@@ -138,7 +138,7 @@ BEGIN
           p_max := p_choice_count::numeric;
         ELSE
           p_min := COALESCE(p_min, 1::numeric);
-          p_max := LEAST(COALESCE(p_max, p_choice_count::numeric), p_choice_count::numeric);
+          p_max := COALESCE(p_max, p_choice_count::numeric);
         END IF;
         IF p_count < p_min THEN
           RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';

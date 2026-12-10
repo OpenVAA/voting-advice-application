@@ -127,7 +127,6 @@ describe('rankingBoundsOf', () => {
     { label: 'min only', customData: { min: 2 }, expected: { min: 2, max: 4 } },
     { label: 'max only', customData: { max: 2 }, expected: { min: 1, max: 2 } },
     { label: 'both bounds', customData: { min: 2, max: 3 }, expected: { min: 2, max: 3 } },
-    { label: 'bounds above the choice count', customData: { min: 6, max: 9 }, expected: { min: 4, max: 4 } },
     { label: 'a bound that is not a number', customData: { min: '2' }, expected: { min: 4, max: 4 } }
   ])('gives the effective bounds for $label', ({ customData, expected }) => {
     expect(rankingBoundsOf(4, customData)).toEqual(expected);

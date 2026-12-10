@@ -140,7 +140,7 @@ function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Arra
 /**
  * The effective bounds of a ranking (`preferenceOrder`) question: how many choices an answer must rank at least and may rank at most.
  *
- * Reads the numeric `custom_data.min` and `custom_data.max` and applies `getEffectiveRankingBounds` of `@openvaa/data`, the one rule shared with the data model: when neither bound is set, the answer ranks every choice; otherwise it ranks from `min` (default 1) to `max` (default every choice), both clamped to the choice count. Only a number counts as set.
+ * Reads the numeric `custom_data.min` and `custom_data.max` and applies `getEffectiveRankingBounds` of `@openvaa/data`, the one rule shared with the data model: when neither bound is set, the answer ranks every choice; otherwise it ranks from `min` (default 1) to `max` (default every choice). Only a number counts as set. The database refuses a question whose bound lies above its choice count, so the data model's clamp of such a bound never applies to a seeded question.
  *
  * @param choiceCount - The number of choices the question has.
  * @param customData - The question's `custom_data`.
