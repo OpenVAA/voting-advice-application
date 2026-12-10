@@ -122,6 +122,29 @@ describe('RankingInput — a ranking of the top 2 of 4', () => {
   });
 });
 
+describe('RankingInput — a value ranking more choices than the most allowed', () => {
+  it('counts ranks of the choices shown, shows no cap sentence and names the bounds while still over them', async () => {
+    const { root } = renderRanking({ options: choices(5), min: 1, max: 2, value: ['a', 'b', 'c', 'd'] });
+    expect(rankedLabels(root)).toEqual(['A', 'B', 'C', 'D']);
+    expect(root.querySelector(CAP)).toBeNull();
+    expect(root.querySelector('[data-ranked-item]')?.closest('li')?.firstElementChild?.textContent).toContain('4');
+    expect(rowButton(root, 'up', 3)?.getAttribute('aria-label')).toContain(
+      msg('components.ranking.rankPosition', { position: 4, count: 4 })
+    );
+    await press(rowButton(root, 'remove', 3));
+    await expectAnnounced(
+      root,
+      `${msg('components.ranking.removed', { option: 'D' })} ${msg('components.ranking.rankRange', { min: 1, max: 2 })}`
+    );
+    await press(rowButton(root, 'remove', 2));
+    await expectAnnounced(
+      root,
+      `${msg('components.ranking.removed', { option: 'C' })} ${msg('components.ranking.complete')}`
+    );
+    expect(root.querySelector(CAP)?.textContent?.trim()).toBe(msg('components.ranking.capReached', { count: 2 }));
+  });
+});
+
 describe('RankingInput — the count sentence', () => {
   it.each([
     [{}, msg('components.ranking.rankAll', { count: 5 })],
