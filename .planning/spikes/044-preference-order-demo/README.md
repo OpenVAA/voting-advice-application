@@ -11,7 +11,7 @@ tags: [svelte5, preference-order, info-answer, display, mobile, axe]
 # Spike 044: Preference order end to end
 
 ## How to Run
-The demo's source is stashed in `source/` (it was `apps/frontend/src/routes/spike/preference-order/`, removed after Phase 211). To run it again, copy `source/` back to that route path.
+The demo's source is stashed in `source/` (it was `apps/frontend/src/routes/spike/preference-order/`, removed after Phase 211). To run it again, copy `source/` back to that route path. Since Phase 213 plan 02 the page renders the shared `RankingInput` from `#lib/components/ranking/`; the spike's own `RankingButtons`, `RankingPool`, `RankingGrab`, `spikeLog` and `sortable` are in git at `e92bfc452`.
 
 `?v=044` on `/spike/preference-order`; `node .planning/spikes/044-preference-order-demo/probe.mjs` writes `probe-output.json` and `{desktop,mobile}-{1-empty,2-partial,3-complete}.png`.
 

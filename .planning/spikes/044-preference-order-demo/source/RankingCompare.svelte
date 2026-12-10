@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import { t } from '#lib/i18n/wrapper.ts';
-  import RankNumber from './RankNumber.svelte';
+  import { RankNumber } from '#lib/components/ranking/index.ts';
   import type { Id } from '@openvaa/core';
 
   type Item = { id: Id; label: string };

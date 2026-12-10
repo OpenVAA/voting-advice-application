@@ -71,6 +71,71 @@
     "preventNavigation": {
       "unsavedChanges": "Du har ændringer, der ikke er gemt. Er du sikker på, at du vil forlade siden?"
     },
+    "ranking": {
+      "poolLabel": "Endnu ikke rangeret",
+      "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
+      "rankOption": "Placér {option} som nummer {rank}",
+      "rankPosition": "plads {position} af {count}",
+      "removeOption": "Fjern {option} fra rangordenen",
+      "startOver": "Start forfra",
+      "added": "{option} placeret på plads {rank} af {count}.",
+      "moved": "{option} flyttet til plads {rank} af {count}.",
+      "removed": "{option} fjernet fra rangordenen.",
+      "cleared": "Rangordenen er ryddet.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 plads tilbage.",
+            "count=*": "{count} pladser tilbage."
+          }
+        }
+      ],
+      "complete": "Rangordenen er færdig.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Du har rangeret det højeste antal, 1 mulighed. Fjern den for at vælge en anden.",
+            "count=*": "Du har rangeret det højeste antal, {count} muligheder. Fjern en for at vælge en anden."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangér 1 mulighed.",
+            "count=*": "Rangér alle {count} muligheder."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vælg din vigtigste mulighed.",
+            "count=*": "Rangér dine {count} vigtigste muligheder."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangér mindst 1 mulighed.",
+            "count=*": "Rangér mindst {count} muligheder."
+          }
+        }
+      ],
+      "rankRange": "Rangér {min}–{max} muligheder.",
+      "notRanked": "Ikke rangeret"
+    },
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",
       "placeholder": "Vælg en mulighed nedenfor"

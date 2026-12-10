@@ -71,6 +71,71 @@
     "preventNavigation": {
       "unsavedChanges": "Sinulla on tallentamattomia muutoksia. Haluatko varmasti jatkaa?"
     },
+    "ranking": {
+      "poolLabel": "Ei vielä järjestetty",
+      "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
+      "rankOption": "Aseta {option} sijalle {rank}",
+      "rankPosition": "sija {position}/{count}",
+      "removeOption": "Poista {option} järjestyksestä",
+      "startOver": "Aloita alusta",
+      "added": "{option} lisätty sijalle {rank}/{count}.",
+      "moved": "{option} siirretty sijalle {rank}/{count}.",
+      "removed": "{option} poistettu järjestyksestä.",
+      "cleared": "Järjestys tyhjennetty.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vielä 1 sija jäljellä.",
+            "count=*": "Vielä {count} sijaa jäljellä."
+          }
+        }
+      ],
+      "complete": "Järjestys on valmis.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Olet järjestänyt enimmäismäärän, 1 vaihtoehdon. Poista se valitaksesi toisen.",
+            "count=*": "Olet järjestänyt enimmäismäärän, {count} vaihtoehtoa. Poista jokin valitaksesi toisen."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjestä 1 vaihtoehto.",
+            "count=*": "Järjestä kaikki {count} vaihtoehtoa."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Valitse tärkein vaihtoehtosi.",
+            "count=*": "Järjestä {count} tärkeintä vaihtoehtoasi."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjestä vähintään 1 vaihtoehto.",
+            "count=*": "Järjestä vähintään {count} vaihtoehtoa."
+          }
+        }
+      ],
+      "rankRange": "Järjestä {min}–{max} vaihtoehtoa.",
+      "notRanked": "Ei järjestetty"
+    },
     "select": {
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
