@@ -164,3 +164,15 @@ None: every test file named above exists; cases are added to them.
 ## Sources
 
 All primary, read in the tree: the files named in the responsibility map, `213-REVIEW-FIX.md` (IN-07), `v2.19-214-215-DISCUSSION-POINTS.md`, `tests/playwright.config.ts`, `tests/e2e-runs/213-full-r2/summary.json` (`total 1018, skipped 0`), `npx playwright test --list` totals at HEAD.
+
+## Planning Record (autonomous run, 2026-12-10)
+
+Choices `/gsd-plan-phase 214` would have asked for, each taken as the recommended or default option:
+
+- **Research before planning:** "Research first (Recommended)".
+- **UI design contract:** skipped (`--skip-ui` equivalent), as Phase 213 did; spike 044's design and the existing `RankingInput` stand in for it, and this phase adds no new visual element.
+- **Pattern mapper:** not run as a separate step; the analog files and anchors are in § Findings and in each plan's `<interfaces>`.
+- **Existing plans:** none, so no replan menu.
+- **Plan check:** iteration 1 found one wrong acceptance count (`ContestantAppQuestions'` is 2 at HEAD, not 1), D-06's `selectionOutOfLimits` sentence for an out-of-bounds ranking untested on the question page, and D-01, D-02, D-11 and D-14 cited by no plan; all fixed. Iteration 2: no blocker; two warnings accepted — each plan has 4 tasks (the fourth is its gates and E2E runs), and D-12's red run is made against a recorded mutation of the overview's deletion branch, because D-13 puts the journey step in 214-02 after 214-01 has landed D-03/D-04.
+- **Targeted runs:** one `--project perm-candidate-editing` run per plan; its dependency closure (820 tests) holds every project D-13 names and every other project that drives the three pages or the answer store (Finding 6).
+- **Scope addition:** the answer store's merge fix (Finding 1) is in 214-01, outside CONTEXT's owned-file list; no wave-C phase owns that file.

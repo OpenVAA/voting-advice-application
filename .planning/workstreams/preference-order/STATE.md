@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
-current_plan: 2
-status: ready_to_plan
-stopped_at: Phase 213 complete (3/3) — ready to discuss Phase 214
-last_updated: 2026-12-10T22:44:38.945Z
-last_activity: 2026-12-10
+current_plan: Not started
+status: executing
+stopped_at: Phase 214 planned (2 plans) — ready to execute 214-01
+last_updated: "2026-12-10T23:05:47.648Z"
+last_activity: 2026-12-10 -- Phase 214 planning complete
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 9
+  total_plans: 11
   completed_plans: 9
   percent: 50
 ---
@@ -27,9 +27,9 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 ## Current Position
 
 Phase: 214
-Plan: 3 of 3
-Status: Ready to plan
-Last activity: 2026-12-10
+Plan: 0 of 2
+Status: Ready to execute
+Last activity: 2026-12-10 -- Phase 214 planning complete
 
 Progress: [██████████] 100%
 
