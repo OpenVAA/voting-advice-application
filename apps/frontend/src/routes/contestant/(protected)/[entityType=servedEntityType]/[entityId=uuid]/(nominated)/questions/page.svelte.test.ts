@@ -4,7 +4,7 @@
  * What this file holds:
  *
  * 1. **Answering on the page.** Every question has an answering input, with the warning colour of its constraint asked for, and no button to edit an answer or to answer every question on one page. Each heading leads to the question's own page.
- * 2. **A chosen answer is stored at once,** over the answer the store holds, keeping its open answer, through one write of that question alone; a multiple-choice selection outside its limits is not stored.
+ * 2. **A chosen answer is stored at once,** over the answer the store holds, keeping its open answer, through one write of that question alone; a multiple-choice selection outside its limits, or a ranking its bounds do not accept, is not stored.
  * 3. **The open answer.** It is stored as it is reported while the question has an answer, held while it has none and stored with the answer once one is chosen. Leaving while the page holds one asks first.
  * 4. **A refused write.** One refused because the entity changed elsewhere says so in the question's status line; one that is not stored while answers turn out to be locked shows the lock and takes the inputs away.
  * 5. **Answers locked.** The answers are shown without inputs.
@@ -14,7 +14,7 @@
  */
 
 import { log } from '@openvaa/app-shared';
-import { OBJECT_TYPE } from '@openvaa/data';
+import { DataRoot, OBJECT_TYPE, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/index.ts';
@@ -309,6 +309,28 @@ describe('the questions page', () => {
     expect(writes).toHaveLength(0);
     inputs.get('b-2')!.onChange!({ value: ['p', 'q'], question: B2 });
     expect(context.userData.setAnswer).toHaveBeenCalledWith('b-2', { value: ['p', 'q'] });
+    expect(writes.map((w) => w.ids)).toEqual([['b-2']]);
+  });
+
+  it('does not store a ranking its bounds do not accept, an emptied one included, and stores it once they do', () => {
+    const ranking = new PreferenceOrderQuestion({
+      data: {
+        id: 'b-2',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: ENVIRONMENT.id,
+        choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+        min: 2,
+        max: 3
+      },
+      root: new DataRoot()
+    });
+    render();
+    inputs.get('b-2')!.onChange!({ value: ['p'], question: ranking });
+    inputs.get('b-2')!.onChange!({ value: [], question: ranking });
+    expect(writes).toHaveLength(0);
+    inputs.get('b-2')!.onChange!({ value: ['q', 'p'], question: ranking });
+    expect(context.userData.setAnswer).toHaveBeenCalledWith('b-2', { value: ['q', 'p'] });
     expect(writes.map((w) => w.ids)).toEqual([['b-2']]);
   });
 
