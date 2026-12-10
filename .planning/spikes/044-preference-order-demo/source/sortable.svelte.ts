@@ -1,7 +1,7 @@
 import { log } from './spikeLog.svelte';
 import type { Id } from '@openvaa/core';
 import type { Attachment } from 'svelte/attachments';
-import type { OrderedSelection } from './orderedSelection.svelte';
+import type { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
 
 /**
  * Drag support for a ranking: items are dragged from the pool or within the ranking and dropped into a gap of the ranking. `gap` is the gap under the pointer (0 = before the first row), for the insertion cue.

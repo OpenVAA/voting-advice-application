@@ -103,6 +103,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
   import { checkUrl } from '#lib/utils/links.ts';
   import { missingRequiredLocale } from '#lib/utils/localizedText.ts';
+  import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
   import { ANNOUNCEMENT_DELAY_MS } from './liveAnnouncer.svelte';
   import ImagePart from './parts/ImagePart.svelte';
   import MultilingualTextPart from './parts/MultilingualTextPart.svelte';
@@ -252,20 +253,16 @@ Multilingual features are only available if the `locales` store contains more th
   // Make sure the initial value is valid
   ensureValue();
 
-  // For easier handling of selected options when multiple can be selected
-  let selectedOptions = $state(new Array<AnyChoice>());
-  let unselectedOptions = $state(new Array<AnyChoice>());
-  $effect(() => {
-    if (type === 'select-multiple' && options) {
-      // Compute into a local first so the effect never reads the `selectedOptions` state it also writes — reading + writing the same state inside an effect creates a self-invalidating cycle (effect_update_depth_exceeded).
-      // A spread parent that passes no `value` resets it to `undefined` on any later prop change.
-      const ids: Array<Id> = Array.isArray(value) ? (value as Array<Id>) : [];
-      const selected = ordered
-        ? ids.map((v) => options.find((o) => o.id === v)).filter((o): o is AnyChoice => o != null)
-        : options.filter((o) => ids.includes(o.id));
-      selectedOptions = selected;
-      unselectedOptions = options.filter((o) => !selected.includes(o));
-    }
+  /** The chosen and the remaining options of `select-multiple`. */
+  const selection = new OrderedSelection<AnyChoice>({
+    items: () => (type === 'select-multiple' && options) || [],
+    // A spread parent that passes no `value` resets it to `undefined` on any later prop change.
+    value: () => (Array.isArray(value) ? (value as Array<Id>) : []),
+    onChange: (ids) => {
+      value = ids;
+      onChange?.(value);
+    },
+    options: () => ({ ordered })
   });
 
   /**
@@ -607,37 +604,21 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
-  /**
-   * Called when an option is chosen in the combobox of `select-multiple`: adds it, last when `ordered`, else in the order of `options`.
-   */
+  /** Called when an option is chosen in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. */
   function handleAddOption(id: Id): void {
-    const ids = [...selectedOptions.map((o) => o.id), id];
-    value = ordered ? ids : options!.filter((o) => ids.includes(o.id)).map((o) => o.id);
     error = undefined;
-    onChange?.(value);
+    selection.add(id);
   }
 
-  /**
-   * Called when an option is deleted in `select-multiple`. The part moves focus and announces the removal.
-   */
+  /** Called when an option is deleted in `select-multiple`: removes it, leaving the error as it is. The part moves focus and announces the removal. */
   function handleDeleteOption(id: Id): void {
-    value = selectedOptions.filter((o) => o.id !== id).map((o) => o.id);
-    onChange?.(value);
+    selection.remove(id);
   }
 
-  /**
-   * Called when a chosen option of an ordered `select-multiple` is moved: swaps it with its neighbour in that direction. Does nothing at an end or for an unordered input.
-   */
+  /** Called when a chosen option of `select-multiple` is moved: moves it one place up or down, doing nothing at an end or when the input is not `ordered`. */
   function handleMoveOption(id: Id, direction: 'up' | 'down'): void {
-    if (!ordered) return;
-    const ids = selectedOptions.map((o) => o.id);
-    const from = ids.indexOf(id);
-    const to = direction === 'up' ? from - 1 : from + 1;
-    if (from < 0 || to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
-    value = ids;
     error = undefined;
-    onChange?.(value);
+    selection.moveBy(id, direction === 'up' ? -1 : 1);
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -753,8 +734,8 @@ Multilingual features are only available if the `locales` store contains more th
       {describedBy}
       invalid={!!error}
       {options}
-      {selectedOptions}
-      {unselectedOptions}
+      selectedOptions={selection.selected}
+      unselectedOptions={selection.pool}
       {ordered}
       {restProps}
       {onShadedBg}
