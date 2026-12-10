@@ -9,7 +9,7 @@ How many choices must be ranked follows the effective bounds of `min` and `max` 
 - `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. Each locked row states its rank in visually hidden text. `disabled` renders every control disabled.
 
 ### Properties
-See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group.
+See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group; an `aria-describedby` is placed before the group's own descriptions.
 
 ### Bindable functions
 - `focus`: Moves focus to the first pool row, else to the first enabled control of the first ranked row, else to Start over.
@@ -57,6 +57,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     disabled = false,
     locked = false,
     describedBy,
+    'aria-describedby': ariaDescribedBy,
     warnUnmetConstraint = false,
     ...restProps
   }: RankingInputProps = $props();
@@ -108,7 +109,9 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   const countId = $derived(`${baseId}-count`);
   const capId = $derived(`${baseId}-cap`);
   const poolDescription = $derived(joinIds(describedBy, !locked && countId));
-  const groupDescription = $derived(joinIds(describedBy, !locked && countId, !locked && capReached && capId));
+  const groupDescription = $derived(
+    joinIds(ariaDescribedBy ?? undefined, describedBy, !locked && countId, !locked && capReached && capId)
+  );
 
   function joinIds(...ids: Array<string | false | undefined>): string | undefined {
     return ids.filter(Boolean).join(' ') || undefined;
