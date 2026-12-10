@@ -1,6 +1,6 @@
 import type { Id } from '@openvaa/core';
 import type { Attachment } from 'svelte/attachments';
-import type { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
+import type { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
 
 /**
  * Pointer dragging for a ranking: a choice is dragged from the pool or within the ranking and dropped into a gap of the ranking.
@@ -24,68 +24,21 @@ export type Sortable = {
  */
 export type SortableDone = (id: Id, rank: number, from: 'pool' | 'ranking') => void;
 
-/** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the element. */
-const DRAG_THRESHOLD = 6;
-
-/** How far outside the drop zone, in pixels, a release still drops. */
-const ZONE_TOLERANCE = 24;
-
-/** The data attributes the ghost loses, so that no query for a row or a control finds it. */
-const GHOST_STRIPPED = ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index', 'data-move', 'data-remove'];
-
-/** The gap of the ranking `zone` nearest to `clientY`, by the rows' midpoints. */
-function gapAt(zone: HTMLElement, clientY: number): number {
-  const rows = [...zone.querySelectorAll<HTMLElement>('[data-ranked-item]')];
-  const index = rows.findIndex((row) => {
-    const r = row.getBoundingClientRect();
-    return clientY < r.top + r.height / 2;
-  });
-  return index < 0 ? rows.length : index;
-}
-
-/** Drop `id` into `gap`: add it there from the pool, or move it there within the ranking. Calls `done` only when the ranking changed. */
-function drop(selection: OrderedSelection<{ id: Id }>, id: Id, gap: number, done: SortableDone): void {
-  const from = selection.indexOf(id);
-  if (from < 0) {
-    const at = selection.add(id, gap);
-    if (at >= 0) done(id, at + 1, 'pool');
-  } else {
-    const at = selection.move(id, gap > from ? gap - 1 : gap);
-    if (at >= 0) done(id, at + 1, 'ranking');
-  }
-}
-
-/**
- * The insertion cue to show for `gap`: none where a drop would leave the ranking as it is, right above or below the dragged row itself.
- * @param selection - The ranking.
- * @param id - The dragged choice.
- * @param gap - The gap under the pointer.
- * @returns `gap`, or `undefined` when there is no drag, no gap or the gap is one of the dragged row's own.
- */
-export function visibleGap(
-  selection: OrderedSelection<{ id: Id }>,
-  id: Id | undefined,
-  gap: number | undefined
-): number | undefined {
-  if (gap === undefined || id === undefined) return undefined;
-  const from = selection.indexOf(id);
-  return from >= 0 && (gap === from || gap === from + 1) ? undefined : gap;
-}
-
 /**
  * Create pointer dragging for `selection`, for mouse, pen and touch alike. To be called while a component is initialised: `gap` and `draggingId` are reactive.
  *
- * One press is tracked at a time, whichever handle it began on, and its moves and release are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
+ * One press is tracked at a time, whichever handle it began on, and its moves, release and Escape are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
  *
  * - A press becomes a drag only after `DRAG_THRESHOLD` pixels, so a click or tap still activates the element, and the pointer click that ends a drag is swallowed; a keyboard activation never is.
  * - On touch only a ranked row's handle drags: a swipe that starts on a pool element scrolls the page, and a tap on it is a click.
  * - A release more than `ZONE_TOLERANCE` pixels outside the zone, or at one of the dragged row's own gaps, drops nothing.
- * - While dragging, a stripped, inert clone of the dragged row, marked `data-drag-ghost`, follows the pointer.
+ * - While dragging, a stripped, inert clone of the dragged row, marked `data-drag-ghost`, follows the pointer, inside the dialog that holds the zone if there is one.
+ * - The Escape that cancels a drag is consumed, so a dialog or drawer holding the list stays open.
  * @param selection - The ranking the drops change.
  * @param done - Called after each drop that changed the ranking.
  * @returns The sortable.
  */
-export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, done: SortableDone): Sortable {
+export function createPointerSortable(selection: MultiSelection<{ id: Id }>, done: SortableDone): Sortable {
   let gap = $state<number>();
   let draggingId = $state<Id>();
   let zoneEl: HTMLElement | undefined;
@@ -149,10 +102,9 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
       width: `${r.width}px`,
       margin: '0',
       pointerEvents: 'none',
-      opacity: '0.9',
-      zIndex: '1000',
-      boxShadow: '0 4px 12px rgb(0 0 0 / .25)'
+      opacity: '0.9'
     });
+    ghost.classList.add('z-50', 'shadow-lg');
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
     for (const el of [ghost, ...ghost.querySelectorAll<HTMLElement>('*')]) {
@@ -160,7 +112,8 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
       for (const attr of GHOST_STRIPPED) el.removeAttribute(attr);
     }
     ghost.dataset.dragGhost = '';
-    document.body.append(ghost);
+    // Inside a modal dialog, which is in the top layer, a ghost outside it would be painted beneath it
+    (zoneEl?.closest('dialog') ?? document.body).append(ghost);
     press.ghost = ghost;
     press.dx = press.x - r.left;
     press.dy = press.y - r.top;
@@ -192,7 +145,12 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
 
   function onKey(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || !press) return;
-    if (draggingId !== undefined) suppressReleaseClick(press.node, false);
+    if (draggingId !== undefined) {
+      // The Escape cancels the drag only: a dialog or drawer holding the list must not close on it too
+      e.preventDefault();
+      e.stopPropagation();
+      suppressReleaseClick(press.node, false);
+    }
     end();
   }
 
@@ -210,7 +168,7 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', end);
-    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('keydown', onKey, { capture: true });
     window.removeEventListener('blur', end);
     document.removeEventListener('selectstart', prevent);
     document.removeEventListener('dragstart', prevent);
@@ -241,7 +199,7 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', end);
-        window.addEventListener('keydown', onKey);
+        window.addEventListener('keydown', onKey, { capture: true });
         window.addEventListener('blur', end);
         document.addEventListener('selectstart', prevent);
         document.addEventListener('dragstart', prevent);
@@ -262,4 +220,52 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
       };
     }
   };
+}
+
+/** Pixels the pointer must travel before a press becomes a drag, so a click or tap still activates the element. */
+const DRAG_THRESHOLD = 6;
+
+/** How far outside the drop zone, in pixels, a release still drops. */
+const ZONE_TOLERANCE = 24;
+
+/** The data attributes the ghost loses, so that no query for a row or a control finds it. */
+const GHOST_STRIPPED = ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index', 'data-move', 'data-remove'];
+
+/** The gap of the ranking `zone` nearest to `clientY`, by the rows' midpoints. */
+function gapAt(zone: HTMLElement, clientY: number): number {
+  const rows = [...zone.querySelectorAll<HTMLElement>('[data-ranked-item]')];
+  const index = rows.findIndex((row) => {
+    const r = row.getBoundingClientRect();
+    return clientY < r.top + r.height / 2;
+  });
+  return index < 0 ? rows.length : index;
+}
+
+/**
+ * The insertion cue to show for `gap`: none where a drop would leave the ranking as it is, right above or below the dragged row itself.
+ * @param selection - The ranking.
+ * @param id - The dragged choice.
+ * @param gap - The gap under the pointer.
+ * @returns `gap`, or `undefined` when there is no drag, no gap or the gap is one of the dragged row's own.
+ */
+export function visibleGap(
+  selection: MultiSelection<{ id: Id }>,
+  id: Id | undefined,
+  gap: number | undefined
+): number | undefined {
+  if (gap === undefined || id === undefined) return undefined;
+  const from = selection.indexOf(id);
+  return from >= 0 && (gap === from || gap === from + 1) ? undefined : gap;
+}
+
+/** Drop `id` into `gap`: add it there from the pool, or move it there within the ranking. Calls `done` only when the ranking changed. */
+function drop(selection: MultiSelection<{ id: Id }>, id: Id, gap: number, done: SortableDone): void {
+  const from = selection.indexOf(id);
+  if (from < 0) {
+    const at = selection.add(id, gap);
+    if (at >= 0) done(id, at + 1, 'pool');
+  } else {
+    const at = selection.move(id, gap > from ? gap - 1 : gap);
+    if (at >= 0) done(id, at + 1, 'ranking');
+  }
 }

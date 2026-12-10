@@ -3,7 +3,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
+import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
 import { createPointerSortable, visibleGap } from './sortable.svelte';
 import type { Id } from '@openvaa/core';
 
@@ -12,7 +12,7 @@ const ROW_HEIGHT = 32;
 const ROW_STEP = 40;
 
 type Fixture = {
-  selection: OrderedSelection<{ id: Id }>;
+  selection: MultiSelection<{ id: Id }>;
   sortable: ReturnType<typeof createPointerSortable>;
   done: ReturnType<typeof vi.fn>;
   /** A ranked row's handle, by choice id. */
@@ -41,14 +41,14 @@ afterEach(() => {
 function setup(ranked: Array<Id>): Fixture {
   let value = $state<Array<Id>>([...ranked]);
   const done = vi.fn();
-  let selection!: OrderedSelection<{ id: Id }>;
+  let selection!: MultiSelection<{ id: Id }>;
   let sortable!: ReturnType<typeof createPointerSortable>;
   const cleanupRoot = $effect.root(() => {
-    selection = new OrderedSelection({
+    selection = new MultiSelection({
       items: () => ITEMS,
       value: () => value,
       onChange: (v) => (value = v),
-      options: () => ({ ordered: true })
+      rules: () => ({ ordered: true })
     });
     sortable = createPointerSortable(selection, done);
   });
@@ -282,6 +282,35 @@ describe('createPointerSortable', () => {
     expect(f.sortable.draggingId).toBe('b');
     up(5, { pointerType: 'touch' });
     expect(f.value).toEqual(['b', 'a']);
+  });
+
+  it('consumes the Escape that cancels a drag, so a host such as a dialog does not also close', () => {
+    const f = setup(['a', 'b', 'c']);
+    const hostKey = vi.fn();
+    container.addEventListener('keydown', hostKey);
+    down(f.handle('c'), 90);
+    move(5);
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    f.handle('a').dispatchEvent(escape);
+    expect(f.sortable.draggingId).toBeUndefined();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(hostKey).not.toHaveBeenCalled();
+    // With no drag, Escape is left to the host
+    f.handle('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(hostKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the ghost inside the dialog that holds the list, so it is painted above the dialog', () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.append(container);
+    const f = setup(['a', 'b']);
+    down(f.handle('b'), 50);
+    move(5);
+    expect(document.querySelector('[data-drag-ghost]')?.parentElement).toBe(dialog);
+    up(5);
+    document.body.append(container);
+    dialog.remove();
   });
 
   it('strips the ghost of the row’s ids and data hooks', () => {
