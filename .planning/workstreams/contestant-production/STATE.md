@@ -4,18 +4,18 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 207
 current_phase_name: Portrait Caching and Election-Scale Load
-current_plan: 13
+current_plan: 14
 status: executing
-stopped_at: Completed 207-12-PLAN.md
-last_updated: "2026-12-09T20:34:10.147Z"
-last_activity: 2026-12-09
-last_activity_desc: "Completed 207-12 (the phase full run 207-final-full-3 1018/1018; session 2 on staging: rate_limit_token_refresh 600, PEAK_MET=yes figure=75 peak=50, LOAD-06 complete)"
-state_head: 94f20bcde46fcb4fc0dc59d0e9fe4d6652b64f9c
+stopped_at: Completed 207-13-PLAN.md
+last_updated: "2026-12-10T07:02:24.961Z"
+last_activity: 2026-12-10
+last_activity_desc: "Completed 207-13 (the phase-end CI evidence run: run 48484705573 on ci-evidence/207-final-2 success, 13/13 jobs, after fixes 216988577 and 0886c8984 of the failed run 48402901655)"
+state_head: 21c3b68e8c34e549ffc582ff63f8ceaf674c21f7
 progress:
   total_phases: 16
   completed_phases: 14
   total_plans: 120
-  completed_plans: 117
+  completed_plans: 118
   percent: 88
 ---
 
@@ -31,16 +31,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 207 (Portrait Caching and Election-Scale Load) — EXECUTING
-Plan: 13 of 14 (207-01 to 207-12 and 207-14 done; next 207-13, the CI evidence run, wave 10)
-Status: Ready to execute
-Last activity: 2026-12-09 — Completed 207-12 (the phase's full run `207-final-full-3`, 1018/1018 at `c07971dfe`; session 2 on staging with `rate_limit_token_refresh` 600: `PEAK_MET=yes figure=75 peak=50`, LOAD-06 complete)
+Plan: 14 of 14 (207-01 to 207-14 done; every plan has a SUMMARY; next the phase verification)
+Status: Ready to verify
+Last activity: 2026-12-10 — Completed 207-13 (the phase-end CI evidence run: run 48484705573 on `ci-evidence/207-final-2`, source-only commit `984cf30cc` of `0886c8984`, conclusion success, 13 of 13 jobs success; the first run 48402901655 failed in `supabase-types-drift` and `dependency-audit`, fixed by `0886c8984` and `216988577`)
 
 Progress: [█████████░] 88%
 
 ## Progress
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
-**Current Plan:** 13
+**Current Plan:** 14
 **Last full run on record:** `tests/e2e-runs/207-final-full-4`, 1018/1018 at `0886c8984` (Phase 207 closing run, redone in 207-13 after the two fixes of CI run 48402901655: `dompurify` 3.5.1 in `yarn.lock` and the generated Supabase types without the pgTAP helpers): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, dev server on port 5273. Against `207-final-full-3` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0. Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-13-ci-evidence.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/207-final-full-3`, 1018/1018 at `c07971dfe` (Phase 207 closing run, 207-12): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok; every project equal to its `--list` count. Deltas +0 against `206-full` (1018): no file under `tests/` changed since `d8666e2dd`, and 207-09/10/11/14 report +0. Two earlier attempts kept: `207-final-full` (wrapper exit 4, no root `.env`, no spec ran) and `207-final-full-2` (red, `voter-pageview-only` without `ANALYTICS_PROVIDER=log` and its 528-test cascade; the run environment, not the tree). Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-full-run.md`.
@@ -287,6 +287,8 @@ Progress: [█████████░] 88%
 - [Phase 207]: 207-12: LOAD-06 met at session 2 — rate_limit_token_refresh 600 applied to staging through the staging Supabase root and read back; the same load test on the same served build (snapshot 953763b55 = c07971dfe outside .planning) signed in 75 sessions a minute against peak 50, 0 refused at every step (evidence/207-12-session-2.md)
 - [Phase 207]: 207-12: BOUND stays unnamed with PEAK_MET=yes; the figure 75 is a lower bound (highest step tested); headroom ends first at task CPU (step 5 avg 61 %, max 71 %, scaled to 2 tasks)
 - [Phase 207]: 207-12: staging Auth's admin API failed intermittently under sustained admin writes at concurrency 4 (network errors, one 503) — an observation for phase 210, not a LOAD-06 bound; the session script pre-cleans and balances across resumes (0be5d3180, 37e6e5e18)
+- [Phase 207]: 207-13: Supabase types are generated on a freshly reset database, without the pgTAP helpers, as CI's supabase-types-drift job does (207-13-A, overrides the phase brief's rule)
+- [Phase 207]: 207-13: dompurify moved within its range to 3.5.1 for GHSA-hrxw-jjj6-2g2j rather than accepted into the audit baseline
 
 ### Carried to later phases
 
@@ -329,6 +331,7 @@ Progress: [█████████░] 88%
 | Phase 207 P11 | 20 min | 3 tasks | 4 files |
 | Phase 207 P14 | 10 min | 2 tasks | 4 files |
 | Phase 207 P12 | about 7 h 40 min | 3 tasks | 10 files |
+| Phase 207 P13 | about 10 h 35 min | 3 tasks | 5 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -406,7 +409,7 @@ Progress: [█████████░] 88%
 
 ## Session Continuity
 
-**Last session:** 2026-12-09T20:34:09.423Z
-**Stopped At:** Completed 207-12-PLAN.md
+**Last session:** 2026-12-10T07:02:22.837Z
+**Stopped At:** Completed 207-13-PLAN.md
 **Resume File:** None
-**Next:** 207-13 (`/gsd-execute-phase 207 --ws contestant-production`): the phase-end CI evidence run through `ci-evidence/207-final` (checkpoint, not autonomous; the orchestrator pushes), at HEAD after 207-12, whose tree outside `.planning/` differs from the full run's `c07971dfe` only in `infra/envs/staging/supabase/README.md` (one Observations row). 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`).
+**Next:** phase 207 verification (`/gsd-verify-work 207 --ws contestant-production` or the execute-phase verifier): every plan has a SUMMARY; the closing tree `0886c8984` is green in the full run `207-final-full-4` (1018/1018) and in CI (run 48484705573, 13/13 jobs). 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`).
