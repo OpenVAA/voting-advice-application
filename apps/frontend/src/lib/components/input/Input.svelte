@@ -16,6 +16,7 @@ Multilingual features are only available if the `locales` store contains more th
   - `multiple-text-multilingual`: A row list whose every row is a multilingual text input.
   - `number`: A numeric input.
   - `password`: A masked single-line text input with a button that shows and hides what was typed. The value is written on every input event, and is masked as the server renders it. The control asks the platform not to capitalise, correct or spell-check what is typed, masked and revealed alike. The button keeps one name and says whether it is pressed with `aria-pressed`, pressed while what was typed is shown. A pointer press on the button does not take focus from the control and leaves focus on the control with the caret at the end and nothing selected; a press from the keyboard leaves focus on the button, so that the next press toggles again.
+  - `ranking`: `RankingInput`, which ranks the options in order of preference. `minItems` and `maxItems` are the fewest and the most choices to rank. The label is above the input and names its group.
   - `select`: A combobox (`Select` with autocomplete) offering the options. While nothing is chosen, it shows a prompt (the `placeholder`). A choice cannot be cleared.
   - `select-multiple`: A combobox offering the options not yet chosen, from which multiple options can be selected, and the list of the chosen ones. See also the `ordered` prop.
   - `text`: A single-line text input.
@@ -41,10 +42,11 @@ Multilingual features are only available if the `locales` store contains more th
 - `errorTestId`: The test id of the inline error. @default 'input-error'
 - `errorReason`: A word naming why the input is in error, written on the inline error as `data-reason`. Nothing is written without one.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
-- `options`: The options to show for a `select` or `select-multiple` input.
+- `options`: The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
 - `ordered`: If `true`, the chosen values of a `select-multiple` input keep their order, and each can be moved up or down. @default false
-- `minItems`: The minimum number of rows for a `multiple-text` input. @default 1
-- `maxItems`: The maximum number of rows for a `multiple-text` input.
+- `minItems`: The minimum number of rows for a `multiple-text` input, or the fewest choices to rank for a `ranking` input. @default 1
+- `maxItems`: The maximum number of rows for a `multiple-text` input, or the most choices to rank for a `ranking` input.
+- `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image` whose input is hidden. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
@@ -69,6 +71,7 @@ Multilingual features are only available if the `locales` store contains more th
 - While the translations are shown, the translations toggle, whose visible text is then a bare "Hide", is named "Hide translations" (`components.input.hideTranslationsLabel`), which holds the visible text in every locale.
 - The field of the `number` kind is not written while the user steps or types its value, so that a screen reader reads each new value.
 - For `select-multiple` and the multi-text kinds, see the Accessibility sections of `SelectMultiplePart` and `MultipleTextPart` in `./parts`.
+- For `ranking`, see the Accessibility section of `RankingInput` in `#lib/components/ranking`. Its group is not marked `aria-required` or `aria-invalid`, which a group does not take: the `required` badge and the error, which describes every pool row, carry them.
 
 ### Callbacks
 
@@ -96,6 +99,7 @@ Multilingual features are only available if the `locales` store contains more th
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { RankingInput } from '#lib/components/ranking/index.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
@@ -128,7 +132,7 @@ Multilingual features are only available if the `locales` store contains more th
   import type { TranslationKey } from '#types/index.ts';
   import type { InputProps } from './Input.type';
 
-  // `validate` belongs to the `url` and `email` arms only; widened here so that it can be destructured from every arm.
+  // `validate` belongs to the `url` and `email` arms only and `warnUnmetConstraint` to the `ranking` arm; widened here so that they can be destructured from every arm.
   let {
     type,
     label,
@@ -141,6 +145,7 @@ Multilingual features are only available if the `locales` store contains more th
     value = $bindable(),
     error = $bindable(),
     validate = true,
+    warnUnmetConstraint = false,
     commitOn = 'change',
     errorTestId = 'input-error',
     errorReason,
@@ -157,7 +162,7 @@ Multilingual features are only available if the `locales` store contains more th
     maxItems,
     'aria-describedby': callerDescribedBy,
     ...restProps
-  }: InputProps & { validate?: boolean } = $props();
+  }: InputProps & { validate?: boolean; warnUnmetConstraint?: boolean } = $props();
 
   // reason: pragmatic regex catches obvious typos; server-side does final validation. The 3 disjoint [^\s@]+ groups have no nested quantifiers, so this regex is ReDoS-safe by construction.
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -180,7 +185,7 @@ Multilingual features are only available if the `locales` store contains more th
   /** Whether the multi-text row list is rendered instead of a single field. */
   const isMultipleText = $derived(type.startsWith('multiple-text'));
   /** Whether the label is above the field or inside it */
-  const isLabelOutside = $derived(multilingual || isMultipleText || type.startsWith('textarea'));
+  const isLabelOutside = $derived(multilingual || isMultipleText || type.startsWith('textarea') || type === 'ranking');
 
   /** The locale the `required` rule is judged on, when the per-locale rule is in effect: a `required` input of a multilingual text kind whose `requiredLocale` is a supported locale. */
   const effectiveRequiredLocale = $derived(
@@ -282,6 +287,12 @@ Multilingual features are only available if the `locales` store contains more th
     if (multilingual && !isLocalizedString(value)) {
       value = typeof value === 'string' ? { [currentLocale]: value } : {};
     }
+    // A ranking holds only ids of the options
+    if (type === 'ranking') {
+      // Narrowed by hand, as for `select-multiple` below.
+      value = Array.isArray(value) ? (value as Array<Id>).filter((v) => options?.some((o) => o.id === v)) : [];
+      return;
+    }
     // Ensure `select` values are present in the options
     if (type.startsWith('select') && options) {
       if (type === 'select-multiple') {
@@ -299,7 +310,7 @@ Multilingual features are only available if the `locales` store contains more th
   ////////////////////////////////////////////////////////////////////
 
   /** The rendered part that holds the field focus returns to. Undefined for the kinds that render no such part. */
-  let focusablePart: MultilingualTextPart | MultipleTextPart | SelectMultiplePart | undefined = $state();
+  let focusablePart: MultilingualTextPart | MultipleTextPart | RankingInput | SelectMultiplePart | undefined = $state();
 
   /**
    * Return focus to the main input after the translations of a multilingual item have been revealed.
@@ -604,6 +615,13 @@ Multilingual features are only available if the `locales` store contains more th
     onChange?.(value);
   }
 
+  /** Called with the new ranking after every action of the `ranking` kind. */
+  function handleRankingChange(ids: Array<Id>): void {
+    value = ids;
+    error = undefined;
+    onChange?.(value);
+  }
+
   /** Called when an option is chosen in the combobox of `select-multiple`: adds it through the selection, last when `ordered`, else in the order of `options`. */
   function handleAddOption(id: Id): void {
     error = undefined;
@@ -743,7 +761,24 @@ Multilingual features are only available if the `locales` store contains more th
       onDeleteOption={handleDeleteOption}
       onMoveOption={handleMoveOption} />
 
-    <!-- 5. Image input -->
+    <!-- 5. Ranking. The group takes neither `aria-required` nor `aria-invalid`: the badge and the error description carry them. -->
+  {:else if type === 'ranking'}
+    <RankingInput
+      bind:this={focusablePart}
+      {id}
+      {label}
+      options={options ?? []}
+      min={minItems}
+      max={maxItems}
+      value={value as Array<Id>}
+      disabled={isDisabled}
+      {locked}
+      {describedBy}
+      {warnUnmetConstraint}
+      aria-labelledby="{id}-label"
+      onChange={handleRankingChange} />
+
+    <!-- 6. Image input -->
   {:else if type === 'image'}
     <ImagePart
       {id}
@@ -758,14 +793,14 @@ Multilingual features are only available if the `locales` store contains more th
       action={imageAction}
       onChange={handleChange} />
 
-    <!-- 6. Other single-row inputs -->
+    <!-- 7. Other single-row inputs -->
   {:else}
     <!-- The row of the `select` kind lets the combobox's list of options extend beyond it -->
     <div class={cn(inputContainerClass, 'vaa-group-join-item', type === 'select' && 'overflow-visible')}>
       <label id={type === 'color' || type === 'select' ? `${id}-label` : undefined} class={inputLabelClass} for={id}
         >{label}</label>
       <div class={inputAndIconContainerClass}>
-        <!-- 6.1 Boolean -->
+        <!-- 7.1 Boolean -->
         {#if type === 'boolean'}
           <input
             bind:this={control}
@@ -778,7 +813,7 @@ Multilingual features are only available if the `locales` store contains more th
             checked={!!value}
             onchange={handleChange} />
 
-          <!-- 6.2 Select: the combobox, named by the label beside it, whose prompt is its placeholder -->
+          <!-- 7.2 Select: the combobox, named by the label beside it, whose prompt is its placeholder -->
         {:else if type === 'select'}
           {#if options?.length}
             <Select
@@ -799,7 +834,7 @@ Multilingual features are only available if the `locales` store contains more th
             <ErrorMessage message={t('error.general')} />
           {/if}
 
-          <!-- 6.3 Colour: a hex text field, and the platform picker laid over a decorative swatch -->
+          <!-- 7.3 Colour: a hex text field, and the platform picker laid over a decorative swatch -->
         {:else if type === 'color'}
           {#if isDisabled && !committedColor}
             <div class="text-secondary me-8 flex items-center">{t('components.input.noColor')}</div>
@@ -839,7 +874,7 @@ Multilingual features are only available if the `locales` store contains more th
             </span>
           {/if}
 
-          <!-- 6.4 The single-line text kinds: text, url, email -->
+          <!-- 7.4 The single-line text kinds: text, url, email -->
         {:else if isTextKind}
           <input
             bind:this={control}
@@ -853,7 +888,7 @@ Multilingual features are only available if the `locales` store contains more th
             onchange={handleChange}
             oninput={handleInput} />
 
-          <!-- 6.5 The password kind: the control, and the button that shows and hides what was typed -->
+          <!-- 7.5 The password kind: the control, and the button that shows and hides what was typed -->
         {:else if type === 'password'}
           <input
             bind:this={control}
@@ -879,7 +914,7 @@ Multilingual features are only available if the `locales` store contains more th
             onmousedown={(event: MouseEvent) => event.preventDefault()}
             onclick={(event: MouseEvent) => togglePasswordRevealed({ focusControl: event.detail !== 0 })} />
 
-          <!-- 6.6 Number -->
+          <!-- 7.6 Number -->
         {:else if type === 'number'}
           <input
             bind:this={control}
@@ -893,7 +928,7 @@ Multilingual features are only available if the `locales` store contains more th
             onchange={handleChange}
             oninput={handleInput} />
 
-          <!-- 6.7 All other inputs: date -->
+          <!-- 7.7 All other inputs: date -->
         {:else}
           <input
             bind:this={control}

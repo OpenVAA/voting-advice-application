@@ -63,6 +63,13 @@ export type InputProps =
     } & InputPropsBase<Id, 'select'>)
   | ({
       type: 'select-multiple';
+    } & InputPropsBase<Array<Id>, 'select'>)
+  | ({
+      type: 'ranking';
+      /**
+       * Whether the sentence stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
+       */
+      warnUnmetConstraint?: boolean;
     } & InputPropsBase<Array<Id>, 'select'>);
 
 /**
@@ -160,7 +167,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   onChange?: (value: unknown) => void;
   /**
-   * The options to show for a `select` or `select-multiple` input.
+   * The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
    */
   options?: TElement extends 'select' ? Array<AnyChoice> : never;
   /**
@@ -168,11 +175,11 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   ordered?: TValue extends Array<unknown> ? boolean : never;
   /**
-   * The minimum number of rows for a `multiple-text` input. When `> 1`, that many rows are rendered initially and per-row removal is prevented below this floor. @default 1
+   * The minimum number of rows for a `multiple-text` input. When `> 1`, that many rows are rendered initially and per-row removal is prevented below this floor. For a `ranking` input, the fewest choices to rank, passed to the ranking input as `min`. @default 1
    */
   minItems?: TValue extends Array<unknown> ? number : never;
   /**
-   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling.
+   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `ranking` input, the most choices to rank, passed to the ranking input as `max`.
    */
   maxItems?: TValue extends Array<unknown> ? number : never;
   /**

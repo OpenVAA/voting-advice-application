@@ -1,12 +1,13 @@
 /**
- * `QuestionInput` with a question type that has no input kind.
+ * `QuestionInput` with a ranking question and with a multiple-choice categorical one.
  *
- * A ranking question has no input yet, so `QuestionInput` renders the unsupported-question message instead of an `Input`, with or without an answer. A multiple-choice categorical question still renders its multi-select input.
+ * A ranking question renders the `ranking` kind of `Input` with its choices and its effective bounds, never the multi-select combobox or the unsupported-question message, and reports every change as `{ value, question }`. A multiple-choice categorical question still renders its multi-select input.
  */
 
 import { DataRoot, MultipleChoiceCategoricalQuestion, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { poolButton, poolButtons, press, rankedLabels } from '../ranking/rankingTestHarness.svelte';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -33,10 +34,14 @@ const CHOICES = [
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
 
-function mountInput(question: AnyQuestionVariant, answer?: { value: unknown }): void {
+function mountInput(
+  question: AnyQuestionVariant,
+  answer?: { value: unknown },
+  onChange?: (change: { value: unknown; question: AnyQuestionVariant }) => void
+): void {
   target = document.createElement('div');
   document.body.appendChild(target);
-  component = mount(QuestionInput, { target, props: { question, answer } });
+  component = mount(QuestionInput, { target, props: { question, answer, onChange } });
   flushSync();
 }
 
@@ -48,16 +53,19 @@ afterEach(() => {
 
 describe('QuestionInput', () => {
   const root = new DataRoot();
-  const ranking = new PreferenceOrderQuestion({
-    data: {
-      id: 'question-ranking',
-      type: QUESTION_TYPE.PreferenceOrder,
-      name: 'Ranking',
-      categoryId: 'X',
-      choices: CHOICES
-    },
-    root
-  });
+  function rankingQuestion(bounds: { min?: number; max?: number } = {}): PreferenceOrderQuestion {
+    return new PreferenceOrderQuestion({
+      data: {
+        id: 'question-ranking',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: 'X',
+        choices: CHOICES,
+        ...bounds
+      },
+      root
+    });
+  }
   const multipleChoice = new MultipleChoiceCategoricalQuestion({
     data: {
       id: 'question-multi',
@@ -69,16 +77,42 @@ describe('QuestionInput', () => {
     root
   });
 
-  it('renders the unsupported-question message and no input for a ranking question', () => {
-    mountInput(ranking);
-    expect(target.textContent).toContain(UNSUPPORTED);
-    expect(target.querySelector('input, select, textarea, [role="combobox"]')).toBeNull();
+  it('renders the ranking input for a ranking question, with no checkbox, combobox or unsupported-question message', async () => {
+    mountInput(rankingQuestion());
+    expect(poolButtons(target).map((b) => b.textContent?.trim())).toEqual(['One', 'Two', 'Three']);
+    expect(target.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(target.querySelector('[role="combobox"]')).toBeNull();
+    expect(target.textContent).not.toContain(UNSUPPORTED);
+
+    await press(poolButton(target, 'Two'));
+
+    expect(rankedLabels(target)).toEqual(['Two']);
+    expect(target.querySelector('[data-remove]')).toBeNull();
   });
 
-  it('renders the same message for a ranking question with an answer', () => {
-    mountInput(ranking, { value: ['choice-2', 'choice-1'] });
-    expect(target.textContent).toContain(UNSUPPORTED);
-    expect(target.querySelector('input, select, textarea, [role="combobox"]')).toBeNull();
+  it('passes the question’s bounds to the ranking input: a partial ranking has Remove buttons', async () => {
+    mountInput(rankingQuestion({ min: 1 }));
+
+    await press(poolButton(target, 'Two'));
+
+    expect(target.querySelector('[data-remove][data-index="0"]')).not.toBeNull();
+  });
+
+  it('reports every change as the ranked ids with the question', async () => {
+    const question = rankingQuestion();
+    const onChange = vi.fn();
+    mountInput(question, undefined, onChange);
+
+    await press(poolButton(target, 'Three'));
+    expect(onChange).toHaveBeenLastCalledWith({ value: ['choice-3'], question });
+    await press(poolButton(target, 'One'));
+    expect(onChange).toHaveBeenLastCalledWith({ value: ['choice-3', 'choice-1'], question });
+  });
+
+  it('renders a stored ranking without a choice the question no longer has', () => {
+    mountInput(rankingQuestion({ min: 1 }), { value: ['choice-2', 'gone', 'choice-1'] });
+    expect(rankedLabels(target)).toEqual(['Two', 'One']);
+    expect(poolButtons(target).map((b) => b.textContent?.trim())).toEqual(['Three']);
   });
 
   it('still renders the multi-select input for a multiple-choice categorical question', () => {
