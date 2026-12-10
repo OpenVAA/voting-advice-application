@@ -100,12 +100,9 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
 /**
  * The page routes outside the three apps, which produce no pageview: the relay attributes every event to an app, and these belong to none.
  *
- * The confirm page a mailed link opens is one, and the preference-order spike demo another. The unit test that walks the route tree requires every page route to be either a key of {@link PAGEVIEW_ROUTES} or listed here, and no route to be both.
+ * The confirm page a mailed link opens is one. The unit test that walks the route tree requires every page route to be either a key of {@link PAGEVIEW_ROUTES} or listed here, and no route to be both.
  */
-export const PAGES_WITHOUT_PAGEVIEW: ReadonlyArray<string> = Object.freeze([
-  ROUTE.AuthConfirm,
-  '/spike/preference-order'
-]);
+export const PAGES_WITHOUT_PAGEVIEW: ReadonlyArray<string> = Object.freeze([ROUTE.AuthConfirm]);
 
 /**
  * True when `routeId` is a page route that produces a pageview.
