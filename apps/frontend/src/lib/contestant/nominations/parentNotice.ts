@@ -1,0 +1,50 @@
+/**
+ * The sentence that says what came of a party or an alliance a nomination's editor asked for. The nominations view shows it on the nomination's card.
+ *
+ * Tested in `parentNotice.test.ts`.
+ */
+
+import type { EntityNotice, ServedEntityType } from '@openvaa/app-shared';
+import type { EntityNomination } from '#lib/api/base/dataWriter.type.ts';
+import type { TranslationKey } from '#types/index.ts';
+
+/** A decided notice of what came of a nomination's requested parent. */
+export type ParentNotice = Extract<EntityNotice, { kind: 'parent' }>;
+
+/** The key of a notice's sentence and the values put into it. */
+export type ParentNoticeSentence = {
+  key: TranslationKey;
+  values: { party?: string; requested?: string };
+};
+
+/**
+ * The sentence of a decided parent notice.
+ *
+ * A request that was linked to a party or added as one names the party the nomination stands under now, when it is the party the notice is about. Where it is not, the sentence says the request was accepted and names what was asked for. A rejection names what was asked for, and a removed party is not named, because it no longer exists.
+ * @param notice - The notice.
+ * @param nomination - The nomination the notice is about, with the parent it stands under now.
+ * @param type - The type of the entity, whose sentences are used.
+ * @returns The key of the sentence and its values.
+ */
+export function parentNoticeSentence(
+  notice: ParentNotice,
+  nomination: Pick<EntityNomination, 'parent'>,
+  type: ServedEntityType
+): ParentNoticeSentence {
+  const { outcome, requested, parent_entity_id } = notice.details;
+  const requestedName = requested ?? '';
+  switch (outcome) {
+    case 'linked':
+    case 'created': {
+      const parent = nomination.parent;
+      const party = parent && parent.entityId === parent_entity_id ? parent.name || parent.shortName : undefined;
+      return party
+        ? { key: `contestantApp.nominations.parentNotice.${outcome}.${type}`, values: { party } }
+        : { key: `contestantApp.nominations.parentNotice.accepted.${type}`, values: { requested: requestedName } };
+    }
+    case 'rejected':
+      return { key: `contestantApp.nominations.parentNotice.rejected.${type}`, values: { requested: requestedName } };
+    case 'removed':
+      return { key: `contestantApp.nominations.parentNotice.removed.${type}`, values: {} };
+  }
+}

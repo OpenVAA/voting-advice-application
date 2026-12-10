@@ -1,0 +1,37 @@
+{
+  "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
+  "compilerOptions": {
+    "sourceMap": true,
+    "preserveSymlinks": true,
+    "types": ["$app/types", "vitest/globals"]
+  },
+  "include": ["src", "tests", "scripts/translation-review", "vite.config.ts"],
+  "files": [
+    "vite.projectIdEnv.ts",
+    "vite.projectIdEnv.test.ts",
+    "vite.restartOnRootEnv.ts",
+    "vite.restartOnRootEnv.test.ts",
+    "vite.ignoreUnchangedGenerated.ts",
+    "vite.ignoreUnchangedGenerated.test.ts",
+    "vite.instanceTheme.ts",
+    "vite.instanceTheme.test.ts",
+    "kit.config.js",
+    "kit.config.test.ts",
+    "instanceAssets.js",
+    "instanceAssets.test.ts",
+    "paraglide.options.ts",
+    "scripts/compile-paraglide.ts",
+    "../supabase/supabase/functions/_shared/mailTemplates.ts",
+    "../../scripts/lib/docTokens.mjs"
+  ],
+  "references": [
+    { "path": "../../packages/app-shared/tsconfig.json" },
+    { "path": "../../packages/argument-condensation/tsconfig.json" },
+    { "path": "../../packages/core/tsconfig.json" },
+    { "path": "../../packages/data/tsconfig.json" },
+    { "path": "../../packages/filters/tsconfig.json" },
+    { "path": "../../packages/llm/tsconfig.json" },
+    { "path": "../../packages/matching/tsconfig.json" },
+    { "path": "../../packages/question-info/tsconfig.json" }
+  ]
+}

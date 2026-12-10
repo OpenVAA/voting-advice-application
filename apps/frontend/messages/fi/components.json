@@ -1,0 +1,103 @@
+{
+  "components": {
+    "accordionSelect": {
+      "collapsedAriaInfo": "Napauta näyttääksesi kaikki vaihtoehdot",
+      "listboxAriaLabel": "Valitse vaihtoehto"
+    },
+    "constituencySelector": {
+      "selectPrompt": "Valitse {constituencyGroup}"
+    },
+    "headingGroup": {
+      "roleDescription": "Otsikkoryhmä"
+    },
+    "input": {
+      "addImage": "Lisää kuva",
+      "allSelected": "Kaikki valittu",
+      "changeImage": "Vaihda kuva",
+      "colorPicker": "Värivalitsin",
+      "deleteOption": "Poista valinta: {option}",
+      "error": {
+        "fileLoadingError": "Tiedoston lataaminen ei onnistunut.",
+        "invalidColor": "Väri ei kelpaa. Anna heksakoodi, esimerkiksi #2546a8.",
+        "invalidDate": "Päivämäärä ei kelpaa.",
+        "invalidEmail": "Sähköpostiosoite ei kelpaa.",
+        "invalidFile": "Tiedosto on vääränlainen.",
+        "invalidNumber": "Luku ei kelpaa.",
+        "invalidUrl": "Verkko-osoite ei ole kelvollinen.",
+        "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
+      },
+      "hideTranslations": "Piilota",
+      "hideTranslationsLabel": "Piilota käännökset",
+      "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",
+      "itemPosition": "kohde {position}/{count}",
+      "moveOptionDown": "Siirrä {option} alas",
+      "moveOptionUp": "Siirrä {option} ylös",
+      "multilingualInfo": "Voit syöttää vastauksesi halutessasi kaikilla vaalikoneen kielillä.",
+      "noColor": "Ei väriä",
+      "noImage": "Ei kuvaa",
+      "noneSelected": "Ei valintoja",
+      "optionAdded": "{option} lisätty. {selection}",
+      "optionMoved": "{option} siirretty sijalle {position}/{count}",
+      "optionRemoved": "{option} poistettu. {selection}",
+      "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
+      "selectAnother": "Valitse lisää",
+      "selectFirst": "Valitse ensimmäinen",
+      "selectOne": "Valitse",
+      "selectedOptions": "Valittu: {options}",
+      "showTranslations": "Käännökset"
+    },
+    "matchScore": {
+      "label": "sopivuus",
+      "score": "{score}%"
+    },
+    "multipleTextInput": {
+      "add": "Lisää kohde",
+      "itemMoved": "Kohde siirretty sijalle {position}/{count}",
+      "itemRemoved": "Kohde {position} poistettu",
+      "moveDown": "Siirrä alas",
+      "moveUp": "Siirrä ylös",
+      "namedItemMoved": "”{text}” siirretty sijalle {position}/{count}",
+      "namedItemRemoved": "”{text}” poistettu",
+      "remove": "Poista kohde"
+    },
+    "passwordInput": {
+      "password": "Salasana",
+      "placeholder": "Salasana",
+      "showPassword": "Näytä salasana"
+    },
+    "preHeading": {
+      "roleDescription": "Otsikon esirivi"
+    },
+    "preventNavigation": {
+      "unsavedChanges": "Sinulla on tallentamattomia muutoksia. Haluatko varmasti jatkaa?"
+    },
+    "select": {
+      "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
+      "placeholder": "Valitse vaihtoehto alta"
+    },
+    "video": {
+      "captions": "Kuvailevat tekstitykset",
+      "error": "Anteeksi, videon lataamisessa näyttää olevan hankaluuksia. Voit kokeilla ladata sivun uudelleen tai vaihtaa alta tekstinäkymään videon sijaan.",
+      "hideCaptions": "Piilota tekstitykset",
+      "jumpBack": "Hyppää taaksepäin",
+      "jumpForward": "Hyppää eteenpäin",
+      "mute": "Äänet pois",
+      "pause": "Tauota",
+      "play": "Toista",
+      "progessbarLabel": "Aikaa jäljellä",
+      "replay": "Toista uudelleen",
+      "showCaptions": "Näytä tekstitykset",
+      "showTranscript": "Näytä video tekstinä",
+      "showVideo": "Näytä video",
+      "subtitles": "Tekstitykset",
+      "transcript": "Teksti",
+      "transcriptToggleLabel": "Vaihda teksti- ja videonäkymän välillä",
+      "unmute": "Äänet päälle",
+      "unsupportedWarning": "Selaimesi ei valitettavasti voi näyttää tätä videota.",
+      "video": "Video"
+    },
+    "questionExtendedInfo": {
+      "title": "Tutustu aiheeseen"
+    }
+  }
+}

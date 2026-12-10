@@ -1,0 +1,12 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Retourner à l’application d’administration",
+    "lock": {
+      "closed": "L’application des candidats est fermée pour ce candidat ou cette candidate.",
+      "locked": "La modification est verrouillée pour ce candidat ou cette candidate.",
+      "nominationsLocked": "Les candidatures sont verrouillées pour ce candidat ou cette candidate."
+    },
+    "names": "Les noms et la confirmation se modifient sur la page du candidat ou de la candidate dans l’application d’administration.",
+    "title": "Modification en tant qu’administrateur·rice : {name}"
+  }
+}

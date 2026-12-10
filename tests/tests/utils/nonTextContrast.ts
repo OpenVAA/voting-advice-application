@@ -1,0 +1,158 @@
+/**
+ * Non-text contrast (WCAG 2.1 SC 1.4.11): the border of a control against what surrounds it.
+ *
+ * axe-core has no rule for SC 1.4.11, so an axe scan passes a control whose boundary cannot be seen. These helpers measure that boundary in the browser instead: the computed colour of the control's top border against the background its ancestors paint behind it.
+ *
+ * Every colour is resolved to sRGB by painting it onto a 1x1 canvas in the page and reading the pixel back, never by parsing the computed string, because Chromium may serialise a computed colour as `oklch()`, `oklab()` or `color()` rather than `rgb()`. Painting also composites a translucent colour over what lies under it, which is the colour the eye sees.
+ */
+
+import { luminance } from '../../../apps/frontend/src/lib/utils/color/luminance';
+import type { Locator, Page } from '@playwright/test';
+
+/** An sRGB colour as three bytes, each 0-255. */
+export type Rgb = readonly [number, number, number];
+
+/** The colour schemes a contrast is measured in, in the order they are measured. */
+export const COLOR_SCHEMES = ['light', 'dark'] as const;
+
+/** One of {@link COLOR_SCHEMES}. */
+export type ColorScheme = (typeof COLOR_SCHEMES)[number];
+
+/** The least contrast WCAG 2.1 SC 1.4.11 allows between a control's boundary and its surroundings. */
+export const NON_TEXT_CONTRAST_MINIMUM = 3;
+
+/**
+ * The WCAG 2.1 contrast ratio of two sRGB colours, in either order.
+ * @param a - One colour.
+ * @param b - The other colour.
+ * @returns A value from 1 (equal luminance) to 21 (black on white).
+ */
+export function contrastRatio(a: Rgb, b: Rgb): number {
+  const [lighter, darker] = [luminance([...a]), luminance([...b])].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Which edge of a control {@link measureEdge} reads: the element's own top border, or the boundary the control is seen by. */
+type EdgeMode = 'ownBorder' | 'boundary';
+
+/**
+ * Measure an edge's contrast against the nearest opaque background behind it, inside the page.
+ *
+ * In `ownBorder` mode the edge is the element's own top border. In `boundary` mode it is found by walking from the element up through its ancestors, short of the body, to the first element that has a visible top border or an opaque background: the border when it has one, otherwise its background, the fill a borderless control is seen by.
+ * @param locator - The element, which must be attached.
+ * @param mode - Which edge to read.
+ * @returns The contrast ratio, or 1 when there is no edge to read, since such an edge draws nothing.
+ */
+async function measureEdge(locator: Locator, mode: EdgeMode): Promise<number> {
+  const colours = await locator.evaluate((element, edgeMode): { edge: Rgb; background: Rgb } | null => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('measureEdge: the page gave no 2D canvas context');
+
+    const read = (): [number, number, number, number] => {
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a];
+    };
+    const paint = (colour: string): void => {
+      // A string the canvas cannot parse leaves the previous fill style, so it is reset to transparent first.
+      context.fillStyle = 'rgba(0, 0, 0, 0)';
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+    };
+    const alphaOf = (colour: string): number => {
+      context.clearRect(0, 0, 1, 1);
+      paint(colour);
+      return read()[3];
+    };
+    const hasBorder = (style: CSSStyleDeclaration): boolean =>
+      parseFloat(style.borderTopWidth) > 0 && !['none', 'hidden'].includes(style.borderTopStyle);
+
+    let target: Element | null = null;
+    let edgeColour = '';
+    if (edgeMode === 'ownBorder') {
+      const style = getComputedStyle(element);
+      if (hasBorder(style)) {
+        target = element;
+        edgeColour = style.borderTopColor;
+      }
+    } else {
+      for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (hasBorder(style) && alphaOf(style.borderTopColor) > 0) {
+          target = node;
+          edgeColour = style.borderTopColor;
+          break;
+        }
+        if (alphaOf(style.backgroundColor) === 255) {
+          target = node;
+          edgeColour = style.backgroundColor;
+          break;
+        }
+      }
+    }
+    if (!target) return null;
+
+    // The backgrounds from the nearest ancestor outwards, up to and including the first opaque one.
+    const layers: Array<string> = [];
+    for (let node = target.parentElement; node; node = node.parentElement) {
+      const colour = getComputedStyle(node).backgroundColor;
+      const alpha = alphaOf(colour);
+      if (alpha === 0) continue;
+      layers.push(colour);
+      if (alpha === 255) break;
+    }
+
+    context.clearRect(0, 0, 1, 1);
+    paint('#ffffff');
+    for (const colour of layers.reverse()) paint(colour);
+    const [br, bg, bb] = read();
+    paint(edgeColour);
+    const [r, g, b] = read();
+    return { edge: [r, g, b], background: [br, bg, bb] };
+  }, mode);
+  return colours ? contrastRatio(colours.edge, colours.background) : 1;
+}
+
+/**
+ * Measure the contrast of an element's top border against the nearest opaque background behind it.
+ *
+ * The background is that of the nearest ancestor whose background is opaque, with the translucent backgrounds of any nearer ancestors composited over it; white when no ancestor paints one. The border's colour is composited over that background. The element's own background is not used: the border is what separates the control from its surroundings.
+ * @param locator - The element, which must be attached.
+ * @returns The contrast ratio, or 1 when the border has no width or no style, since such a border draws nothing.
+ */
+export async function measureBorderContrast(locator: Locator): Promise<number> {
+  return measureEdge(locator, 'ownBorder');
+}
+
+/**
+ * Measure the contrast of the boundary a control is seen by against the nearest opaque background behind it.
+ *
+ * A control's test id often sits on an inner element that draws nothing, such as the `<input>` inside a row that carries the fill or the border. The boundary is therefore that of the element or of its nearest ancestor, short of the body, that has a visible top border or an opaque background: its border colour when it has a border, otherwise its own background. Either is composited and compared as in {@link measureBorderContrast}.
+ * @param locator - The control, which must be attached.
+ * @returns The contrast ratio, or 1 when neither the control nor any ancestor below the body draws a border or an opaque background.
+ */
+export async function measureControlBoundaryContrast(locator: Locator): Promise<number> {
+  return measureEdge(locator, 'boundary');
+}
+
+/**
+ * Measure an element's border contrast in each of {@link COLOR_SCHEMES}: emulate the scheme, open the view afresh and measure the element `open` returns.
+ * @param page - The page, whose colour scheme is left at the last one measured.
+ * @param open - Opens the view under the current scheme and returns the element to measure.
+ * @param measure - How the element is measured: {@link measureBorderContrast} by default, or {@link measureControlBoundaryContrast} for a control whose boundary is drawn by an ancestor.
+ * @returns The contrast ratio in each scheme.
+ */
+export async function measureBorderContrastInSchemes(
+  page: Page,
+  open: () => Promise<Locator>,
+  measure: (locator: Locator) => Promise<number> = measureBorderContrast
+): Promise<Record<ColorScheme, number>> {
+  const ratios = {} as Record<ColorScheme, number>;
+  for (const colorScheme of COLOR_SCHEMES) {
+    await page.emulateMedia({ colorScheme });
+    ratios[colorScheme] = await measure(await open());
+  }
+  return ratios;
+}

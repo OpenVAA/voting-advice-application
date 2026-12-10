@@ -1,0 +1,285 @@
+<!--
+@component A component for buttons that mostly contain text and an icon. Use the `variant` prop to specify the button type. When using an `icon`, use `iconPos` to set the position of the icon relative to the text.
+
+- `main`: A large, prominent button that is used for the main action of the page. In general, there should only be one of these on a page.
+- `prominent`: A large, quite prominent button.
+- `floating-icon`: A button with a large icon and no text. This is usually used for a floating action button.
+- `icon`: A button containing only an icon. Note that you still need to provide the `text` property, which will be used as the `aria-label` and `title` of the button.
+- `responsive-icon`: A button rendered as icon only on small screens but which exposes the text label on large screens. Set the `iconPos` to `left` or `right` to control its location in the expanded view.
+- `secondary`: A button with a smaller (uppercase) text and possibly an icon.
+- `normal`: The default button type, which usually consists of an icon and text.
+
+Only `main` buttons have a backround color. The other variants use DaisyUI's `btn-ghost` class, i.e. they do not have a background color.
+
+The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<button>` element will be used. Be sure to provide an `onclick` event handler or other way of making the item interactive. A button with `href` is a link to assistive technology; a caller whose `href` button performs an action rather than navigating passes `role="button"`.
+
+### Properties
+
+- `text`: The required text of the button. If `variant` is `icon`, the text will be used as the `aria-label` and `title` for the button. You can override both by providing them as attributes, e.g. `aria-label="Another text"`.
+- `suffix`: Plain text shown after `text`, in normal weight and the secondary colour, e.g. how long until the button can be pressed. It is part of the button's name. Not shown for the `icon` and `floating-icon` variants.
+- `suffixProps`: Attributes of the element that holds `suffix`, e.g. an `id` that describes the button and a `data-testid`.
+- `icon`: The name of the icon to use in the button or `null` if no icon should be used. Default: `'next'` if `variant='main'`, otherwise `null`
+- `color`: The color of the button or text. Default: `'primary'`
+- `disabled`: Whether the button is disabled. This can also be used with buttons rendered as `<a>` elements.
+- `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
+- `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
+- `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
+- `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
+- `loadingText`: The text shown when `loading` is `true`. Default: `t('common.loading')`
+- `href`: The URL to navigate to. If this is not supplied be sure to provide an `onclick` event handler or other way of making the item interactive.
+- Any valid attributes of either an `<a>` or `<button>` element depending whether `href` was defined or not, respectively.
+
+### Callbacks
+
+- `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId`, e.g. to move focus to the field that needs attention.
+
+### Snippet Props
+
+- `badge`: A snippet for adding a badge to the button.
+
+### Accessibility
+
+A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button. Keep the plain `disabled` for a button that waits for something in progress.
+
+### Reactivity
+
+Reactivity is not supported for the properties: `variant`, `iconPos`.
+
+### Usage
+
+```tsx
+<Button onclick={next} variant="main" icon="next"
+text="Continue"/>
+<Button onclick={skip} icon="skip" iconPos="top" color="secondary"
+text="Skip this question"/>
+<Button onclick={resend} aria-disabled="true"
+text="Send again" suffix="(in 12s)"/>
+<p id="save-reason">Fill in your name to save.</p>
+<Button onclick={save} disabled={!name} disabledReasonId="save-reason"
+onDisabledPress={() => nameField.focus()} text="Save"/>
+<Button onclick={addToList} variant="icon" icon="addToList"
+text="Add to list">
+ {#snippet badge()}<InfoBadge text="5" />{/snippet}
+</Button>
+```
+-->
+
+<script lang="ts">
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { Loading } from '../loading';
+  import type { ButtonProps } from './Button.type';
+
+  let {
+    text,
+    suffix = undefined,
+    suffixProps = undefined,
+    variant = 'normal',
+    icon = null,
+    iconPos = 'right',
+    color = 'primary',
+    href = undefined,
+    disabled = undefined,
+    disabledReasonId = undefined,
+    onDisabledPress = undefined,
+    onclick = undefined,
+    loading = undefined,
+    loadingText = undefined,
+    badge,
+    ...restProps
+  }: ButtonProps = $props();
+
+  ////////////////////////////////////////////////////////////////////
+  // Get contexts
+  ////////////////////////////////////////////////////////////////////
+
+  const { t } = getComponentContext();
+
+  ////////////////////////////////////////////////////////////////////
+  // Handle loading state
+  ////////////////////////////////////////////////////////////////////
+
+  let effectiveText = $derived(loading ? loadingText || t('common.loading') : text);
+
+  ////////////////////////////////////////////////////////////////////
+  // Disabled state
+  ////////////////////////////////////////////////////////////////////
+
+  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`. `loading` also disables.
+  const isDisabled = $derived(disabled || loading);
+
+  /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
+  const disabledWithReason = $derived(!!disabled && !loading && !!disabledReasonId);
+
+  /** Whether the element is a `<button>` rather than an `<a>`. */
+  const isButtonElement = $derived(href == null || disabledWithReason);
+
+  /** The role per element: a `<button>`'s own, none on a link, whose role is implicit, and `link` on a disabled `<a>`, which has no `href` and so no implicit role. */
+  const elementRole = $derived(isButtonElement ? 'button' : isDisabled ? 'link' : undefined);
+
+  ////////////////////////////////////////////////////////////////////
+  // Styling
+  ////////////////////////////////////////////////////////////////////
+
+  // Check iconPos: certain variants don't support top/bottom; coerce to 'right' instead. Derived (not a prop reassignment) so it stays reactive when props change.
+  const effectiveIconPos = $derived(
+    (variant === 'main' || variant === 'prominent' || variant === 'responsive-icon') &&
+      (iconPos === 'top' || iconPos === 'bottom')
+      ? 'right'
+      : iconPos
+  );
+
+  // Build classes reactively so that we can incorporate any changes to `icon` and `color` properties
+  let classes = $derived.by(() => {
+    // 1. Base classes
+    let c = 'btn group relative flex flex-nowrap min-h-touch min-w-touch h-auto items-center gap-y-6 gap-x-6';
+
+    // 2. Variant-defined classes
+    switch (variant) {
+      case 'icon':
+      case 'responsive-icon':
+        c += ' btn-ghost justify-start';
+        break;
+      case 'floating-icon':
+        c += ' justify-center rounded-full m-16';
+        break;
+      case 'main':
+      case 'prominent':
+        c += ' w-full justify-center';
+        break;
+      default:
+        c += ` btn-ghost w-full ${icon ? 'justify-start' : 'justify-center'}`;
+    }
+
+    // 3. Icon position
+    switch (effectiveIconPos) {
+      case 'top':
+        c += ' flex-col';
+        break;
+      case 'bottom':
+        c += ' flex-col-reverse';
+        break;
+      case 'left':
+        c += ' flex-row';
+        break;
+      case 'right':
+        c += ' flex-row-reverse';
+    }
+
+    // 4. Set color
+    if (color) {
+      // For the main button type we can use the btn-primary etc. classes, for the others, we just set the text color
+      c += ` ${variant === 'main' || variant === 'floating-icon' ? 'btn' : 'text'}-${color}`;
+    }
+
+    // 5. Apply default btn color for the `prominent` variant
+    if (variant === 'prominent') c += ' btn-base-300';
+
+    // 6. Apply bg color for the `floating-icon` variants
+    if (variant === 'floating-icon') c += ' bg-primary';
+
+    // 7. A button disabled with a reason takes pointer presses, which DaisyUI's disabled style turns away.
+    if (disabledWithReason) c += ' !pointer-events-auto';
+
+    return c;
+  });
+
+  /** The ids the button is described by: the caller's, then the reason while it is disabled with one. */
+  const describedBy = $derived(
+    [disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby']].filter(Boolean).join(' ') ||
+      undefined
+  );
+
+  /**
+   * A press of a button disabled with a reason does nothing it would otherwise do, a form's submission included, and calls `onDisabledPress`; any other press calls `onclick`.
+   */
+  function handleClick(event: MouseEvent): void {
+    if (disabledWithReason) {
+      event.preventDefault();
+      onDisabledPress?.(event);
+      return;
+    }
+    onclick?.(event);
+  }
+
+  // The icon and the label are siblings under the root, whose text colour the icon's `fill-current` would otherwise follow, so each takes the disabled colour itself.
+  const DISABLED_TEXT_CLASS =
+    'group-disabled:text-neutral/20 group-aria-disabled:text-neutral/20 group-[.disabled]:text-neutral/20';
+
+  let labelClass = $derived.by(() => {
+    let lc = cn('first-letter:uppercase', DISABLED_TEXT_CLASS);
+
+    // Finally, define the class for the text label
+    switch (variant) {
+      case 'main':
+      case 'prominent':
+        lc += ' flex-grow text-center';
+        if (icon) {
+          // If an icon is used, add left or right margin so that the text is  nicely centered: ml/r is calculated so that it is the sum of the gap (4) and icon widths (24) = 28/16 rem
+          lc += effectiveIconPos === 'right' ? ' ml-[1.75rem]' : ' mr-[1.75rem]';
+        }
+        break;
+      case 'responsive-icon':
+        lc += ` sr-only sm:not-sr-only small-label text-${color}`;
+        break;
+      case 'secondary':
+        lc += ` small-label text-${color}`;
+        break;
+    }
+
+    return lc;
+  });
+</script>
+
+<!--
+  a11y note: the element is `<button>` or `<a>` — both interactive — but `<svelte:element>` resolves `this` at runtime, so the compiler cannot see that and reports the tag as static. A `<button>` carries the `button` role and an `<a href>` none, so it is announced as the link it is. A disabled `<a>` has its `href` dropped, which leaves it with no implicit role, so it names `link` itself and stays a disabled link with `aria-disabled`. A caller's own `role` wins.
+  `NavItem.svelte` uses the same construct for the same reason.
+-->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<svelte:element
+  this={isButtonElement ? 'button' : 'a'}
+  role={elementRole}
+  tabindex={isDisabled && !disabledWithReason ? -1 : 0}
+  href={isDisabled ? undefined : href}
+  aria-label={variant === 'icon' || variant === 'floating-icon' ? effectiveText : undefined}
+  title={variant === 'icon' || variant === 'responsive-icon' ? effectiveText : undefined}
+  disabled={href == null && isDisabled && !disabledWithReason ? true : undefined}
+  aria-disabled={(href != null && isDisabled) || disabledWithReason ? 'true' : undefined}
+  onclick={handleClick}
+  {...concatClass({ ...restProps, 'aria-describedby': describedBy }, classes)}>
+  {#if loading || icon}
+    <div class="relative">
+      {#if loading}
+        <Loading inline size="sm" class="pe-2" aria-hidden="true" />
+      {:else if icon}
+        <Icon name={icon} class={DISABLED_TEXT_CLASS} />
+      {/if}
+      {#if variant !== 'main'}
+        <div class="absolute -end-6 -top-8">
+          {@render badge?.()}
+        </div>
+      {/if}
+    </div>
+  {/if}
+  {#if variant !== 'icon' && variant !== 'floating-icon'}
+    <div class={labelClass}>
+      <span class="uc-first relative">
+        {effectiveText}
+        {#if suffix}
+          <span {...concatClass(suffixProps ?? {}, 'font-normal text-secondary')}>{suffix}</span>
+        {/if}
+        {#if !icon && variant !== 'main'}
+          <div class="absolute -end-20 -top-8">
+            {@render badge?.()}
+          </div>
+        {/if}
+      </span>
+    </div>
+  {/if}
+  {#if variant === 'main'}
+    <div class="absolute -end-6 -top-12">
+      {@render badge?.()}
+    </div>
+  {/if}
+</svelte:element>
