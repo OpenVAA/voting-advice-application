@@ -137,6 +137,25 @@ Scanned the 64 non-`.planning` files the phase's `(207-` commits touched (exclud
 2. **Phase 202 served column walk (C.20).** Test: repeat with the temporary election visible to voters; fetch sv again more than 60 s after the change. Expected: name fallback and `defaultLocale` both follow the column. Why human: the walk's name half was unshown (`EN_SHOWS_NAME=0`, UNCONFIRMED whether script or product) and sv answered once at 65 s; needs a staging write the operator authorises. Todo `2026-12-09-c20-...` is pending.
 3. **Supabase plan, compute and pool sizes.** Test: read them from the dashboard and add them beside the session record. Expected: D-85 block complete. Why human: the Management API returned them unset.
 
+#### Addendum (2026-12-10): the three human items routed to phase 210 by operator decision 207-15-A
+
+None of the three was observed; each is routed to phase 210, which owns the launch checks. This addendum changes no
+status or fingerprint field above; the verdict is re-run by the orchestrator.
+
+- **Items 1 and 2 (C.16 to C.19, C.20)** are routed by their existing pending todos:
+  - `.planning/todos/pending/2026-12-09-a11y-08-c16-identity-provider-panel-at-phone-width-not-walked-on-staging.md`
+  - `.planning/todos/pending/2026-12-09-a11y-08-c17-ci2-three-classes-not-walked-on-staging.md`
+  - `.planning/todos/pending/2026-12-09-a11y-08-c18-ci1-five-variants-not-walked-on-staging.md`
+  - `.planning/todos/pending/2026-12-09-a11y-08-c19-ci1-use-a-different-address-mis-press-not-walked-on-staging.md`
+  - `.planning/todos/pending/2026-12-09-c20-served-column-walk-name-fallback-unshown-and-sv-served-once.md`
+- **Item 3 (the five D-85 Supabase values)** is routed by the new pending todo
+  `.planning/todos/pending/2026-12-10-207-d85-dashboard-values.md`, which reads them from the dashboard for the
+  staging and the production project before launch.
+
+The code review's WR-02 (the one-year lifetime on deleted portraits) is routed the same way, by
+`.planning/todos/pending/2026-12-10-207-portrait-cache-lifetime-on-delete.md`; plan 207-15 fixed WR-01, WR-03,
+WR-04, WR-05 and WR-06 (see `207-15-SUMMARY.md`).
+
 ### Gaps Summary
 
 No gaps against the phase goal or its five success criteria. Observations that do not change the verdict:
