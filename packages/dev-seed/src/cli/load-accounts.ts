@@ -4,7 +4,7 @@
  *
  * Sequence:
  *   1. Load the repo-root `.env`; variables exported in the shell win over it.
- *   2. {@link resolveLoadAccountsInvocation} parses the arguments and refuses, before any client is built: an unknown subcommand, a `--project-id` that is not a UUID, a non-local URL that is not the staging project confirmed by `--allow-remote` and `--confirm-ref` (the staging ref is read from the staging Supabase root's tfvars), a hosted run without `--project-id`, the default or the E2E project where it is not allowed, a short address prefix, and for `create` a missing count, an `--out` that exists or lies inside the repository, and an empty `LOAD_CANDIDATE_PASSWORD`.
+ *   2. {@link resolveLoadAccountsInvocation} parses the arguments and refuses, before any client is built: an unknown subcommand, a `--project-id` that is not a UUID, a non-local URL that is not the staging project confirmed by `--allow-remote` and `--confirm-ref` (the staging ref is read from the staging Supabase root's tfvars), a hosted run without `--project-id`, the default or the E2E project where it is not allowed, a short address prefix, for `teardown` and `verify-clean` a missing `--email-domain`, and for `create` a missing count, an `--out` that exists or lies inside the repository, and an empty `LOAD_CANDIDATE_PASSWORD`.
  *   3. Only then is the service-role client built with `createServiceRoleClient`, and the subcommand runs over it (see `../loadAccounts.ts`).
  *   4. Results are printed as `key=value` lines, counts and ids only. Errors go to stderr with exit 1.
  */
@@ -175,6 +175,12 @@ export function resolveLoadAccountsInvocation(
 
   const prefix = values.prefix ?? DEFAULT_LOAD_EMAIL_PREFIX;
   if (command === 'create' || command === 'teardown' || command === 'verify-clean') assertEmailPrefix(prefix);
+  if ((command === 'teardown' || command === 'verify-clean') && values['email-domain'] === undefined) {
+    throw new Error(
+      `${command} requires --email-domain <domain>, the domain the accounts were created under ` +
+        `(create's default is ${DEFAULT_LOAD_EMAIL_DOMAIN}); it matches only <prefix><NNNN>@<domain>.`
+    );
+  }
   const domain = values['email-domain'] ?? DEFAULT_LOAD_EMAIL_DOMAIN;
   assertEmailDomain(domain);
   const concurrency = wholeNumber('--concurrency', values.concurrency, DEFAULT_CONCURRENCY)!;
@@ -261,7 +267,10 @@ async function execute(invocation: LoadAccountsInvocation): Promise<number> {
       return 0;
     }
     case 'teardown': {
-      const { removed } = await runTeardown({ prefix: invocation.prefix, concurrency: invocation.concurrency }, client);
+      const { removed } = await runTeardown(
+        { prefix: invocation.prefix, domain: invocation.domain, concurrency: invocation.concurrency },
+        client
+      );
       print([`accounts_removed=${removed}`]);
       return 0;
     }
@@ -272,7 +281,12 @@ async function execute(invocation: LoadAccountsInvocation): Promise<number> {
     }
     case 'verify-clean': {
       const counts = await runVerifyClean(
-        { projectId: projectId!, prefix: invocation.prefix, servedProject: invocation.servedProject },
+        {
+          projectId: projectId!,
+          prefix: invocation.prefix,
+          domain: invocation.domain,
+          servedProject: invocation.servedProject
+        },
         client
       );
       print([

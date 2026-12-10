@@ -26,13 +26,16 @@ Subcommands:
                    { email, entityId } per account, never a password. Prints
                    accounts_created=<n> and out=<path>.
   teardown         Page through every Auth user and delete those whose address
-                   starts with --prefix, with their grants and terms rows.
-                   Prints accounts_removed=<n>.
+                   is <prefix><NNNN>@<domain> (--prefix, digits only, then
+                   --email-domain, which teardown requires), with their grants
+                   and terms rows. A user under the prefix at another domain is
+                   kept. Prints accounts_removed=<n>.
   drop-project     Delete the project's settings row and its project row; the
                    project's content rows go with it. Refuses the default and
                    the E2E project always. Prints settings_dropped=<n> and
                    project_dropped=<n>.
-  verify-clean     Read back the users under --prefix, the project's load_
+  verify-clean     Read back the users <prefix><NNNN>@<domain> (--email-domain
+                   required, as for teardown), the project's load_
                    candidates and its project row. Prints clean_users=,
                    clean_candidates= and clean_project=, and exits 1 unless all
                    are 0. With --served-project the project row is not read
@@ -47,8 +50,9 @@ Options:
                               [default: 0]
       --prefix <str>          Address prefix, at least 8 characters.
                               [default: load-207-]
-      --email-domain <str>    create: address domain; never openvaa.test.
-                              [default: example.org]
+      --email-domain <str>    Address domain; never openvaa.test. create
+                              defaults to example.org; teardown and
+                              verify-clean require it.
       --out <path>            create: the accounts file. Must not exist and
                               must lie outside the repository.
       --link-tokens           create: also mint one sign-in link token per

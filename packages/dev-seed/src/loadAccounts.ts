@@ -179,11 +179,14 @@ export function assertConcurrency(concurrency: number): void {
 }
 
 /**
- * Throw when the address domain is the E2E suite's.
+ * Throw when the address domain is empty, holds an `@`, or is the E2E suite's.
  *
  * @param domain - the address domain.
  */
 export function assertEmailDomain(domain: string): void {
+  if (domain.trim() === '' || domain.includes('@')) {
+    throw new Error(`the address domain must be a domain such as ${DEFAULT_LOAD_EMAIL_DOMAIN} (got '${domain}').`);
+  }
   if (domain.trim().toLowerCase() === E2E_EMAIL_DOMAIN) {
     throw new Error(`the address domain must not be ${E2E_EMAIL_DOMAIN}, which the E2E suite's users use.`);
   }
@@ -244,9 +247,23 @@ async function listAllUsers(client: LoadAccountsClient): Promise<Array<LoadAuthU
   }
 }
 
-function usersWithPrefix(users: Array<LoadAuthUser>, prefix: string): Array<LoadAuthUser> {
-  const lower = prefix.toLowerCase();
-  return users.filter((user) => user.email?.toLowerCase().startsWith(lower));
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * The addresses {@link accountEmail} gives load accounts, whatever their index: the prefix, at least four digits and the domain, compared without regard to case.
+ *
+ * @param prefix - the address prefix.
+ * @param domain - the address domain.
+ */
+export function loadAccountAddressPattern(prefix: string, domain: string): RegExp {
+  return new RegExp(`^${escapeRegExp(prefix.toLowerCase())}\\d{4,}@${escapeRegExp(domain.trim().toLowerCase())}$`);
+}
+
+function loadAccountUsers(users: Array<LoadAuthUser>, prefix: string, domain: string): Array<LoadAuthUser> {
+  const pattern = loadAccountAddressPattern(prefix, domain);
+  return users.filter((user) => pattern.test(user.email?.toLowerCase() ?? ''));
 }
 
 /**
@@ -347,23 +364,25 @@ export async function runCreate(options: CreateOptions, client: LoadAccountsClie
 }
 
 /**
- * Delete every Auth user whose address starts with the prefix, over every page of users.
+ * Delete every Auth user whose address has the shape `create` gives, `<prefix><NNNN>@<domain>`, over every page of users.
  *
- * The users are listed in full before any is deleted, so a deletion cannot shift a later page. Grants and terms rows go with their user.
+ * The users are listed in full before any is deleted, so a deletion cannot shift a later page. Grants and terms rows go with their user. A user under the prefix at another domain, or with anything but digits between the prefix and the `@`, is kept.
  *
  * @param options.prefix - the address prefix, at least {@link MIN_EMAIL_PREFIX_LENGTH} characters, compared without regard to case.
+ * @param options.domain - the address domain the accounts were created under.
  * @param options.concurrency - deletions at once.
  * @param client - the narrow client.
  * @returns how many users were removed.
- * @throws Error when the prefix is too short, or when a listing or a deletion fails.
+ * @throws Error when the prefix is too short or the domain missing, before any listing, or when a listing or a deletion fails.
  */
 export async function runTeardown(
-  { prefix, concurrency = DEFAULT_CONCURRENCY }: { prefix: string; concurrency?: number },
+  { prefix, domain, concurrency = DEFAULT_CONCURRENCY }: { prefix: string; domain: string; concurrency?: number },
   client: LoadAccountsClient
 ): Promise<{ removed: number }> {
   assertEmailPrefix(prefix);
+  assertEmailDomain(domain);
   assertConcurrency(concurrency);
-  const users = usersWithPrefix(await listAllUsers(client), prefix);
+  const users = loadAccountUsers(await listAllUsers(client), prefix, domain);
   let removed = 0;
   const failure = await runPool(users, concurrency, async (user) => {
     await client.deleteUser(user.id);
@@ -392,20 +411,28 @@ export async function runDropProject(
 }
 
 /**
- * Read back what a load run leaves: Auth users under the prefix, `load_` candidates in the project, and the project row.
+ * Read back what a load run leaves: Auth users of the shape `<prefix><NNNN>@<domain>`, `load_` candidates in the project, and the project row.
  *
  * @param options.projectId - the project the run used.
  * @param options.prefix - the address prefix of the run's accounts.
+ * @param options.domain - the address domain of the run's accounts.
  * @param options.servedProject - the run used a project a deployment serves, whose row stays; its row is not read.
  * @param client - the narrow client.
  * @returns the counts; the run is clean when every defined count is 0.
+ * @throws Error when the prefix is too short or the domain missing, before any listing.
  */
 export async function runVerifyClean(
-  { projectId, prefix, servedProject = false }: { projectId: string; prefix: string; servedProject?: boolean },
+  {
+    projectId,
+    prefix,
+    domain,
+    servedProject = false
+  }: { projectId: string; prefix: string; domain: string; servedProject?: boolean },
   client: LoadAccountsClient
 ): Promise<CleanCounts> {
   assertEmailPrefix(prefix);
-  const users = usersWithPrefix(await listAllUsers(client), prefix).length;
+  assertEmailDomain(domain);
+  const users = loadAccountUsers(await listAllUsers(client), prefix, domain).length;
   const candidates = await client.countLoadCandidates(projectId);
   const project = servedProject ? undefined : (await client.projectExists(projectId)) ? 1 : 0;
   return { users, candidates, project };

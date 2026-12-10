@@ -327,10 +327,10 @@ SUPABASE_PUBLISHABLE_KEY=<local publishable key> \
   --steps 2,4 --step-seconds 60 --max-rate 5 --questions 5 --think-seconds 5 --out "$S/run"
 grep -c 'Contestant sign-in failed:' "$S/dev.log"           # 0 expected
 kill %1
-yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L --email-domain example.org
 yarn db:seed:teardown --prefix load_ --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts drop-project --project-id $L
-yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L   # exit 0: all three counts 0
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L --email-domain example.org   # exit 0: all three counts 0
 rm -rf "$S"; unset LOAD_CANDIDATE_PASSWORD
 ```
 
@@ -357,10 +357,10 @@ SUPABASE_PUBLISHABLE_KEY=<staging publishable key> \
   --supabase-url https://cofbsatfrdysyphajsky.supabase.co --accounts "$S/accounts.json" \
   --steps 5,10,25,50,75 --max-rate 75 --out "$S/run"
 # restore PUBLIC_PROJECT_ID and the provider; read 'Contestant sign-in failed:' in the frontend's log
-yarn workspace @openvaa/dev-seed load-accounts teardown --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts teardown --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L --email-domain example.org
 yarn db:seed:teardown --prefix load_ --allow-remote --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts drop-project --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
-yarn workspace @openvaa/dev-seed load-accounts verify-clean --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --allow-remote --confirm-ref cofbsatfrdysyphajsky --project-id $L --email-domain example.org
 rm -rf "$S"; unset LOAD_CANDIDATE_PASSWORD
 ```
 

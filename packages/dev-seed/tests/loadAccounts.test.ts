@@ -245,7 +245,7 @@ describe('runTeardown (accounts)', () => {
     users.push({ id: 'no-email' });
     const { client, state } = makeFake({}, { users: [...users] });
 
-    const result = await runTeardown({ prefix: 'load-207-' }, client);
+    const result = await runTeardown({ prefix: 'load-207-', domain: 'example.org' }, client);
 
     expect(state.listUsersCalls).toEqual([
       { page: 1, perPage: AUTH_USERS_PAGE_SIZE },
@@ -259,9 +259,47 @@ describe('runTeardown (accounts)', () => {
     expect(result).toEqual({ removed: 500 });
   });
 
+  it('keeps a user under the prefix at another domain, and one with more than digits after the prefix', async () => {
+    const users: Array<FakeUser> = [
+      { id: 'load', email: 'load-207-0001@example.org' },
+      { id: 'load-wide-index', email: 'Load-207-12345@Example.org' },
+      { id: 'other-domain', email: 'load-207-0002@example.com' },
+      { id: 'sub-domain', email: 'load-207-0003@mail.example.org' },
+      { id: 'domain-suffix', email: 'load-207-0004@example.org.evil' },
+      { id: 'not-digits', email: 'load-207-kalle@example.org' },
+      { id: 'short-index', email: 'load-207-001@example.org' },
+      { id: 'dot-in-prefix', email: 'loadX207-0005@example.org' }
+    ];
+    const { client, state } = makeFake({}, { users: [...users] });
+
+    expect(await runTeardown({ prefix: 'load-207-', domain: 'example.org' }, client)).toEqual({ removed: 2 });
+    expect([...state.deletedUsers].sort()).toEqual(['load', 'load-wide-index']);
+  });
+
+  it('reads the prefix and the domain literally, not as patterns', async () => {
+    const users: Array<FakeUser> = [
+      { id: 'literal', email: 'load.207+0001@a.b' },
+      { id: 'dot-matches-any', email: 'loadX207+0001@aXb' }
+    ];
+    const { client, state } = makeFake({}, { users: [...users] });
+    expect(await runTeardown({ prefix: 'load.207+', domain: 'a.b' }, client)).toEqual({ removed: 1 });
+    expect(state.deletedUsers).toEqual(['literal']);
+  });
+
   it('refuses a prefix shorter than 8 characters before listing anyone', async () => {
     const { client, state } = makeFake();
-    await expect(runTeardown({ prefix: 'load-20' }, client)).rejects.toThrow(/at least 8 characters/);
+    await expect(runTeardown({ prefix: 'load-20', domain: 'example.org' }, client)).rejects.toThrow(
+      /at least 8 characters/
+    );
+    expect(state.listUsersCalls).toEqual([]);
+  });
+
+  it.each(['', '  ', 'load-207-0001@example.org'])("refuses the domain '%s' before listing anyone", async (domain) => {
+    const { client, state } = makeFake();
+    await expect(runTeardown({ prefix: 'load-207-', domain }, client)).rejects.toThrow(/address domain/);
+    await expect(runVerifyClean({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain }, client)).rejects.toThrow(
+      /address domain/
+    );
     expect(state.listUsersCalls).toEqual([]);
   });
 
@@ -271,7 +309,9 @@ describe('runTeardown (accounts)', () => {
         throw new Error('listUsers failed');
       })
     });
-    await expect(runTeardown({ prefix: 'load-207-' }, client)).rejects.toThrow(/listUsers failed/);
+    await expect(runTeardown({ prefix: 'load-207-', domain: 'example.org' }, client)).rejects.toThrow(
+      /listUsers failed/
+    );
   });
 });
 
@@ -311,14 +351,17 @@ describe('runEnsureProject and runDropProject', () => {
 });
 
 describe('runVerifyClean', () => {
-  it('counts prefixed users over every page, load_ candidates and the project row', async () => {
+  it('counts the load accounts over every page, load_ candidates and the project row', async () => {
     const users = Array.from({ length: 1001 }, (_, i) => ({ id: `u-${i}`, email: `x-${i}@example.org` }));
     users.push({ id: 'left', email: 'load-207-0042@example.org' });
+    users.push({ id: 'other-domain', email: 'load-207-0043@example.com' });
     const { client, state } = makeFake(
       { countLoadCandidates: vi.fn(async () => 3), projectExists: vi.fn(async () => true) },
       { users }
     );
-    expect(await runVerifyClean({ projectId: LOAD_PROJECT, prefix: 'load-207-' }, client)).toEqual({
+    expect(
+      await runVerifyClean({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain: 'example.org' }, client)
+    ).toEqual({
       users: 1,
       candidates: 3,
       project: 1
@@ -329,7 +372,9 @@ describe('runVerifyClean', () => {
 
   it('reads zero everywhere for a clean run', async () => {
     const { client } = makeFake();
-    expect(await runVerifyClean({ projectId: LOAD_PROJECT, prefix: 'load-207-' }, client)).toEqual({
+    expect(
+      await runVerifyClean({ projectId: LOAD_PROJECT, prefix: 'load-207-', domain: 'example.org' }, client)
+    ).toEqual({
       users: 0,
       candidates: 0,
       project: 0
@@ -339,7 +384,10 @@ describe('runVerifyClean', () => {
   it('does not check the project row of a served project', async () => {
     const { client } = makeFake({ projectExists: vi.fn(async () => true) });
     expect(
-      await runVerifyClean({ projectId: DEFAULT_PROJECT, prefix: 'load-207-', servedProject: true }, client)
+      await runVerifyClean(
+        { projectId: DEFAULT_PROJECT, prefix: 'load-207-', domain: 'example.org', servedProject: true },
+        client
+      )
     ).toEqual({ users: 0, candidates: 0, project: undefined });
     expect(client.projectExists).not.toHaveBeenCalled();
   });

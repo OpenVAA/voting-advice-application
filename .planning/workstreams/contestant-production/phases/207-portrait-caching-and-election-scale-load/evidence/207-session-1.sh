@@ -193,6 +193,7 @@ STAGING=https://staging.openvaa.org
 DEFAULT_PROJECT=00000000-0000-0000-0000-000000000001
 AWS_ACCOUNT=471112560111
 ACCOUNT_PREFIX=load-207-
+ACCOUNT_DOMAIN=example.org
 BASELINE_188_18=30277970
 PROBE_CACHE_CONTROL="31536000, immutable"
 # A 16x16 grey JPEG, the step-3 probe object.
@@ -1352,13 +1353,13 @@ step5() {
   if [ "$COPY" = override ]; then
     confirm 5 "Step 5 WRITES to the staging project: a load project $LOAD_PROJECT_ID, the" \
       "load template's rows in it (no portraits), and $CANDIDATES Auth accounts" \
-      "$ACCOUNT_PREFIX<NNNN>@example.org with their grants and terms rows. Before the" \
-      "accounts it deletes every Auth user under $ACCOUNT_PREFIX an earlier attempt left."
+      "$ACCOUNT_PREFIX<NNNN>@$ACCOUNT_DOMAIN with their grants and terms rows. Before the" \
+      "accounts it deletes every Auth user $ACCOUNT_PREFIX<NNNN>@$ACCOUNT_DOMAIN an earlier attempt left."
   else
     confirm 5 "Step 5 WRITES to the served project $DEFAULT_PROJECT: the load-served" \
       "template's load_ rows (no settings) and $CANDIDATES Auth accounts" \
-      "$ACCOUNT_PREFIX<NNNN>@example.org. They are visible on staging until step 9." \
-      "Before the accounts it deletes every Auth user under $ACCOUNT_PREFIX an earlier attempt left."
+      "$ACCOUNT_PREFIX<NNNN>@$ACCOUNT_DOMAIN. They are visible on staging until step 9." \
+      "Before the accounts it deletes every Auth user $ACCOUNT_PREFIX<NNNN>@$ACCOUNT_DOMAIN an earlier attempt left."
     sql "select md5(settings::text) from public.app_settings where project_id = '$DEFAULT_PROJECT'" > "$SCRATCH/md5"
     rc=$?
     emit "settings_md5_read_exit=$rc"
@@ -1388,7 +1389,7 @@ step5() {
   fi
   # Step 9's teardown of the load prefix: an earlier attempt's accounts would
   # collide with the probe and the create.
-  dev_seed teardown --prefix "$ACCOUNT_PREFIX" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/preclean.log" 2>&1
+  dev_seed teardown --prefix "$ACCOUNT_PREFIX" --email-domain "$ACCOUNT_DOMAIN" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/preclean.log" 2>&1
   rc=$?
   emit "ACCOUNTS_PRECLEAN_EXIT=$rc"
   emit "ACCOUNTS_PRECLEAN_REMOVED=$(sed -n 's/^accounts_removed=//p' "$SCRATCH/preclean.log" | tail -n 1)"
@@ -1398,7 +1399,7 @@ step5() {
   fi
   rm -f "$SESSION_DIR/probe-accounts.json" "$SESSION_DIR/accounts.json"
   dev_seed create --project-id "$TEARDOWN_PROJECT" $served_flag $links --count 1 --offset 0 \
-    --out "$SESSION_DIR/probe-accounts.json" > "$SCRATCH/probe.log" 2>&1
+    --out "$SESSION_DIR/probe-accounts.json" --email-domain "$ACCOUNT_DOMAIN" > "$SCRATCH/probe.log" 2>&1
   rc=$?
   emit "ACCOUNT_PROBE_EXIT=$rc"
   if [ "$rc" != 0 ]; then
@@ -1410,7 +1411,7 @@ step5() {
   emit "ACCOUNT_PROBE_CREATED=${p:-0}"
   [ "${p:-0}" = 1 ] || gate 5 account-probe-count
   dev_seed create --project-id "$TEARDOWN_PROJECT" $served_flag $links --count $((CANDIDATES - 1)) --offset 1 \
-    --out "$SESSION_DIR/accounts.json" > "$SCRATCH/create.log" 2>&1
+    --out "$SESSION_DIR/accounts.json" --email-domain "$ACCOUNT_DOMAIN" > "$SCRATCH/create.log" 2>&1
   rc=$?
   emit "ACCOUNTS_CREATE_EXIT=$rc"
   n=$(sed -n 's/^accounts_created=//p' "$SCRATCH/create.log" | tail -n 1)
@@ -1680,7 +1681,7 @@ step9() {
   local host=${SUPABASE_URL%/}
   [ "$host" = "https://$REF.supabase.co" ] || gate 9 not-staging
   export SUPABASE_URL=$host
-  confirm 9 "Step 9 WRITES: deletes every Auth user under $ACCOUNT_PREFIX, the load_ rows of" \
+  confirm 9 "Step 9 WRITES: deletes every Auth user $ACCOUNT_PREFIX<NNNN>@$ACCOUNT_DOMAIN, the load_ rows of" \
     "project $TEARDOWN_PROJECT$([ "$COPY" = override ] && echo ", and the load project itself")."
   local served_flag= rc
   [ "$COPY" = served ] && served_flag=--served-project
@@ -1688,7 +1689,7 @@ step9() {
   if [ -z "${LOAD_CANDIDATE_PASSWORD:-}" ] && [ -f "$SESSION_DIR/password" ]; then
     LOAD_CANDIDATE_PASSWORD=$(cat "$SESSION_DIR/password")
   fi
-  dev_seed teardown --prefix "$ACCOUNT_PREFIX" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/td.log" 2>&1
+  dev_seed teardown --prefix "$ACCOUNT_PREFIX" --email-domain "$ACCOUNT_DOMAIN" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/td.log" 2>&1
   rc=$?
   emit "ACCOUNTS_TEARDOWN_EXIT=$rc"
   # The count: accounts_removed= on success; on a failure, the deletions the
@@ -1722,7 +1723,7 @@ step9() {
       gate 9 drop-project
     fi
   fi
-  dev_seed verify-clean --prefix "$ACCOUNT_PREFIX" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/vc.log" 2>&1
+  dev_seed verify-clean --prefix "$ACCOUNT_PREFIX" --email-domain "$ACCOUNT_DOMAIN" --project-id "$TEARDOWN_PROJECT" $served_flag > "$SCRATCH/vc.log" 2>&1
   rc=$?
   emit "VERIFY_CLEAN_EXIT=$rc"
   grep -E '^clean_[a-z]+=' "$SCRATCH/vc.log" > "$SCRATCH/vc"

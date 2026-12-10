@@ -358,6 +358,9 @@ case "$*" in
     [ -n "$SUPABASE_SECRET_KEY" ] && [ "$SUPABASE_URL" = "https://$SC_REF.supabase.co" ] || { echo "no staging env"; exit 2; }
     case " $* " in *" --allow-remote --confirm-ref $SC_REF "*) ;; *) echo "no confirm-ref"; exit 2 ;; esac
     sub=$4
+    case $sub in teardown | verify-clean | create)
+      case " $* " in *" --email-domain example.org "*) ;; *) echo "no email-domain"; exit 2 ;; esac ;;
+    esac
     case $sub in
       ensure-project) echo "project_ensured=$SC_LOADID" ;;
       create)
@@ -736,7 +739,7 @@ st_check "the error line is at most 400 characters" \
   test "$(sed -n 's/^ACCOUNTS_CREATE_ERROR=//p' "$REC" | awk '{ print length($0) }')" -le 400
 rec_has "GATE_FAIL step=5 reason=accounts-create"
 st_check "the pre-clean ran before the probe" \
-  test "$(call_line "load-accounts teardown --prefix load-207- --project-id $LOADID --allow-remote --confirm-ref $REF")" \
+  test "$(call_line "load-accounts teardown --prefix load-207- --email-domain example.org --project-id $LOADID --allow-remote --confirm-ref $REF")" \
   -lt "$(call_line "load-accounts create .*--count 1 --offset 0")"
 st_assert_called "load-accounts create .*--count 4999 --offset 1"
 st_assert_no_secret $SECRETS
@@ -754,7 +757,7 @@ rec_has "SEED_EXIT=0"
 rec_has "ACCOUNTS_PRECLEAN_EXIT=1"
 rec_has_re "^ACCOUNTS_PRECLEAN_ERROR=Error: removing the accounts failed after 0 of 2: fetch failed [(]apikey \\[redacted\\], Bearer \\[redacted\\], password \\[redacted\\][)]"
 rec_has "GATE_FAIL step=5 reason=accounts-preclean"
-st_assert_called "load-accounts teardown --prefix load-207- --project-id $LOADID --allow-remote --confirm-ref $REF"
+st_assert_called "load-accounts teardown --prefix load-207- --email-domain example.org --project-id $LOADID --allow-remote --confirm-ref $REF"
 st_assert_not_called "load-accounts create"
 rec_not "^ACCOUNT_PROBE_EXIT="
 st_assert_no_secret $SECRETS
@@ -899,7 +902,7 @@ st_assert_status 0
 st_check "the third attempt removed 0, read" test "$(sed -n 's/^ACCOUNTS_REMOVED=//p' "$REC" | tail -n 1):$(sed -n 's/^ACCOUNTS_REMOVED_COUNT=//p' "$REC" | tail -n 1)" = 0:read
 rec_has "ACCOUNTS_BALANCE_OK=yes basis=readback created=5000 removed=4989 attempts=3 users_left=0"
 rec_has "ACCOUNTS_UNACCOUNTED=11 counts_not_exact=1"
-st_assert_called "load-accounts teardown --prefix load-207- --project-id $LOADID"
+st_assert_called "load-accounts teardown --prefix load-207- --email-domain example.org --project-id $LOADID"
 st_assert_called "load-accounts drop-project --project-id $LOADID"
 st_assert_called "load-accounts verify-clean"
 rec_has "CHECK_SEED_EXIT=0"

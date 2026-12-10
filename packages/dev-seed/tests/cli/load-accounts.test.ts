@@ -83,7 +83,16 @@ describe('the staging-target gate', () => {
 
   it('admits the staging URL with --allow-remote and --confirm-ref equal to the staging ref, without building a client', () => {
     const invocation = resolveWith(
-      ['verify-clean', '--project-id', LOAD_PROJECT, '--allow-remote', '--confirm-ref', STAGING_REF],
+      [
+        'verify-clean',
+        '--project-id',
+        LOAD_PROJECT,
+        '--allow-remote',
+        '--confirm-ref',
+        STAGING_REF,
+        '--email-domain',
+        'example.org'
+      ],
       env(STAGING_URL)
     );
     expect(invocation).toMatchObject({ kind: 'run', subcommand: 'verify-clean', allowRemote: true, url: STAGING_URL });
@@ -107,8 +116,11 @@ describe('the staging-target gate', () => {
   });
 
   it('needs neither flag for a local URL', () => {
-    const invocation = resolveWith(['verify-clean', '--project-id', LOAD_PROJECT], env(LOCAL_URL));
-    expect(invocation).toMatchObject({ kind: 'run', allowRemote: false, prefix: 'load-207-' });
+    const invocation = resolveWith(
+      ['verify-clean', '--project-id', LOAD_PROJECT, '--email-domain', 'example.org'],
+      env(LOCAL_URL)
+    );
+    expect(invocation).toMatchObject({ kind: 'run', allowRemote: false, prefix: 'load-207-', domain: 'example.org' });
   });
 });
 
@@ -118,9 +130,12 @@ describe('the project, file and password rules', () => {
     expect(() => resolveWith(createArgs, env(LOCAL_URL))).toThrow(/--served-project/);
     expect(() => resolveWith(['teardown', '--project-id', projectId], env(LOCAL_URL))).toThrow(/--served-project/);
     expect(resolveWith([...createArgs, '--served-project'], env(LOCAL_URL))).toMatchObject({ kind: 'run' });
-    expect(resolveWith(['teardown', '--project-id', projectId, '--served-project'], env(LOCAL_URL))).toMatchObject({
-      kind: 'run'
-    });
+    expect(
+      resolveWith(
+        ['teardown', '--project-id', projectId, '--served-project', '--email-domain', 'example.org'],
+        env(LOCAL_URL)
+      )
+    ).toMatchObject({ kind: 'run' });
   });
 
   it.each([DEFAULT_PROJECT, E2E_PROJECT])('refuses %s for ensure-project and drop-project always', (projectId) => {
@@ -161,6 +176,27 @@ describe('the project, file and password rules', () => {
     expect(() => resolveWith(['teardown', '--project-id', LOAD_PROJECT, '--prefix', 'load-'], env(LOCAL_URL))).toThrow(
       /at least 8 characters/
     );
+  });
+
+  it.each(['teardown', 'verify-clean'])(
+    'refuses %s without --email-domain, and passes the domain it names',
+    (command) => {
+      expect(() => resolveWith([command, '--project-id', LOAD_PROJECT], env(LOCAL_URL))).toThrow(
+        /requires --email-domain/
+      );
+      expect(() => resolveWith([command, '--project-id', LOAD_PROJECT, '--email-domain', ''], env(LOCAL_URL))).toThrow(
+        /address domain/
+      );
+      expect(
+        resolveWith([command, '--project-id', LOAD_PROJECT, '--email-domain', 'load.example'], env(LOCAL_URL))
+      ).toMatchObject({ kind: 'run', subcommand: command, domain: 'load.example' });
+    }
+  );
+
+  it('defaults the domain of create to example.org', () => {
+    expect(
+      resolveWith(['create', '--project-id', LOAD_PROJECT, '--count', '1', '--out', OUT], env(LOCAL_URL))
+    ).toMatchObject({ kind: 'run', domain: 'example.org' });
   });
 
   it('refuses a --project-id that is not a UUID, and an unknown subcommand', () => {
@@ -225,7 +261,7 @@ describe('the CLI process', { timeout: 60000 }, () => {
   });
 
   it('gets past the gates on a local URL and only then makes a request', () => {
-    const run = runCli(['verify-clean', '--project-id', LOAD_PROJECT], {
+    const run = runCli(['verify-clean', '--project-id', LOAD_PROJECT, '--email-domain', 'example.org'], {
       SUPABASE_URL: 'http://127.0.0.1:9',
       SUPABASE_SECRET_KEY: DUMMY_KEY
     });
@@ -252,6 +288,8 @@ describe('LOAD_ACCOUNTS_USAGE', () => {
       '--allow-remote',
       '--served-project',
       '--link-tokens',
+      '--email-domain',
+      '<prefix><NNNN>@<domain>',
       'LOAD_CANDIDATE_PASSWORD',
       'terraform.tfvars'
     ]) {

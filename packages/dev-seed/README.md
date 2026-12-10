@@ -264,15 +264,18 @@ external id; running the teardown again removes what is left.
 account is a confirmed Auth user `<prefix><NNNN>@<domain>` (prefix `load-207-`
 and domain `example.org` by default; never `openvaa.test`) with the password in
 `LOAD_CANDIDATE_PASSWORD`, the editor grant on its candidate and an accepted
-terms of use. Results print as `key=value` lines; `--help` lists every flag.
+terms of use. `teardown` and `verify-clean` require `--email-domain` and match
+only addresses of that shape: a user under the prefix at another domain, or
+with anything but digits after the prefix, is never touched. Results print as
+`key=value` lines; `--help` lists every flag.
 
-| Subcommand       | Does                                                                                          | Prints                                                |
-| ---------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                | `project_ensured=`                                    |
-| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)             | `accounts_created=`, `out=`                           |
-| `teardown`       | Pages through every Auth user and deletes those under `--prefix`, with their grants and terms | `accounts_removed=`                                   |
-| `drop-project`   | Deletes the settings row and the project row; the content rows cascade                        | `settings_dropped=`, `project_dropped=`               |
-| `verify-clean`   | Reads back users under the prefix, `load_` candidates and the project row; exit 1 unless 0    | `clean_users=`, `clean_candidates=`, `clean_project=` |
+| Subcommand       | Does                                                                                                   | Prints                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `ensure-project` | Creates the project row, opens it to voters and gives it an empty settings row                         | `project_ensured=`                                    |
+| `create`         | Makes `--count` accounts from `--offset`; writes the accounts file `--out` (0600)                      | `accounts_created=`, `out=`                           |
+| `teardown`       | Pages through every Auth user and deletes those `<prefix><NNNN>@<domain>`, with their grants and terms | `accounts_removed=`                                   |
+| `drop-project`   | Deletes the settings row and the project row; the content rows cascade                                 | `settings_dropped=`, `project_dropped=`               |
+| `verify-clean`   | Reads back users `<prefix><NNNN>@<domain>`, `load_` candidates and the project row; exit 1 unless 0    | `clean_users=`, `clean_candidates=`, `clean_project=` |
 
 The accounts file lies outside the repository and must not exist yet. It holds
 `{ projectId, electionId, constituencyId, questions: { opinion, infoLongText,
@@ -302,10 +305,10 @@ yarn workspace @openvaa/dev-seed load-accounts ensure-project --project-id $L
 yarn db:seed --template load --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts create --project-id $L --count 5000 --out /path/outside/repo/accounts.json
 # … the load run …
-yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L
+yarn workspace @openvaa/dev-seed load-accounts teardown --project-id $L --email-domain example.org
 yarn db:seed:teardown --prefix load_ --project-id $L
 yarn workspace @openvaa/dev-seed load-accounts drop-project --project-id $L
-yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L   # exit 0: all three counts 0
+yarn workspace @openvaa/dev-seed load-accounts verify-clean --project-id $L --email-domain example.org   # exit 0: all three counts 0
 unset LOAD_CANDIDATE_PASSWORD
 ```
 
