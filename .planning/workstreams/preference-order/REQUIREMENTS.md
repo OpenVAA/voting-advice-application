@@ -21,7 +21,7 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Matching (MATCH)
 
-- [ ] **MATCH-01**: An opinion ranking question maps to one subdimension per choice pair as `research/MATCHING.md` specifies, through one encoding helper in `@openvaa/core` that `data` and `matching` both use
+- [x] **MATCH-01**: An opinion ranking question maps to one subdimension per choice pair as `research/MATCHING.md` specifies, through one encoding helper in `@openvaa/core` that `data` and `matching` both use
 - [ ] **MATCH-02**: The voter–entity distance on a ranking question equals the normalised Kendall tau distance for complete rankings and the penalty-½ distance for partial ones, proven by unit tests with the research's worked numbers
 - [ ] **MATCH-03**: A ranking question counts as one question in the overall match and appears as one `SubMatch`, with no change to distance, space or weighting code
 - [ ] **MATCH-04**: A voter answer that normalises to all-missing drops the question from matching instead of throwing (also fixes the same crash for multiple-choice answers)
@@ -79,7 +79,7 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | DATA-01 | Phase 211 | Pending |
 | DATA-02 | Phase 211 | Pending |
 | DATA-03 | Phase 211 | Pending |
-| MATCH-01 | Phase 211 | Pending |
+| MATCH-01 | Phase 211 | Complete |
 | MATCH-02 | Phase 211 | Pending |
 | MATCH-03 | Phase 211 | Pending |
 | MATCH-04 | Phase 211 | Pending |
