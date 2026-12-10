@@ -35,9 +35,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Ranking input (INPUT)
 
-- [ ] **INPUT-01**: A shared ranking input lets a user rank choices by tapping or pressing Enter on a pool item, reorder with per-row Move up / Move down buttons, and drag rows and pool items with mouse, pen or touch; drag is never the only way
-- [ ] **INPUT-02**: Every action is announced ("Added X at rank N of M. K left to rank.", "Moved X to rank N of M.", "Removed X from the ranking.") and focus never falls to the page body
-- [ ] **INPUT-03**: Where the question allows a partial ranking, each ranked row has a remove button; where it requires a complete one, a "Start over" button clears the ranking
+- [x] **INPUT-01**: A shared ranking input lets a user rank choices by tapping or pressing Enter on a pool item, reorder with per-row Move up / Move down buttons, and drag rows and pool items with mouse, pen or touch; drag is never the only way
+- [x] **INPUT-02**: Every action is announced ("Added X at rank N of M. K left to rank.", "Moved X to rank N of M.", "Removed X from the ranking.") and focus never falls to the page body
+- [x] **INPUT-03**: Where the question allows a partial ranking, each ranked row has a remove button; where it requires a complete one, a "Start over" button clears the ranking
 - [x] **INPUT-04**: The ordered multiple-choice input and the ranking input share one `OrderedSelection` class; the existing ordered multiple-choice behaviour and its tests are unchanged
 - [ ] **INPUT-05**: The ranking input passes the axe WCAG 2.1 AA scan and works with VoiceOver on desktop and touch; all its strings are localized
 
@@ -87,9 +87,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | DB-01 | Phase 212 | Complete |
 | DB-02 | Phase 212 | Complete |
 | DB-03 | Phase 212 | Complete |
-| INPUT-01 | Phase 213 | Pending |
-| INPUT-02 | Phase 213 | Pending |
-| INPUT-03 | Phase 213 | Pending |
+| INPUT-01 | Phase 213 | Complete |
+| INPUT-02 | Phase 213 | Complete |
+| INPUT-03 | Phase 213 | Complete |
 | INPUT-04 | Phase 213 | Complete |
 | INPUT-05 | Phase 216 | Pending |
 | CAND-01 | Phase 214 | Pending |
