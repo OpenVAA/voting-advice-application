@@ -25,7 +25,7 @@ const DEFAULT_LOCALE =
  *
  * ## The union is read off `public.validate_answer_value`, which is the authority
  *
- * `apps/supabase/supabase/schema/011-validation-functions.sql` is what the database actually enforces on this column, so it — not the application's writers — is the specification for what this schema must admit. The array member is a union rather than `z.array(z.string())` because that function admits two non-string item forms: a `multipleText` item may be a string OR a locale object (its `multipleText` branch), and a `multipleChoiceCategorical` or `preferenceOrder` item is validated only through `is_valid_choice_id`, whose sibling single-choice branch states outright that a choice id is a "string or number". The union already admitted a bare `z.number()` for a single choice, so rejecting `[1, 2]` was an internal asymmetry as well.
+ * `apps/supabase/supabase/schema/011-validation-functions.sql` is what the database actually enforces on this column, so it — not the application's writers — is the specification for what this schema must admit. The array member is a union rather than `z.array(z.string())` because that function admits two non-string item forms: a `multipleText` item may be a string OR a locale object (its `multipleText` branch), and a `multipleChoiceCategorical` item is validated only through `is_valid_choice_id`, whose sibling single-choice branch states outright that a choice id is a "string or number". The union already admitted a bare `z.number()` for a single choice, so rejecting `[1, 2]` was an internal asymmetry as well.
  */
 const StoredAnswerValueSchema = z.union([
   z.string(),

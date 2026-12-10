@@ -107,7 +107,7 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 --   - each choice must be an object with an "id" key
 --
 -- For preferenceOrder also:
---   - each choice id must be a string or a number, and the ids must be unique compared as text, so 1 and "1" collide
+--   - each choice id must be a non-blank string, and the ids must be unique
 --   - custom_data "min" and "max" must each be absent, null or a whole number from 1 to the number of choices, and min must not exceed max
 --
 -- Uses is_valid_choice_id helper from 011-validation-functions.sql.
@@ -157,8 +157,8 @@ BEGIN
   IF NEW.type = 'preferenceOrder' THEN
     FOR p_choice IN SELECT * FROM jsonb_array_elements(NEW.choices)
     LOOP
-      IF jsonb_typeof(p_choice -> 'id') NOT IN ('string', 'number') THEN
-        RAISE EXCEPTION 'Ranking question choice ids must be strings or numbers';
+      IF jsonb_typeof(p_choice -> 'id') != 'string' OR (p_choice ->> 'id') ~ '^\s*$' THEN
+        RAISE EXCEPTION 'Ranking question choice ids must be non-blank strings';
       END IF;
     END LOOP;
 

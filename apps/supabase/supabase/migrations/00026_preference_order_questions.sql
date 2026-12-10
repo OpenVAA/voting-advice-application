@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Ranking (preferenceOrder) questions and their answers
 --
--- WHAT IT ADDS. The question_type label 'preferenceOrder', appended last. A ranking question keeps at least two choices whose ids are unique strings or numbers, and optional whole-number bounds custom_data "min" and "max" with 1 <= min <= max <= the number of choices. Its answer is a non-empty array of distinct choice ids whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from min (default 1) to max (default the number of choices).
+-- WHAT IT ADDS. The question_type label 'preferenceOrder', appended last. A ranking question keeps at least two choices whose ids are unique non-blank strings, and optional whole-number bounds custom_data "min" and "max" with 1 <= min <= max <= the number of choices. Its answer is a non-empty array of distinct choice id strings whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from min (default 1) to max (default the number of choices).
 --
 -- WHAT IT CHANGES. public.validate_answer_value takes a fourth argument, the question's custom_data (DEFAULT NULL), and validates ranking answers. Because its signature changes, the three-argument function is dropped and the four-argument one created, so no overload is left; it keeps its search_path and its default privileges. public.validate_question_choices validates a ranking question's choice ids and bounds. public.validate_answers_jsonb passes the question's custom_data to validate_answer_value. public.validate_question_type_change also re-validates stored answers when custom_data "min" or "max" changes, and passes the new custom_data.
 --
@@ -20,7 +20,7 @@ DROP FUNCTION public.validate_answer_value (jsonb, public.question_type, jsonb);
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
--- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice IDs whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
@@ -114,8 +114,8 @@ BEGIN
       END IF;
       FOR p_item IN SELECT * FROM jsonb_array_elements(p_answer_value)
       LOOP
-        IF jsonb_typeof(p_item) NOT IN ('string', 'number') THEN
-          RAISE EXCEPTION 'Each item in ranking answer must be a choice ID (string or number)';
+        IF jsonb_typeof(p_item) != 'string' THEN
+          RAISE EXCEPTION 'Each item in ranking answer must be a string choice ID';
         END IF;
         IF NOT public.is_valid_choice_id(p_item, p_valid_choices) THEN
           RAISE EXCEPTION 'Ranking answer choice ID not in valid choices';
@@ -160,7 +160,7 @@ $$;
 --   - each choice must be an object with an "id" key
 --
 -- For preferenceOrder also:
---   - each choice id must be a string or a number, and the ids must be unique compared as text, so 1 and "1" collide
+--   - each choice id must be a non-blank string, and the ids must be unique
 --   - custom_data "min" and "max" must each be absent, null or a whole number from 1 to the number of choices, and min must not exceed max
 --
 -- Uses is_valid_choice_id helper from 011-validation-functions.sql.
@@ -210,8 +210,8 @@ BEGIN
   IF NEW.type = 'preferenceOrder' THEN
     FOR p_choice IN SELECT * FROM jsonb_array_elements(NEW.choices)
     LOOP
-      IF jsonb_typeof(p_choice -> 'id') NOT IN ('string', 'number') THEN
-        RAISE EXCEPTION 'Ranking question choice ids must be strings or numbers';
+      IF jsonb_typeof(p_choice -> 'id') != 'string' OR (p_choice ->> 'id') ~ '^\s*$' THEN
+        RAISE EXCEPTION 'Ranking question choice ids must be non-blank strings';
       END IF;
     END LOOP;
 

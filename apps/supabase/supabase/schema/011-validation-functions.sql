@@ -158,7 +158,7 @@ $$;
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
--- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice IDs whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "min" and "max": exactly the number of choices when neither is set, otherwise from min (default 1) to max (default the number of choices).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
@@ -252,8 +252,8 @@ BEGIN
       END IF;
       FOR p_item IN SELECT * FROM jsonb_array_elements(p_answer_value)
       LOOP
-        IF jsonb_typeof(p_item) NOT IN ('string', 'number') THEN
-          RAISE EXCEPTION 'Each item in ranking answer must be a choice ID (string or number)';
+        IF jsonb_typeof(p_item) != 'string' THEN
+          RAISE EXCEPTION 'Each item in ranking answer must be a string choice ID';
         END IF;
         IF NOT public.is_valid_choice_id(p_item, p_valid_choices) THEN
           RAISE EXCEPTION 'Ranking answer choice ID not in valid choices';

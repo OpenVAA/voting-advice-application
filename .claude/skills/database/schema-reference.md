@@ -153,7 +153,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 
 `custom_data` keeps `min` and `max` for number and ranking (`preferenceOrder`) questions. For a ranking
 question `validate_question_choices` refuses bounds that are not absent, null or whole numbers with
-1 <= min <= max <= the number of choices, and choice ids that are not unique strings or numbers.
+1 <= min <= max <= the number of choices, and choice ids that are not unique non-blank strings.
 
 `entity_type` on `question_categories` and `questions` is a filter list, validated by the trigger
 `validate_entity_type_list`: SQL null or an empty JSON array addresses every entity type, and any other
@@ -503,7 +503,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | private.project_contestant_editing(uuid) -> text                             | 301  | SECURITY DEFINER | The app setting `access.contestantEditing` of the project: `open`, `nominationsLocked` or `locked`; `open` for no row, no key and any other value, `locked` for a missing project. The four `entity_update_own_*` policies ask `<> 'locked'`, the four `entity_*` nomination policies `= 'open'`; asked by `upsert_answers` and `set_entity_nominations` |
 | private.project_contestant_app_closed(uuid) -> boolean                       | 301  | SECURITY DEFINER | Whether the project's `access.contestantApp` is the JSON boolean `false`; a missing project is closed. Asked by `invitation_mode_allowed` and `identity_provider_entity_types`; executable by no API role |
 | validate_answers_jsonb()                                                     | 105  | -                | Trigger: smart validation of JSONB answers                                                                         |
-| validate_question_choices()                                                  | 103  | -                | Trigger: choice-type questions have at least two object choices with ids; a ranking question's ids are unique strings or numbers and its min/max whole numbers with 1 <= min <= max <= n |
+| validate_question_choices()                                                  | 103  | -                | Trigger: choice-type questions have at least two object choices with ids; a ranking question's ids are unique non-blank strings and its min/max whole numbers with 1 <= min <= max <= n |
 | cascade_question_delete_to_jsonb_answers()                                   | 105  | -                | Trigger: removes orphaned answer keys on question delete                                                           |
 | validate_question_type_change()                                              | 105  | -                | Trigger: prevents a change of type, choices or a ranking question's custom_data min/max that would invalidate stored answers |
 | custom_access_token_hook(jsonb)                                              | 301  | STABLE           | Projects public.grants into the JWT `grants` claim, which the frontend's app-entry gates read; no RLS decision reads it |
