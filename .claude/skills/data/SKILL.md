@@ -214,7 +214,9 @@ matchable `MultipleChoiceQuestion` whose answer is an `Array<Id>` in rank order,
 for matching by `normalizePreferenceOrder` from `@openvaa/core` (one dimension per choice pair, one for
 two choices). Its `_ensureValue` drops stale ids, makes a duplicate or malformed item missing, and
 treats an empty result as missing; optional `min`/`max` reach only `isAnswered`, through the exported
-`getEffectiveRankingBounds` behind `effectiveMin`, `effectiveMax` and `requiresCompleteRanking`.
+`getEffectiveRankingBounds` behind `effectiveMin`, `effectiveMax` and `requiresCompleteRanking`;
+both it and the constructor reject invalid bounds through the exported `assertValidRankingBounds`.
+Its `ordered` is always `true` and `allowDuplicates` always `false`, and its data type has neither field.
 `isChoiceQuestion()` includes it and the new `isPreferenceOrderQuestion()` matches it, while
 `isMultipleChoiceQuestion()` still matches only the categorical multiple-choice question.
 `DataRoot.formatAnswer` gains a ranking branch that formats the labels in rank order through the

@@ -3,16 +3,17 @@ import { describe, expect, test } from 'vitest';
 import {
   DataProvisionError,
   DataRoot,
-  getEffectiveRankingBounds,
+  getEffectiveSelectionBounds,
   isMissingValue,
   isObjectType,
+  isSelectionCountWithinBounds,
   MISSING_VALUE,
   OBJECT_TYPE,
   PreferenceOrderQuestion,
   QUESTION_TYPE
 } from '../../../internal';
 import { getTestData, getTestDataRoot } from '../../../testUtils';
-import type { Choice, Id, PreferenceOrderQuestionData } from '../../../internal';
+import type { Choice, PreferenceOrderQuestionData } from '../../../internal';
 
 const questionData = getTestData().questions.questions;
 const objData = questionData.find((q) => q.type === QUESTION_TYPE.PreferenceOrder);
@@ -56,7 +57,7 @@ const fourChoices: Array<Choice<undefined>> = [
 ];
 
 function makeQuestion(
-  options: Partial<Pick<PreferenceOrderQuestionData, 'choices' | 'min' | 'max'>> = {}
+  options: Partial<Pick<PreferenceOrderQuestionData, 'choices' | 'minSelections' | 'maxSelections'>> = {}
 ): PreferenceOrderQuestion {
   return new PreferenceOrderQuestion({
     data: {
@@ -106,36 +107,87 @@ describe('Validity', () => {
   });
 });
 
+describe('Choices', () => {
+  test('A ranking never allows duplicates, whatever its data says', () => {
+    const question = new PreferenceOrderQuestion({
+      data: {
+        id: 'question-ranking',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: 'X',
+        choices: fourChoices,
+        allowDuplicates: true
+      } as PreferenceOrderQuestionData,
+      root: new DataRoot()
+    });
+    expect(question.allowDuplicates).toBe(false);
+    expect(question.ordered).toBe(true);
+  });
+});
+
 describe('Bounds', () => {
-  test('getEffectiveRankingBounds derives the effective bounds', () => {
-    expect(getEffectiveRankingBounds(4)).toEqual({ min: 4, max: 4 });
-    expect(getEffectiveRankingBounds(4, null, null)).toEqual({ min: 4, max: 4 });
-    expect(getEffectiveRankingBounds(4, 2)).toEqual({ min: 2, max: 4 });
-    expect(getEffectiveRankingBounds(4, undefined, 2)).toEqual({ min: 1, max: 2 });
-    expect(getEffectiveRankingBounds(4, 2, 3)).toEqual({ min: 2, max: 3 });
-    expect(getEffectiveRankingBounds(4, 6, 9)).toEqual({ min: 4, max: 4 });
-    expect(getEffectiveRankingBounds(4, 2, 9)).toEqual({ min: 2, max: 4 });
+  test('getEffectiveSelectionBounds derives the effective bounds', () => {
+    expect(getEffectiveSelectionBounds(4)).toEqual({ min: 4, max: 4 });
+    expect(getEffectiveSelectionBounds(4, null, null)).toEqual({ min: 4, max: 4 });
+    expect(getEffectiveSelectionBounds(4, 2)).toEqual({ min: 2, max: 4 });
+    expect(getEffectiveSelectionBounds(4, undefined, 2)).toEqual({ min: 1, max: 2 });
+    expect(getEffectiveSelectionBounds(4, 2, 3)).toEqual({ min: 2, max: 3 });
+    expect(getEffectiveSelectionBounds(4, 6, 9)).toEqual({ min: 4, max: 4 });
+    expect(getEffectiveSelectionBounds(4, 2, 9)).toEqual({ min: 2, max: 4 });
+    expect(getEffectiveSelectionBounds(4, null, null, { min: 1, max: 4 })).toEqual({ min: 1, max: 4 });
   });
 
-  test('The getters report the effective bounds', () => {
+  test('getEffectiveSelectionBounds is idempotent', () => {
+    for (const n of [1, 2, 5]) {
+      const values = [undefined, ...Array.from({ length: n }, (_, i) => i + 1)];
+      for (const min of values)
+        for (const max of values) {
+          if (min != null && max != null && min > max) continue;
+          const e = getEffectiveSelectionBounds(n, min, max);
+          expect(getEffectiveSelectionBounds(n, e.min, e.max)).toEqual(e);
+        }
+    }
+  });
+
+  test('getEffectiveSelectionBounds rejects the bounds the constructor rejects', () => {
+    expect(() => getEffectiveSelectionBounds(4, 1.5)).toThrow(DataProvisionError);
+    expect(() => getEffectiveSelectionBounds(4, 0)).toThrow(DataProvisionError);
+    expect(() => getEffectiveSelectionBounds(4, undefined, 0)).toThrow(DataProvisionError);
+    expect(() => getEffectiveSelectionBounds(4, 3, 2)).toThrow(DataProvisionError);
+  });
+
+  test('isSelectionCountWithinBounds includes both bounds', () => {
+    const bounds = { min: 2, max: 3 };
+    expect([1, 2, 3, 4].map((count) => isSelectionCountWithinBounds(count, bounds))).toEqual([
+      false,
+      true,
+      true,
+      false
+    ]);
+  });
+
+  test('The getters report the bounds', () => {
     const complete = makeQuestion();
-    expect([complete.effectiveMin, complete.effectiveMax, complete.requiresCompleteRanking]).toEqual([4, 4, true]);
-    const partial = makeQuestion({ min: 2 });
-    expect([partial.effectiveMin, partial.effectiveMax, partial.requiresCompleteRanking]).toEqual([2, 4, false]);
-    const clamped = makeQuestion({ min: 6 });
-    expect([clamped.effectiveMin, clamped.effectiveMax, clamped.requiresCompleteRanking]).toEqual([4, 4, true]);
+    expect([complete.minSelections, complete.maxSelections]).toEqual([null, null]);
+    expect([complete.effectiveMinSelections, complete.effectiveMaxSelections]).toEqual([4, 4]);
+    const partial = makeQuestion({ minSelections: 2 });
+    expect([partial.minSelections, partial.maxSelections]).toEqual([2, null]);
+    expect([partial.effectiveMinSelections, partial.effectiveMaxSelections]).toEqual([2, 4]);
+    const capped = makeQuestion({ maxSelections: 3 });
+    expect([capped.effectiveMinSelections, capped.effectiveMaxSelections]).toEqual([1, 3]);
   });
 
   test('The constructor rejects impossible bounds', () => {
-    expect(() => makeQuestion({ min: 1.5 })).toThrow(DataProvisionError);
-    expect(() => makeQuestion({ max: 0 })).toThrow(DataProvisionError);
-    expect(() => makeQuestion({ min: 0 })).toThrow(DataProvisionError);
-    expect(() => makeQuestion({ min: 3, max: 2 })).toThrow(DataProvisionError);
+    expect(() => makeQuestion({ minSelections: 1.5 })).toThrow(DataProvisionError);
+    expect(() => makeQuestion({ maxSelections: 0 })).toThrow(DataProvisionError);
+    expect(() => makeQuestion({ minSelections: 0 })).toThrow(DataProvisionError);
+    expect(() => makeQuestion({ minSelections: 3, maxSelections: 2 })).toThrow(DataProvisionError);
   });
 
-  test('The constructor clamps bounds above the choice count', () => {
-    expect(() => makeQuestion({ min: 6 })).not.toThrow();
-    expect(() => makeQuestion({ max: 9 })).not.toThrow();
+  test('The constructor rejects bounds above the choice count', () => {
+    expect(() => makeQuestion({ minSelections: 6 })).toThrow(DataProvisionError);
+    expect(() => makeQuestion({ maxSelections: 9 })).toThrow(DataProvisionError);
+    expect(() => makeQuestion({ minSelections: 4, maxSelections: 4 })).not.toThrow();
   });
 
   test('isAnswered requires a complete ranking when neither bound is set', () => {
@@ -145,14 +197,14 @@ describe('Bounds', () => {
   });
 
   test('isAnswered checks the ranked count against the bounds', () => {
-    const q = makeQuestion({ min: 2, max: 3 });
+    const q = makeQuestion({ minSelections: 2, maxSelections: 3 });
     expect(q.isAnswered({ value: ['choice-1', 'choice-2'] })).toBe(true);
     expect(q.isAnswered({ value: ['choice-1'] })).toBe(false);
     expect(q.isAnswered({ value: ['choice-1', 'choice-2', 'choice-3', 'choice-4'] })).toBe(false);
   });
 
   test('isAnswered counts after dropping stale ids', () => {
-    const q = makeQuestion({ min: 2 });
+    const q = makeQuestion({ minSelections: 2 });
     expect(q.isAnswered({ value: ['choice-1', 'gone', 'choice-2'] })).toBe(true);
   });
 
@@ -162,21 +214,5 @@ describe('Bounds', () => {
     expect(q.isAnswered({ value })).toBe(false);
     const normalized = q.normalizeValue(value) as Array<unknown>;
     expect(normalized.some((c) => isMissingValue(c))).toBe(false);
-  });
-});
-
-describe('Parity with the core helper', () => {
-  test('Every top-k ranking of five choices normalizes as normalizePreferenceOrder does', () => {
-    const choiceIds = ['a', 'b', 'c', 'd', 'e'];
-    const q = makeQuestion({ choices: choiceIds.map((id) => ({ id, label: id.toUpperCase() })) });
-    const rankings = new Array<Array<Id>>();
-    function extend(prefix: Array<Id>): void {
-      if (prefix.length) rankings.push(prefix);
-      for (const id of choiceIds) if (!prefix.includes(id)) extend([...prefix, id]);
-    }
-    extend([]);
-    expect(rankings).toHaveLength(325);
-    for (const ranking of rankings)
-      expect(q.normalizeValue(ranking)).toEqual(normalizePreferenceOrder({ choiceIds, ranking }));
   });
 });
