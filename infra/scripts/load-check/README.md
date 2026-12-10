@@ -240,7 +240,11 @@ real session measured in Chromium (see phase 207):
    itself loads no server data), `--think-seconds` of thought, and one `upsert_answers` of a Likert answer.
 
 Every write carries `p_expected_version`, the `updated_at` the previous reply returned, so a correct run is refused as
-`changed` (OV007) never; such a refusal is counted in `save_changed` and fails its step. The script sends nothing to
+`changed` (OV007) never; such a refusal is counted in `save_changed` and fails its step. A signed-in session that
+cannot go on although no request failed is counted once in `journey_failed`, which fails its step too: the version
+read answers 200 without a version (as when the row is hidden from the user), a save answers 200 without a readable
+version, or a protected `__data.json` answers 200 with a redirect node (as once the session is lost). Without it such
+a session would end silently, and a step could meet its thresholds on the few sessions that finished. The script sends nothing to
 `/auth/v1/`, `/functions/v1/`, `/storage/v1/` or `/api/usage`: the sign-in goes through the frontend, whose server
 spends the Auth budget a launch day spends, and the relay is the voter check's. It posts to no frontend path but the
 two sign-in forms and to no RPC but `upsert_answers`, `get_entity_user_data` and `get_entity_notices`.
@@ -268,6 +272,7 @@ Per step, each a k6 threshold on that step's sub-metric:
 | sign-ins ≥ 99 %       | `signin_success{step:<i>}`                |
 | errors < 1 %          | `http_req_failed{step:<i>}`               |
 | no changed save       | `save_changed{step:<i>}`                  |
+| no failed journey     | `journey_failed{step:<i>}`                |
 | no dropped session    | `dropped_iterations{scenario:step_<i>}`   |
 
 `page` is every `__data.json` after the sign-in; the sign-in page itself is `entry` and the Supabase reads `read`,
@@ -280,7 +285,7 @@ measures the sessions that got in.
 `figure.mjs` reads a summary whose `load_check.kind` is `candidate` and prints, per step,
 
 ```
-step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
+step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no
 ```
 
 then `figure_sessions_per_minute=<r>` and `figure_step=<i>` (the highest step that met every threshold with every

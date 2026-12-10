@@ -730,6 +730,7 @@ function candidateSummary(
     failed: number;
     dropped?: number;
     changed?: number;
+    journeyFailed?: number;
   }>
 ): Record<string, unknown> {
   const metrics: Record<string, unknown> = {};
@@ -747,6 +748,7 @@ function candidateSummary(
     metrics[`http_req_failed{step:${i}}`] = rate(step.failed, 1000);
     if (step.dropped !== undefined) metrics[`dropped_iterations{scenario:step_${i}}`] = counter(step.dropped);
     if (step.changed !== undefined) metrics[`save_changed{step:${i}}`] = counter(step.changed);
+    if (step.journeyFailed !== undefined) metrics[`journey_failed{step:${i}}`] = counter(step.journeyFailed);
   });
   return {
     metrics,
@@ -777,9 +779,9 @@ describe('figure.mjs on a candidate summary', () => {
     );
     expect(status).toBe(0);
     expect(stdout.trim().split('\n')).toEqual([
-      'step=1 rate_per_min=5 signed_in_sessions=25 signin_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0000 save_changed=0 dropped=0 met=yes',
-      'step=2 rate_per_min=10 signed_in_sessions=50 signin_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0020 save_changed=0 dropped=0 met=yes',
-      'step=3 rate_per_min=25 signed_in_sessions=90 signin_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 signin_success=0.7200 signin_attempts=100 signin_refused=28 error_rate=0.0800 save_changed=0 dropped=0 met=no',
+      'step=1 rate_per_min=5 signed_in_sessions=25 signin_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0000 save_changed=0 journey_failed=0 dropped=0 met=yes',
+      'step=2 rate_per_min=10 signed_in_sessions=50 signin_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 signin_success=1.0000 signin_attempts=100 signin_refused=0 error_rate=0.0020 save_changed=0 journey_failed=0 dropped=0 met=yes',
+      'step=3 rate_per_min=25 signed_in_sessions=90 signin_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 signin_success=0.7200 signin_attempts=100 signin_refused=28 error_rate=0.0800 save_changed=0 journey_failed=0 dropped=0 met=no',
       'figure_sessions_per_minute=10',
       'figure_step=2',
       'figure_meets_assumed_peak=no',
@@ -811,14 +813,17 @@ describe('figure.mjs on a candidate summary', () => {
 
   it('fails a step on each candidate threshold', () => {
     const base = { rate: 5, sessions: 10, signin: 800, save: 120, page: 300, success: 1, failed: 0 };
-    const cases: Array<[string, Partial<typeof base> & { dropped?: number; changed?: number }]> = [
+    const cases: Array<
+      [string, Partial<typeof base> & { dropped?: number; changed?: number; journeyFailed?: number }]
+    > = [
       ['signin', { signin: 2000 }],
       ['save', { save: 1000 }],
       ['page', { page: 1000 }],
       ['success', { success: 0.98 }],
       ['errors', { failed: 10 }],
       ['dropped', { dropped: 1 }],
-      ['changed', { changed: 1 }]
+      ['changed', { changed: 1 }],
+      ['journey', { journeyFailed: 1 }]
     ];
     for (const [name, change] of cases) {
       const { stdout } = figure(`candidate-fails-${name}`, JSON.stringify(candidateSummary([{ ...base, ...change }])));
@@ -850,7 +855,7 @@ describe('figure.mjs on a candidate summary', () => {
     (content.load_check as { steps: Array<number> }).steps.push(10);
     const { stdout } = figure('candidate-aborted', JSON.stringify(content));
     expect(stdout).toContain(
-      'step=2 rate_per_min=10 signed_in_sessions=0 signin_p95_ms=none save_p95_ms=none page_p95_ms=none signin_success=none signin_attempts=0 signin_refused=0 error_rate=none save_changed=0 dropped=0 met=no'
+      'step=2 rate_per_min=10 signed_in_sessions=0 signin_p95_ms=none save_p95_ms=none page_p95_ms=none signin_success=none signin_attempts=0 signin_refused=0 error_rate=none save_changed=0 journey_failed=0 dropped=0 met=no'
     );
     expect(stdout).toMatch(/^figure_sessions_per_minute=5$/m);
   });
@@ -871,6 +876,7 @@ describe('candidate-journey.js', () => {
     expect(text).toContain('signin_success{step:${step}}');
     expect(text).toContain('signed_in_sessions{step:${step}}');
     expect(text).toContain('save_changed{step:${step}}');
+    expect(text).toContain("thresholds[`journey_failed{step:${step}}`] = ['count<1'];");
     expect(text).toContain("thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];");
     expect(text).toContain("executor: 'constant-arrival-rate'");
     expect(text).toContain("timeUnit: '1m'");
@@ -900,6 +906,19 @@ describe('candidate-journey.js', () => {
     expect(text).toContain("'OV007'");
     expect(text).toContain("new Counter('save_changed')");
     expect(text).toContain('discardResponseBodies: true');
+  });
+
+  it('counts a session that ends without a failed request in journey_failed, and ends it there', () => {
+    expect(text).toContain("new Counter('journey_failed')");
+    // A 200 whose reply holds no version, from the version read or a save.
+    expect(text).toMatch(/if \(version === null && response\.status === 200\) journeyFailed\.add\(1\);/);
+    expect(text).toContain('return versionOrFailure(response);');
+    expect(text.match(/return versionOrFailure\(response\);/g)).toHaveLength(2);
+    // A protected __data.json, sent with a session, answering a redirect node.
+    expect(text).toContain("token !== null && entry.path.endsWith('/__data.json')");
+    expect(text).toMatch(/REDIRECT_NODE\.test\(/);
+    for (const list of ['HOME', 'PROFILE', 'QUESTIONS_LIST', 'PER_MOVE'])
+      expect(text, list).toContain(`if (!sendAll(${list}, ids, token)) return;`);
   });
 
   it('signs in through the frontend form with Origin and no redirect, and reads the token from the session cookie', () => {

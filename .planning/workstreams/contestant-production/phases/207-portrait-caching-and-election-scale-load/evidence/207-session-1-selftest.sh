@@ -93,8 +93,8 @@ repo_script candidate-load-check.sh '
 [ -n "$SUPABASE_PUBLISHABLE_KEY" ] || exit 2
 f=${STUB_FIGURE:-50}
 echo "k6_exit=0"
-echo "step=1 rate_per_min=5 signed_in_sessions=26 signin_p95_ms=410 save_p95_ms=80 page_p95_ms=120 signin_success=1.0000 signin_attempts=26 signin_refused=0 error_rate=0.0000 save_changed=0 dropped=0 met=yes"
-echo "step=2 rate_per_min=50 signed_in_sessions=251 signin_p95_ms=900 save_p95_ms=95 page_p95_ms=150 signin_success=1.0000 signin_attempts=251 signin_refused=0 error_rate=0.0000 save_changed=0 dropped=0 met=yes"
+echo "step=1 rate_per_min=5 signed_in_sessions=26 signin_p95_ms=410 save_p95_ms=80 page_p95_ms=120 signin_success=1.0000 signin_attempts=26 signin_refused=0 error_rate=0.0000 save_changed=0 journey_failed=0 dropped=0 met=yes"
+echo "step=2 rate_per_min=50 signed_in_sessions=251 signin_p95_ms=900 save_p95_ms=95 page_p95_ms=150 signin_success=1.0000 signin_attempts=251 signin_refused=0 error_rate=0.0000 save_changed=0 journey_failed=0 dropped=0 met=yes"
 echo "figure_sessions_per_minute=$f"
 echo "figure_step=2"
 echo "figure_meets_assumed_peak=yes"

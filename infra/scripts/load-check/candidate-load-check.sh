@@ -5,7 +5,7 @@
 # What it does. It checks the target, the Supabase origin, the accounts file, the password, the key and the steps, then runs k6 from the image pinned in `common.sh` with `candidate-journey.js` beside it. One k6 iteration is one synthetic candidate session: the sign-in through the frontend's form, the protected home, the profile with its autosaved long text and its Save, then --questions question moves of the shape measured in `candidate-journey-shape.json`, with --think-seconds between them. Each step is one arrival rate in sessions (sign-ins) per minute, held for --step-seconds; the steps run one after the other. k6 writes its summary to <out>/summary.json, and the script then prints:
 #   ```text
 #   k6_exit=<n>
-#   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no   (one per step)
+#   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no   (one per step)
 #   figure_sessions_per_minute=<rate of the highest step that met every threshold with every step below it, or 0>
 #   figure_step=<i or none>
 #   figure_meets_assumed_peak=yes|no
@@ -394,6 +394,7 @@ STUB
   else
     st_result "valid-run-prints-figure-and-assumptions" pass
   fi
+  st_check "step-line-counts-failed-journeys" grep -qE '^step=1 .* save_changed=0 journey_failed=0 dropped=0 met=no$' "$ST/run.out"
 
   echo "self_test summary cases=$ST_CASES failed=$ST_FAILED"
   [ "$ST_FAILED" -eq 0 ]

@@ -39,7 +39,7 @@
  * A candidate summary prints one line per step:
  *
  *   ```text
- *   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> dropped=<n> met=yes|no
+ *   step=<i> rate_per_min=<r> signed_in_sessions=<n> signin_p95_ms=<x> save_p95_ms=<y> page_p95_ms=<z> signin_success=<s> signin_attempts=<n> signin_refused=<n> error_rate=<e> save_changed=<n> journey_failed=<n> dropped=<n> met=yes|no
  *   ```
  *
  * then the figure in sessions per minute, by the same rule as above, whether it reaches the assumed peak minute, and the assumptions and session parameters the run was made with:
@@ -52,7 +52,7 @@
  *   session_questions=<n>  session_think_seconds=<n>  session_autosaves=<n>  session_first_sign_in=yes|no     (one line each)
  *   ```
  *
- * A candidate step meets the thresholds when its sign-in p95 is under 2000 ms, its save p95 and its page p95 under 1000 ms, at least 99 % of its sign-ins succeeded, its error rate is under 1 %, no save was refused as changed and it dropped no session. The save and page p95 are those of the signed-in sessions: a session whose sign-in failed sends nothing after it. The values are read from `http_req_duration{kind:signin|save|page,step:<i>}`, `signin_success{step:<i>}`, `http_req_failed{step:<i>}`, `save_changed{step:<i>}`, `signed_in_sessions{step:<i>}` and `dropped_iterations{scenario:step_<i>}`; an absent count reads as 0.
+ * A candidate step meets the thresholds when its sign-in p95 is under 2000 ms, its save p95 and its page p95 under 1000 ms, at least 99 % of its sign-ins succeeded, its error rate is under 1 %, no save was refused as changed, no signed-in session ended without a failed request to show for it (`journey_failed`) and it dropped no session. The save and page p95 are those of the signed-in sessions: a session whose sign-in failed sends nothing after it. The values are read from `http_req_duration{kind:signin|save|page,step:<i>}`, `signin_success{step:<i>}`, `http_req_failed{step:<i>}`, `save_changed{step:<i>}`, `journey_failed{step:<i>}`, `signed_in_sessions{step:<i>}` and `dropped_iterations{scenario:step_<i>}`; an absent count reads as 0.
  *
  * `signin_attempts` and `signin_refused` are the passes plus the fails, and the fails, of `signin_success{step:<i>}`: k6's own count of the step's sign-ins and of those not answered with a session. They are the count of record for refused sign-ins; the frontend's log lines of a refusal are a lower bound. They do not enter the thresholds.
  *
@@ -181,6 +181,7 @@ export function computeCandidateFigure(summary) {
     const errorRate = valueOf(metrics, `http_req_failed{step:${step}}`, 'rate');
     const sessions = valueOf(metrics, `signed_in_sessions{step:${step}}`, 'count') ?? 0;
     const changed = valueOf(metrics, `save_changed{step:${step}}`, 'count') ?? 0;
+    const journeyFailed = valueOf(metrics, `journey_failed{step:${step}}`, 'count') ?? 0;
     const dropped = valueOf(metrics, `dropped_iterations{scenario:step_${step}}`, 'count') ?? 0;
     const met =
       signinP95 !== undefined &&
@@ -194,6 +195,7 @@ export function computeCandidateFigure(summary) {
       signinSuccess >= SIGNIN_SUCCESS_RATE &&
       errorRate < STEP_ERROR_RATE &&
       changed === 0 &&
+      journeyFailed === 0 &&
       dropped === 0;
     return {
       step,
@@ -207,6 +209,7 @@ export function computeCandidateFigure(summary) {
       signinRefused,
       errorRate,
       changed,
+      journeyFailed,
       dropped,
       met
     };
@@ -241,7 +244,8 @@ export function candidateFigureLines(result) {
       `signin_p95_ms=${show(entry.signinP95, 1)} save_p95_ms=${show(entry.saveP95, 1)} ` +
       `page_p95_ms=${show(entry.pageP95, 1)} signin_success=${show(entry.signinSuccess, 4)} ` +
       `signin_attempts=${entry.signinAttempts} signin_refused=${entry.signinRefused} ` +
-      `error_rate=${show(entry.errorRate, 4)} save_changed=${entry.changed} dropped=${entry.dropped} ` +
+      `error_rate=${show(entry.errorRate, 4)} save_changed=${entry.changed} ` +
+      `journey_failed=${entry.journeyFailed} dropped=${entry.dropped} ` +
       `met=${entry.met ? 'yes' : 'no'}`
   );
   const peak = result.assumptions.peak_per_minute;
