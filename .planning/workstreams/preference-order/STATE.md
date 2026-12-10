@@ -37,7 +37,7 @@ Progress: [██████████] 100%
 
 **Phases Complete:** 0 of 6
 **Current Plan:** Not started
-**Last full run on record:** `tests/e2e-runs/213-full`, 1018/1018 at `f8431f4b7` (Phase 213's closing run). It is the baseline for Phases 214 and 215.
+**Last full run on record:** `tests/e2e-runs/213-full-r2`, 1018/1018 at `703288f33` (Phase 213's review-fix closing run). It is the baseline for Phases 214 and 215.
 
 ## Performance Metrics
 
