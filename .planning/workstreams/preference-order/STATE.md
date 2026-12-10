@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 2
-status: executing
-stopped_at: Completed 213-01-PLAN.md
-last_updated: "2026-12-10T15:52:43.002Z"
+status: verifying
+stopped_at: Completed 213-03-PLAN.md
+last_updated: "2026-12-10T18:25:16.380Z"
 last_activity: 2026-12-10
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 9
-  completed_plans: 8
-  percent: 33
+  completed_plans: 9
+  percent: 50
 ---
 
 # Project State
@@ -28,16 +28,16 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 
 Phase: 213 (shared-ranking-input) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10
 
-Progress: [█████████░] 89%
+Progress: [██████████] 100%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** 2
-**Last full run on record:** `tests/e2e-runs/212-full`, 1018/1018 at `5b694689f` (Phase 212's closing run). It is the baseline for Phase 213's deltas.
+**Current Plan:** 3
+**Last full run on record:** `tests/e2e-runs/213-full`, 1018/1018 at `f8431f4b7` (Phase 213's closing run). It is the baseline for Phases 214 and 215.
 
 ## Performance Metrics
 
@@ -55,6 +55,7 @@ Progress: [█████████░] 89%
 | 212 | 2 | - | - |
 | Phase 213 P01 | 67min | 3 tasks | 8 files |
 | Phase 213 P02 | 75min | 4 tasks | 26 files |
+| Phase 213 P03 | 155min | 3 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,10 @@ Progress: [█████████░] 89%
 - [Phase 213]: 213-01: OrderedSelection lives in apps/frontend/src/lib/utils; Input's select-multiple holds no selection arrays of its own
 - [Phase 213]: 213-01: max refuses add on every path (append and drop index), addAll fills only up to max, full is false with no max, clear() ignores removable
 - [Phase 213]: 213-01: the spike source was already stashed in .planning/spikes/044-preference-order-demo/source; the class moved from there, so 213-02 has no spike route left to trim
+- [Phase 213]: 213-03: Input's ranking kind renders RankingInput directly (not a part under ./parts), held as focusablePart for focus()
+- [Phase 213]: 213-03: OpinionQuestionInput labels the ranking by question.shortName and drives it from a per-question currentRanking, never from answer; valid from isAnswered({ value }) assigned before onChange
+- [Phase 213]: 213-03: the exhaustive top-k matching unit test carries an explicit 30 s timeout (6.8 s under the parallel yarn test:unit)
+- [Phase 213]: 213-03: tests/e2e-runs/213-full (1018/1018 at f8431f4b7) is the last full run on record, the baseline for Phases 214 and 215
 
 ### Pending Todos
 
@@ -105,6 +110,6 @@ Progress: [█████████░] 89%
 
 ## Session Continuity
 
-Last session: 2026-12-10T15:52:38.700Z
+Last session: 2026-12-10T18:25:01.775Z
 Stopped at: Completed 213-01-PLAN.md
 Resume file: None

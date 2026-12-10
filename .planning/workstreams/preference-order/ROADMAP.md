@@ -30,7 +30,7 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 
 - [x] **Phase 211: Ranking Answers in the Data Model and Matching** - `@openvaa/data` has a preference-order question whose answers validate, format and match as the research specifies, and a party without its own ranking gets one from its candidates (DATA-01, DATA-02, DATA-03, MATCH-01, MATCH-02, MATCH-03, MATCH-04, MATCH-05) (completed 2026-12-10)
 - [x] **Phase 212: Ranking Questions in the Database and Bulk Import** - The database stores ranking questions and validates ranking answers, and `app-shared`, the generated types and bulk import know the type (DB-01, DB-02, DB-03) (completed 2026-12-10)
-- [ ] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04)
+- [x] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04) (completed 2026-12-10)
 - [ ] **Phase 214: Ranking Answers in the Contestant App** - A candidate answers, changes and clears opinion and info ranking questions, with an open answer on opinion ones (CAND-01, CAND-02)
 - [ ] **Phase 215: Ranking Questions in the Voter App** - A voter answers ranking questions, the answers move their results, and entity pages show rankings and the side-by-side comparison (VOTER-01, VOTER-02, VOTER-03, VOTER-04)
 - [ ] **Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs** - The demo and base E2E datasets carry ranking questions, E2E specs cover both apps, the input is signed off for axe and VoiceOver, and the docs and skills describe the type (DEV-01, DEV-02, DEV-03, INPUT-05)
@@ -104,7 +104,7 @@ Plans:
 Plans:
 - [x] 213-01-PLAN.md — `OrderedSelection` into `lib`, select-multiple rebuilt on it (INPUT-04)
 - [x] 213-02-PLAN.md — `RankingInput`: buttons, keyboard, drag, announcements, focus, 7 locales, probes (INPUT-01..03)
-- [ ] 213-03-PLAN.md — `Input` ranking kind, `QuestionInput` and `OpinionQuestionInput` dispatch, docs, closing full run (INPUT-01..04)
+- [x] 213-03-PLAN.md — `Input` ranking kind, `QuestionInput` and `OpinionQuestionInput` dispatch, docs, closing full run (INPUT-01..04)
 **UI hint**: yes
 
 ### Phase 214: Ranking Answers in the Contestant App
@@ -167,7 +167,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 |-------|------|--------------|-------|
 | 211 | 4/4 | Complete    | 2026-12-10 |
 | 212 | 2/2 | Complete    | 2026-12-10 |
-| 213 | 2/3 | In Progress|  |
+| 213 | 3/3 | Complete   | 2026-12-10 |
 | 214 | C | CAND-01, CAND-02 | 2 |
 | 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
 | 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
