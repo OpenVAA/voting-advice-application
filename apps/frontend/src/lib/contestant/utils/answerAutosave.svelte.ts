@@ -16,9 +16,9 @@ export type AnswerAutosave = {
   /**
    * Draft an answer and store it to the loaded entity. While a write of the question runs, one more write is made once it settles, whatever the number of stages meanwhile; it stores the draft as it is then, to the entity of the last stage.
    * @param questionId - The question's id.
-   * @param answer - The whole answer to draft and store.
+   * @param answer - The whole answer to draft and store, or `null` to delete the stored answer.
    */
-  stage(questionId: Id, answer: LocalizedAnswer): void;
+  stage(questionId: Id, answer: LocalizedAnswer | null): void;
   /**
    * Store a question's draft again, as the user asks after a write was refused because the entity changed elsewhere. Does nothing while the autosave covers no draft of the question; while a write of it runs, one more write is made once it settles.
    * @param questionId - The question's id.
@@ -30,10 +30,10 @@ export type AnswerAutosave = {
    */
   status(questionId: Id): AutosaveState;
   /**
-   * The answer last staged for a question, until a stored write leaves no draft of it.
+   * The answer last staged for a question, `null` for a staged deletion, until a stored write leaves no draft of it.
    * @param questionId - The question's id.
    */
-  lastStaged(questionId: Id): LocalizedAnswer | undefined;
+  lastStaged(questionId: Id): LocalizedAnswer | null | undefined;
   /**
    * Whether the autosave covers a question's draft: the question is drafted and its draft is exactly the answer last staged, which the autosave is storing or failed to store. A page leaves such a draft out of its question about unsaved changes. Any other change to the answer makes the draft differ, and it is then an ordinary unsaved change.
    * @param questionId - The question's id.
@@ -63,7 +63,7 @@ export function createAnswerAutosave({
   onFailed?: (questionId: Id, details: { refusedByLock: boolean }) => void;
 }): AnswerAutosave {
   const states = $state<Record<Id, AutosaveState>>({});
-  const staged = $state<Record<Id, LocalizedAnswer>>({});
+  const staged = $state<Record<Id, LocalizedAnswer | null>>({});
   const running = new Set<Id>();
   const again = new Set<Id>();
   /** The saver each question's writes are made through, bound to the entity loaded when it was last staged or saved again. */

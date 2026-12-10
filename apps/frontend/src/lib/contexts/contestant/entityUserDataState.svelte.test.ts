@@ -2089,6 +2089,68 @@ describe('entityUserDataState — the write queue, saveAnswers and resetUnsaved(
     flushSync();
     expect(store.unsavedQuestionIds).toEqual([]);
   });
+
+  describe('a stored deletion', () => {
+    const STORED = { q1: { value: ['a', 'b'] }, q2: { value: 3 } };
+    const WRITTEN_AT = '2026-12-10T10:00:01+00:00';
+
+    /** The reply `upsert_answers` gives to a write that sent `null` for `q1`: the whole answers blob, without it. */
+    function replyWithoutQ1(version = WRITTEN_AT): SetAnswersResult {
+      return savedAnswers({ q2: { value: 3 } }, version);
+    }
+
+    it('saveAnswers deletes the answer from the saved data and the draft', async () => {
+      const { store, updateAnswers } = setup(makeUserData({ answers: STORED }));
+      updateAnswers.mockResolvedValueOnce(replyWithoutQ1());
+      store.setAnswer('q1', null);
+      flushSync();
+      expect(await store.saveAnswers(['q1'])).toEqual({ type: 'success' });
+      flushSync();
+      expect(updateAnswers.mock.calls[0][0].answers).toEqual({ q1: null });
+      expect(store.savedEntityData?.answers?.q1).toBeUndefined();
+      expect(store.current?.entity.answers?.q1).toBeUndefined();
+      expect(store.savedEntityData?.answers?.q2).toEqual({ value: 3 });
+      expect(store.unsavedQuestionIds).toEqual([]);
+    });
+
+    it('save deletes the answer from the saved data and the draft', async () => {
+      const { store, updateAnswers } = setup(makeUserData({ answers: STORED }));
+      updateAnswers.mockResolvedValueOnce(replyWithoutQ1());
+      store.setAnswer('q1', null);
+      flushSync();
+      expect(await store.save()).toMatchObject({ type: 'success' });
+      flushSync();
+      expect(store.savedEntityData?.answers?.q1).toBeUndefined();
+      expect(store.current?.entity.answers?.q1).toBeUndefined();
+      expect(store.unsavedQuestionIds).toEqual([]);
+    });
+
+    it('keeps the deleted answer deleted over an older read of the entity, and takes a newer read as given', async () => {
+      const { store, updateAnswers } = setup(makeUserData({ answers: STORED }));
+      updateAnswers.mockResolvedValueOnce(replyWithoutQ1());
+      store.setAnswer('q1', null);
+      flushSync();
+      await store.saveAnswers(['q1']);
+      flushSync();
+      store.init({ ...makeUserData({ answers: STORED }), version: '2026-12-10T10:00:00+00:00' }, USER_A);
+      flushSync();
+      expect(store.savedEntityData?.answers?.q1).toBeUndefined();
+      expect(store.savedEntityData?.answers?.q2).toEqual({ value: 3 });
+      store.init({ ...makeUserData({ answers: STORED }), version: WRITTEN_AT }, USER_A);
+      flushSync();
+      expect(store.savedEntityData?.answers?.q1).toEqual(STORED.q1);
+    });
+
+    it('keeps an answer the reply still holds although null was sent for it', async () => {
+      const { store, updateAnswers } = setup(makeUserData({ answers: STORED }));
+      updateAnswers.mockResolvedValueOnce(savedAnswers({ ...STORED }, WRITTEN_AT));
+      store.setAnswer('q1', null);
+      flushSync();
+      await store.saveAnswers(['q1']);
+      flushSync();
+      expect(store.savedEntityData?.answers?.q1).toEqual(STORED.q1);
+    });
+  });
 });
 
 describe('compareVersions', () => {

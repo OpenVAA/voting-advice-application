@@ -12,7 +12,7 @@ import { createAnswerAutosave } from './answerAutosave.svelte';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { AnswerAutosave } from './answerAutosave.svelte';
 
-type Answers = Record<string, LocalizedAnswer>;
+type Answers = Record<string, LocalizedAnswer | null>;
 type WriteResult = { type: 'success' } | { type: 'failure' } | { type: 'changed' };
 
 /** A promise a case settles by hand. */
@@ -70,7 +70,7 @@ function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']
     get unsavedQuestionIds() {
       return Object.keys(draft);
     },
-    setAnswer: vi.fn((id: string, answer: LocalizedAnswer) => {
+    setAnswer: vi.fn((id: string, answer: LocalizedAnswer | null) => {
       draft = { ...draft, [id]: answer };
     }),
     saveAnswers: (questionIds: ReadonlyArray<string>) => writeTo(loaded, questionIds),
@@ -180,6 +180,23 @@ describe('createAnswerAutosave', () => {
     autosave.stage('q', { value: 'ab' });
     flushSync();
     expect(saveAnswers).toHaveBeenCalledTimes(2);
+  });
+
+  it('stages the deletion of a stored answer as null, covers it while drafted and says saving and then saved', async () => {
+    const { autosave, userData, saveAnswers, writes, clearDraft } = setup();
+    autosave.stage('q', null);
+    flushSync();
+    expect(userData.setAnswer).toHaveBeenCalledWith('q', null);
+    expect(saveAnswers).toHaveBeenCalledExactlyOnceWith(['q']);
+    expect(autosave.status('q')).toBe('saving');
+    expect(autosave.handles('q')).toBe(true);
+    expect(autosave.keptIds).toEqual(['q']);
+    expect(autosave.lastStaged('q')).toBeNull();
+    clearDraft('q');
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+    expect(autosave.lastStaged('q')).toBeUndefined();
   });
 
   it('covers a draft only while it is what was last staged', async () => {
