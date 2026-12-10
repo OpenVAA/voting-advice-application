@@ -11,6 +11,8 @@
     "vite.projectIdEnv.test.ts",
     "vite.restartOnRootEnv.ts",
     "vite.restartOnRootEnv.test.ts",
+    "vite.ignoreUnchangedGenerated.ts",
+    "vite.ignoreUnchangedGenerated.test.ts",
     "vite.instanceTheme.ts",
     "vite.instanceTheme.test.ts",
     "kit.config.js",

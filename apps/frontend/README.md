@@ -23,6 +23,11 @@ When you edit the root `.env`:
 - The `restartOnRootEnv` plugin (`apps/frontend/vite.restartOnRootEnv.ts`, wired in `vite.config.ts`) detects the change
 - The Vite server fully restarts (env snapshot must be re-seeded; HMR is insufficient for env vars)
 
+When SvelteKit's generated files (`.svelte-kit/generated`) are reported changed:
+
+- The `ignoreUnchangedGenerated` plugin (`apps/frontend/vite.ignoreUnchangedGenerated.ts`, wired in `vite.config.ts`) drops the report when the file's content is still the content the dev server served, so a report a busy host delivers late, after the start-up sync has written every generated file, does not reload the open pages
+- A real regeneration, such as the manifest after a route is added or removed, still reloads them
+
 ### When autoreload misbehaves
 
 If you see stale module errors after a fresh clone or after a long-running dev session:
