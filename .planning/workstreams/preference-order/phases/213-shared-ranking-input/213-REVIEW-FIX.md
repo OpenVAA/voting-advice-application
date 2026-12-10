@@ -214,7 +214,7 @@ Each run was evaluated with `node tests/scripts/e2e-evidence.mjs <run-dir>`. The
 | `tests/e2e-runs/213-fix-perm-candidate-editing` | perm-candidate-editing | 92132954b | 1 | no | 820 | 406 | 1 | 0 | 411 (+2 skipped) | 820 — **red, see below** |
 | `tests/e2e-runs/213-fix-contestant-journey-r2` | contestant-journey | 703288f33 | 0 | no | 7 | 7 | 0 | 0 | 0 | 7 (+0) |
 | `tests/e2e-runs/213-fix-perm-candidate-editing-r2` | perm-candidate-editing | 703288f33 | 0 | no | 820 | 820 | 0 | 0 | 0 | 820 (+0) |
-| `tests/e2e-runs/213-full-r2` | full suite | 703288f33 | FULL_EXIT | FULL_VOID | FULL_TOTAL | FULL_PASSED | FULL_FAILED | FULL_FLAKY | FULL_DNR | 1018 (+0) |
+| `tests/e2e-runs/213-full-r2` | full suite | 703288f33 | 0 | no | 1018 | 1018 | 0 | 0 | 0 | 1018 (+0) |
 
 **The red perm-candidate-editing run, diagnosed.**
 - The one failure was `contestant-journey`'s "full contestant journey end-to-end", which `perm-candidate-editing` pulls in through the perm chain. It hit the 180 s per-test ceiling, after 191 s.
