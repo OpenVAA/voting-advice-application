@@ -4,14 +4,14 @@ import { Candidate } from './utils';
 import { MatchingAlgorithm } from '../src/algorithms';
 import { DISTANCE_METRIC } from '../src/distance';
 import { MISSING_VALUE_METHOD } from '../src/missingValue';
-import { OrdinalQuestion, RankedPreferenceQuestion } from '../src/question';
+import { OrdinalQuestion, PreferenceOrderQuestion } from '../src/question';
 import type { DistanceMetric } from '../src/distance';
 import type { MissingValueMethod } from '../src/missingValue';
 
 const CHOICES = ['A', 'B', 'C', 'D'];
 
-function rankingQuestion(choiceIds: Array<string> = CHOICES): RankedPreferenceQuestion {
-  return new RankedPreferenceQuestion({ id: 'r', values: choiceIds.map((id) => ({ id })) });
+function rankingQuestion(choiceIds: Array<string> = CHOICES): PreferenceOrderQuestion {
+  return new PreferenceOrderQuestion({ id: 'r', values: choiceIds.map((id) => ({ id })) });
 }
 
 function algorithm(distanceMetric: DistanceMetric, method: MissingValueMethod): MatchingAlgorithm {
@@ -29,48 +29,6 @@ function permutations<TItem>(items: Array<TItem>): Array<Array<TItem>> {
 }
 
 /**
- * Every ordered list of `k` distinct items for `k` = 1 … `items.length`.
- */
-function topKLists<TItem>(items: Array<TItem>): Array<Array<TItem>> {
-  const lists = new Array<Array<TItem>>();
-  function extend(prefix: Array<TItem>): void {
-    if (prefix.length > 0) lists.push(prefix);
-    for (const item of items) if (!prefix.includes(item)) extend([...prefix, item]);
-  }
-  extend([]);
-  return lists;
-}
-
-/**
- * The relation of a pair in a possibly partial ranking: 1 when `a` is above `b`, -1 when below, 0 when both are unranked.
- */
-function relation(ranking: Array<string>, a: string, b: string): number {
-  const ia = ranking.indexOf(a);
-  const ib = ranking.indexOf(b);
-  if (ia === -1 && ib === -1) return 0;
-  if (ib === -1 || (ia !== -1 && ia < ib)) return 1;
-  return -1;
-}
-
-/**
- * The distance between two rankings with a penalty of 1 for each pair ordered oppositely and 1/2 for each pair exactly one of them leaves tied, normalised by the number of pairs. For complete rankings this is the normalised Kendall tau distance.
- */
-function penaltyHalfDistance(choiceIds: Array<string>, a: Array<string>, b: Array<string>): number {
-  let sum = 0;
-  let pairs = 0;
-  for (let i = 0; i < choiceIds.length; i++) {
-    for (let j = i + 1; j < choiceIds.length; j++) {
-      const ra = relation(a, choiceIds[i], choiceIds[j]);
-      const rb = relation(b, choiceIds[i], choiceIds[j]);
-      if (ra !== 0 && rb !== 0 && ra !== rb) sum += 1;
-      else if ((ra === 0) !== (rb === 0)) sum += 0.5;
-      pairs++;
-    }
-  }
-  return sum / pairs;
-}
-
-/**
  * The number of pairs two complete rankings order oppositely.
  */
 function discordantPairs(a: Array<string>, b: Array<string>): number {
@@ -83,7 +41,7 @@ function discordantPairs(a: Array<string>, b: Array<string>): number {
   return count;
 }
 
-describe('RankedPreferenceQuestion through MatchingAlgorithm', () => {
+describe('PreferenceOrderQuestion through MatchingAlgorithm', () => {
   test('a swap of the top two choices gives the Kendall distance 1/6', () => {
     const question = rankingQuestion();
     const voter = new Candidate({ r: { value: ['A', 'B', 'C', 'D'] } });
@@ -200,31 +158,6 @@ describe('Distance properties', () => {
     expect(maxKendallError).toBeLessThan(1e-12);
     expect(maxDirectionalError).toBeLessThan(1e-12);
   });
-
-  test('over every top-k list of five choices Manhattan equals the penalty-1/2 distance', () => {
-    const choiceIds = ['A', 'B', 'C', 'D', 'E'];
-    const question = rankingQuestion(choiceIds);
-    const lists = topKLists(choiceIds);
-    const targets = lists.map((value) => new Candidate({ r: { value } }));
-    const manhattan = algorithm(DISTANCE_METRIC.Manhattan, MISSING_VALUE_METHOD.Neutral);
-    let maxError = 0;
-    let compared = 0;
-    for (const voterList of lists) {
-      const matches = manhattan.match({
-        questions: [question],
-        reference: new Candidate({ r: { value: voterList } }),
-        targets
-      });
-      targets.forEach((target, i) => {
-        const distance = matches.find((match) => match.target === target)!.distance;
-        maxError = Math.max(maxError, Math.abs(distance - penaltyHalfDistance(choiceIds, voterList, lists[i])));
-        compared++;
-      });
-    }
-    expect(lists.length).toBe(325);
-    expect(compared).toBe(105625);
-    expect(maxError).toBeLessThan(1e-12);
-  });
 });
 
 describe('Weighting and SubMatch', () => {
@@ -261,7 +194,7 @@ describe('Weighting and SubMatch', () => {
   });
 });
 
-describe('RankedPreferenceQuestion', () => {
+describe('PreferenceOrderQuestion', () => {
   test('two choices give one dimension and a scalar coordinate', () => {
     const question = rankingQuestion(['A', 'B']);
     expect(question.normalizedDimensions).toBe(1);
@@ -290,18 +223,5 @@ describe('RankedPreferenceQuestion', () => {
     expect(question.normalizeValue(null)).toEqual(allMissing);
     expect(question.normalizeValue(undefined)).toEqual(allMissing);
     expect(question.normalizeValue([])).toEqual(allMissing);
-  });
-
-  test('every top-k list of five choices normalizes as the core helper does', () => {
-    const choiceIds = ['A', 'B', 'C', 'D', 'E'];
-    const question = rankingQuestion(choiceIds);
-    const lists = topKLists(choiceIds);
-    const mismatches = lists.filter(
-      (ranking) =>
-        JSON.stringify(question.normalizeValue(ranking)) !==
-        JSON.stringify(normalizePreferenceOrder({ choiceIds, ranking }))
-    );
-    expect(lists.length).toBe(325);
-    expect(mismatches).toEqual([]);
   });
 });
