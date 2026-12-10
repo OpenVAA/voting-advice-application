@@ -1,23 +1,23 @@
 import { flushSync } from 'svelte';
 import { describe, expect, it } from 'vitest';
-import { OrderedSelection } from './orderedSelection.svelte';
+import { MultiSelection } from './multiSelection.svelte';
 import type { Id } from '@openvaa/core';
 
 const ITEMS = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
 
-function setup(options: { ordered?: boolean; removable?: boolean } = {}, initial: Array<Id> = []) {
+function setup(rules: { ordered?: boolean; removable?: boolean; max?: number } = {}, initial: Array<Id> = []) {
   let value = $state<Array<Id>>(initial);
   const changes: Array<Array<Id>> = [];
-  let selection!: OrderedSelection<{ id: Id }>;
+  let selection!: MultiSelection<{ id: Id }>;
   const cleanup = $effect.root(() => {
-    selection = new OrderedSelection({
+    selection = new MultiSelection({
       items: () => ITEMS,
       value: () => value,
       onChange: (v) => {
         changes.push(v);
         value = v;
       },
-      options: () => options
+      rules: () => rules
     });
   });
   function ids(list: Array<{ id: Id }>) {
@@ -34,7 +34,7 @@ function setup(options: { ordered?: boolean; removable?: boolean } = {}, initial
   };
 }
 
-describe('OrderedSelection', () => {
+describe('MultiSelection', () => {
   it('splits items into pool and selected by value, dropping unknown ids', () => {
     const { selection, ids, cleanup } = setup({ ordered: true }, ['c', 'x', 'a']);
     expect(ids(selection.selected)).toEqual(['c', 'a']);
@@ -61,11 +61,11 @@ describe('OrderedSelection', () => {
   });
 
   it('inserts at an index (drop from the pool)', () => {
-    const { selection, value, cleanup } = setup({ ordered: true }, ['a', 'b']);
-    expect(selection.add('d', 1)).toBe(1);
-    expect(value).toBeDefined();
-    expect(selection.selected.map((i) => i.id)).toEqual(['a', 'd', 'b']);
-    cleanup();
+    const s = setup({ ordered: true }, ['a', 'b']);
+    expect(s.selection.add('d', 1)).toBe(1);
+    expect(s.value).toEqual(['a', 'd', 'b']);
+    expect(s.selection.selected.map((i) => i.id)).toEqual(['a', 'd', 'b']);
+    s.cleanup();
   });
 
   it('moves, clamping at the ends, and reports no-ops as -1', () => {
@@ -93,9 +93,44 @@ describe('OrderedSelection', () => {
   it('completes when the pool is empty', () => {
     const s = setup({ ordered: true, removable: false });
     expect(s.selection.complete).toBe(false);
-    s.selection.addAll();
+    for (const id of ['a', 'b', 'c', 'd']) s.selection.add(id);
     expect(s.selection.complete).toBe(true);
     expect(s.value).toEqual(['a', 'b', 'c', 'd']);
     s.cleanup();
+  });
+
+  it('refuses an add beyond max, ordered and unordered, also at an index', () => {
+    for (const ordered of [true, false]) {
+      const s = setup({ ordered, max: 2 }, ['a', 'b']);
+      expect(s.selection.add('c')).toBe(-1);
+      expect(s.selection.add('c', 0)).toBe(-1);
+      expect(s.changes).toHaveLength(0);
+      expect(s.value).toEqual(['a', 'b']);
+      s.cleanup();
+    }
+  });
+
+  it('reports full only when max is set and reached', () => {
+    const capped = setup({ ordered: true, max: 2 }, ['a']);
+    expect(capped.selection.full).toBe(false);
+    capped.selection.add('b');
+    expect(capped.selection.full).toBe(true);
+    capped.cleanup();
+    const uncapped = setup({ ordered: true }, ['a', 'b', 'c', 'd']);
+    expect(uncapped.selection.complete).toBe(true);
+    expect(uncapped.selection.full).toBe(false);
+    uncapped.cleanup();
+  });
+
+  it('clears every chosen item, also when items are not removable', () => {
+    const s = setup({ ordered: true, removable: false }, ['b', 'a']);
+    s.selection.clear();
+    expect(s.changes).toEqual([[]]);
+    expect(s.selection.selected).toHaveLength(0);
+    s.cleanup();
+    const empty = setup({ ordered: true });
+    empty.selection.clear();
+    expect(empty.changes).toHaveLength(0);
+    empty.cleanup();
   });
 });
