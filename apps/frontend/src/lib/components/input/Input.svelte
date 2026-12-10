@@ -95,6 +95,7 @@ Multilingual features are only available if the `locales` store contains more th
 <script lang="ts">
   import { isLocalizedString, log } from '@openvaa/app-shared';
   import { isEmptyValue } from '@openvaa/core';
+  import { getEffectiveRankingBounds } from '@openvaa/data';
   import { flushSync, onDestroy, onMount } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
@@ -221,11 +222,18 @@ Multilingual features are only available if the `locales` store contains more th
   /** For image input */
   let isLoading = $state(false);
   let isTranslationsVisible = $state(false);
-  let showRequired = $derived(
-    effectiveRequiredLocale
-      ? !!required && missingRequiredLocale(value as LocalizedString | null | undefined, effectiveRequiredLocale)
-      : !!required && isEmptyValue(value)
-  );
+  let showRequired = $derived.by(() => {
+    if (!required) return false;
+    if (effectiveRequiredLocale)
+      return missingRequiredLocale(value as LocalizedString | null | undefined, effectiveRequiredLocale);
+    // A ranking answers the question only once it ranks as many choices as its bounds ask
+    if (type === 'ranking') {
+      const count = Array.isArray(value) ? value.length : 0;
+      const bounds = getEffectiveRankingBounds(options?.length ?? 0, minItems, maxItems);
+      return count < bounds.min || count > bounds.max;
+    }
+    return isEmptyValue(value);
+  });
 
   /** The ids of what is rendered under the field, after any description the caller passed. */
   const describedBy = $derived(

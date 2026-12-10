@@ -110,7 +110,8 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
         ...baseProps,
         options: question.choices,
         minItems: question.effectiveMin,
-        maxItems: question.effectiveMax
+        maxItems: question.effectiveMax,
+        warnUnmetConstraint: true
       } as InputProps;
     } else if (isChoiceQuestion(question)) {
       const options = question.choices;
