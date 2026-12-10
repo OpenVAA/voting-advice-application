@@ -10,7 +10,7 @@ One candidate or party, where an admin resolves a support case. Open in Contesta
 - **Invitations**: each invitation with its state; reissue, change the address of an unclaimed one, send or copy its link, or invite a new address.
 - **History**: the administrator actions recorded on the contestant, with the acting admin's address.
 
-Every form is enhanced: its result is announced in the page's status line, and a write that landed reloads the page's data.
+Every form is enhanced: a write that landed reloads the page's data, and its result is announced in the page's status line once the reload is done.
 -->
 
 <script lang="ts">
@@ -103,26 +103,36 @@ Every form is enhanced: its result is announced in the page's status line, and a
       }
       const body = result.data;
       if (result.type === 'success') {
+        // The result is announced once the page's data has reloaded, so the status line never reports a write the page does not show yet.
+        const announcements: Array<Parameters<typeof announce>> = [];
         if (NOMINATION_ACTIONS.has(name)) nominationsChanged = false;
         if (body?.type === 'saved') {
           fieldsChanged = false;
-          announce('adminApp.contestants.notices.saved');
+          announcements.push(['adminApp.contestants.notices.saved']);
         } else if (body?.type === 'revealed' && typeof body.userId === 'string') {
           revealed[body.userId] = typeof body.value === 'string' ? body.value : null;
         } else if (body?.type === 'done') {
           const notice =
             typeof body.notice === 'string' && Object.hasOwn(NOTICE_KEYS, body.notice) ? body.notice : null;
-          if (notice) announce(NOTICE_KEYS[notice as keyof typeof NOTICE_KEYS]);
+          if (notice) announcements.push([NOTICE_KEYS[notice as keyof typeof NOTICE_KEYS]]);
           if (typeof body.code === 'string')
-            announce('adminApp.contestants.notices.codeShown', false, { code: body.code });
+            announcements.push(['adminApp.contestants.notices.codeShown', false, { code: body.code }]);
         } else if (body?.type === 'partial' && Array.isArray(body.results)) {
           const results: Array<{ outcome?: unknown }> = body.results;
-          announce('adminApp.contestants.nominations.partial', true, {
-            done: String(results.filter(({ outcome }) => outcome === 'done').length),
-            total: String(results.length)
-          });
+          announcements.push([
+            'adminApp.contestants.nominations.partial',
+            true,
+            {
+              done: String(results.filter(({ outcome }) => outcome === 'done').length),
+              total: String(results.length)
+            }
+          ]);
         }
-        await update({ reset: name !== 'saveFields' && name !== 'saveNominationSymbol' });
+        try {
+          await update({ reset: name !== 'saveFields' && name !== 'saveNominationSymbol' });
+        } finally {
+          for (const args of announcements) announce(...args);
+        }
         if (body?.type === 'done' && body.notice === 'detached') document.getElementById(inviteInputId)?.focus();
         return;
       }
