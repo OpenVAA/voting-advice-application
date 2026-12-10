@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 2
-status: verifying
-stopped_at: Completed 213-03-PLAN.md
-last_updated: "2026-12-10T18:25:16.380Z"
+status: ready_to_plan
+stopped_at: Phase 213 complete (3/3) — ready to discuss Phase 214
+last_updated: 2026-12-10T22:44:38.945Z
 last_activity: 2026-12-10
 progress:
   total_phases: 6
@@ -22,13 +22,13 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 213 — shared-ranking-input
+**Current focus:** Phase 214 — ranking answers in the contestant app
 
 ## Current Position
 
-Phase: 213 (shared-ranking-input) — EXECUTING
+Phase: 214
 Plan: 3 of 3
-Status: Phase complete — ready for verification
+Status: Ready to plan
 Last activity: 2026-12-10
 
 Progress: [██████████] 100%
@@ -36,14 +36,14 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** 3
+**Current Plan:** Not started
 **Last full run on record:** `tests/e2e-runs/213-full`, 1018/1018 at `f8431f4b7` (Phase 213's closing run). It is the baseline for Phases 214 and 215.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 6
+- Total plans completed: 9
 
 **By Phase:**
 
@@ -56,6 +56,7 @@ Progress: [██████████] 100%
 | Phase 213 P01 | 67min | 3 tasks | 8 files |
 | Phase 213 P02 | 75min | 4 tasks | 26 files |
 | Phase 213 P03 | 155min | 3 tasks | 30 files |
+| 213 | 3 | - | - |
 
 ## Accumulated Context
 
