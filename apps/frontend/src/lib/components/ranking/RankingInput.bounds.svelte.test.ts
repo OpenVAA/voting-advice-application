@@ -160,6 +160,12 @@ describe('RankingInput — the count sentence', () => {
     for (const button of poolButtons(root)) expect(button.getAttribute('aria-describedby')?.split(' ')).toEqual(ids);
   });
 
+  it('keeps the count sentence in the group’s description when the caller passes aria-describedby', () => {
+    const { root } = renderRanking({ 'aria-describedby': 'outer' } as Record<string, unknown>);
+    const sentence = root.querySelector(COUNT);
+    expect(group(root).getAttribute('aria-describedby')?.split(' ')).toEqual(['outer', sentence?.id]);
+  });
+
   it('is in the warning colour only while asked and the count is outside the bounds', async () => {
     const h = renderRanking({ options: choices(4), min: 2, max: 3, warnUnmetConstraint: true });
     function sentence(): Element | null {
