@@ -3,9 +3,9 @@ import type { MultipleChoiceQuestionData, QUESTION_TYPE } from '../../../interna
 /**
  * The data of a `PreferenceOrderQuestion`, whose answer ranks some or all of its choices in order of preference.
  */
-export interface PreferenceOrderQuestionData extends MultipleChoiceQuestionData<
-  typeof QUESTION_TYPE.PreferenceOrder,
-  undefined
+export interface PreferenceOrderQuestionData extends Omit<
+  MultipleChoiceQuestionData<typeof QUESTION_TYPE.PreferenceOrder, undefined>,
+  'allowDuplicates' | 'ordered'
 > {
   // From HasId
   // - id: Id;
@@ -35,10 +35,6 @@ export interface PreferenceOrderQuestionData extends MultipleChoiceQuestionData<
   //
   // From ChoiceQuestionData<TType, TValue>
   // - choices: Array<Choice<TValue>>;
-  //
-  // From MultipleChoiceQuestionData<TType, TValue>
-  // - allowDuplicates?: boolean | null;
-  // - ordered?: boolean | null;
 
   /**
    * The least number of choices a valid answer ranks. When neither `min` nor `max` is set, a valid answer ranks every choice.

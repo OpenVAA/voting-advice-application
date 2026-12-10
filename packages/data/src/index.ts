@@ -103,6 +103,7 @@ export {
 } from './internal';
 export {
   allowedParentTypes,
+  assertValidRankingBounds,
   createQuestion,
   ensureArray,
   ensureBoolean,

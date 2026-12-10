@@ -23,17 +23,40 @@ import type {
 } from '../../../internal';
 
 /**
+ * Checks the bounds on the number of choices a valid ranking ranks, as set in the data.
+ * @param min - The optional least number of ranked choices.
+ * @param max - The optional most number of ranked choices.
+ * @param context - The prefix of the error message, naming whose bounds these are.
+ * @throws `DataProvisionError` if a set `min` or `max` is not an integer of at least 1, or if `min` exceeds `max`. Bounds above the choice count are valid.
+ */
+export function assertValidRankingBounds(min?: number | null, max?: number | null, context = 'Ranking bounds'): void {
+  for (const [name, bound] of [
+    ['min', min],
+    ['max', max]
+  ] as const) {
+    if (bound != null && (!Number.isInteger(bound) || bound < 1))
+      throw new DataProvisionError(
+        `${context}: the ${name} number of ranked choices must be an integer of at least 1, got ${bound}.`
+      );
+  }
+  if (min != null && max != null && min > max)
+    throw new DataProvisionError(`${context}: the min number of ranked choices (${min}) exceeds the max (${max}).`);
+}
+
+/**
  * The one rule for the effective bounds on the number of choices a valid ranking ranks. Neither bound set means every choice must be ranked; otherwise a missing `min` is 1, a missing `max` is the choice count, and both are clamped to the choice count.
  * @param choiceCount - The number of the question's choices.
  * @param min - The optional least number of ranked choices.
  * @param max - The optional most number of ranked choices.
  * @returns The effective `min` and `max`.
+ * @throws `DataProvisionError` if the bounds fail `assertValidRankingBounds`.
  */
 export function getEffectiveRankingBounds(
   choiceCount: number,
   min?: number | null,
   max?: number | null
 ): { min: number; max: number } {
+  assertValidRankingBounds(min, max);
   if (min == null && max == null) return { min: choiceCount, max: choiceCount };
   return {
     min: Math.min(min ?? 1, choiceCount),
@@ -72,30 +95,25 @@ export class PreferenceOrderQuestion
   readonly objectType = OBJECT_TYPE.PreferenceOrderQuestion;
 
   /**
-   * @throws `DataProvisionError` if a set `min` or `max` is not an integer of at least 1, or if `min` exceeds `max`. Bounds above the choice count are clamped and do not throw.
+   * @throws `DataProvisionError` if the bounds fail `assertValidRankingBounds`. Bounds above the choice count are clamped and do not throw.
    */
   constructor({ data, root }: { data: PreferenceOrderQuestionData; root: DataRoot }) {
     super({ data, root });
-    for (const [name, bound] of [
-      ['min', data.min],
-      ['max', data.max]
-    ] as const) {
-      if (bound != null && (!Number.isInteger(bound) || bound < 1))
-        throw new DataProvisionError(
-          `Question ${data.id}: the ${name} number of ranked choices must be an integer of at least 1, got ${bound}.`
-        );
-    }
-    if (data.min != null && data.max != null && data.min > data.max)
-      throw new DataProvisionError(
-        `Question ${data.id}: the min number of ranked choices (${data.min}) exceeds the max (${data.max}).`
-      );
+    assertValidRankingBounds(data.min, data.max, `Question ${data.id}`);
   }
 
   /**
-   * A ranking is always ordered, so `getChoices` keeps the rank order and a choice is never repeated.
+   * A ranking is always ordered, so `getChoices` keeps the rank order.
    */
   get ordered(): boolean {
     return true;
+  }
+
+  /**
+   * A ranking never repeats a choice.
+   */
+  get allowDuplicates(): boolean {
+    return false;
   }
 
   /**

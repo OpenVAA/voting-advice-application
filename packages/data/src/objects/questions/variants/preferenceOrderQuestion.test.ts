@@ -106,6 +106,24 @@ describe('Validity', () => {
   });
 });
 
+describe('Choices', () => {
+  test('A ranking never allows duplicates, whatever its data says', () => {
+    const question = new PreferenceOrderQuestion({
+      data: {
+        id: 'question-ranking',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: 'X',
+        choices: fourChoices,
+        allowDuplicates: true
+      } as PreferenceOrderQuestionData,
+      root: new DataRoot()
+    });
+    expect(question.allowDuplicates).toBe(false);
+    expect(question.ordered).toBe(true);
+  });
+});
+
 describe('Bounds', () => {
   test('getEffectiveRankingBounds derives the effective bounds', () => {
     expect(getEffectiveRankingBounds(4)).toEqual({ min: 4, max: 4 });
@@ -115,6 +133,13 @@ describe('Bounds', () => {
     expect(getEffectiveRankingBounds(4, 2, 3)).toEqual({ min: 2, max: 3 });
     expect(getEffectiveRankingBounds(4, 6, 9)).toEqual({ min: 4, max: 4 });
     expect(getEffectiveRankingBounds(4, 2, 9)).toEqual({ min: 2, max: 4 });
+  });
+
+  test('getEffectiveRankingBounds rejects the bounds the constructor rejects', () => {
+    expect(() => getEffectiveRankingBounds(4, 1.5)).toThrow(DataProvisionError);
+    expect(() => getEffectiveRankingBounds(4, 0)).toThrow(DataProvisionError);
+    expect(() => getEffectiveRankingBounds(4, undefined, 0)).toThrow(DataProvisionError);
+    expect(() => getEffectiveRankingBounds(4, 3, 2)).toThrow(DataProvisionError);
   });
 
   test('The getters report the effective bounds', () => {
