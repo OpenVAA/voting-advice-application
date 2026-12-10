@@ -5,7 +5,7 @@ import type { Id } from '@openvaa/core';
 
 const ITEMS = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
 
-function setup(options: { ordered?: boolean; removable?: boolean } = {}, initial: Array<Id> = []) {
+function setup(options: { ordered?: boolean; removable?: boolean; max?: number } = {}, initial: Array<Id> = []) {
   let value = $state<Array<Id>>(initial);
   const changes: Array<Array<Id>> = [];
   let selection!: OrderedSelection<{ id: Id }>;
@@ -97,5 +97,52 @@ describe('OrderedSelection', () => {
     expect(s.selection.complete).toBe(true);
     expect(s.value).toEqual(['a', 'b', 'c', 'd']);
     s.cleanup();
+  });
+
+  it('refuses an add beyond max, ordered and unordered, also at an index', () => {
+    for (const ordered of [true, false]) {
+      const s = setup({ ordered, max: 2 }, ['a', 'b']);
+      expect(s.selection.add('c')).toBe(-1);
+      expect(s.selection.add('c', 0)).toBe(-1);
+      expect(s.changes).toHaveLength(0);
+      expect(s.value).toEqual(['a', 'b']);
+      s.cleanup();
+    }
+  });
+
+  it('fills addAll only up to max, in pool order', () => {
+    const capped = setup({ ordered: true, max: 2 });
+    capped.selection.addAll();
+    expect(capped.value).toEqual(['a', 'b']);
+    expect(capped.changes).toHaveLength(1);
+    capped.cleanup();
+    const uncapped = setup({ ordered: true });
+    uncapped.selection.addAll();
+    expect(uncapped.value).toEqual(['a', 'b', 'c', 'd']);
+    uncapped.cleanup();
+  });
+
+  it('reports full only when max is set and reached', () => {
+    const capped = setup({ ordered: true, max: 2 }, ['a']);
+    expect(capped.selection.full).toBe(false);
+    capped.selection.add('b');
+    expect(capped.selection.full).toBe(true);
+    capped.cleanup();
+    const uncapped = setup({ ordered: true }, ['a', 'b', 'c', 'd']);
+    expect(uncapped.selection.complete).toBe(true);
+    expect(uncapped.selection.full).toBe(false);
+    uncapped.cleanup();
+  });
+
+  it('clears every chosen item, also when items are not removable', () => {
+    const s = setup({ ordered: true, removable: false }, ['b', 'a']);
+    s.selection.clear();
+    expect(s.changes).toEqual([[]]);
+    expect(s.selection.selected).toHaveLength(0);
+    s.cleanup();
+    const empty = setup({ ordered: true });
+    empty.selection.clear();
+    expect(empty.changes).toHaveLength(0);
+    empty.cleanup();
   });
 });
