@@ -75,12 +75,13 @@ export function visibleGap(
 /**
  * Create pointer dragging for `selection`, for mouse, pen and touch alike. To be called while a component is initialised: `gap` and `draggingId` are reactive.
  *
- * One press is tracked at a time, whichever handle it began on, and its moves and release are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
+ * One press is tracked at a time, whichever handle it began on, and its moves, release and Escape are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
  *
  * - A press becomes a drag only after `DRAG_THRESHOLD` pixels, so a click or tap still activates the element, and the pointer click that ends a drag is swallowed; a keyboard activation never is.
  * - On touch only a ranked row's handle drags: a swipe that starts on a pool element scrolls the page, and a tap on it is a click.
  * - A release more than `ZONE_TOLERANCE` pixels outside the zone, or at one of the dragged row's own gaps, drops nothing.
- * - While dragging, a stripped, inert clone of the dragged row, marked `data-drag-ghost`, follows the pointer.
+ * - While dragging, a stripped, inert clone of the dragged row, marked `data-drag-ghost`, follows the pointer, inside the dialog that holds the zone if there is one.
+ * - The Escape that cancels a drag is consumed, so a dialog or drawer holding the list stays open.
  * @param selection - The ranking the drops change.
  * @param done - Called after each drop that changed the ranking.
  * @returns The sortable.
@@ -160,7 +161,8 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
       for (const attr of GHOST_STRIPPED) el.removeAttribute(attr);
     }
     ghost.dataset.dragGhost = '';
-    document.body.append(ghost);
+    // Inside a modal dialog, which is in the top layer, a ghost outside it would be painted beneath it
+    (zoneEl?.closest('dialog') ?? document.body).append(ghost);
     press.ghost = ghost;
     press.dx = press.x - r.left;
     press.dy = press.y - r.top;
@@ -192,7 +194,12 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
 
   function onKey(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || !press) return;
-    if (draggingId !== undefined) suppressReleaseClick(press.node, false);
+    if (draggingId !== undefined) {
+      // The Escape cancels the drag only: a dialog or drawer holding the list must not close on it too
+      e.preventDefault();
+      e.stopPropagation();
+      suppressReleaseClick(press.node, false);
+    }
     end();
   }
 
@@ -210,7 +217,7 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', end);
-    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('keydown', onKey, { capture: true });
     window.removeEventListener('blur', end);
     document.removeEventListener('selectstart', prevent);
     document.removeEventListener('dragstart', prevent);
@@ -241,7 +248,7 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', end);
-        window.addEventListener('keydown', onKey);
+        window.addEventListener('keydown', onKey, { capture: true });
         window.addEventListener('blur', end);
         document.addEventListener('selectstart', prevent);
         document.addEventListener('dragstart', prevent);

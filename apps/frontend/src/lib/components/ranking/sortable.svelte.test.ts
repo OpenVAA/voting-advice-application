@@ -284,6 +284,35 @@ describe('createPointerSortable', () => {
     expect(f.value).toEqual(['b', 'a']);
   });
 
+  it('consumes the Escape that cancels a drag, so a host such as a dialog does not also close', () => {
+    const f = setup(['a', 'b', 'c']);
+    const hostKey = vi.fn();
+    container.addEventListener('keydown', hostKey);
+    down(f.handle('c'), 90);
+    move(5);
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    f.handle('a').dispatchEvent(escape);
+    expect(f.sortable.draggingId).toBeUndefined();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(hostKey).not.toHaveBeenCalled();
+    // With no drag, Escape is left to the host
+    f.handle('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(hostKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the ghost inside the dialog that holds the list, so it is painted above the dialog', () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.append(container);
+    const f = setup(['a', 'b']);
+    down(f.handle('b'), 50);
+    move(5);
+    expect(document.querySelector('[data-drag-ghost]')?.parentElement).toBe(dialog);
+    up(5);
+    document.body.append(container);
+    dialog.remove();
+  });
+
   it('strips the ghost of the row’s ids and data hooks', () => {
     const f = setup(['a', 'b']);
     down(f.handle('b'), 50);
