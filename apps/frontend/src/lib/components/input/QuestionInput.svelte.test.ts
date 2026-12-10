@@ -98,6 +98,20 @@ describe('QuestionInput', () => {
     expect(target.querySelector('[data-remove][data-index="0"]')).not.toBeNull();
   });
 
+  it('draws the ranking’s count sentence in the warning colour while fewer than the fewest choices are ranked', async () => {
+    mountInput(rankingQuestion({ min: 2 }));
+    function unmet(): string | null | undefined {
+      return target.querySelector('[data-testid="ranking-count"]')?.getAttribute('data-unmet');
+    }
+    expect(unmet()).toBe('true');
+
+    await press(poolButton(target, 'Two'));
+    expect(unmet()).toBe('true');
+    await press(poolButton(target, 'One'));
+
+    expect(unmet()).toBeNull();
+  });
+
   it('reports every change as the ranked ids with the question', async () => {
     const question = rankingQuestion();
     const onChange = vi.fn();

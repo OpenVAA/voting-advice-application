@@ -66,11 +66,26 @@ describe('Input of the ranking kind', () => {
     expect(poolButtons(target)).toHaveLength(3);
   });
 
-  it('shows the required badge while nothing is ranked, and not once a choice is', async () => {
+  it('shows the required badge until every choice is ranked when the ranking must be complete', async () => {
     mountRanking({ required: true, value: [] });
     expect(target.textContent).toContain(REQUIRED);
 
     await press(poolButton(target, 'B'));
+    expect(target.textContent).toContain(REQUIRED);
+    await press(poolButton(target, 'A'));
+    expect(target.textContent).toContain(REQUIRED);
+    await press(poolButton(target, 'C'));
+
+    expect(target.textContent).not.toContain(REQUIRED);
+  });
+
+  it('shows the required badge until the fewest choices to rank are ranked', async () => {
+    mountRanking({ required: true, value: [], minItems: 2 });
+    expect(target.textContent).toContain(REQUIRED);
+
+    await press(poolButton(target, 'B'));
+    expect(target.textContent).toContain(REQUIRED);
+    await press(poolButton(target, 'A'));
 
     expect(target.textContent).not.toContain(REQUIRED);
   });

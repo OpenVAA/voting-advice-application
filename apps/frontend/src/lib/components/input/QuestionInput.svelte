@@ -11,6 +11,10 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 - `error`: Bindable: the input's inline error, as in `Input`. It is set when the input refuses an entry, such as a web address that is not one, whose value is then not passed to `onChange`, so a caller binds it to know that the field holds an entry that will not be saved.
 - Any properties of `Input`, except `choices`, `ordered` and `type`. Note that `label`, `id` and `info` are prefilled but may be overridden.
 
+### Bindable functions
+
+- `focus`: Moves focus to the input's control, as `Input`'s own `focus` does.
+
 ### Callbacks
 
 - `onChange`: Event handler triggered when the value changes with the new `value`.
@@ -27,7 +31,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
   import {
     DateQuestion,
     isChoiceQuestion,
-    isMultipleChoiceQuestion,
+    isMultipleChoiceCategoricalQuestion,
     isPreferenceOrderQuestion,
     QUESTION_TYPE
   } from '@openvaa/data';
@@ -109,15 +113,16 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
       props = {
         ...baseProps,
         options: question.choices,
-        minItems: question.effectiveMin,
-        maxItems: question.effectiveMax
+        minItems: question.effectiveMinSelections,
+        maxItems: question.effectiveMaxSelections,
+        warnUnmetConstraint: true
       } as InputProps;
     } else if (isChoiceQuestion(question)) {
       const options = question.choices;
       props = {
         ...baseProps,
         options,
-        ordered: isMultipleChoiceQuestion(question) ? true : undefined
+        ordered: isMultipleChoiceCategoricalQuestion(question) ? true : undefined
       } as InputProps;
     } else if (type.startsWith('multiple-text')) {
       // The row list takes its floor and ceiling from the same `customData` keys as the other per-question knobs.
@@ -153,8 +158,21 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     onChange?.({ value, question });
   }
 
+  ////////////////////////////////////////////////////////////////////
+  // Focus
+  ////////////////////////////////////////////////////////////////////
+
+  let input = $state<Input>();
+
+  /**
+   * Move focus to the input's control, or for a kind with several controls to its main one.
+   */
+  export function focus(): void {
+    input?.focus();
+  }
+
   // Combine props with type assertion to avoid "union too complex" TS error on the 14-way InputProps union
   const allProps = $derived({ ...inputProps, ...restProps, onChange: handleChange } as InputProps);
 </script>
 
-<Input {...allProps} bind:error />
+<Input bind:this={input} {...allProps} bind:error />
