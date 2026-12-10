@@ -14,14 +14,22 @@ Items the answer does not rank are listed after the ranked ones as "Not ranked".
     otherAnswer,
     otherLabel = 'You',
     asTag = false
-  }: { items: Array<Item>; answer: Array<Id>; otherAnswer?: Array<Id>; otherLabel?: string; asTag?: boolean } = $props();
+  }: {
+    items: Array<Item>;
+    answer: Array<Id>;
+    otherAnswer?: Array<Id>;
+    otherLabel?: string;
+    asTag?: boolean;
+  } = $props();
 
   const ranked = $derived(answer.flatMap((id) => items.find((i) => i.id === id) ?? []));
   const unranked = $derived(items.filter((i) => !answer.includes(i.id)));
-  const otherRank = (id: Id) => (otherAnswer ? otherAnswer.indexOf(id) + 1 : 0);
+  function otherRank(id: Id) {
+    return otherAnswer ? otherAnswer.indexOf(id) + 1 : 0;
+  }
 </script>
 
-<ol class="flex flex-col gap-xs" class:list-decimal={!asTag} class:ps-lg={!asTag} data-testid="ranking-display">
+<ol class="gap-xs flex flex-col" class:list-decimal={!asTag} class:ps-lg={!asTag} data-testid="ranking-display">
   {#each ranked as item (item.id)}
     <li class:vaa-tag={asTag}>
       {item.label}
@@ -34,5 +42,5 @@ Items the answer does not rank are listed after the ranked ones as "Not ranked".
   {/each}
 </ol>
 {#if unranked.length}
-  <p class="mt-xs text-sm text-secondary">Not ranked: {unranked.map((i) => i.label).join(', ')}</p>
+  <p class="mt-xs text-secondary text-sm">Not ranked: {unranked.map((i) => i.label).join(', ')}</p>
 {/if}

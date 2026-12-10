@@ -40,31 +40,43 @@ Each row is a button with `aria-roledescription="sortable item"`, `aria-pressed`
   /** The grabbed item and where it was grabbed. */
   let grabbed = $state<{ id: Id; from: number }>();
 
-  const position = (index: number) => `rank ${index + 1} of ${items.length}`;
+  function position(index: number) {
+    return `rank ${index + 1} of ${items.length}`;
+  }
 
   async function focusRow(index: number): Promise<void> {
     activeIndex = index;
     await tick();
     const row = root?.querySelectorAll<HTMLButtonElement>('[data-ranked-item]')[index];
     row?.focus();
-    log(variant, 'focus', `row ${index + 1} ${document.activeElement === row ? 'ok' : 'LOST → ' + document.activeElement?.tagName}`);
+    log(
+      variant,
+      'focus',
+      `row ${index + 1} ${document.activeElement === row ? 'ok' : 'LOST → ' + document.activeElement?.tagName}`
+    );
   }
 
   async function handleKeydown(event: KeyboardEvent, item: Item, index: number): Promise<void> {
     const last = selection.selected.length - 1;
     const target =
-      event.key === 'ArrowUp' ? index - 1
-      : event.key === 'ArrowDown' ? index + 1
-      : event.key === 'Home' ? 0
-      : event.key === 'End' ? last
-      : undefined;
+      event.key === 'ArrowUp'
+        ? index - 1
+        : event.key === 'ArrowDown'
+          ? index + 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : undefined;
 
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       if (!grabbed) {
         grabbed = { id: item.id, from: index };
         log(variant, 'grab', item.label);
-        announce(`Grabbed ${item.label}, ${position(index)}. Up and down arrows move it, Space drops it, Escape cancels.`);
+        announce(
+          `Grabbed ${item.label}, ${position(index)}. Up and down arrows move it, Space drops it, Escape cancels.`
+        );
       } else {
         log(variant, 'drop', `${item.label} @ ${index + 1}`);
         announce(`Dropped ${item.label} at ${position(index)}.`);
@@ -98,21 +110,25 @@ Each row is a button with `aria-roledescription="sortable item"`, `aria-pressed`
   async function handleAdd(item: Item, rank: number): Promise<void> {
     log(variant, 'add', `${item.label} → ${rank}`);
     const left = selection.pool.length;
-    announce(`${item.label} ranked ${rank} of ${items.length}. ${left ? `${left} left to rank.` : 'All ranked. Reorder in the list above.'}`);
+    announce(
+      `${item.label} ranked ${rank} of ${items.length}. ${left ? `${left} left to rank.` : 'All ranked. Reorder in the list above.'}`
+    );
     if (!left) await focusRow(rank - 1);
   }
 </script>
 
 <div bind:this={root} data-testid="ranking-{variant}" class="max-w-md">
   <h3 id="{id}-ranking-heading" class="text-md mb-sm">{label}: your ranking</h3>
-  <p id="{id}-instructions" class="sr-only">Press Space to grab. Up and down arrows move it, Space drops it, Escape cancels.</p>
-  <div class="min-h-[3rem] rounded-md border-2 border-dashed border-base-300 p-xs" data-testid="ranking-list">
-    <ol class="flex flex-col gap-xs" aria-labelledby="{id}-ranking-heading">
+  <p id="{id}-instructions" class="sr-only">
+    Press Space to grab. Up and down arrows move it, Space drops it, Escape cancels.
+  </p>
+  <div class="border-base-300 p-xs min-h-[3rem] rounded-md border-2 border-dashed" data-testid="ranking-list">
+    <ol class="gap-xs flex flex-col" aria-labelledby="{id}-ranking-heading">
       {#each selection.selected as item, index (item.id)}
         <li>
           <button
             type="button"
-            class="flex w-full items-center gap-sm rounded-md bg-base-200 px-sm py-xs text-left"
+            class="gap-sm bg-base-200 px-sm py-xs flex w-full items-center rounded-md text-left"
             class:ring-2={grabbed?.id === item.id}
             class:ring-primary={grabbed?.id === item.id}
             data-ranked-item

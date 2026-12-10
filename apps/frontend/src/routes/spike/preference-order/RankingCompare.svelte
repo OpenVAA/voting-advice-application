@@ -31,7 +31,9 @@
   const uid = $props.id();
   const entityHeader = `${uid}-entity`;
   const voterHeader = `${uid}-voter`;
-  const rankHeader = (r: number) => `${uid}-rank-${r}`;
+  function rankHeader(r: number) {
+    return `${uid}-rank-${r}`;
+  }
 
   const byId = $derived(new Map(items.map((i) => [i.id, i])));
   const rows = $derived(
@@ -40,7 +42,9 @@
       voter: byId.get(voterAnswer[r])
     }))
   );
-  const unranked = (answer: Array<Id>) => items.filter((i) => !answer.includes(i.id)).map((i) => i.label);
+  function unranked(answer: Array<Id>) {
+    return items.filter((i) => !answer.includes(i.id)).map((i) => i.label);
+  }
   const entityUnranked = $derived(unranked(entityAnswer));
   const voterUnranked = $derived(unranked(voterAnswer));
 
@@ -56,7 +60,7 @@
   {/if}
 {/snippet}
 
-<table class="w-full table-fixed border-separate border-spacing-x-sm border-spacing-y-8" data-testid="ranking-compare">
+<table class="border-spacing-x-sm w-full table-fixed border-separate border-spacing-y-8" data-testid="ranking-compare">
   <colgroup>
     <!-- A fixed layout splits the two answer columns evenly; the rank column is as wide as the largest rank's digits. -->
     <col style:width="{String(items.length).length * 1.2}ch" />
@@ -68,7 +72,8 @@
     <tr>
       <th class="sr-only">Rank</th>
       <th class="{labelClass} text-start align-bottom" scope="col" id={entityHeader}>{entityLabel}</th>
-      <th class="{labelClass} text-start align-bottom" scope="col" id={voterHeader}>{t('questions.answers.yourAnswer')}</th>
+      <th class="{labelClass} text-start align-bottom" scope="col" id={voterHeader}
+        >{t('questions.answers.yourAnswer')}</th>
     </tr>
   </thead>
   <tbody>
@@ -88,10 +93,12 @@
       </tr>
     {/each}
     {#if entityUnranked.length || voterUnranked.length}
-      <tr class="text-sm text-secondary">
+      <tr class="text-secondary text-sm">
         <th class="align-top" scope="row"><span class="sr-only">Not ranked</span></th>
-        <td class="align-top">{#if entityUnranked.length}Not ranked: {entityUnranked.join(', ')}{/if}</td>
-        <td class="align-top">{#if voterUnranked.length}Not ranked: {voterUnranked.join(', ')}{/if}</td>
+        <td class="align-top"
+          >{#if entityUnranked.length}Not ranked: {entityUnranked.join(', ')}{/if}</td>
+        <td class="align-top"
+          >{#if voterUnranked.length}Not ranked: {voterUnranked.join(', ')}{/if}</td>
       </tr>
     {/if}
   </tbody>

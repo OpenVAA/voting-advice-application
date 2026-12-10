@@ -55,18 +55,28 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
 
   /** Not reactive: the drag kind is fixed for the component's life. */
   // svelte-warning: accepted — spike: the variant never changes after mount
-  const sortable = drag && (drag === 'native' ? createNativeSortable : createPointerSortable)(selection, (itemId, rank, from) => {
-    const item = items.find((i) => i.id === itemId)!;
-    log(variant, from === 'pool' ? 'drag-add' : 'drag-move', `${item.label} → ${rank}`);
-    announce(from === 'pool' ? added(item, rank) : moved(item, rank - 1));
-  });
+  const sortable =
+    drag &&
+    (drag === 'native' ? createNativeSortable : createPointerSortable)(selection, (itemId, rank, from) => {
+      const item = items.find((i) => i.id === itemId)!;
+      log(variant, from === 'pool' ? 'drag-add' : 'drag-move', `${item.label} → ${rank}`);
+      announce(from === 'pool' ? added(item, rank) : moved(item, rank - 1));
+    });
   const dragHandle = sortable ? sortable.handle : undefined;
   const dropZone = sortable ? sortable.zone : undefined;
 
-  const position = (index: number) => `rank ${index + 1} of ${items.length}`;
-  const left = () => (selection.pool.length ? `${selection.pool.length} left to rank.` : 'All ranked.');
-  const added = (item: Item, rank: number) => `Added ${item.label} at rank ${rank} of ${items.length}. ${left()}`;
-  const moved = (item: Item, index: number) => `Moved ${item.label} to ${position(index)}.`;
+  function position(index: number) {
+    return `rank ${index + 1} of ${items.length}`;
+  }
+  function left() {
+    return selection.pool.length ? `${selection.pool.length} left to rank.` : 'All ranked.';
+  }
+  function added(item: Item, rank: number) {
+    return `Added ${item.label} at rank ${rank} of ${items.length}. ${left()}`;
+  }
+  function moved(item: Item, index: number) {
+    return `Moved ${item.label} to ${position(index)}.`;
+  }
   /** The cue of the insertion point, hidden where a drop would not change the order. */
   const cue = $derived(sortable?.gap);
 
@@ -113,25 +123,35 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
   <div class="min-h-[3rem]" data-testid="ranking-list" {@attach dropZone}>
     {#if selection.selected.length}
       <!-- The rank numbers sit outside the rows in a column as wide as the largest rank, and stay put while a row is dragged. The cue is absolute in the 8px gap, so it moves no row. -->
-      <ol class="m-0 grid list-none grid-cols-[max-content_1fr] gap-x-sm gap-y-8 p-0">
+      <ol class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
         {#each selection.selected as item, index}
           <li class="col-span-2 grid grid-cols-subgrid items-center">
             <RankNumber n={index + 1} max={items.length} />
             <div
-              class="relative flex grow items-center gap-sm rounded-md bg-base-200 px-sm py-xs"
+              class="gap-sm bg-base-200 px-sm py-xs relative flex grow items-center rounded-md"
               class:opacity-40={sortable?.draggingId === item.id}
               data-ranked-item
               data-drag-source
               data-item-id={item.id}
               data-index={index}>
               {#if cue === index}
-                <span class="pointer-events-none absolute inset-x-0 -top-6 h-4 rounded-full bg-primary" aria-hidden="true" data-testid="drop-cue"></span>
+                <span
+                  class="bg-primary pointer-events-none absolute inset-x-0 -top-6 h-4 rounded-full"
+                  aria-hidden="true"
+                  data-testid="drop-cue"></span>
               {/if}
               {#if cue === selection.selected.length && index === selection.selected.length - 1}
-                <span class="pointer-events-none absolute inset-x-0 -bottom-6 h-4 rounded-full bg-primary" aria-hidden="true" data-testid="drop-cue"></span>
+                <span
+                  class="bg-primary pointer-events-none absolute inset-x-0 -bottom-6 h-4 rounded-full"
+                  aria-hidden="true"
+                  data-testid="drop-cue"></span>
               {/if}
               {#if dragHandle}
-                <span class="flex cursor-grab touch-none select-none text-secondary" aria-hidden="true" data-item-id={item.id} {@attach dragHandle}><Icon name="dragHandle" /></span>
+                <span
+                  class="text-secondary flex cursor-grab touch-none select-none"
+                  aria-hidden="true"
+                  data-item-id={item.id}
+                  {@attach dragHandle}><Icon name="dragHandle" /></span>
               {/if}
               <span class="grow" data-testid="ranked-label">{item.label}</span>
               <button
@@ -164,9 +184,13 @@ Rows are rendered by position, so a move changes the rows' text and the pressed 
         {/each}
       </ol>
     {:else}
-      <p class="relative p-sm text-secondary">
+      <p class="p-sm text-secondary relative">
         Choose the items below in your order of preference.
-        {#if cue === 0}<span class="pointer-events-none absolute inset-x-0 bottom-0 h-4 rounded-full bg-primary" aria-hidden="true" data-testid="drop-cue"></span>{/if}
+        {#if cue === 0}<span
+            class="bg-primary pointer-events-none absolute inset-x-0 bottom-0 h-4 rounded-full"
+            aria-hidden="true"
+            data-testid="drop-cue"></span
+          >{/if}
       </p>
     {/if}
   </div>

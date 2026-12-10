@@ -43,18 +43,25 @@ export function createNativeSortable(selection: OrderedSelection<{ id: Id }>, do
   let zoneEl: HTMLElement | undefined;
 
   return {
-    get gap() { return gap; },
-    get draggingId() { return draggingId; },
+    get gap() {
+      return gap;
+    },
+    get draggingId() {
+      return draggingId;
+    },
     handle: (node) => {
       const draggable = node.closest<HTMLElement>('[data-ranked-item]') ?? node;
       draggable.draggable = true;
-      const start = (e: DragEvent) => {
+      function start(e: DragEvent) {
         draggingId = node.dataset.itemId;
         e.dataTransfer?.setData('text/plain', String(draggingId));
         if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
         log('042a', 'dragstart', String(draggingId));
-      };
-      const end = () => { draggingId = undefined; gap = undefined; };
+      }
+      function end() {
+        draggingId = undefined;
+        gap = undefined;
+      }
       draggable.addEventListener('dragstart', start);
       draggable.addEventListener('dragend', end);
       return () => {
@@ -64,15 +71,20 @@ export function createNativeSortable(selection: OrderedSelection<{ id: Id }>, do
     },
     zone: (node) => {
       zoneEl = node;
-      const over = (e: DragEvent) => { e.preventDefault(); gap = visibleGap(selection, draggingId, gapAt(node, e.clientY)); };
-      const leave = (e: DragEvent) => { if (!node.contains(e.relatedTarget as Node)) gap = undefined; };
-      const onDrop = (e: DragEvent) => {
+      function over(e: DragEvent) {
+        e.preventDefault();
+        gap = visibleGap(selection, draggingId, gapAt(node, e.clientY));
+      }
+      function leave(e: DragEvent) {
+        if (!node.contains(e.relatedTarget as Node)) gap = undefined;
+      }
+      function onDrop(e: DragEvent) {
         e.preventDefault();
         const id = draggingId ?? e.dataTransfer?.getData('text/plain');
         if (id != null && zoneEl && gap !== undefined) drop(selection, id, gapAt(zoneEl, e.clientY), done);
         log('042a', 'drop', `${id} @ gap ${gap}`);
         gap = undefined;
-      };
+      }
       node.addEventListener('dragover', over);
       node.addEventListener('dragleave', leave);
       node.addEventListener('drop', onDrop);
@@ -89,7 +101,11 @@ export function createNativeSortable(selection: OrderedSelection<{ id: Id }>, do
 const DRAG_THRESHOLD = 6;
 
 /** The insertion cue to show for `gap`: none where dropping would leave the ranking as it is, i.e. right above or below the dragged row itself. */
-export function visibleGap(selection: OrderedSelection<{ id: Id }>, id: Id | undefined, gap: number | undefined): number | undefined {
+export function visibleGap(
+  selection: OrderedSelection<{ id: Id }>,
+  id: Id | undefined,
+  gap: number | undefined
+): number | undefined {
   if (gap === undefined || id === undefined) return undefined;
   const from = selection.indexOf(id);
   return from >= 0 && (gap === from || gap === from + 1) ? undefined : gap;
@@ -105,15 +121,24 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
   let draggingId = $state<Id>();
   let zoneEl: HTMLElement | undefined;
   let press:
-    | { x: number; y: number; id: Id; pointerId: number; node: HTMLElement; ghost?: HTMLElement; dx: number; dy: number }
+    | {
+        x: number;
+        y: number;
+        id: Id;
+        pointerId: number;
+        node: HTMLElement;
+        ghost?: HTMLElement;
+        dx: number;
+        dy: number;
+      }
     | undefined;
   /** The handle whose next click is swallowed, because it is the click that ends a drag. */
   let suppressClickOn: HTMLElement | undefined;
 
-  const overZone = (x: number, y: number) => {
+  function overZone(x: number, y: number) {
     const r = zoneEl?.getBoundingClientRect();
     return !!r && x >= r.left - 24 && x <= r.right + 24 && y >= r.top - 24 && y <= r.bottom + 24;
-  };
+  }
 
   function begin(e: PointerEvent): void {
     if (!press) return;
@@ -128,13 +153,21 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     const r = source.getBoundingClientRect();
     const ghost = source.cloneNode(true) as HTMLElement;
     Object.assign(ghost.style, {
-      position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, margin: '0',
-      pointerEvents: 'none', opacity: '0.9', zIndex: '1000', boxShadow: '0 4px 12px rgb(0 0 0 / .25)'
+      position: 'fixed',
+      left: `${r.left}px`,
+      top: `${r.top}px`,
+      width: `${r.width}px`,
+      margin: '0',
+      pointerEvents: 'none',
+      opacity: '0.9',
+      zIndex: '1000',
+      boxShadow: '0 4px 12px rgb(0 0 0 / .25)'
     });
     ghost.setAttribute('aria-hidden', 'true');
     ghost.removeAttribute('id');
     ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-    for (const attr of ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index']) ghost.removeAttribute(attr);
+    for (const attr of ['data-ranked-item', 'data-pool-item', 'data-item-id', 'data-index'])
+      ghost.removeAttribute(attr);
     ghost.dataset.dragGhost = '';
     document.body.append(ghost);
     press.ghost = ghost;
@@ -168,14 +201,18 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     end();
   }
 
-  const onCancel = () => end('cancel');
-  const onKey = (e: KeyboardEvent) => {
+  function onCancel() {
+    return end('cancel');
+  }
+  function onKey(e: KeyboardEvent) {
     if (e.key !== 'Escape' || !press) return;
     if (draggingId) suppressClickOn = press.node;
     end('escape');
-  };
+  }
   /** No text selection or native drag while a press is tracked: either would steal the pointer. */
-  const prevent = (e: Event) => e.preventDefault();
+  function prevent(e: Event) {
+    return e.preventDefault();
+  }
 
   function end(reason?: string): void {
     if (!press) return;
@@ -194,14 +231,18 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
   }
 
   return {
-    get gap() { return gap; },
-    get draggingId() { return draggingId; },
+    get gap() {
+      return gap;
+    },
+    get draggingId() {
+      return draggingId;
+    },
     zone: (node) => {
       zoneEl = node;
       return () => (zoneEl = undefined);
     },
     handle: (node) => {
-      const down = (e: PointerEvent) => {
+      function down(e: PointerEvent) {
         if (e.button !== 0) return;
         // On touch only the ranked rows' handles drag; a swipe on a pool item must scroll the page, and a tap adds it
         if (e.pointerType === 'touch' && !node.closest('[data-ranked-item]')) return;
@@ -215,13 +256,13 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
         window.addEventListener('blur', onCancel);
         document.addEventListener('selectstart', prevent);
         document.addEventListener('dragstart', prevent);
-      };
-      const click = (e: MouseEvent) => {
+      }
+      function click(e: MouseEvent) {
         if (suppressClickOn !== node) return;
         suppressClickOn = undefined;
         e.stopImmediatePropagation();
         e.preventDefault();
-      };
+      }
       node.addEventListener('pointerdown', down);
       node.addEventListener('click', click, { capture: true });
       return () => {
