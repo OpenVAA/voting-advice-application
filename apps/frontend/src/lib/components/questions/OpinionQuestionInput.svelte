@@ -192,22 +192,25 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   {:else if isPreferenceOrderQuestion(question)}
     <!-- Before the multiple-choice branch. Answer mode is driven by `currentRanking`; display mode shows the answer locked, and the other entity's ranking is not drawn here. The ranking input takes the caller's props it understands by name rather than by spread: the rest are an `Input`'s, not a `<div>`'s. -->
     {#if mode === 'answer'}
-      <RankingInput
-        label={question.shortName}
-        options={question.choices}
-        min={question.effectiveMin}
-        max={question.effectiveMax}
-        bind:value={currentRanking}
-        {warnUnmetConstraint}
-        disabled={restProps.disabled}
-        class={restProps.class}
-        describedBy={restProps['aria-describedby'] ?? undefined}
-        data-testid={restProps['data-testid']}
-        onChange={(ids) => {
-          // Assigned SYNCHRONOUSLY before bubbling onChange, as in the multi-choice branch below.
-          valid = computeRankingValid(ids);
-          onChange?.({ value: ids, question });
-        }} />
+      <!-- Keyed by question, so that moving on to another ranking question drops an announcement still waiting -->
+      {#key question.id}
+        <RankingInput
+          label={question.shortName}
+          options={question.choices}
+          min={question.effectiveMin}
+          max={question.effectiveMax}
+          bind:value={currentRanking}
+          {warnUnmetConstraint}
+          disabled={restProps.disabled}
+          class={restProps.class}
+          describedBy={restProps['aria-describedby'] ?? undefined}
+          data-testid={restProps['data-testid']}
+          onChange={(ids) => {
+            // Assigned SYNCHRONOUSLY before bubbling onChange, as in the multi-choice branch below.
+            valid = computeRankingValid(ids);
+            onChange?.({ value: ids, question });
+          }} />
+      {/key}
     {:else}
       {@const ensured = question.ensureValue(answer?.value)}
       <RankingInput
