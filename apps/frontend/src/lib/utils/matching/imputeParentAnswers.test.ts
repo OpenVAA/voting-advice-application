@@ -1,4 +1,5 @@
-import { OBJECT_TYPE } from '@openvaa/data';
+import { DataRoot, OBJECT_TYPE, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
+import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { describe, expect, it } from 'vitest';
 import { imputeParentAnswers } from './imputeParentAnswers';
 import { MatchingProxy } from './imputeParentAnswers.type';
@@ -18,7 +19,7 @@ import { MatchingProxy } from './imputeParentAnswers.type';
 
 // --- Synthetic fixtures ---
 
-type FakeAnswer = { value: number | string };
+type FakeAnswer = { value: number | string | Array<string> };
 type FakeAnswers = Record<string, FakeAnswer | undefined>;
 
 function makeFakeQuestion(opts: {
@@ -222,6 +223,53 @@ describe('imputeParentAnswers', () => {
 
       // median of [10, 20] = 15 (even count -> average)
       expect(proxies[0].answers['q1']?.value).toBe(15);
+    });
+  });
+
+  describe('preference-order questions (Borda)', () => {
+    function makeRankingQuestion(max?: number) {
+      return new PreferenceOrderQuestion({
+        data: {
+          id: 'rank-q',
+          type: QUESTION_TYPE.PreferenceOrder,
+          name: 'Rank',
+          categoryId: 'X',
+          choices: ['A', 'B', 'C', 'D'].map((id) => ({ id, label: id })),
+          max
+        },
+        root: new DataRoot()
+      });
+    }
+
+    function makeRankingChildren(rankings: Array<unknown>) {
+      return rankings.map((value, i) =>
+        makeFakeChild({ id: `cand${i}`, entityAnswers: { 'rank-q': { value } as FakeAnswer } })
+      );
+    }
+
+    it('imputes the Borda ranking of the candidates and matches it against a voter', () => {
+      const question = makeRankingQuestion();
+      const parent = makeFakeOrgParent({
+        id: 'org1',
+        ownAnswers: {},
+        candidates: makeRankingChildren([['A', 'B', 'C', 'D'], ['B', 'A', 'C', 'D'], ['D']])
+      });
+
+      const [proxy] = imputeParentAnswers({ nominations: [parent], questions: [question] });
+      // A and B tie on 6 and break by choice order; C and D tie on 3
+      expect(proxy.answers['rank-q']?.value).toEqual(['A', 'B', 'C', 'D']);
+
+      const algorithm = new MatchingAlgorithm({
+        distanceMetric: DISTANCE_METRIC.Manhattan,
+        missingValueOptions: { method: MISSING_VALUE_METHOD.Neutral }
+      });
+      const [match] = algorithm.match({
+        questions: [question],
+        reference: { answers: { 'rank-q': { value: ['A', 'B', 'C', 'D'] } } },
+        targets: [proxy]
+      });
+      expect(match.distance).toBeLessThan(1);
+      expect(match.distance).toBeCloseTo(0);
     });
   });
 });
