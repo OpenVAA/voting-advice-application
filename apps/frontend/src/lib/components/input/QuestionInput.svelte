@@ -5,7 +5,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 ### Properties
 
-- `question`: The `Question` for which to show the input. Not reactive.
+- `question`: The `Question` for which to show the input. Not reactive. A preference-order question renders the `ranking` kind with its choices and its effective bounds.
 - `answer`: The `Answer` object to the question. Not reactive.
 - `disableMultilingual`:  If `true`, text inputs will not be multilingual. @default `false`
 - `error`: Bindable: the input's inline error, as in `Input`. It is set when the input refuses an entry, such as a web address that is not one, whose value is then not passed to `onChange`, so a caller binds it to know that the field holds an entry that will not be saved.
@@ -24,9 +24,13 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 <script lang="ts">
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
-  import { DateQuestion, isChoiceQuestion, isMultipleChoiceQuestion, QUESTION_TYPE } from '@openvaa/data';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import {
+    DateQuestion,
+    isChoiceQuestion,
+    isMultipleChoiceQuestion,
+    isPreferenceOrderQuestion,
+    QUESTION_TYPE
+  } from '@openvaa/data';
   import { Input } from '.';
   import type { QuestionType } from '@openvaa/data';
   import type { InputProps } from '.';
@@ -41,14 +45,11 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     ...restProps
   }: QuestionInputProps = $props();
 
-  const { t } = getComponentContext();
-
   ////////////////////////////////////////////////////////////////////
   // Define Input properties
   ////////////////////////////////////////////////////////////////////
 
-  // A question type mapped to `undefined` has no input yet and renders the unsupported-question message.
-  const INPUT_TYPES: Record<QuestionType, InputProps['type'] | undefined> = {
+  const INPUT_TYPES: Record<QuestionType, InputProps['type']> = {
     [QUESTION_TYPE.Text]: 'text',
     [QUESTION_TYPE.Number]: 'number',
     [QUESTION_TYPE.Boolean]: 'boolean',
@@ -58,7 +59,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     [QUESTION_TYPE.SingleChoiceCategorical]: 'select',
     [QUESTION_TYPE.MultipleChoiceCategorical]: 'select-multiple',
     [QUESTION_TYPE.MultipleText]: 'multiple-text',
-    [QUESTION_TYPE.PreferenceOrder]: undefined
+    [QUESTION_TYPE.PreferenceOrder]: 'ranking'
   } as const;
 
   // Doc declares question/answer/disableMultilingual non-reactive, but we still derive so Svelte 5 sees the prop reads as reactive edges.
@@ -70,9 +71,8 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
   const customData = $derived(getCustomData(question));
 
-  const type = $derived.by<InputProps['type'] | undefined>(() => {
+  const type = $derived.by<InputProps['type']>(() => {
     let t = INPUT_TYPES[question.type];
-    if (!t) return undefined;
     if (question.type === QUESTION_TYPE.Text && question.subtype === 'link') t = 'url';
     // reason: placed BEFORE longText + !disableMultilingual blocks so 'email' falls through unchanged (those blocks only remap 'text'/'textarea').
     if (question.type === QUESTION_TYPE.Text && question.subtype === 'email') t = 'email';
@@ -89,8 +89,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     return t;
   });
 
-  const inputProps = $derived.by<InputProps | undefined>(() => {
-    if (!type) return undefined;
+  const inputProps = $derived.by<InputProps>(() => {
     const { id, info, name: label } = question;
     const { fillingInfo, locked, maxlength, minItems, maxItems } = customData;
     const baseProps = {
@@ -105,7 +104,15 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     };
 
     let props: InputProps;
-    if (isChoiceQuestion(question)) {
+    // Before `isChoiceQuestion`, which a preference-order question also passes.
+    if (isPreferenceOrderQuestion(question)) {
+      props = {
+        ...baseProps,
+        options: question.choices,
+        minItems: question.effectiveMin,
+        maxItems: question.effectiveMax
+      } as InputProps;
+    } else if (isChoiceQuestion(question)) {
       const options = question.choices;
       props = {
         ...baseProps,
@@ -147,13 +154,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
   }
 
   // Combine props with type assertion to avoid "union too complex" TS error on the 14-way InputProps union
-  const allProps = $derived(
-    inputProps ? ({ ...inputProps, ...restProps, onChange: handleChange } as InputProps) : undefined
-  );
+  const allProps = $derived({ ...inputProps, ...restProps, onChange: handleChange } as InputProps);
 </script>
 
-{#if allProps}
-  <Input {...allProps} bind:error />
-{:else}
-  <ErrorMessage inline message={t('error.unsupportedQuestion')} />
-{/if}
+<Input {...allProps} bind:error />
