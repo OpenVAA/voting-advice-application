@@ -4,6 +4,8 @@ Display an opinion `Question`'s answering input. Shows an error if the question 
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
+A preference-order question renders `RankingInput` with its choices and effective bounds. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode the answer is shown locked; nothing is drawn for `otherAnswer`.
+
 ### Properties
 
 - `question`: The opinion `Question` for which to show the input. Not reactive.
@@ -11,6 +13,8 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
+- `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice branch computes it from the selection count and the ranking branch from the question's `isAnswered`; both assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
+- `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
 ### Usage

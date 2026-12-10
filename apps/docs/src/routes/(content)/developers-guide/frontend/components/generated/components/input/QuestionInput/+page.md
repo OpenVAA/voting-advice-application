@@ -6,7 +6,7 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 ### Properties
 
-- `question`: The `Question` for which to show the input. Not reactive.
+- `question`: The `Question` for which to show the input. Not reactive. A preference-order question renders the `ranking` kind with its choices and its effective bounds.
 - `answer`: The `Answer` object to the question. Not reactive.
 - `disableMultilingual`: If `true`, text inputs will not be multilingual. @default `false`
 - `error`: Bindable: the input's inline error, as in `Input`. It is set when the input refuses an entry, such as a web address that is not one, whose value is then not passed to `onChange`, so a caller binds it to know that the field holds an entry that will not be saved.
