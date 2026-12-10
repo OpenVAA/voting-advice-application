@@ -102,7 +102,7 @@ The Save button stores the answer and leads on: to the first opinion question th
   let status = $state<ActionStatus>('loading');
   /** Whether the last save was refused because the entity was changed elsewhere since it was read. */
   let changedElsewhere = $state(false);
-  // Validity surfaced by `OpinionQuestionInput`. The `{#key question.id}` remount around the input resets it per question; only the multi-choice branch ever sets it false (selection outside min/max). ANDed into `canSubmit` so Save is gated while a multi-choice selection is out of range.
+  // Validity surfaced by `OpinionQuestionInput`. The `{#key question.id}` remount around the input resets it per question; only the multi-choice and ranking branches ever set it false (a selection outside min/max, a ranking its bounds do not accept). ANDed into `canSubmit` so Save is gated while either is out of range.
   let answerValid = $state(true);
 
   ////////////////////////////////////////////////////////////////////
