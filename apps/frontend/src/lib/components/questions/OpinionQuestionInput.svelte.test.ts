@@ -7,6 +7,7 @@
 import { DataRoot, PreferenceOrderQuestion, QUESTION_TYPE, SingleChoiceOrdinalQuestion } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import BoundValidHarness from './__tests__/BoundValidHarness.svelte';
 import { poolButton, poolButtons, press, rankedLabels } from '../ranking/rankingTestHarness.svelte';
 import type { Answer, AnyQuestionVariant } from '@openvaa/data';
@@ -148,6 +149,16 @@ describe('OpinionQuestionInput with a ranking question', () => {
     h.setQuestion(rankingQuestion('question-other'));
 
     expect(rankedLabels(target)).toEqual(['B', 'A']);
+  });
+
+  it('drops an announcement still waiting when the question changes to another ranking question', async () => {
+    const h = mountHarness({ question: rankingQuestion() });
+
+    await press(poolButton(target, 'B'));
+    h.setQuestion(rankingQuestion('question-next'));
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCEMENT_DELAY_MS + 200));
+
+    expect(target.querySelector('[data-testid="ranking-status"]')?.textContent?.trim()).toBe('');
   });
 
   it('keeps the in-progress ranking when the parent clears an incomplete answer', async () => {
