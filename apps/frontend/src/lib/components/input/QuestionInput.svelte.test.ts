@@ -7,7 +7,7 @@
 import { DataRoot, MultipleChoiceCategoricalQuestion, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { poolButton, poolButtons, press, rankedLabels } from '../ranking/rankingTestHarness.svelte';
+import { poolButton, poolButtons, press, rankedLabels } from '../ranking/__tests__/rankingTestHarness.svelte';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({

@@ -9,7 +9,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import BoundValidHarness from './__tests__/BoundValidHarness.svelte';
-import { poolButton, poolButtons, press, rankedLabels } from '../ranking/rankingTestHarness.svelte';
+import { poolButton, poolButtons, press, rankedLabels } from '../ranking/__tests__/rankingTestHarness.svelte';
 import type { Answer, AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({

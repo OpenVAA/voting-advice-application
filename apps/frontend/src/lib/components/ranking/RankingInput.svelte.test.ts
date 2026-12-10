@@ -16,7 +16,7 @@ import {
   rankedLabels,
   renderRanking,
   rowButton
-} from './rankingTestHarness.svelte';
+} from './__tests__/rankingTestHarness.svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({

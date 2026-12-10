@@ -5,9 +5,9 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { expect, vi } from 'vitest';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
-import RankingInput from './RankingInput.svelte';
+import RankingInput from '../RankingInput.svelte';
 import type { Id } from '@openvaa/core';
-import type { RankingInputProps } from './RankingInput.type';
+import type { RankingInputProps } from '../RankingInput.type';
 
 export const LABEL = 'Priorities';
 
