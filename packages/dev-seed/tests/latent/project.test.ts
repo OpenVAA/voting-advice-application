@@ -181,6 +181,14 @@ describe('defaultProject (GEN-06f)', () => {
     expect((r.q_text.value as string).length).toBeGreaterThan(0);
   });
 
+  it('preferenceOrder → a complete ranking of its choice ids through the fallback', () => {
+    const q = mkQ('q_rank', 'preferenceOrder', [{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    const r = defaultProject([0, 0], {}, [q], 0, makeCtx());
+    const value = r.q_rank.value as Array<string>;
+    expect(Array.isArray(value)).toBe(true);
+    expect([...value].sort()).toEqual(['a', 'b', 'c']);
+  });
+
   it('number → integer in [0, 100]', () => {
     const q = mkQ('q_num', 'number');
     const r = defaultProject([0, 0], {}, [q], 0, makeCtx());

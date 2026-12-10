@@ -41,6 +41,7 @@ type QuestionType = Enums<'question_type'>;
  *  - `image` — `null` (opaque JSONB; the upload path lives in the writer).
  *  - `singleChoiceOrdinal` / `singleChoiceCategorical` — random choice id from `q.choices[].id`.
  *  - `multipleChoiceCategorical` — random non-empty subset of `q.choices[].id`.
+ *  - `preferenceOrder` — random ranking of distinct `q.choices[].id` whose length lies in the effective bounds (see `rankingBoundsOf`).
  */
 export function defaultRandomValidEmit(
   _candidate: TablesInsert<'candidates'>,
@@ -82,6 +83,8 @@ function emitValueFor(q: TablesInsert<'questions'>, faker: Faker, refDate: Date)
       return pickOneChoiceId(q, faker);
     case 'multipleChoiceCategorical':
       return pickMultipleChoiceIds(q, faker);
+    case 'preferenceOrder':
+      return pickRanking(q, faker);
     default: {
       // Exhaustiveness guardrail — if a new question_type is added to the DB enum, this branch fires at compile time via `never`. Runtime fallback to null keeps the generator running; the DB upsert will surface the error with a clearer message than a throw from here would.
       const _exhaustive: never = type;
@@ -131,6 +134,33 @@ function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Arra
     picked.push(choices[faker.number.int({ min: 0, max: choices.length - 1 })]);
   }
   return picked;
+}
+
+/**
+ * The effective bounds of a ranking (`preferenceOrder`) question: how many choices an answer must rank at least and may rank at most.
+ *
+ * When neither `custom_data.min` nor `custom_data.max` is set, the answer ranks every choice. Otherwise it ranks from `min` (default 1) to `max` (default every choice). Only a number counts as set, and both bounds are clamped to the choice count.
+ *
+ * @param choiceCount - The number of choices the question has.
+ * @param customData - The question's `custom_data`.
+ * @returns The effective `{ min, max }`.
+ */
+export function rankingBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
+  const cd = (customData && typeof customData === 'object' ? customData : {}) as { min?: unknown; max?: unknown };
+  const min = typeof cd.min === 'number' ? cd.min : undefined;
+  const max = typeof cd.max === 'number' ? cd.max : undefined;
+  if (min === undefined && max === undefined) return { min: choiceCount, max: choiceCount };
+  return { min: Math.min(min ?? 1, choiceCount), max: Math.min(max ?? choiceCount, choiceCount) };
+}
+
+/**
+ * One `faker.helpers.arrayElements` call: a random subset in random order, which is a ready-made ranking.
+ */
+function pickRanking(q: TablesInsert<'questions'>, faker: Faker): Array<string> | null {
+  const choices = extractChoiceIds(q);
+  if (choices.length === 0) return null;
+  const { min, max } = rankingBoundsOf(choices.length, q.custom_data);
+  return faker.helpers.arrayElements(choices, { min, max });
 }
 
 function extractChoiceIds(q: TablesInsert<'questions'>): Array<string> {

@@ -62,7 +62,7 @@ CREATE TABLE public.questions (
   sort_order integer,
   -- A free-text label that tells apart objects of the same kind.
   subtype text,
-  -- A free-form JSON object, read by the frontend as `customData`; number questions keep `min` and `max` here, and `allowOpen` here overrides the allow_open column.
+  -- A free-form JSON object, read by the frontend as `customData`; number and ranking (preferenceOrder) questions keep `min` and `max` here, and `allowOpen` here overrides the allow_open column.
   custom_data jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -101,10 +101,14 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 --------------------------------------------------------------------------------
 -- validate_question_choices: enforce valid choices for choice-type questions
 --
--- For singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical:
+-- For singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical, preferenceOrder:
 --   - choices must be a non-null JSON array
 --   - choices must contain at least 2 elements
 --   - each choice must be an object with an "id" key
+--
+-- For preferenceOrder also:
+--   - each choice id must be a string or a number, and the ids must be unique compared as text, so 1 and "1" collide
+--   - custom_data "min" and "max" must each be absent, null or a whole number from 1 to the number of choices, and min must not exceed max
 --
 -- Uses is_valid_choice_id helper from 011-validation-functions.sql.
 --------------------------------------------------------------------------------
@@ -114,9 +118,12 @@ SET
 DECLARE
   p_choice JSONB;
   p_choice_count INTEGER;
+  p_bound JSONB;
+  p_min NUMERIC;
+  p_max NUMERIC;
 BEGIN
   -- Only validate choice-type questions
-  IF NEW.type NOT IN ('singleChoiceOrdinal', 'singleChoiceCategorical', 'multipleChoiceCategorical') THEN
+  IF NEW.type NOT IN ('singleChoiceOrdinal', 'singleChoiceCategorical', 'multipleChoiceCategorical', 'preferenceOrder') THEN
     RETURN NEW;
   END IF;
 
@@ -146,6 +153,52 @@ BEGIN
       RAISE EXCEPTION 'Each choice must have an "id" property';
     END IF;
   END LOOP;
+
+  IF NEW.type = 'preferenceOrder' THEN
+    FOR p_choice IN SELECT * FROM jsonb_array_elements(NEW.choices)
+    LOOP
+      IF jsonb_typeof(p_choice -> 'id') NOT IN ('string', 'number') THEN
+        RAISE EXCEPTION 'Ranking question choice ids must be strings or numbers';
+      END IF;
+    END LOOP;
+
+    IF (SELECT count(DISTINCT c ->> 'id') FROM jsonb_array_elements(NEW.choices) AS c) != p_choice_count THEN
+      RAISE EXCEPTION 'Ranking question choice ids must be unique';
+    END IF;
+
+    -- Bounds are compared as numeric, never cast to integer, so an oversized bound is refused rather than overflowing
+    p_bound := NEW.custom_data -> 'min';
+    IF p_bound IS NOT NULL AND p_bound != 'null'::jsonb THEN
+      IF jsonb_typeof(p_bound) != 'number' THEN
+        RAISE EXCEPTION 'Ranking question min must be a whole number or null';
+      END IF;
+      p_min := (p_bound #>> '{}')::numeric;
+      IF p_min != trunc(p_min) THEN
+        RAISE EXCEPTION 'Ranking question min must be a whole number or null';
+      END IF;
+      IF p_min < 1 OR p_min > p_choice_count THEN
+        RAISE EXCEPTION 'Ranking question min must be between 1 and the number of choices';
+      END IF;
+    END IF;
+
+    p_bound := NEW.custom_data -> 'max';
+    IF p_bound IS NOT NULL AND p_bound != 'null'::jsonb THEN
+      IF jsonb_typeof(p_bound) != 'number' THEN
+        RAISE EXCEPTION 'Ranking question max must be a whole number or null';
+      END IF;
+      p_max := (p_bound #>> '{}')::numeric;
+      IF p_max != trunc(p_max) THEN
+        RAISE EXCEPTION 'Ranking question max must be a whole number or null';
+      END IF;
+      IF p_max < 1 OR p_max > p_choice_count THEN
+        RAISE EXCEPTION 'Ranking question max must be between 1 and the number of choices';
+      END IF;
+    END IF;
+
+    IF p_min > p_max THEN
+      RAISE EXCEPTION 'Ranking question min must not exceed its max';
+    END IF;
+  END IF;
 
   RETURN NEW;
 END;

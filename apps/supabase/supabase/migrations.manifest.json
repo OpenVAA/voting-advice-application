@@ -104,6 +104,10 @@
     {
       "file": "00025_name_request_clear_short_name.sql",
       "sha256": "165f7dc1286ba30e74d93d9b897b28c5fd25bed6484fdb5566a8ef29301b49f7"
+    },
+    {
+      "file": "00026_preference_order_questions.sql",
+      "sha256": "0aa804aebe39aed60591e41a9ee53c3970410556bda7d7e15b119a460d3bd2a7"
     }
   ]
 }
