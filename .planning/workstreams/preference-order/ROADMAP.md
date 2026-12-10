@@ -165,7 +165,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
-| 211 | 4/4 | Complete   | 2026-12-10 |
+| 211 | 4/4 | Complete    | 2026-12-10 |
 | 212 | B | DB-01, DB-02, DB-03 | 3 |
 | 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
 | 214 | C | CAND-01, CAND-02 | 2 |
