@@ -123,6 +123,14 @@ function up(y: number, { pointerType = 'mouse', x = 10 } = {}): void {
 function ghosts(): number {
   return document.querySelectorAll('[data-drag-ghost]').length;
 }
+/** A click from a pointer, whose `detail` counts the presses; a keyboard activation's click has `detail` 0. */
+function pointerClick(node: HTMLElement): void {
+  node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+}
+/** The click of Enter or Space on a button. */
+function keyboardClick(node: HTMLElement): void {
+  node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+}
 
 describe('createPointerSortable', () => {
   it('keeps a press that moves less than the threshold a click', () => {
@@ -155,10 +163,49 @@ describe('createPointerSortable', () => {
     expect(f.done).toHaveBeenCalledWith('c', 1, 'ranking');
     expect(f.value).toEqual(['c', 'a', 'b']);
     expect(ghosts()).toBe(0);
-    f.handle('c').click();
+    pointerClick(f.handle('c'));
     expect(onClick).not.toHaveBeenCalled();
-    f.handle('c').click();
+    pointerClick(f.handle('c'));
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('never swallows a keyboard activation after a drag', () => {
+    const f = setup(['a', 'b']);
+    const onClick = vi.fn();
+    f.poolItem('d').addEventListener('click', onClick);
+    // A pool row dragged and released far outside the list, with no click after the release
+    down(f.poolItem('d'), 340);
+    move(100, { x: 260 });
+    up(100, { x: 260 });
+    expect(f.done).not.toHaveBeenCalled();
+    keyboardClick(f.poolItem('d'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a later pointer click through when the drag’s release sent no click', async () => {
+    const f = setup(['a', 'b']);
+    const onClick = vi.fn();
+    f.poolItem('d').addEventListener('click', onClick);
+    down(f.poolItem('d'), 340);
+    move(100, { x: 260 });
+    up(100, { x: 260 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    pointerClick(f.poolItem('d'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('swallows the click of the release that follows an Escape during a drag', async () => {
+    const f = setup(['a', 'b']);
+    const onClick = vi.fn();
+    f.poolItem('d').addEventListener('click', onClick);
+    down(f.poolItem('d'), 340);
+    move(30);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    up(30);
+    pointerClick(f.poolItem('d'));
+    expect(onClick).not.toHaveBeenCalled();
+    expect(f.value).toEqual(['a', 'b']);
   });
 
   it('adds a pool element at the gap it is dropped into', () => {

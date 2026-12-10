@@ -77,7 +77,7 @@ export function visibleGap(
  *
  * One press is tracked at a time, whichever handle it began on, and its moves and release are heard on `window`, so a pointer that leaves the handle, the list or the window cannot leave a drag half-ended. A release, Escape, a window blur, a mouse move with no button held, a new press and the removal of the pressed handle each end it, remove the window listeners and the ghost.
  *
- * - A press becomes a drag only after `DRAG_THRESHOLD` pixels, so a click or tap still activates the element, and the click that ends a drag is swallowed.
+ * - A press becomes a drag only after `DRAG_THRESHOLD` pixels, so a click or tap still activates the element, and the pointer click that ends a drag is swallowed; a keyboard activation never is.
  * - On touch only a ranked row's handle drags: a swipe that starts on a pool element scrolls the page, and a tap on it is a click.
  * - A release more than `ZONE_TOLERANCE` pixels outside the zone, or at one of the dragged row's own gaps, drops nothing.
  * - While dragging, a stripped, inert clone of the dragged row, marked `data-drag-ghost`, follows the pointer.
@@ -101,8 +101,23 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
         dy: number;
       }
     | undefined;
-  /** The handle whose next click is swallowed, because it is the click that ends a drag. */
+  /** The handle whose next pointer click is swallowed, because it is the click that ends a drag. */
   let suppressClickOn: HTMLElement | undefined;
+
+  /**
+   * Swallow the pointer click that the release of a drag sends to `node`. The browser sends it in the same task as the release, so the suppression expires in the next task: a release that sends no click leaves nothing to swallow a later click.
+   * @param released - Whether the pointer is already released; if not, the suppression expires after its release.
+   */
+  function suppressReleaseClick(node: HTMLElement, released: boolean): void {
+    suppressClickOn = node;
+    function expire(): void {
+      setTimeout(() => {
+        if (suppressClickOn === node) suppressClickOn = undefined;
+      }, 0);
+    }
+    if (released) expire();
+    else window.addEventListener('pointerup', expire, { once: true });
+  }
 
   function overZone(x: number, y: number): boolean {
     const r = zoneEl?.getBoundingClientRect();
@@ -170,14 +185,14 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     if (!press || e.pointerId !== press.pointerId) return;
     const dropped = draggingId;
     const at = gap;
-    if (dropped !== undefined) suppressClickOn = press.node;
+    if (dropped !== undefined) suppressReleaseClick(press.node, true);
     end();
     if (dropped !== undefined && at !== undefined) drop(selection, dropped, at, done);
   }
 
   function onKey(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || !press) return;
-    if (draggingId !== undefined) suppressClickOn = press.node;
+    if (draggingId !== undefined) suppressReleaseClick(press.node, false);
     end();
   }
 
@@ -216,11 +231,12 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
     },
     handle: (node) => {
       function down(e: PointerEvent): void {
+        // A new press is never the release of the last drag
+        suppressClickOn = undefined;
         if (e.button !== 0) return;
         // On touch only a ranked row's handle drags: a swipe on a pool element scrolls the page, and a tap adds it
         if (e.pointerType === 'touch' && !node.closest('[data-ranked-item]')) return;
         end();
-        suppressClickOn = undefined;
         press = { x: e.clientX, y: e.clientY, id: node.dataset.itemId!, pointerId: e.pointerId, node, dx: 0, dy: 0 };
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
@@ -231,7 +247,8 @@ export function createPointerSortable(selection: OrderedSelection<{ id: Id }>, d
         document.addEventListener('dragstart', prevent);
       }
       function click(e: MouseEvent): void {
-        if (suppressClickOn !== node) return;
+        // A click with `detail` 0 comes from the keyboard, never from the release of a drag
+        if (suppressClickOn !== node || e.detail === 0) return;
         suppressClickOn = undefined;
         e.stopImmediatePropagation();
         e.preventDefault();
