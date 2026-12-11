@@ -37,6 +37,15 @@ test('Should assert and normalize value', () => {
   expect(obj.normalizeValue(obj.max)).toEqual(COORDINATE.Max);
   expect(obj.normalizeValue(date)).toBeGreaterThan(COORDINATE.Min);
   expect(obj.normalizeValue(date)).toBeLessThan(COORDINATE.Max);
-  expect(() => obj.normalizeValue(new Date('1100-01-01')), 'Value out of bounds').toThrow();
-  expect(() => obj.normalizeValue(new Date('2100-01-01')), 'Value out of bounds').toThrow();
+});
+
+test('Should normalize a date outside min and max as missing but keep it as an answer', () => {
+  const obj = root.getQuestion(objData.id) as DateQuestion;
+
+  obj.min = new Date('2022-01-01');
+  obj.max = new Date('2023-01-01');
+  expect(obj.ensureValue('2100-01-01')).toEqual(new Date('2100-01-01'));
+  expect(obj.normalizeValue(new Date('1100-01-01'))).toEqual(MISSING_VALUE);
+  expect(obj.normalizeValue(new Date('2100-01-01'))).toEqual(MISSING_VALUE);
+  expect(obj.isAnswered({ value: '2100-01-01' })).toBe(true);
 });

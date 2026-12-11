@@ -16,7 +16,16 @@ export type {
   Serializable,
   WrappedEntity
 } from '@openvaa/core';
-export { isValidId, isMissingValue, isEmptyValue, MISSING_VALUE, normalizeCoordinate, COORDINATE } from '@openvaa/core';
+export {
+  isValidId,
+  isMissingValue,
+  isEmptyValue,
+  MISSING_VALUE,
+  normalizeCoordinate,
+  normalizePreferenceOrder,
+  preferenceOrderDimensions,
+  COORDINATE
+} from '@openvaa/core';
 export * from './core/filter.type';
 export * from './core/filter';
 export * from './core/collection.type';
@@ -71,6 +80,8 @@ export * from './objects/questions/variants/multipleChoiceCategoricalQuestion';
 export * from './objects/questions/variants/multipleTextQuestion';
 export * from './objects/questions/variants/numberQuestion.type';
 export * from './objects/questions/variants/numberQuestion';
+export * from './objects/questions/variants/preferenceOrderQuestion.type';
+export * from './objects/questions/variants/preferenceOrderQuestion';
 export * from './objects/questions/variants/singleChoiceCategoricalQuestion';
 export * from './objects/questions/variants/singleChoiceOrdinalQuestion';
 export * from './objects/questions/variants/textQuestion';

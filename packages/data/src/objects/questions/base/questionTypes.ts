@@ -32,8 +32,8 @@ export type SingleChoiceQuestionType = (typeof SINGLE_CHOICE_QUESTION_TYPE)[keyo
  * The types of enumerated questions where multiple choices can be selected.
  */
 export const MULTIPLE_CHOICE_QUESTION_TYPE = {
-  MultipleChoiceCategorical: 'multipleChoiceCategorical'
-  // PreferenceOrder: 'preferenceOrder', // TODO: Implement
+  MultipleChoiceCategorical: 'multipleChoiceCategorical',
+  PreferenceOrder: 'preferenceOrder'
 } as const;
 
 /**
