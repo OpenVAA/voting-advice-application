@@ -1,5 +1,33 @@
 # Milestones
 
+## v2.19 Preference-Order Question Type (Shipped: 2026-12-11)
+
+**Workstream:** `preference-order` (branch `feat/preference-order-question`)
+**Phases completed:** 6 phases (211-216), 17 plans, 54 tasks
+**Requirements:** 24/25 satisfied; INPUT-05 partial by operator ruling (see "Known gaps" below)
+**Milestone audit:** `tech_debt`, every item resolved but the operator-deferred INPUT-05 walk — `.planning/milestones/v2.19-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/v2.19-debt-full` **1027/1027** at `36e24477b` (exit 0, not void, 0 failed/flaky/skipped/did-not-run; 1018 → 1027 over the milestone) · Nyquist validation compliant for all six phases
+**Git range:** `e194d50e7` (spike 041, 2026-12-09) → `31eb1c516` (2026-12-11), 178 commits; 173 files changed under `apps/`, `packages/` and `tests/` (+10,182 / −365)
+**Archives:** `.planning/milestones/v2.19-ROADMAP.md`, `v2.19-REQUIREMENTS.md`, `v2.19-MILESTONE-AUDIT.md`, `v2.19-phases/`
+
+**Delivered:** A question can ask for a ranking of its choices. Candidates answer it in the Contestant App, voters answer it in the question flow, it counts in matching when it is an opinion question, and voters see a candidate's ranking, and its comparison with their own, on the entity's page.
+
+**Key accomplishments:**
+
+- **Ranking answers in the shared packages (211)** — `PreferenceOrderQuestion` in `@openvaa/data` with optional `min`/`max` for partial rankings; one pairwise encoding helper in `@openvaa/core` that makes the distance the normalised Kendall tau (complete) or penalty-½ distance (partial) with no change to the matching package's distance, space or weight code; parties matched on a Borda-count ranking of their candidates'.
+- **Database and bulk import (212)** — the `preferenceOrder` type, choice/bound and answer validation in the database (migrations 00026, and 00027 from the debt pass), each refusal pinned by pgTAP; `app-shared`, generated types, the provider and dev-seed know the type.
+- **One accessible ranking input (213)** — `RankingInput` on an `OrderedSelection` class shared with the ordered multiple-choice input: pool, Move up/Move down, remove or Start over, pointer and touch drag, spoken announcements, focus that never falls to the body.
+- **Both apps (214, 215)** — candidates answer, change and clear opinion and info rankings with open answers; voters' rankings move their results; entity pages and the preview show `RankingDisplay` and the captioned `RankingCompare` table.
+- **End to end (216)** — ranking questions in the demo template and the base E2E dataset, journey coverage in both apps, four new axe scan entries in both themes, 29 strings × 7 locales, and the docs site, matching README and `data`/`matching` skills.
+
+**Known gaps:**
+
+- **INPUT-05** — "The ranking input passes the axe WCAG 2.1 AA scan and works with VoiceOver on desktop and touch; all its strings are localized" (Phase 216). Partial by operator ruling 2026-12-11 and left unticked: the axe and seven-locale halves are met; the VoiceOver (macOS, iOS) and touch walk of `216-VOICEOVER-WALK.md` is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it.
+
+Known deferred items at close: 1 (see `.planning/workstreams/preference-order/STATE.md` Deferred Items) — the INPUT-05 walk above, surfacing in the pre-close audit as Phase 216's `human_needed` verification.
+
+---
+
 ## v2.14 E2E Coverage Expansion + Svelte 5 Idiom Polish + svelte-check Zero (Shipped: 2026-08-12)
 
 **Phases completed:** 19 phases (118-136), 101 plans
