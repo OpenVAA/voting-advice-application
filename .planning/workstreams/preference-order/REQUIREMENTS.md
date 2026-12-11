@@ -48,10 +48,10 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Voter App (VOTER)
 
-- [ ] **VOTER-01**: A voter can answer, change, skip and clear a ranking opinion question in the question flow; clearing deletes the answer rather than storing `[]`
-- [ ] **VOTER-02**: A voter's ranking answers affect their results through matching
-- [ ] **VOTER-03**: On an entity's page, a ranking info answer shows as an ordered list with the choices it does not rank
-- [ ] **VOTER-04**: On an entity's opinions, a ranking question shows the entity's and the voter's rankings side by side (entity left, voter right, rank numbers on the left, shared ranks spanning both), as a captioned table whose shared cells name both sides to screen readers
+- [x] **VOTER-01**: A voter can answer, change, skip and clear a ranking opinion question in the question flow; clearing deletes the answer rather than storing `[]`
+- [x] **VOTER-02**: A voter's ranking answers affect their results through matching
+- [x] **VOTER-03**: On an entity's page, a ranking info answer shows as an ordered list with the choices it does not rank
+- [x] **VOTER-04**: On an entity's opinions, a ranking question shows the entity's and the voter's rankings side by side (entity left, voter right, rank numbers on the left, shared ranks spanning both), as a captioned table whose shared cells name both sides to screen readers
 
 ### Data, tests and docs (DEV)
 
@@ -94,10 +94,10 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | INPUT-05 | Phase 216 | Pending |
 | CAND-01 | Phase 214 | Complete |
 | CAND-02 | Phase 214 | Complete |
-| VOTER-01 | Phase 215 | Pending |
-| VOTER-02 | Phase 215 | Pending |
-| VOTER-03 | Phase 215 | Pending |
-| VOTER-04 | Phase 215 | Pending |
+| VOTER-01 | Phase 215 | Complete |
+| VOTER-02 | Phase 215 | Complete |
+| VOTER-03 | Phase 215 | Complete |
+| VOTER-04 | Phase 215 | Complete |
 | DEV-01 | Phase 216 | Pending |
 | DEV-02 | Phase 216 | Pending |
 | DEV-03 | Phase 216 | Pending |
