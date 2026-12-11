@@ -31,7 +31,7 @@ jobs:
         run: npx guidepup setup --ci && npx guidepup install
       - name: "Run"
         working-directory: ${{ runner.temp }}/spike
-        run: npx playwright test
+        run: npx playwright test --repeat-each=10
       - if: always()
         uses: actions/upload-artifact@v7
         with:
