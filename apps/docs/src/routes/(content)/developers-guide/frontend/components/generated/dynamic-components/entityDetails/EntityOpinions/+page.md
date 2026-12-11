@@ -4,6 +4,8 @@ Used to show an entity's answers to `opinion` questions and possibly those of th
 
 A ranking question shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
 
+An answer the question does not accept, such as a ranking of choices the question no longer has, counts as no answer on either side.
+
 ### Properties
 
 - `entity`: A possibly ranked entity, e.g. candidate or a party.

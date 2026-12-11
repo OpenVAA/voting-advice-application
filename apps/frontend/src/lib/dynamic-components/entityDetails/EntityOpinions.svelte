@@ -3,6 +3,8 @@
 
 A ranking question shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
 
+An answer the question does not accept, such as a ranking of choices the question no longer has, counts as no answer on either side.
+
 ### Properties
 
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
@@ -45,7 +47,7 @@ A ranking question shows the entity's ranking beside the voter's as a table when
   {#each questions as question}
     {@const { id, text, category } = question}
     {@const answer = nakedEntity.getAnswer(question)}
-    {@const voterAnswer = answers?.answers?.[id]}
+    {@const voterAnswer = question.ensureAnswer(answers?.answers?.[id])}
     {@const customData = getCustomData(question)}
 
     <div class="grid" data-testid="entity-opinion-question">

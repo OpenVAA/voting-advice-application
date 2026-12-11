@@ -342,6 +342,19 @@ describe('EntityDetails with ranking questions', () => {
     expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
   });
 
+  it("shows the candidate's ranking under the notice when the voter's stored ranking holds no current choice", () => {
+    const target = renderCandidate({
+      id: 'candidate-ranked',
+      tab: 'opinions',
+      appType: 'voter',
+      voterAnswers: { 'question-ranking': { value: ['gone'] } }
+    });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('.small-label')?.textContent?.trim()).toBe('questions.answers.youHaventAnswered');
+    expect(displayedLabels(block)).toEqual(['B', 'A']);
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
   it('shows only the notice when neither has ranked', () => {
     const target = renderCandidate({ id: 'candidate-unranked', tab: 'opinions', appType: 'voter' });
     const block = opinionBlock(target, RANKING);
