@@ -5,19 +5,25 @@
  */
 
 import { expect } from '@playwright/test';
-import { pollEnabled } from './multiChoice';
+import { stepUntilValid } from './multiChoice';
 import { testIds } from './testIds';
 import { TIMEOUTS } from '../helpers';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
-/** The buttons of the pool of the ranking input inside `scope`. */
-export function rankingPoolButtons(scope: Locator): Locator {
-  return scope.getByTestId(testIds.shared.ranking.pool).getByRole('button');
-}
-
-/** The labels of the ranked rows of the ranking input inside `scope`, in order. */
-export function rankedLabels(scope: Locator): Locator {
-  return scope.getByTestId(testIds.shared.ranking.list).getByTestId(testIds.shared.ranking.rankedLabel);
+/**
+ * The ranking input of the voter app's question page.
+ *
+ * - `list`: its ranked list, shown iff the current question is a ranking question.
+ * - `answer()`: give it its smallest valid ranking. The voter app stores a ranking only once it is within its bounds, and its delete button, enabled iff a valid answer is stored, is the signal.
+ */
+export function voterQuestionRanking(page: Page): { list: Locator; answer: () => Promise<void> } {
+  const input = page.getByTestId(testIds.voter.questions.answerInput);
+  return {
+    list: input.getByTestId(testIds.shared.ranking.list),
+    async answer(): Promise<void> {
+      await rankSmallestValid({ scope: input, validWhenEnabled: page.getByTestId(testIds.shared.questionDelete) });
+    }
+  };
 }
 
 /**
@@ -37,16 +43,24 @@ export async function rankSmallestValid({
   probeTimeout?: number;
 }): Promise<number> {
   const pool = rankingPoolButtons(scope);
-  const total = await pool.count();
-  expect(total, 'rankSmallestValid: the ranking input shows no pool button').toBeGreaterThan(0);
-  for (let i = 0; i < total; i++) {
-    await pool.first().click();
-    await expect(rankedLabels(scope)).toHaveCount(i + 1);
-    if (await pollEnabled(validWhenEnabled, probeTimeout)) return i + 1;
-  }
-  await expect(
+  return stepUntilValid({
+    total: await pool.count(),
+    step: async (i) => {
+      await pool.first().click();
+      await expect(rankedLabels(scope)).toHaveCount(i + 1);
+    },
     validWhenEnabled,
-    `rankSmallestValid: ranking all ${total} choices never produced a valid answer`
-  ).toBeEnabled({ timeout: probeTimeout });
-  return total;
+    probeTimeout,
+    label: 'rankSmallestValid'
+  });
+}
+
+/** The buttons of the pool of the ranking input inside `scope`. */
+export function rankingPoolButtons(scope: Locator): Locator {
+  return scope.getByTestId(testIds.shared.ranking.pool).getByRole('button');
+}
+
+/** The labels of the ranked rows of the ranking input inside `scope`, in order. */
+export function rankedLabels(scope: Locator): Locator {
+  return scope.getByTestId(testIds.shared.ranking.list).getByTestId(testIds.shared.ranking.rankedLabel);
 }

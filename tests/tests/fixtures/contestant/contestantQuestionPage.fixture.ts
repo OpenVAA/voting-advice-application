@@ -8,7 +8,6 @@
  *  - expectContinueDisabled()              — assert contestant-questions-save is disabled.
  *  - expectContinueEnabled()               — assert contestant-questions-save is enabled.
  *  - choicesFor(questionId, inputType?)    — the question-choice inputs of the question `questionId`, optionally only those of the native input type `'checkbox'` or `'radio'`.
- *  - currentRankings()                   — the ranking inputs of the page, except the one `answerCurrentQuestion` answered last.
  *  - selectChoice(value)                   — pick an answer choice. Number = 0-indexed nth choice; string = choice label (substring match).
  *  - enterInfo(text)                       — fill the contestant-questions-comment open-answer textarea.
  *  - commitInfo(text)                      — fill the open answer and leave it, so that the page takes it into the draft.
@@ -80,11 +79,11 @@ export function createContestantQuestionPage(page: Page) {
     return page.locator(`[data-testid="${testIds.voter.questions.numberSlider}"]${notAnswered}`);
   }
 
-  /** The name of the ranking input `answerCurrentQuestion` answered last. The ranking input is a group named by its question, so a group still carrying this name belongs to the answered question, not the current one. */
+  /** The `aria-label` of the ranking input `answerCurrentQuestion` answered last. The ranking input is a group named by its question, so a group still carrying this name belongs to the answered question, not the current one. */
   let answeredRankingName: string | null = null;
 
   /**
-   * The ranking inputs of the question page, except the one `answerCurrentQuestion` answered last. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used.
+   * The ranking inputs on the page, except the one `answerCurrentQuestion` answered last. A question page can keep the input of the question it is leaving mounted until the next question renders, so this is how a read tells the current question's ranking input from that one. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used.
    */
   function currentRankings(): Locator {
     const notAnswered = answeredRankingName ? `:not([aria-label=${JSON.stringify(answeredRankingName)}])` : '';
@@ -94,7 +93,6 @@ export function createContestantQuestionPage(page: Page) {
 
   return {
     choicesFor,
-    currentRankings,
 
     /**
      * Assert the hero figure carries the expected content variant.
@@ -149,7 +147,7 @@ export function createContestantQuestionPage(page: Page) {
      *   - radio (single/boolean/ordinal) → click the first choice.
      *   - ranking → press the pool's first button until Save enables (the smallest ranking inside the effective bounds).
      *
-     * Settles first by waiting for whichever answer control of THIS question appears: a choice belonging to it (`name=questionChoices-{questionId}`), or a number slider other than the one answered last. Call it once per visit to a question: a second call on the same visit finds no slider it has not answered.
+     * Settles first by waiting for whichever answer control of THIS question appears: a choice belonging to it (`name=questionChoices-{questionId}`), or a number slider or ranking input other than the one answered last. Call it once per visit to a question: a second call on the same visit finds no slider or ranking it has not answered.
      */
     async answerCurrentQuestion(questionId: string): Promise<void> {
       const scopedChoices = choicesFor(questionId);
@@ -171,7 +169,7 @@ export function createContestantQuestionPage(page: Page) {
         if (isCheckbox) {
           // Select the SMALLEST VALID count instead of a hard-coded 2.
           // The base seed carries TWO multi-choice opinion questions with DIFFERENT windows (base-7 → 2..3, base-8 → exactly
-          // 1), so 2 clicks is over-max on base-8 and leaves Save permanently disabled — `walkRemainingOpinionQuestions`'s `expectContinueEnabled` would fail there. The Save button IS the validity signal (isMultiChoiceCountValid, multiChoiceValidity.ts:30).
+          // 1), so 2 clicks is over-max on base-8 and leaves Save permanently disabled — `walkRemainingOpinionQuestions`'s `expectContinueEnabled` would fail there. The Save button IS the validity signal (the question's `isAnswered` against its effectiveMinSelections/effectiveMaxSelections).
           const selected = await selectSmallestValidMultiChoice({
             choices: scopedChoices,
             validWhenEnabled: page.getByTestId(testIds.contestant.questions.saveButton)
