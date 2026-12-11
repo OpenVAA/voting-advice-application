@@ -140,7 +140,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 215-01-PLAN.md — `RankingDisplay` and `RankingCompare` in `lib`, two strings in 7 locales, the jsdom axe helper (VOTER-03, VOTER-04)
+- [x] 215-01-PLAN.md — `RankingDisplay` and `RankingCompare` in `lib`, two strings in 7 locales, the jsdom axe helper (VOTER-03, VOTER-04)
 - [ ] 215-02-PLAN.md — Entity opinions, info answers and preview show rankings, the matching test, `voter-journey` deletion and comparison checks, the phase's full run (VOTER-01..04)
 **UI hint**: yes
 
@@ -178,7 +178,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | 212 | 2/2 | Complete    | 2026-12-10 |
 | 213 | 3/3 | Complete    | 2026-12-10 |
 | 214 | 2/2 | Complete    | 2026-12-11 |
-| 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
+| 215 | 1/2 | In Progress|  |
 | 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
 | Total | | | 25 |
 
