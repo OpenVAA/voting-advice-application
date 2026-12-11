@@ -95,7 +95,7 @@ test('the ranking input speaks its controls and every change, and keeps focus in
     await expectSpokenAfter(voiceOver, () => voiceOver.act(), [/at rank 3 of 3\. Ranking complete\./]);
     await expect(rankedLabels(input)).toHaveCount(3);
     await expect(input.getByTestId(testIds.shared.ranking.pool)).toHaveCount(0);
-    await expect(input.getByRole('group').first()).toHaveAccessibleDescription(
+    await expect(input).toHaveAccessibleDescription(
       /You have ranked the most allowed, 3 options\. Remove one to rank another\./
     );
     await expect(input.getByRole('button', { name: /^Move Rank option .+ up, rank 3 of 3/ })).toBeFocused();
