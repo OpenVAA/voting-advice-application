@@ -7,11 +7,11 @@ How many choices must be ranked follows the effective bounds of `min` and `max` 
 - Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
-- `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. `disabled` renders every control disabled.
+- `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. Each locked row states its rank in visually hidden text. `disabled` renders every control disabled.
 
 ### Properties
 
-See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group.
+See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group; an `aria-describedby` is placed before the group's own descriptions.
 
 ### Bindable functions
 
