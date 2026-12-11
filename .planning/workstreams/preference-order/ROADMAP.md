@@ -32,7 +32,7 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 - [x] **Phase 212: Ranking Questions in the Database and Bulk Import** - The database stores ranking questions and validates ranking answers, and `app-shared`, the generated types and bulk import know the type (DB-01, DB-02, DB-03) (completed 2026-12-10)
 - [x] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04) (completed 2026-12-10)
 - [x] **Phase 214: Ranking Answers in the Contestant App** - A candidate answers, changes and clears opinion and info ranking questions, with an open answer on opinion ones (CAND-01, CAND-02) (completed 2026-12-11)
-- [ ] **Phase 215: Ranking Questions in the Voter App** - A voter answers ranking questions, the answers move their results, and entity pages show rankings and the side-by-side comparison (VOTER-01, VOTER-02, VOTER-03, VOTER-04)
+- [x] **Phase 215: Ranking Questions in the Voter App** - A voter answers ranking questions, the answers move their results, and entity pages show rankings and the side-by-side comparison (VOTER-01, VOTER-02, VOTER-03, VOTER-04) (completed 2026-12-11)
 - [ ] **Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs** - The demo and base E2E datasets carry ranking questions, E2E specs cover both apps, the input is signed off for axe and VoiceOver, and the docs and skills describe the type (DEV-01, DEV-02, DEV-03, INPUT-05)
 
 ## Parallel waves
@@ -141,7 +141,7 @@ Plans:
 
 Plans:
 - [x] 215-01-PLAN.md — `RankingDisplay` and `RankingCompare` in `lib`, two strings in 7 locales, the jsdom axe helper (VOTER-03, VOTER-04)
-- [ ] 215-02-PLAN.md — Entity opinions, info answers and preview show rankings, the matching test, `voter-journey` deletion and comparison checks, the phase's full run (VOTER-01..04)
+- [x] 215-02-PLAN.md — Entity opinions, info answers and preview show rankings, the matching test, `voter-journey` deletion and comparison checks, the phase's full run (VOTER-01..04)
 **UI hint**: yes
 
 ### Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs
@@ -178,7 +178,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | 212 | 2/2 | Complete    | 2026-12-10 |
 | 213 | 3/3 | Complete    | 2026-12-10 |
 | 214 | 2/2 | Complete    | 2026-12-11 |
-| 215 | 1/2 | In Progress|  |
+| 215 | 2/2 | Complete   | 2026-12-11 |
 | 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
 | Total | | | 25 |
 
