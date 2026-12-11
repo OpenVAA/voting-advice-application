@@ -3,7 +3,7 @@
  *
  * The component is the voter app's entity detail and the Contestant App's preview, so the first group pins what it renders when the prop is not passed: the tabs the `entityDetails.contents` setting names for the entity's type, in the setting's order. The second group holds the prop to its contract: it filters that list, a single tab left renders no tab bar, and nothing left renders the `info` and `opinions` tabs.
  *
- * The third group pins how a ranking question reads: on the opinions tab the Contestant App's preview shows the candidate's own ranking, and the voter app the candidate's ranking beside the voter's as a table, or the one ranking there is under the notice naming the missing side; on the info tab a ranking is an ordered list in a vertical info item.
+ * The third group pins how a ranking question reads: on the opinions tab, through the opinion question input like every other question, the Contestant App's preview shows the candidate's own ranking, and the voter app the candidate's ranking beside the voter's as a table, or the one ranking there is, headed by whose it is, under the notice naming the missing side; on the info tab a ranking is an ordered list in a vertical info item.
  *
  * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app and voter context and a data root that holds one organization and one candidate with no answers, and two candidates who answer an info and two opinion questions. A message is its key.
  */
@@ -295,7 +295,7 @@ describe('EntityDetails with ranking questions', () => {
     expect(block.querySelector('[data-testid="ranking-display"]')).not.toBeNull();
     expect(displayedLabels(block)).toEqual(['B', 'A']);
     expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
-    expect(block.querySelector('[data-testid="opinion-question-input"]')).toBeNull();
+    expect(block.querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
     expect(opinionBlock(target, LIKERT).querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
   });
 
@@ -316,8 +316,9 @@ describe('EntityDetails with ranking questions', () => {
       'questions.answers.yourAnswer'
     ]);
     expect(block.querySelector('[data-testid="ranking-display"]')).toBeNull();
-    expect(block.querySelector('[data-testid="opinion-question-input"]')).toBeNull();
-    expect(block.querySelector('.small-label')).toBeNull();
+    expect(block.querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
+    expect(block.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')).toBeNull();
     expect(opinionBlock(target, LIKERT).querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
   });
 
@@ -329,7 +330,12 @@ describe('EntityDetails with ranking questions', () => {
       voterAnswers: { 'question-ranking': { value: ['d', 'c'] } }
     });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('.small-label')?.textContent?.trim()).toBe('questions.answers.entityHasntAnswered');
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.entityHasntAnswered'
+    );
+    expect(block.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
+      'questions.answers.yourAnswer'
+    );
     expect(displayedLabels(block)).toEqual(['D', 'C']);
     expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
   });
@@ -337,7 +343,27 @@ describe('EntityDetails with ranking questions', () => {
   it("shows the candidate's ranking under the notice when the voter has not ranked", () => {
     const target = renderCandidate({ id: 'candidate-ranked', tab: 'opinions', appType: 'voter' });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('.small-label')?.textContent?.trim()).toBe('questions.answers.youHaventAnswered');
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.youHaventAnswered'
+    );
+    expect(block.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
+      dataRoot.getEntity('candidate', 'candidate-ranked').shortName
+    );
+    expect(displayedLabels(block)).toEqual(['B', 'A']);
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it("shows the candidate's ranking under the notice when the voter's stored ranking holds no current choice", () => {
+    const target = renderCandidate({
+      id: 'candidate-ranked',
+      tab: 'opinions',
+      appType: 'voter',
+      voterAnswers: { 'question-ranking': { value: ['gone'] } }
+    });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.youHaventAnswered'
+    );
     expect(displayedLabels(block)).toEqual(['B', 'A']);
     expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
   });
@@ -345,7 +371,9 @@ describe('EntityDetails with ranking questions', () => {
   it('shows only the notice when neither has ranked', () => {
     const target = renderCandidate({ id: 'candidate-unranked', tab: 'opinions', appType: 'voter' });
     const block = opinionBlock(target, RANKING);
-    expect(block.querySelector('.small-label')?.textContent?.trim()).toBe('questions.answers.bothHaventAnswered');
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.bothHaventAnswered'
+    );
     expect(block.querySelector('[data-testid="ranking-display"]')).toBeNull();
     expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
   });

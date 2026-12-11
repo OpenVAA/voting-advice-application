@@ -2,11 +2,13 @@
 
 Used to show an entity's answers to `opinion` questions and possibly those of the voter, too, in an `EntityDetails` component.
 
-A ranking question shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
+Every question is shown by `OpinionQuestionInput` in display mode, with the voter's answer and the entity's as the other one. A ranking question thus shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, headed by whose it is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
+
+An answer the question does not accept, such as a ranking of choices the question no longer has, counts as no answer on either side.
 
 ### Properties
 
-- `entity`: A possibly ranked entity, e.g. candidate or a party.
+- `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `opinion` questions.
 - `answers`: An optional `AnswerState` with the Voter's answers to the questions.
 - Any valid attributes of a `<div>` element

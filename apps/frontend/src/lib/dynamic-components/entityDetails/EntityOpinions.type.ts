@@ -5,7 +5,7 @@ import type { EntityDetailsProps } from './EntityDetails.type';
 
 export type EntityOpinionsProps = SvelteHTMLElements['div'] & {
   /**
-   * A possibly ranked entity, e.g. candidate or a party.
+   * A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
    */
   entity: EntityDetailsProps['entity'];
   /**
