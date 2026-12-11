@@ -4,18 +4,18 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
 current_phase_name: Launch Runbook
-current_plan: 9
+current_plan: 10
 status: executing
-stopped_at: Completed 210-08-PLAN.md (WR-03 to WR-05 fixed; changed commands on record for 210-10's re-approval)
-last_updated: "2026-12-11T13:32:24.908Z"
+stopped_at: Completed 210-09-PLAN.md (PH_EXCEPTION_EVENTS=1 for probe-210-xmdoiypmuatv; SC2's PostHog half read; todo closed)
+last_updated: "2026-12-11T15:27:16.861Z"
 last_activity: 2026-12-11
-last_activity_desc: Phase 210 plan 08 complete (WR-03 to WR-05 fixed on the runbook; 8 of 10 plans have a SUMMARY)
-state_head: fbafe05b5577c9d8046980361748343dd0e398be
+last_activity_desc: Phase 210 plan 09 complete (the rehearsal's client error counted in staging's PostHog, PH_EXCEPTION_EVENTS=1; 9 of 10 plans have a SUMMARY)
+state_head: 807852b31fdef437f41bfe174c3b96520e9c1dd0
 progress:
   total_phases: 16
   completed_phases: 15
   total_plans: 124
-  completed_plans: 122
+  completed_plans: 123
   percent: 94
 ---
 
@@ -31,16 +31,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 210 (Launch Runbook) — EXECUTING
-Plan: 9 of 10
-Status: Executing Phase 210 gap round; 210-09 paused at its checkpoint, 210-10 after it
-Last activity: 2026-12-11 — Phase 210 plan 08 complete (the runbook's checks 4 and 5 bound, the digest status read directly, the budget not yet measured; changed commands on record for 210-10)
+Plan: 10 of 10
+Status: Executing Phase 210 gap round; 210-08 and 210-09 done, 210-10 next
+Last activity: 2026-12-11 — Phase 210 plan 09 complete (the sitting script's exception-count part; the orchestrator's read at top level counted PH_EXCEPTION_EVENTS=1 for probe-210-xmdoiypmuatv after two 403 runs; SC2's PostHog half holds; the todo is closed)
 
 Progress: [█████████░] 94%
 
 ## Progress
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
-**Current Plan:** 9
+**Current Plan:** 10
 **Last full run on record:** `tests/e2e-runs/210-full-5`, 1018/1018 at `c9e7db150` (Phase 210 closing run, 210-07; 6 workers, `caffeinate -dimsu`, the `.env.example` environment plus the local stack's URL and keys): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Against `207-final-full-5` (1018): 138 projects, 0 count deltas. Four red attempts kept and diagnosed (`210-full` no key, `210-full-2` environment, `210-full-3` a Wi-Fi link flap, `210-full-4` the confirm page pressed before hydration, fixed in the fixture by `c9e7db150`). Record in `phases/210-launch-runbook/evidence/210-07-full-run.md`. It is the baseline for the next phase's deltas.
 
 **Previous full run:** `tests/e2e-runs/207-final-full-5`, 1018/1018 at `142a5c410` (Phase 207 closing run, 207-15, after the review gap closure and its two load-exposed fixes `6a5fe9092` and `142a5c410`; `FRONTEND_PORT=5273 E2E_SLOW_HOST=1`, 3 workers, started at load 9.5 / 11.9): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, no `page reload` in the dev-server log. Against `207-final-full-4` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0 (207-15 changed no file under `tests/`). Record in `phases/207-portrait-caching-and-election-scale-load/207-15-SUMMARY.md`.
@@ -299,6 +299,8 @@ Progress: [█████████░] 94%
 - [Phase 210]: 210-07-B: OPS-04 stays Pending until the rehearsal's $exception count is read in PostHog; the pre-launch auth todo stays pending (sign-in budget not run)
 - [Phase 210]: 210-07-C: the confirm-page race (Continue pressed before hydration) fixed in the E2E fixture c9e7db150; the product's early press is a todo
 - [Phase 210]: 210-08: checks 4 and 5 of the production checks bind an id exported at the head of the section (\getenv + \bind); the rollback reads running-image-digest.sh's status on its own line; the budget reads as not yet measured. The approved commands changed in three places, CMD_HASH_FIX=3d0936b3..., re-approval in 210-10
+- [Phase 210]: 210-09: step 12 of the sitting script pairs the record's last PROBE with the last step3_date before it and the first CLIENT_ERROR_POST after it, so an aborted later step 3 cannot mis-pair
+- [Phase 210]: 210-09: the database derivation runs for the rehearsal part only; the exception-count part makes no database or Management API call under the staging secrets file
 
 ### Carried to later phases
 
@@ -344,6 +346,7 @@ Progress: [█████████░] 94%
 | Phase 207 P13 | about 10 h 35 min | 3 tasks | 5 files |
 | Phase 210 P07 | 150 min | 3 tasks | 18 files |
 | Phase 210 P08 | 5 min | 2 tasks | 3 files |
+| Phase 210 P09 | 2h 25min | 3 tasks | 7 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -421,7 +424,7 @@ Progress: [█████████░] 94%
 
 ## Session Continuity
 
-**Last session:** 2026-12-11T13:32:23.751Z
-**Stopped At:** Completed 210-08-PLAN.md (WR-03 to WR-05 fixed; changed commands on record for 210-10's re-approval)
+**Last session:** 2026-12-11T15:27:15.751Z
+**Stopped At:** Completed 210-09-PLAN.md (PH_EXCEPTION_EVENTS=1 for probe-210-xmdoiypmuatv; SC2's PostHog half read; todo closed)
 **Resume File:** None
-**Next:** phase 210, the continuation of plan 210-09 (paused at its checkpoint), then 210-10, which shows the operator the changed commands of `phases/210-launch-runbook/evidence/210-08-command-changes.md` (`/gsd-execute-phase 210 --ws contestant-production`). Phase 207 closed 2026-12-10: verified passed (`e89aed8c5`, 3 human items accepted and routed to 210-07 by decision 207-15-A), full run `207-final-full-5` 1018/1018, CI run 48626024304 13/13 on `ci-evidence/207-final-3`. 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`, measured before WR-06's stricter `journey_failed` accounting).
+**Next:** phase 210, plan 210-10, which takes the PostHog outcome of `phases/210-launch-runbook/evidence/210-09-posthog-read.md` (`PH_OUTCOME=read`) onto the runbook, decides OPS-04 from the evidence, and shows the operator the changed commands of `phases/210-launch-runbook/evidence/210-08-command-changes.md` (`/gsd-execute-phase 210 --ws contestant-production`). Phase 207 closed 2026-12-10: verified passed (`e89aed8c5`, 3 human items accepted and routed to 210-07 by decision 207-15-A), full run `207-final-full-5` 1018/1018, CI run 48626024304 13/13 on `ci-evidence/207-final-3`. 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`, measured before WR-06's stricter `journey_failed` accounting).
