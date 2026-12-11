@@ -275,6 +275,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                 <span
                   class="text-secondary flex cursor-grab touch-none select-none"
                   aria-hidden="true"
+                  data-testid="ranking-drag-handle"
                   data-item-id={choice.id}
                   {@attach dragHandle}><Icon name="dragHandle" /></span>
               {/if}

@@ -462,7 +462,7 @@ export const testIds = {
       answerOption: 'question-choice',
       heading: 'voter-questions-heading',
       // The opinion question's input on the question page; a ranking question's ranking input carries it on its group.
-      input: 'voter-questions-input',
+      answerInput: 'voter-questions-input',
       nextButton: 'question-next',
       previousButton: 'question-previous',
       // Question-input locators, used by the answerNumberScale / answerMultiChoice fixtures, the MultipleText round-trip and the voter-journey answer walk. Values match the component-side data-testid strings:
@@ -661,22 +661,28 @@ export const testIds = {
     loading: 'loading-indicator',
     questionActions: 'question-actions',
     questionDelete: 'question-delete',
-    // The ranking input (RankingInput.svelte) of a ranking (preferenceOrder) question: the list of ranked rows, each row's label, the pool of choices not yet ranked, whose rows are buttons, the sentence stating how many choices to rank and the live region.
-    // Then the read-only displays: RankingDisplay.svelte's ordered list, and RankingCompare.svelte's table of an entity's and the voter's rankings, its rank rows and the cells of the ranks both sides share.
-    // Then the input's Start over button, offered when the ranking must be complete, and RankingDisplay.svelte's choice labels and its line naming the choices left unranked, and the choice labels of RankingCompare.svelte.
+    // The ranking input (RankingInput.svelte) and the read-only displays RankingDisplay.svelte and RankingCompare.svelte of a ranking (preferenceOrder) question.
     ranking: {
+      // The input's list of ranked rows, and each row's choice label and drag handle.
       list: 'ranking-list',
       rankedLabel: 'ranked-label',
+      dragHandle: 'ranking-drag-handle',
+      // The choices not yet ranked; each is a button.
       pool: 'ranking-pool',
-      count: 'ranking-count',
-      status: 'ranking-status',
+      // RankingDisplay's ordered list.
       display: 'ranking-display',
+      // RankingCompare's table of an entity's and the voter's rankings, and its rank rows.
       compare: 'ranking-compare',
       compareRow: 'ranking-compare-row',
+      // A RankingCompare cell whose rank both sides share.
       compareShared: 'ranking-compare-shared',
+      // The input's Start over button, offered when the ranking must be complete.
       startOver: 'ranking-start-over',
+      // RankingDisplay's choice labels.
       displayLabel: 'ranking-display-label',
+      // RankingDisplay's line naming the choices left unranked.
       displayUnranked: 'ranking-display-unranked',
+      // RankingCompare's choice labels.
       compareLabel: 'ranking-compare-label'
     },
     navigation: {
