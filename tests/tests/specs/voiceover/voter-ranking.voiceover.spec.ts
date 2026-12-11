@@ -115,7 +115,10 @@ test('the drawer reads the ranking comparison as a table and the info ranking as
       .getByTestId(testIds.shared.ranking.display)
       .first();
     await expect(infoRanking).toBeVisible({ timeout: TIMEOUTS.slowPage });
-    await expectSpokenAfter(voiceOver, () => findUntil(voiceOver, 'findNextList', /list 3 items/i), [/Ranked info C/]);
+    await findUntil(voiceOver, 'findNextList', /list 3 items/i);
+    await expectSpokenAfter(voiceOver, async () => {
+      for (let i = 0; i < 3; i++) await voiceOver.next();
+    }, [/Ranked info C/, /Ranked info A/, /Ranked info B/]);
     await expect(infoRanking.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(0);
   });
 
