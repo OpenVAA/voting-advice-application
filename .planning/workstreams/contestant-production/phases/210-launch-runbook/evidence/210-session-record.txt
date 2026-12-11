@@ -1,0 +1,175 @@
+part=rehearsal started=2026-12-11T06:31:52Z
+UNATTENDED=yes secrets_from_file=2 secrets_derived=PGPASSWORD,PGHOST,PGUSER,PGPORT,PGDATABASE,PGSSLMODE
+step0_date=2026-12-11T06:31:52Z
+TOOLS_OK=yes
+aws_sts_exit=0
+ACCOUNT_OK=yes
+terraform_version_exit=0
+TERRAFORM_VERSION=1.17.2
+gh_run_list_exit=0
+NO_RUN_ACTIVE=yes
+tf_init_exit=0
+CLUSTER=openvaa-staging
+SERVICE=openvaa-staging-frontend
+LOG_GROUP=/openvaa/staging/frontend
+REPOSITORY=openvaa-frontend
+STAGING_REF=cofbsatfrdysyphajsky
+STAGING_PROJECT_ID=00000000-0000-0000-0000-000000000001
+PG_REF_OK=yes
+pg_preflight_exit=0
+settings_read_exit=0
+STAGING_CONTESTANT_APP=true source=stored
+STAGING_CONTESTANT_EDITING=open source=stored
+STAGING_UNDER_MAINTENANCE=false source=stored
+STAGING_CANDIDATE_REGISTRATION_MODES=email,code,identity_provider source=stored
+OPEN_FOR_VOTERS=true
+SERVED_BUILD_START=953763b5564548cb7e1803c4e9a0cbac28d72faa
+step0_done=yes
+step1_date=2026-12-11T06:32:22Z
+health_before=200
+step1_confirmed=y unattended=yes
+maintenance_on_exit=0
+MAINTENANCE_ON=yes
+maintenance_changed=yes
+MAINTENANCE_SERVED_EN=true
+MAINTENANCE_SERVED_SIGNIN=true
+health_during=200
+maintenance_off_exit=0
+MAINTENANCE_OFF=yes
+MAINTENANCE_SERVED_EN_AFTER=false
+MAINTENANCE_SERVED_SIGNIN_AFTER=false
+health_after=200
+step1_done=yes
+step2_date=2026-12-11T06:32:26Z
+gh_run_list_exit=0
+running_digest_exit=0
+running_tag_exit=0
+RUNNING_DIGEST=sha256:57124ce3cea8122838dcd1d3cbc2752ec3b0ddb81c99149df3d679257b7c53e5
+RUNNING_TAG=953763b5564548cb7e1803c4e9a0cbac28d72faa
+registry_list_exit=0
+ROLLBACK_TARGET_SOURCE=registry-newest-other
+ROLLBACK_TARGET_DIGEST=sha256:870d63c85747002c122dfca516baca69194af3032b68c1929a703a33ab9a89cf
+ROLLBACK_TARGET_TAG=a04debaf82fad82fc99735f670deaa42061f2dc5
+gh_run_list_exit=0
+rollback_plan_exit=1
+GATE_FAIL step=2 reason=rollback-plan
+part=rehearsal started=2026-12-11T06:42:53Z
+resumed_from=2
+UNATTENDED=yes secrets_from_file=2 secrets_derived=PGPASSWORD,PGHOST,PGUSER,PGPORT,PGDATABASE,PGSSLMODE
+step2_date=2026-12-11T06:42:53Z
+gh_run_list_exit=0
+running_digest_exit=0
+running_tag_exit=0
+RUNNING_DIGEST=sha256:57124ce3cea8122838dcd1d3cbc2752ec3b0ddb81c99149df3d679257b7c53e5
+RUNNING_TAG=953763b5564548cb7e1803c4e9a0cbac28d72faa
+registry_list_exit=0
+ROLLBACK_TARGET_SOURCE=registry-newest-other
+ROLLBACK_TARGET_DIGEST=sha256:870d63c85747002c122dfca516baca69194af3032b68c1929a703a33ab9a89cf
+ROLLBACK_TARGET_TAG=a04debaf82fad82fc99735f670deaa42061f2dc5
+gh_run_list_exit=0
+rollback_plan_exit=0
+ROLLBACK_PLAN_LINE=Plan: 1 to add, 1 to change, 1 to destroy.
+rollback_change=delete-create module.frontend.aws_ecs_task_definition.app
+rollback_change=update module.frontend.aws_ecs_service.app
+step2_confirmed=y unattended=yes
+ROLLBACK_APPLY_STARTED=yes
+ROLLBACK_APPLY_EXIT=0
+rollback_stable_exit=0
+loop_rollback_exit=0
+LOOP_ROLLBACK=requests=189 non_2xx=0 first_utc=2026-12-11T06:43:13Z last_utc=2026-12-11T06:46:45Z
+ROLLBACK_BUILD_SERVED=a04debaf82fad82fc99735f670deaa42061f2dc5
+ROLLBACK_SECONDS=182
+ROLLBACK_APPLIED=yes
+gh_run_list_exit=0
+restore_plan_exit=2 by=2
+restore_change=delete-create module.frontend.aws_ecs_task_definition.app
+restore_change=update module.frontend.aws_ecs_service.app
+step2_confirmed=y unattended=yes
+RESTORE_APPLY_STARTED=yes by=2
+RESTORE_APPLY_EXIT=0
+restore_stable_exit=0
+loop_restore_exit=0
+LOOP_RESTORE=requests=131 non_2xx=0 first_utc=2026-12-11T06:47:02Z last_utc=2026-12-11T06:49:29Z
+RESTORE_BUILD_SERVED=953763b5564548cb7e1803c4e9a0cbac28d72faa
+restore_check_plan_exit=0
+RESTORE_PLAN=No changes
+RESTORE_DONE=yes by=2
+step2_done=yes
+step3_date=2026-12-11T06:49:40Z
+PROBE=probe-210-xmdoiypmuatv
+step3_confirmed=y unattended=yes
+CLIENT_ERROR_POST=204 header=origin
+CW_CLIENT_ERRORS=1
+CW_APP=voter
+cw_polls=1
+PH_EXCEPTION_EVENTS=not-read reason=no-key
+step3_done=yes
+part=rehearsal done=2026-12-11T06:50:12Z
+part=staging-auth started=2026-12-11T07:55:29Z
+UNATTENDED=no
+step4_date=2026-12-11T07:55:29Z
+TOOLS_OK=yes
+STAGING_HEALTH=200
+CHECK4_BANK_SIGN_IN=completed
+step4_done=yes
+step5_date=2026-12-11T08:03:40Z
+BUDGET_EMAIL=not-run reason=no-smoke-contestant-email
+BUDGET_CODE=not-run reason=no-codes-file
+step5_done=yes
+part=staging-auth done=2026-12-11T08:03:40Z
+part=production started=2026-12-11T08:22:23Z
+UNATTENDED=no
+step6_date=2026-12-11T08:22:23Z
+PRODUCTION_REF_SHA8=40c4a146
+ENV_ASKED=SUPABASE_ACCESS_TOKEN,PGPASSWORD
+ENV_DERIVED=PGHOST,PGUSER,PGPORT,PGDATABASE,SUPABASE_PUBLISHABLE_KEY
+PG_REF_OK=yes
+SUPABASE_NAMES_OK=yes
+pg_preflight_exit=0
+PG_READ_ONLY=off
+GATE_FAIL step=6 reason=pg-not-read-only
+part=production started=2026-12-11T08:31:49Z
+UNATTENDED=no
+step6_date=2026-12-11T08:31:49Z
+PRODUCTION_REF_SHA8=40c4a146
+ENV_ASKED=SUPABASE_ACCESS_TOKEN,PGPASSWORD
+ENV_DERIVED=PGHOST,PGUSER,PGPORT,PGDATABASE,SUPABASE_PUBLISHABLE_KEY
+PG_REF_OK=yes
+SUPABASE_NAMES_OK=yes
+pg_preflight_exit=0
+PG_READ_ONLY=on
+aws_sts_exit=0
+AWS_REACHABLE=yes
+step6_done=yes
+step7_date=2026-12-11T08:32:01Z
+PROBE_UPSTREAM_COMMIT=6530591f2aac4979575353faa2d7844799ac785e
+DOWNSTREAM_COMMIT=c44df81ff3fc038da2ac7bf7894b4bbf0502254a
+PROBE_EXIT=1
+PROBE_PASSED=22
+PROBE_FAILED=rows.read-whole
+step7_done=yes
+step8_date=2026-12-11T08:32:09Z
+CHECK1_STATUS=401
+CHECK1_RESULT=refused
+step8_done=yes
+step9_date=2026-12-11T08:32:10Z
+SETTINGS_CHECK_EXIT=0
+ACCESS_CALLER_MAX=30
+step9_done=yes
+step10_date=2026-12-11T08:32:10Z
+carry_read_exit=0
+DEFAULT_LOCALE=fi
+APP_NAME_OVERRIDE=absent
+LOG_READ=failed
+BASE_LOCALE_LINES_30D=not-read
+step10_done=yes
+step11_date=2026-12-11T08:32:12Z
+LAUNCH_READ_EXIT=0
+LAUNCH_CONTESTANT_APP=true source=stored
+LAUNCH_CONTESTANT_EDITING=open source=default
+LAUNCH_UNDER_MAINTENANCE=false source=default
+LAUNCH_CANDIDATE_REGISTRATION_MODES=identity_provider source=stored
+LAUNCH_OPEN_FOR_VOTERS=false
+step11_done=yes
+PRODUCTION_WRITES=none
+part=production done=2026-12-11T08:32:12Z
