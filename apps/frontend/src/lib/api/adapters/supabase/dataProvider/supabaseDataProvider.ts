@@ -1,5 +1,6 @@
 import {
   dynamicSettings,
+  getCustomDataBounds,
   getLocalized,
   isPlainObject,
   staticSettings,
@@ -648,20 +649,23 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
         }
 
         // `allow_open` maps to a top-level `allowOpen`, but frontend consumers (the candidate question editor, EntityOpinions) read `customData.allowOpen`, so the column is bridged into customData. An explicit `custom_data.allowOpen` value takes precedence over the column.
-        // The annotation keeps the passthrough keys (min, max and others) indexable as `unknown`; the inferred spread type would be only `{ allowOpen: boolean }`.
+        // The annotation keeps the passthrough keys (min, max, minSelections and others) indexable as `unknown`; the inferred spread type would be only `{ allowOpen: boolean }`.
         const customData: { allowOpen: boolean } & Record<string, unknown> = {
           allowOpen: (row.allow_open as boolean | null) ?? true,
           ...((obj.customData as Record<string, unknown> | undefined) ?? {})
         };
 
-        // `NumberQuestionData.min` and `max` have no column: a number question's range is authored in `custom_data.{ min, max }`, which the `NumberQuestion` getters read and which gates `isMatchable`. They are lifted to top-level fields for number rows only, and only when they are numbers: other JSONB values are dropped rather than coerced, and absent keys are omitted rather than set to undefined, so the zero-range check never fires on them.
-        const numberRange =
-          row.type === 'number'
-            ? {
-                ...(typeof customData.min === 'number' ? { min: customData.min } : {}),
-                ...(typeof customData.max === 'number' ? { max: customData.max } : {})
-              }
-            : {};
+        // The bounds have no column: a number question's value range is authored in `custom_data.{ min, max }`, and the fewest and most choices a multiple-choice answer selects or ranks in `custom_data.{ minSelections, maxSelections }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `MultipleChoiceQuestion` getters read the selection bounds. They are lifted to top-level fields for number and multiple-choice rows only, and only when they are numbers, so the zero-range check never fires on an absent key and a ranking question with neither bound requires a complete ranking.
+        let bounds: { min?: number; max?: number } | { minSelections?: number; maxSelections?: number } = {};
+        if (row.type === 'number') {
+          bounds = getCustomDataBounds(customData);
+        } else if (row.type === 'preferenceOrder' || row.type === 'multipleChoiceCategorical') {
+          const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
+          bounds = {
+            ...(min === undefined ? {} : { minSelections: min }),
+            ...(max === undefined ? {} : { maxSelections: max })
+          };
+        }
 
         // The discriminant (`type`) and the identity fields (`id`, `name`, `categoryId`) are named explicitly from the typed row and the localized `obj`, rather than left to the opaque `...obj` spread, so the object overlaps the discriminated `AnyQuestionVariantData` union. `type` is the question_type enum, and a missing localized `name` falls back to the data model's default `''`.
         return {
@@ -672,7 +676,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
           categoryId: obj.categoryId as string,
           choices,
           customData,
-          ...numberRange,
+          ...bounds,
           image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: 'questions.image', id: row.id }))
         } as AnyQuestionVariantData;
       });
