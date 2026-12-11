@@ -56,7 +56,7 @@
     "test:unit:infra": "vitest run --config infra/vitest.config.ts",
     "test:unit:watch": "echo '###################################\nNB! Running only tests in /packages\n###################################\n' && vitest",
     "test:e2e": "yarn assert:i18n-catalog-namespaces && yarn assert:a11y-scan-wiring && yarn assert:e2e-coverage-tags && playwright test -c ./tests/playwright.config.ts ./tests --grep-invert @probe",
-    "test:e2e:voiceover": "PLAYWRIGHT_VOICEOVER=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/voiceover-$(date +%Y%m%d-%H%M%S) --no-db-reset --project voiceover",
+    "test:e2e:voiceover": "PLAYWRIGHT_VOICEOVER=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/voiceover-$(date +%Y%m%d-%H%M%S) --no-db-reset --no-watch --project voiceover",
     "test:e2e:voiceover:setup": "node tests/scripts/voiceover-setup.mjs",
     "test:e2e:probes": "playwright test -c ./tests/playwright.config.ts --project=_probes",
     "test:e2e:deployed": "playwright test -c ./tests/playwright.deployed.config.ts",
