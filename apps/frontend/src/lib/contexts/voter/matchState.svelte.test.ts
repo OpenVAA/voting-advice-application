@@ -9,14 +9,14 @@ import {
 import { DISTANCE_METRIC, Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { describe, expect, it, vi } from 'vitest';
 import { matchState } from './matchState.svelte';
-import type { Id } from '@openvaa/core';
+import type { HasAnswers, Id } from '@openvaa/core';
 import type { Answer, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
 import type { AnswerState } from './answerState.type';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 
 type Method = AppSettings['matching']['organizationMatching'];
 
-const question = { id: 'q1', category: { id: 'c1' } } as unknown as AnyQuestionVariant;
+const question = { id: 'q1', category: { id: 'c1' }, normalizeValue: () => 0.5 } as unknown as AnyQuestionVariant;
 
 function nominations(prefix: string): Array<AnyNominationVariant> {
   return [{ id: `${prefix}-1` }, { id: `${prefix}-2` }] as unknown as Array<AnyNominationVariant>;
@@ -155,7 +155,7 @@ describe('matchState with ranking questions', () => {
       calcSubmatches: () => [],
       parentMatchingMethod: () => 'impute'
     });
-    const matches = state.value.e1![entityType] as unknown as Array<Match<{ id: Id }>>;
+    const matches = state.value.e1![entityType] as unknown as Array<Match<HasAnswers & { id: Id }>>;
     expect(
       matches.every((match) => match instanceof Match),
       `every ${entityType} is matched`
