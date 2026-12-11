@@ -662,12 +662,17 @@ export const testIds = {
     questionActions: 'question-actions',
     questionDelete: 'question-delete',
     // The ranking input (RankingInput.svelte) of a ranking (preferenceOrder) question: the list of ranked rows, each row's label, the pool of choices not yet ranked, whose rows are buttons, the sentence stating how many choices to rank and the live region.
+    // Then the read-only displays: RankingDisplay.svelte's ordered list, and RankingCompare.svelte's table of an entity's and the voter's rankings, its rank rows and the cells of the ranks both sides share.
     ranking: {
       list: 'ranking-list',
       rankedLabel: 'ranked-label',
       pool: 'ranking-pool',
       count: 'ranking-count',
-      status: 'ranking-status'
+      status: 'ranking-status',
+      display: 'ranking-display',
+      compare: 'ranking-compare',
+      compareRow: 'ranking-compare-row',
+      compareShared: 'ranking-compare-shared'
     },
     navigation: {
       menu: 'nav-menu',
