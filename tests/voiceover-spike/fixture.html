@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>VoiceOver spike</title></head>
+  <body>
+    <main>
+      <h1>Rank the statements</h1>
+      <p id="hint">Use the buttons to move a statement.</p>
+      <ol aria-describedby="hint">
+        <li>Climate <button type="button" aria-label="Move Climate down" data-move="down">↓</button></li>
+        <li>Economy <button type="button" aria-label="Move Economy up" data-move="up">↑</button></li>
+      </ol>
+      <div role="status" aria-live="polite" id="live"></div>
+    </main>
+    <script>
+      document.querySelectorAll('[data-move]').forEach((b) =>
+        b.addEventListener('click', () => {
+          document.getElementById('live').textContent = 'Climate moved to position 2 of 2';
+        })
+      );
+    </script>
+  </body>
+</html>

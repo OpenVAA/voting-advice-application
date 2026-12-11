@@ -1,0 +1,43 @@
+name: "VoiceOver spike"
+
+on:
+  push:
+    branches:
+      - "spike/voiceover**"
+
+permissions:
+  contents: read
+
+jobs:
+  voiceover:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: "Isolate the spike from the yarn workspace"
+        run: cp -R tests/voiceover-spike "$RUNNER_TEMP/spike"
+      - name: "Install"
+        working-directory: ${{ runner.temp }}/spike
+        run: npm install --no-audit --no-fund && npx playwright install webkit
+      - name: "Set up VoiceOver"
+        uses: guidepup/setup-action@0.21.0
+        with:
+          record: true
+      - name: "Run"
+        working-directory: ${{ runner.temp }}/spike
+        run: npx playwright test
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: voiceover-spike-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/spike/test-results
+            recordings
+          if-no-files-found: ignore

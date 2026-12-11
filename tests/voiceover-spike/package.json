@@ -1,0 +1,13 @@
+{
+  "name": "voiceover-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@guidepup/guidepup": "0.41.0",
+    "@guidepup/playwright": "0.21.0",
+    "@playwright/test": "1.66.0"
+  }
+}
