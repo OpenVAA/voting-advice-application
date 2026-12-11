@@ -31,7 +31,7 @@ import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/rout
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
-import { rankSmallestValid } from '../../utils/ranking';
+import { voterQuestionRanking } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import { followCategoryStart, resolveVoterStage, STAGE_BUDGET, walkVoterStages } from '../../utils/voterNavigation';
 import type { Page } from '@playwright/test';
@@ -123,9 +123,9 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
   //    (continue) or a question (answer per mode). Terminates on /results.
   // A NUMBER-scale opinion question renders ONLY a native range slider (question-number-slider) and carries NO question-choice options, so the answer-surface wait below races the slider in beside the scoped choices.
   const numberSlider = page.getByTestId(testIds.voter.questions.numberSlider);
-  // A ranking question renders neither choices nor a slider: its ranked list and its pool of buttons, inside the question's input.
-  const questionInput = page.getByTestId(testIds.voter.questions.input);
-  const rankingList = questionInput.getByTestId(testIds.shared.ranking.list);
+  // A ranking question renders neither choices nor a slider: its ranked list is its answer surface.
+  const ranking = voterQuestionRanking(page);
+  const rankingList = ranking.list;
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   const heading = page.getByTestId(testIds.voter.questions.heading);
   const terminal = /\/results/;
@@ -195,35 +195,28 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
       });
     }
     const choiceCount = await currentChoices.count();
-    if (choiceCount === 0 && (await rankingList.first().isVisible())) {
-      // Ranking branch: rank the pool's rows from the first until the app stores the ranking, which it does only once the ranking is within its bounds. The delete button, enabled iff a valid answer is stored, is the signal, as for multi-choice. A ranking does not auto-advance, so Next is clicked. The heading is kept like a slider's: the ranking input stays mounted until the next question renders.
-      await rankSmallestValid({
-        scope: questionInput,
-        validWhenEnabled: page.getByTestId(testIds.shared.questionDelete)
-      });
-      answered++;
-      answeredSliderHeading = (await heading.allInnerTexts()).join('\n');
-      await nextButton.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
-      await nextButton.click();
-      await requireNavigation(page, urlBefore, 'clicking Next on a ranking question');
-      continue;
-    }
     if (choiceCount === 0) {
       // Slider branch: a matchable NUMBER opinion question renders a native range (question-number-slider) and carries NO question-choice options, so the scoped choice count is 0. The surface wait above has already resolved, so a question with neither choices nor a visible slider fails here: skipping it would silently change the answer set. Number questions do NOT auto-advance (the questions layout's `handleAnswer` jumps only for single-choice and boolean inputs), so drive the answer by keyboard — native range Home/End land the EXACT min/max value per answerMode (the keyboard contract) — then click Next explicitly and settle the URL like the radio path.
+      // A ranking question carries no choices either; like a slider it does not auto-advance and stays mounted until the next question renders.
+      const isRanking = await rankingList.first().isVisible();
       const slider = numberSlider.first();
-      if (!(await slider.isVisible())) {
-        throw new Error(
-          `voter-journey: question ${questionId} rendered neither choices nor a number slider at ${page.url()}`
-        );
+      if (isRanking) {
+        await ranking.answer();
+      } else {
+        if (!(await slider.isVisible())) {
+          throw new Error(
+            `voter-journey: question ${questionId} rendered neither choices, a number slider nor a ranking at ${page.url()}`
+          );
+        }
+        await slider.focus();
+        await slider.press(answerMode === 'max' ? 'End' : 'Home');
       }
-      await slider.focus();
-      await slider.press(answerMode === 'max' ? 'End' : 'Home');
       answered++;
       // The next iteration's answer-surface wait must NOT race an unscoped slider — this one stays mounted through the page-reuse DOM lag.
       answeredSliderHeading = (await heading.allInnerTexts()).join('\n');
       await nextButton.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
       await nextButton.click();
-      await requireNavigation(page, urlBefore, 'clicking Next on a number-scale question');
+      await requireNavigation(page, urlBefore, `clicking Next on a ${isRanking ? 'ranking' : 'number-scale'} question`);
       continue;
     }
     // Checkbox branch: MultipleChoiceCategorical opinion questions render CHECKBOX inputs that reuse the question-choice testid + name=questionChoices-{id} contract, while single-choice / boolean / Likert render RADIOS.

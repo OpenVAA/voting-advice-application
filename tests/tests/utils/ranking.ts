@@ -8,7 +8,7 @@ import { expect } from '@playwright/test';
 import { pollEnabled } from './multiChoice';
 import { testIds } from './testIds';
 import { TIMEOUTS } from '../helpers';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /** The buttons of the pool of the ranking input inside `scope`. */
 export function rankingPoolButtons(scope: Locator): Locator {
@@ -49,4 +49,44 @@ export async function rankSmallestValid({
     `rankSmallestValid: ranking all ${total} choices never produced a valid answer`
   ).toBeEnabled({ timeout: probeTimeout });
   return total;
+}
+
+/**
+ * The ranking inputs of a question walk's page, told apart from the one the walk answered last. A question page can keep the input of the question it is leaving mounted until the next question renders; the ranking input is a group named by its question, so a group still carrying the answered name belongs to the answered question, not the current one.
+ *
+ * @param page - The page the walk answers questions on.
+ * @param inputTestId - The test id of a question's answer input on that page.
+ */
+export function createRankingWalk(page: Page, inputTestId: string) {
+  let answeredName: string | null = null;
+  return {
+    /** The ranking inputs of the page, except the one answered last. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used. */
+    current(): Locator {
+      const notAnswered = answeredName ? `:not([aria-label=${JSON.stringify(answeredName)}])` : '';
+      // eslint-disable-next-line playwright/no-restricted-locators -- testid+role+attribute negation not expressible via getByTestId
+      return page.locator(`[data-testid="${inputTestId}"][role="group"]${notAnswered}`);
+    },
+
+    /** Give `input` its smallest valid ranking, as `rankSmallestValid` does, and remember it as the one answered last. */
+    async answer(input: Locator, validWhenEnabled: Locator): Promise<void> {
+      await rankSmallestValid({ scope: input, validWhenEnabled });
+      answeredName = await input.getAttribute('aria-label');
+    }
+  };
+}
+
+/**
+ * The ranking input of the voter app's question page.
+ *
+ * - `list`: its ranked list, shown iff the current question is a ranking question.
+ * - `answer()`: give it its smallest valid ranking. The voter app stores a ranking only once it is within its bounds, and its delete button, enabled iff a valid answer is stored, is the signal.
+ */
+export function voterQuestionRanking(page: Page): { list: Locator; answer: () => Promise<void> } {
+  const input = page.getByTestId(testIds.voter.questions.input);
+  return {
+    list: input.getByTestId(testIds.shared.ranking.list),
+    async answer(): Promise<void> {
+      await rankSmallestValid({ scope: input, validWhenEnabled: page.getByTestId(testIds.shared.questionDelete) });
+    }
+  };
 }

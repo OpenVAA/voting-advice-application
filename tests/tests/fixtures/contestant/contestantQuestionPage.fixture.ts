@@ -8,7 +8,6 @@
  *  - expectContinueDisabled()              — assert contestant-questions-save is disabled.
  *  - expectContinueEnabled()               — assert contestant-questions-save is enabled.
  *  - choicesFor(questionId, inputType?)    — the question-choice inputs of the question `questionId`, optionally only those of the native input type `'checkbox'` or `'radio'`.
- *  - currentRankings()                   — the ranking inputs of the page, except the one `answerCurrentQuestion` answered last.
  *  - selectChoice(value)                   — pick an answer choice. Number = 0-indexed nth choice; string = choice label (substring match).
  *  - enterInfo(text)                       — fill the contestant-questions-comment open-answer textarea.
  *  - commitInfo(text)                      — fill the open answer and leave it, so that the page takes it into the draft.
@@ -35,7 +34,7 @@ import { TIMEOUTS } from '../../helpers';
 import { contestantHomeUrlRe, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
-import { rankSmallestValid } from '../../utils/ranking';
+import { createRankingWalk } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Dialog, Locator, Page } from '@playwright/test';
@@ -80,21 +79,11 @@ export function createContestantQuestionPage(page: Page) {
     return page.locator(`[data-testid="${testIds.voter.questions.numberSlider}"]${notAnswered}`);
   }
 
-  /** The name of the ranking input `answerCurrentQuestion` answered last. The ranking input is a group named by its question, so a group still carrying this name belongs to the answered question, not the current one. */
-  let answeredRankingName: string | null = null;
-
-  /**
-   * The ranking inputs of the question page, except the one `answerCurrentQuestion` answered last. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used.
-   */
-  function currentRankings(): Locator {
-    const notAnswered = answeredRankingName ? `:not([aria-label=${JSON.stringify(answeredRankingName)}])` : '';
-    // eslint-disable-next-line playwright/no-restricted-locators -- testid+role+attribute negation not expressible via getByTestId
-    return page.locator(`[data-testid="${testIds.contestant.questions.answerInput}"][role="group"]${notAnswered}`);
-  }
+  /** The ranking inputs of the question page, told apart from the one `answerCurrentQuestion` answered last. */
+  const rankings = createRankingWalk(page, testIds.contestant.questions.answerInput);
 
   return {
     choicesFor,
-    currentRankings,
 
     /**
      * Assert the hero figure carries the expected content variant.
@@ -154,14 +143,10 @@ export function createContestantQuestionPage(page: Page) {
     async answerCurrentQuestion(questionId: string): Promise<void> {
       const scopedChoices = choicesFor(questionId);
       const slider = currentSliders().first();
-      const ranking = currentRankings().first();
+      const ranking = rankings.current().first();
       await expect(scopedChoices.first().or(slider).or(ranking).first()).toBeVisible();
       if ((await scopedChoices.count()) === 0 && (await ranking.isVisible())) {
-        await rankSmallestValid({
-          scope: ranking,
-          validWhenEnabled: page.getByTestId(testIds.contestant.questions.saveButton)
-        });
-        answeredRankingName = await ranking.getAttribute('aria-label');
+        await rankings.answer(ranking, page.getByTestId(testIds.contestant.questions.saveButton));
         return;
       }
       const isChoiceQuestion = (await scopedChoices.count()) > 0;
