@@ -16,7 +16,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
 ### Accessibility
 - The input is a group named by `label` unless `aria-labelledby` is given. It contains no heading: the page that hosts it owns the outline.
-- Each pool row is a native button named after the choice and the rank it would take, so Enter and Space add it as a click does.
+- Each pool row is a native button named after the choice, the rank it would take and `label`, so Enter and Space add it as a click does. VoiceOver names only the pool's list when Tab enters the input, so the name carries the question.
 - The ranked rows are rendered by their position, so a move changes the rows' text rather than moving a row, and the focused button keeps focus.
 - Each row's buttons are named after the action, the choice, its rank of the ranks asked for and `label`. Each move button is disabled at its end of the ranking.
 - After an add focus goes to the pool row that took the added one's place, else to the previous one; once the pool is gone, to the added row's Move up.
@@ -236,6 +236,11 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   function rowName(action: string, index: number): string {
     return `${action}, ${rankPosition(index)}, ${label}`;
   }
+
+  /** A pool row's name: the rank its choice would take, then `label`, because VoiceOver does not read the group's name when Tab enters the pool. */
+  function poolRowName(choice: AnyChoice): string {
+    return `${t('components.ranking.rankOption', { option: choice.label, rank: selection.selected.length + 1 })}, ${label}`;
+  }
 </script>
 
 <div
@@ -363,10 +368,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <button
               type="button"
               class="gap-sm bg-base-200 px-sm py-xs focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center rounded-md text-start focus-visible:outline-2 focus-visible:outline-offset-2"
-              aria-label={t('components.ranking.rankOption', {
-                option: choice.label,
-                rank: selection.selected.length + 1
-              })}
+              aria-label={poolRowName(choice)}
               aria-describedby={poolDescription}
               {disabled}
               data-pool-item

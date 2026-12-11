@@ -31,7 +31,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 afterEach(cleanup);
 
 describe('RankingInput — ranking from the pool and reordering by button', () => {
-  it('renders the pool as native buttons named by the rank they would take, in a group with no heading', () => {
+  it('renders the pool as native buttons named by the rank they would take and the label, in a group with no heading', () => {
     const { root } = renderRanking({});
     const group = root.querySelector('[role="group"]');
     expect(group?.getAttribute('aria-label')).toBe(LABEL);
@@ -39,7 +39,9 @@ describe('RankingInput — ranking from the pool and reordering by button', () =
     const pool = poolButtons(root);
     expect(pool.map((b) => b.textContent?.trim())).toEqual(['A', 'B', 'C']);
     for (const button of pool) expect(button.type).toBe('button');
-    expect(pool[1].getAttribute('aria-label')).toBe(msg('components.ranking.rankOption', { option: 'B', rank: 1 }));
+    expect(pool[1].getAttribute('aria-label')).toBe(
+      `${msg('components.ranking.rankOption', { option: 'B', rank: 1 })}, ${LABEL}`
+    );
   });
 
   it('ranks a pool row on a click: onChange, the bound value, rank number 1 and the row gone from the pool', async () => {
@@ -52,7 +54,7 @@ describe('RankingInput — ranking from the pool and reordering by button', () =
     expect(row?.firstElementChild?.textContent?.trim().startsWith('1')).toBe(true);
     expect(poolButtons(h.root).map((b) => b.textContent?.trim())).toEqual(['A', 'C']);
     expect(poolButtons(h.root)[0].getAttribute('aria-label')).toBe(
-      msg('components.ranking.rankOption', { option: 'A', rank: 2 })
+      `${msg('components.ranking.rankOption', { option: 'A', rank: 2 })}, ${LABEL}`
     );
   });
 

@@ -42,7 +42,7 @@ test('the ranking input speaks its controls and every change, and keeps focus in
   await expect(pool).toHaveCount(4, { timeout: TIMEOUTS.slowPage });
   await voiceOver.navigateToWebContent();
 
-  // The group's name is checked last, so a missing name does not hide the steps after it.
+  // The question's name is checked last, so a missing name does not hide the steps after it.
   let enteringSpeech = '';
 
   await test.step('M1–M2: tabbing into the input reads the count sentence, the pool and its first row', async () => {
@@ -101,8 +101,8 @@ test('the ranking input speaks its controls and every change, and keeps focus in
     await expect(input.getByRole('button', { name: /^Move Rank option .+ up, rank 3 of 3/ })).toBeFocused();
   });
 
-  await test.step("M1: tabbing into the input also reads the group's name, the question", async () => {
-    expect(enteringSpeech, 'VoiceOver did not name the ranking group when Tab entered it').toMatch(QUESTION);
+  await test.step('M1: tabbing into the input also reads the question', async () => {
+    expect(enteringSpeech, 'VoiceOver did not read the question when Tab entered the ranking input').toMatch(QUESTION);
   });
 });
 

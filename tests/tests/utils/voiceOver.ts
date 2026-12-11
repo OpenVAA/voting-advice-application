@@ -21,13 +21,21 @@ const MAX_TAB_STOPS = 40;
 
 /**
  * Expect VoiceOver to have spoken text matching `pattern` since the phrase at index `since` of its log.
+ *
+ * Guidepup adds to the log only after a command, and then only the first phrase that command produced, so speech that comes later, such as a delayed live-region announcement, never reaches the log by itself. Each poll therefore first records the phrase VoiceOver is speaking or spoke last.
  */
 export async function expectSpoken(voiceOver: VoiceOverPlaywright, pattern: RegExp, since = 0): Promise<void> {
   await expect
-    .poll(async () => (await voiceOver.spokenPhraseLog()).slice(since).join(' | '), {
-      message: `VoiceOver should have spoken ${pattern}`,
-      timeout: SPEECH_TIMEOUT
-    })
+    .poll(
+      async () => {
+        await voiceOver.capture(() => undefined);
+        return (await voiceOver.spokenPhraseLog()).slice(since).join(' | ');
+      },
+      {
+        message: `VoiceOver should have spoken ${pattern}`,
+        timeout: SPEECH_TIMEOUT
+      }
+    )
     .toMatch(pattern);
 }
 
