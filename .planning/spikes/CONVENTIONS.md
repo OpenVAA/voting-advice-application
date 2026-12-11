@@ -657,3 +657,13 @@ These held across all four spikes and apply to any future spike that measures po
   mid-flush looks like "state didn't update", not like an error.
 - **Beware Playwright auto-scroll**: clicking an off-screen element scrolls first; don't read that as an app scroll.
 - **macOS is case-insensitive:** `Foo.svelte` and `foo.svelte.ts` in one folder collide in svelte-check/TS.
+
+## Input-behaviour spikes (041–044)
+
+- **Demo route** `/spike/<name>` (needs `openvaa-stack-up` + `yarn dev`); spike code co-located; deleted with the spike.
+- **Probes** are Playwright `.mjs` files in the spike directory, run from the repo root (so `playwright` resolves), writing `probe-output.json`. Wait for `networkidle` + 1.5 s before the first key press: dev-mode hydration is slow and an early press is silently lost.
+- **Touch**: drive with CDP `Input.dispatchTouchEvent` in ~10 px steps; `Input.synthesizeScrollGesture` with `touch` scrolls nothing headless and is not a valid control.
+- **Event log**: a `$state` array exported as JSON and mirrored on `window.__spikeLog` for probes.
+- **Lists the user reorders are rendered by position, not keyed** (041): a keyed reorder can move the focused node, which blurs it.
+- **Controlled behaviour classes** take getters (`items`, `value`, `options`) and an `onChange`, and expose `$derived` class fields (043).
+

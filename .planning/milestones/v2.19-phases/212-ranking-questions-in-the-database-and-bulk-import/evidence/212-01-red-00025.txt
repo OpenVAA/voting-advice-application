@@ -1,0 +1,227 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql ..................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/76-preference-order-questions.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/76-preference-order-questions.test.sql .. 
+# Failed test 1: "RANK: question_type has ten labels, preferenceOrder last"
+#         have: {text,number,boolean,image,date,multipleText,singleChoiceOrdinal,singleChoiceCategorical,multipleChoiceCategorical}
+#         want: {text,number,boolean,image,date,multipleText,singleChoiceOrdinal,singleChoiceCategorical,multipleChoiceCategorical,preferenceOrder}
+# Failed test 2: "RANK: validate_answer_value takes the question's custom_data as a fourth argument"
+# Failed test 3: "RANK: no three-argument validate_answer_value is left"
+# Failed test 4: "RANK: a ranking question with three choices and no bounds is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 5: "RANK: a ranking question with a min only is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 6: "RANK: a ranking question with a max only is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 7: "RANK: a ranking question with both bounds is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 8: "RANK: a ranking question with both bounds null is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 9: "RANK: a ranking question with numeric choice ids is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 10: "RANK: a ranking question whose min and max equal the number of choices is stored"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 11: "RANK: a ranking question without choices is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Choice-type question must have a choices array (type: preferenceOrder)
+# Failed test 12: "RANK: a ranking question whose choices are an object is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Question choices must be a JSON array, got object
+# Failed test 13: "RANK: a ranking question with one choice is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Choice-type question must have at least 2 choices, got 1
+# Failed test 14: "RANK: a ranking question with a choice that is not an object is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Each choice must be a JSON object
+# Failed test 15: "RANK: a ranking question with a choice without an id is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Each choice must have an "id" property
+# Failed test 16: "RANK: a ranking question with an object choice id is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question choice ids must be strings or numbers
+# Failed test 17: "RANK: a ranking question with a boolean choice id is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question choice ids must be strings or numbers
+# Failed test 18: "RANK: a ranking question with a null choice id is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question choice ids must be strings or numbers
+# Failed test 19: "RANK: a ranking question with a repeated choice id is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question choice ids must be unique
+# Failed test 20: "RANK: a ranking question whose ids 1 and "1" collide as text is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question choice ids must be unique
+# Failed test 21: "RANK: a ranking question with a fractional min is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question min must be a whole number or null
+# Failed test 22: "RANK: a ranking question with a string max is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question max must be a whole number or null
+# Failed test 23: "RANK: a ranking question with min 0 is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question min must be between 1 and the number of choices
+# Failed test 24: "RANK: a ranking question with a min above the number of choices is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question min must be between 1 and the number of choices
+# Failed test 25: "RANK: a ranking question with a max above the number of choices is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question max must be between 1 and the number of choices
+# Failed test 26: "RANK: a ranking question whose min exceeds its max is refused"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question min must not exceed its max
+# Failed test 27: "RANK: a complete ranking is stored"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007601', '{"value": ["c","a","b"]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 28: "RANK: the stored ranking keeps its order"
+#         have: NULL
+#         want: {"value": ["c", "a", "b"]}
+# Failed test 29: "RANK: a complete ranking with a string info is stored"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007601', '{"value": ["b","c","a"], "info": "Because"}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 30: "RANK: a ranking of one choice is stored when min is 1"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007604 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007604', '{"value": ["b"]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 31: "RANK: a ranking of exactly min choices is stored"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007602 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007602', '{"value": ["a","b"]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 32: "RANK: a ranking of exactly max choices is stored"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007603 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007603', '{"value": ["a","b"]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 33: "RANK: a ranking of numeric choice ids is stored"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007606 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007606', '{"value": [3,1,2]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 34: "RANK: a null ranking is stored as unanswered"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007607 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007607', '{"value": null}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 35: "RANK: an organization's complete ranking is stored"
+#     died: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007605 not found in project
+#         CONTEXT:
+#             PL/pgSQL function public.validate_answers_jsonb() line 37 at RAISE
+#             SQL statement "UPDATE organizations SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007605', '{"value": ["a","b","c"]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000003'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 36: "RANK: a ranking that is not an array is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Answer for ranking question must be an array
+# Failed test 37: "RANK: an empty ranking is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Answer for ranking question must rank at least one choice
+# Failed test 38: "RANK: a ranking with an object item is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Each item in ranking answer must be a choice ID (string or number)
+# Failed test 39: "RANK: a ranking with a boolean item is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Each item in ranking answer must be a choice ID (string or number)
+# Failed test 40: "RANK: a ranking with a null item is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Each item in ranking answer must be a choice ID (string or number)
+# Failed test 41: "RANK: a ranking with an id that is not a choice is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Ranking answer choice ID not in valid choices
+# Failed test 42: "RANK: a ranking that names a choice twice is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Ranking answer must not rank a choice twice
+# Failed test 43: "RANK: a ranking shorter than min is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007602 not found in project
+#       wanted: an exception: Ranking answer ranks fewer choices than the question requires
+# Failed test 44: "RANK: a ranking longer than max is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007603 not found in project
+#       wanted: an exception: Ranking answer ranks more choices than the question allows
+# Failed test 45: "RANK: a partial ranking is refused when neither bound is set"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007601 not found in project
+#       wanted: an exception: Ranking answer ranks fewer choices than the question requires
+# Failed test 46: "RANK: an organization's ranking that names a choice twice is refused"
+#       caught: P0001: Question eeeeeeee-eeee-eeee-eeee-000000007605 not found in project
+#       wanted: an exception: Ranking answer must not rank a choice twice
+# Failed test 47: "RANK: an edit to settings that are invalid is refused by the settings rule first"
+#       caught: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#       wanted: an exception: Ranking question min must not exceed its max
+# Failed test 48: "RANK: raising min above a stored ranking's length is refused"
+#    error message: 'invalid input value for enum question_type: "preferenceOrder"'
+#    doesn't match: '%candidate%would be invalid: Ranking answer ranks fewer choices than the question requires'
+# Failed test 49: "RANK: lowering max below a stored ranking's length is refused"
+#    error message: 'invalid input value for enum question_type: "preferenceOrder"'
+#    doesn't match: '%candidate%would be invalid: Ranking answer ranks more choices than the question allows'
+# Failed test 50: "RANK: adding a choice under a stored complete ranking is refused"
+#    error message: 'invalid input value for enum question_type: "preferenceOrder"'
+#    doesn't match: '%candidate%would be invalid: Ranking answer ranks fewer choices than the question requires'
+# Failed test 51: "RANK: removing a ranked choice is refused"
+#    error message: 'invalid input value for enum question_type: "preferenceOrder"'
+#    doesn't match: '%candidate%would be invalid: Ranking answer choice ID not in valid choices'
+# Failed test 52: "RANK: lowering max below an organization's stored ranking is refused"
+#    error message: 'invalid input value for enum question_type: "preferenceOrder"'
+#    doesn't match: '%organization%would be invalid: Ranking answer ranks more choices than the question allows'
+# Failed test 53: "RANK: widening max over stored rankings is accepted"
+#     died: 22P02: invalid input value for enum question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 54: "RANK: the widened max is stored"
+#         have: NULL
+#         want: 3
+# Failed test 55: "RANK: bulk_import stores a ranking question"
+#     died: 22P02: invalid input value for enum public.question_type: "preferenceOrder"
+#         CONTEXT:
+#             PL/pgSQL function public._bulk_upsert_record(text,jsonb,uuid) line 118 at EXECUTE
+#             PL/pgSQL function public.bulk_import(jsonb) line 121 at assignment
+#             SQL statement "SELECT public.bulk_import (jsonb_build_object('questions', jsonb_build_array(jsonb_build_object('project_id', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'external_id', 'po-import', 'type', 'preferenceOrder', 'category', 'dddddddd-dddd-dddd-dddd-000000000013', 'choices', '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, 'custom_data', '{"min": 1, "max": 2}'::jsonb))))"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 56: "RANK: bulk_import refuses a ranking question whose min exceeds its max"
+#    error message: 'invalid input value for enum public.question_type: "preferenceOrder"'
+#    doesn't match: '%Ranking question min must not exceed its max%'
+# Failed test 57: "RANK: the imported question keeps its type, choices and bounds"
+#         have: NULL
+#         want: {"type": "preferenceOrder", "choices": [{"id": "a"}, {"id": "b"}, {"id": "c"}], "custom_data": {"max": 2, "min": 1}}
+# Failed test 58: "RANK: a ranking answer to the imported question is stored"
+#     died: 22023: argument 1: key must not be null
+#         CONTEXT:
+#             SQL statement "UPDATE candidates SET answers = answers || jsonb_build_object((SELECT q.id::text FROM questions q WHERE q.project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND q.external_id = 'po-import'), '{"value": ["b","a"]}'::jsonb) WHERE id = 'dddddddd-dddd-dddd-dddd-000000000005'"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 59: "RANK: the ranking answer to the imported question is read back"
+#         have: NULL
+#         want: {"value": ["b", "a"]}
+# Looks like you failed 59 tests of 59
+Failed 59/59 subtests 
+
+Test Summary Report
+-------------------
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/76-preference-order-questions.test.sql (Wstat: 0 Tests: 59 Failed: 59)
+  Failed tests:  1-59
+Files=2, Tests=68,  1 wallclock secs ( 0.03 usr  0.01 sys +  0.00 cusr  0.02 csys =  0.06 CPU)
+Result: FAIL
+error running container: exit 1
