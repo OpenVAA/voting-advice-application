@@ -1,6 +1,8 @@
 <!--
 @component Used to show an entity's answers to `opinion` questions and possibly those of the voter, too, in an `EntityDetails` component.
 
+A ranking question shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
+
 ### Properties
 
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
@@ -17,9 +19,11 @@
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
+  import { isPreferenceOrderQuestion } from '@openvaa/data';
   import { CategoryTag } from '#lib/components/categoryTag/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { OpinionQuestionInput, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
+  import { RankingCompare, RankingDisplay } from '#lib/components/ranking/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import type { AnyEntityVariant } from '@openvaa/data';
@@ -71,12 +75,33 @@
       {/if}
 
       {#if voterAnswer != null || answer != null}
-        <OpinionQuestionInput
-          {question}
-          mode="display"
-          answer={voterAnswer}
-          otherAnswer={answer}
-          otherLabel={shortName} />
+        {#if isPreferenceOrderQuestion(question)}
+          {@const entityRanking = question.ensureValue(answer?.value)}
+          {@const voterRanking = question.ensureValue(voterAnswer?.value)}
+          {#if appType.current === 'contestant'}
+            {#if Array.isArray(entityRanking)}
+              <RankingDisplay options={question.choices} answer={entityRanking} />
+            {/if}
+          {:else if Array.isArray(entityRanking) && Array.isArray(voterRanking)}
+            <RankingCompare
+              options={question.choices}
+              entityAnswer={entityRanking}
+              voterAnswer={voterRanking}
+              entityLabel={shortName}
+              caption={text} />
+          {:else if Array.isArray(entityRanking)}
+            <RankingDisplay options={question.choices} answer={entityRanking} />
+          {:else if Array.isArray(voterRanking)}
+            <RankingDisplay options={question.choices} answer={voterRanking} />
+          {/if}
+        {:else}
+          <OpinionQuestionInput
+            {question}
+            mode="display"
+            answer={voterAnswer}
+            otherAnswer={answer}
+            otherLabel={shortName} />
+        {/if}
         {#if answer?.info && customData?.allowOpen !== false}
           <QuestionOpenAnswer content={answer.info} class="mt-md" data-testid="entity-opinion-open-answer" />
         {/if}

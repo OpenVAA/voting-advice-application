@@ -1,5 +1,5 @@
 <!--
-@component Used to display a possibly wrapped entity's answer to an info question. Depending on the question type it is rendered as a `<span>`, `<ol>` or `<a>` element.
+@component Used to display a possibly wrapped entity's answer to an info question. Depending on the question type it is rendered as a `<span>`, `<a>` or `<figure>` element, or, for a ranking, as a `RankingDisplay`: an ordered list followed by the unranked choices. In the `tag` format a ranking is one tag per ranked choice, in rank order.
 
 ### Properties
 
@@ -18,10 +18,13 @@
 -->
 
 <script lang="ts">
+  import { isPreferenceOrderQuestion } from '@openvaa/data';
+  import { RankingDisplay } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { checkUrl, getLinkText } from '#lib/utils/links.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import type { InfoAnswerProps } from './InfoAnswer.type';
 
   let { answer, question, format = 'default', ...restProps }: InfoAnswerProps = $props();
@@ -52,10 +55,10 @@
   }
 
   /**
-   * Format an array-type item when using the tagged format. We need to sanitize the contents because we're using @html.
+   * Format an array-type item as a tag. The item is plain text, so it is escaped; the caller still sanitises the whole because it renders it with `@html`.
    */
   function formatTagItem(item: string): string {
-    return `<span class="tag">${item}</span>`;
+    return `<span class="tag">${escapeHtml(item)}</span>`;
   }
 </script>
 
@@ -101,9 +104,25 @@
       {question.formatAnswer({ answer, separator: t('common.multipleAnswerSeparator') })}
     </span>
   {/if}
-  <!-- 
-  TODO[preferenceOrder]: Check {:else if question.type === 'preferenceOrder'} <ol {...restProps}> {#each answer as item} <li class:vaa-tag={asTag}>{item}</li> {/each} </ol>
--->
+{:else if isPreferenceOrderQuestion(question)}
+  {@const ranking = question.ensureValue(answer.value)}
+  {#if !Array.isArray(ranking)}
+    <span {...concatClass(restProps, 'text-secondary')}>
+      {question.formatAnswer()}
+    </span>
+  {:else if asTag}
+    <div {...restProps}>
+      {@html sanitizeHtml(
+        question.formatAnswer({
+          answer,
+          separator: t('common.multipleAnswerSeparator'),
+          map: formatTagItem
+        })
+      )}
+    </div>
+  {:else}
+    <RankingDisplay options={question.choices} answer={ranking} {...restProps} />
+  {/if}
 {:else if question.type === 'image'}
   <figure class:vaa-tag={asTag} {...restProps}>
     {@html sanitizeHtml(question.formatAnswer({ answer }))}
