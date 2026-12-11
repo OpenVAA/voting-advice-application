@@ -160,10 +160,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 216-01-PLAN.md — Wave 1: base info ranking, demo rankings (default template), voter/contestant journey pins, testIds, targeted runs (DEV-01, DEV-02)
-- [ ] 216-02-PLAN.md — Wave 2: voter-journey "ranking matching" score proof; contestant profile info ranking and preview rankings (DEV-02)
-- [ ] 216-03-PLAN.md — Wave 2: docs pages, matching README and data/matching skills for ranking questions (DEV-03)
-- [ ] 216-04-PLAN.md — Wave 3: four ranking axe scan entries, locale inventory, VoiceOver walk script, requirements, closing full run 216-full (INPUT-05)
+- [x] 216-01-PLAN.md — Wave 1: base info ranking, demo rankings (default template), voter/contestant journey pins, testIds, targeted runs (DEV-01, DEV-02)
+- [x] 216-02-PLAN.md — Wave 2: voter-journey "ranking matching" score proof; contestant profile info ranking and preview rankings (DEV-02)
+- [x] 216-03-PLAN.md — Wave 2: docs pages, matching README and data/matching skills for ranking questions (DEV-03)
+- [x] 216-04-PLAN.md — Wave 3: four ranking axe scan entries, locale inventory, VoiceOver walk script, requirements, closing full run 216-full (INPUT-05)
 **UI hint**: yes
 
 ## Operator touchpoints
@@ -205,4 +205,4 @@ Placement notes:
 | 213. Shared Ranking Input | B | 0/0 | Not started | - |
 | 214. Ranking Answers in the Contestant App | C | 0/0 | Not started | - |
 | 215. Ranking Questions in the Voter App | C | 0/0 | Not started | - |
-| 216. Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs | D | 0/0 | Not started | - |
+| 216. Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs | D | 4/4 | Executed; INPUT-05's VoiceOver walk awaits the operator | - |
