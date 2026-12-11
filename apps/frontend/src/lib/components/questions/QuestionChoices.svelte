@@ -67,11 +67,15 @@ The same component can also be used to display the answers of the voter and anot
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
-  import { isMultipleChoiceQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
+  import {
+    isMultipleChoiceCategoricalQuestion,
+    isObjectType,
+    isSelectionCountWithinBounds,
+    OBJECT_TYPE
+  } from '@openvaa/data';
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { getEffectiveSelectionBounds, isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
@@ -121,7 +125,7 @@ The same component can also be used to display the answers of the voter and anot
   ////////////////////////////////////////////////////////////////////
 
   // Checkbox multi-select mode is used for a `MultipleChoiceCategoricalQuestion`, and radio buttons for every other question.
-  let multiMode = $derived(isMultipleChoiceQuestion(question));
+  let multiMode = $derived(isMultipleChoiceCategoricalQuestion(question));
 
   // For convenience. `explicitChoices` wins when provided (required for `BooleanQuestion`, which has no native `.choices`; caller synthesizes them).
   let choices = $derived(explicitChoices ?? ('choices' in question ? question.choices : undefined));
@@ -216,14 +220,13 @@ The same component can also be used to display the answers of the voter and anot
   }
 
   /**
-   * The min/max selection constraints for the helper text. Returns `undefined` when neither `minSelections` nor `maxSelections` is authored.
-   * The bounds themselves come from `getEffectiveSelectionBounds`, the same derivation the saveability gate uses, so the helper text cannot advertise a floor the gate refuses to accept — re-deriving `minSelections ?? 1` here would say "select between 0 and N" for an authored zero while the gate requires at least one selection.
+   * The bounds on the number of choices for the helper text, or `undefined` when the question sets neither `minSelections` nor `maxSelections`.
+   * They are the question's effective bounds, the ones its `isAnswered` checks, so the helper text cannot advertise a floor the saveability gate refuses to accept.
    */
-  let multiConstraints = $derived.by<{ effectiveMin: number; effectiveMax: number } | undefined>(() => {
-    if (!multiMode) return undefined;
-    const { minSelections, maxSelections } = getCustomData(question);
-    if (minSelections == null && maxSelections == null) return undefined;
-    return getEffectiveSelectionBounds({ minSelections, maxSelections, choiceCount: choices?.length ?? 0 });
+  let multiConstraints = $derived.by<{ min: number; max: number } | undefined>(() => {
+    if (!isMultipleChoiceCategoricalQuestion(question)) return undefined;
+    if (question.minSelections == null && question.maxSelections == null) return undefined;
+    return { min: question.effectiveMinSelections, max: question.effectiveMaxSelections };
   });
 
   /** Whether the constraint sentence is rendered. */
@@ -231,14 +234,8 @@ The same component can also be used to display the answers of the voter and anot
 
   /** Whether the number chosen is outside the constraint, drawn in the warning colour where `warnUnmetConstraint` asks for it. */
   const constraintUnmet = $derived.by(() => {
-    if (!warnUnmetConstraint || !showConstraint) return false;
-    const { minSelections, maxSelections } = getCustomData(question);
-    return !isMultiChoiceCountValid({
-      count: selectedMulti.length,
-      minSelections,
-      maxSelections,
-      choiceCount: choices?.length ?? 0
-    });
+    if (!warnUnmetConstraint || !showConstraint || !multiConstraints) return false;
+    return !isSelectionCountWithinBounds(selectedMulti.length, multiConstraints);
   });
 
   /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
@@ -375,7 +372,7 @@ The same component can also be used to display the answers of the voter and anot
         {@const style = `grid-${vertical ? 'row' : 'column'}: ${i + 1};`}
         {#if voterSelected && entitySelected}
           <div class={displayLabelClass} {style}>
-            {t('questions.answers.yourAnswer')} & {otherLabel}
+            {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
           </div>
         {:else if voterSelected}
           <div class={displayLabelClass} {style}>{t('questions.answers.yourAnswer')}</div>
@@ -424,7 +421,7 @@ The same component can also be used to display the answers of the voter and anot
         {@const style = `grid-${vertical ? 'row' : 'column'}: ${i + 1};`}
         {#if selectedId == id && otherSelected == id}
           <div class={displayLabelClass} {style}>
-            {t('questions.answers.yourAnswer')} & {otherLabel}
+            {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
           </div>
         {:else if selectedId == id}
           <div class={displayLabelClass} {style}>{t('questions.answers.yourAnswer')}</div>
@@ -481,11 +478,11 @@ The same component can also be used to display the answers of the voter and anot
     class="small-label mt-md text-center {constraintUnmet ? 'text-warning' : 'text-secondary'}"
     data-unmet={constraintUnmet ? 'true' : undefined}
     data-testid="question-choice-helper">
-    {multiConstraints.effectiveMin === multiConstraints.effectiveMax
-      ? t('questions.multiChoice.selectExact', { count: multiConstraints.effectiveMax })
+    {multiConstraints.min === multiConstraints.max
+      ? t('questions.multiChoice.selectExact', { count: multiConstraints.max })
       : t('questions.multiChoice.selectRange', {
-          min: multiConstraints.effectiveMin,
-          max: multiConstraints.effectiveMax
+          min: multiConstraints.min,
+          max: multiConstraints.max
         })}
   </p>
 {/if}

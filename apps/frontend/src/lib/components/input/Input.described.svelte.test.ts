@@ -56,6 +56,7 @@ const KINDS = {
   boolean: { props: { value: true }, controls: `#${ID}` },
   select: { props: { value: 'a', options: OPTIONS }, controls: `#${ID}` },
   'select-multiple': { props: { value: ['a'], options: OPTIONS }, controls: `#${ID}` },
+  ranking: { props: { value: ['a'], options: OPTIONS }, controls: '[data-pool-item]' },
   image: { props: { value: null }, controls: `#${ID}-image-label` },
   'text-multilingual': { props: { value: { en: 'x' } }, controls: 'input[type="text"]' },
   'textarea-multilingual': { props: { value: { en: 'x' } }, controls: 'textarea' },
