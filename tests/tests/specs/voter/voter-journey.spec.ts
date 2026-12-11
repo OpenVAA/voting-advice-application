@@ -5,6 +5,8 @@
  *
  * Soft-assertion posture: this is ONE long serial walk, so a hard failure anywhere truncates the traversal and hides every check after it. Visibility assertions therefore use the soft modifier deliberately — one broken card reports and the walk continues, so a single run surfaces every defect rather than only the first. Load-bearing preconditions (navigation anchors, gates, data state) stay hard, because walking past those produces noise rather than information.
  *
+ * The info ranking's checks on the candidate's info tab are soft like every other per-item check of that step: a wrong order or a stray "Not ranked" line reports, and the walk continues to the opinions tab.
+ *
  * The count is deliberately NOT restated here. It lives in SOFT_ASSERTION_BUDGETS in tests/playwright.config.ts, which counts this file at config load and throws on any divergence, in either direction. A number in a comment goes stale; a number the harness checks cannot.
  *
  * Lint posture: all defensive `if (count > 0) { expect(...) }` patterns are hoisted into module-scope helper functions (below). The `playwright/no-conditional-in-test` rule fires only inside `test()` bodies, so helpers below are the canonical home for any dataset-conditional walk logic.
@@ -25,6 +27,7 @@ import {
 } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
+import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { CaptureNavigationBaseline } from '../../helpers';
@@ -69,6 +72,10 @@ const TEXT_RE = {
   baseOpinion6Number: /Base opinion 6 — Number scale/i,
   baseOpinion7MultiChoice: /Base opinion 7 — Multi-choice/i,
   baseOpinion8MultiChoiceExact: /Base opinion 8 — Multi-choice exact one/i,
+  baseOpinion9Ranking: /Base opinion 9 — Ranking/i,
+  // the voter's action button on a question: Skip until a valid answer is stored, then Next
+  skipButton: /^\s*Skip\s*$/,
+  nextQuestionButton: /^\s*Next question\s*$/,
   regionalOpinionsQuestion: /Regional-only opinion 1/i,
   filtMunNeOpinion: /Filtered Mun-NE opinion/i,
   // candidate name fragments (driven by base first_name)
@@ -79,6 +86,9 @@ const TEXT_RE = {
   hiddenCandidate: /Hidden Candidate/i,
   specialCandidate: /Special Candidate AA|Candidate AA Special/i,
   neitherAnswered: /Neither.*has(?:n['‘’]t| not)? answered/i,
+  entityHasntAnswered: /hasn['‘’]?t answered/i,
+  // the voter's column heading of an answer display
+  yourAnswerHeading: /^\s*You\s*$/,
   // routes / URLs
   resultsCandidatesOrRoot: /\/results\/(candidates|$)/,
   resultsOrganizationsOrRoot: /\/results\/organizations|\/results\//,
@@ -349,6 +359,216 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
 }
 
 /**
+ * Replace the ranking of the ranking input inside `scope` by `labels`, by keyboard: press each ranked row's Remove button until none is ranked, then press the pool buttons with the given labels in order.
+ *
+ * Only a partial ranking offers Remove on its rows; a ranking that must be complete offers Start over instead, and the helper fails at once on one.
+ *
+ * @param scope - The element holding this question's ranking input.
+ * @param labels - The choice labels of the new ranking, best first.
+ */
+async function rerank(scope: Locator, labels: Array<string>): Promise<void> {
+  const ranked = rankedLabels(scope);
+  const removeButtons = scope
+    .getByTestId(testIds.shared.ranking.list)
+    .getByRole('button', { name: /^Remove .+ from the ranking/ });
+  const count = await ranked.count();
+  await expect(removeButtons, 'rerank needs a partial ranking, whose every ranked row offers Remove').toHaveCount(
+    count
+  );
+  for (let i = count; i > 0; i--) {
+    await removeButtons.first().press('Enter');
+    await expect(ranked).toHaveCount(i - 1);
+  }
+  const pool = rankingPoolButtons(scope);
+  for (const label of labels) {
+    await pool.filter({ hasText: label }).press('Enter');
+  }
+  await expect(ranked).toHaveText(labels);
+}
+
+/**
+ * Drag `source` with the mouse and release it just above or just below `target`, over the horizontal middle of the ranking list inside `scope`.
+ *
+ * The pointer first hovers `source`, which scrolls it into view where it receives the pointer, and the release point is measured after that. The pointer then moves in steps, so the press passes the input's drag threshold and the list sees the moves over its rows. A ranked row drags by its handle; a pool item drags by its button.
+ *
+ * @param scope - The element holding this question's ranking input.
+ * @param source - The drag handle of a ranked row, or a pool button.
+ * @param target - A ranked row's label to release beside.
+ * @param edge - `above` releases in the gap before the target's row, `below` in the gap after it.
+ */
+async function dragInRanking({
+  scope,
+  source,
+  target,
+  edge
+}: {
+  scope: Locator;
+  source: Locator;
+  target: Locator;
+  edge: 'above' | 'below';
+}): Promise<void> {
+  const page = scope.page();
+  await source.hover();
+  const from = await boxOf(source);
+  const list = await boxOf(scope.getByTestId(testIds.shared.ranking.list));
+  const to = await boxOf(target);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(list.x + list.width / 2, edge === 'above' ? to.y : to.y + to.height + 4, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** The bounding box of `locator`, failing when it is not rendered. */
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  expect(box, 'boxOf: the element is not rendered').not.toBeNull();
+  return box as { x: number; y: number; width: number; height: number };
+}
+
+/** The drag handles of the ranked rows of the ranking input inside `scope`, in rank order. */
+function rankedRowHandles(scope: Locator): Locator {
+  return scope.getByTestId(testIds.shared.ranking.list).getByTestId(testIds.shared.ranking.dragHandle);
+}
+
+/**
+ * Answer the RANKING question and advance, through its buttons, by keyboard and by mouse drag, asserting on the way that the answer follows the ranking's bounds.
+ *
+ * `qu-opin-base-9-ranking` ranks 2 to 3 of its 4 choices. With one choice ranked the ranking is below its minimum, so the layout stores no answer: the delete button stays disabled and the action button reads Skip. A second choice makes it valid: the answer is stored, delete enables and the button reads Next. Move up then reorders the two, and the voter leaves with the ranking every candidate gave, ['a', 'b'] (the matching-neutral value in the e2e/base seed).
+ */
+async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; text: RegExp | string }): Promise<void> {
+  await expectUrlChange(page, async (capture) => {
+    const questionHeading = page.getByTestId(testIds.voter.questions.heading);
+    await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
+    const input = page.getByTestId(testIds.voter.questions.answerInput);
+    const pool = rankingPoolButtons(input);
+    const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+    const deleteButton = page.getByTestId(testIds.shared.questionDelete);
+    await expect(pool).toHaveCount(4, { timeout: TIMEOUTS.element });
+    await expect(nextButton).toHaveText(TEXT_RE.skipButton);
+
+    // One ranked choice: below the minimum of 2, so nothing is stored.
+    await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Rank option B']);
+    await expect(deleteButton).toBeDisabled();
+    await expect(nextButton).toHaveText(TEXT_RE.skipButton);
+
+    // Two ranked choices: within the bounds, so the ranking is stored.
+    await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Rank option B', 'Rank option A']);
+    await expect(deleteButton).toBeEnabled();
+    await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
+
+    // Move up reorders the stored ranking.
+    await input.getByRole('button', { name: /^Move Rank option A up/ }).press('Enter');
+    await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+    await expect(deleteButton).toBeEnabled();
+
+    await expectRankingReorderedByMouseDrag(input);
+
+    await capture();
+    await nextButton.click();
+  });
+}
+
+/**
+ * On the RANKING question, with `['Rank option A', 'Rank option B']` ranked: drag the pool's Rank option C with the mouse into the gap above the first row, then drag that row by its handle below the last row, and remove it again by keyboard, so the walk continues with the same ranking.
+ */
+async function expectRankingReorderedByMouseDrag(input: Locator): Promise<void> {
+  const labels = rankedLabels(input);
+  await dragInRanking({
+    scope: input,
+    source: rankingPoolButtons(input).filter({ hasText: 'Rank option C' }),
+    target: labels.first(),
+    edge: 'above'
+  });
+  await expect(labels).toHaveText(['Rank option C', 'Rank option A', 'Rank option B']);
+
+  await dragInRanking({ scope: input, source: rankedRowHandles(input).first(), target: labels.last(), edge: 'below' });
+  await expect(labels).toHaveText(['Rank option A', 'Rank option B', 'Rank option C']);
+
+  await input.getByRole('button', { name: /^Remove Rank option C from the ranking/ }).press('Enter');
+  await expect(labels).toHaveText(['Rank option A', 'Rank option B']);
+}
+
+/**
+ * The number of answers in the voter's persisted answer store, `localStorage['VoterContext-answerStore']`, which holds `{ version, data }` with one key of `data` per answered question.
+ *
+ * A cleared ranking is read here rather than from the page: the question's action buttons look the same whether `[]` is stored or the answer is deleted, because an empty ranking is not a valid answer either way.
+ */
+async function storedAnswerCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const stored = localStorage.getItem('VoterContext-answerStore');
+    return stored ? Object.keys((JSON.parse(stored) as { data: Record<string, unknown> }).data).length : 0;
+  });
+}
+
+/**
+ * On the RANKING question, with `['Rank option A', 'Rank option B']` stored: remove both ranked rows by keyboard and expect the answer deleted from the store, then rank A and B again and expect it stored again, so the walk continues with the ranking every candidate gave.
+ */
+async function expectClearedRankingDeletedAndRestored(page: Page): Promise<void> {
+  const input = page.getByTestId(testIds.voter.questions.answerInput);
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  const deleteButton = page.getByTestId(testIds.shared.questionDelete);
+  const stored = await storedAnswerCount(page);
+
+  await input.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
+  await expect(rankedLabels(input)).toHaveText(['Rank option A']);
+  await input.getByRole('button', { name: /^Remove Rank option A from the ranking/ }).press('Enter');
+  await expect(rankedLabels(input)).toHaveCount(0);
+  await expect(nextButton).toHaveText(TEXT_RE.skipButton);
+  await expect(deleteButton).toBeDisabled();
+  await expect.poll(() => storedAnswerCount(page), { timeout: TIMEOUTS.element }).toBe(stored - 1);
+
+  const pool = rankingPoolButtons(input);
+  await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+  await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+  await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+  await expect(deleteButton).toBeEnabled();
+  await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
+  await expect.poll(() => storedAnswerCount(page), { timeout: TIMEOUTS.element }).toBe(stored);
+}
+
+/** The RANKING question's block on the opinions tab of the open entity drawer. */
+function rankingOpinionBlock(page: Page): Locator {
+  return page
+    .getByRole('dialog')
+    .getByTestId(testIds.voter.entityDetail.opinionQuestion)
+    .filter({ hasText: TEXT_RE.baseOpinion9Ranking });
+}
+
+/**
+ * On the opinions tab of a candidate who ranked as the voter, `['a', 'b']`: the RANKING question is the table of both rankings, named by the question, with the rank, the entity and the voter as its column headings and both ranks shared by the two sides, with no ranking input.
+ */
+async function expectRankingComparison(page: Page): Promise<void> {
+  const block = rankingOpinionBlock(page);
+  const table = block.getByTestId(testIds.shared.ranking.compare);
+  await expect(table).toBeVisible({ timeout: TIMEOUTS.element });
+  await expect(block.getByRole('table', { name: TEXT_RE.baseOpinion9Ranking })).toHaveCount(1);
+  const headings = table.getByRole('columnheader');
+  await expect(headings).toHaveCount(3);
+  await expect(headings.last()).toHaveText(TEXT_RE.yourAnswerHeading);
+  await expect(table.getByTestId(testIds.shared.ranking.compareRow)).toHaveCount(2);
+  await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveText([
+    /Rank option A$/,
+    /Rank option B$/
+  ]);
+  await expect(block.getByTestId(testIds.shared.ranking.list)).toHaveCount(0);
+}
+
+/**
+ * On the opinions tab of an entity that has not answered the RANKING question: the notice that it has not answered, then the voter's own ranking as a list.
+ */
+async function expectVoterRankingWithoutEntityAnswer(page: Page): Promise<void> {
+  const block = rankingOpinionBlock(page);
+  await expect(block).toContainText(TEXT_RE.entityHasntAnswered);
+  await expect(block.getByTestId(testIds.shared.ranking.display).getByRole('listitem')).toHaveText([
+    /Rank option A$/,
+    /Rank option B$/
+  ]);
+  await expect(block.getByTestId(testIds.shared.ranking.compare)).toHaveCount(0);
+}
+
+/**
  * Settle on a question by heading and advance via Next WITHOUT touching the input (used to re-advance an already-answered number/multi-choice question on a forward round-trip — re-clicking a checkbox would toggle it OFF, and the slider value already persists).
  */
 async function settleAndAdvance({ page, text }: { page: Page; text: RegExp | string }): Promise<void> {
@@ -436,6 +656,47 @@ async function advanceToNumberSlider(page: Page): Promise<void> {
   await expect(page.getByTestId(testIds.voter.questions.numberSlider).first()).toBeVisible({
     timeout: TIMEOUTS.slowPage
   });
+}
+
+/**
+ * From the located /questions intro, walk CLIENT-SIDE on past the number slider (Base-6) and the two multi-choice questions (Base-7, Base-8) to the RANKING question (Base-9) and STOP on it, its stored ranking, `stored`, showing. Answers persist, so each question is passed with Next without touching its input.
+ */
+async function advanceToRankingQuestion(
+  page: Page,
+  stored: Array<string> = ['Rank option A', 'Rank option B']
+): Promise<void> {
+  await advanceToNumberSlider(page);
+  for (const text of [
+    TEXT_RE.baseOpinion6Number,
+    TEXT_RE.baseOpinion7MultiChoice,
+    TEXT_RE.baseOpinion8MultiChoiceExact
+  ]) {
+    await settleAndAdvance({ page, text });
+  }
+  await expect(page.getByTestId(testIds.voter.questions.heading)).toHaveText(TEXT_RE.baseOpinion9Ranking, {
+    timeout: TIMEOUTS.slowPage
+  });
+  await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveText(stored);
+}
+
+/**
+ * On the RANKING question, replace the voter's ranking by `labels` and leave it with Next, which the stored ranking enables.
+ */
+async function rerankBaseRankingAndAdvance(page: Page, labels: Array<string>): Promise<void> {
+  await rerank(page.getByTestId(testIds.voter.questions.answerInput), labels);
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
+  await nextButton.click();
+}
+
+/** The match scores of the POLAR_MAX and POLAR_MIN cards on the located results list's Candidates tab. */
+async function readPolarScores(resultsPage: { getEntityCards: () => Locator }): Promise<{ max: number; min: number }> {
+  const cards = resultsPage.getEntityCards();
+  await expect(cards.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  return {
+    max: await readCardMatchScore(cards.filter({ hasText: TEXT_RE.polarMax }).first()),
+    min: await readCardMatchScore(cards.filter({ hasText: TEXT_RE.polarMin }).first())
+  };
 }
 
 /**
@@ -741,11 +1002,12 @@ test.describe('voter journey', () => {
           optionIndex: (n) => n - 1 // Answer last option for matching test
         });
       }
-      // The MAIN category now ends with Base-6 (number scale), Base-7 (multi-choice 2..3) and Base-8 (multi-choice EXACT one). Answer all three (slider End; first 2 checkboxes; a single checkbox) before the Opt-A intro shows.
+      // The MAIN category now ends with Base-6 (number scale), Base-7 (multi-choice 2..3), Base-8 (multi-choice EXACT one) and Base-9 (ranking 2..3). Answer all four (slider End; first 2 checkboxes; a single checkbox; two ranked choices) before the Opt-A intro shows.
       await expectNumberQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion6Number });
       await expectMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
       // this call carries the `questions.multiChoice.selectExact` resolved-text lock (see expectExactOneMultiChoiceQuestionAndAdvance).
       await expectExactOneMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
+      await expectRankingQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
       // We should now see the next category intro
       await expectCategoryIntroAndAdvance({ page, text: TEXT_RE.optionalOpinionsA });
       // We should now see a question and the results list should be enabled
@@ -755,13 +1017,17 @@ test.describe('voter journey', () => {
       const previousButton = page.getByTestId(testIds.voter.questions.previousButton);
       await expect(previousButton).toBeVisible({ timeout: TIMEOUTS.element });
       await previousButton.click();
-      // We should see the previous question (now Base-8 multi-choice exact-one, the last base question) and not the category intro again.
+      // We should see the previous question (now Base-9 ranking, the last base question) and not the category intro again.
       const questionHeading = page.getByTestId(testIds.voter.questions.heading);
-      await expect
-        .soft(questionHeading)
-        .toHaveText(TEXT_RE.baseOpinion8MultiChoiceExact, { timeout: TIMEOUTS.element });
-      // Min-answers gate (minimumAnswers: 5). Base-6, Base-7 and Base-8 are all seeded, so the voter holds 8 base answers here — deleting ONE does not cross the 5-answer threshold. Delete FOUR (Base-8 → Base-7 → Base-6 → Base-5, 8→7→6→5→4) to cross below the gate, asserting the CTA stays enabled until the crossing delete, then re-answer forward to re-enable it.
+      await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion9Ranking, { timeout: TIMEOUTS.element });
+      // Min-answers gate (minimumAnswers: 5). Base-6 to Base-9 are all seeded, so the voter holds 9 base answers here — deleting ONE does not cross the 5-answer threshold. Delete FIVE (Base-9 → Base-8 → Base-7 → Base-6 → Base-5, 9→8→7→6→5→4) to cross below the gate, asserting the CTA stays enabled until the crossing delete, then re-answer forward to re-enable it.
       const deleteButton = page.getByTestId(testIds.shared.questionDelete);
+      await deleteButton.click(); // Base-9 deleted → 8 answers, still ≥ 5
+      // The deleted ranking is cleared from the input, its choices back in the pool.
+      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveCount(0);
+      await expect(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
+      await previousButton.click();
+      await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion8MultiChoiceExact, { timeout: TIMEOUTS.element });
       await deleteButton.click(); // Base-8 deleted → 7 answers, still ≥ 5
       await expect.soft(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
       await previousButton.click();
@@ -787,6 +1053,8 @@ test.describe('voter journey', () => {
       await expectMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
       // Second pass — on a question whose answer was DELETED and is being re-entered, so the helper text is re-asserted against a freshly remounted QuestionChoices (deleteEpoch bump) rather than only the first-paint one.
       await expectExactOneMultiChoiceQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
+      // The deleted ranking is answered again from an empty ranking, the bounds gating Next as on the first pass.
+      await expectRankingQuestionAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
       await expect.soft(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
     });
 
@@ -797,7 +1065,16 @@ test.describe('voter journey', () => {
       await expectCategoryIntroAndAdvance({ page, text: TEXT_RE.optionalOpinionsA });
       const previousButton = page.getByTestId(testIds.voter.questions.previousButton);
       const questionHeading = page.getByTestId(testIds.voter.questions.heading);
-      // Go back across the new number + multi-choice questions to the Base-4 Categorical question (opt-a-1 ← Base-8 ← Base-7 ← Base-6 ← Base-5 ← Base-4). This crosses MULTIPLE question.type boundaries (multi-choice → number → boolean → categorical), exercising the `{#key question.type}` remount path each hop. The Base-8 ← Base-7 hop is additionally a SAME-type hop (both multipleChoiceCategorical), which does NOT remount the input — so it also covers the reuse path.
+      // Go back across the ranking, number and multi-choice questions to the Base-4 Categorical question (opt-a-1 ← Base-9 ← Base-8 ← Base-7 ← Base-6 ← Base-5 ← Base-4). This crosses MULTIPLE question.type boundaries (ranking → multi-choice → number → boolean → categorical), exercising the `{#key question.type}` remount path each hop. The Base-8 ← Base-7 hop is additionally a SAME-type hop (both multipleChoiceCategorical), which does NOT remount the input — so it also covers the reuse path.
+      await previousButton.click();
+      await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion9Ranking, { timeout: TIMEOUTS.element });
+      // The stored ranking survives the walk away and back.
+      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveText([
+        'Rank option A',
+        'Rank option B'
+      ]);
+      // Clearing the ranking deletes the stored answer, and ranking again stores it.
+      await expectClearedRankingDeletedAndRestored(page);
       await previousButton.click();
       await expect
         .soft(questionHeading)
@@ -815,7 +1092,7 @@ test.describe('voter journey', () => {
       const lastOption = answerOptions.last();
       await expect(lastOption).toBeChecked({ timeout: TIMEOUTS.element });
       // Advance forward again to confirm the round-trip left answers intact.
-      // Base-4/Base-5 are radios (allowPreselected); Base-6/Base-7/Base-8 are the number/multi-choice inputs — re-advance via Next without re-toggling (a re-click would UNCHECK a box, and on Base-8 that would drop the selection below its min of 1).
+      // Base-4/Base-5 are radios (allowPreselected); Base-6 to Base-9 are the number/multi-choice/ranking inputs — re-advance via Next without re-toggling (a re-click would UNCHECK a box, and on Base-8 that would drop the selection below its min of 1).
       await expectQuestionAndAdvance({
         page,
         text: TEXT_RE.baseOpinion4Categorical,
@@ -831,6 +1108,7 @@ test.describe('voter journey', () => {
       await settleAndAdvance({ page, text: TEXT_RE.baseOpinion6Number });
       await settleAndAdvance({ page, text: TEXT_RE.baseOpinion7MultiChoice });
       await settleAndAdvance({ page, text: TEXT_RE.baseOpinion8MultiChoiceExact });
+      await settleAndAdvance({ page, text: TEXT_RE.baseOpinion9Ranking });
     });
 
     // ====================================================================
@@ -1034,7 +1312,7 @@ test.describe('voter journey', () => {
       const dialog = page.getByRole('dialog');
       await expect.soft(dialog).toBeVisible({ timeout: TIMEOUTS.page });
 
-      // Special candidate carries the DEFAULT_INFO_ANSWERS set (e2e/base.ts) for every info question + its own asymmetric opinion arrangement, and its 2 candidate nominations omit `election_symbol` → the Election number row renders as "—" (showMissingElectionSymbol: candidate=true gates the row's existence). 14 info-items total: 4 nomination meta + 8 non-link info questions + 1 Links group + 1 north-only filtered info question (test-qu-info-filt-co-reg-n, visible only because CA-AA-Special's primary nomination is in CO-Reg-N). The mun-only + south-only variants are out-of-scope and asserted absent below.
+      // Special candidate carries the DEFAULT_INFO_ANSWERS set (e2e/base.ts) for every info question + its own asymmetric opinion arrangement, and its 2 candidate nominations omit `election_symbol` → the Election number row renders as "—" (showMissingElectionSymbol: candidate=true gates the row's existence). 15 info-items total: 4 nomination meta + 8 non-link info questions + 1 Links group + 1 north-only filtered info question (test-qu-info-filt-co-reg-n, visible only because CA-AA-Special's primary nomination is in CO-Reg-N) + 1 info ranking. The mun-only + south-only variants are out-of-scope and asserted absent below.
       // `6/15/1980` is the en-US `toLocaleDateString` format for the seeded `1980-06-15` date answer.
       const infoTab = dialog.getByTestId(testIds.voter.entityDetail.infoTab);
       await expect.soft(infoTab).toBeVisible({ timeout: TIMEOUTS.page });
@@ -1044,8 +1322,8 @@ test.describe('voter journey', () => {
       await expect(dialog.getByRole('tab', { name: TEXT_RE.membersTab })).toHaveCount(0);
 
       const infoItems = infoTab.getByTestId('info-item');
-      // 14 = 4 nomination-derived (election/constituency/list/number) + 9 info questions (multipleText restored) + 1 grouped Links item. (The link info question is grouped into the trailing Links item, so 9 info questions still yield 8 standalone info-items + Links.)
-      await expect.soft(infoItems).toHaveCount(14, { timeout: TIMEOUTS.element });
+      // 15 = 4 nomination-derived (election/constituency/list/number) + 9 general info questions + the north-only filtered question + the info ranking + 1 grouped Links item. (The link info question is grouped into the trailing Links item, so 9 general info questions yield 8 standalone info-items + Links.)
+      await expect.soft(infoItems).toHaveCount(15, { timeout: TIMEOUTS.element });
       // All info-item label/value assertions use case-insensitive regexes because CSS `text-transform: uppercase` on the `small-label` class does NOT alter `textContent`, but the i18n source strings mix Title Case (e.g., "Election Number", "Choice A") with sentence case (e.g., "Info: pick multiple categories that apply.") — `/.../i` sidesteps the inconsistency.
       // (0) Election
       await expect.soft(infoItems.nth(0)).toContainText(/Election/i);
@@ -1087,7 +1365,13 @@ test.describe('voter journey', () => {
       await expect.soft(infoItems.nth(11)).toContainText(/Info: keywords\./i);
       await expect.soft(infoTab).toContainText(/Campaign keyword alpha/i);
       await expect.soft(infoTab).toContainText(/Campaign keyword beta/i);
-      // The north-only filtered question + grouped Links item follow (matched by text / .last() below, so no positional reindex is needed).
+      // The north-only filtered question, the info ranking and the grouped Links item follow (matched by text / .last() below, so no positional reindex is needed).
+      // The info ranking reads in rank order, C, A, B, which differs from the choice order, and ranks every choice, so no "Not ranked" line follows it.
+      const rankingItem = infoItems.filter({ hasText: /\[qu-info-ranking\]/ });
+      const rankingLabels = rankingItem.getByTestId(testIds.shared.ranking.displayLabel);
+      await expect.soft(rankingItem).toHaveCount(1);
+      await expect.soft(rankingLabels).toHaveText([/Ranked info C/, /Ranked info A/, /Ranked info B/]);
+      await expect.soft(rankingItem.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(0);
       // (last) Links — single grouped item containing the personal-link tag
       await expect.soft(infoItems.last()).toContainText(/Links/i);
 
@@ -1142,6 +1426,8 @@ test.describe('voter journey', () => {
         voterValue: 10,
         entityValue: 10
       });
+      // The ranking question: CA-AA-Special ranked as the voter, so both ranks are shared by the two sides.
+      await expectRankingComparison(page);
 
       // Close drawer for the next step.
       await page.keyboard.press('Escape');
@@ -1194,6 +1480,8 @@ test.describe('voter journey', () => {
         numSelected: 0,
         infoText: TEXT_RE.neitherAnswered
       });
+      // The ranking question, which Party AA has not answered: the voter's ranking under the notice.
+      await expectVoterRankingWithoutEntityAnswer(page);
 
       // Close drawer for the next step.
       const dialog = page.getByRole('dialog');
@@ -1457,6 +1745,70 @@ test.describe('number-scale boundary matching', () => {
       expect(minScoreAfter).toBeLessThan(minScoreBefore);
       expect(maxScoreAfter).toBeGreaterThan(maxScoreBefore);
       expect(minScoreAfter).toBeGreaterThan(maxScoreAfter);
+    });
+  });
+});
+
+test.describe('ranking matching', () => {
+  test('re-ranking the ranking question lowers the scores of the candidates who ranked it otherwise, keeps their order, and restoring it restores the scores', async ({
+    page,
+    resultsPage
+  }) => {
+    test.setTimeout(JOURNEY_TEST_MAX); // reason: reuses the full located walk, re-answers twice through the menu — same ceiling as the journey test.
+
+    // Every candidate template ranks Base-9 ['a', 'b'], as the walk does, so a new voter ranking adds the same distance to every candidate who answered it: both polar scores drop and their order holds. ['d', 'c'] orders four of the six choice pairs (a–c, a–d, b–c, b–d) opposite to ['a', 'b'], and each of the other two (a–b, c–d) on one side only, at half the distance.
+    let before = { max: 0, min: 0 };
+
+    await test.step('max walk on the Regional election: POLAR_MAX scores above POLAR_MIN', async () => {
+      await walkUntilQuestionsIntro(page);
+      await answerAndAdvanceToResults(page, 'max');
+      await expectElectionOptionAndSelect({ page, text: TEXT_RE.regional });
+      await resultsPage.selectEntityTab('cands');
+      before = await readPolarScores(resultsPage);
+      expect(before.max).toBeGreaterThan(before.min);
+    });
+
+    await test.step('re-rank the ranking question D, C: both scores drop, the order holds', async () => {
+      await goToLocatedQuestionsViaMenu(page);
+      await advanceToRankingQuestion(page);
+      await rerankBaseRankingAndAdvance(page, ['Rank option D', 'Rank option C']);
+      await returnToLocatedResultsViaMenu(page);
+      await resultsPage.selectEntityTab('cands');
+      const after = await readPolarScores(resultsPage);
+      expect(after.max).toBeLessThan(before.max);
+      expect(after.min).toBeLessThan(before.min);
+      expect(after.max).toBeGreaterThan(after.min);
+    });
+
+    await test.step("POLAR_MAX's opinions: the comparison shares no rank, the candidate's A, B beside the voter's D, C", async () => {
+      await resultsPage.getEntityCards().filter({ hasText: TEXT_RE.polarMax }).first().click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      await dialog.getByRole('tab', { name: TEXT_RE.opinionsTab }).click();
+      const table = rankingOpinionBlock(page).getByTestId(testIds.shared.ranking.compare);
+      await expect(table).toBeVisible({ timeout: TIMEOUTS.element });
+      const rows = table.getByTestId(testIds.shared.ranking.compareRow);
+      await expect(rows).toHaveCount(2);
+      await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveCount(0);
+      await expect(rows.nth(0).getByTestId(testIds.shared.ranking.compareLabel)).toHaveText([
+        'Rank option A',
+        'Rank option D'
+      ]);
+      await expect(rows.nth(1).getByTestId(testIds.shared.ranking.compareLabel)).toHaveText([
+        'Rank option B',
+        'Rank option C'
+      ]);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden({ timeout: TIMEOUTS.page });
+    });
+
+    await test.step('restore the ranking A, B: both scores return to their first values', async () => {
+      await goToLocatedQuestionsViaMenu(page);
+      await advanceToRankingQuestion(page, ['Rank option D', 'Rank option C']);
+      await rerankBaseRankingAndAdvance(page, ['Rank option A', 'Rank option B']);
+      await returnToLocatedResultsViaMenu(page);
+      await resultsPage.selectEntityTab('cands');
+      expect(await readPolarScores(resultsPage)).toEqual(before);
     });
   });
 });

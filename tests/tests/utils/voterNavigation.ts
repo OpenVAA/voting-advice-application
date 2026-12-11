@@ -7,6 +7,7 @@
  */
 
 import { errors, expect, test } from '@playwright/test';
+import { voterQuestionRanking } from './ranking';
 import { testIds } from './testIds';
 import { FIRST_QUESTION_ID } from '../../../apps/frontend/src/lib/routes/route';
 import { createVoterHomePage } from '../fixtures/voter/voterHomePage.fixture';
@@ -47,7 +48,7 @@ async function advanceClick(page: Page, target: Locator): Promise<string | undef
  *  - `home`, `intro`, `elections`, `constituencies`: the pages before the questions.
  *  - `questions-intro`: the questions intro page, with its start button.
  *  - `category-intro`: a category intro page, with its start link.
- *  - `question`: a question page, with a choice or a number slider.
+ *  - `question`: a question page, with a choice, a number slider or a ranking list.
  */
 export type VoterStage =
   'home' | 'intro' | 'elections' | 'constituencies' | 'questions-intro' | 'category-intro' | 'question';
@@ -103,6 +104,7 @@ function stageAnchor(page: Page, stage: VoterStage): Locator {
         .getByTestId(testIds.voter.questions.answerOption)
         .first()
         .or(page.getByTestId(testIds.voter.questions.numberSlider).first())
+        .or(voterQuestionRanking(page).list.first())
         .first();
   }
 }

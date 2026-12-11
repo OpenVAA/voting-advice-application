@@ -34,6 +34,7 @@ import { TIMEOUTS } from '../../helpers';
 import { contestantHomeUrlRe, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
+import { rankSmallestValid } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import { createNavMenu } from '../shared/navMenu.fixture';
 import type { Dialog, Locator, Page } from '@playwright/test';
@@ -76,6 +77,18 @@ export function createContestantQuestionPage(page: Page) {
     const notAnswered = answeredSliderLabel ? `:not([aria-labelledby="${answeredSliderLabel}"])` : '';
     // eslint-disable-next-line playwright/no-restricted-locators -- testid+attribute negation not expressible via getByTestId
     return page.locator(`[data-testid="${testIds.voter.questions.numberSlider}"]${notAnswered}`);
+  }
+
+  /** The `aria-label` of the ranking input `answerCurrentQuestion` answered last. The ranking input is a group named by its question, so a group still carrying this name belongs to the answered question, not the current one. */
+  let answeredRankingName: string | null = null;
+
+  /**
+   * The ranking inputs on the page, except the one `answerCurrentQuestion` answered last. A question page can keep the input of the question it is leaving mounted until the next question renders, so this is how a read tells the current question's ranking input from that one. The negated attribute is not expressible via getByTestId, so a raw attribute locator is used.
+   */
+  function currentRankings(): Locator {
+    const notAnswered = answeredRankingName ? `:not([aria-label=${JSON.stringify(answeredRankingName)}])` : '';
+    // eslint-disable-next-line playwright/no-restricted-locators -- testid+role+attribute negation not expressible via getByTestId
+    return page.locator(`[data-testid="${testIds.contestant.questions.answerInput}"][role="group"]${notAnswered}`);
   }
 
   return {
@@ -132,13 +145,23 @@ export function createContestantQuestionPage(page: Page) {
      *   - multi-choice (checkbox) → click choices from index 0 upward until Save
      *     enables (the smallest count inside the authored min/max window).
      *   - radio (single/boolean/ordinal) → click the first choice.
+     *   - ranking → press the pool's first button until Save enables (the smallest ranking inside the effective bounds).
      *
-     * Settles first by waiting for whichever answer control of THIS question appears: a choice belonging to it (`name=questionChoices-{questionId}`), or a number slider other than the one answered last. Call it once per visit to a question: a second call on the same visit finds no slider it has not answered.
+     * Settles first by waiting for whichever answer control of THIS question appears: a choice belonging to it (`name=questionChoices-{questionId}`), or a number slider or ranking input other than the one answered last. Call it once per visit to a question: a second call on the same visit finds no slider or ranking it has not answered.
      */
     async answerCurrentQuestion(questionId: string): Promise<void> {
       const scopedChoices = choicesFor(questionId);
       const slider = currentSliders().first();
-      await expect(scopedChoices.first().or(slider).first()).toBeVisible();
+      const ranking = currentRankings().first();
+      await expect(scopedChoices.first().or(slider).or(ranking).first()).toBeVisible();
+      if ((await scopedChoices.count()) === 0 && (await ranking.isVisible())) {
+        await rankSmallestValid({
+          scope: ranking,
+          validWhenEnabled: page.getByTestId(testIds.contestant.questions.saveButton)
+        });
+        answeredRankingName = await ranking.getAttribute('aria-label');
+        return;
+      }
       const isChoiceQuestion = (await scopedChoices.count()) > 0;
       if (isChoiceQuestion) {
         // Checkbox multi-choice needs a selection count inside the authored min/max window; radio needs 1.
@@ -146,7 +169,7 @@ export function createContestantQuestionPage(page: Page) {
         if (isCheckbox) {
           // Select the SMALLEST VALID count instead of a hard-coded 2.
           // The base seed carries TWO multi-choice opinion questions with DIFFERENT windows (base-7 → 2..3, base-8 → exactly
-          // 1), so 2 clicks is over-max on base-8 and leaves Save permanently disabled — `walkRemainingOpinionQuestions`'s `expectContinueEnabled` would fail there. The Save button IS the validity signal (isMultiChoiceCountValid, multiChoiceValidity.ts:30).
+          // 1), so 2 clicks is over-max on base-8 and leaves Save permanently disabled — `walkRemainingOpinionQuestions`'s `expectContinueEnabled` would fail there. The Save button IS the validity signal (the question's `isAnswered` against its effectiveMinSelections/effectiveMaxSelections).
           const selected = await selectSmallestValidMultiChoice({
             choices: scopedChoices,
             validWhenEnabled: page.getByTestId(testIds.contestant.questions.saveButton)
