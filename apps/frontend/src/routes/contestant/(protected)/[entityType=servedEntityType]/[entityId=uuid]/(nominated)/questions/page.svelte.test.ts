@@ -4,7 +4,7 @@
  * What this file holds:
  *
  * 1. **Answering on the page.** Every question has an answering input, with the warning colour of its constraint asked for, and no button to edit an answer or to answer every question on one page. Each heading leads to the question's own page.
- * 2. **A chosen answer is stored at once,** over the answer the store holds, keeping its open answer, through one write of that question alone; a multiple-choice selection outside its limits is not stored.
+ * 2. **A chosen answer is stored at once,** over the answer the store holds, keeping its open answer, through one write of that question alone; a multiple-choice selection outside its limits, or a non-empty ranking its bounds do not accept, is not stored. An emptied ranking deletes the stored answer, holding its open answer.
  * 3. **The open answer.** It is stored as it is reported while the question has an answer, held while it has none and stored with the answer once one is chosen. Leaving while the page holds one asks first.
  * 4. **A refused write.** One refused because the entity changed elsewhere says so in the question's status line; one that is not stored while answers turn out to be locked shows the lock and takes the inputs away.
  * 5. **Answers locked.** The answers are shown without inputs.
@@ -14,7 +14,13 @@
  */
 
 import { log } from '@openvaa/app-shared';
-import { OBJECT_TYPE } from '@openvaa/data';
+import {
+  DataRoot,
+  MultipleChoiceCategoricalQuestion,
+  OBJECT_TYPE,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE
+} from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/index.ts';
@@ -30,12 +36,13 @@ type FakeQuestion = {
   customData: Record<string, unknown>;
   choices?: Array<{ id: string; label: string }>;
   ensureAnswer: (answer: unknown) => unknown;
+  isAnswered?: (answer: { value: unknown }) => boolean;
 };
 
 type Box = {
   answersLocked: boolean;
   locale: string;
-  answers: Record<string, LocalizedAnswer>;
+  answers: Record<string, LocalizedAnswer | null>;
   saved: Record<string, LocalizedAnswer>;
   blocks: Array<Array<FakeQuestion>>;
   unansweredOpinionQuestions: Array<FakeQuestion>;
@@ -61,11 +68,25 @@ function question(id: string, category: FakeCategory, extra: Partial<FakeQuestio
 const A1 = question('a-1', ECONOMY);
 const A2 = question('a-2', ECONOMY, { customData: {} });
 const B1 = question('b-1', ENVIRONMENT);
+/** The data model of B2, whose `isAnswered` the stub answers with. */
+const B2_MODEL = new MultipleChoiceCategoricalQuestion({
+  data: {
+    id: 'b-2',
+    type: QUESTION_TYPE.MultipleChoiceCategorical,
+    name: 'Question b-2',
+    categoryId: ENVIRONMENT.id,
+    choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+    minSelections: 2,
+    maxSelections: 3
+  },
+  root: new DataRoot()
+});
 /** A multiple-choice question that takes two or three of its four choices. */
 const B2 = question('b-2', ENVIRONMENT, {
   objectType: OBJECT_TYPE.MultipleChoiceCategoricalQuestion,
-  customData: { minSelections: 2, maxSelections: 3 },
-  choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id }))
+  customData: {},
+  choices: B2_MODEL.choices.map(({ id, label }) => ({ id, label })),
+  isAnswered: (answer) => B2_MODEL.isAnswered(answer)
 });
 
 const EMPTY_BOX: Box = {
@@ -121,8 +142,12 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
         (id) => JSON.stringify(held.current.answers[id]) !== JSON.stringify(held.current.saved[id])
       );
     },
-    setAnswer: vi.fn((id: string, answer: LocalizedAnswer) => {
+    setAnswer: vi.fn((id: string, answer: LocalizedAnswer | null) => {
       held.set({ answers: { ...held.current.answers, [id]: answer } });
+    }),
+    resetAnswer: vi.fn((id: string) => {
+      const { [id]: _dropped, ...answers } = held.current.answers;
+      held.set({ answers });
     }),
     answerSaver: () => (ids: ReadonlyArray<string>) =>
       new Promise((resolve, reject) => {
@@ -177,6 +202,13 @@ vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   OpinionQuestionInput: (_anchor: unknown, props: InputProps) => {
     inputs.set(props.question.id, props);
+  }
+}));
+/** The leave guard's `active` the page last handed `PreventNavigation`. */
+const guard = vi.hoisted(() => ({ active: (() => false) as () => boolean }));
+vi.mock('#lib/components/preventNavigation/index.ts', () => ({
+  PreventNavigation: (_anchor: unknown, props: { active: () => boolean }) => {
+    guard.active = props.active;
   }
 }));
 vi.mock('#contestant/components/openAnswerField/index.ts', () => ({
@@ -310,6 +342,150 @@ describe('the questions page', () => {
     inputs.get('b-2')!.onChange!({ value: ['p', 'q'], question: B2 });
     expect(context.userData.setAnswer).toHaveBeenCalledWith('b-2', { value: ['p', 'q'] });
     expect(writes.map((w) => w.ids)).toEqual([['b-2']]);
+  });
+
+  describe('a ranking', () => {
+    /** The ranking card the page shows, a stub like every other question. */
+    const R1 = question('r-1', ENVIRONMENT);
+    /** A ranking question as its input reports it, taking two or three of its four choices. */
+    function rankingQuestion(customData: Record<string, unknown>): PreferenceOrderQuestion {
+      return new PreferenceOrderQuestion({
+        data: {
+          id: 'r-1',
+          type: QUESTION_TYPE.PreferenceOrder,
+          name: 'Ranking',
+          categoryId: ENVIRONMENT.id,
+          choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+          minSelections: 2,
+          maxSelections: 3,
+          customData
+        },
+        root: new DataRoot()
+      });
+    }
+    const ranking = rankingQuestion({ allowOpen: true });
+    const STORED = { value: ['p', 'q'], info: 'why' } as unknown as LocalizedAnswer;
+
+    function renderRanking(state: Partial<Box> = {}): HTMLElement {
+      return render({ blocks: [[R1]], unansweredOpinionQuestions: [R1], ...state });
+    }
+
+    function rank(value: Array<string>, question: PreferenceOrderQuestion = ranking): void {
+      inputs.get('r-1')!.onChange!({ value, question });
+      flushSync();
+    }
+
+    it('does not store a non-empty ranking its bounds do not accept, and stores it once they do', () => {
+      renderRanking();
+      rank(['p']);
+      rank(['p', 'q', 'r', 's']);
+      expect(writes).toHaveLength(0);
+      expect(guard.active()).toBe(true);
+      rank(['q', 'p']);
+      expect(context.userData.setAnswer).toHaveBeenCalledWith('r-1', { value: ['q', 'p'] });
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+    });
+
+    it('deletes the stored answer once the ranking is emptied, in a write of that question alone, and holds its open answer', () => {
+      const target = renderRanking({ answers: { 'r-1': STORED }, saved: { 'r-1': STORED } });
+      rank(['p']);
+      rank([]);
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', null);
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(statusOf(target, 'r-1').dataset.status).toBe('saving');
+      expect(fields.get('r-1')!.value).toBe('why');
+      expect(guard.active()).toBe(true);
+    });
+
+    it('holds nothing once a stored ranking without an open answer is emptied, an earlier out-of-bounds one included', () => {
+      const stored = { value: ['p', 'q'] } as unknown as LocalizedAnswer;
+      renderRanking({ answers: { 'r-1': stored }, saved: { 'r-1': stored } });
+      rank(['p']);
+      expect(guard.active()).toBe(true);
+      rank([]);
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+    });
+
+    it('stores the held open answer with the next valid ranking after a deletion', () => {
+      renderRanking({ answers: { 'r-1': STORED }, saved: { 'r-1': STORED } });
+      rank([]);
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      rank(['q', 'r']);
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['q', 'r'], info: 'why' });
+      expect(guard.active()).toBe(false);
+    });
+
+    it('drops the draft and writes nothing when an emptied ranking has no stored answer and no write staged', () => {
+      renderRanking();
+      rank(['p']);
+      rank([]);
+      expect(context.userData.resetAnswer).toHaveBeenCalledWith('r-1');
+      expect(context.userData.setAnswer).not.toHaveBeenCalled();
+      expect(writes).toHaveLength(0);
+      expect(guard.active()).toBe(false);
+    });
+
+    it('holds no open answer of an emptied ranking that takes none, and stores the next ranking without it', () => {
+      const closed = rankingQuestion({});
+      renderRanking({ blocks: [[{ ...R1, customData: {} }]], answers: { 'r-1': STORED }, saved: { 'r-1': STORED } });
+      rank([], closed);
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+      rank(['q', 'r'], closed);
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['q', 'r'] });
+    });
+
+    it('stages the deletion when a ranking is emptied while its first write is still running', async () => {
+      renderRanking();
+      rank(['q', 'p']);
+      rank([]);
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', null);
+      expect(context.userData.resetAnswer).not.toHaveBeenCalled();
+      writes[0].resolve({ type: 'success' });
+      await settle();
+      expect(writes.map((w) => w.ids)).toEqual([['r-1'], ['r-1']]);
+    });
+  });
+
+  describe('the open answer of a ranking', () => {
+    const R1 = question('r-1', ENVIRONMENT);
+    const ranking = new PreferenceOrderQuestion({
+      data: {
+        id: 'r-1',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: ENVIRONMENT.id,
+        choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+        minSelections: 2,
+        maxSelections: 3
+      },
+      root: new DataRoot()
+    });
+
+    it('holds an open answer written before a ranking, and stores it with the first valid ranking', () => {
+      render({ blocks: [[R1]], unansweredOpinionQuestions: [R1] });
+      fields.get('r-1')!.onChange('why');
+      flushSync();
+      inputs.get('r-1')!.onChange!({ value: ['p'], question: ranking });
+      flushSync();
+      expect(writes).toHaveLength(0);
+      expect(fields.get('r-1')!.value).toBe('why');
+      inputs.get('r-1')!.onChange!({ value: ['q', 'p'], question: ranking });
+      expect(context.userData.setAnswer).toHaveBeenCalledExactlyOnceWith('r-1', { value: ['q', 'p'], info: 'why' });
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+    });
+  });
+
+  it('does not store an emptied multiple-choice selection, and holds it as outside its limits', () => {
+    render();
+    inputs.get('b-2')!.onChange!({ value: [], question: B2 });
+    flushSync();
+    expect(writes).toHaveLength(0);
+    expect(context.userData.setAnswer).not.toHaveBeenCalled();
+    expect(guard.active()).toBe(true);
   });
 
   it('offers an open-answer field only for a question that takes one, labelled with the open answer prompt', () => {

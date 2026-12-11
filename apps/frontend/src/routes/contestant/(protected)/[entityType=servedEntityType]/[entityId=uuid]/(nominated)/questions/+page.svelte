@@ -4,7 +4,7 @@
 
 Shows the opinion questions the entity the user edits is asked, under their categories, for answering on this page. Each question's heading leads to the question's own page, which also shows its background information.
 
-While answers are not locked, each question shows its answering input, and a chosen answer is stored at once, one question at a time, with a status line under the question. A multiple-choice selection is stored only while the number chosen is inside its limits, and the sentence stating them is drawn in the warning colour while it is not. Under the input of a question that takes an open answer is its field: the full field while the answer holds text, otherwise a single row that grows into the full field once something is typed into it. An open answer is stored as it is typed, once typing pauses and when the field is left. One written before an answer is chosen is held by the page and stored with the answer once one is. Leaving the page while it holds such an open answer, or a multiple-choice selection outside its limits, asks first.
+While answers are not locked, each question shows its answering input, and a chosen answer is stored at once, one question at a time, with a status line under the question. A multiple-choice selection is stored only while the number chosen is inside its limits, and the sentence stating them is drawn in the warning colour while it is not; a ranking is stored only while its bounds accept it. Emptying a ranking deletes its stored answer at once, and the question then counts as unanswered; the open answer of a ranking that takes one is held by the page and stored with the next ranking. Under the input of a question that takes an open answer is its field: the full field while the answer holds text, otherwise a single row that grows into the full field once something is typed into it. An open answer is stored as it is typed, once typing pauses and when the field is left. One written before an answer is chosen is held by the page and stored with the answer once one is. Leaving the page while it holds an open answer, a multiple-choice selection outside its limits or a ranking its bounds do not accept asks first.
 
 A write refused because the entity was changed elsewhere since it was read says so in the question's status line, which offers a button that saves it again. When a write is not stored and answers turn out to be locked, the page reads its data again and shows the note that answers can no longer be edited. While answers are locked each question shows its answer and open answer without inputs.
 
@@ -21,7 +21,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 <script lang="ts">
   import { getCustomData, isLocalizedString } from '@openvaa/app-shared';
-  import { isEmptyValue, isMultipleChoiceQuestion } from '@openvaa/data';
+  import { isEmptyValue, isMultipleChoiceCategoricalQuestion, isPreferenceOrderQuestion } from '@openvaa/data';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { OpenAnswerField } from '#contestant/components/openAnswerField/index.ts';
@@ -40,7 +40,6 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
-  import { isMultiChoiceCountValid } from '#lib/utils/multiChoiceValidity.ts';
   import { getElectionsToShow } from '#lib/utils/questions/index.ts';
   import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
@@ -102,9 +101,9 @@ A write refused because the entity was changed elsewhere since it was read says 
   /** The autosave every answer of the page is stored through, one question at a time. */
   const autosave = createAnswerAutosave({ userData, onFailed: handleFailedWrite });
 
-  /** The open answers written before an answer was chosen, by question id. They are stored with the answer once one is chosen. Replaced whole on every change, so a held text is handed on as it was given, never as a state proxy. */
+  /** The open answers the page holds because their question has no answer: one written before an answer was chosen, or that of a ranking whose answer was deleted, by question id. They are stored with the next answer. Replaced whole on every change, so a held text is handed on as it was given, never as a state proxy. */
   let heldInfo = $state.raw<Record<Id, LocalizedString | string>>({});
-  /** The questions whose multiple-choice selection is outside its limits, and so not stored. */
+  /** The questions whose multiple-choice selection is outside its limits, or whose ranking its bounds do not accept, and so not stored. */
   let outOfRange = $state.raw<Record<Id, true>>({});
 
   /** A copy of `record` without `key`. */
@@ -117,23 +116,31 @@ A write refused because the entity was changed elsewhere since it was read says 
   const holdsUnstored = $derived(Object.keys(heldInfo).length > 0 || Object.keys(outOfRange).length > 0);
 
   /**
-   * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits is not stored.
+   * Store an answer chosen in a question's input, with an open answer the page holds for it. A multiple-choice selection outside its limits, or a non-empty ranking its bounds do not accept, is not stored. An emptied ranking deletes the stored answer, or one whose write is staged, and the page holds its open answer where the question takes one; with neither, its draft is dropped.
    */
   function handleValueChange({ value, question }: { value: unknown; question: AnyQuestionVariant }): void {
     if (answersLocked) return;
-    if (isMultipleChoiceQuestion(question) && Array.isArray(value)) {
-      const { minSelections, maxSelections } = getCustomData(question);
-      if (
-        !isMultiChoiceCountValid({
-          count: value.length,
-          minSelections,
-          maxSelections,
-          choiceCount: question.choices.length
-        })
-      ) {
-        outOfRange = { ...outOfRange, [question.id]: true };
+    if (isPreferenceOrderQuestion(question) && Array.isArray(value) && value.length === 0) {
+      outOfRange = without(outOfRange, question.id);
+      const stored =
+        !isEmptyValue(userData.savedEntityData?.answers?.[question.id]?.value) ||
+        autosave.lastStaged(question.id) !== undefined;
+      if (!stored) {
+        userData.resetAnswer(question.id);
         return;
       }
+      const info = userData.current?.entity.answers?.[question.id]?.info ?? heldInfo[question.id];
+      if (getCustomData(question).allowOpen && !isEmptyValue(info)) heldInfo = { ...heldInfo, [question.id]: info };
+      autosave.stage(question.id, null);
+      return;
+    }
+    if (
+      (isMultipleChoiceCategoricalQuestion(question) || isPreferenceOrderQuestion(question)) &&
+      Array.isArray(value) &&
+      !question.isAnswered({ value })
+    ) {
+      outOfRange = { ...outOfRange, [question.id]: true };
+      return;
     }
     outOfRange = without(outOfRange, question.id);
     const answer = { ...userData.current?.entity.answers?.[question.id], value } as LocalizedAnswer;
