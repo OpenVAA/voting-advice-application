@@ -4,7 +4,7 @@ milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
 status: ready_to_plan
-stopped_at: Phase 215 complete (2/2) — ready to discuss Phase 216
+stopped_at: Phase 216 context gathered (all ★ options applied, operator away) — ready to plan
 last_updated: 2026-12-11T06:00:35.280Z
 last_activity: 2026-12-11
 progress:
@@ -27,15 +27,15 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 ## Current Position
 
 Phase: 216
-Plan: 2 of 2
-Status: Ready to plan
+Plan: Not started
+Status: Context gathered (discussion points applied as recommended, operator away) — ready to plan
 Last activity: 2026-12-11
 
-Progress: [██████████] 100%
+Progress: [████████░░] 83%
 
 ## Progress
 
-**Phases Complete:** 0 of 6
+**Phases Complete:** 5 of 6
 **Current Plan:** Not started
 **Last full run on record:** `tests/e2e-runs/215-full`, 1018/1018 at `f798cb43a` (Phase 215's closing run, made after its review fixes). It is the baseline the next phase's closing run is judged against.
 
@@ -76,7 +76,7 @@ Progress: [██████████] 100%
 ### Decisions
 
 - Phase numbering starts at 211 (210 is the highest phase in any workstream, v2.18's).
-- The base E2E dataset and the demo template gain ranking questions only in Phase 216 (DEV-01), once both apps can answer the type; until then phases prove their behaviour with unit and component tests and targeted runs of existing projects. DEV-02's specs and INPUT-05's route-level axe scan and VoiceOver walk sit in Phase 216 for the same reason.
+- The base E2E dataset and the demo template were to gain ranking questions only in Phase 216 (DEV-01). Phase 213's review fix added base-9 (opinion, partial, matching-neutral) early; Phase 216 adds the info and complete ranking to the base dataset and the demo's rankings. DEV-02's remaining specs and INPUT-05's route-level axe scan and VoiceOver walk sit in Phase 216.
 - Phase 213 owns the ranking branch of `OpinionQuestionInput` (shared by the contestant's opinion pages and the voter's flow) and the ranking kind of `QuestionInput`, so Phases 214 and 215 run in parallel without editing the same file.
 - MATCH-05 (Borda imputation in `apps/frontend/src/lib/utils/matching/imputeParentAnswers.ts`) sits in Phase 211 as a unit-tested pure function; its effect in the results is observed in Phase 215.
 - Every phase closes on one full-suite run (CLAUDE.md); phases of one wave make their closing runs one after the other on the shared stack. Phase 216's run closes the milestone.
@@ -88,7 +88,7 @@ Progress: [██████████] 100%
 - [Phase 211]: 211-03: RankedPreferenceQuestion rejects unknown, repeated and non-string ids before delegating to normalizePreferenceOrder
 - [Phase 211]: 211-04: party ranking imputation is a bucket-average Borda count (unranked share the mean of remaining positions, ties by choice order, truncated to effectiveMax)
 - [Phase 211]: review WR-01 operator ruling (2026-12-10): the imputed party ranking is the partial order the Borda scores support. It ends before the first tie and before choices scoring no more than an unranked choice; ties are never broken by choice order, and a tie at the top imputes nothing
-- [Phase 211]: 211-04: /spike/preference-order listed in PAGES_WITHOUT_PAGEVIEW; remove the entry with the route
+- [Phase 211]: 211-04: /spike/preference-order was listed in PAGES_WITHOUT_PAGEVIEW; the route and the entry were removed in Phase 211 (`f456d2cc4`)
 - [Phase 212]: 212-02: the Supabase provider lifts numeric custom_data.min/max onto number and preferenceOrder rows; dev-seed's rankingBoundsOf delegates to getEffectiveRankingBounds of @openvaa/data
 - [Phase 213]: 213-01: OrderedSelection lives in apps/frontend/src/lib/utils; Input's select-multiple holds no selection arrays of its own
 - [Phase 213]: 213-01: max refuses add on every path (append and drop index), addAll fills only up to max, full is false with no max, clear() ignores removable
@@ -104,7 +104,6 @@ Progress: [██████████] 100%
 
 ### Blockers/Concerns
 
-- Two code changes since `206-full` have no full run: the tracked spike route `apps/frontend/src/routes/spike/preference-order/` and the move icons in `SelectMultiplePart` and `MultipleTextPart` (`7456f4d03`). Phase 211's closing run is the first to cover them; Phase 215 removes the spike route.
 - Phase 216 needs the operator once, at its end: the VoiceOver walk on macOS and iOS (INPUT-05).
 
 ## Deferred Items

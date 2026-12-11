@@ -13,9 +13,9 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 **Standing rules, inherited by every phase below.**
 
 - The cardinal E2E rule holds: no failing E2E test, a test that did not run counts as failed, and there is no known-flaky exemption. Within a phase, plans make targeted per-project runs (each new or rewritten test red first, then green, plus one targeted green run after the plan's last code commit); the phase's final plan, or its verification, makes one complete full-suite run judged against the last full run with the summed test-count deltas (CLAUDE.md, operator ruling of 2026-11-09). Phase 216's full run closes the milestone.
-- **Baseline.** The last full run in this branch's history is `206-full` (1018/1018 at `d8666e2dd`, v2.18). Two code changes since then have no full run: the tracked spike route `apps/frontend/src/routes/spike/preference-order/` and the move icons in `SelectMultiplePart` and `MultipleTextPart` (`7456f4d03`). Phase 211's closing run is the first to cover them.
+- **Baseline.** Each phase's closing full run is judged against the previous one's. The last on record is `tests/e2e-runs/215-full` (1018/1018 at `f798cb43a`), the baseline of Phase 216. (At the milestone's start it was `206-full`; the spike route and the move-icon commit it named were covered by Phase 211's closing run, and the spike route was removed in Phase 211, `f456d2cc4`.)
 - Phases of one wave share one local Supabase stack, so their closing full runs are made one after the other, never at the same time.
-- **The base E2E dataset gains ranking questions only in Phase 216.** The voter journey answers each question of that dataset by its type on its way to results, and the Contestant App's preview opens only once every question is answered, so a ranking question there before both apps can answer it would turn the closing runs of Phases 212 to 215 red. Until Phase 216, phases prove their behaviour with unit and component tests and with targeted runs of the existing projects that drive the routes they change; a browser proof before then needs a dataset of its own.
+- **Ranking questions in the base E2E dataset.** The rule was that the base dataset gains ranking questions only in Phase 216, once both apps can answer the type. Phase 213's review fix added one early, base-9 (`test-e2e-base-qu-opin-base-9-ranking`, opinion, partial, matching-neutral), which both journeys answer; Phase 216 adds the info and complete ranking and the demo template's rankings (see `v2.19-216-DISCUSSION-POINTS.md` §0 facts 2–3).
 - Every user-facing string this milestone adds ships in all seven locales (`da, en, et, fi, fr, lb, sv`).
 - Every new or changed surface passes the WCAG 2.1 AA axe gate.
 - A guard, test or check this milestone adds counts once it has been seen failing (a negative control).
@@ -136,7 +136,7 @@ Plans:
   3. On an entity's page, and in the Contestant App's preview, which shows the same page, a ranking info answer reads as an ordered list of the choice labels followed by the choices it leaves unranked (VOTER-03).
   4. On an entity's opinions, a ranking question shows the entity's ranking and the voter's side by side as a captioned table: rank numbers on the left, the entity on the left and the voter on the right under the headings the Likert display uses, and a rank where both chose the same item as one cell spanning both sides whose text names both sides to a screen reader (VOTER-04).
 **Operator**: none.
-**Notes**: `RankingDisplay`, `RankingCompare` and `RankNumber` come from the spike route; once they have moved into `apps/frontend/src/lib/`, this phase removes `apps/frontend/src/routes/spike/preference-order/` from the tree.
+**Notes**: `RankingDisplay` and `RankingCompare` were copied from the spike stash `.planning/spikes/044-preference-order-demo/source/`; the spike route itself had already been removed in Phase 211 (`f456d2cc4`), so this phase removed nothing from `routes/`.
 **Plans**: 2 plans
 
 Plans:
