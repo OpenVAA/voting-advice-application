@@ -9,13 +9,14 @@
  * 4. **What an edit hands the store.** A name as a plain value by locale, a colour as an object holding `normal` alone, or `null`.
  * 5. **Nothing of the entity's nominations.** The page has no section, heading or field for them whatever the store holds, and looks nothing up on the data root.
  * 6. **The three outcomes of a save.** A stored save navigates, after the list of the user's entities is read again when it shows a stored property. A refused name and a failed save stay on the page, each with its own sentence in the one message region, and with focus on the Save button. A failed save reads the answers lock alone, and runs no load again unless that read finds answers locked: then the page's data is read again and the page shows the answers-locked note and no failure, with focus on the Return button. While the lock is read as open, or cannot be read, the page stays as it is, with its edits, and says that the save failed. The store's `save`, the lock's reader and the navigation module's `goto` and `invalidateAll` are spies.
- * 7. **A field that holds an entry it refused.** While a web address field or the colour field holds an entry that is not one, Save stores nothing: it stays focusable, is described by the sentence naming the field, and a press moves focus to the field. The sentence about the required fields describes Save while one is unanswered.
+ * 7. **A field that holds an entry it refused.** While a web address field or the colour field holds an entry that is not one, or a ranking holds one its bounds do not accept, Save stores nothing: it stays focusable, is described by the sentence naming the field, and a press moves focus to the field, for a ranking to the first enabled button of its input. The sentence about the required fields describes Save while one is unanswered. An emptied ranking drafts the deletion of its stored answer, or drops its draft when none is stored.
  * 8. **The Save button's label and where a stored save leads.** The label follows the saved data with the draft, and the target follows the entity's task state as the save leaves it. The fake context's task state is the real `taskStateOf` over the box's saved facts, and a fake save rewrites the box before it resolves, so a case can tell a target read after the save from one computed before it.
  *
  * The fake context is the shared `fakeContestantContext`: its members are reactive behind getters over one raw state box, as the real accessors are. The box is raw so that the user data a case puts in it reaches an `Input` as the plain object the real store hands out. Messages are their keys, except the two locked name sentences, which are their keys followed by the support link's placeholder.
  */
 
 import { log } from '@openvaa/app-shared';
+import { DataRoot, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
@@ -58,6 +59,8 @@ type Box = {
   hasUnsaved: boolean;
   /** The ids of the drafted answers. */
   unsavedQuestionIds: Array<string>;
+  /** The saved answers by question id, without the draft. Unset, the current data's answers stand for them. */
+  savedAnswers?: Record<string, unknown>;
   /** The staged properties. Unset, a case that is unsaved with no drafted answer stands for one staged property. */
   unsavedProperties?: Array<string>;
   infoQuestions: Array<FakeQuestion>;
@@ -90,6 +93,7 @@ const {
   setProperty,
   resetProperty,
   setAnswer,
+  resetAnswer,
   save,
   saveAnswers,
   resetUnsaved,
@@ -105,6 +109,7 @@ const {
   setProperty: vi.fn(),
   resetProperty: vi.fn(),
   setAnswer: vi.fn(),
+  resetAnswer: vi.fn(),
   save: vi.fn(),
   saveAnswers: vi.fn(),
   resetUnsaved: vi.fn(),
@@ -143,6 +148,9 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     get unsavedQuestionIds() {
       return held.current.unsavedQuestionIds;
     },
+    get savedEntityData() {
+      return { answers: held.current.savedAnswers ?? held.current.current?.entity.answers ?? {} };
+    },
     get unsavedProperties() {
       const facts = held.current;
       return facts.unsavedProperties ?? (facts.hasUnsaved && facts.unsavedQuestionIds.length === 0 ? ['image'] : []);
@@ -150,6 +158,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     setProperty,
     resetProperty,
     setAnswer,
+    resetAnswer,
     save,
     saveAnswers,
     /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
@@ -1804,5 +1813,156 @@ describe('profile page — a field that holds an entry it refused', () => {
 
     expect(note?.getAttribute('aria-hidden')).toBe('true');
     expect(submitOf(target).hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('profile page — an info ranking', () => {
+  const root = new DataRoot();
+  /** An info ranking of two or three of its four choices. */
+  const BOUNDED = new PreferenceOrderQuestion({
+    root,
+    data: {
+      id: 'q-rank',
+      type: QUESTION_TYPE.PreferenceOrder,
+      name: 'Priorities',
+      categoryId: 'info',
+      choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: `Option ${id}` })),
+      min: 2,
+      max: 3
+    }
+  });
+  /** An info ranking with no bounds, which every one of its three choices must be in. */
+  const COMPLETE = new PreferenceOrderQuestion({
+    root,
+    data: {
+      id: 'q-complete',
+      type: QUESTION_TYPE.PreferenceOrder,
+      name: 'Order',
+      categoryId: 'info',
+      choices: ['a', 'b', 'c'].map((id) => ({ id, label: `Option ${id}` }))
+    }
+  });
+  const SAVE_REASON = '[data-testid="profile-save-reason"]';
+
+  /** The candidate's data holding `answers`, as the store hands it out. */
+  function dataWith(answers: Record<string, unknown>): EntityUserData<true> {
+    const data = candidateData();
+    return { ...data, entity: { ...data.entity, answers } } as unknown as EntityUserData<true>;
+  }
+
+  beforeEach(() => {
+    goto.mockResolvedValue(undefined);
+    save.mockResolvedValue({ type: 'success', listedPropertySaved: false });
+    // The store's draft, as the real store keeps it: the current answers are the saved ones with the draft over them.
+    setAnswer.mockImplementation((id: string, answer: unknown) => {
+      const current = box.current.current!;
+      box.set({
+        current: dataWith({ ...current.entity.answers, [id]: answer }),
+        unsavedQuestionIds: [...new Set([...box.current.unsavedQuestionIds, id])],
+        hasUnsaved: true
+      });
+    });
+    resetAnswer.mockImplementation((id: string) => {
+      const { [id]: _dropped, ...answers } = box.current.current!.entity.answers ?? {};
+      const unsavedQuestionIds = box.current.unsavedQuestionIds.filter((candidate) => candidate !== id);
+      box.set({ current: dataWith(answers), unsavedQuestionIds, hasUnsaved: unsavedQuestionIds.length > 0 });
+    });
+  });
+
+  function renderRanking(question: PreferenceOrderQuestion, saved: Record<string, unknown> = {}): HTMLElement {
+    return render({
+      selectedEntity: CANDIDATE,
+      current: dataWith(saved),
+      savedAnswers: saved,
+      infoQuestions: [question as unknown as FakeQuestion]
+    });
+  }
+
+  function itemOf(target: HTMLElement): HTMLElement {
+    const item = target.querySelector<HTMLElement>('[data-testid="contestant-profile-info-item"]');
+    expect(item, 'the ranking should be rendered').not.toBeNull();
+    return item!;
+  }
+
+  /** Press a button of the ranking and let the page take what it reported. */
+  function press(button: HTMLButtonElement | null | undefined): void {
+    expect(button, 'the button should be rendered').toBeTruthy();
+    button!.click();
+    flushSync();
+  }
+
+  /** The pool button of a choice. */
+  function poolButton(target: HTMLElement, label: string): HTMLButtonElement | undefined {
+    return [...itemOf(target).querySelectorAll<HTMLButtonElement>('[data-testid="ranking-pool"] button')].find(
+      (button) => button.textContent?.trim() === label
+    );
+  }
+
+  it('drafts the deletion of a stored ranking once it is emptied, and Save stores it', async () => {
+    const target = renderRanking(BOUNDED, { [BOUNDED.id]: { value: ['a', 'b'] } });
+
+    press(itemOf(target).querySelector<HTMLButtonElement>('[data-remove]'));
+    press(itemOf(target).querySelector<HTMLButtonElement>('[data-remove]'));
+
+    expect(setAnswer).toHaveBeenLastCalledWith(BOUNDED.id, null);
+    expect(target.querySelector(SAVE_REASON)).toBeNull();
+    await pressSave(target);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the draft of an emptied ranking that has no stored answer', () => {
+    const target = renderRanking(BOUNDED);
+
+    press(poolButton(target, 'Option a'));
+    press(itemOf(target).querySelector<HTMLButtonElement>('[data-remove]'));
+
+    expect(resetAnswer).toHaveBeenCalledWith(BOUNDED.id);
+    expect(setAnswer).not.toHaveBeenCalledWith(BOUNDED.id, null);
+  });
+
+  it('keeps Save from storing a ranking its bounds do not accept, names it, moves focus into it when pressed, and asks before leaving', async () => {
+    const target = renderRanking(BOUNDED);
+
+    press(poolButton(target, 'Option a'));
+
+    expect(setAnswer).toHaveBeenLastCalledWith(BOUNDED.id, { value: ['a'] });
+    const submit = submitOf(target);
+    expect(submit.disabled, 'Save stays in the Tab order').toBe(false);
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    const reason = target.querySelector<HTMLElement>(SAVE_REASON);
+    expect(reason?.textContent?.trim()).toBe('contestantApp.basicInfo.invalidField');
+    expect(submit.getAttribute('aria-describedby')?.split(' ')).toContain(reason?.id);
+    expect(hasActiveNavigationGuard()).toBe(true);
+
+    await pressSave(target);
+
+    expect(save).not.toHaveBeenCalled();
+    const focused = document.activeElement as HTMLButtonElement | null;
+    expect(focused?.tagName).toBe('BUTTON');
+    expect(focused?.disabled).toBe(false);
+    expect(itemOf(target).contains(focused)).toBe(true);
+
+    press(poolButton(target, 'Option b'));
+    expect(target.querySelector(SAVE_REASON)).toBeNull();
+    await pressSave(target);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Save from storing a partial ranking of a question that takes a complete one, and stores it once complete', async () => {
+    const target = renderRanking(COMPLETE);
+
+    press(poolButton(target, 'Option c'));
+    press(poolButton(target, 'Option a'));
+
+    expect(setAnswer).toHaveBeenLastCalledWith(COMPLETE.id, { value: ['c', 'a'] });
+    expect(target.querySelector(SAVE_REASON)?.textContent?.trim()).toBe('contestantApp.basicInfo.invalidField');
+    await pressSave(target);
+    expect(save).not.toHaveBeenCalled();
+
+    press(poolButton(target, 'Option b'));
+    expect(setAnswer).toHaveBeenLastCalledWith(COMPLETE.id, { value: ['c', 'a', 'b'] });
+    expect(target.querySelector(SAVE_REASON)).toBeNull();
+    await pressSave(target);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });

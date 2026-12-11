@@ -8,7 +8,7 @@ Shows the basic information of the entity the user edits, a candidate or an orga
 - Under the name fields, `NameChangeRequest` shows the entity's pending name change request and the administrators' decisions, and offers a request while the names are locked because the entity is confirmed. A request goes to the administrators and never through Save. While an administrator acts as the entity, both are shown read-only.
 - The editable section holds the image, an organization's colour and the editable info questions. They are locked only while answers are locked. The editable info questions are grouped under their categories' headings when they span more than one category. Beside the thumbnail of an image that is shown, in the same row, a Trash icon button stages its removal, which a save stores; it is not shown while answers are locked.
 - A long-text info answer is stored as it is typed, once typing pauses and when its field is left, with a status line under the field that says whether it is being saved, is saved or could not be saved yet. The question about unsaved changes and Cancel leave such an answer alone only while its draft is what the autosave is storing; a text that could not be saved stays drafted and is stored by the next change or by Save.
-- A field that holds an entry it refused, such as a web address that is not one, keeps Save from storing anything: the button stays focusable but is marked unavailable, the sentence above it names the first such field and describes it, and a press of it moves focus to that field. Leaving the page while a field holds such an entry asks first, and Cancel is offered.
+- A field that holds an entry it refused, such as a web address that is not one or a ranking its bounds do not accept, keeps Save from storing anything: the button stays focusable but is marked unavailable, the sentence above it names the first such field and describes it, and a press of it moves focus to that field, for a ranking to the first enabled button of its input. Leaving the page while a field holds such an entry asks first, and Cancel is offered. Emptying a ranking drafts the deletion of its stored answer, which Save stores.
 - One Save button stores every edit of the page. A stored save leads on: to the questions list when the profile is then complete and an opinion question is unanswered, and to the entity's home otherwise. The button's label says which before the save, from the saved data with the draft. A save that fails, one in which the backend refuses a changed name because the entity has been confirmed, and one the backend refuses because the entity was changed elsewhere since it was read stay on the page: each puts its own sentence into the message region above the button, which is in the document from the start so that the message is announced, and focus returns to the button. A save that fails first reads the answers lock alone, from the stored settings: when answers are locked, the page's data is read again and the note that answers can no longer be edited says why in place of the failure, and focus moves to the Return button that replaces Save. Otherwise no load runs again, because a load that reruns after a fault can sign the user out or replace the page, and the page keeps its edits. After a save refused because the entity changed elsewhere, the store has read the entity again and kept the edits, so the page shows the current data under them, and the next press of Save stores them. An autosaved answer refused the same way says so in its status line, which offers a button that saves it again.
 
 Which fields a profile has, and every text that differs between the two entity types, is read from the descriptor of the selected entity's type, or is a text whose key the page builds from that type. Whether a name field is editable is one rule for both types. Both are read from the list of the user's entities, so they are right on the server and before the entity's data is in the store.
@@ -21,6 +21,7 @@ Which fields a profile has, and every text that differs between the two entity t
 
 <script lang="ts">
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
+  import { isEmptyValue, isPreferenceOrderQuestion } from '@openvaa/data';
   import { tick } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
   import { EntityProfileFields } from '#contestant/components/entityProfileFields/index.ts';
@@ -248,9 +249,25 @@ Which fields a profile has, and every text that differs between the two entity t
         control: () => editableFields?.querySelector<HTMLElement>('[data-testid="profile-color-hex"]')
       };
     }
-    const question = editableInfoQuestions.find((q) => infoErrors[q.id]);
-    return question && { label: question.name, control: () => document.getElementById(question.id) };
+    const question = editableInfoQuestions.find((q) => infoErrors[q.id] || holdsRefusedRanking(q));
+    if (!question) return undefined;
+    return {
+      label: question.name,
+      control: () =>
+        infoErrors[question.id]
+          ? document.getElementById(question.id)
+          : editableFields?.querySelector<HTMLElement>(`[data-question-id="${question.id}"] button:not([disabled])`)
+    };
   });
+
+  /**
+   * Whether a question is a ranking whose draft holds a ranking its bounds do not accept. A stored ranking that is not drafted does not count.
+   */
+  function holdsRefusedRanking(question: AnyQuestionVariant): boolean {
+    if (!isPreferenceOrderQuestion(question) || !userData.unsavedQuestionIds.includes(question.id)) return false;
+    const value = userData.current?.entity.answers?.[question.id]?.value;
+    return Array.isArray(value) && value.length > 0 && !question.isAnswered({ value });
+  }
 
   /**
    * Move focus to the field whose refused entry keeps Save from storing the page.
@@ -345,7 +362,15 @@ Which fields a profile has, and every text that differs between the two entity t
     userData.setProperty('organization', 'color', typeof value === 'string' ? { normal: value } : null);
   }
 
+  /**
+   * Draft an answer chosen in an info question's input. An emptied ranking drafts the deletion of its stored answer, or drops its draft when none is stored.
+   */
   function handleQuestionInputChange({ value, question }: { value: unknown; question: AnyQuestionVariant }): void {
+    if (isPreferenceOrderQuestion(question) && Array.isArray(value) && value.length === 0) {
+      if (isEmptyValue(userData.savedEntityData?.answers?.[question.id]?.value)) userData.resetAnswer(question.id);
+      else userData.setAnswer(question.id, null);
+      return;
+    }
     const answer = { value } as LocalizedAnswer;
     userData.setAnswer(question.id, answer);
   }
@@ -433,7 +458,7 @@ Which fields a profile has, and every text that differs between the two entity t
 <!-- One editable info question -->
 {#snippet infoQuestionItem(question: AnyQuestionVariant)}
   {@const answer = userData.current?.entity.answers?.[question.id]}
-  <div data-testid="contestant-profile-info-item">
+  <div data-testid="contestant-profile-info-item" data-question-id={question.id}>
     {#if getCustomData(question).longText}
       <QuestionInput
         {question}
