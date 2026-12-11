@@ -28,6 +28,7 @@
  *   18.   Edit Q1: change choice + change info + clickContinue → overview
  *         shows updated values.
  *   18.5-18.7. The multi-choice, categorical, boolean and ranking opinion questions' type-specific inputs; the ranking is answered by keyboard through its pool and move buttons, Save gated by its bounds, and its saved order shown on the list and on the question's page after a reload.
+ *   18.8. ranking opinion — cleared on the overview: stored as unanswered, also after a reload, then answered again. Removing both ranked rows deletes the stored answer at once, the progress counts one more unanswered question before and after a reload, and ranking two choices again answers it.
  *   19.   Walk remaining opinion questions (first choice, clickContinue) then the home lists three complete tasks + the preview open.
  *   20.   Overview shows completion message + no continue prompt.
  *   21.   Preview renders all info answers + portrait + opinion answers + NO voter-comparison messaging.
@@ -955,6 +956,40 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await page.reload();
       await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], { timeout: TIMEOUTS.slowPage });
       await contestantQuestionsOverviewPage.goToPage();
+    });
+
+    // ============== Step 18.8: ranking cleared on the overview =========
+
+    // Removing every ranked row of a stored ranking on the overview deletes its answer through the autosave: the question counts as unanswered at once and after a reload, which reads it from the database. Ranking two choices again stores the order 18.7 saved, so the steps after this one see the same answers.
+    await test.step('18.8. ranking opinion — cleared on the overview: stored as unanswered, also after a reload, then answered again', async () => {
+      const label = /\[qu-opin-base-9-ranking\]/;
+      await contestantQuestionsOverviewPage.expandAllCategories();
+      const card = contestantQuestionsOverviewPage.getQuestionCard(label).first();
+      await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
+      // The counts are read from the progress bar rather than copied from the seed.
+      const bar = page.getByRole('progressbar');
+      await expect(bar).toBeVisible({ timeout: TIMEOUTS.page });
+      const total = Number(await bar.getAttribute('max'));
+      const answered = await bar.evaluate((element) => (element as HTMLProgressElement).value);
+
+      await card.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
+      await expect(rankedLabels(card)).toHaveText(['Rank option A']);
+      await card.getByRole('button', { name: /^Remove Rank option A from the ranking/ }).press('Enter');
+      await expect(rankedLabels(card)).toHaveCount(0);
+      await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
+      await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
+
+      await page.reload();
+      await contestantQuestionsOverviewPage.expandAllCategories();
+      await expect(rankedLabels(card)).toHaveCount(0, { timeout: TIMEOUTS.slowPage });
+      await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
+
+      const pool = rankingPoolButtons(card);
+      await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+      await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+      await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
+      await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
+      await contestantQuestionsOverviewPage.expectProgress({ answered, total });
     });
 
     // ============== Step 19: walk remaining opinions ======================
