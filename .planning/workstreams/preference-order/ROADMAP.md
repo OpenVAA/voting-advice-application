@@ -178,7 +178,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | 212 | 2/2 | Complete    | 2026-12-10 |
 | 213 | 3/3 | Complete    | 2026-12-10 |
 | 214 | 2/2 | Complete    | 2026-12-11 |
-| 215 | 2/2 | Complete   | 2026-12-11 |
+| 215 | 2/2 | Complete    | 2026-12-11 |
 | 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
 | Total | | | 25 |
 
