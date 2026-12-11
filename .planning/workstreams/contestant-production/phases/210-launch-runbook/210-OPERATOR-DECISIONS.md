@@ -245,3 +245,20 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
 - **To reverse:** read the count (todo `2026-12-11-210-staging-posthog-exception-count-not-read.md`) and set OPS-04
   Complete, or rule the PostHog half waived; run the budget halves (`210-session.sh --part staging-auth --from 5
   --budget both`) and close the pre-launch todo with the verdict.
+
+## 210-07-C: the confirm-page race is fixed in the test fixture; the product's pre-hydration press is a todo
+
+- **Decided:** `invitation-landing.spec.ts:104` failed in two of the three full runs that reached it (`210-full-2`,
+  `210-full-4`), both under a host load average above 20. The trace of `210-full-4` shows Continue pressed before
+  the confirm page had hydrated: the form posted natively (`POST /auth/confirm` 303, `GET /contestant` 303), the
+  next hop `GET /admin/contestants` was cancelled, and the browser was left on `/auth/confirm` with the link spent.
+  Diagnosis from that trace alone, not reproduced in isolation. The fixture's `pressContinue` now waits for the
+  page's hydration (the post-navigation focus reset) before it presses, as `helpers/navigation.ts` prescribes for a
+  press that must be the application's own (`c9e7db150`). The product side, a person who presses before the page
+  has hydrated, is recorded as todo `2026-12-11-210-confirm-page-press-before-hydration.md`, not changed.
+- **Alternatives:** change the confirm page (disable Continue until it has hydrated, which takes the form's no-script
+  path away, or make the action's landing survive the router's start); keep re-running until the test passes.
+- **Why:** an auth page's behaviour is not this plan's to change in the phase's last plan, and re-running a red test
+  until it passes is what the E2E rule forbids. The fixture change is two lines and is reversed by one revert.
+- **To reverse:** revert `c9e7db150`; or settle the product question in the todo and drop the fixture's wait if the
+  page itself is made safe to press early.

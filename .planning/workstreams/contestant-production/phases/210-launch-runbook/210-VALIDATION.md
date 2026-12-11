@@ -1,7 +1,7 @@
 ---
 phase: 210
 slug: launch-runbook
-status: executing
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-12-08
@@ -57,7 +57,7 @@ created: 2026-12-08
 | 210-06-03 | 06 | 4 | OPS-04 | T-210-19, T-210-21 | the approval is the operator's own message, asked only with no marker and no open gate | operator checkpoint (blocking-human) | `grep -E "^APPROVAL=" 210-06-SUMMARY.md` | — | ✅ green |
 | 210-07-01 | 07 | 5 | OPS-04 | T-210-22, T-210-23 | evidence from record lines; no ref or uuid but staging's; approved commands unchanged (hash against `APPROVAL_HEAD`) | grep + link check | the counts of the plan's verify; `validate:links --check` | — | ✅ green |
 | 210-07-02 | 07 | 5 | OPS-04 | T-210-24 | OPS-04 Complete only with SC1 to SC4's evidence | grep | `grep -n OPS-04 REQUIREMENTS.md`; the todo's path | ✅ | ✅ green |
-| 210-07-03 | 07 | 5 | OPS-04 | T-210-25 | the phase gates and one complete green full run | full E2E + gates | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/210-full --no-db-reset --no-watch` | ✅ | ⬜ pending |
+| 210-07-03 | 07 | 5 | OPS-04 | T-210-25 | the phase gates and one complete green full run | full E2E + gates | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/210-full --no-db-reset --no-watch` (green as `210-full-5`, 1018/1018) | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
