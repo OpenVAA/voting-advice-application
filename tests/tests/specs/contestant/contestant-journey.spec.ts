@@ -19,6 +19,7 @@
  *   11.   Candidate home lists the same tasks after signing in again.
  *   12.   The nominations view shows the invitation's nomination, unconfirmed, and its Return leads home; the profile renders static info + filtered questions partition + required badge on the required text question.
  *   13.   Portrait upload error paths (invalid file + oversize file) + valid upload + fill all info questions EXCEPT the required one and the first one + submit + assert the home's list as before: the required field is empty, so the profile is incomplete and the preview closed.
+ *   13.6. The info ranking, a complete one, by keyboard: Save blocked by it while two of three are ranked, Move up, Start over (focus on the pool), ranked C, A, B, saved, and shown in that order after a reload.
  *   14.   Revisit profile; fill the required field; submit → questions
  *         overview.
  *   15.   Questions overview shows intro message; clickStart → first
@@ -31,7 +32,7 @@
  *   18.8. ranking opinion — cleared on the overview: stored as unanswered, also after a reload, then answered again. Removing both ranked rows deletes the stored answer at once, the progress counts one more unanswered question before and after a reload, and ranking two choices again answers it.
  *   19.   Walk remaining opinion questions (first choice, clickContinue) then the home lists three complete tasks + the preview open.
  *   20.   Overview shows completion message + no continue prompt.
- *   21.   Preview renders all info answers + portrait + opinion answers + NO voter-comparison messaging.
+ *   21.   Preview renders all info answers + portrait + opinion answers + the info ranking and the opinion ranking as the candidate's own ordered lists + NO voter-comparison messaging.
  *   22.   Final logout without dialog (post-completion path) → /contestant/login.
  *
  * Rigidity contract:
@@ -59,6 +60,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '../../fixtures/contestant/contestant-journey';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import {
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,
@@ -747,6 +749,59 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       });
     });
 
+    // ============== Step 13.6: a complete info ranking on the profile ====
+
+    // The info ranking sets no bounds, so its answer must rank every choice: with one or two ranked Save is blocked by it, the input offers Start over and no Remove. The order saved is read back after a reload, which reads it from the database.
+    await test.step('13.6. profile: a complete info ranking by keyboard — Save blocked until all are ranked, Move up, Start over, saved order shown after a reload', async () => {
+      const label = /\[qu-info-ranking\]/;
+      await contestantHomePage.clickTask('profile');
+      await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
+      const input = contestantProfilePage.getQuestion(label).first();
+      const pool = rankingPoolButtons(input);
+      await expect(pool).toHaveCount(3, { timeout: TIMEOUTS.page });
+      await expect(input.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+
+      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
+      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B']);
+      await contestantProfilePage.expectSaveBlockedBy(label);
+      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B', 'Ranked info C']);
+      await expect(page.getByTestId(testIds.contestant.profile.saveReason)).toBeHidden({ timeout: TIMEOUTS.page });
+
+      await input.getByRole('button', { name: /^Move Ranked info C up/ }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info C', 'Ranked info B']);
+
+      // Start over empties the ranking and puts focus on the pool's first row.
+      await input.getByTestId(testIds.shared.ranking.startOver).press('Enter');
+      await expect(rankedLabels(input)).toHaveCount(0);
+      await expect(pool).toHaveCount(3);
+      await expect(pool.first()).toBeFocused();
+
+      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
+      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
+      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info C', 'Ranked info A', 'Ranked info B']);
+      await createPageGeometry(page).expectWithinViewportWidth(input, 'the info ranking');
+      await createPageGeometry(page).expectNoHorizontalOverflow();
+
+      // With the required field still empty, the save leads to the entity's home.
+      await contestantProfilePage.submit();
+      await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
+      await contestantHomePage.clickTask('profile');
+      await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
+      await contestantProfilePage.reload();
+      await expect(rankedLabels(contestantProfilePage.getQuestion(label).first())).toHaveText(
+        ['Ranked info C', 'Ranked info A', 'Ranked info B'],
+        { timeout: TIMEOUTS.slowPage }
+      );
+      await contestantProfilePage.submit();
+      await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
+      await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    });
+
     // ============== Step 14: revisit profile + fill required + advance ===
 
     await test.step('14. profile: revisit + fill required + submit → questions overview', async () => {
@@ -1055,8 +1110,19 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // multipleText round-trip (candidate leg): both values filled in step 13 must appear verbatim in the multipleText info answer. Assert the distinct [MULTITEXT-1]/[MULTITEXT-2] marker tokens so no normalization / encoding mangling can silently pass.
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-1\]/);
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-2\]/);
+      // The info ranking saved in step 13.6, in its order, on the info tab.
+      await contestantPreviewPage.expectRanking(
+        /\[qu-info-ranking\]/,
+        ['Ranked info C', 'Ranked info A', 'Ranked info B'],
+        { tab: 'info' }
+      );
       // Opinion answer round-trip: Q1 was edited to choice index 1 in step 18.
       await contestantPreviewPage.expectOpinionAnswer(/\[qu-opin-base-1-likert5\]/, 1);
+      // The opinion ranking stored in step 18.8, a partial one, the candidate's own and alone: the preview has no voter side.
+      await contestantPreviewPage.expectRanking(/\[qu-opin-base-9-ranking\]/, ['Rank option A', 'Rank option B'], {
+        tab: 'opinions',
+        unranked: true
+      });
       // No voter-comparison messaging — score-gauge + sub-matches absent.
       await contestantPreviewPage.expectNoVoterComparison();
     });

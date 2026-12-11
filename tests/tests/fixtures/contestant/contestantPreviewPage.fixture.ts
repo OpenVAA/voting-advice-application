@@ -13,6 +13,7 @@
  *  - expectFitsViewport()                         — assert that the page, with its card loaded, is no wider than its viewport.
  *  - expectInfoAnswer(qName, aValue)              — assert the named info question is rendered AND its answer value matches.
  *  - expectOpinionAnswer(qName, aNthChecked)      — assert the named opinion question is rendered; aNthChecked = 0-indexed checked choice OR null for "rendered-but-unanswered".
+ *  - expectRanking(qName, labels, { tab, unranked }) — on the tab given, assert the named ranking question shows the candidate's ranking as an ordered list reading `labels`, with a line naming the unranked choices iff `unranked`, and no comparison table.
  *  - expectPortraitVisible()                      — assert the candidate portrait image is in DOM.
  *  - expectNoVoterComparison()                    — assert NO voter-comparison sub-match messaging is rendered (the preview view is from the candidate's perspective, so "you and X agree"-type text must not appear).
  *
@@ -157,6 +158,27 @@ export function createContestantPreviewPage(page: Page) {
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
       const choiceLabel = choice.locator('xpath=..');
       await expect(choiceLabel.getByTestId(testIds.voter.entityDetail.entitySelectedAnswer)).toHaveCount(1);
+    },
+
+    /**
+     * On the tab `tab`, assert the ranking question matching `qName` shows the candidate's own ranking as an ordered list whose choice labels read `labels`, in that order, followed by the line naming the choices left unranked iff `unranked` (a partial ranking), and no table comparing it with a voter's.
+     */
+    async expectRanking(
+      qName: string | RegExp,
+      labels: Array<string | RegExp>,
+      { tab, unranked = false }: { tab: 'info' | 'opinions'; unranked?: boolean }
+    ): Promise<void> {
+      const c = container();
+      await c.getByRole('tab', { name: TAB_LABELS[tab] }).click();
+      const block = c
+        .getByTestId(tab === 'info' ? testIds.voter.results.infoItem : testIds.voter.entityDetail.opinionQuestion)
+        .filter({ hasText: qName })
+        .first();
+      await expect(block).toBeVisible();
+      const display = block.getByTestId(testIds.shared.ranking.display);
+      await expect(display.getByTestId(testIds.shared.ranking.displayLabel)).toHaveText(labels);
+      await expect(block.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(unranked ? 1 : 0);
+      await expect(block.getByTestId(testIds.shared.ranking.compare)).toHaveCount(0);
     },
 
     /**
