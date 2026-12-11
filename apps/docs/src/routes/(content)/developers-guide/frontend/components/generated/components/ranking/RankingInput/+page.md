@@ -2,16 +2,16 @@
 
 An input that ranks choices in order of preference. The choices not yet ranked form a pool below the ranking; pressing one adds it to the end of the ranking, and each ranked row has a Move up and a Move down button.
 
-How many choices must be ranked follows the effective bounds of `min` and `max` (`getEffectiveRankingBounds` from `@openvaa/data`). The component uses them to choose its controls, the cap and the colour of the count sentence only: the caller decides whether a value is valid.
+How many choices must be ranked follows the effective bounds of `minSelections` and `maxSelections` (`getEffectiveSelectionBounds` from `@openvaa/data`). The component uses them to choose its controls, the cap and the colour of the count sentence only: the caller decides whether a value is valid.
 
 - Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
-- `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. `disabled` renders every control disabled.
+- `locked` shows the ranking as `RankingDisplay` does, with no control. `disabled` renders every control disabled.
 
 ### Properties
 
-See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group.
+See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group; an `aria-describedby` is placed before the group's own descriptions.
 
 ### Bindable functions
 
