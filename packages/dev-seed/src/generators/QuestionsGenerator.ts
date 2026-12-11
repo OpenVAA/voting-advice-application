@@ -59,8 +59,8 @@ const TYPE_ROTATION = [
   'text'
 ] as const satisfies ReadonlyArray<Enums<'question_type'>>;
 
-/** The question types that take the categorical choice set. */
-const CATEGORICAL_TYPES: ReadonlyArray<Enums<'question_type'>> = [
+/** The question types that take the three-choice categorical set, `CATEGORICAL_3`: the categorical types and rankings. */
+const CATEGORICAL_CHOICE_SET_TYPES: ReadonlyArray<Enums<'question_type'>> = [
   'singleChoiceCategorical',
   'multipleChoiceCategorical',
   'preferenceOrder'
@@ -74,7 +74,7 @@ const CATEGORICAL_TYPES: ReadonlyArray<Enums<'question_type'>> = [
  */
 export function choicesForType(type: Enums<'question_type'>): Array<{ id: string; label: { en: string } }> | undefined {
   if (type === 'singleChoiceOrdinal') return LIKERT_5;
-  if (CATEGORICAL_TYPES.includes(type)) return CATEGORICAL_3;
+  if (CATEGORICAL_CHOICE_SET_TYPES.includes(type)) return CATEGORICAL_3;
   return undefined;
 }
 
