@@ -179,7 +179,6 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
     {#if providerSignInOffered}
       <Button
         type="button"
-        variant="main"
         text={t('contestantApp.login.signInWithIdentityProvider')}
         disabled={!mounted}
         loading={leaving}
