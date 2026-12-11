@@ -5,6 +5,8 @@
  *
  * Soft-assertion posture: this is ONE long serial walk, so a hard failure anywhere truncates the traversal and hides every check after it. Visibility assertions therefore use the soft modifier deliberately — one broken card reports and the walk continues, so a single run surfaces every defect rather than only the first. Load-bearing preconditions (navigation anchors, gates, data state) stay hard, because walking past those produces noise rather than information.
  *
+ * The info ranking's checks on the candidate's info tab are soft like every other per-item check of that step: a wrong order or a stray "Not ranked" line reports, and the walk continues to the opinions tab.
+ *
  * The count is deliberately NOT restated here. It lives in SOFT_ASSERTION_BUDGETS in tests/playwright.config.ts, which counts this file at config load and throws on any divergence, in either direction. A number in a comment goes stale; a number the harness checks cannot.
  *
  * Lint posture: all defensive `if (count > 0) { expect(...) }` patterns are hoisted into module-scope helper functions (below). The `playwright/no-conditional-in-test` rule fires only inside `test()` bodies, so helpers below are the canonical home for any dataset-conditional walk logic.
@@ -1175,7 +1177,7 @@ test.describe('voter journey', () => {
       const dialog = page.getByRole('dialog');
       await expect.soft(dialog).toBeVisible({ timeout: TIMEOUTS.page });
 
-      // Special candidate carries the DEFAULT_INFO_ANSWERS set (e2e/base.ts) for every info question + its own asymmetric opinion arrangement, and its 2 candidate nominations omit `election_symbol` → the Election number row renders as "—" (showMissingElectionSymbol: candidate=true gates the row's existence). 14 info-items total: 4 nomination meta + 8 non-link info questions + 1 Links group + 1 north-only filtered info question (test-qu-info-filt-co-reg-n, visible only because CA-AA-Special's primary nomination is in CO-Reg-N). The mun-only + south-only variants are out-of-scope and asserted absent below.
+      // Special candidate carries the DEFAULT_INFO_ANSWERS set (e2e/base.ts) for every info question + its own asymmetric opinion arrangement, and its 2 candidate nominations omit `election_symbol` → the Election number row renders as "—" (showMissingElectionSymbol: candidate=true gates the row's existence). 15 info-items total: 4 nomination meta + 8 non-link info questions + 1 Links group + 1 north-only filtered info question (test-qu-info-filt-co-reg-n, visible only because CA-AA-Special's primary nomination is in CO-Reg-N) + 1 info ranking. The mun-only + south-only variants are out-of-scope and asserted absent below.
       // `6/15/1980` is the en-US `toLocaleDateString` format for the seeded `1980-06-15` date answer.
       const infoTab = dialog.getByTestId(testIds.voter.entityDetail.infoTab);
       await expect.soft(infoTab).toBeVisible({ timeout: TIMEOUTS.page });
@@ -1185,8 +1187,8 @@ test.describe('voter journey', () => {
       await expect(dialog.getByRole('tab', { name: TEXT_RE.membersTab })).toHaveCount(0);
 
       const infoItems = infoTab.getByTestId('info-item');
-      // 14 = 4 nomination-derived (election/constituency/list/number) + 9 info questions (multipleText restored) + 1 grouped Links item. (The link info question is grouped into the trailing Links item, so 9 info questions still yield 8 standalone info-items + Links.)
-      await expect.soft(infoItems).toHaveCount(14, { timeout: TIMEOUTS.element });
+      // 15 = 4 nomination-derived (election/constituency/list/number) + 9 general info questions + the north-only filtered question + the info ranking + 1 grouped Links item. (The link info question is grouped into the trailing Links item, so 9 general info questions yield 8 standalone info-items + Links.)
+      await expect.soft(infoItems).toHaveCount(15, { timeout: TIMEOUTS.element });
       // All info-item label/value assertions use case-insensitive regexes because CSS `text-transform: uppercase` on the `small-label` class does NOT alter `textContent`, but the i18n source strings mix Title Case (e.g., "Election Number", "Choice A") with sentence case (e.g., "Info: pick multiple categories that apply.") — `/.../i` sidesteps the inconsistency.
       // (0) Election
       await expect.soft(infoItems.nth(0)).toContainText(/Election/i);
@@ -1228,7 +1230,13 @@ test.describe('voter journey', () => {
       await expect.soft(infoItems.nth(11)).toContainText(/Info: keywords\./i);
       await expect.soft(infoTab).toContainText(/Campaign keyword alpha/i);
       await expect.soft(infoTab).toContainText(/Campaign keyword beta/i);
-      // The north-only filtered question + grouped Links item follow (matched by text / .last() below, so no positional reindex is needed).
+      // The north-only filtered question, the info ranking and the grouped Links item follow (matched by text / .last() below, so no positional reindex is needed).
+      // The info ranking reads in rank order, C, A, B, which differs from the choice order, and ranks every choice, so no "Not ranked" line follows it.
+      const rankingItem = infoItems.filter({ hasText: /\[qu-info-ranking\]/ });
+      const rankingLabels = rankingItem.getByTestId(testIds.shared.ranking.displayLabel);
+      await expect.soft(rankingItem).toHaveCount(1);
+      await expect.soft(rankingLabels).toHaveText([/Ranked info C/, /Ranked info A/, /Ranked info B/]);
+      await expect.soft(rankingItem.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(0);
       // (last) Links — single grouped item containing the personal-link tag
       await expect.soft(infoItems.last()).toContainText(/Links/i);
 
