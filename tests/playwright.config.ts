@@ -435,7 +435,7 @@ const BASE_PROJECTS: Array<Project> = [
       ]
     : []),
 
-  // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER): the ranking question walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`. VoiceOver is a single instance that takes over the keyboard and the screen, so the project runs one test at a time and the Mac must be left alone while it runs: `yarn test:e2e:voiceover` through the wrapper. It only reads the base dataset and saves nothing.
+  // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER): the ranking question walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. VoiceOver is a single instance that takes over the keyboard and the screen, so the project runs one test at a time and the Mac must be left alone while it runs: `yarn test:e2e:voiceover` through the wrapper. It only reads the base dataset and saves nothing.
   ...(process.env.PLAYWRIGHT_VOICEOVER
     ? [
         {
