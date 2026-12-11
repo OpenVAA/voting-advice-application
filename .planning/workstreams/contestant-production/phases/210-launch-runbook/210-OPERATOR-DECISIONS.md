@@ -204,3 +204,27 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
   operator's shell is more likely the wrong value than the right one, and a stop costs one export. An address on the
   command line would reach the shell history and the process list.
 - **To reverse:** widen the `case` on `SUPABASE_PUBLISHABLE_KEY` in `production_safety` to the forms the probe accepts.
+
+## 210-07-A: three prose statements of the approved runbook are corrected from the sitting's evidence, no command or `**When:**` line changed
+
+- **Decided:** the sitting contradicted three statements of the approved page, none of them a command, a fenced block
+  or a `**When:**` line, so plan 210-07 corrected them in place beside the dated observations (the fenced-block and
+  `**When:**` hash of the page is equal at HEAD and at `APPROVAL_HEAD` `4c6ec4f64`):
+  1. § Checks made off production said staging's bank sign-in uses the provider's test environment with a test
+     identity; the sitting signed in with the operator's real bank identity (`CHECK4_BANK_SIGN_IN=completed`). The
+     bullet now says a bank sign-in reaches the Contestant App on staging, and its dated sentence says real identities
+     are accepted there.
+  2. The same section said check 2 of the pre-launch todo was observed on the local stack (`500 configuration`); plan
+     210-04 recorded `CHECK2_STATUS=401` (the local runtime carries the secret) and decision 210-04-A. The bullet now
+     says the unit test pins the behaviour and that the local stack showed a `401 refused` on 2026-12-08.
+  3. § Checks on the production project, check 1, expected every probe check to pass; `rows.read-whole` cannot pass
+     while the project is closed to voters or holds 1000 or fewer nominations (`infra/scripts/probe/checks.mjs`). A
+     paragraph after its Expected line says so and that the check is run again once the project opens. The Expected
+     line itself is unchanged.
+  The page also gains a sentence after the production checks on how a session-pooler session is made read-only
+  (`set default_transaction_read_only = on`, since the pooler drops `PGOPTIONS`), from `849cf22e7`.
+- **Alternatives:** leave the approved prose as it was and route each correction to a gap round with a new approval.
+- **Why:** each was a false statement of fact on the page the operator will follow, and none changes what the
+  operator runs or when; the approval covers the procedure, which is unchanged.
+- **To reverse:** revert the three bullets to their text at `4c6ec4f64` (the dated observation sentences can stay),
+  or show the corrected page to the operator for a renewed approval.

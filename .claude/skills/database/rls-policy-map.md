@@ -206,6 +206,13 @@ holder of that member sets it, ProjEditor included**. `23-nominations-write.test
 nomination cells and the helper's truth table (§ 10), `55-answers-lock.test.sql` the `'locked'` cells on
 every site and both sides, and `22-content-policies.test.sql` who may write the key.
 
+The operator's writer of the Contestant App's four access values, `access.contestantApp`,
+`access.contestantEditing`, `access.underMaintenance` and the candidate registration modes
+(`contestantApp.servedEntityTypes.candidate.registrationModes`), is `infra/scripts/contestant-access.sql`,
+run as `postgres` with a read-back through the database's own readers (`private.contestant_editing_in`,
+`private.contestant_app_served_entity_types_valid`, `public.get_public_app_settings`); the database's
+refusals above, not the command, are what enforce them.
+
 **The other two grant-administration members ARE enforced by policies**: `project.manage_editors` and
 `account.manage_admins` are read by the three policies of `public.invitations`, as the authority to
 promise a project editor's and a project admin's grant. See § _Invitations: the authority map_ below.

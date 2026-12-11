@@ -85,6 +85,8 @@ Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`,
 
    Expected: a `PASS` line for every check and exit 0. The probe compares the project with the configuration, the functions and the migrations of the checkout it runs from, so a function or migration finding from a checkout at another version is version skew, not a defect: run it again from the right commit before reading it as one. See [Hosted Supabase settings § How to verify](/developers-guide/deployment/hosted-settings#how-to-verify).
 
+   One check depends on the project's content rather than its configuration: `rows.read-whole` reads the project's nominations with the publishable key and needs more than 1000 of them, read whole. While the project is closed to voters it reads none, and while it holds 1000 or fewer it cannot show a read past the default page, so before launch that check fails and every other one passes. It is run again once the project is open to voters with its nominations imported.
+
 2. **The identity callback refuses a wrong secret.** `PROJECT_URL` is the project's API address, from the downstream repository:
 
    ```bash
@@ -137,13 +139,15 @@ Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`,
 
    Expected: exit 0, `contestant_app=false source=stored` once the closing step has run, and the other four lines as the launch is planned. The five lines are recorded as the launch state.
 
+On the production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
+
 ### Checks made off production
 
 **When:** in the same period, on staging or on a local stack, because on the production project they would write accounts, need a real person's bank identity or change its configuration.
 
-- **A bank sign-in completes.** On staging, whose identity provider is the provider's test environment, a sign-in with a test identity reaches the candidate home. On production it would need a real person's bank identity and would create an account.
+- **A bank sign-in completes.** On staging, a bank sign-in reaches the Contestant App. On production it would need a real person's bank identity and would create an account. On staging, on 2026-12-11, a sign-in with a real person's bank identity completed and landed in the Contestant App: staging's identity provider accepts real identities, not only the provider's test identities.
 - **The shared per-address sign-in budget.** Measured on staging, because it writes test accounts and drives the auth service into its rate limit. The result is recorded under [Known residuals](/developers-guide/backend/authentication#known-residuals) of the authentication page.
-- **The identity callback's secret unset on the function's side.** Observed on a local stack, whose default edge runtime carries no identity provider secret: a POST that carries the header is answered `500 {"result":"configuration"}`, and the function's log names `IDENTITY_CALLBACK_SERVER_SECRET`. [`serverCredential.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/identity-callback/serverCredential.test.ts) pins the same.
+- **The identity callback's secret unset on the function's side.** With the function's secret unset, a POST that carries the header is answered `500 {"result":"configuration"}`, and the function's log names `IDENTITY_CALLBACK_SERVER_SECRET`. [`serverCredential.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/identity-callback/serverCredential.test.ts) pins that a missing secret raises the configuration error naming the variable, which the function answers as `configuration`. It was not observed on the local stack: on 2026-12-08 its edge runtime carried the secret and answered a wrong header `401 {"result":"refused"}`.
 - **The secret unset on the frontend's side** cannot be reached: while an identity provider is configured, the frontend server refuses to start without `IDENTITY_CALLBACK_SERVER_SECRET` ([`requiredEnv.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/startup/requiredEnv.test.ts)), so a task without it never starts and the circuit breaker rolls the release back, as [Incident: rolling back](#incident-rolling-back) describes.
 
 ## Opening the Contestant App
@@ -211,6 +215,8 @@ PUBLIC_PROJECT_ID=<project id> CONTESTANT_ACCESS_SET=underMaintenance=false \
 
 Expected: `after_under_maintenance=true source=stored`, and a new page load of every app shows the maintenance page; then `after_under_maintenance=false source=stored`, and the apps are served again. The page shows in every app, the Admin App included, so it is switched off with the command, not from the Admin App. [`perm-access-disable.spec.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/tests/specs/perm/perm-access-disable.spec.ts) proves that both the Voter App and the Contestant App show it.
 
+On staging, on 2026-12-11, `underMaintenance=true` was set with the command, and the server-rendered pages of `/en` and of the Contestant App's sign-in page both carried the setting, while `/api/health` answered 200 before, during and after. After `underMaintenance=false` neither page carried it. The pages were read for the setting embedded in them, not for their title, which the server renders without the maintenance suffix. Staging was open to voters, so the limit for a project closed to voters, below, was not exercised there.
+
 Its limits:
 
 - It needs the frontend and the database to answer, because the page is drawn from the settings the frontend reads.
@@ -256,6 +262,8 @@ curl -sS https://nuortenvaalikone.openvaa.org/api/health
 
 `<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected: `R` and `P` are both `sha256:` digests and differ. The plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`; any other plan is not applied. After the apply the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, make the same plan, apply, wait and health read with `R`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
 
+On staging, on 2026-12-11, the second layer was rehearsed with the newest image in the registry other than the running one. The plan made exactly the two expected changes, and 182 seconds after the apply began the service was stable and `/api/health` served the earlier build; a request loop through the public name counted 189 requests over the change, none answered other than 2xx. The restore with the recorded digest served the running build again, with 131 requests and none other than 2xx, and a plan with that digest afterwards showed no changes. On an Apple silicon workstation the hand plans need a native arm64 `terraform`: there, an Intel build did not start the AWS provider within terraform's 60-second plugin start limit.
+
 ## Incident: errors and support
 
 **When:** candidates report problems, or errors appear in the logs.
@@ -271,6 +279,8 @@ curl -sS https://nuortenvaalikone.openvaa.org/api/health
   ```
 
   Expected: one line `ph_exception_events=<n>`.
+
+  On staging, on 2026-12-11, one client error record posted to `/api/client-error` with same-origin headers was answered 204 and found once in the log group with the Operations query, grouped under the Voter App, on the first poll. Its `$exception` count in PostHog was not read then, because no personal API key was at hand.
 
 - **A known peak**, such as the opening day, is handled by raising the service's floor beforehand, as [Operations § Election-day scaling](/developers-guide/deployment/operations#election-day-scaling) describes.
 

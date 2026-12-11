@@ -68,7 +68,7 @@ Expected: the run asks the `staging` environment's reviewer twice. Once the firs
 
 A release that starts but fails the smoke run is not rolled back automatically: the stack keeps serving it until a fixed commit is deployed. Rolling back to the previous task definition when the smoke run fails is future work (FUT-10).
 
-A release that starts but misbehaves can be returned to an earlier image by a hand plan and apply of that image's digest, as [Contestant App launch § Incident: rolling back](/developers-guide/deployment/contestant-app-launch#incident-rolling-back) describes.
+A release that starts but misbehaves can be returned to an earlier image by a hand plan and apply of that image's digest, as [Contestant App launch § Incident: rolling back](/developers-guide/deployment/contestant-app-launch#incident-rolling-back) describes. On staging, on 2026-12-11, a hand plan and apply of the previous image's digest replaced the task definition and updated the service and nothing else; 182 seconds after the apply began the service was stable and `/api/health` served the previous build, and a request loop through the public name counted 189 requests over the change with no answer that was not 2xx. The apply of the recorded digest put the running build back, after which a plan with it showed no changes.
 
 ## Client errors
 
