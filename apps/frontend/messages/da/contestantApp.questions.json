@@ -21,6 +21,7 @@
     "notAnswered": "Du har ikke besvaret dette spørgsmål.",
     "openAnswerPrompt": "Begrundelser",
     "orAnswerAllInOneGo": "eller besvar alle på én gang",
+    "rankingOutOfLimits": "Rangér så mange muligheder, som spørgsmålet beder om, for at gemme dit svar.",
     "selectionOutOfLimits": "Vælg så mange muligheder, som spørgsmålet tillader, for at gemme dit svar.",
     "start": "Angiv dine holdninger",
     "tip": "Du kan se alle dine svar på denne side, når du vender tilbage senere.",

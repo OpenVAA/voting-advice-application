@@ -4,9 +4,9 @@
 
 Display a question for answering, or for display while answers are locked.
 
-The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits or a ranking is one its bounds do not accept. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer: its chosen option, its first, or, for an answer with no such input, its first enabled button.
+The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits or a ranking is one its bounds do not accept. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer: its chosen option, its first, or, for a ranking, the ranking's first unranked choice.
 
-Emptying a ranking whose answer is stored drafts the deletion of that answer. Save is then enabled and reads "Save and Return": it deletes the stored answer, after which the question counts as unanswered, and leads to the questions list. The open answer of the deleted ranking is held by the page, as one written before an answer, and stored with the next ranking. Emptying a ranking with no stored answer drops its draft.
+Emptying a ranking whose answer is stored drafts the deletion of that answer. Save is then enabled and reads "Save and Return": it deletes the stored answer, after which the question counts as unanswered, and leads to the questions list. Until then the open answer of the emptied ranking is held by the page, as one written before an answer, and stored with the next ranking; Save of the deletion removes it with the answer, so its field is disabled while the deletion is drafted. Emptying a ranking with no stored answer drops its draft.
 
 The open answer of a question whose answer is stored, while its choice is not changed, is stored as it is typed, once typing pauses and when the field is left, with a status line under the field. A choice changed after that is an ordinary unsaved change: leaving asks first and Cancel drops it, while an open answer already stored stays stored. Text still pending when the page moves to another question is saved for the question it was typed for. Any other open answer goes into the draft and is stored by Save.
 
@@ -147,7 +147,7 @@ The Save button stores the answer and leads on: to the first opinion question th
    */
   const prospectiveTarget = $derived.by(() => {
     const saved = contestantCtx.taskState;
-    const facts = { wasUnanswered: unanswered };
+    const facts = { wasUnanswered: unanswered, deletesAnswer: deletesStoredAnswer };
     if (!saved.known) return questionSaveTarget(saved, facts);
     const stillUnanswered = contestantCtx.unansweredOpinionQuestions.filter((q) => q.id !== question.id);
     const unansweredRequiredInfoCount = contestantCtx.unansweredRequiredInfoQuestions.length;
@@ -198,8 +198,7 @@ The Save button stores the answer and leads on: to the first opinion question th
   /** The open answer the field shows: the one the draft or the saved data holds, else the one the page holds. */
   const shownInfo = $derived(
     userData.current?.entity.answers?.[question.id]?.info ??
-      (heldInfo as NonNullable<NonNullable<LocalizedEntityData['answers']>[Id]>['info']) ??
-      undefined
+      (heldInfo as NonNullable<NonNullable<LocalizedEntityData['answers']>[Id]>['info'])
   );
   /** Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what the autosave is storing. */
   const hasUnsavedDraft = $derived(
@@ -215,26 +214,31 @@ The Save button stores the answer and leads on: to the first opinion question th
   const saveBlockedReason = $derived.by((): TranslationKey | undefined => {
     if (deletesStoredAnswer) return undefined;
     if (answerMissing) return 'contestantApp.questions.answerQuestionFirst';
-    if (!answerValid) return 'contestantApp.questions.selectionOutOfLimits';
+    if (!answerValid)
+      return isPreferenceOrderQuestion(question)
+        ? 'contestantApp.questions.rankingOutOfLimits'
+        : 'contestantApp.questions.selectionOutOfLimits';
     return undefined;
   });
 
+  /** The answer's input, through which focus moves to a ranking. */
+  let answerInput = $state<OpinionQuestionInput>();
+
   /**
-   * Move focus to the answer: its chosen option, its first, or, for an answer with no enabled input, its first enabled button.
+   * Move focus to the answer: its chosen option, its first, or, for a ranking, the ranking's first unranked choice.
    */
   function focusAnswer(): void {
+    if (isPreferenceOrderQuestion(question)) {
+      answerInput?.focus();
+      return;
+    }
     const inputs = document.querySelectorAll<HTMLInputElement>(
       '[data-testid="contestant-questions-answer"] input:not([disabled])'
     );
-    const target =
-      [...inputs].find((input) => input.checked) ??
-      inputs[0] ??
-      document.querySelector<HTMLButtonElement>('[data-testid="contestant-questions-answer"] button:not([disabled])');
-    target?.focus();
+    ([...inputs].find((input) => input.checked) ?? inputs[0])?.focus();
   }
 
   let submitLabel = $derived.by(() => {
-    if (deletesStoredAnswer) return t('common.saveAndReturn');
     if (prospectiveTarget.continues) return t('common.saveAndContinue');
     return hasUnsavedDraft ? t('common.saveAndReturn') : t('common.return');
   });
@@ -318,13 +322,10 @@ The Save button stores the answer and leads on: to the first opinion question th
     if (isPreferenceOrderQuestion(target) && Array.isArray(value) && value.length === 0) {
       // The open answer of an emptied ranking is held: the deletion removes the stored row with it.
       const shown =
-        info ??
         (heldOpenAnswer?.questionId === questionId ? heldOpenAnswer.info : undefined) ??
-        userData.current?.entity.answers?.[questionId]?.info ??
-        undefined;
+        userData.current?.entity.answers?.[questionId]?.info;
       heldOpenAnswer = allowOpen && !isEmptyValue(shown) ? { questionId, info: shown as LocalizedString } : undefined;
-      if (isEmptyValue(userData.savedEntityData?.answers?.[questionId]?.value)) userData.resetAnswer(questionId);
-      else userData.setAnswer(questionId, null);
+      userData.deleteAnswer(questionId);
       status = 'idle';
       return;
     }
@@ -358,9 +359,8 @@ The Save button stores the answer and leads on: to the first opinion question th
     }
     status = 'loading';
     changedElsewhere = false;
-    // Read before the save: the save takes this question out of the unanswered ones, so the state read after it cannot tell.
+    // Read before the save: the save takes this question out of the unanswered ones, or stores the deletion, so the state read after it cannot tell.
     const wasUnanswered = unanswered;
-    // A stored deletion leaves the question unanswered, where the save target would lead back to it.
     const deleted = deletesStoredAnswer;
     let refusedByLock = false;
     const result = await userData.save().catch((e) => {
@@ -393,12 +393,12 @@ The Save button stores the answer and leads on: to the first opinion question th
       return;
     }
     status = 'success';
-    if (deleted) {
-      goto(getRoute.current('ContestantAppQuestions'));
-      return;
-    }
+    // The stored row the deletion removed held the open answer too.
+    if (deleted) heldOpenAnswer = undefined;
     // The target is asked only now, of the state the save left.
-    goto(getRoute.current(questionSaveTarget(contestantCtx.taskState, { wasUnanswered }).route));
+    goto(
+      getRoute.current(questionSaveTarget(contestantCtx.taskState, { wasUnanswered, deletesAnswer: deleted }).route)
+    );
   }
 
   /**
@@ -477,6 +477,7 @@ The Save button stores the answer and leads on: to the first opinion question th
             onShadedBg
             warnUnmetConstraint
             bind:valid={answerValid}
+            bind:this={answerInput}
             onChange={handleValueChange}
             data-testid="contestant-questions-answer" />
 
@@ -490,7 +491,7 @@ The Save button stores the answer and leads on: to the first opinion question th
               type={customData.disableMultilingual ? 'textarea' : 'textarea-multilingual'}
               label={t('contestantApp.questions.openAnswerPrompt')}
               value={shownInfo}
-              disabled={status === 'loading'}
+              disabled={status === 'loading' || deletesStoredAnswer}
               locked={answersLocked}
               onShadedBg
               commitOn={openAnswerAutosaves ? 'input' : undefined}

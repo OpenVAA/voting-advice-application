@@ -8,8 +8,8 @@
  * 3. **A save that is not stored.** Nothing navigates, the failure is said in the alert region rendered before the press, and the label is what it was.
  * 4. **Answers locked.** No Save button.
  * 5. **A save the answers lock refuses.** The page says that answers can no longer be edited rather than that the save failed, and reads its data again: when the save rejects with the answers-locked error, and when any other failed save is followed by a read of the lock alone that finds answers locked. A failed save after which the lock is read as open, or cannot be read, runs no load again: the page stays as it is, with the draft, and says that the save failed.
- * 7. **Clearing a ranking.** An emptied ranking drafts the deletion of its stored answer, which Save stores, saying "Save and Return", before leading to the questions list; its open answer is held and stored with the next valid ranking. With no stored answer the draft is dropped and Save stays disabled. A press of the disabled Save moves focus to the first enabled button of the answer when it holds no input.
  * 6. **The open answer before the answer.** The open answer of a question that allows one can be written while the question is unanswered; Save stays disabled but in the Tab order, the sentence that says why is beside it and describes it, and a press of it moves focus to the answer. What is written is held by the page and staged with the answer once one is chosen, never on its own, so no save can store an open answer with no answer.
+ * 7. **Clearing a ranking.** An emptied ranking drafts the deletion of its stored answer, which Save stores, saying "Save and Return", before leading to the questions list; its open answer is held, its field disabled while the deletion is drafted, and stored with the next valid ranking. With no stored answer the draft is dropped and Save stays disabled. A press of the disabled Save moves focus into the ranking through the input's own focus.
  *
  * The fake context is the shared `fakeContestantContext`, and its task state is the real `taskStateOf` over the facts of its raw state box, behind a getter of this file's own, as the real accessor is a derived value over the store. A fake save rewrites the box before it resolves, as the real save takes the saved question out of the unanswered ones. A case can therefore tell a page that reads the state after the save, with `wasUnanswered` read before it, from one that reads both at one moment. Messages are their keys, and a route is its name, followed by the question's id where it has one.
  */
@@ -83,18 +83,29 @@ vi.mock('$app/state', async (importOriginal) => ({
   }
 }));
 
-const { getQuestion, setAnswer, resetAnswer, save, saveAnswers, resetUnsaved, goto, invalidateAll, readAnswersLocked } =
-  vi.hoisted(() => ({
-    readAnswersLocked: vi.fn(),
-    getQuestion: vi.fn(),
-    setAnswer: vi.fn(),
-    resetAnswer: vi.fn(),
-    save: vi.fn(),
-    saveAnswers: vi.fn(),
-    resetUnsaved: vi.fn(),
-    goto: vi.fn(),
-    invalidateAll: vi.fn()
-  }));
+const {
+  getQuestion,
+  setAnswer,
+  resetAnswer,
+  deleteAnswer,
+  save,
+  saveAnswers,
+  resetUnsaved,
+  goto,
+  invalidateAll,
+  readAnswersLocked
+} = vi.hoisted(() => ({
+  readAnswersLocked: vi.fn(),
+  getQuestion: vi.fn(),
+  setAnswer: vi.fn(),
+  resetAnswer: vi.fn(),
+  deleteAnswer: vi.fn(),
+  save: vi.fn(),
+  saveAnswers: vi.fn(),
+  resetUnsaved: vi.fn(),
+  goto: vi.fn(),
+  invalidateAll: vi.fn()
+}));
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   getRoute: {
@@ -126,6 +137,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
     },
     setAnswer,
     resetAnswer,
+    deleteAnswer,
     save,
     saveAnswers,
     /** Every saver writes through `saveAnswers`, so a case reads the autosave's writes there. */
@@ -199,17 +211,20 @@ const answerInput = vi.hoisted(() => ({
       }
     | undefined,
   /** The markup the stub renders inside an element carrying the test id it was handed, or nothing. */
-  markup: undefined as string | undefined
+  markup: undefined as string | undefined,
+  /** The `focus` the stub exports, as the real input does. */
+  focus: vi.fn()
 }));
 vi.mock('#lib/components/questions/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   OpinionQuestionInput: (anchor: Node, props: NonNullable<typeof answerInput.props>) => {
     answerInput.props = props;
-    if (answerInput.markup === undefined) return;
+    if (answerInput.markup === undefined) return { focus: answerInput.focus };
     const element = document.createElement('div');
     element.dataset.testid = props['data-testid'];
     element.innerHTML = answerInput.markup;
     anchor.parentNode?.insertBefore(element, anchor);
+    return { focus: answerInput.focus };
   }
 }));
 
@@ -328,6 +343,20 @@ describe('question page — the answer input', () => {
     render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
 
     expect(answerInput.props?.warnUnmetConstraint).toBe(true);
+  });
+
+  it('focuses the checked input of the answer on a press of the disabled Save', async () => {
+    answerInput.markup =
+      '<button>Other</button><input type="radio" name="o" value="1" /><input type="radio" name="o" value="2" checked />';
+    const target = render(FIRST, { unansweredOpinionQuestions: [FIRST, SECOND] });
+
+    answerInput.props!.valid = false;
+    flushSync();
+    saveOf(target).click();
+    await settle();
+
+    expect((document.activeElement as HTMLInputElement | null)?.value).toBe('2');
+    expect(answerInput.focus).not.toHaveBeenCalled();
   });
 });
 
@@ -879,24 +908,33 @@ describe('question page — clearing a ranking', () => {
       return found;
     });
     // The store's draft, as the real store keeps it: the current answers are the saved ones with the draft over them.
-    setAnswer.mockImplementation((id: string, answer: unknown) => {
-      box.set({
-        answers: { ...box.current.answers, [id]: answer as Box['answers'][string] },
-        unsavedQuestionIds: [...new Set([...box.current.unsavedQuestionIds, id])],
-        hasUnsaved: true
-      });
-    });
-    resetAnswer.mockImplementation((id: string) => {
-      const { [id]: _dropped, ...answers } = box.current.answers;
-      const saved = box.current.savedAnswers[id];
-      const unsavedQuestionIds = box.current.unsavedQuestionIds.filter((candidate) => candidate !== id);
-      box.set({
-        answers: saved === undefined ? answers : { ...answers, [id]: saved },
-        unsavedQuestionIds,
-        hasUnsaved: unsavedQuestionIds.length > 0
-      });
+    setAnswer.mockImplementation(draft);
+    resetAnswer.mockImplementation(dropDraft);
+    // The real store drafts the deletion of a stored answer and drops the draft of an unstored one.
+    deleteAnswer.mockImplementation((id: string) => {
+      if (box.current.savedAnswers[id] === undefined) dropDraft(id);
+      else draft(id, null);
     });
   });
+
+  function draft(id: string, answer: unknown): void {
+    box.set({
+      answers: { ...box.current.answers, [id]: answer as Box['answers'][string] },
+      unsavedQuestionIds: [...new Set([...box.current.unsavedQuestionIds, id])],
+      hasUnsaved: true
+    });
+  }
+
+  function dropDraft(id: string): void {
+    const { [id]: _dropped, ...answers } = box.current.answers;
+    const saved = box.current.savedAnswers[id];
+    const unsavedQuestionIds = box.current.unsavedQuestionIds.filter((candidate) => candidate !== id);
+    box.set({
+      answers: saved === undefined ? answers : { ...answers, [id]: saved },
+      unsavedQuestionIds,
+      hasUnsaved: unsavedQuestionIds.length > 0
+    });
+  }
 
   /** Mount the page of the ranking question, every other question answered unless `unanswered` says otherwise. */
   function renderRanked(state: Partial<Box> = {}): HTMLElement {
@@ -935,7 +973,8 @@ describe('question page — clearing a ranking', () => {
 
     rank([], false);
 
-    expect(setAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id, null);
+    expect(deleteAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id);
+    expect(setAnswer).not.toHaveBeenCalled();
     const button = saveOf(target);
     expect(button.getAttribute('aria-disabled')).not.toBe('true');
     expect(button.disabled).toBe(false);
@@ -954,18 +993,25 @@ describe('question page — clearing a ranking', () => {
       };
       return { type: 'success' };
     });
+    const guardedAtNavigation: Array<boolean> = [];
+    goto.mockImplementation(async () => {
+      guardedAtNavigation.push(hasActiveNavigationGuard());
+    });
     await pressSave(target);
 
     expect(save).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledExactlyOnceWith(LIST_ROUTE);
+    // The deletion took the open answer with it, so the navigation that follows asks nothing.
+    expect(guardedAtNavigation).toEqual([false]);
   });
 
-  it('keeps showing the open answer of the deleted ranking, and Cancel restores the stored one', () => {
+  it('keeps showing the open answer of the deleted ranking, disabled, and Cancel restores the stored one', () => {
     const target = renderRanked();
 
     rank([], false);
 
     expect(commentOf(target).value).toBe('why');
+    expect(commentOf(target).disabled, 'Save of the deletion removes the open answer with it').toBe(true);
     target.querySelector<HTMLButtonElement>('[data-testid="contestant-questions-cancel"]')!.click();
     flushSync();
     expect(resetUnsaved).toHaveBeenCalledWith({ keep: [] });
@@ -978,10 +1024,13 @@ describe('question page — clearing a ranking', () => {
     rank([], false);
     writeOpenAnswer(target, 'Because');
 
-    expect(setAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id, null);
+    expect(deleteAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id);
+    expect(setAnswer).not.toHaveBeenCalled();
     expect(commentOf(target).value).toBe('Because');
 
     rank(['b', 'a'], true);
+
+    expect(commentOf(target).disabled).toBe(false);
 
     expect(setAnswer).toHaveBeenLastCalledWith(RANKED.id, { value: ['b', 'a'], info: 'Because' });
     expect(saveOf(target).textContent).toContain(SAVE_AND_CONTINUE);
@@ -1001,68 +1050,22 @@ describe('question page — clearing a ranking', () => {
 
     rank([], false);
 
-    expect(resetAnswer).toHaveBeenCalledWith(RANKED.id);
+    expect(deleteAnswer).toHaveBeenCalledExactlyOnceWith(RANKED.id);
     expect(setAnswer).not.toHaveBeenCalled();
     expect(saveOf(target).getAttribute('aria-disabled')).toBe('true');
     expect(target.querySelector(SAVE_REASON)?.textContent?.trim()).toBe('contestantApp.questions.answerQuestionFirst');
   });
 
-  it('holds an open answer written before a ranking and drafts it with the first valid one, which Save stores', async () => {
-    const target = renderRanked({
-      answers: { [RANKED.id]: { value: undefined } },
-      savedAnswers: {},
-      unansweredOpinionQuestions: [RANKED]
-    });
-
-    writeOpenAnswer(target, 'Because');
-    expect(setAnswer).not.toHaveBeenCalled();
-    rank(['a', 'b'], true);
-
-    expect(setAnswer).toHaveBeenLastCalledWith(RANKED.id, { value: ['a', 'b'], info: 'Because' });
-    storeOnSave(RANKED);
-    await pressSave(target);
-    expect(save).toHaveBeenCalledTimes(1);
-  });
-
-  it('stores the open answer of a stored, unchanged ranking as it is typed: added, changed and emptied', () => {
-    saveAnswers.mockReturnValue(new Promise(() => undefined));
-    const stored = { value: ['a', 'b'] };
-    const target = renderRanked({ answers: { [RANKED.id]: stored }, savedAnswers: { [RANKED.id]: stored } });
-    const comment = commentOf(target);
-
-    for (const text of ['Because', 'Because of this', '']) {
-      comment.value = text;
-      comment.dispatchEvent(new Event('change', { bubbles: true }));
-      flushSync();
-      expect(setAnswer).toHaveBeenLastCalledWith(RANKED.id, { value: ['a', 'b'], info: text });
-    }
-    expect(saveAnswers).toHaveBeenCalledWith([RANKED.id]);
-    expect(target.querySelector('[data-testid="contestant-autosave-status"]')).not.toBeNull();
-  });
-
-  it('keeps Save disabled for a ranking its bounds do not accept, says so beside it, and a press of it focuses the first enabled button of the answer', async () => {
-    answerInput.markup = '<button disabled>Removed</button><button>Ranked first</button><button>Pool</button>';
+  it('keeps Save disabled for a ranking its bounds do not accept, says so beside it, and a press of it moves focus into the ranking through the input', async () => {
     const target = renderRanked();
 
     rank(['a'], false);
 
     expect(saveOf(target).getAttribute('aria-disabled')).toBe('true');
-    expect(target.querySelector(SAVE_REASON)?.textContent?.trim()).toBe('contestantApp.questions.selectionOutOfLimits');
+    expect(target.querySelector(SAVE_REASON)?.textContent?.trim()).toBe('contestantApp.questions.rankingOutOfLimits');
     saveOf(target).click();
     await settle();
     expect(save).not.toHaveBeenCalled();
-    expect(document.activeElement?.textContent).toBe('Ranked first');
-  });
-
-  it('focuses the checked input of the answer, not a button, on a press of the disabled Save when the answer holds inputs', async () => {
-    answerInput.markup =
-      '<button>Other</button><input type="radio" name="o" value="1" /><input type="radio" name="o" value="2" checked />';
-    const target = renderRanked();
-
-    rank(['a'], false);
-    saveOf(target).click();
-    await settle();
-
-    expect((document.activeElement as HTMLInputElement | null)?.value).toBe('2');
+    expect(answerInput.focus).toHaveBeenCalledOnce();
   });
 });

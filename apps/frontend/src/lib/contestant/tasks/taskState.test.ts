@@ -1419,6 +1419,15 @@ describe('questionSaveTarget', () => {
     expect(afterTheSave.tasks.find((task) => task.id === 'questions')).not.toHaveProperty('count');
     expect(questionSaveTarget(afterTheSave, { wasUnanswered })).toStrictEqual({ route: HOME, continues: true });
   });
+
+  it('leads back to the questions list after a save that deletes the stored answer, though a question is unanswered', () => {
+    const state = taskStateOf(input({ unansweredOpinionCount: 1, firstUnansweredOpinionId: 'q-4' }));
+    expect(questionsResumeRoute(state)).toStrictEqual(question('q-4'));
+    expect(questionSaveTarget(state, { wasUnanswered: false, deletesAnswer: true })).toStrictEqual({
+      route: QUESTIONS_LIST,
+      continues: false
+    });
+  });
 });
 
 describe('nominationsViewTarget', () => {

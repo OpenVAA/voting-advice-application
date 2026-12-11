@@ -21,6 +21,7 @@
     "notAnswered": "Et vastannut tähän kysymykseen",
     "openAnswerPrompt": "Perustelut",
     "orAnswerAllInOneGo": "tai vastaa kaikkiin kerralla",
+    "rankingOutOfLimits": "Järjestä niin monta vaihtoehtoa kuin kysymys pyytää, jotta voit tallentaa vastauksesi.",
     "selectionOutOfLimits": "Valitse niin monta vaihtoehtoa kuin kysymys sallii, jotta voit tallentaa vastauksesi.",
     "start": "Kerro mielipiteesi",
     "tip": "Näet kaikki vastauksesi tällä sivulla, kun palaat siihen myöhemmin.",
