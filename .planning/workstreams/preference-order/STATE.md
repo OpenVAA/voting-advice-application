@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
-current_plan: Not started
+current_plan: 1
 status: executing
-stopped_at: Completed 214-02-PLAN.md
-last_updated: "2026-12-11T02:40:47.880Z"
-last_activity: 2026-12-11 -- Phase 215 planning complete
+stopped_at: Completed 215-01-PLAN.md
+last_updated: "2026-12-11T03:09:08.293Z"
+last_activity: 2026-12-11
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 13
-  completed_plans: 11
+  completed_plans: 12
   percent: 67
 ---
 
@@ -22,21 +22,21 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 215 — ranking questions in the voter app
+**Current focus:** Phase 215 — ranking-questions-in-the-voter-app
 
 ## Current Position
 
-Phase: 215
+Phase: 215 (ranking-questions-in-the-voter-app) — EXECUTING
 Plan: 2 of 2
 Status: Ready to execute
-Last activity: 2026-12-11 -- Phase 215 planning complete
+Last activity: 2026-12-11
 
-Progress: [██████████] 100%
+Progress: [█████████░] 92%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
-**Current Plan:** Not started
+**Current Plan:** 1
 **Last full run on record:** `tests/e2e-runs/214-full`, 1018/1018 at `5025cf974` (Phase 214's closing run, made after its review fixes). It is the baseline Phase 215's closing run is judged against.
 
 ## Performance Metrics
@@ -58,6 +58,7 @@ Progress: [██████████] 100%
 | Phase 213 P03 | 155min | 3 tasks | 30 files |
 | 213 | 3 | - | - |
 | 214 | 2 | - | - |
+| Phase 215 P01 | 28min | 3 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,6 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-Last session: 2026-12-11T02:25:32.455Z
-Stopped at: Completed 214-02-PLAN.md
+Last session: 2026-12-11T03:09:08.276Z
+Stopped at: Completed 215-01-PLAN.md
 Resume file: None
