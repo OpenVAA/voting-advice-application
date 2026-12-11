@@ -6,16 +6,16 @@ current_phase: 210
 current_phase_name: Launch Runbook
 current_plan: 7
 status: executing
-stopped_at: Phase 210 plan 06 complete (sitting recorded, runbook approved); plan 07 next
-last_updated: "2026-12-11T09:08:02.353Z"
-last_activity: 2026-12-10
-last_activity_desc: Phase 207 complete, transitioned to Phase 210
-state_head: 4c6ec4f64778858efbb685ccddd2dc4c8b4055a5
+stopped_at: Completed 210-07-PLAN.md (210-full-5 green, 1018/1018); phase 210 verification next
+last_updated: "2026-12-11T11:39:28.136Z"
+last_activity: 2026-12-11
+last_activity_desc: Phase 210 plan 07 complete; all 7 plans executed, phase verification next
+state_head: eec504ac40d8f89688afb387abc0d905a5990ec5
 progress:
   total_phases: 16
   completed_phases: 15
   total_plans: 121
-  completed_plans: 120
+  completed_plans: 121
   percent: 94
 ---
 
@@ -32,8 +32,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 Phase: 210 — Launch Runbook
 Plan: 7 of 7
-Status: Ready to execute
-Last activity: 2026-12-10 — Phase 207 complete, transitioned to Phase 210
+Status: All plans executed; phase verification next
+Last activity: 2026-12-11 — Phase 210 plan 07 complete (the sitting on record, OPS-04 Pending, full run 210-full-5 green)
 
 Progress: [█████████░] 94%
 
@@ -41,7 +41,9 @@ Progress: [█████████░] 94%
 
 **Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
 **Current Plan:** 14
-**Last full run on record:** `tests/e2e-runs/207-final-full-5`, 1018/1018 at `142a5c410` (Phase 207 closing run, 207-15, after the review gap closure and its two load-exposed fixes `6a5fe9092` and `142a5c410`; `FRONTEND_PORT=5273 E2E_SLOW_HOST=1`, 3 workers, started at load 9.5 / 11.9): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, no `page reload` in the dev-server log. Against `207-final-full-4` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0 (207-15 changed no file under `tests/`). Record in `phases/207-portrait-caching-and-election-scale-load/207-15-SUMMARY.md`. It is the baseline for the next phase's deltas.
+**Last full run on record:** `tests/e2e-runs/210-full-5`, 1018/1018 at `c9e7db150` (Phase 210 closing run, 210-07; 6 workers, `caffeinate -dimsu`, the `.env.example` environment plus the local stack's URL and keys): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Against `207-final-full-5` (1018): 138 projects, 0 count deltas. Four red attempts kept and diagnosed (`210-full` no key, `210-full-2` environment, `210-full-3` a Wi-Fi link flap, `210-full-4` the confirm page pressed before hydration, fixed in the fixture by `c9e7db150`). Record in `phases/210-launch-runbook/evidence/210-07-full-run.md`. It is the baseline for the next phase's deltas.
+
+**Previous full run:** `tests/e2e-runs/207-final-full-5`, 1018/1018 at `142a5c410` (Phase 207 closing run, 207-15, after the review gap closure and its two load-exposed fixes `6a5fe9092` and `142a5c410`; `FRONTEND_PORT=5273 E2E_SLOW_HOST=1`, 3 workers, started at load 9.5 / 11.9): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, no `page reload` in the dev-server log. Against `207-final-full-4` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0 (207-15 changed no file under `tests/`). Record in `phases/207-portrait-caching-and-election-scale-load/207-15-SUMMARY.md`.
 
 **Previous full run:** `tests/e2e-runs/207-final-full-4`, 1018/1018 at `0886c8984` (Phase 207 closing run, redone in 207-13 after the two fixes of CI run 48402901655: `dompurify` 3.5.1 in `yarn.lock` and the generated Supabase types without the pgTAP helpers): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok, dev server on port 5273. Against `207-final-full-3` (1018): 138 projects, 0 count deltas, equal title sets; deltas +0. Record in `phases/207-portrait-caching-and-election-scale-load/evidence/207-13-ci-evidence.md`.
 
@@ -293,6 +295,9 @@ Progress: [█████████░] 94%
 - [Phase 207]: 207-13: dompurify moved within its range to 3.5.1 for GHSA-hrxw-jjj6-2g2j rather than accepted into the audit baseline
 - [Phase 207]: 207-15: the code review and the verification are closed by option A (207-15-A): WR-01, 03, 04, 05, 06 fixed, WR-02 and the verifier's human items routed to phase 210, IN-01..IN-10 not taken; LOAD-06's session-2 figures predate WR-06's stricter accounting and stand
 - [Phase 207]: 207-15: the dev server drops a hot update of a .svelte-kit/generated file whose content is unchanged (142a5c410); a late watcher notice under host load no longer full-reloads open pages
+- [Phase 210]: 210-07-A: three false statements of the approved runbook corrected in prose plus a dated pooler read-only sentence; no command or When line changed (hash equal at APPROVAL_HEAD)
+- [Phase 210]: 210-07-B: OPS-04 stays Pending until the rehearsal's $exception count is read in PostHog; the pre-launch auth todo stays pending (sign-in budget not run)
+- [Phase 210]: 210-07-C: the confirm-page race (Continue pressed before hydration) fixed in the E2E fixture c9e7db150; the product's early press is a todo
 
 ### Carried to later phases
 
@@ -336,6 +341,7 @@ Progress: [█████████░] 94%
 | Phase 207 P14 | 10 min | 2 tasks | 4 files |
 | Phase 207 P12 | about 7 h 40 min | 3 tasks | 10 files |
 | Phase 207 P13 | about 10 h 35 min | 3 tasks | 5 files |
+| Phase 210 P07 | 150 min | 3 tasks | 18 files |
 
 - Operator rulings 2026-11-30 on wave B: UX-04 reorders with Move up / Move down buttons (drag-and-drop may follow on the same code); UX-01 category headings only with two or more info categories; Phase 204 keeps its own same-origin endpoint (not the Sentry PRs #776/#778) and gets the client errors into PostHog, either from the app through the analytics relay's provider or via CloudWatch, the route chosen in the 204 revision.
 - Wave B execution rules (2026-11-30, from the independent plan check):
@@ -413,7 +419,7 @@ Progress: [█████████░] 94%
 
 ## Session Continuity
 
-**Last session:** 2026-12-11T09:08:01.255Z
-**Stopped At:** Phase 210 plan 06 complete (sitting recorded, runbook approved); plan 07 next
+**Last session:** 2026-12-11T11:39:26.797Z
+**Stopped At:** Completed 210-07-PLAN.md
 **Resume File:** None
 **Next:** phase 210, plan 210-06 (`/gsd-execute-phase 210 --ws contestant-production`). Phase 207 closed 2026-12-10: verified passed (`e89aed8c5`, 3 human items accepted and routed to 210-07 by decision 207-15-A), full run `207-final-full-5` 1018/1018, CI run 48626024304 13/13 on `ci-evidence/207-final-3`. 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`, measured before WR-06's stricter `journey_failed` accounting).
