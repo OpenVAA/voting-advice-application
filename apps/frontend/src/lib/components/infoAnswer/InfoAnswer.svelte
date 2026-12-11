@@ -1,5 +1,5 @@
 <!--
-@component Used to display a possibly wrapped entity's answer to an info question. Depending on the question type it is rendered as a `<span>`, `<a>` or `<figure>` element, or, for a ranking, as a `RankingDisplay`: an ordered list followed by the unranked choices. In the `tag` format a ranking is one tag per ranked choice, in rank order.
+@component Used to display a possibly wrapped entity's answer to an info question. Depending on the question type and the format it is rendered as a `<span>`, a `<figure>`, one `<a>` per link, a `<div>` of tag `<span>`s, or, for a ranking, a `RankingDisplay`: an ordered list followed by the unranked choices. In the `tag` format a multiple-choice or multiple-text answer and a ranking are a `<div>` with one tag per item, a ranking's in rank order.
 
 ### Properties
 
@@ -62,6 +62,14 @@
   }
 </script>
 
+{#snippet tags()}
+  <div {...restProps}>
+    {@html sanitizeHtml(
+      question.formatAnswer({ answer, separator: t('common.multipleAnswerSeparator'), map: formatTagItem })
+    )}
+  </div>
+{/snippet}
+
 {#if answer == null}
   <!-- `question.formatAnswer` will handle missing answer formatting -->
   <span {...concatClass(restProps, 'text-secondary')}>
@@ -90,15 +98,7 @@
       })
     )}
   {:else if asTag}
-    <div {...restProps}>
-      {@html sanitizeHtml(
-        question.formatAnswer({
-          answer,
-          separator: t('common.multipleAnswerSeparator'),
-          map: formatTagItem
-        })
-      )}
-    </div>
+    {@render tags()}
   {:else}
     <span {...restProps}>
       {question.formatAnswer({ answer, separator: t('common.multipleAnswerSeparator') })}
@@ -111,17 +111,9 @@
       {question.formatAnswer()}
     </span>
   {:else if asTag}
-    <div {...restProps}>
-      {@html sanitizeHtml(
-        question.formatAnswer({
-          answer,
-          separator: t('common.multipleAnswerSeparator'),
-          map: formatTagItem
-        })
-      )}
-    </div>
+    {@render tags()}
   {:else}
-    <RankingDisplay options={question.choices} answer={ranking} {...restProps} />
+    <RankingDisplay options={question.choices} ranked={question.getChoices(ranking)} {...restProps} />
   {/if}
 {:else if question.type === 'image'}
   <figure class:vaa-tag={asTag} {...restProps}>
