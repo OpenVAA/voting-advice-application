@@ -71,6 +71,74 @@
     "preventNavigation": {
       "unsavedChanges": "Du har osparade ändringar. Är du säker på att du vill lämna denna sida?"
     },
+    "ranking": {
+      "poolLabel": "Ännu inte rangordnade",
+      "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
+      "rankOption": "Placera {option} som nummer {rank}",
+      "rowControl": "{action}, plats {position} av {count}, {question}",
+      "sharedCell": "{both}:",
+      "removeOption": "Ta bort {option} från rangordningen",
+      "startOver": "Börja om",
+      "added": "{option} placerad på plats {rank} av {count}.",
+      "moved": "{option} flyttad till plats {rank} av {count}.",
+      "removed": "{option} borttagen från rangordningen.",
+      "cleared": "Rangordningen har tömts.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 plats kvar att fylla.",
+            "count=*": "{count} platser kvar att fylla."
+          }
+        }
+      ],
+      "complete": "Rangordningen är klar.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Du har rangordnat det högsta antalet, 1 alternativ. Ta bort det för att välja ett annat.",
+            "count=*": "Du har rangordnat det högsta antalet, {count} alternativ. Ta bort ett för att välja ett annat."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangordna 1 alternativ.",
+            "count=*": "Rangordna alla {count} alternativ."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Välj ditt främsta alternativ.",
+            "count=*": "Rangordna dina {count} främsta alternativ."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangordna minst 1 alternativ.",
+            "count=*": "Rangordna minst {count} alternativ."
+          }
+        }
+      ],
+      "rankRange": "Rangordna {min}–{max} alternativ.",
+      "notRanked": "Inte rangordnade",
+      "notRankedList": "Inte rangordnade: {options}",
+      "rankHeader": "Plats"
+    },
     "select": {
       "noMatchingOptions": "Inga alternativ matchade din sökning",
       "placeholder": "Välj ett alternativ nedan"

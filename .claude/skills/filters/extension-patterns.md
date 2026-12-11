@@ -82,7 +82,7 @@ Follow these steps in order.
    - Constructor accepts the new question type via `QuestionFilterOptions<{QuestionType}>`
    - Add `readonly filterType = FILTER_TYPE.{Name}QuestionFilter as const`
    - Auto-detect `multipleValues` if the question type has single/multiple variants:
-     - For choice questions: use `isMultipleChoiceQuestion(question)` pattern (see `packages/filters/src/filter/enumerated/choiceQuestionFilter.ts`)
+     - For choice questions: use `isMultipleChoiceCategoricalQuestion(question)` pattern (see `packages/filters/src/filter/enumerated/choiceQuestionFilter.ts`)
      - For text questions: use `isObjectType(question, OBJECT_TYPE.MultipleTextQuestion)` pattern (see `packages/filters/src/filter/text/textQuestionFilter.ts`)
      - For numeric questions: `multipleValues` is typically `false` (see `packages/filters/src/filter/number/numberQuestionFilter.ts`)
    - Implement `parseValues(targets)` to extract available values from target entities

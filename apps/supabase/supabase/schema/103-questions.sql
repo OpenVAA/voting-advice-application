@@ -62,7 +62,7 @@ CREATE TABLE public.questions (
   sort_order integer,
   -- A free-text label that tells apart objects of the same kind.
   subtype text,
-  -- A free-form JSON object, read by the frontend as `customData`; number questions keep `min` and `max` here, and `allowOpen` here overrides the allow_open column.
+  -- A free-form JSON object, read by the frontend as `customData`; number questions keep their value range in `min` and `max` here, multiple-choice and ranking (preferenceOrder) questions the bounds on how many choices are selected or ranked in `minSelections` and `maxSelections`, and `allowOpen` here overrides the allow_open column.
   custom_data jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -101,10 +101,20 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 --------------------------------------------------------------------------------
 -- validate_question_choices: enforce valid choices for choice-type questions
 --
--- For singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical:
+-- For singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical, preferenceOrder:
 --   - choices must be a non-null JSON array
 --   - choices must contain at least 2 elements
 --   - each choice must be an object with an "id" key
+--
+-- For every one of them also:
+--   - the choice ids must be unique, compared as JSON values the way an answer is matched to a choice (is_valid_choice_id), so the numbers 1 and 1.0 are one id; checked on insert and when the choices change, and for preferenceOrder on every write, so an edit that leaves the choices of another type untouched is not refused for them
+--
+-- For preferenceOrder also:
+--   - each choice id must be a non-blank string
+--   - custom_data "minSelections" and "maxSelections" must each be absent, null or a whole number from 1 to the number of choices, and minSelections must not exceed maxSelections
+--
+-- For multipleChoiceCategorical also:
+--   - custom_data "minSelections" must be absent, null or a whole number of at least 0, "maxSelections" absent, null or a whole number of at least 1, with no ceiling at the number of choices, and minSelections must not exceed maxSelections; checked on insert, when the type changes and when either bound changes, so a question stored with invalid bounds stays editable until its bounds are edited
 --
 -- Uses is_valid_choice_id helper from 011-validation-functions.sql.
 --------------------------------------------------------------------------------
@@ -114,9 +124,15 @@ SET
 DECLARE
   p_choice JSONB;
   p_choice_count INTEGER;
+  p_key TEXT;
+  p_bound JSONB;
+  p_min NUMERIC;
+  p_max NUMERIC;
+  p_label TEXT;
+  p_lowest NUMERIC;
 BEGIN
   -- Only validate choice-type questions
-  IF NEW.type NOT IN ('singleChoiceOrdinal', 'singleChoiceCategorical', 'multipleChoiceCategorical') THEN
+  IF NEW.type NOT IN ('singleChoiceOrdinal', 'singleChoiceCategorical', 'multipleChoiceCategorical', 'preferenceOrder') THEN
     RETURN NEW;
   END IF;
 
@@ -146,6 +162,57 @@ BEGIN
       RAISE EXCEPTION 'Each choice must have an "id" property';
     END IF;
   END LOOP;
+
+  IF NEW.type = 'preferenceOrder' THEN
+    FOR p_choice IN SELECT * FROM jsonb_array_elements(NEW.choices)
+    LOOP
+      IF jsonb_typeof(p_choice -> 'id') != 'string' OR (p_choice ->> 'id') ~ '^\s*$' THEN
+        RAISE EXCEPTION 'Ranking question choice ids must be non-blank strings';
+      END IF;
+    END LOOP;
+  END IF;
+
+  IF (TG_OP = 'INSERT' OR OLD.choices IS DISTINCT FROM NEW.choices OR NEW.type = 'preferenceOrder')
+     AND (SELECT count(DISTINCT c -> 'id') FROM jsonb_array_elements(NEW.choices) AS c) != p_choice_count THEN
+    RAISE EXCEPTION 'Question choice ids must be unique';
+  END IF;
+
+  IF NEW.type = 'preferenceOrder'
+     OR (NEW.type = 'multipleChoiceCategorical'
+         AND (TG_OP = 'INSERT'
+              OR OLD.type IS DISTINCT FROM NEW.type
+              OR OLD.custom_data -> 'minSelections' IS DISTINCT FROM NEW.custom_data -> 'minSelections'
+              OR OLD.custom_data -> 'maxSelections' IS DISTINCT FROM NEW.custom_data -> 'maxSelections')) THEN
+    p_label := CASE NEW.type WHEN 'preferenceOrder' THEN 'Ranking' ELSE 'Multiple-choice' END;
+    -- Bounds are compared as numeric, never cast to integer, so an oversized bound is refused rather than overflowing. The type check stands in its own IF before any cast, because SQL does not guarantee short-circuit evaluation.
+    FOREACH p_key IN ARRAY ARRAY['minSelections', 'maxSelections']
+    LOOP
+      p_bound := NEW.custom_data -> p_key;
+      CONTINUE WHEN p_bound IS NULL OR p_bound = 'null'::jsonb;
+      IF jsonb_typeof(p_bound) != 'number' THEN
+        RAISE EXCEPTION '% question % must be a whole number or null', p_label, p_key;
+      END IF;
+      IF (p_bound #>> '{}')::numeric != trunc((p_bound #>> '{}')::numeric) THEN
+        RAISE EXCEPTION '% question % must be a whole number or null', p_label, p_key;
+      END IF;
+      IF NEW.type = 'preferenceOrder' THEN
+        IF (p_bound #>> '{}')::numeric < 1 OR (p_bound #>> '{}')::numeric > p_choice_count THEN
+          RAISE EXCEPTION 'Ranking question % must be between 1 and the number of choices', p_key;
+        END IF;
+      ELSE
+        p_lowest := CASE p_key WHEN 'minSelections' THEN 0 ELSE 1 END;
+        IF (p_bound #>> '{}')::numeric < p_lowest THEN
+          RAISE EXCEPTION 'Multiple-choice question % must be at least %', p_key, p_lowest;
+        END IF;
+      END IF;
+    END LOOP;
+
+    p_min := (NEW.custom_data ->> 'minSelections')::numeric;
+    p_max := (NEW.custom_data ->> 'maxSelections')::numeric;
+    IF p_min > p_max THEN
+      RAISE EXCEPTION '% question minSelections must not exceed its maxSelections', p_label;
+    END IF;
+  END IF;
 
   RETURN NEW;
 END;

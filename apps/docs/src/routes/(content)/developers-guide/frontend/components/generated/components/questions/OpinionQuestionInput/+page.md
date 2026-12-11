@@ -4,6 +4,8 @@ Display an opinion `Question`'s answering input. Shows an error if the question 
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
+A preference-order question renders `RankingInput` with its choices and effective bounds. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
+
 ### Properties
 
 - `question`: The opinion `Question` for which to show the input. Not reactive.
@@ -11,7 +13,13 @@ NB. The layout differs from the `QuestionInput` component, which is used for inf
 - `mode`: The same component can be used both for answering the questions and displaying answers. @default `'answer'`
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
+- `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it from the question's `isAnswered`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
+- `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
+
+### Bindable functions
+
+- `focus`: Moves focus to the ranking input of a preference-order question in answer mode, as its own `focus` does: to the first unranked choice, else to the first enabled control of the first ranked row. Does nothing for other types or in display mode.
 
 ### Usage
 

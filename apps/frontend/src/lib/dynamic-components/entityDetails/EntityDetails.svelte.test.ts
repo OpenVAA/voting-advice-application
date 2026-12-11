@@ -3,30 +3,95 @@
  *
  * The component is the voter app's entity detail and the Contestant App's preview, so the first group pins what it renders when the prop is not passed: the tabs the `entityDetails.contents` setting names for the entity's type, in the setting's order. The second group holds the prop to its contract: it filters that list, a single tab left renders no tab bar, and nothing left renders the `info` and `opinions` tabs.
  *
- * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app context and a data root that holds one organization and one candidate with no answers. A message is its key.
+ * The third group pins how a ranking question reads: on the opinions tab, through the opinion question input like every other question, the Contestant App's preview shows the candidate's own ranking, and the voter app the candidate's ranking beside the voter's as a table, or the one ranking there is, headed by whose it is, under the notice naming the missing side; on the info tab a ranking is an ordered list in a vertical info item.
+ *
+ * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app and voter context and a data root that holds one organization and one candidate with no answers, and two candidates who answer an info and two opinion questions. A message is its key.
  */
 
-import { DataRoot } from '@openvaa/data';
+import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 
 /** A tab as the setting names it. */
 type TabName = 'info' | 'opinions' | 'children';
 
 /** The `entityDetails.contents` setting the faked app context answers with; replaced per test. */
 const fake = vi.hoisted(() => ({
-  contents: {} as Partial<Record<'candidate' | 'organization', Array<'info' | 'opinions' | 'children'>>>
+  contents: {} as Partial<Record<'candidate' | 'organization', Array<'info' | 'opinions' | 'children'>>>,
+  /** The app the component is rendered in: the Contestant App's preview, or the voter app with `voterAnswers`. */
+  appType: 'contestant' as 'contestant' | 'voter',
+  /** The voter's answers, by question id, that the faked voter context answers with in the voter app. */
+  voterAnswers: {} as Record<string, { value: unknown }>
 }));
 
 const dataRoot = new DataRoot();
+const RANKING_CHOICES = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id.toUpperCase() }));
+dataRoot.provideQuestionData({
+  categories: [
+    { id: 'category-opinion', name: 'Opinions', type: 'opinion' },
+    { id: 'category-info', name: 'Info', type: 'info' }
+  ],
+  questions: [
+    {
+      id: 'question-ranking',
+      type: QUESTION_TYPE.PreferenceOrder,
+      name: 'Rank the priorities',
+      categoryId: 'category-opinion',
+      choices: RANKING_CHOICES,
+      order: 1
+    },
+    {
+      id: 'question-likert',
+      type: QUESTION_TYPE.SingleChoiceOrdinal,
+      name: 'Agree?',
+      categoryId: 'category-opinion',
+      choices: [
+        { id: 'no', label: 'No', normalizableValue: 0 },
+        { id: 'yes', label: 'Yes', normalizableValue: 1 }
+      ],
+      order: 2
+    },
+    {
+      id: 'question-info-ranking',
+      type: QUESTION_TYPE.PreferenceOrder,
+      name: 'Rank the hobbies',
+      categoryId: 'category-info',
+      choices: RANKING_CHOICES
+    }
+  ]
+});
 dataRoot.provideEntityData([
   { type: 'organization', id: 'organization-1', name: 'Test Party', shortName: 'TP' },
-  { type: 'candidate', id: 'candidate-1', firstName: 'Ada', lastName: 'Alpha' }
+  { type: 'candidate', id: 'candidate-1', firstName: 'Ada', lastName: 'Alpha' },
+  {
+    type: 'candidate',
+    id: 'candidate-ranked',
+    firstName: 'Bea',
+    lastName: 'Beta',
+    answers: {
+      'question-ranking': { value: ['b', 'a'] },
+      'question-likert': { value: 'yes' },
+      'question-info-ranking': { value: ['c', 'a'] }
+    }
+  },
+  {
+    type: 'candidate',
+    id: 'candidate-unranked',
+    firstName: 'Cid',
+    lastName: 'Gamma',
+    // A ranking of no current choice is stored but ensures to no answer, so the question is listed and the candidate has not answered it
+    answers: { 'question-ranking': { value: ['gone'] }, 'question-likert': { value: 'yes' } }
+  }
 ]);
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
-    appType: { current: 'contestant' },
+    appType: {
+      get current() {
+        return fake.appType;
+      }
+    },
     getRoute: { current: () => '/results/somewhere' },
     track: () => undefined,
     t: (key: string) => key,
@@ -48,11 +113,18 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/voter/index.ts', () => ({
-  getVoterContext: () => undefined
+  getVoterContext: () =>
+    fake.appType === 'voter' ? { answers: { answers: fake.voterAnswers }, matches: undefined } : undefined
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({
+    locale: 'en',
+    locales: ['en'],
+    t: (key: string) => key,
+    translate: (value: unknown) => (typeof value === 'string' ? value : ''),
+    darkMode: { current: false }
+  })
 }));
 
 const { default: EntityDetails } = await import('./EntityDetails.svelte');
@@ -77,6 +149,8 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   fake.contents = {};
+  fake.appType = 'contestant';
+  fake.voterAnswers = {};
 });
 
 /** Mount the details of an entity of the data root under a setting, and return the element they were mounted into. */
@@ -169,5 +243,159 @@ describe('EntityDetails with excludeTabs', () => {
 
     expect(tabsOf(target)).toEqual([]);
     expect(shownContentsOf(target)).toEqual(['opinions']);
+  });
+});
+
+describe('EntityDetails with ranking questions', () => {
+  /** Mount a candidate's details on one tab in one app, with the voter's answers in the voter app. */
+  function renderCandidate({
+    id,
+    tab,
+    appType,
+    voterAnswers = {}
+  }: {
+    id: string;
+    tab: 'info' | 'opinions';
+    appType: 'contestant' | 'voter';
+    voterAnswers?: Record<string, { value: unknown }>;
+  }): HTMLElement {
+    fake.contents = { candidate: [tab] };
+    fake.appType = appType;
+    fake.voterAnswers = voterAnswers;
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    teardown.push(() => target.remove());
+    const component = mount(EntityDetails, { target, props: { entity: dataRoot.getEntity('candidate', id) } as never });
+    flushSync();
+    teardown.push(() => unmount(component));
+    return target;
+  }
+
+  /** The opinions tab's block of the question whose heading is `text`. */
+  function opinionBlock(target: HTMLElement, text: string): HTMLElement {
+    const block = [...target.querySelectorAll<HTMLElement>('[data-testid="entity-opinion-question"]')].find(
+      (element) => element.querySelector('h3')?.textContent?.trim() === text
+    );
+    expect(block, `the block of "${text}"`).toBeDefined();
+    return block!;
+  }
+
+  function displayedLabels(element: Element): Array<string | undefined> {
+    return [...element.querySelectorAll('[data-testid="ranking-display-label"]')].map((label) =>
+      label.textContent?.trim()
+    );
+  }
+
+  const RANKING = 'Rank the priorities';
+  const LIKERT = 'Agree?';
+
+  it("shows the candidate's own ranking in the Contestant App's preview", () => {
+    const target = renderCandidate({ id: 'candidate-ranked', tab: 'opinions', appType: 'contestant' });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('[data-testid="ranking-display"]')).not.toBeNull();
+    expect(displayedLabels(block)).toEqual(['B', 'A']);
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+    expect(block.querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
+    expect(opinionBlock(target, LIKERT).querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
+  });
+
+  it("shows the candidate's ranking beside the voter's when both have ranked", () => {
+    const target = renderCandidate({
+      id: 'candidate-ranked',
+      tab: 'opinions',
+      appType: 'voter',
+      voterAnswers: { 'question-ranking': { value: ['a', 'b', 'c'] }, 'question-likert': { value: 'no' } }
+    });
+    const block = opinionBlock(target, RANKING);
+    const table = block.querySelector<HTMLTableElement>('[data-testid="ranking-compare"]')!;
+    expect(table).not.toBeNull();
+    expect(table.caption?.textContent?.trim()).toBe(RANKING);
+    const headings = [...table.querySelectorAll('thead th[scope="col"]')].map((th) => th.textContent?.trim());
+    expect(headings.slice(1)).toEqual([
+      dataRoot.getEntity('candidate', 'candidate-ranked').shortName,
+      'questions.answers.yourAnswer'
+    ]);
+    expect(block.querySelector('[data-testid="ranking-display"]')).toBeNull();
+    expect(block.querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
+    expect(block.querySelector('[data-testid="opinion-ranking-heading"]')).toBeNull();
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')).toBeNull();
+    expect(opinionBlock(target, LIKERT).querySelector('[data-testid="opinion-question-input"]')).not.toBeNull();
+  });
+
+  it("shows the voter's ranking under the notice when the candidate has not ranked", () => {
+    const target = renderCandidate({
+      id: 'candidate-unranked',
+      tab: 'opinions',
+      appType: 'voter',
+      voterAnswers: { 'question-ranking': { value: ['d', 'c'] } }
+    });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.entityHasntAnswered'
+    );
+    expect(block.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
+      'questions.answers.yourAnswer'
+    );
+    expect(displayedLabels(block)).toEqual(['D', 'C']);
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it("shows the candidate's ranking under the notice when the voter has not ranked", () => {
+    const target = renderCandidate({ id: 'candidate-ranked', tab: 'opinions', appType: 'voter' });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.youHaventAnswered'
+    );
+    expect(block.querySelector('[data-testid="opinion-ranking-heading"]')?.textContent?.trim()).toBe(
+      dataRoot.getEntity('candidate', 'candidate-ranked').shortName
+    );
+    expect(displayedLabels(block)).toEqual(['B', 'A']);
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it("shows the candidate's ranking under the notice when the voter's stored ranking holds no current choice", () => {
+    const target = renderCandidate({
+      id: 'candidate-ranked',
+      tab: 'opinions',
+      appType: 'voter',
+      voterAnswers: { 'question-ranking': { value: ['gone'] } }
+    });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.youHaventAnswered'
+    );
+    expect(displayedLabels(block)).toEqual(['B', 'A']);
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it('shows only the notice when neither has ranked', () => {
+    const target = renderCandidate({ id: 'candidate-unranked', tab: 'opinions', appType: 'voter' });
+    const block = opinionBlock(target, RANKING);
+    expect(block.querySelector('[data-testid="entity-opinion-missing-notice"]')?.textContent?.trim()).toBe(
+      'questions.answers.bothHaventAnswered'
+    );
+    expect(block.querySelector('[data-testid="ranking-display"]')).toBeNull();
+    expect(block.querySelector('[data-testid="ranking-compare"]')).toBeNull();
+  });
+
+  it('shows an info ranking as an ordered list with its unranked choices in a vertical info item', () => {
+    const target = renderCandidate({ id: 'candidate-ranked', tab: 'info', appType: 'voter' });
+    const display = target.querySelector('[data-testid="voter-entity-detail-info"] [data-testid="ranking-display"]');
+    expect(display).not.toBeNull();
+    expect(displayedLabels(display!)).toEqual(['C', 'A']);
+    expect(target.querySelector('[data-testid="ranking-display-unranked"]')).not.toBeNull();
+    const item = display!.closest('[data-testid="info-item"]');
+    // A vertical info item stacks its label above its content
+    expect(item?.classList.contains('grid-flow-row')).toBe(true);
+  });
+
+  it('has no WCAG 2.1 A or AA violation on the opinions tab with both rankings', async () => {
+    const target = renderCandidate({
+      id: 'candidate-ranked',
+      tab: 'opinions',
+      appType: 'voter',
+      voterAnswers: { 'question-ranking': { value: ['a', 'b', 'c'] }, 'question-likert': { value: 'no' } }
+    });
+    await expectNoAxeViolations(target.querySelector('[data-testid="voter-entity-detail-opinions"]')!);
   });
 });

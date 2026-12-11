@@ -1,5 +1,5 @@
 /**
- * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes and the entity it is made to, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, and which drafts the helper covers.
+ * The autosave helper over a fake answer store: what `stage` drafts and writes, the status of a question, the one more write a stage during a write makes, the entity it is made to and when a draft changed since the last stage skips it, the failure path, the refusal of a write over an entity changed elsewhere and its one re-save, and which drafts the helper covers.
  *
  * The fake store's `current` and `unsavedQuestionIds` are reactive state the cases change, as the real store's are. Its writes, through `saveAnswers` or a saver from `answerSaver`, return promises the cases settle by hand, and each records the entity it is made to: the one loaded when `saveAnswers` is called, the one loaded when `answerSaver` was called for a saver.
  */
@@ -12,7 +12,7 @@ import { createAnswerAutosave } from './answerAutosave.svelte';
 import type { LocalizedAnswer } from '@openvaa/app-shared';
 import type { AnswerAutosave } from './answerAutosave.svelte';
 
-type Answers = Record<string, LocalizedAnswer>;
+type Answers = Record<string, LocalizedAnswer | null>;
 type WriteResult = { type: 'success' } | { type: 'failure' } | { type: 'changed' };
 
 /** A promise a case settles by hand. */
@@ -65,12 +65,12 @@ function setup(onFailed?: Parameters<typeof createAnswerAutosave>[0]['onFailed']
   }
   const userData = {
     get current() {
-      return { entity: { answers: { ...draft } } };
+      return { entity: { type: 'candidate', id: loaded, answers: { ...draft } } };
     },
     get unsavedQuestionIds() {
       return Object.keys(draft);
     },
-    setAnswer: vi.fn((id: string, answer: LocalizedAnswer) => {
+    setAnswer: vi.fn((id: string, answer: LocalizedAnswer | null) => {
       draft = { ...draft, [id]: answer };
     }),
     saveAnswers: (questionIds: ReadonlyArray<string>) => writeTo(loaded, questionIds),
@@ -182,6 +182,23 @@ describe('createAnswerAutosave', () => {
     expect(saveAnswers).toHaveBeenCalledTimes(2);
   });
 
+  it('stages the deletion of a stored answer as null, covers it while drafted and says saving and then saved', async () => {
+    const { autosave, userData, saveAnswers, writes, clearDraft } = setup();
+    autosave.stage('q', null);
+    flushSync();
+    expect(userData.setAnswer).toHaveBeenCalledWith('q', null);
+    expect(saveAnswers).toHaveBeenCalledExactlyOnceWith(['q']);
+    expect(autosave.status('q')).toBe('saving');
+    expect(autosave.handles('q')).toBe(true);
+    expect(autosave.keptIds).toEqual(['q']);
+    expect(autosave.lastStaged('q')).toBeNull();
+    clearDraft('q');
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(autosave.status('q')).toBe('saved');
+    expect(autosave.lastStaged('q')).toBeUndefined();
+  });
+
   it('covers a draft only while it is what was last staged', async () => {
     const { autosave, setDraft, writes } = setup();
     expect(autosave.handles('q')).toBe(false);
@@ -205,6 +222,31 @@ describe('createAnswerAutosave', () => {
     await settle();
     expect(autosave.lastStaged('q')).toBeUndefined();
     expect(autosave.keptIds).toEqual([]);
+  });
+
+  it('makes no more write when the draft was deleted after the last stage while its entity is still loaded', async () => {
+    const { autosave, userData, saveAnswers, writes } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    userData.setAnswer('q', null);
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(saveAnswers).toHaveBeenCalledTimes(1);
+    expect(autosave.handles('q')).toBe(false);
+    expect(userData.current.entity.answers).toEqual({ q: null });
+  });
+
+  it('still makes the one more write when the draft changed after the last stage once another entity is loaded', async () => {
+    const { autosave, userData, writes, writtenEntities, load } = setup();
+    autosave.stage('q', { value: 'a' });
+    autosave.stage('q', { value: 'ab' });
+    load('B');
+    userData.setAnswer('q', null);
+    writes[0].resolve({ type: 'success' });
+    await settle();
+    expect(writtenEntities).toEqual(['A', 'A']);
+    writes[1].resolve({ type: 'success' });
+    await settle();
   });
 
   it('says changed and keeps the draft when the entity changed elsewhere, and writes nothing more on its own', async () => {

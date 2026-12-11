@@ -71,6 +71,74 @@
     "preventNavigation": {
       "unsavedChanges": "Vous avez des modifications non enregistrées. Êtes-vous sûr·e de vouloir quitter cette page ?"
     },
+    "ranking": {
+      "poolLabel": "Pas encore classées",
+      "emptyHint": "Choisissez les options ci-dessous par ordre de préférence.",
+      "rankOption": "Classer {option} en position {rank}",
+      "rowControl": "{action}, position {position} sur {count}, {question}",
+      "sharedCell": "{both} :",
+      "removeOption": "Retirer {option} du classement",
+      "startOver": "Recommencer",
+      "added": "Ajout de {option} en position {rank} sur {count}.",
+      "moved": "Déplacement de {option} en position {rank} sur {count}.",
+      "removed": "Retrait de {option} du classement.",
+      "cleared": "Classement effacé.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Il reste 1 position à remplir.",
+            "count=*": "Il reste {count} positions à remplir."
+          }
+        }
+      ],
+      "complete": "Classement terminé.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vous avez classé le maximum autorisé, 1 option. Retirez-la pour en choisir une autre.",
+            "count=*": "Vous avez classé le maximum autorisé, {count} options. Retirez-en une pour en choisir une autre."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Classez 1 option.",
+            "count=*": "Classez les {count} options."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Choisissez votre option préférée.",
+            "count=*": "Classez vos {count} options préférées."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Classez au moins 1 option.",
+            "count=*": "Classez au moins {count} options."
+          }
+        }
+      ],
+      "rankRange": "Classez de {min} à {max} options.",
+      "notRanked": "Non classées",
+      "notRankedList": "Non classées : {options}",
+      "rankHeader": "Position"
+    },
     "select": {
       "noMatchingOptions": "Aucune option correspondante trouvée",
       "placeholder": "Sélectionnez une option ci-dessous"

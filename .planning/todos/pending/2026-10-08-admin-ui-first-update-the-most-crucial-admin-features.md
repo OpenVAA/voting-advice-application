@@ -82,3 +82,15 @@ GitHub #211: for candidate support, an Application Manager (or a support role) s
 - `2026-10-06-172-admin-confirm-requires-editor-acceptance.md` (TOU-F01) stays open: Phase 208's confirmation does not ask whether the editors accepted the terms of use.
 
 The todo stays pending: `resolves_phase` still includes 209.
+
+## Note for the question editor: ranking questions (v2.19, 2026-12-11)
+
+The database refuses a question edit that would invalidate a stored answer (`validate_question_type_change`). For a
+ranking (`preferenceOrder`) question with neither `custom_data.min` nor `custom_data.max`, every stored answer is a
+complete ranking, so **adding a choice is refused once anyone has answered**. Removing or renaming a ranked choice and
+narrowing the bounds below a stored ranking are refused too. The editor should explain this before the admin hits
+the refusal, and offer the way through: set `max` to the former number of choices in the same save (the question
+becomes a partial ranking and the stored answers stay valid), or clear the stored answers first. The refusal message
+names the first entity whose answer would become invalid and the rule that failed. Source: 212 review IN-03;
+documented in the publishers' guide (`the-statements-or-questions-posed`, § Ranking questions) and the database
+skill.

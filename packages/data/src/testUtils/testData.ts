@@ -408,6 +408,32 @@ export const TEST_DATA: FullVaaData<EntityVariantTree, NominationVariantTree> = 
         ]
       },
       {
+        id: 'question-7b',
+        type: QUESTION_TYPE.PreferenceOrder,
+        categoryId: 'questionCategory-2',
+        name: 'Regions',
+        info: 'Rank the regions by how much you would like to visit them.',
+        entityType: ENTITY_TYPE.Candidate,
+        choices: [
+          {
+            id: 'choice-1',
+            label: 'Hebra'
+          },
+          {
+            id: 'choice-2',
+            label: 'Eldin'
+          },
+          {
+            id: 'choice-3',
+            label: 'Lanayru'
+          },
+          {
+            id: 'choice-4',
+            label: 'Faron'
+          }
+        ]
+      },
+      {
         id: 'question-8',
         type: QUESTION_TYPE.SingleChoiceCategorical,
         categoryId: 'questionCategory-3',
@@ -516,6 +542,9 @@ export const TEST_DATA: FullVaaData<EntityVariantTree, NominationVariantTree> = 
           'question-7a': {
             value: ['choice-1']
           },
+          'question-7b': {
+            value: ['choice-3', 'choice-1', 'choice-4', 'choice-2']
+          },
           'question-8': {
             value: 'choice-1',
             info: 'The location of the castle does not really matter, as I will destroy it anyway.'
@@ -606,7 +635,7 @@ export const TEST_DATA: FullVaaData<EntityVariantTree, NominationVariantTree> = 
             value: '2'
           },
           'question-10': {
-            value: 15
+            value: 9
           },
           'question-11': {
             value: '3'
@@ -644,7 +673,7 @@ export const TEST_DATA: FullVaaData<EntityVariantTree, NominationVariantTree> = 
             value: '3'
           },
           'question-10': {
-            value: 12
+            value: 7
           },
           'question-11': {
             value: '2'

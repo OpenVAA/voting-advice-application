@@ -57,7 +57,7 @@ export class DateQuestion
   }
 
   /**
-   * Normalizes the value within the min–max range.
+   * Normalizes the value within the min–max range. A date outside the range, such as an answer given before the range was narrowed, is missing.
    */
   protected _normalizeValue(value: AnswerValue[typeof QUESTION_TYPE.Date] | MissingValue): CoordinateOrMissing {
     const min = this.min?.getTime();
@@ -66,6 +66,7 @@ export class DateQuestion
       throw new DataTypeError(
         'This Question does not support value normalization because it does not have a defined range.'
       );
-    return isMissingValue(value) ? MISSING_VALUE : normalizeCoordinate({ value: value.getTime(), min, max });
+    if (isMissingValue(value) || value.getTime() < min || value.getTime() > max) return MISSING_VALUE;
+    return normalizeCoordinate({ value: value.getTime(), min, max });
   }
 }

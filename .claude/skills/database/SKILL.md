@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 3 Edge Functions: `account-access`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 69 pgTAP files: 68 declare plans summing to 3110, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (66,134 lines in all; measured 2026-12-02)
+- 84 pgTAP files: 83 declare plans summing to 3844, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (80,062 lines in all; measured 2026-12-10)
 - Schema files: `apps/supabase/supabase/schema/` (30 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -95,8 +95,32 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      short-circuits when the answers column is unchanged.
    - Question delete cascade removes orphaned answer keys via the JSONB `-` operator
      (`cascade_question_delete_to_jsonb_answers`).
-   - Question type change protection prevents type/choices changes that would invalidate
-     existing answers (`validate_question_type_change`).
+   - Question edit protection prevents a change of type, choices or a ranking question's
+     `custom_data` `minSelections`/`maxSelections` that would invalidate existing answers
+     (`validate_question_type_change`); only those two `custom_data` keys are compared, and only for
+     a ranking question.
+     Consequence for rankings: once any entity has stored an answer to a ranking question with
+     neither `minSelections` nor `maxSelections`, adding a choice is refused (the stored complete ranking would no longer
+     rank every choice; "Ranking answer ranks fewer choices than the question requires"). The edit
+     passes when the same update sets `custom_data.maxSelections` to the former choice count, or after the
+     stored answers are removed. Pinned by `76-preference-order-questions.test.sql` ("adding a
+     choice under a stored complete ranking is refused"). Documented for publishers in
+     `publishers-guide/preparing/the-statements-or-questions-posed` (§ Ranking questions).
+   - Ranking (`preferenceOrder`) answers are validated by `validate_answer_value`, which takes the
+     question's `custom_data` as its fourth argument: a non-empty array of distinct choice id strings whose
+     length lies in the effective bounds (every choice when neither `minSelections` nor
+     `maxSelections` is set, otherwise `minSelections ?? 1` to `maxSelections ?? n`).
+     `validate_question_choices` (`103-questions.sql`) refuses a ranking question whose choice ids
+     are not non-blank strings, or whose bounds are not whole numbers with
+     1 <= minSelections <= maxSelections <= n, and a multiple-choice question whose minSelections is
+     not a whole number >= 0, whose maxSelections is not a whole number >= 1, or whose minSelections
+     exceeds its maxSelections. `custom_data.min`/`max` belong to the number question's value range only.
+   - `validate_question_choices` also refuses any choice question whose choice ids repeat
+     ('Question choice ids must be unique'), compared as JSON values as `is_valid_choice_id` matches
+     an answer (the numbers `1` and `1.0` are one id; the strings `"1"` and `"1.0"` are two). For a
+     ranking it runs on every write; for the other three types on insert and when `choices` changes,
+     so a legacy row with repeated ids stays editable until its choices are edited (migration
+     `00026`).
    - Source: `apps/supabase/supabase/schema/105-answers.sql`.
 
 4. **StoredImage structure**: Image columns store:
@@ -104,9 +128,9 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    Required: `path`. Optional: `pathDark`, `alt`, `width`, `height`, `focalPoint` (with `x`
    and `y`).
 
-5. **4 enums**: Define all type-safe enumerations in `010-utility-functions.sql`:
-   - `question_type` (9 values): text, number, boolean, image, date, multipleText,
-     singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical
+5. **4 enums**: Define all type-safe enumerations in `000-enums.sql`:
+   - `question_type` (10 values): text, number, boolean, image, date, multipleText,
+     singleChoiceOrdinal, singleChoiceCategorical, multipleChoiceCategorical, preferenceOrder
    - `entity_type` (4 values): candidate, organization, faction, alliance
    - `category_type` (3 values): info, opinion, default
    - `grant_scope_type` (4 values, in `000-enums.sql`): global, account, project, entity
@@ -1683,6 +1707,36 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-11** (v2.19 audit tech debt): choice ids are unique on every choice question.
+`validate_question_choices` in migration `00026_preference_order_questions.sql` refuses any choice
+question whose choice ids repeat as JSON values ('Question choice ids must be unique'): a ranking on every
+write, the other three types on insert and when `choices` changes. A ranking's bounds are
+`custom_data.minSelections`/`maxSelections`, read by `validate_answer_value`, validated by
+`validate_question_choices` and compared, for rankings only, by `validate_question_type_change`.
+`77-question-choice-ids-unique.test.sql` (11 assertions) proves the uniqueness rule; Schema Conventions
+§ 3 and `schema-reference.md`'s function rows are updated. Counts: pgTAP files 85, migrations and manifest
+entries 26.
+
+**Updated 2026-12-10** (Phase 212, plan 212-01): ranking questions are stored. Migration
+`00026_preference_order_questions.sql` appends the `question_type` label `preferenceOrder`, drops the
+three-argument `validate_answer_value` and creates the four-argument one (the question's `custom_data`,
+DEFAULT NULL) with a ranking branch, and re-creates `validate_question_choices` (ranking choice ids and
+bounds), `validate_answers_jsonb` (passes `custom_data`) and `validate_question_type_change` (also fires
+on a change of a ranking question's `custom_data` `minSelections`/`maxSelections`). `76-preference-order-questions.test.sql` proves the settings,
+answer, edit and import rules. Backend Overview's pgTAP line, Schema Conventions § 3 and § 5 and
+`schema-reference.md`'s questions note, trigger row and function rows are updated. Measured on this date
+(the new files counted on disk before they were staged):
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 84, 83 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 3844 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| lines of the pgTAP files | 80,062 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 26, 26 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; the census line of `yarn assert:migrations-frozen` |
+| schema files | 35 | `ls apps/supabase/supabase/schema \| wc -l` |
+
+No other count was re-measured.
 
 ### What changed under the targets, and what it did to this skill
 

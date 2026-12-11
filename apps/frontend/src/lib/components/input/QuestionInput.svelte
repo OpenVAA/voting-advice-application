@@ -5,11 +5,15 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 ### Properties
 
-- `question`: The `Question` for which to show the input. Not reactive.
+- `question`: The `Question` for which to show the input. Not reactive. A preference-order question renders the `ranking` kind with its choices and its effective bounds.
 - `answer`: The `Answer` object to the question. Not reactive.
 - `disableMultilingual`:  If `true`, text inputs will not be multilingual. @default `false`
 - `error`: Bindable: the input's inline error, as in `Input`. It is set when the input refuses an entry, such as a web address that is not one, whose value is then not passed to `onChange`, so a caller binds it to know that the field holds an entry that will not be saved.
 - Any properties of `Input`, except `choices`, `ordered` and `type`. Note that `label`, `id` and `info` are prefilled but may be overridden.
+
+### Bindable functions
+
+- `focus`: Moves focus to the input's control, as `Input`'s own `focus` does.
 
 ### Callbacks
 
@@ -24,7 +28,13 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
 
 <script lang="ts">
   import { getCustomData, isLocalizedString, log } from '@openvaa/app-shared';
-  import { DateQuestion, isChoiceQuestion, isMultipleChoiceQuestion, QUESTION_TYPE } from '@openvaa/data';
+  import {
+    DateQuestion,
+    isChoiceQuestion,
+    isMultipleChoiceCategoricalQuestion,
+    isPreferenceOrderQuestion,
+    QUESTION_TYPE
+  } from '@openvaa/data';
   import { Input } from '.';
   import type { QuestionType } from '@openvaa/data';
   import type { InputProps } from '.';
@@ -52,7 +62,8 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     [QUESTION_TYPE.SingleChoiceOrdinal]: 'select',
     [QUESTION_TYPE.SingleChoiceCategorical]: 'select',
     [QUESTION_TYPE.MultipleChoiceCategorical]: 'select-multiple',
-    [QUESTION_TYPE.MultipleText]: 'multiple-text'
+    [QUESTION_TYPE.MultipleText]: 'multiple-text',
+    [QUESTION_TYPE.PreferenceOrder]: 'ranking'
   } as const;
 
   // Doc declares question/answer/disableMultilingual non-reactive, but we still derive so Svelte 5 sees the prop reads as reactive edges.
@@ -97,12 +108,21 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     };
 
     let props: InputProps;
-    if (isChoiceQuestion(question)) {
+    // Before `isChoiceQuestion`, which a preference-order question also passes.
+    if (isPreferenceOrderQuestion(question)) {
+      props = {
+        ...baseProps,
+        options: question.choices,
+        minItems: question.effectiveMinSelections,
+        maxItems: question.effectiveMaxSelections,
+        warnUnmetConstraint: true
+      } as InputProps;
+    } else if (isChoiceQuestion(question)) {
       const options = question.choices;
       props = {
         ...baseProps,
         options,
-        ordered: isMultipleChoiceQuestion(question) ? true : undefined
+        ordered: isMultipleChoiceCategoricalQuestion(question) ? true : undefined
       } as InputProps;
     } else if (type.startsWith('multiple-text')) {
       // The row list takes its floor and ceiling from the same `customData` keys as the other per-question knobs.
@@ -138,8 +158,21 @@ NB. To show opinion `Question`s, use the `OpinionQuestionInput` component in `#l
     onChange?.({ value, question });
   }
 
+  ////////////////////////////////////////////////////////////////////
+  // Focus
+  ////////////////////////////////////////////////////////////////////
+
+  let input = $state<Input>();
+
+  /**
+   * Move focus to the input's control, or for a kind with several controls to its main one.
+   */
+  export function focus(): void {
+    input?.focus();
+  }
+
   // Combine props with type assertion to avoid "union too complex" TS error on the 14-way InputProps union
   const allProps = $derived({ ...inputProps, ...restProps, onChange: handleChange } as InputProps);
 </script>
 
-<Input {...allProps} bind:error />
+<Input bind:this={input} {...allProps} bind:error />

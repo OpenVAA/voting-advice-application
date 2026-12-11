@@ -1,6 +1,6 @@
 // The icons in the folder `svg/material` are from Google Material Design icons/symbols and fall under the Apache V 2.0 license: https://github.com/google/material-design-icons/blob/master/LICENSE
 //
-// They are sourced from https://github.com/marella/material-design-icons/blob/main/svg/round/<file_name>.svg, where `file_name` is name of the SVG file.
+// They are sourced from https://github.com/marella/material-design-icons/blob/main/svg/round/<file_name>.svg, where `file_name` is name of the SVG file. An icon found only among Material Symbols is sourced from https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/<file_name>/default/24px.svg; its path is drawn in a `0 -960 960 960` box, so it is wrapped in `<g transform="translate(0 24) scale(.025)">` to fit the `0 0 24 24` one.
 //
 // The icons in the folder `svg/custom` use the same license as the main repository.
 //
@@ -34,6 +34,7 @@ export const ICONS = {
   constituency: ['material', 'person_pin_circle'],
   create: ['material', 'create'],
   download: ['material', 'download'],
+  dragHandle: ['material', 'drag_indicator'],
   election: ['material', 'how_to_vote'],
   expand: ['material', 'expand_more'],
   feedback: ['material', 'feedback'],
@@ -49,6 +50,8 @@ export const ICONS = {
   login: ['material', 'login'],
   logout: ['material', 'logout'],
   mail: ['material', 'mail'],
+  moveDown: ['material', 'arrow_downward_alt'],
+  moveUp: ['material', 'arrow_upward_alt'],
   menu: ['material', 'menu'],
   missingIcon: ['custom', 'missing_icon'],
   next: ['material', 'arrow_forward_ios'],

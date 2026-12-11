@@ -1,9 +1,13 @@
 <!--
 @component Used to show an entity's answers to `opinion` questions and possibly those of the voter, too, in an `EntityDetails` component.
 
+Every question is shown by `OpinionQuestionInput` in display mode, with the voter's answer and the entity's as the other one. A ranking question thus shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, headed by whose it is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
+
+An answer the question does not accept, such as a ranking of choices the question no longer has, counts as no answer on either side.
+
 ### Properties
 
-- `entity`: A possibly ranked entity, e.g. candidate or a party.
+- `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `opinion` questions.
 - `answers`: An optional `AnswerState` with the Voter's answers to the questions.
 - Any valid attributes of a `<div>` element
@@ -41,7 +45,7 @@
   {#each questions as question}
     {@const { id, text, category } = question}
     {@const answer = nakedEntity.getAnswer(question)}
-    {@const voterAnswer = answers?.answers?.[id]}
+    {@const voterAnswer = question.ensureAnswer(answers?.answers?.[id])}
     {@const customData = getCustomData(question)}
 
     <div class="grid" data-testid="entity-opinion-question">
@@ -54,18 +58,20 @@
 
       {#if appType.current === 'contestant'}
         {#if answer == null}
-          <div class="small-label mb-16 text-center">
+          <div class="small-label mb-16 text-center" data-testid="entity-opinion-missing-notice">
             {t('questions.answers.entityHasntAnswered', { entity: shortName })}
           </div>
         {/if}
       {:else if voterAnswer == null && answer == null}
-        <div class="small-label mb-16 text-center">
+        <div class="small-label mb-16 text-center" data-testid="entity-opinion-missing-notice">
           {t('questions.answers.bothHaventAnswered', { entity: shortName })}
         </div>
       {:else if voterAnswer == null}
-        <div class="small-label mb-16 text-center">{t('questions.answers.youHaventAnswered')}</div>
+        <div class="small-label mb-16 text-center" data-testid="entity-opinion-missing-notice">
+          {t('questions.answers.youHaventAnswered')}
+        </div>
       {:else if answer == null}
-        <div class="small-label mb-16 text-center">
+        <div class="small-label mb-16 text-center" data-testid="entity-opinion-missing-notice">
           {t('questions.answers.entityHasntAnswered', { entity: shortName })}
         </div>
       {/if}

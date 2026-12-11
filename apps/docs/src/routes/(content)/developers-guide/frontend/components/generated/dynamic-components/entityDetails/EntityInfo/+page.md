@@ -8,7 +8,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 
 ### Properties
 
-- `entity`: A possibly ranked entity, e.g. candidate or a party.
+- `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `info` questions.
 - Any valid attributes of a `<div>` element
 

@@ -1,0 +1,40 @@
+{
+  "desktop": {
+    "afterRanking": "[\"health\",\"climate\",\"economy\",\"education\",\"security\"]",
+    "poolHidden": true,
+    "displayYours": [
+      "Healthcare ",
+      "Climate ",
+      "Economy ",
+      "Education ",
+      "Security "
+    ],
+    "displayCandidate": [
+      "Economy You: #3",
+      "Security You: #5",
+      "Healthcare You: #1"
+    ],
+    "axe": [
+      "scrollable-region-focusable: 1"
+    ]
+  },
+  "mobile": {
+    "afterRanking": "[\"health\",\"climate\",\"economy\",\"education\",\"security\"]",
+    "poolHidden": true,
+    "displayYours": [
+      "Healthcare ",
+      "Climate ",
+      "Economy ",
+      "Education ",
+      "Security "
+    ],
+    "displayCandidate": [
+      "Economy You: #3",
+      "Security You: #5",
+      "Healthcare You: #1"
+    ],
+    "axe": [
+      "scrollable-region-focusable: 1"
+    ]
+  }
+}

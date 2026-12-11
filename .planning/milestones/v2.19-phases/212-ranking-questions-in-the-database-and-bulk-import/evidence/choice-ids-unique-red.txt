@@ -1,0 +1,28 @@
+Target: local stack (127.0.0.1:54322)
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql ..................... ok
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/77-question-choice-ids-unique.test.sql .. 
+# Failed test 1: "CHOICE-ID: choice ids 1 and 1.0 on a single-choice question are refused"
+#       caught: no exception
+#       wanted: an exception
+# Failed test 2: "CHOICE-ID: choice ids 1 and 1.00 on a multiple-choice question are refused"
+#       caught: no exception
+#       wanted: an exception
+# Failed test 3: "CHOICE-ID: a repeated string choice id on an ordinal question is refused"
+#       caught: no exception
+#       wanted: an exception
+# Failed test 7: "CHOICE-ID: an edit that makes two choice ids collide is refused"
+#       caught: no exception
+#       wanted: an exception
+# Failed test 10: "CHOICE-ID: an edit of colliding choices that still collide is refused"
+#       caught: no exception
+#       wanted: an exception
+# Looks like you failed 5 tests of 11
+Failed 5/11 subtests 
+
+Test Summary Report
+-------------------
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/77-question-choice-ids-unique.test.sql (Wstat: 0 Tests: 11 Failed: 5)
+  Failed tests:  1-3, 7, 10
+Files=2, Tests=20,  1 wallclock secs ( 0.02 usr  0.00 sys +  0.01 cusr  0.01 csys =  0.04 CPU)
+Result: FAIL
+error running container: exit 1

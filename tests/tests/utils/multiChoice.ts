@@ -10,8 +10,7 @@
  * ## The validity signal
  *
  * Callers pass `validWhenEnabled` — a Locator for a control that is enabled iff the current selection is a VALID answer:
- *   - contestant app → `contestant-questions-save` (Save gates on
- *     `isMultiChoiceCountValid`, multiChoiceValidity.ts:30).
+ *   - contestant app → `contestant-questions-save` (Save gates on the question's `isAnswered`, which checks the count against its `effectiveMinSelections` and `effectiveMaxSelections`).
  *   - voter app → `question-delete` (enabled iff an answer is persisted, and an
  *     out-of-range multi-choice selection is NEVER persisted —
  *     (voters)/(located)/questions/+layout.svelte handleAnswer).
@@ -25,18 +24,6 @@
 import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../helpers';
 import type { Locator } from '@playwright/test';
-
-/**
- * Polling enabled-probe. Playwright's `locator.waitFor` supports only visible/hidden/attached/detached, and `locator.isEnabled()` is a one-shot snapshot — so poll `isEnabled()` until `timeout` elapses. Resolves `true` as soon as the control is enabled, `false` on timeout. Never throws (a detached element reads as "not enabled").
- */
-async function pollEnabled(locator: Locator, timeout: number): Promise<boolean> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    if (await locator.isEnabled().catch(() => false)) return true;
-    if (Date.now() >= deadline) return false;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
 
 /**
  * Click checkboxes from index 0 upward until the app reports the selection is valid, and return how many were selected.
@@ -57,16 +44,57 @@ export async function selectSmallestValidMultiChoice({
   validWhenEnabled: Locator;
   probeTimeout?: number;
 }): Promise<number> {
-  const total = await choices.count();
-  expect(total, 'selectSmallestValidMultiChoice: the question rendered no checkbox choices').toBeGreaterThan(0);
+  return stepUntilValid({
+    total: await choices.count(),
+    step: (i) => choices.nth(i).click(),
+    validWhenEnabled,
+    probeTimeout,
+    label: 'selectSmallestValidMultiChoice'
+  });
+}
+
+/**
+ * Run `step(0)`, `step(1)`, … until `validWhenEnabled` enables, and return how many steps were run. If no step up to `total` produces a valid answer, ends on a hard `toBeEnabled` so the failure carries Playwright's own diagnostics rather than a bare boolean.
+ *
+ * @param total - How many steps there are; must be positive.
+ * @param step - Performs step `i`.
+ * @param validWhenEnabled - A control that is enabled iff the answer built so far is valid (see the module docblock).
+ * @param probeTimeout - How long each step waits for the control to enable.
+ * @param label - The caller's name, prefixed to both failure messages.
+ */
+export async function stepUntilValid({
+  total,
+  step,
+  validWhenEnabled,
+  probeTimeout = TIMEOUTS.element,
+  label
+}: {
+  total: number;
+  step: (i: number) => Promise<void>;
+  validWhenEnabled: Locator;
+  probeTimeout?: number;
+  label: string;
+}): Promise<number> {
+  expect(total, `${label}: the question rendered nothing to answer with`).toBeGreaterThan(0);
   for (let i = 0; i < total; i++) {
-    await choices.nth(i).click();
+    await step(i);
     if (await pollEnabled(validWhenEnabled, probeTimeout)) return i + 1;
   }
-  // Every prefix of the choice list was rejected. Re-assert HARD so the failure carries Playwright's own diagnostics rather than a bare boolean.
   await expect(
     validWhenEnabled,
-    `selectSmallestValidMultiChoice: selecting all ${total} choices never produced a valid answer — the question's minSelections/maxSelections window may be unsatisfiable`
+    `${label}: all ${total} steps never produced a valid answer — the question's bounds may be unsatisfiable`
   ).toBeEnabled({ timeout: probeTimeout });
   return total;
+}
+
+/**
+ * Polling enabled-probe. Playwright's `locator.waitFor` supports only visible/hidden/attached/detached, and `locator.isEnabled()` is a one-shot snapshot — so poll `isEnabled()` until `timeout` elapses. Resolves `true` as soon as the control is enabled, `false` on timeout. Never throws (a detached element reads as "not enabled").
+ */
+async function pollEnabled(locator: Locator, timeout: number): Promise<boolean> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    if (await locator.isEnabled().catch(() => false)) return true;
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }

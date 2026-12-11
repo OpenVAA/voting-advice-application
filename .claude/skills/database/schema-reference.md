@@ -151,6 +151,15 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - allow_open: boolean DEFAULT true, required: boolean DEFAULT true
 - external_id: text (015)
 
+`custom_data` keeps a number question's value range in `min` and `max`, and the bounds on how many
+choices a multiple-choice or ranking (`preferenceOrder`) question selects or ranks in `minSelections` and
+`maxSelections`. For a ranking question `validate_question_choices` refuses bounds that are not absent,
+null or whole numbers with 1 <= minSelections <= maxSelections <= the number of choices, and choice ids
+that are not unique non-blank strings. For a multiple-choice (`multipleChoiceCategorical`) question it
+refuses a minSelections that is not a whole number of at least 0, a maxSelections that is not a whole
+number of at least 1, or minSelections above maxSelections, with no ceiling at the number of choices;
+checked on insert, on a change of type and on a change of either bound.
+
 `entity_type` on `question_categories` and `questions` is a filter list, validated by the trigger
 `validate_entity_type_list`: SQL null or an empty JSON array addresses every entity type, and any other
 value must be a JSON array whose every member is a string naming a value of the `entity_type` enum. A
@@ -444,6 +453,7 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
 | enforce_nomination_confirmation_before_insert_or_update | nominations                 | BEFORE INSERT/UPDATE | enforce_nomination_confirmation()          | 011, 104 |
 | validate_answers_before_insert_or_update    | candidates, organizations               | BEFORE INSERT/UPDATE | validate_answers_jsonb()                   | 006    |
 | cascade_question_delete_to_answers          | questions                               | AFTER DELETE         | cascade_question_delete_to_jsonb_answers() | 006    |
+| validate_question_choices_before_insert_or_update | questions                     | BEFORE INSERT/UPDATE | validate_question_choices()                | 103    |
 | validate_question_type_change_trigger       | questions                               | BEFORE UPDATE        | validate_question_type_change()            | 006    |
 | enforce_external_id_immutability            | all 11 content tables                   | BEFORE UPDATE        | enforce_external_id_immutability()         | 015    |
 | enforce_entity_immutability                 | candidates, organizations, factions, alliances | BEFORE UPDATE OF the protected columns and confirmed | enforce_entity_immutability(protected columns) | 011, 102 |
@@ -479,7 +489,7 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | ---------------------------------------------------------------------------- | ---- | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
 | update_updated_at()                                                          | 010  | -                | Trigger: sets updated_at to NOW()                                                                                  |
 | get_localized(jsonb, text, text)                                             | 010  | IMMUTABLE        | 3-tier locale fallback (email helpers only)                                                                        |
-| validate_answer_value(jsonb, question_type, jsonb)                           | 011  | -                | Validates answer value against question type                                                                       |
+| validate_answer_value(jsonb, question_type, jsonb, jsonb)                    | 011  | -                | Validates answer value against question type, choices and custom_data (a ranking's length against its `minSelections`/`maxSelections`)                                                                       |
 | validate_nomination()                                                        | 011  | SECURITY DEFINER | Trigger: the nomination-shape rule (`Nomination shape refused: `, 23514), the constituency rule (`Nomination constituency <id> is no constituency of its election <id>`, 23514; judged on INSERT and on an UPDATE that changes the election or the constituency), the hierarchy rules and election/constituency/round consistency with the parent. Binds every writer |
 | nomination_shape_rule(nomination_shape, entity_type) -> nomination_admission | 011  | IMMUTABLE        | The nomination shape x entity type matrix, encoded ONCE in SQL: a member of the enum `nomination_admission` (`admitted`, `parent_required` or `refused`), so a misspelt literal compared with it raises 22P02; NULL for a pair it does not name, which every caller treats as a refusal. Reads no table; EXECUTE is PUBLIC |
 | validate_nomination_parent_required()                                        | 011  | SECURITY DEFINER | Function of the constraint trigger of the same name: at the end of the transaction, a candidate's nomination where the matrix answers `parent_required` must have a parent nomination or ask for one (`nomination_requests_parent`) (`Nomination parent required: `, 23514). Re-reads the row by id |
@@ -498,8 +508,9 @@ Storage cleanup tables: candidates, organizations, factions, alliances, election
 | private.project_contestant_editing(uuid) -> text                             | 301  | SECURITY DEFINER | The app setting `access.contestantEditing` of the project: `open`, `nominationsLocked` or `locked`; `open` for no row, no key and any other value, `locked` for a missing project. The four `entity_update_own_*` policies ask `<> 'locked'`, the four `entity_*` nomination policies `= 'open'`; asked by `upsert_answers` and `set_entity_nominations` |
 | private.project_contestant_app_closed(uuid) -> boolean                       | 301  | SECURITY DEFINER | Whether the project's `access.contestantApp` is the JSON boolean `false`; a missing project is closed. Asked by `invitation_mode_allowed` and `identity_provider_entity_types`; executable by no API role |
 | validate_answers_jsonb()                                                     | 105  | -                | Trigger: smart validation of JSONB answers                                                                         |
+| validate_question_choices()                                                  | 103  | -                | Trigger: choice-type questions have at least two object choices with ids, unique as JSON values (1 and 1.0 collide; checked on insert and on a change of choices, and on every write of a ranking); a ranking question's ids are non-blank strings and its minSelections/maxSelections whole numbers with 1 <= minSelections <= maxSelections <= n; a multiple-choice question's minSelections a whole number >= 0, maxSelections >= 1 and minSelections <= maxSelections |
 | cascade_question_delete_to_jsonb_answers()                                   | 105  | -                | Trigger: removes orphaned answer keys on question delete                                                           |
-| validate_question_type_change()                                              | 105  | -                | Trigger: prevents type changes invalidating answers                                                                |
+| validate_question_type_change()                                              | 105  | -                | Trigger: prevents a change of type, choices or a ranking question's custom_data minSelections/maxSelections that would invalidate stored answers |
 | custom_access_token_hook(jsonb)                                              | 301  | STABLE           | Projects public.grants into the JWT `grants` claim, which the frontend's app-entry gates read; no RLS decision reads it |
 | send_email_hook(jsonb)                                                       | 301  | IMMUTABLE        | The mail hook: takes every mail the auth service would send and sends none; executable by `supabase_auth_admin` alone |
 | private.caller_password_set()                                                | 301  | SECURITY DEFINER, STABLE | Whether the caller's own account holds a password; NULL with no caller; executable by `authenticated` alone; read by `get_caller_account_state` |
