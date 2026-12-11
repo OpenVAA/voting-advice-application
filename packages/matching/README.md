@@ -85,11 +85,11 @@ The process of computing a match goes roughly as follows. (This is a simplified 
 
 A ranking (preference order) answer lists choice ids best first and may rank only some of the choices. [`normalizePreferenceOrder`](/packages/core/src/matching/preferenceOrder.ts) from `@openvaa/core` encodes it as one coordinate per pair of choices, the pairs taken `i < j` in the question's choice order:
 
-| Pair `(c_i, c_j)`                                | Coordinate                     |
-| ------------------------------------------------ | ------------------------------ |
-| `c_i` ranked above `c_j`, or only `c_i` ranked   | `COORDINATE.Max` (+0.5)        |
-| `c_j` ranked above `c_i`, or only `c_j` ranked   | `COORDINATE.Min` (−0.5)        |
-| neither ranked                                   | `COORDINATE.Neutral` (0)       |
+| Pair `(c_i, c_j)`                              | Coordinate               |
+| ---------------------------------------------- | ------------------------ |
+| `c_i` ranked above `c_j`, or only `c_i` ranked | `COORDINATE.Max` (+0.5)  |
+| `c_j` ranked above `c_i`, or only `c_j` ranked | `COORDINATE.Min` (−0.5)  |
+| neither ranked                                 | `COORDINATE.Neutral` (0) |
 
 A question with `n` choices has `n(n−1)/2` subdimensions, or a single one for two choices. A missing or empty ranking gives all-missing coordinates, so an unanswered ranking is imputed like any other question. Unranked pairs are `Neutral`, not missing: a partial answer is a complete answer about the pairs it orders and a tie about the rest, so a partial reference ranking never fails as a partly missing vector and a partial target is never imputed into disagreement.
 
