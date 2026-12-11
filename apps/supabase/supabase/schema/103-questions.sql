@@ -106,6 +106,9 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 --   - choices must contain at least 2 elements
 --   - each choice must be an object with an "id" key
 --
+-- For the other three also:
+--   - the choice ids must be unique, compared as JSON values the way an answer is matched to a choice (is_valid_choice_id), so the numbers 1 and 1.0 are one id; checked on insert and when the choices change, so an edit that leaves the choices untouched is not refused for them
+--
 -- For preferenceOrder also:
 --   - each choice id must be a non-blank string, and the ids must be unique
 --   - custom_data "min" and "max" must each be absent, null or a whole number from 1 to the number of choices, and min must not exceed max
@@ -153,6 +156,14 @@ BEGIN
       RAISE EXCEPTION 'Each choice must have an "id" property';
     END IF;
   END LOOP;
+
+  IF NEW.type != 'preferenceOrder' THEN
+    IF TG_OP = 'INSERT' OR OLD.choices IS DISTINCT FROM NEW.choices THEN
+      IF (SELECT count(DISTINCT c -> 'id') FROM jsonb_array_elements(NEW.choices) AS c) != p_choice_count THEN
+        RAISE EXCEPTION 'Question choice ids must be unique';
+      END IF;
+    END IF;
+  END IF;
 
   IF NEW.type = 'preferenceOrder' THEN
     FOR p_choice IN SELECT * FROM jsonb_array_elements(NEW.choices)

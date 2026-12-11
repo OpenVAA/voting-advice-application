@@ -108,6 +108,10 @@
     {
       "file": "00026_preference_order_questions.sql",
       "sha256": "88a2161cdceaf99845c2563b36bfd25567e56f3d504238cd51d5485628f5c8d5"
+    },
+    {
+      "file": "00027_unique_question_choice_ids.sql",
+      "sha256": "9b00607c053c8f667d98bff21fe7fb0463c82238183599cc14ac0444c4d04e13"
     }
   ]
 }

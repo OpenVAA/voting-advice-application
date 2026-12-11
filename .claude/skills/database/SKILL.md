@@ -111,6 +111,10 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      `min ?? 1` to `max ?? n`). `validate_question_choices` (`103-questions.sql`) refuses a ranking
      question whose choice ids are not unique non-blank strings, or whose bounds are not whole
      numbers with 1 <= min <= max <= n.
+   - `validate_question_choices` also refuses any other choice question whose choice ids repeat,
+     compared as JSON values as `is_valid_choice_id` matches an answer (the numbers `1` and `1.0` are
+     one id; the strings `"1"` and `"1.0"` are two). It runs on insert and when `choices` changes, so
+     a legacy row with repeated ids stays editable until its choices are edited (migration `00027`).
    - Source: `apps/supabase/supabase/schema/105-answers.sql`.
 
 4. **StoredImage structure**: Image columns store:
@@ -1697,6 +1701,13 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-11** (v2.19 audit tech debt): choice ids are unique on every choice question. Migration
+`00027_unique_question_choice_ids.sql` re-creates `validate_question_choices`, which now refuses a
+single- or multiple-choice question whose choice ids repeat as JSON values ('Question choice ids must be
+unique'), on insert and when `choices` changes. `77-question-choice-ids-unique.test.sql` (11 assertions)
+proves it; Schema Conventions § 3 and `schema-reference.md`'s function row are updated. Counts: pgTAP files
+85, migrations and manifest entries 27.
 
 **Updated 2026-12-10** (Phase 212, plan 212-01): ranking questions are stored. Migration
 `00026_preference_order_questions.sql` appends the `question_type` label `preferenceOrder`, drops the
