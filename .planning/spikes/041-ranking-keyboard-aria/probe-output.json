@@ -1,0 +1,169 @@
+{
+  "041a": {
+    "steps": [
+      {
+        "label": "rank Education",
+        "focus": "button[Rank Security as number 2]",
+        "said": "Education ranked 1 of 5. 4 left to rank."
+      },
+      {
+        "label": "rank (focused) item",
+        "focus": "button[Rank Healthcare as number 3]",
+        "said": "Economy ranked 2 of 5. 3 left to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Rank Security as number 4]",
+        "said": "Healthcare ranked 3 of 5. 2 left to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Rank Climate as number 5]",
+        "said": "Security ranked 4 of 5. 1 left to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Move Climate up, rank 5 of 5]",
+        "said": "Climate ranked 5 of 5. All ranked."
+      },
+      {
+        "label": "move up 1",
+        "focus": "button[Move Climate up, rank 4 of 5]",
+        "said": "Climate, rank 4 of 5"
+      },
+      {
+        "label": "move up 2",
+        "focus": "button[Move Climate up, rank 3 of 5]",
+        "said": "Climate, rank 3 of 5"
+      },
+      {
+        "label": "move up 3",
+        "focus": "button[Move Climate up, rank 2 of 5]",
+        "said": "Climate, rank 2 of 5"
+      },
+      {
+        "label": "move up 4",
+        "focus": "button[Move Climate down, rank 1 of 5]",
+        "said": "Climate, rank 1 of 5"
+      },
+      {
+        "label": "press disabled-at-top",
+        "focus": "button[Move Climate down, rank 2 of 5]",
+        "said": "Climate, rank 2 of 5"
+      }
+    ],
+    "lostFocus": 0,
+    "poolHidden": true,
+    "value": "[\"education\",\"climate\",\"economy\",\"health\",\"security\"]",
+    "tabStopsWhenComplete": 8,
+    "axe": [
+      "heading-order: 1"
+    ],
+    "blursWhileGrabbed": 0,
+    "log": [
+      "16:46:35.306 [041a] add: Climate → 5",
+      "16:46:35.306 [041a] announce: Climate ranked 5 of 5. All ranked.",
+      "16:46:36.431 [041a] move: Climate 5 → 4",
+      "16:46:36.434 [041a] announce: Climate, rank 4 of 5",
+      "16:46:37.545 [041a] move: Climate 4 → 3",
+      "16:46:37.547 [041a] announce: Climate, rank 3 of 5",
+      "16:46:38.657 [041a] move: Climate 3 → 2",
+      "16:46:38.659 [041a] announce: Climate, rank 2 of 5",
+      "16:46:39.769 [041a] move: Climate 2 → 1",
+      "16:46:39.771 [041a] announce: Climate, rank 1 of 5",
+      "16:46:40.881 [041a] move: Climate 1 → 2",
+      "16:46:40.884 [041a] announce: Climate, rank 2 of 5"
+    ]
+  },
+  "041b": {
+    "steps": [
+      {
+        "label": "rank Education",
+        "focus": "button[Rank Security as number 2]",
+        "said": "Education ranked 1 of 5. 4 left to rank."
+      },
+      {
+        "label": "rank (focused) item",
+        "focus": "button[Rank Healthcare as number 3]",
+        "said": "Economy ranked 2 of 5. 3 left to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Rank Security as number 4]",
+        "said": "Healthcare ranked 3 of 5. 2 left to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Rank Climate as number 5]",
+        "said": "Security ranked 4 of 5. 1 left to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[5. Climate]",
+        "said": "Climate ranked 5 of 5. All ranked. Reorder in the list above."
+      },
+      {
+        "label": "End",
+        "focus": "button[5. Climate]",
+        "said": "Climate ranked 5 of 5. All ranked. Reorder in the list above."
+      },
+      {
+        "label": "grab",
+        "focus": "button[5. Climate]",
+        "said": "Grabbed Climate, rank 5 of 5. Up and down arrows move it, Space drops it, Escape cancels."
+      },
+      {
+        "label": "move up 1",
+        "focus": "button[4. Climate]",
+        "said": "Climate, rank 4 of 5."
+      },
+      {
+        "label": "move up 2",
+        "focus": "button[3. Climate]",
+        "said": "Climate, rank 3 of 5."
+      },
+      {
+        "label": "move up 3",
+        "focus": "button[2. Climate]",
+        "said": "Climate, rank 2 of 5."
+      },
+      {
+        "label": "move up 4",
+        "focus": "button[1. Climate]",
+        "said": "Climate, rank 1 of 5."
+      },
+      {
+        "label": "drop",
+        "focus": "button[1. Climate]",
+        "said": "Dropped Climate at rank 1 of 5."
+      },
+      {
+        "label": "grab, 2 down, Escape",
+        "focus": "button[1. Climate]",
+        "said": "Move cancelled. Climate returned to rank 1 of 5."
+      }
+    ],
+    "lostFocus": 0,
+    "poolHidden": true,
+    "value": "[\"climate\",\"education\",\"economy\",\"health\",\"security\"]",
+    "tabStopsWhenComplete": 1,
+    "axe": [
+      "heading-order: 1"
+    ],
+    "blursWhileGrabbed": 2,
+    "log": [
+      "16:46:58.748 [041b] announce: Grabbed Climate, rank 1 of 5. Up and down arrows move it, Space drops it, Escape cancels.",
+      "16:46:58.754 [041b] move: Climate 1 → 2",
+      "16:46:58.754 [041b] blur-while-grabbed: Climate",
+      "16:46:58.758 [041b] focus: row 2 ok",
+      "16:46:58.758 [041b] announce: Climate, rank 2 of 5.",
+      "16:46:58.762 [041b] move: Climate 2 → 3",
+      "16:46:58.762 [041b] blur-while-grabbed: Climate",
+      "16:46:58.764 [041b] focus: row 3 ok",
+      "16:46:58.765 [041b] announce: Climate, rank 3 of 5.",
+      "16:46:58.767 [041b] cancel: Climate → 1",
+      "16:46:58.769 [041b] focus: row 1 ok",
+      "16:46:58.770 [041b] announce: Move cancelled. Climate returned to rank 1 of 5."
+    ]
+  }
+}

@@ -97,6 +97,17 @@ Question the app-wide `DrawerHost` + `ContextBridge` (034 → Phase 165.1): can 
 - Autonomous session (owner away): decisions picked by recommendation and recorded in each README, not asked.
 - Any variant must keep the Phase 165.1 invariants and pass the full E2E suite (CLAUDE.md E2E Hard Rule).
 
+### preference-order
+
+A preference-order (ranked) question type (GitHub issue #98): the answer is `Array<Id>`. The input starts with an empty ranking above and every item in a pool below; clicking or dragging an item appends it to the ranking, where it can be reordered by drag and by keyboard; items never return to the pool, which hides once empty. The selection/ordering logic is one reusable rune behaviour that also rebuilds the multi-item `Input` kinds. Work lives on `feat/preference-order-question`, feeding a separate `preference-order` workstream.
+
+#### Requirements
+
+- Idiomatic Svelte 5 runes (SvelteKit 3): `.svelte.ts` classes and `{@attach}`, no `svelte/store`.
+- WCAG 2.1 AA: every reorder possible without a pointer and without arrow keys (touch screen readers); every action announced.
+- Ranked items cannot be returned to the pool; the pool hides when empty.
+- Rendered by position, so a move never relocates the focused control (Spike 041).
+
 ## Spikes
 
 | # | Idea | Name | Type | Validates | Verdict | Tags |
@@ -138,3 +149,7 @@ Question the app-wide `DrawerHost` + `ContextBridge` (034 → Phase 165.1): can 
 | 034 | results-redraw | global-drawer-host | standard | Root `DrawerHost` + payload `{ snippet, getAllContexts() }` works: A → B swap without reopen, animated close, header covered from frame 1. Needs a ContextBridge (EntityDetails reads voter context) and teardown-safe payloads (reading the opener's prop after unmount crashed the flush and hung the dialog). Not required for the 4 symptoms; question-info path unexercised locally | PARTIAL | svelte5, dialog, top-layer, context, snippets, drawer, overlay |
 | 035 | drawer-context-scoping | drawer-context-scoping | comparison | Hosted `EntityDetails` needs only voter+filter beyond root; `QuestionExtendedInfo` needs none. Built 3 variants, each full E2E 171/171: **b** host in `(voters)/+layout` (no bridge, −54 lines) ★, **c** named `carry*Context()` carriers (+17), **d** portal opener-rendered DOM into root shell (−26, most invasive). Close-animation frames identical to baseline. bits-ui `Portal` uses the same `getAllContexts()` bridge | VALIDATED (winner 035b) | svelte5, context, drawer, portal, getAllContexts, createContext |
 | 036 | drawer-context-scoping | context-topology-audit | standard | Split pays for lifecycle scoping, 8+1 name collisions, SSR isolation, narrow base-component surface — NOT bundle splitting (Banner imports voter+candidate). Real cost is `AppContext &` inheritance (81 redeclarations, spread test). Live trap: `Image.svelte` destructures `darkMode`. Keep A; optional flatten-don't-merge (~51 files) | VALIDATED | svelte5, context, architecture, audit, ssr |
+| 041 | preference-order | ranking-keyboard-aria | comparison | Keyboard-only ranking of 5 items: both variants 0 focus losses, every action announced, axe clean. **a** per-row Move up/down buttons (8 tab stops) ★ — the only one usable by touch screen readers; **b** dnd-kit-style grab mode (1 tab stop) — keyed rows blur the focused node on 2/6 moves. APG has no sortable pattern; `aria-grabbed` deprecated | VALIDATED (winner 041a) | svelte5, a11y, aria, keyboard, live-region, sortable |
+| 042 | preference-order | ranking-pointer-drag | comparison | Mouse: both drop into the gap with a cue and keep click-to-add. Touch (CDP): **a** native DnD dead; **b** pointer-events `{@attach}` ★ works. `touch-none` on pool items blocked page scroll (0 vs 202 px control) → on touch only the row handle drags, pool is tap-to-add. Libraries rejected: keyed/FLIP lists move the focused node (041) | VALIDATED (winner 042b) | svelte5, attachments, pointer-events, drag, touch |
+| 043 | preference-order | ordered-selection-behaviour | standard | One controlled `OrderedSelection` class (getters in, `$derived` `selected`/`pool`, `add(id, index?)`/`move`/`moveBy`/`remove`) backs 041/042 and rebuilds `Input` select-multiple (−40/+20, the effect-copy trap gone): 363/363 input+questions tests, svelte-check 0 errors. Found: unordered must follow the options' order, not `value`'s | VALIDATED | svelte5, runes, behaviour, refactor, select-multiple |
+| 044 | preference-order | preference-order-demo | standard | 041a + 042b on `OrderedSelection`, ranked by tap + Enter on desktop and iPhone 13: pool hides, value `Array<Id>`; `RankingDisplay` covers InfoAnswer and voter-vs-entity ("You: #3"). axe clean but for the demo log. `btn-outline` invisible (theme `--border: 0px`). Open: partial rankings, opinion vs info, start-over | VALIDATED | svelte5, preference-order, info-answer, display, mobile |

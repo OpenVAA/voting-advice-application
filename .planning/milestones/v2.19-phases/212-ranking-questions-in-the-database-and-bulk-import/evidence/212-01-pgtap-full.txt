@@ -1,0 +1,192 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql .................................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00z-invitation-link-witness.test.sql:10: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00z-invitation-link-witness.test.sql ................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql ......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/02-candidate-self-edit.test.sql:13: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/02-candidate-self-edit.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/03-anon-read.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/03-anon-read.test.sql ................................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/04-admin-crud.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/04-admin-crud.test.sql ............................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/05-organization-admin.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/05-organization-admin.test.sql ....................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/06-storage-rls.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/06-storage-rls.test.sql .............................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/07-rpc-security.test.sql:25: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/07-rpc-security.test.sql ............................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/08-triggers.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/08-triggers.test.sql ................................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/09-column-restrictions.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/09-column-restrictions.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/10-schema-migrations.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/10-schema-migrations.test.sql ........................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/11-question-rpcs.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/11-question-rpcs.test.sql ............................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/12-user-can.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/12-user-can.test.sql ................................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/14-grants-migration.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/14-grants-migration.test.sql:17: NOTICE:  table "mig_backfill_image" does not exist, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/14-grants-migration.test.sql:19: NOTICE:  table "mig_oracle_image" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/14-grants-migration.test.sql ......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/15-visibility-flags.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/15-visibility-flags.test.sql ......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/16-anon-visibility.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/16-anon-visibility.test.sql .......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/17-project-structure-authority.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/17-project-structure-authority.test.sql .............. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/18-entity-policies.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/18-entity-policies.test.sql .......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/19-entity-immutability.test.sql:29: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/19-entity-immutability.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/20-storage-authority.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/20-storage-authority.test.sql ........................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/21-entity-organization.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/21-entity-organization.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/22-content-policies.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/22-content-policies.test.sql ......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/23-nominations-write.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/23-nominations-write.test.sql ........................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/24-legacy-removal.test.sql:24: NOTICE:  table "__tcache__" does not exist, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/24-legacy-removal.test.sql:26: NOTICE:  table "retired_grid" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/24-legacy-removal.test.sql ........................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/25-matrix-conformance.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/25-matrix-conformance.test.sql ....................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql .......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/28-storage-table-parity.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/28-storage-table-parity.test.sql ..................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/29-authenticated-disjunct-order.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/29-authenticated-disjunct-order.test.sql ............. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/30-closed-project.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/30-closed-project.test.sql ........................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:311: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/../../../bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/candidates/dddddddd-dddd-dddd-dddd-000000000006/31310000-0000-4000-8000-0000000000c1.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:321: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/31310000-0000-4000-8000-0000000000c2.jpg?x=1
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:331: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/31310000-0000-4000-8000-0000000000c3.jpg#x
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:341: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/%2e%2e/31310000-0000-4000-8000-0000000000c4.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:351: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/..\31310000-0000-4000-8000-0000000000c5.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:361: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/31310000-0000-4000-8000-0000000000c6 copy.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:371: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/31310000-0000-4000-8000-0000000000C7.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:381: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/31310000-0000-4000-8000-0000000000c8.jpg/
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:391: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/seed-portrait.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:584: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/../../../x.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:600: WARNING:  Storage cleanup refused a path outside the upload convention: bucket other-bucket, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000001/31310000-0000-4000-8000-0000000000f5.jpg
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:714: WARNING:  Storage cleanup refused a path outside the upload convention: bucket public-assets, path aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/candidates/31310000-0000-4000-8000-000000000002/notes.txt
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql:1250: WARNING:  Storage cleanup skipped: missing supabase_url or secret_key in storage_config
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql .......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql ................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/33-entity-type-collision.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/33-entity-type-collision.test.sql .................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/34-feedback-project-guard.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/34-feedback-project-guard.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/35-feedback-rate-limit-key.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/35-feedback-rate-limit-key.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/36-entity-identity.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/36-entity-identity.test.sql .......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/37-terms-of-use-acceptances.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/37-terms-of-use-acceptances.test.sql ................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/38-get-public-app-settings.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/38-get-public-app-settings.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39a-invitations-seeding.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39a-invitations-seeding.test.sql ..................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39b-invitations-claim.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39b-invitations-claim.test.sql ....................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39c-invitations-service-helpers.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39c-invitations-service-helpers.test.sql ............. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39d-invitations-registration-mode.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39d-invitations-registration-mode.test.sql ........... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39e-invitations-recovery-identity-provider.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/39e-invitations-recovery-identity-provider.test.sql .. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/40-entity-type-list.test.sql:26: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/40-entity-type-list.test.sql ......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/41-entity-color.test.sql:27: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/41-entity-color.test.sql ............................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/42-entity-nominations.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/42-entity-nominations.test.sql ....................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/43-set-entity-nominations.test.sql:42: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/43-set-entity-nominations.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/44-nomination-parent-options.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/44-nomination-parent-options.test.sql ................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/45-registration-mode-matrix.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/45-registration-mode-matrix.test.sql ................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/46-nomination-write-helpers.test.sql:28: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/46-nomination-write-helpers.test.sql ................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/47-invitation-nominations.test.sql:36: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/47-invitation-nominations.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/48-email-confirmation-request.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/48-email-confirmation-request.test.sql ............... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/49-invitation-link-bounds.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/49-invitation-link-bounds.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/50-nomination-write-guards.test.sql:24: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/50-nomination-write-guards.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/51-bulk-import-key-quoting.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/51-bulk-import-key-quoting.test.sql:51: NOTICE:  identifier "subtype) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'quoting-injected', 'injected') RETURNING true AS inserted --" will be truncated to "subtype) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, "
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/51-bulk-import-key-quoting.test.sql:51: NOTICE:  identifier "subtype) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'quoting-injected', 'injected') RETURNING true AS inserted --" will be truncated to "subtype) VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, "
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/51-bulk-import-key-quoting.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/52-grant-conflict-index-order.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/52-grant-conflict-index-order.test.sql ............... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/53-bulk-import-constituency-links.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/53-bulk-import-constituency-links.test.sql ........... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/54-nomination-constituency-rule.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/54-nomination-constituency-rule.test.sql ............. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/55-answers-lock.test.sql:36: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/55-answers-lock.test.sql ............................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/56-identity-entity-find-or-create.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/56-identity-entity-find-or-create.test.sql ........... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/57-email-invitation-hold.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/57-email-invitation-hold.test.sql .................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/58-user-project-grants.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/58-user-project-grants.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/59-access-caller-limit.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/59-access-caller-limit.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/59-identity-provider-entry.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/59-identity-provider-entry.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/60-account-lookup-indexes.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/60-account-lookup-indexes.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/60-function-hardening.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/60-function-hardening.test.sql ....................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/61-feedback-rate-limit-retention.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/61-feedback-rate-limit-retention.test.sql ............ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/61-nomination-write-integrity.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/61-nomination-write-integrity.test.sql ............... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/62-project-default-locale.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/62-project-default-locale.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/63-candidate-mail-locale.test.sql:22: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/63-candidate-mail-locale.test.sql .................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/64-admin-audit-log.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/64-admin-audit-log.test.sql .......................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/65-identity-mask.test.sql:13: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/65-identity-mask.test.sql ............................ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/66-admin-entity-writes.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/66-admin-entity-writes.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/67-admin-contestant-reads.test.sql:16: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/67-admin-contestant-reads.test.sql ................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/68-entity-version-guard.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/68-entity-version-guard.test.sql ..................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/69-admin-privileged-invitations.test.sql:15: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/69-admin-privileged-invitations.test.sql ............. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/70-act-as.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/70-act-as.test.sql ................................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/71-contestant-requests.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/71-contestant-requests.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/72-admin-nomination-actions.test.sql:19: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/72-admin-nomination-actions.test.sql ................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/73-admin-pending-tasks.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/73-admin-pending-tasks.test.sql ...................... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/74-own-nomination-not-placeholder.test.sql:14: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/74-own-nomination-not-placeholder.test.sql ........... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/75-name-request-clear-short-name.test.sql:14: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/75-name-request-clear-short-name.test.sql ............ ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/76-preference-order-questions.test.sql:17: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/76-preference-order-questions.test.sql ............... ok
+All tests successful.
+Files=84, Tests=3853, 14 wallclock secs ( 0.52 usr  0.07 sys +  0.70 cusr  0.39 csys =  1.68 CPU)
+Result: PASS
+exit=0

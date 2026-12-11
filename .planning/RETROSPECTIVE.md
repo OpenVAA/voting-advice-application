@@ -735,6 +735,41 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 
 ---
 
+## Milestone: v2.19 — Preference-Order Question Type
+
+**Shipped:** 2026-12-11 (workstream `preference-order`)
+**Phases:** 6 (211-216) | **Plans:** 17 | **Tasks:** 54 | **Commits:** 178 | **Gate:** full E2E 1027/1027 (`v2.19-debt-full` at `36e24477b`)
+
+### What Was Built
+A ranking (preference-order) question type through every layer: `PreferenceOrderQuestion` in `@openvaa/data` with optional `min`/`max` for partial rankings; a pairwise encoding helper in `@openvaa/core` that gives Kendall tau / penalty-½ distances without touching the matching package's distance, space or weights; Borda-count party imputation; database validation (migrations 00026, 00027) with pgTAP per refusal; one accessible `RankingInput` on an `OrderedSelection` class shared with the ordered multiple-choice input; both apps answering it; `RankingDisplay` and the captioned `RankingCompare` table on entity pages; ranking questions in the demo and base E2E datasets; docs and skills. 24/25 requirements; INPUT-05 partial (VoiceOver/touch walk deferred by operator ruling).
+
+### What Worked
+- **Spikes and research settled the hard questions before planning.** Spikes 041-044 fixed the input's interaction model (move buttons as baseline, pointer-events drag, one shared selection class) and `research/MATCHING.md` fixed the matching math with worked numbers the unit tests later reproduced; no phase re-opened either.
+- **Encoding a new type into existing matching machinery** (pairwise subdimensions) rather than a new metric kept the matching package's core untouched and made MATCH-03 a statement of no change.
+- **Ownership of a shared file assigned to one phase.** Giving `OpinionQuestionInput`'s ranking branch to Phase 213 let 214 and 215 proceed without touching the same file.
+- **The audit's tech-debt pass was cheap and complete.** Every item but the operator-deferred walk was resolved in a few commits, including a real uniqueness gap on other choice types (migration 00027) found while checking an advisory.
+
+### What Was Inefficient
+- **Full E2E runs dominate wall time on this host** (~58-60 min each with 3 workers); the milestone made at least eight of them across phase closes and the debt pass.
+- **The base-dataset rule bent mid-milestone.** Phase 213's review fix added a ranking question to the base dataset early, so Phase 216's dataset work had to be re-scoped around it.
+- **Bookkeeping drifted again** (ROADMAP progress rows, STATE body, SUMMARY `requirements-completed` frontmatter) and was only reconciled by the audit; the `milestone.complete` CLI again produced unusable accomplishments (deviation headers) and wrote its archives under the workstream directory, both corrected by hand.
+
+### Patterns Established
+- A new question type lands in waves: shared packages → database and shared input in parallel → each app in parallel → datasets, specs, sign-off and docs.
+- A manual accessibility walk that no agent can perform is scripted (`216-VOICEOVER-WALK.md`) and, when deferred, tracked as a todo to automate it rather than left as an open operator sitting.
+- Workstream milestone archives go to the root `.planning/milestones/` and the root `MILESTONES.md`, like every earlier milestone.
+
+### Key Lessons
+1. Settle the math and the interaction model in spikes with concrete numbers; the tests then become transcriptions of the research.
+2. When a phase must bend a standing rule (base dataset timing), record it in the roadmap's standing rules at once so later phases plan against the real state.
+3. Reconcile SUMMARY frontmatter and roadmap progress at each phase close; the audit should not be the first reader to notice.
+
+### Cost Observations
+- 17 plans; the timed ones (11) averaged ~85 min, with 215-02 (300 min) the outlier.
+- Notable: E2E run time, not implementation, set the milestone's pace.
+
+---
+
 ## Cross-Milestone Trends
 
 *Note: Parallel branch milestones (sb-v2.0, sb-v3.0) are documented above but not included in cumulative quality metrics — those milestones will be re-executed on this branch during v2.0 integration.*
@@ -753,6 +788,7 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 | v2.6      | 137     | 5      | 18    | ~32min   | Largest plan size to date — reactivity cascades + manual-smoke fix-as-you-go cadence |
 | v2.7      | 30      | 4      | 9     | ~25min   | Cluster-coherence milestone — SVELTE5 → ADAPTER → SEED clustered for one integration cycle; first audit-as-gate close (`tech_debt`) |
 | v2.11     | ~135    | 7      | 22    | ~12min   | Spikes-as-research migration — strict 4-wave rune chain + atomic ~278-site codemod + View Transitions; all live gates deferred to a terminal green-gate phase (concentrated regression discovery) |
+| v2.19     | 178     | 6      | 17    | ~85min   | Workstream milestone — one new question type through every layer in four waves; spikes and research settled UI and math before planning |
 
 ### Cumulative Quality
 
@@ -767,6 +803,7 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 | v2.5      | 16/16       | 100%     | 34    | 18 (carry-forward backlog at close) |
 | v2.6      | 12/12       | 100%     | 18    | 18 (carry-forward + 3 new audit todos surfaced during smoke) |
 | v2.7      | 8/8         | 100%     | 9     | 3 (alliance card render UI; 95 pre-existing frontend lint errors per Option C; @openvaa/supabase lint-script bug) |
+| v2.19     | 24/25       | 96%      | 17    | 1 (INPUT-05 VoiceOver/touch walk, operator-deferred to an automation todo) |
 
 ### Top Lessons (Verified Across Milestones)
 

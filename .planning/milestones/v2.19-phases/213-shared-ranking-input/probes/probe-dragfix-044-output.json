@@ -1,0 +1,26 @@
+{
+  "ranked": "[\"climate\",\"security\",\"economy\",\"health\",\"education\"]",
+  "afterStalePress": "[\"climate\",\"security\",\"economy\",\"health\",\"education\"]",
+  "cueAtOwnRow": 0,
+  "rowsStill": true,
+  "numbersStill": true,
+  "cue": [
+    4
+  ],
+  "ghostsLeft": 0,
+  "afterDrag": "[\"security\",\"economy\",\"climate\",\"health\",\"education\"]",
+  "dragAnnouncement": "Moved Climate to rank 3 of 5.",
+  "focusAfterDrop": "Move Climate up, rank 3 of 5, Policy priorities",
+  "afterFling": "[\"security\",\"economy\",\"climate\",\"health\",\"education\"]",
+  "ghostsAfterFling": 0,
+  "afterEscape": "[\"security\",\"economy\",\"climate\",\"health\",\"education\"]",
+  "ghostsAfterEscape": 0,
+  "buttonAnnouncement": "Moved Security to rank 2 of 5.",
+  "removeAnnouncement": "Removed Economy from the ranking. 1 more to rank.",
+  "afterRemove": "[\"security\",\"climate\",\"health\",\"education\"]",
+  "focused": "Remove Security from the ranking, rank 1 of 5, Policy priorities",
+  "poolBack": [
+    " Economy"
+  ],
+  "errors": []
+}
