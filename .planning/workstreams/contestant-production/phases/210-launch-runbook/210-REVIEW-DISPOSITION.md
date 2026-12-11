@@ -13,15 +13,15 @@ findings:
     title: "The production part connects as `postgres` without verifying the server's certificate"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The rollback reads `running-image-digest.sh` through a pipe, against the script's own caller contract"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Checks 4 and 5 read `$PUBLIC_PROJECT_ID`, which nothing on the page has exported at that point"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The runbook presents the shared sign-in budget check as measured; the authentication page says it was not run"
   - id: WR-06
     severity: warning
@@ -71,4 +71,25 @@ findings:
 
 # Phase 210 review dispositions
 
-Every finding of `210-REVIEW.md` is `open` until triaged: 0 critical, 6 warnings, 10 info.
+| Finding | Severity | Disposition | Source |
+|---------|----------|-------------|--------|
+| WR-01 | warning | open | 210-REVIEW.md |
+| WR-02 | warning | open | 210-REVIEW.md |
+| WR-03 | warning | fixed | e6eb53c61 |
+| WR-04 | warning | fixed | 7aed9a4b3 |
+| WR-05 | warning | fixed | e6eb53c61 |
+| WR-06 | warning | open | 210-REVIEW.md |
+| IN-01 | info | open | 210-REVIEW.md |
+| IN-02 | info | open | 210-REVIEW.md |
+| IN-03 | info | open | 210-REVIEW.md |
+| IN-04 | info | open | 210-REVIEW.md |
+| IN-05 | info | open | 210-REVIEW.md |
+| IN-06 | info | open | 210-REVIEW.md |
+| IN-07 | info | open | 210-REVIEW.md |
+| IN-08 | info | open | 210-REVIEW.md |
+| IN-09 | info | open | 210-REVIEW.md |
+| IN-10 | info | open | 210-REVIEW.md |
+
+Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
+
+Of the 16 findings of `210-REVIEW.md` (0 critical, 6 warnings, 10 info), 3 are `fixed` and 13 are `open` until triaged.
