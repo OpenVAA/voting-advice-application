@@ -76,6 +76,12 @@ Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`,
 
 **When:** before launch day, after the closing step. Each check below reads and writes nothing; the settings command is used here in its read form only.
 
+Checks 4 and 5 read the project's id from the shell, so it is exported once here for the whole section:
+
+```bash
+export PUBLIC_PROJECT_ID=<project id>
+```
+
 1. **The conformance probe**, run from a checkout of this repository at the commit the downstream deploy took, with `SUPABASE_ACCESS_TOKEN`, the production project's `SUPABASE_PUBLISHABLE_KEY` and its session-pooler connection in the `PG*` variables:
 
    ```bash
@@ -109,15 +115,27 @@ Expected: exit 0, `after_contestant_app=false source=stored`, and `changed=yes`,
 4. **The project's default locale:**
 
    ```bash
-   psql -X -At -c "select default_locale from public.projects where id = '$PUBLIC_PROJECT_ID'"
+   psql -X -At <<'SQL'
+   \set ON_ERROR_STOP on
+   \getenv project_id PUBLIC_PROJECT_ID
+   SELECT default_locale FROM public.projects
+   WHERE id = $1::uuid \bind :project_id \g
+   SQL
    ```
 
-   Expected: `fi`.
+   Expected: `fi`. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
 
 5. **The app name's translation override:**
 
    ```bash
-   psql -X -At -c "select customization #> array['translationOverrides','dynamic.appName'] is not null from public.app_settings where project_id = '$PUBLIC_PROJECT_ID'"
+   psql -X -At <<'SQL'
+   \set ON_ERROR_STOP on
+   \getenv project_id PUBLIC_PROJECT_ID
+   SELECT customization #> array['translationOverrides', 'dynamic.appName']
+     IS NOT NULL
+   FROM public.app_settings
+   WHERE project_id = $1::uuid \bind :project_id \g
+   SQL
    ```
 
    Expected: `t`. The key holds a dot, so the path is written as an array.
