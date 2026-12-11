@@ -649,7 +649,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
         /\[qu-info-date\]/,
         // multipleText info question, rendered by the MultipleTextPart row-list inside Input.
         /\[qu-info-multipleText\]/,
-        /\[qu-info-filt-co-reg-n\]/
+        /\[qu-info-filt-co-reg-n\]/,
+        /\[qu-info-ranking\]/
       ]);
       await contestantProfilePage.expectQuestionsAbsent([/\[qu-info-filt-mun-only\]/, /\[qu-info-filt-co-reg-s\]/]);
       // Required badge on test-qu-info-text (only question with required:true in the info category of the base dataset).
