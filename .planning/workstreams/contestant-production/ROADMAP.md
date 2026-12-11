@@ -454,15 +454,28 @@ Plans:
 **Plans**: 7/10 plans executed; 10 plans in 7 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07; gap round from verification: wave 6: 08, 09; wave 7: 10). Plans 01 to 05 need no operator; no E2E run until 07's full run. The gap round changes no served path, so 07's full run stands.
 
 Plans:
+**Wave 1**
 - [x] 210-01-PLAN.md — The settings command `infra/scripts/contestant-access.sql` (read, four keys, guarded write and read-back) with its isolated-instance check red against four mutants, wired into CI's sql-lint (wave 1)
 - [x] 210-02-PLAN.md — `posthog-read.sh --mode exception-count`: the `$exception` count of one probe build, red first, with its refusals and the fifth question (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [x] 210-03-PLAN.md — The runbook page `developers-guide/deployment/contestant-app-launch` (closing the production app before launch as a hand step), links from four pages, the infra README rows, and the navigation entry committed from the index alone (wave 2)
 - [x] 210-04-PLAN.md — Local checks 2 and 3 and the maintenance title; the sitting script `evidence/210-session.sh`, its core and staging rehearsal part, with the stubbed self-test (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [x] 210-05-PLAN.md — The sitting's attended parts: staging auth checks, and the production checks that write nothing (read-only transactions, a no-write self-test case); the operator's guide (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [x] 210-06-PLAN.md — Operator sitting: capacity figure from 207's evidence, the staging rehearsal (unattended-capable), the attended staging auth and production read-only checks, the operator's approval (wave 4, not autonomous)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [x] 210-07-PLAN.md — Close: the session evidence, dated docs observations, the budget residual, the todo, OPS-04, and the phase's one full-suite run against `206-full` + 0 (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 210-08-PLAN.md — Gap closure, SC1: the project id exported before the production checks and bound in checks 4 and 5 (WR-04), the rollback's digest status read directly (WR-03), the budget as not yet measured (WR-05), the changed commands on record for re-approval (wave 6)
 - [ ] 210-09-PLAN.md — Gap closure, SC2: the sitting's `exception-count` part, the PostHog count of the rehearsal's client error read with the operator's key or waived by the operator's ruling, the todo (wave 6, not autonomous)
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 210-10-PLAN.md — Gap closure: the PostHog outcome on the runbook, the operator's re-approval of the corrected commands, OPS-04 from the evidence (wave 7, not autonomous)
 
 ## Operator touchpoints
