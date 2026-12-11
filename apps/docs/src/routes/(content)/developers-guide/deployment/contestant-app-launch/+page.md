@@ -253,7 +253,9 @@ There are three layers, and nothing in them is built for this page:
 2. **A release that starts but misbehaves** is returned to the image of the last good commit by a hand plan and apply of the deployment's AWS root with that image's digest. It changes the task definition's image and nothing else, so it reverts the frontend only. It is made from a clone of `OpenVAA/deploy-nuortenvaalikone`, with a shell signed in to the AWS account, and never while a deploy run waits or runs, because a saved plan is refused once the state changes under it. The registry keeps the newest 50 images (`max_images`), so the image must still be among them.
 3. **Functions and migrations go forward only.** A fixing or reverting commit is pushed to `deploy/nuorten-2027` and goes through the gated pipeline. The deploy branch is never force-pushed.
 
-The second layer, step by step:
+The second layer, step by step, in three blocks pasted into one shell.
+
+Block 1 reads the running digest and the earlier image's digest. It changes nothing:
 
 ```bash
 # No deploy run may wait or run: none of these may be queued, waiting, pending or in progress
@@ -263,25 +265,73 @@ T=infra/envs/nuorten-2027/aws
 CLUSTER=$(terraform -chdir="$T" output -raw cluster_name)    # openvaa-nuorten-2027
 SERVICE=$(terraform -chdir="$T" output -raw service_name)    # openvaa-nuorten-2027-frontend
 
-# Record the digest that runs now, for the restore. The status is read on the
-# next line, never through a pipe; any status but 0 stops the rollback here
+# Record the digest that runs now, for the restore. The block tests the status
+# of the read itself, taken on the next line, never through a pipe. Without a
+# recorded digest R stays empty, and blocks 2 and 3 refuse
+R=
 infra/scripts/running-image-digest.sh --cluster "$CLUSTER" \
   --service "$SERVICE" > ~/running-image.txt
-echo "status=$?"
-R=$(sed -n 's/^running_image_digest=//p' ~/running-image.txt)
+s=$?
+echo "status=$s"
+if [ "$s" -eq 0 ]; then
+  R=$(sed -n 's/^running_image_digest=//p' ~/running-image.txt)
+  echo "R=$R"
+else
+  echo "STOP: no running digest was recorded; blocks 2 and 3 will refuse"
+  cat ~/running-image.txt
+fi
 
 # The earlier image's digest, by its tag, the full commit id
 P=$(aws ecr describe-images --repository-name <repository> \
   --image-ids imageTag=<last good commit> \
   --query 'imageDetails[0].imageDigest' --output text)
-
-terraform -chdir="$T" plan -input=false -var "image_digest=$P" -out=tfplan
-terraform -chdir="$T" apply -input=false tfplan
-aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
-curl -sS https://nuortenvaalikone.openvaa.org/api/health
+echo "P=$P"
 ```
 
-`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected: the digest read prints `status=0`, and `~/running-image.txt` holds the `running_task_definition=` and `running_image_digest=` lines. Any other status stops the rollback, because the restore would have no recorded digest. `~/running-image.txt` is kept as the written record of `R` until the restore is made. `R` and `P` are both `sha256:` digests and differ. The plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`; any other plan is not applied. After the apply the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, make the same plan, apply, wait and health read with `R`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
+Block 2 makes the plan only, and only with both digests read:
+
+```bash
+# Plan only: this block changes nothing. Read the plan before pasting block 3
+rm -f "$T/tfplan"
+case "$R" in
+  sha256:*)
+    case "$P" in
+      sha256:*)
+        terraform -chdir="$T" plan -input=false -var "image_digest=$P" -out=tfplan
+        ;;
+      *)
+        echo "STOP: no digest of the earlier image (P); no plan was made"
+        ;;
+    esac
+    ;;
+  *)
+    echo "STOP: no recorded running digest (R); no plan was made"
+    ;;
+esac
+```
+
+Block 3 applies the saved plan, waits for the service and reads its health:
+
+```bash
+# Paste only after the plan of block 2 showed exactly the two changes named below.
+# The block itself tests only that R is recorded and that a saved plan exists
+case "$R" in
+  sha256:*)
+    if [ -s "$T/tfplan" ]; then
+      terraform -chdir="$T" apply -input=false tfplan
+      aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+      curl -sS https://nuortenvaalikone.openvaa.org/api/health
+    else
+      echo "STOP: no saved plan from block 2; nothing was applied"
+    fi
+    ;;
+  *)
+    echo "STOP: no recorded running digest (R); nothing was applied"
+    ;;
+esac
+```
+
+`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected after block 1: it prints `status=0`, `R=sha256:…` and `P=sha256:…`, `R` and `P` differ, and `~/running-image.txt` holds the `running_task_definition=` and `running_image_digest=` lines. Any other status prints a line beginning `STOP:` and leaves `R` empty, and blocks 2 and 3 then refuse, because the restore would have no recorded digest. `~/running-image.txt` is kept as the written record of `R` until the restore is made. Expected after block 2: the plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`. Any other plan ends the rollback there, and block 3 is not pasted; this stop is the operator's reading of the plan, not a test the blocks make. Expected after block 3: the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, set `P=$R` in the same shell and paste blocks 2 and 3 again, reading the plan between them. Block 1 is not pasted again before the restore, because it would write the rolled-back digest over the record in `~/running-image.txt`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
 
 On staging, on 2026-12-11, the second layer was rehearsed with the newest image in the registry other than the running one. The plan made exactly the two expected changes, and 182 seconds after the apply began the service was stable and `/api/health` served the earlier build; a request loop through the public name counted 189 requests over the change, none answered other than 2xx. The restore with the recorded digest served the running build again, with 131 requests and none other than 2xx, and a plan with that digest afterwards showed no changes. On an Apple silicon workstation the hand plans need a native arm64 `terraform`: there, an Intel build did not start the AWS provider within terraform's 60-second plugin start limit.
 
