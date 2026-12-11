@@ -967,10 +967,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const card = contestantQuestionsOverviewPage.getQuestionCard(label).first();
       await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
       // The counts are read from the progress bar rather than copied from the seed.
-      const bar = page.getByRole('progressbar');
-      await expect(bar).toBeVisible({ timeout: TIMEOUTS.page });
-      const total = Number(await bar.getAttribute('max'));
-      const answered = await bar.evaluate((element) => (element as HTMLProgressElement).value);
+      const { answered, total } = await contestantQuestionsOverviewPage.readProgress();
 
       await card.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
       await expect(rankedLabels(card)).toHaveText(['Rank option A']);
