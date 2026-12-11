@@ -1,6 +1,6 @@
 # InfoAnswer
 
-Used to display a possibly wrapped entity's answer to an info question. Depending on the question type it is rendered as a `<span>`, `<ol>` or `<a>` element.
+Used to display a possibly wrapped entity's answer to an info question. Depending on the question type it is rendered as a `<span>`, `<a>` or `<figure>` element, or, for a ranking, as a `RankingDisplay`: an ordered list followed by the unranked choices. In the `tag` format a ranking is one tag per ranked choice, in rank order.
 
 ### Properties
 

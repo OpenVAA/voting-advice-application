@@ -2,6 +2,8 @@
 
 Used to show an entity's answers to `opinion` questions and possibly those of the voter, too, in an `EntityDetails` component.
 
+A ranking question shows the entity's ranking beside the voter's as a table when both have ranked, and otherwise the one ranking there is, under the notice naming the side that has not answered. In the Contestant App, whose preview renders this component, it shows the entity's own ranking.
+
 ### Properties
 
 - `entity`: A possibly ranked entity, e.g. candidate or a party.
