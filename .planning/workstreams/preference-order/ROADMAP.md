@@ -120,7 +120,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 214-01-PLAN.md — The store keeps a stored deletion, the autosave stages `null`, and the overview and the question page clear a ranking (CAND-01, CAND-02)
+- [x] 214-01-PLAN.md — The store keeps a stored deletion, the autosave stages `null`, and the overview and the question page clear a ranking (CAND-01, CAND-02)
 - [ ] 214-02-PLAN.md — The profile's info ranking, progress/preview and open-answer tests, `contestant-journey` step 18.8, and the phase's full run (CAND-01, CAND-02)
 
 **UI hint**: yes
@@ -173,7 +173,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | 211 | 4/4 | Complete    | 2026-12-10 |
 | 212 | 2/2 | Complete    | 2026-12-10 |
 | 213 | 3/3 | Complete    | 2026-12-10 |
-| 214 | C | CAND-01, CAND-02 | 2 |
+| 214 | 1/2 | In Progress|  |
 | 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
 | 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
 | Total | | | 25 |
