@@ -157,7 +157,13 @@ Plans:
   5. The docs site, the `data` and `matching` skills and `packages/matching/README.md` describe the type, its pairwise encoding and partial rankings, and say that a top-k question with a small k has a compressed distance range whose weight an operator may raise (DEV-03).
 **Operator**: one sitting at the end of the phase: the VoiceOver walk on macOS and iOS. The agent prepares a walk script and the seeded instance beforehand and fixes the findings after it.
 **Notes**: Adding ranking questions to the base dataset changes what its projects see (question counts, match percentages, the scanned pages, and the opt-in visual baselines, which are regenerated in the pinned container). This phase's full run closes the milestone.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 216-01-PLAN.md — Wave 1: base info ranking, demo rankings (default template), voter/contestant journey pins, testIds, targeted runs (DEV-01, DEV-02)
+- [ ] 216-02-PLAN.md — Wave 2: voter-journey "ranking matching" score proof; contestant profile info ranking and preview rankings (DEV-02)
+- [ ] 216-03-PLAN.md — Wave 2: docs pages, matching README and data/matching skills for ranking questions (DEV-03)
+- [ ] 216-04-PLAN.md — Wave 3: four ranking axe scan entries, locale inventory, VoiceOver walk script, requirements, closing full run 216-full (INPUT-05)
 **UI hint**: yes
 
 ## Operator touchpoints
