@@ -222,6 +222,11 @@
 #      names only, the key's prefix publishable (SUPABASE_NAMES_OK); select 1,
 #      and the session's default_transaction_read_only reads on (PG_READ_ONLY);
 #      AWS reachable (AWS_REACHABLE). Needs PG*, the two Supabase names, AWS.
+#      What the shell lacks is asked at the terminal or derived from the access
+#      token (ENV_ASKED, ENV_DERIVED, names only): the token and the database
+#      password without echo, then the pooler host and the publishable key from
+#      the Management API, each asked when it does not answer. When AWS is not
+#      reachable and AWS_PROFILE is unset, a profile is asked and tried once.
 #   7  The conformance probe. Reads only. node infra/scripts/probe-hosted.mjs
 #      --root <downstream root>, run from --probe-checkout (PROBE_EXIT,
 #      PROBE_UPSTREAM_COMMIT, DOWNSTREAM_COMMIT, PROBE_PASSED, and the names of
@@ -661,8 +666,14 @@ ask() {
     emit "UNATTENDED_QUESTION=$(printf '%s' "$1" | tr -cd 'A-Za-z0-9 ._,()/-' | cut -c1-120)"
     gate "$CUR_STEP" unattended-question
   fi
+  [ "${ASK_SILENT:-no}" = yes ] && stty -echo < "${TTY:-/dev/tty}" 2> /dev/null
   read -r ANSWER <&9 || ANSWER=
   echo
+}
+# A secret asked at the terminal is not echoed; only its name is ever recorded.
+ask_secret() {
+  ASK_SILENT=yes ask "$1"
+  stty echo < "${TTY:-/dev/tty}" 2> /dev/null
 }
 confirm() {
   local step=$1
@@ -1526,6 +1537,60 @@ sha8() {
 
 # The safety checks of step 6. They run before any production call, in step 6
 # and again before the first step of a resumed run; each one that fails stops.
+# What the operator's shell lacks for the production part is asked at the
+# terminal, or derived from the access token where the Management API answers:
+# the session pooler's host and user, the port and database, and the
+# publishable key. The access token and the database password are asked without
+# echo. Only the names asked or derived are recorded.
+production_prompt_env() {
+  local host key asked= got=
+  if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+    ask_secret "Supabase access token of the production project's organisation (sbp_..., not shown):"
+    [ -z "$ANSWER" ] || { export SUPABASE_ACCESS_TOKEN="$ANSWER"; asked="$asked,SUPABASE_ACCESS_TOKEN"; }
+  fi
+  if [ -z "${PGHOST:-}" ] && [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+    printf 'Authorization: Bearer %s\n' "$SUPABASE_ACCESS_TOKEN" \
+      | curl -sS -m 30 -o "$SCRATCH/pooler-prod.json" -H @- \
+        "https://api.supabase.com/v1/projects/$PROD_REF/config/database/pooler" 2> /dev/null
+    host=$(jq -r '[.[]? | select(.database_type == "PRIMARY")][0].db_host // empty' \
+      "$SCRATCH/pooler-prod.json" 2> /dev/null)
+    rm -f "$SCRATCH/pooler-prod.json"
+    if printf '%s' "$host" | grep -Eq '^[a-z0-9-]+[.]pooler[.]supabase[.]com$'; then
+      export PGHOST="$host"
+      got="$got,PGHOST"
+    fi
+  fi
+  if [ -z "${PGHOST:-}" ]; then
+    ask "Production session pooler host (aws-0-<region>.pooler.supabase.com):"
+    [ -z "$ANSWER" ] || { export PGHOST="$ANSWER"; asked="$asked,PGHOST"; }
+  fi
+  [ -n "${PGUSER:-}" ] || { export PGUSER="postgres.$PROD_REF"; got="$got,PGUSER"; }
+  [ -n "${PGPORT:-}" ] || { export PGPORT=5432; got="$got,PGPORT"; }
+  [ -n "${PGDATABASE:-}" ] || { export PGDATABASE=postgres; got="$got,PGDATABASE"; }
+  if [ -z "${PGPASSWORD:-}" ] && [ ! -f "${PGPASSFILE:-$HOME/.pgpass}" ]; then
+    ask_secret "Production database password of postgres (not shown):"
+    [ -z "$ANSWER" ] || { export PGPASSWORD="$ANSWER"; asked="$asked,PGPASSWORD"; }
+  fi
+  if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ] && [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+    printf 'Authorization: Bearer %s\n' "$SUPABASE_ACCESS_TOKEN" \
+      | curl -sS -m 30 -o "$SCRATCH/keys-prod.json" -H @- \
+        "https://api.supabase.com/v1/projects/$PROD_REF/api-keys?reveal=false" 2> /dev/null
+    key=$(jq -r '[.[]? | select(.type == "publishable") | .api_key][0] // empty' \
+      "$SCRATCH/keys-prod.json" 2> /dev/null)
+    rm -f "$SCRATCH/keys-prod.json"
+    case $key in
+      sb_publishable_*) export SUPABASE_PUBLISHABLE_KEY="$key"; got="$got,SUPABASE_PUBLISHABLE_KEY" ;;
+    esac
+  fi
+  if [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+    ask "Production publishable key (sb_publishable_...):"
+    [ -z "$ANSWER" ] || { export SUPABASE_PUBLISHABLE_KEY="$ANSWER"; asked="$asked,SUPABASE_PUBLISHABLE_KEY"; }
+  fi
+  ANSWER=
+  emit "ENV_ASKED=${asked#,}"
+  emit "ENV_DERIVED=${got#,}"
+}
+
 production_safety() {
   local t ref rc
   attended_only 6
@@ -1538,6 +1603,7 @@ production_safety() {
     || gate 6 downstream-tfvars-no-project-id
   [ "$PROD_REF" != "$REF" ] || gate 6 production-ref-is-staging
   emit "PRODUCTION_REF_SHA8=$(sha8 "$PROD_REF")"
+  production_prompt_env
 
   # The connection must reach the production ref and nothing else: no
   # address or service file that could stand in for the host checked here.
@@ -1580,6 +1646,15 @@ production_step6() {
   production_safety
   aws sts get-caller-identity --query Account --output text > /dev/null 2>&1
   rc=$?
+  if [ "$rc" != 0 ] && [ -z "${AWS_PROFILE:-}" ]; then
+    ask "AWS profile with a session in the deployment's account ($(aws configure list-profiles 2> /dev/null | tr '\n' ' ')):"
+    if [ -n "$ANSWER" ]; then
+      export AWS_PROFILE="$ANSWER"
+      emit "AWS_PROFILE_ASKED=yes"
+      aws sts get-caller-identity --query Account --output text > /dev/null 2>&1
+      rc=$?
+    fi
+  fi
   emit "aws_sts_exit=$rc"
   [ "$rc" = 0 ] || gate 6 aws-session
   emit "AWS_REACHABLE=yes"

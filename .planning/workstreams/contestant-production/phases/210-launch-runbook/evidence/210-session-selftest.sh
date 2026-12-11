@@ -250,6 +250,8 @@ case $url in
     fi ;;
   https://api.supabase.com/v1/projects/*/config/database/pooler)
     body="[{\"database_type\":\"PRIMARY\",\"db_host\":\"aws-0-eu-north-1.pooler.supabase.com\"}]" ;;
+  https://api.supabase.com/v1/projects/*/api-keys[?]reveal=false)
+    body="[{\"type\":\"secret\",\"api_key\":\"sb_secret_masked\"},{\"type\":\"publishable\",\"api_key\":\"${STUB_PUB:-}\"}]" ;;
   *) code=404 ;;
 esac
 [ -n "$body" ] && [ "$out" != /dev/null ] && printf "%s" "$body" > "$out"
@@ -1179,6 +1181,30 @@ case_production_findings_are_recorded_not_gated() {
   no_production_id
 }
 
+case_production_asks_for_what_the_shell_lacks() {
+  st_scenario production-asks-for-what-the-shell-lacks
+  fresh_state
+  prod_env
+  export STUB_PUB=$FX_PUB
+  unset PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD SUPABASE_ACCESS_TOKEN SUPABASE_PUBLISHABLE_KEY
+  export PGPASSFILE=$ST_SCRATCH/no-pgpass
+  st_tty "$FX_TOKEN" "$FX_PG" y y y y
+  downstream_root
+  rec_new prod-asked
+  run prod-asked --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 0
+  rec_has "ENV_ASKED=SUPABASE_ACCESS_TOKEN,PGPASSWORD"
+  rec_has "ENV_DERIVED=PGHOST,PGUSER,PGPORT,PGDATABASE,SUPABASE_PUBLISHABLE_KEY"
+  rec_has "PG_REF_OK=yes"
+  rec_has "SUPABASE_NAMES_OK=yes"
+  rec_has "PRODUCTION_WRITES=none"
+  st_assert_no_secret $SECRETS
+  rec_no_secret
+  st_check "no production ref or project id in the output or the record" \
+    sh -c '! grep -qF -e "$1" -e "$2" "$3" "$4"' _ "$PROD_REF" "$PROD_PROJECT" "$ST_OUT" "$REC"
+  unset PGPASSFILE STUB_PUB
+}
+
 case_production_refuses_staging_ref() {
   st_scenario production-refuses-a-connection-on-staging-s-ref
   fresh_state
@@ -1300,7 +1326,8 @@ CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_staging_auth_budget_shared case_staging_auth_budget_per_client case_staging_auth_budget_inconclusive
   case_staging_auth_per_client_by_the_auth_log case_staging_auth_budget_none_from_5
   case_staging_auth_refuses_a_secrets_file case_production_refuses_a_secrets_file
-  case_production_no_write case_production_findings_are_recorded_not_gated case_production_refuses_staging_ref
+  case_production_no_write case_production_findings_are_recorded_not_gated case_production_asks_for_what_the_shell_lacks
+  case_production_refuses_staging_ref
   case_production_refuses_another_ref case_production_refuses_port_6543 case_production_refuses_other_unsafe_starts
   case_production_resume_runs_the_safety_checks"
 

@@ -18,7 +18,7 @@ resume the same part with `--from N`. A WRITES step does nothing until you type 
 | The codes file: four claimed staging test codes, one per line, mode 600, outside the repository (`~/210-budget-codes.txt`), and the password of its last code | staging-auth, code half |
 | A phone on another network (mobile data, Wi-Fi off) | staging-auth, step 5 |
 | A clone of the downstream repository at its deployed commit, and an upstream checkout at the upstream commit that deploy took (`git worktree add ~/openvaa-probe <commit>`) | production |
-| The production database's session-pooler connection in `PG*` (user `postgres.<ref>`, port 5432, never 6543), `SUPABASE_ACCESS_TOKEN` that reaches the production project's organisation, the production publishable key in `SUPABASE_PUBLISHABLE_KEY`, and an AWS session that reaches the deployment's account; `node` 24 | production |
+| The production `postgres` password and a Supabase access token that reaches the production project's organisation, both asked at the terminal without echo when the shell lacks them; the pooler host, user, port, database and publishable key are then derived from the token (each asked when the Management API does not answer, or taken from `PG*` and `SUPABASE_PUBLISHABLE_KEY` when set); an AWS session that reaches the deployment's account (a profile is asked when none answers); `node` 24 | production |
 
 Run every command from the repository root. The record file must lie outside the repository; use one for the whole
 sitting, `~/210-session-record.txt`.
