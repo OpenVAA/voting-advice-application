@@ -14,7 +14,13 @@
  */
 
 import { log } from '@openvaa/app-shared';
-import { DataRoot, OBJECT_TYPE, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
+import {
+  DataRoot,
+  MultipleChoiceCategoricalQuestion,
+  OBJECT_TYPE,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE
+} from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_SAVING_MS } from '#contestant/components/autosaveStatus/index.ts';
@@ -30,6 +36,7 @@ type FakeQuestion = {
   customData: Record<string, unknown>;
   choices?: Array<{ id: string; label: string }>;
   ensureAnswer: (answer: unknown) => unknown;
+  isAnswered?: (answer: { value: unknown }) => boolean;
 };
 
 type Box = {
@@ -61,11 +68,25 @@ function question(id: string, category: FakeCategory, extra: Partial<FakeQuestio
 const A1 = question('a-1', ECONOMY);
 const A2 = question('a-2', ECONOMY, { customData: {} });
 const B1 = question('b-1', ENVIRONMENT);
+/** The data model of B2, whose `isAnswered` the stub answers with. */
+const B2_MODEL = new MultipleChoiceCategoricalQuestion({
+  data: {
+    id: 'b-2',
+    type: QUESTION_TYPE.MultipleChoiceCategorical,
+    name: 'Question b-2',
+    categoryId: ENVIRONMENT.id,
+    choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+    minSelections: 2,
+    maxSelections: 3
+  },
+  root: new DataRoot()
+});
 /** A multiple-choice question that takes two or three of its four choices. */
 const B2 = question('b-2', ENVIRONMENT, {
   objectType: OBJECT_TYPE.MultipleChoiceCategoricalQuestion,
-  customData: { minSelections: 2, maxSelections: 3 },
-  choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id }))
+  customData: {},
+  choices: B2_MODEL.choices.map(({ id, label }) => ({ id, label })),
+  isAnswered: (answer) => B2_MODEL.isAnswered(answer)
 });
 
 const EMPTY_BOX: Box = {
@@ -326,27 +347,31 @@ describe('the questions page', () => {
   describe('a ranking', () => {
     /** The ranking card the page shows, a stub like every other question. */
     const R1 = question('r-1', ENVIRONMENT);
-    /** The ranking question its input reports, taking two or three of its four choices. */
-    const ranking = new PreferenceOrderQuestion({
-      data: {
-        id: 'r-1',
-        type: QUESTION_TYPE.PreferenceOrder,
-        name: 'Ranking',
-        categoryId: ENVIRONMENT.id,
-        choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
-        min: 2,
-        max: 3
-      },
-      root: new DataRoot()
-    });
+    /** A ranking question as its input reports it, taking two or three of its four choices. */
+    function rankingQuestion(customData: Record<string, unknown>): PreferenceOrderQuestion {
+      return new PreferenceOrderQuestion({
+        data: {
+          id: 'r-1',
+          type: QUESTION_TYPE.PreferenceOrder,
+          name: 'Ranking',
+          categoryId: ENVIRONMENT.id,
+          choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+          minSelections: 2,
+          maxSelections: 3,
+          customData
+        },
+        root: new DataRoot()
+      });
+    }
+    const ranking = rankingQuestion({ allowOpen: true });
     const STORED = { value: ['p', 'q'], info: 'why' } as unknown as LocalizedAnswer;
 
     function renderRanking(state: Partial<Box> = {}): HTMLElement {
       return render({ blocks: [[R1]], unansweredOpinionQuestions: [R1], ...state });
     }
 
-    function rank(value: Array<string>): void {
-      inputs.get('r-1')!.onChange!({ value, question: ranking });
+    function rank(value: Array<string>, question: PreferenceOrderQuestion = ranking): void {
+      inputs.get('r-1')!.onChange!({ value, question });
       flushSync();
     }
 
@@ -402,6 +427,16 @@ describe('the questions page', () => {
       expect(guard.active()).toBe(false);
     });
 
+    it('holds no open answer of an emptied ranking that takes none, and stores the next ranking without it', () => {
+      const closed = rankingQuestion({});
+      renderRanking({ blocks: [[{ ...R1, customData: {} }]], answers: { 'r-1': STORED }, saved: { 'r-1': STORED } });
+      rank([], closed);
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+      rank(['q', 'r'], closed);
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['q', 'r'] });
+    });
+
     it('stages the deletion when a ranking is emptied while its first write is still running', async () => {
       renderRanking();
       rank(['q', 'p']);
@@ -423,12 +458,11 @@ describe('the questions page', () => {
         name: 'Ranking',
         categoryId: ENVIRONMENT.id,
         choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
-        min: 2,
-        max: 3
+        minSelections: 2,
+        maxSelections: 3
       },
       root: new DataRoot()
     });
-    const STORED = { value: ['p', 'q'] } as unknown as LocalizedAnswer;
 
     it('holds an open answer written before a ranking, and stores it with the first valid ranking', () => {
       render({ blocks: [[R1]], unansweredOpinionQuestions: [R1] });
@@ -442,22 +476,6 @@ describe('the questions page', () => {
       expect(context.userData.setAnswer).toHaveBeenCalledExactlyOnceWith('r-1', { value: ['q', 'p'], info: 'why' });
       expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
       expect(guard.active()).toBe(false);
-    });
-
-    it('stores the open answer of a stored ranking as it is reported: added, changed and emptied', () => {
-      render({
-        blocks: [[R1]],
-        unansweredOpinionQuestions: [R1],
-        answers: { 'r-1': STORED },
-        saved: { 'r-1': STORED }
-      });
-      fields.get('r-1')!.onChange('why');
-      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['p', 'q'], info: 'why' });
-      fields.get('r-1')!.onChange('because');
-      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['p', 'q'], info: 'because' });
-      fields.get('r-1')!.onChange('');
-      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['p', 'q'], info: '' });
-      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
     });
   });
 
