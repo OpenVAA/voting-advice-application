@@ -10,6 +10,7 @@ source: "Phase 210 sitting, rehearsal step 3 (record line PH_EXCEPTION_EVENTS=no
 files:
   - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md
   - infra/scripts/posthog-read.sh
+resolved: "2026-12-11, phase 210 (plan 210-09): PH_EXCEPTION_EVENTS=1 for probe-210-xmdoiypmuatv, read by the orchestrator with the sitting script's part exception-count; evidence/210-session.md § Part 4"
 ---
 
 # The rehearsal's client error was not counted in PostHog

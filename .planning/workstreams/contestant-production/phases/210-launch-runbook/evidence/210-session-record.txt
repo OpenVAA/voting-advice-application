@@ -173,3 +173,31 @@ LAUNCH_OPEN_FOR_VOTERS=false
 step11_done=yes
 PRODUCTION_WRITES=none
 part=production done=2026-12-11T08:32:12Z
+part=exception-count started=2026-12-11T15:11:20Z
+UNATTENDED=yes secrets_from_file=3 secrets_derived=none
+step12_date=2026-12-11T15:11:20Z
+PH_PROBE=probe-210-xmdoiypmuatv
+PH_SINCE=2026-12-11T06:48:40Z
+PH_UNTIL=2026-12-11T07:49:40Z
+posthog_read_exit=1
+PH_EXCEPTION_EVENTS=not-read reason=ph_query_status=403
+GATE_FAIL step=12 reason=posthog-read-failed
+part=exception-count started=2026-12-11T15:17:37Z
+UNATTENDED=yes secrets_from_file=3 secrets_derived=none
+step12_date=2026-12-11T15:17:37Z
+PH_PROBE=probe-210-xmdoiypmuatv
+PH_SINCE=2026-12-11T06:48:40Z
+PH_UNTIL=2026-12-11T07:49:40Z
+posthog_read_exit=1
+PH_EXCEPTION_EVENTS=not-read reason=ph_query_status=403
+GATE_FAIL step=12 reason=posthog-read-failed
+part=exception-count started=2026-12-11T15:23:09Z
+UNATTENDED=yes secrets_from_file=3 secrets_derived=none
+step12_date=2026-12-11T15:23:09Z
+PH_PROBE=probe-210-xmdoiypmuatv
+PH_SINCE=2026-12-11T06:48:40Z
+PH_UNTIL=2026-12-11T07:49:40Z
+posthog_read_exit=0
+PH_EXCEPTION_EVENTS=1
+step12_done=yes
+part=exception-count done=2026-12-11T15:23:10Z

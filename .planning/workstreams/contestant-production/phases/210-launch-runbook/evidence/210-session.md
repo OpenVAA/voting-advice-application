@@ -122,7 +122,8 @@ PH_EXCEPTION_EVENTS=not-read reason=no-key
 The record posted with same-origin headers was answered 204 and found once in CloudWatch, grouped under the Voter App,
 on the first poll. The PostHog count was not read: no personal API key was available to the sitting (no keychain
 item), so whether the same record arrived as an `$exception` event is open. A pending todo carries it
-(`2026-12-11-210-staging-posthog-exception-count-not-read.md`).
+(`2026-12-11-210-staging-posthog-exception-count-not-read.md`). Plan 210-09 read it later the same day: one event
+(§ Part 4).
 
 ## Part 2: the staging auth checks, 2026-12-11
 
@@ -220,6 +221,52 @@ Each line read:
   (operator decision 210-Q4), had not been taken at the time of the read. It is the operator's hand step and is only
   reported here.
 - **Writes:** none (`PRODUCTION_WRITES=none`): every production session was read-only, the probe's psql included.
+
+## Part 4: the rehearsal's client error in PostHog (SC2), 2026-12-11
+
+The lines the sitting script's part `exception-count` (step 12) appended to a copy of the committed record outside
+the repository, three runs in all:
+
+```
+part=exception-count started=2026-12-11T15:11:20Z
+UNATTENDED=yes secrets_from_file=3 secrets_derived=none
+step12_date=2026-12-11T15:11:20Z
+PH_PROBE=probe-210-xmdoiypmuatv
+PH_SINCE=2026-12-11T06:48:40Z
+PH_UNTIL=2026-12-11T07:49:40Z
+posthog_read_exit=1
+PH_EXCEPTION_EVENTS=not-read reason=ph_query_status=403
+GATE_FAIL step=12 reason=posthog-read-failed
+part=exception-count started=2026-12-11T15:17:37Z
+UNATTENDED=yes secrets_from_file=3 secrets_derived=none
+step12_date=2026-12-11T15:17:37Z
+PH_PROBE=probe-210-xmdoiypmuatv
+PH_SINCE=2026-12-11T06:48:40Z
+PH_UNTIL=2026-12-11T07:49:40Z
+posthog_read_exit=1
+PH_EXCEPTION_EVENTS=not-read reason=ph_query_status=403
+GATE_FAIL step=12 reason=posthog-read-failed
+part=exception-count started=2026-12-11T15:23:09Z
+UNATTENDED=yes secrets_from_file=3 secrets_derived=none
+step12_date=2026-12-11T15:23:09Z
+PH_PROBE=probe-210-xmdoiypmuatv
+PH_SINCE=2026-12-11T06:48:40Z
+PH_UNTIL=2026-12-11T07:49:40Z
+posthog_read_exit=0
+PH_EXCEPTION_EVENTS=1
+step12_done=yes
+part=exception-count done=2026-12-11T15:23:10Z
+```
+
+Read by the orchestrator at top level (`PH_READ_BY=orchestrator`, `evidence/210-09-posthog-read.md`), unattended from
+the staging secrets file, which was not opened. The window is fixed by the record: step 3's
+`step3_date=2026-12-11T06:49:40Z` minus 60 s to plus 3600 s, the same in every run. The first two runs (15:11:20Z,
+and 15:17:37Z with `--from 12` after the operator changed the key) were answered 403: the personal API key lacked
+the query permission, so each stopped at its gate (`posthog-read-failed`, exit 3) and recorded no count. The third
+run (15:23:09Z, `--from 12`, after the operator fixed the key) counted one `$exception` event for
+`probe-210-xmdoiypmuatv`, exit 0. The record posted at step 3 therefore arrived in staging's PostHog as an
+`$exception` event carrying its build as `clientBuild`, so SC2's PostHog half holds, and the exception-count query
+has answered on a real PostHog for the first time.
 
 ## The local checks (plan 210-04), 2026-12-08
 
