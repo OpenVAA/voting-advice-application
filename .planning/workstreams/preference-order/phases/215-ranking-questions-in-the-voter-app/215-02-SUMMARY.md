@@ -38,6 +38,7 @@ metrics:
   duration: 300min
   tasks: 4
   files: 10
+requirements-completed: [VOTER-01, VOTER-02, VOTER-03, VOTER-04]
 ---
 
 # Phase 215 Plan 02: Rankings on entity pages, in the results and in the flow — Summary

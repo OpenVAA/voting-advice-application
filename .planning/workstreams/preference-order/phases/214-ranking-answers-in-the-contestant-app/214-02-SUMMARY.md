@@ -35,6 +35,7 @@ metrics:
   completed: 2026-12-11
   tasks: 4
   files: 9
+requirements-completed: [CAND-01, CAND-02]
 ---
 
 # Phase 214 Plan 02: The profile, progress, the open answer and the journey — Summary

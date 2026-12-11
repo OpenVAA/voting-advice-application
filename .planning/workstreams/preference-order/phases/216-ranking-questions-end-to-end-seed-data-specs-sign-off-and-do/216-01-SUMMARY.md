@@ -36,6 +36,7 @@ decisions:
 metrics:
   completed: 2026-12-11
   tasks: 3
+requirements-completed: [DEV-01, DEV-02]
 ---
 
 # Phase 216 Plan 01: Ranking questions in both datasets — Summary

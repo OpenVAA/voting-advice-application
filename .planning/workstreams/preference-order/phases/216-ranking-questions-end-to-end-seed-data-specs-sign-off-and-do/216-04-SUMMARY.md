@@ -29,6 +29,7 @@ decisions:
 metrics:
   completed: 2026-12-11
   tasks: 4
+requirements-completed: []  # INPUT-05 partial: axe and locales met; the VoiceOver and touch walk is deferred by operator ruling 2026-12-11
 ---
 
 # Phase 216 Plan 04: Ranking sign-off (axe, locales, VoiceOver script) and the closing full run — Summary

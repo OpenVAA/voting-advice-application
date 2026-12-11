@@ -46,6 +46,7 @@ metrics:
   duration: 28min
   tasks: 3
   files: 24
+requirements-completed: [VOTER-03, VOTER-04]
 ---
 
 # Phase 215 Plan 01: The read-only ranking displays — Summary

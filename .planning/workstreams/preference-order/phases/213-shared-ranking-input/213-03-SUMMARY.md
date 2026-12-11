@@ -44,6 +44,7 @@ metrics:
   completed: 2026-12-10
   tasks: 3
   files: 30
+requirements-completed: [INPUT-01, INPUT-02, INPUT-03, INPUT-04]
 ---
 
 # Phase 213 Plan 03: Ranking Input in Both Dispatchers Summary

@@ -33,7 +33,7 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 - [x] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04) (completed 2026-12-10)
 - [x] **Phase 214: Ranking Answers in the Contestant App** - A candidate answers, changes and clears opinion and info ranking questions, with an open answer on opinion ones (CAND-01, CAND-02) (completed 2026-12-11)
 - [x] **Phase 215: Ranking Questions in the Voter App** - A voter answers ranking questions, the answers move their results, and entity pages show rankings and the side-by-side comparison (VOTER-01, VOTER-02, VOTER-03, VOTER-04) (completed 2026-12-11)
-- [x] **Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs** - The demo and base E2E datasets carry ranking questions, E2E specs cover both apps, the input is signed off for axe and VoiceOver, and the docs and skills describe the type (DEV-01, DEV-02, DEV-03, INPUT-05) (completed 2026-12-11)
+- [x] **Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs** - The demo and base E2E datasets carry ranking questions, E2E specs cover both apps, the input is signed off for axe and seven locales (its VoiceOver and touch walk deferred by operator ruling 2026-12-11), and the docs and skills describe the type (DEV-01, DEV-02, DEV-03, INPUT-05) (completed 2026-12-11)
 
 ## Parallel waves
 
@@ -170,7 +170,7 @@ Plans:
 
 | Wave | Phase | Touchpoint | Kind | When in the phase |
 |------|-------|-----------|------|-------------------|
-| D | 216 | VoiceOver walk of the ranking input and the comparison on macOS and iOS (INPUT-05) | Manual session | End of phase |
+| D | 216 | VoiceOver walk of the ranking input and the comparison on macOS and iOS (INPUT-05) | Manual session | Deferred by operator ruling 2026-12-11 to a follow-up that automates it (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`) |
 
 Waves A to C need no operator beyond the routine approvals of the GSD workflow.
 
@@ -180,12 +180,12 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 
 | Phase | Wave | Requirements | Count |
 |-------|------|--------------|-------|
-| 211 | 4/4 | Complete    | 2026-12-10 |
-| 212 | 2/2 | Complete    | 2026-12-10 |
-| 213 | 3/3 | Complete    | 2026-12-10 |
-| 214 | 2/2 | Complete    | 2026-12-11 |
-| 215 | 2/2 | Complete    | 2026-12-11 |
-| 216 | 4/4 | Complete    | 2026-12-11 |
+| 211 | A | DATA-01, DATA-02, DATA-03, MATCH-01, MATCH-02, MATCH-03, MATCH-04, MATCH-05 | 8 |
+| 212 | B | DB-01, DB-02, DB-03 | 3 |
+| 213 | B | INPUT-01, INPUT-02, INPUT-03, INPUT-04 | 4 |
+| 214 | C | CAND-01, CAND-02 | 2 |
+| 215 | C | VOTER-01, VOTER-02, VOTER-03, VOTER-04 | 4 |
+| 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
 | Total | | | 25 |
 
 Placement notes:
@@ -200,9 +200,9 @@ Placement notes:
 
 | Phase | Wave | Plans Complete | Status | Completed |
 |-------|------|----------------|--------|-----------|
-| 211. Ranking Answers in the Data Model and Matching | A | 0/0 | Not started | - |
+| 211. Ranking Answers in the Data Model and Matching | A | 4/4 | Complete | 2026-12-10 |
 | 212. Ranking Questions in the Database and Bulk Import | B | 2/2 | Complete | 2026-12-10 |
-| 213. Shared Ranking Input | B | 0/0 | Not started | - |
-| 214. Ranking Answers in the Contestant App | C | 0/0 | Not started | - |
-| 215. Ranking Questions in the Voter App | C | 0/0 | Not started | - |
-| 216. Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs | D | 4/4 | Executed; INPUT-05's VoiceOver walk awaits the operator | - |
+| 213. Shared Ranking Input | B | 3/3 | Complete | 2026-12-10 |
+| 214. Ranking Answers in the Contestant App | C | 2/2 | Complete | 2026-12-11 |
+| 215. Ranking Questions in the Voter App | C | 2/2 | Complete | 2026-12-11 |
+| 216. Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs | D | 4/4 | Complete (INPUT-05's VoiceOver and touch walk deferred by operator ruling 2026-12-11) | 2026-12-11 |

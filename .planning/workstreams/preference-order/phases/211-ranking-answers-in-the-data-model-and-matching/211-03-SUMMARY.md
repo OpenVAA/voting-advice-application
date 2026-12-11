@@ -32,6 +32,7 @@ metrics:
   completed: 2026-12-10
   tasks: 3
   files: 9
+requirements-completed: [MATCH-01, MATCH-02, MATCH-03, MATCH-04]
 ---
 
 # Phase 211 Plan 03: RankedPreferenceQuestion and the all-missing reference filter Summary

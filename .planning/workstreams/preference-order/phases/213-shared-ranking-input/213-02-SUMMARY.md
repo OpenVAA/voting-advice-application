@@ -45,6 +45,7 @@ metrics:
   completed: 2026-12-10
   tasks: 4
   files: 26
+requirements-completed: [INPUT-01, INPUT-02, INPUT-03]
 ---
 
 # Phase 213 Plan 02: Shared RankingInput Summary

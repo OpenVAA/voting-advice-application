@@ -24,6 +24,7 @@ metrics:
   completed: 2026-12-10
   tasks: 2
   files: 3
+requirements-completed: [MATCH-01]
 ---
 
 # Phase 211 Plan 01: Pairwise preference-order encoding in @openvaa/core Summary

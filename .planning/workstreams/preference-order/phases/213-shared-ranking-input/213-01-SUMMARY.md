@@ -33,6 +33,7 @@ metrics:
   completed: 2026-12-10
   tasks: 3
   files: 8
+requirements-completed: [INPUT-04]
 ---
 
 # Phase 213 Plan 01: Shared OrderedSelection Summary

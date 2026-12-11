@@ -25,6 +25,7 @@ decisions:
 metrics:
   completed: 2026-12-11
   tasks: 2
+requirements-completed: [DEV-02]
 ---
 
 # Phase 216 Plan 02: Ranking questions in the journeys — Summary

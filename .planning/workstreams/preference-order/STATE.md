@@ -31,19 +31,19 @@ Plan: 4 of 4
 Status: Milestone complete
 Last activity: 2026-12-11
 
-Progress: [████████░░] 83%
+Progress: [██████████] 100%
 
 ## Progress
 
-**Phases Complete:** 5 of 6
-**Current Plan:** Not started
+**Phases Complete:** 6 of 6
+**Current Plan:** None (milestone complete)
 **Last full run on record:** `tests/e2e-runs/216-full`, 1027/1027 at `9f2e4b948` (Phase 216's closing run, made after its review fixes; 215-full's 1018 + 9). It is the baseline the next closing run is judged against.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 21
+- Total plans completed: 17
 
 **By Phase:**
 

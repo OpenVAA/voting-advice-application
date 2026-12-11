@@ -37,6 +37,7 @@ metrics:
   completed: 2026-12-10
   tasks: 4
   files: 9
+requirements-completed: [CAND-01, CAND-02]
 ---
 
 # Phase 214 Plan 01: Clearing a ranking on the opinion pages — Summary

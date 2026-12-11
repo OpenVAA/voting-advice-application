@@ -33,6 +33,7 @@ metrics:
   completed: 2026-12-10
   tasks: 3
   files: 15
+requirements-completed: [MATCH-05]
 ---
 
 # Phase 211 Plan 04: Borda-count party imputation and the phase's closing run Summary
