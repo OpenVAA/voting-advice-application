@@ -1080,9 +1080,12 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
       await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
 
+      // The overview shows a loading view until its data arrives, so the card is awaited before its ranked rows are counted.
       await page.reload();
+      await contestantQuestionsOverviewPage.expectPageVisible();
       await contestantQuestionsOverviewPage.expandAllCategories();
-      await expect(rankedLabels(card)).toHaveCount(0, { timeout: TIMEOUTS.slowPage });
+      await expect(card).toBeVisible();
+      await expect(rankedLabels(card)).toHaveCount(0);
       await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
 
       const pool = rankingPoolButtons(card);
