@@ -1,0 +1,73 @@
+/**
+ * voiceOver — driving the real VoiceOver screen reader from a Playwright test and asserting on what it speaks.
+ *
+ * Only for the `voiceover` project, which runs on macOS in a headed WebKit with VoiceOver set up by `yarn test:e2e:voiceover:setup`. VoiceOver's own speech is matched loosely, by a pattern over the whole log, because its verbosity and punctuation differ between macOS releases; focus is asserted through Playwright, which is exact.
+ */
+
+import { voiceOverTest } from '@guidepup/playwright';
+import { expect, mergeTests } from '@playwright/test';
+import { voterJourneyTest } from '../fixtures/voter/voter-journey.fixture';
+import type { VoiceOverPlaywright } from '@guidepup/playwright';
+import type { Locator, TestInfo } from '@playwright/test';
+
+/** The voter-journey fixtures with a running VoiceOver per test. */
+export const voiceOverVoterTest = mergeTests(voiceOverTest, voterJourneyTest);
+
+/** How long an announcement may take to be spoken, the live region's own delay included. */
+const SPEECH_TIMEOUT = 10_000;
+
+/** The most key presses a walk to one control may take. */
+const MAX_TAB_STOPS = 15;
+
+/**
+ * Expect VoiceOver to have spoken text matching `pattern` since the phrase at index `since` of its log.
+ */
+export async function expectSpoken(voiceOver: VoiceOverPlaywright, pattern: RegExp, since = 0): Promise<void> {
+  await expect
+    .poll(async () => (await voiceOver.spokenPhraseLog()).slice(since).join(' | '), {
+      message: `VoiceOver should have spoken ${pattern}`,
+      timeout: SPEECH_TIMEOUT
+    })
+    .toMatch(pattern);
+}
+
+/**
+ * Run `action`, and expect VoiceOver to speak every one of `patterns` after it began.
+ */
+export async function expectSpokenAfter(
+  voiceOver: VoiceOverPlaywright,
+  action: () => Promise<void>,
+  patterns: ReadonlyArray<RegExp>
+): Promise<void> {
+  const since = (await voiceOver.spokenPhraseLog()).length;
+  await action();
+  for (const pattern of patterns) await expectSpoken(voiceOver, pattern, since);
+}
+
+/**
+ * Press `key` through VoiceOver until `target` has focus, as a keyboard user would.
+ *
+ * @param key - `Tab` to move forward, `Shift+Tab` to move back.
+ */
+export async function tabTo(
+  voiceOver: VoiceOverPlaywright,
+  target: Locator,
+  key: 'Tab' | 'Shift+Tab' = 'Tab'
+): Promise<void> {
+  for (let i = 0; i < MAX_TAB_STOPS; i++) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await voiceOver.press(key);
+  }
+  await expect(target, `${key} never reached the control within ${MAX_TAB_STOPS} presses`).toBeFocused();
+}
+
+/**
+ * Attach everything VoiceOver spoke in the test, so a failure can be read against the speech that led to it.
+ */
+export async function attachSpokenLog(voiceOver: VoiceOverPlaywright, testInfo: TestInfo): Promise<void> {
+  const log = await voiceOver.spokenPhraseLog();
+  await testInfo.attach('voiceover-spoken-log.txt', {
+    body: log.map((phrase, index) => `${index}: ${phrase}`).join('\n'),
+    contentType: 'text/plain'
+  });
+}
