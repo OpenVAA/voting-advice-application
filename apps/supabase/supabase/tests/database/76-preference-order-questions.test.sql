@@ -1,6 +1,6 @@
 -- 76-preference-order-questions.test.sql: ranking (preferenceOrder) questions, their settings and their answers
 --
--- A ranking question keeps at least two choices whose ids are unique non-blank strings, and optional whole-number bounds `custom_data.min` and `custom_data.max` with 1 <= min <= max <= the number of choices. A ranking answer is a non-empty array of distinct choice ids whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from min (default 1) to max (default the number of choices). A question edit that would leave a stored ranking invalid is refused naming the entity, and bulk_import stores a ranking question like any other. Every refusal states its exact message, and every fixture is created inside an assertion. Every assertion's description begins with `RANK: `.
+-- A ranking question keeps at least two choices whose ids are unique non-blank strings, and optional whole-number bounds `custom_data.minSelections` and `custom_data.maxSelections` with 1 <= minSelections <= maxSelections <= the number of choices. A ranking answer is a non-empty array of distinct choice ids whose length lies in the effective bounds: exactly the number of choices when neither bound is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices). A question edit that would leave a stored ranking invalid is refused naming the entity, and bulk_import stores a ranking question like any other. A multipleChoiceCategorical question's optional bounds are whole numbers with minSelections >= 0, maxSelections >= 1 and minSelections <= maxSelections, with no ceiling at the number of choices, checked on insert and when a bound changes. Every refusal states its exact message, and every fixture is created inside an assertion. Every assertion's description begins with `RANK: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, reset_role)
@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (60);
+  plan (72);
 
 SELECT
   create_test_data ();
@@ -63,27 +63,27 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007602', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 2}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007602', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 2}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
-    'RANK: a ranking question with a min only is stored'
+    'RANK: a ranking question with a minSelections only is stored'
   );
 
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007603', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"max": 2}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007603', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"maxSelections": 2}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
-    'RANK: a ranking question with a max only is stored'
+    'RANK: a ranking question with a maxSelections only is stored'
   );
 
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007604', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 1, "max": 2}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007604', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 1, "maxSelections": 2}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
@@ -93,7 +93,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007605', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": null, "max": null}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007605', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": null, "maxSelections": null}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
@@ -103,11 +103,21 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007607', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 3, "max": 3}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007607', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 3, "maxSelections": 3}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
-    'RANK: a ranking question whose min and max equal the number of choices is stored'
+    'RANK: a ranking question whose minSelections and maxSelections equal the number of choices is stored'
+  );
+
+SELECT
+  lives_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007608', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 0, "max": 99}'::jsonb)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    'RANK: a ranking question is not bounded by the number question keys min and max'
   );
 
 -- =====================================================================
@@ -217,7 +227,7 @@ SELECT
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question choice ids must be unique',
+    'Question choice ids must be unique',
     'RANK: a ranking question with a repeated choice id is refused'
   );
 
@@ -260,73 +270,73 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007620', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 1.5}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007620', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 1.5}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question min must be a whole number or null',
-    'RANK: a ranking question with a fractional min is refused'
+    'Ranking question minSelections must be a whole number or null',
+    'RANK: a ranking question with a fractional minSelections is refused'
   );
 
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007621', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"max": "2"}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007621', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"maxSelections": "2"}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question max must be a whole number or null',
-    'RANK: a ranking question with a string max is refused'
+    'Ranking question maxSelections must be a whole number or null',
+    'RANK: a ranking question with a string maxSelections is refused'
   );
 
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007622', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 0}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007622', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 0}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question min must be between 1 and the number of choices',
-    'RANK: a ranking question with min 0 is refused'
+    'Ranking question minSelections must be between 1 and the number of choices',
+    'RANK: a ranking question with minSelections 0 is refused'
   );
 
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007623', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 4}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007623', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 4}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question min must be between 1 and the number of choices',
-    'RANK: a ranking question with a min above the number of choices is refused'
+    'Ranking question minSelections must be between 1 and the number of choices',
+    'RANK: a ranking question with a minSelections above the number of choices is refused'
   );
 
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007624', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"max": 4}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007624', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"maxSelections": 4}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question max must be between 1 and the number of choices',
-    'RANK: a ranking question with a max above the number of choices is refused'
+    'Ranking question maxSelections must be between 1 and the number of choices',
+    'RANK: a ranking question with a maxSelections above the number of choices is refused'
   );
 
 SELECT
   throws_ok (
     format(
-      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007625', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"min": 3, "max": 2}'::jsonb)$$,
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007625', %L, 'preferenceOrder', %L, '{"en":"Rank"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 3, "maxSelections": 2}'::jsonb)$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
     NULL,
-    'Ranking question min must not exceed its max',
-    'RANK: a ranking question whose min exceeds its max is refused'
+    'Ranking question minSelections must not exceed its maxSelections',
+    'RANK: a ranking question whose minSelections exceeds its maxSelections is refused'
   );
 
 -- =====================================================================
@@ -370,7 +380,7 @@ SELECT
       $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007604', '{"value": ["b"]}'::jsonb) WHERE id = %L$$,
       test_id ('candidate_a')
     ),
-    'RANK: a ranking of one choice is stored when min is 1'
+    'RANK: a ranking of one choice is stored when minSelections is 1'
   );
 
 SELECT
@@ -379,7 +389,7 @@ SELECT
       $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007602', '{"value": ["a","b"]}'::jsonb) WHERE id = %L$$,
       test_id ('candidate_a')
     ),
-    'RANK: a ranking of exactly min choices is stored'
+    'RANK: a ranking of exactly minSelections choices is stored'
   );
 
 SELECT
@@ -388,7 +398,7 @@ SELECT
       $$UPDATE candidates SET answers = answers || jsonb_build_object('eeeeeeee-eeee-eeee-eeee-000000007603', '{"value": ["a","b"]}'::jsonb) WHERE id = %L$$,
       test_id ('candidate_a')
     ),
-    'RANK: a ranking of exactly max choices is stored'
+    'RANK: a ranking of exactly maxSelections choices is stored'
   );
 
 SELECT
@@ -508,7 +518,7 @@ SELECT
     ),
     NULL,
     'Ranking answer ranks fewer choices than the question requires',
-    'RANK: a ranking shorter than min is refused'
+    'RANK: a ranking shorter than minSelections is refused'
   );
 
 SELECT
@@ -519,7 +529,7 @@ SELECT
     ),
     NULL,
     'Ranking answer ranks more choices than the question allows',
-    'RANK: a ranking longer than max is refused'
+    'RANK: a ranking longer than maxSelections is refused'
   );
 
 SELECT
@@ -549,24 +559,24 @@ SELECT
 -- =====================================================================
 SELECT
   throws_ok (
-    $$UPDATE questions SET custom_data = '{"min": 3, "max": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007604' AND type = 'preferenceOrder'$$,
+    $$UPDATE questions SET custom_data = '{"minSelections": 3, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007604' AND type = 'preferenceOrder'$$,
     NULL,
-    'Ranking question min must not exceed its max',
+    'Ranking question minSelections must not exceed its maxSelections',
     'RANK: an edit to settings that are invalid is refused by the settings rule first'
   );
 
 SELECT
   throws_like (
-    $$UPDATE questions SET custom_data = '{"min": 2, "max": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007604' AND type = 'preferenceOrder'$$,
+    $$UPDATE questions SET custom_data = '{"minSelections": 2, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007604' AND type = 'preferenceOrder'$$,
     '%candidate%would be invalid: Ranking answer ranks fewer choices than the question requires',
-    'RANK: raising min above a stored ranking''s length is refused'
+    'RANK: raising minSelections above a stored ranking''s length is refused'
   );
 
 SELECT
   throws_like (
-    $$UPDATE questions SET custom_data = '{"max": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007601' AND type = 'preferenceOrder'$$,
+    $$UPDATE questions SET custom_data = '{"maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007601' AND type = 'preferenceOrder'$$,
     '%candidate%would be invalid: Ranking answer ranks more choices than the question allows',
-    'RANK: lowering max below a stored ranking''s length is refused'
+    'RANK: lowering maxSelections below a stored ranking''s length is refused'
   );
 
 SELECT
@@ -585,29 +595,49 @@ SELECT
 
 SELECT
   throws_like (
-    $$UPDATE questions SET custom_data = '{"max": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007605' AND type = 'preferenceOrder'$$,
+    $$UPDATE questions SET custom_data = '{"maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007605' AND type = 'preferenceOrder'$$,
     '%organization%would be invalid: Ranking answer ranks more choices than the question allows',
-    'RANK: lowering max below an organization''s stored ranking is refused'
+    'RANK: lowering maxSelections below an organization''s stored ranking is refused'
   );
 
 SELECT
   lives_ok (
-    $$UPDATE questions SET custom_data = '{"max": 3}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007603' AND type = 'preferenceOrder'$$,
-    'RANK: widening max over stored rankings is accepted'
+    $$UPDATE questions SET custom_data = '{"maxSelections": 3}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007603' AND type = 'preferenceOrder'$$,
+    'RANK: widening maxSelections over stored rankings is accepted'
   );
 
 SELECT
   is (
     (
       SELECT
-        custom_data -> 'max'
+        custom_data -> 'maxSelections'
       FROM
         questions
       WHERE
         id = 'eeeeeeee-eeee-eeee-eeee-000000007603'
     ),
     '3'::jsonb,
-    'RANK: the widened max is stored'
+    'RANK: the widened maxSelections is stored'
+  );
+
+SELECT
+  lives_ok (
+    $$UPDATE questions SET choices = '[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]'::jsonb, custom_data = '{"maxSelections": 3}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007601' AND type = 'preferenceOrder'$$,
+    'RANK: adding a choice under a stored complete ranking is accepted when the same edit sets maxSelections to the former choice count'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_array_length(choices)
+      FROM
+        questions
+      WHERE
+        id = 'eeeeeeee-eeee-eeee-eeee-000000007601'
+    ),
+    4,
+    'RANK: the added choice is stored'
   );
 
 -- =====================================================================
@@ -623,7 +653,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.bulk_import (jsonb_build_object('questions', jsonb_build_array(jsonb_build_object('project_id', %L, 'external_id', 'po-import', 'type', 'preferenceOrder', 'category', %L, 'choices', '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, 'custom_data', '{"min": 1, "max": 2}'::jsonb))))$$,
+      $$SELECT public.bulk_import (jsonb_build_object('questions', jsonb_build_array(jsonb_build_object('project_id', %L, 'external_id', 'po-import', 'type', 'preferenceOrder', 'category', %L, 'choices', '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, 'custom_data', '{"minSelections": 1, "maxSelections": 2}'::jsonb))))$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
@@ -633,12 +663,12 @@ SELECT
 SELECT
   throws_like (
     format(
-      $$SELECT public.bulk_import (jsonb_build_object('questions', jsonb_build_array(jsonb_build_object('project_id', %L, 'external_id', 'po-import-bad', 'type', 'preferenceOrder', 'category', %L, 'choices', '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, 'custom_data', '{"min": 3, "max": 2}'::jsonb))))$$,
+      $$SELECT public.bulk_import (jsonb_build_object('questions', jsonb_build_array(jsonb_build_object('project_id', %L, 'external_id', 'po-import-bad', 'type', 'preferenceOrder', 'category', %L, 'choices', '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, 'custom_data', '{"minSelections": 3, "maxSelections": 2}'::jsonb))))$$,
       test_id ('project_a'),
       test_id ('question_category_a')
     ),
-    '%Ranking question min must not exceed its max%',
-    'RANK: bulk_import refuses a ranking question whose min exceeds its max'
+    '%Ranking question minSelections must not exceed its maxSelections%',
+    'RANK: bulk_import refuses a ranking question whose minSelections exceeds its maxSelections'
   );
 
 SELECT
@@ -662,7 +692,7 @@ SELECT
         q.project_id = test_id ('project_a')
         AND q.external_id = 'po-import'
     ),
-    '{"type": "preferenceOrder", "choices": [{"id":"a"},{"id":"b"},{"id":"c"}], "custom_data": {"min": 1, "max": 2}}'::jsonb,
+    '{"type": "preferenceOrder", "choices": [{"id":"a"},{"id":"b"},{"id":"c"}], "custom_data": {"minSelections": 1, "maxSelections": 2}}'::jsonb,
     'RANK: the imported question keeps its type, choices and bounds'
   );
 
@@ -691,6 +721,98 @@ SELECT
     ),
     '{"value": ["b","a"]}'::jsonb,
     'RANK: the ranking answer to the imported question is read back'
+  );
+
+-- =====================================================================
+-- Section 8: the bounds of a multiple-choice categorical question
+-- =====================================================================
+SELECT
+  lives_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007640', %L, 'multipleChoiceCategorical', %L, '{"en":"Pick"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 0, "maxSelections": 9}'::jsonb)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    'RANK: a multiple-choice question with minSelections 0 and a maxSelections above the number of choices is stored'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007641', %L, 'multipleChoiceCategorical', %L, '{"en":"Pick"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"maxSelections": 0}'::jsonb)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Multiple-choice question maxSelections must be at least 1',
+    'RANK: a multiple-choice question with maxSelections 0 is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007642', %L, 'multipleChoiceCategorical', %L, '{"en":"Pick"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 1.5}'::jsonb)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Multiple-choice question minSelections must be a whole number or null',
+    'RANK: a multiple-choice question with a fractional minSelections is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007643', %L, 'multipleChoiceCategorical', %L, '{"en":"Pick"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": -1}'::jsonb)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Multiple-choice question minSelections must be at least 0',
+    'RANK: a multiple-choice question with a negative minSelections is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007644', %L, 'multipleChoiceCategorical', %L, '{"en":"Pick"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"minSelections": 3, "maxSelections": 2}'::jsonb)$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    NULL,
+    'Multiple-choice question minSelections must not exceed its maxSelections',
+    'RANK: a multiple-choice question whose minSelections exceeds its maxSelections is refused'
+  );
+
+-- A row stored before the rule is built with the trigger disabled, inside this transaction only.
+SELECT
+  lives_ok (
+    format(
+      $$ALTER TABLE questions DISABLE TRIGGER validate_question_choices_before_insert_or_update; INSERT INTO questions (id, project_id, type, category_id, name, choices, custom_data) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007645', %L, 'multipleChoiceCategorical', %L, '{"en":"Legacy"}'::jsonb, '[{"id":"a"},{"id":"b"},{"id":"c"}]'::jsonb, '{"maxSelections": 0}'::jsonb); ALTER TABLE questions ENABLE TRIGGER validate_question_choices_before_insert_or_update$$,
+      test_id ('project_a'),
+      test_id ('question_category_a')
+    ),
+    'RANK: fixture, a multiple-choice question stored with invalid bounds before the rule'
+  );
+
+SELECT
+  lives_ok (
+    $$UPDATE questions SET name = '{"en":"Legacy, renamed"}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007645'$$,
+    'RANK: an edit that leaves invalid multiple-choice bounds untouched is not re-checked'
+  );
+
+SELECT
+  throws_ok (
+    $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 0}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007645'$$,
+    NULL,
+    'Multiple-choice question maxSelections must be at least 1',
+    'RANK: an edit of multiple-choice bounds that are still invalid is refused'
+  );
+
+SELECT
+  lives_ok (
+    $$UPDATE questions SET custom_data = '{"maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007645'$$,
+    'RANK: an edit that makes the multiple-choice bounds valid is accepted'
   );
 
 SELECT

@@ -209,11 +209,13 @@ A ranking (or preference order) question asks the voter and the candidates to pu
 > - Climate
 > - Defence
 
-The options are ranked from a pool, one by one, and each ranked option can be moved up or down. By default every option must be ranked: the ranking is complete. You can also set the fewest and the most options to rank, its `min` and `max`, to ask for a partial ranking such as ‘rank your top 3’. The options left out count as ranked below every ranked option, tied among themselves. In a partial ranking each ranked option can also be removed from the ranking; in a complete one, a ‘Start over’ button clears it instead.
+The options are ranked from a pool, one by one, and each ranked option can be moved up or down. By default every option must be ranked: the ranking is complete. You can also set the fewest and the most options to rank, its `minSelections` and `maxSelections`, to ask for a partial ranking such as ‘rank your top 3’. The options left out count as ranked below every ranked option, tied among themselves. In a partial ranking each ranked option can also be removed from the ranking; in a complete one, a ‘Start over’ button clears it instead.
 
 A ranking can be an opinion question, used in matching (see [Matching](/publishers-guide/preparing/matching#ranking-questions)), or an info question shown on the candidate’s or party’s page. On the page of a candidate or a party, an opinion ranking shows their ranking and the voter’s side by side, rank by rank, and a rank where both put the same option is shown once across both columns.
 
 Rankings tell more about priorities than agreement does, but they are also more work to answer. Keep the number of options small: four to six options are easy to rank on a phone.
+
+Settle a ranking question’s options before anyone answers it. Once a candidate or a party has saved a ranking, the question’s options and its `minSelections` and `maxSelections` can only change in ways that keep every saved ranking valid. In particular, an option cannot be added to a question with neither `minSelections` nor `maxSelections` once anyone has answered it: every saved ranking is complete, and with one more option it would no longer be. To add one anyway, set `maxSelections` to the current number of options in the same edit, which turns the question into a partial ranking whose saved answers stay valid, or have the saved answers removed first. Removing or renaming an option that someone has ranked is refused in the same way.
 
 ### Statement text in all languages
 
