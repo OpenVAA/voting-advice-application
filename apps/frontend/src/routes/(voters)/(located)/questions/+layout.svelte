@@ -139,7 +139,7 @@
   /** Use to disable the response buttons when an answer is set but we're still waiting for the next page to load */
   let disabled = $state(false);
 
-  // Validity surfaced by `OpinionQuestionInput`. Lives OUTSIDE the {#key} so it survives same-type Q→Q reuse (the input is not remounted between two multi-choice questions). Reset to `true` on question-id change so a stale invalid state from the previous question does not linger before the input recomputes; only the multi-choice branch ever sets it false.
+  // Validity surfaced by `OpinionQuestionInput`. Lives OUTSIDE the {#key} so it survives same-type Q→Q reuse (the input is not remounted between two multi-choice questions). Reset to `true` on question-id change so a stale invalid state from the previous question does not linger before the input recomputes; only the multi-choice and ranking branches ever set it false.
   let opinionInputValid = $state(true);
   $effect(() => {
     void question?.id;

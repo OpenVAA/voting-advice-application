@@ -1,8 +1,8 @@
+import { hasMatchableAnswer } from '@openvaa/matching';
 import type { Answers, AnyQuestionVariant } from '@openvaa/data';
 
 /**
- * Count the number of non-empty answer in `answers` for the given `questions`. Use for checking whether we can compute matches.
- * TODO: Consider asserting that all answers are also valid.
+ * Count the `questions` whose answer in `answers` takes part in matching, as `hasMatchableAnswer` decides. Use for checking whether we can compute matches.
  */
 export function countAnswers({
   questions,
@@ -11,6 +11,5 @@ export function countAnswers({
   questions: Array<AnyQuestionVariant>;
   answers: Answers;
 }): number {
-  const questionIds = new Set(questions.map((question) => question.id));
-  return Object.entries(answers).filter(([key, value]) => value != null && questionIds.has(key)).length;
+  return questions.filter((q) => hasMatchableAnswer(q, answers[q.id]?.value)).length;
 }
