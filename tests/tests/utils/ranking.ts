@@ -50,3 +50,28 @@ export async function rankSmallestValid({
   ).toBeEnabled({ timeout: probeTimeout });
   return total;
 }
+
+/**
+ * Replace the ranking of the ranking input inside `scope` by `labels`, by keyboard: press each ranked row's Remove button until none is ranked, then press the pool buttons with the given labels in order.
+ *
+ * Only a partial ranking offers Remove on its rows; a ranking that must be complete offers Start over instead.
+ *
+ * @param scope - The element holding this question's ranking input.
+ * @param labels - The choice labels of the new ranking, best first.
+ */
+export async function rerank(scope: Locator, labels: Array<string>): Promise<void> {
+  const ranked = rankedLabels(scope);
+  const removeButtons = scope
+    .getByTestId(testIds.shared.ranking.list)
+    .getByRole('button', { name: /^Remove .+ from the ranking/ });
+  const count = await ranked.count();
+  for (let i = count; i > 0; i--) {
+    await removeButtons.first().press('Enter');
+    await expect(ranked).toHaveCount(i - 1);
+  }
+  const pool = rankingPoolButtons(scope);
+  for (const label of labels) {
+    await pool.filter({ hasText: label }).press('Enter');
+  }
+  await expect(ranked).toHaveText(labels);
+}

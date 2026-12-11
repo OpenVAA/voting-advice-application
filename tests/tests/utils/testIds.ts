@@ -663,7 +663,7 @@ export const testIds = {
     questionDelete: 'question-delete',
     // The ranking input (RankingInput.svelte) of a ranking (preferenceOrder) question: the list of ranked rows, each row's label, the pool of choices not yet ranked, whose rows are buttons, the sentence stating how many choices to rank and the live region.
     // Then the read-only displays: RankingDisplay.svelte's ordered list, and RankingCompare.svelte's table of an entity's and the voter's rankings, its rank rows and the cells of the ranks both sides share.
-    // Then the input's Start over button, offered when the ranking must be complete, and RankingDisplay.svelte's choice labels and its line naming the choices left unranked.
+    // Then the input's Start over button, offered when the ranking must be complete, and RankingDisplay.svelte's choice labels and its line naming the choices left unranked, and the choice labels of RankingCompare.svelte.
     ranking: {
       list: 'ranking-list',
       rankedLabel: 'ranked-label',
@@ -676,7 +676,8 @@ export const testIds = {
       compareShared: 'ranking-compare-shared',
       startOver: 'ranking-start-over',
       displayLabel: 'ranking-display-label',
-      displayUnranked: 'ranking-display-unranked'
+      displayUnranked: 'ranking-display-unranked',
+      compareLabel: 'ranking-compare-label'
     },
     navigation: {
       menu: 'nav-menu',

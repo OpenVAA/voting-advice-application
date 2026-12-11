@@ -27,7 +27,7 @@ import {
 } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
-import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
+import { rankedLabels, rankingPoolButtons, rerank } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { CaptureNavigationBaseline } from '../../helpers';
@@ -562,6 +562,47 @@ async function advanceToNumberSlider(page: Page): Promise<void> {
   await expect(page.getByTestId(testIds.voter.questions.numberSlider).first()).toBeVisible({
     timeout: TIMEOUTS.slowPage
   });
+}
+
+/**
+ * From the located /questions intro, walk CLIENT-SIDE on past the number slider (Base-6) and the two multi-choice questions (Base-7, Base-8) to the RANKING question (Base-9) and STOP on it, its stored ranking, `stored`, showing. Answers persist, so each question is passed with Next without touching its input.
+ */
+async function advanceToRankingQuestion(
+  page: Page,
+  stored: Array<string> = ['Rank option A', 'Rank option B']
+): Promise<void> {
+  await advanceToNumberSlider(page);
+  for (const text of [
+    TEXT_RE.baseOpinion6Number,
+    TEXT_RE.baseOpinion7MultiChoice,
+    TEXT_RE.baseOpinion8MultiChoiceExact
+  ]) {
+    await settleAndAdvance({ page, text });
+  }
+  await expect(page.getByTestId(testIds.voter.questions.heading)).toHaveText(TEXT_RE.baseOpinion9Ranking, {
+    timeout: TIMEOUTS.slowPage
+  });
+  await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveText(stored);
+}
+
+/**
+ * On the RANKING question, replace the voter's ranking by `labels` and leave it with Next, which the stored ranking enables.
+ */
+async function rerankBaseRankingAndAdvance(page: Page, labels: Array<string>): Promise<void> {
+  await rerank(page.getByTestId(testIds.voter.questions.input), labels);
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
+  await nextButton.click();
+}
+
+/** The match scores of the POLAR_MAX and POLAR_MIN cards on the located results list's Candidates tab. */
+async function readPolarScores(resultsPage: { getEntityCards: () => Locator }): Promise<{ max: number; min: number }> {
+  const cards = resultsPage.getEntityCards();
+  await expect(cards.first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+  return {
+    max: await readCardMatchScore(cards.filter({ hasText: TEXT_RE.polarMax }).first()),
+    min: await readCardMatchScore(cards.filter({ hasText: TEXT_RE.polarMin }).first())
+  };
 }
 
 /**
@@ -1610,6 +1651,70 @@ test.describe('number-scale boundary matching', () => {
       expect(minScoreAfter).toBeLessThan(minScoreBefore);
       expect(maxScoreAfter).toBeGreaterThan(maxScoreBefore);
       expect(minScoreAfter).toBeGreaterThan(maxScoreAfter);
+    });
+  });
+});
+
+test.describe('ranking matching', () => {
+  test('re-ranking the ranking question moves every candidate who ranked it by the same distance, and restoring it restores the scores', async ({
+    page,
+    resultsPage
+  }) => {
+    test.setTimeout(JOURNEY_TEST_MAX); // reason: reuses the full located walk, re-answers twice through the menu — same ceiling as the journey test.
+
+    // Every candidate template ranks Base-9 ['a', 'b'], as the walk does, so a new voter ranking adds the same distance to every candidate who answered it: both polar scores drop and their order holds. ['d', 'c'] disagrees with ['a', 'b'] on 5 of the 6 choice pairs.
+    let before = { max: 0, min: 0 };
+
+    await test.step('max walk on the Regional election: POLAR_MAX scores above POLAR_MIN', async () => {
+      await walkUntilQuestionsIntro(page);
+      await answerAndAdvanceToResults(page, 'max');
+      await expectElectionOptionAndSelect({ page, text: TEXT_RE.regional });
+      await resultsPage.selectEntityTab('cands');
+      before = await readPolarScores(resultsPage);
+      expect(before.max).toBeGreaterThan(before.min);
+    });
+
+    await test.step('re-rank the ranking question D, C: both scores drop, the order holds', async () => {
+      await goToLocatedQuestionsViaMenu(page);
+      await advanceToRankingQuestion(page);
+      await rerankBaseRankingAndAdvance(page, ['Rank option D', 'Rank option C']);
+      await returnToLocatedResultsViaMenu(page);
+      await resultsPage.selectEntityTab('cands');
+      const after = await readPolarScores(resultsPage);
+      expect(after.max).toBeLessThan(before.max);
+      expect(after.min).toBeLessThan(before.min);
+      expect(after.max).toBeGreaterThan(after.min);
+    });
+
+    await test.step("POLAR_MAX's opinions: the comparison shares no rank, the candidate's A, B beside the voter's D, C", async () => {
+      await resultsPage.getEntityCards().filter({ hasText: TEXT_RE.polarMax }).first().click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible({ timeout: TIMEOUTS.page });
+      await dialog.getByRole('tab', { name: TEXT_RE.opinionsTab }).click();
+      const table = rankingOpinionBlock(page).getByTestId(testIds.shared.ranking.compare);
+      await expect(table).toBeVisible({ timeout: TIMEOUTS.element });
+      const rows = table.getByTestId(testIds.shared.ranking.compareRow);
+      await expect(rows).toHaveCount(2);
+      await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveCount(0);
+      await expect(rows.nth(0).getByTestId(testIds.shared.ranking.compareLabel)).toHaveText([
+        'Rank option A',
+        'Rank option D'
+      ]);
+      await expect(rows.nth(1).getByTestId(testIds.shared.ranking.compareLabel)).toHaveText([
+        'Rank option B',
+        'Rank option C'
+      ]);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden({ timeout: TIMEOUTS.page });
+    });
+
+    await test.step('restore the ranking A, B: both scores return to their first values', async () => {
+      await goToLocatedQuestionsViaMenu(page);
+      await advanceToRankingQuestion(page, ['Rank option D', 'Rank option C']);
+      await rerankBaseRankingAndAdvance(page, ['Rank option A', 'Rank option B']);
+      await returnToLocatedResultsViaMenu(page);
+      await resultsPage.selectEntityTab('cands');
+      expect(await readPolarScores(resultsPage)).toEqual(before);
     });
   });
 });
