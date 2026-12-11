@@ -32,7 +32,6 @@
  *  - expectOpenAnswerText(label, text)     — expand all categories, then assert the card's open-answer field is the full one and shows `text`.
  *  - expectReadOnly()                      — the note that answers are locked, and no enabled choice or open-answer field in any card.
  *  - expectProgress({ answered, total })    — assert the header's progress bar: how many opinion questions are answered, out of how many.
- *  - readProgress()                        — read the header's progress bar once its animation has settled: how many opinion questions are answered, out of how many.
  *  - expectCardText(label, text)           — expand all categories, then assert the matching question card holds `text`, such as the comment of a saved answer.
  *  - expectQuestionsListed(labels)         — expand all categories, then assert that the list holds exactly one card for each label and no other card.
  *
@@ -46,9 +45,6 @@ import { expectDocumentLocale } from '../../utils/documentLocale';
 import { localePath } from '../../utils/localePath';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
-
-/** Longer than the animation of the header's progress bar (400 ms), so two equal reads this far apart see a settled value. */
-const PROGRESS_SETTLE_MS = 600;
 
 export interface CategoryExpanderHandle {
   click(): Promise<void>;
@@ -371,27 +367,6 @@ export function createContestantQuestionsOverviewPage(page: Page) {
       await expandAllCategories();
       await clickEdit(textOrNth);
       await expectPageVisible(false);
-    },
-
-    /**
-     * Read the progress bar of the header: how many of `total` opinion questions are `answered`. The bar's value is animated from 0 after every page load, so a single read can catch it between two counts; the value is read once two reads, further apart than the animation lasts, agree on a whole number.
-     */
-    async readProgress(): Promise<{ answered: number; total: number }> {
-      const bar = page.getByRole('progressbar');
-      await expect(bar).toBeVisible({ timeout: TIMEOUTS.page });
-      let previous: number | undefined;
-      await expect
-        .poll(
-          async () => {
-            const value = await bar.evaluate((element) => (element as HTMLProgressElement).value);
-            const settled = value === previous && Number.isInteger(value);
-            previous = value;
-            return settled;
-          },
-          { intervals: [PROGRESS_SETTLE_MS], timeout: TIMEOUTS.page }
-        )
-        .toBe(true);
-      return { answered: previous!, total: Number(await bar.getAttribute('max')) };
     },
 
     /**
