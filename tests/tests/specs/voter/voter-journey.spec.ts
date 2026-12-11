@@ -84,6 +84,9 @@ const TEXT_RE = {
   hiddenCandidate: /Hidden Candidate/i,
   specialCandidate: /Special Candidate AA|Candidate AA Special/i,
   neitherAnswered: /Neither.*has(?:n['‘’]t| not)? answered/i,
+  entityHasntAnswered: /hasn['‘’]?t answered/i,
+  // the voter's column heading of an answer display
+  yourAnswerHeading: /^\s*You\s*$/,
   // routes / URLs
   resultsCandidatesOrRoot: /\/results\/(candidates|$)/,
   resultsOrganizationsOrRoot: /\/results\/organizations|\/results\//,
@@ -389,6 +392,84 @@ async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; tex
     await capture();
     await nextButton.click();
   });
+}
+
+/**
+ * The number of answers in the voter's persisted answer store, `localStorage['VoterContext-answerStore']`, which holds `{ version, data }` with one key of `data` per answered question.
+ *
+ * A cleared ranking is read here rather than from the page: the question's action buttons look the same whether `[]` is stored or the answer is deleted, because an empty ranking is not a valid answer either way.
+ */
+async function storedAnswerCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const stored = localStorage.getItem('VoterContext-answerStore');
+    return stored ? Object.keys((JSON.parse(stored) as { data: Record<string, unknown> }).data).length : 0;
+  });
+}
+
+/**
+ * On the RANKING question, with `['Rank option A', 'Rank option B']` stored: remove both ranked rows by keyboard and expect the answer deleted from the store, then rank A and B again and expect it stored again, so the walk continues with the ranking every candidate gave.
+ */
+async function expectClearedRankingDeletedAndRestored(page: Page): Promise<void> {
+  const input = page.getByTestId(testIds.voter.questions.input);
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  const deleteButton = page.getByTestId(testIds.shared.questionDelete);
+  const stored = await storedAnswerCount(page);
+
+  await input.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
+  await expect(rankedLabels(input)).toHaveText(['Rank option A']);
+  await input.getByRole('button', { name: /^Remove Rank option A from the ranking/ }).press('Enter');
+  await expect(rankedLabels(input)).toHaveCount(0);
+  await expect(nextButton).toHaveText(TEXT_RE.skipButton);
+  await expect(deleteButton).toBeDisabled();
+  await expect.poll(() => storedAnswerCount(page), { timeout: TIMEOUTS.element }).toBe(stored - 1);
+
+  const pool = rankingPoolButtons(input);
+  await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+  await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+  await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+  await expect(deleteButton).toBeEnabled();
+  await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
+  await expect.poll(() => storedAnswerCount(page), { timeout: TIMEOUTS.element }).toBe(stored);
+}
+
+/** The RANKING question's block on the opinions tab of the open entity drawer. */
+function rankingOpinionBlock(page: Page): Locator {
+  return page
+    .getByRole('dialog')
+    .getByTestId(testIds.voter.entityDetail.opinionQuestion)
+    .filter({ hasText: TEXT_RE.baseOpinion9Ranking });
+}
+
+/**
+ * On the opinions tab of a candidate who ranked as the voter, `['a', 'b']`: the RANKING question is the table of both rankings, named by the question, with the rank, the entity and the voter as its column headings and both ranks shared by the two sides.
+ */
+async function expectRankingComparison(page: Page): Promise<void> {
+  const block = rankingOpinionBlock(page);
+  const table = block.getByTestId(testIds.shared.ranking.compare);
+  await expect(table).toBeVisible({ timeout: TIMEOUTS.element });
+  await expect(block.getByRole('table', { name: TEXT_RE.baseOpinion9Ranking })).toHaveCount(1);
+  const headings = table.getByRole('columnheader');
+  await expect(headings).toHaveCount(3);
+  await expect(headings.last()).toHaveText(TEXT_RE.yourAnswerHeading);
+  await expect(table.getByTestId(testIds.shared.ranking.compareRow)).toHaveCount(2);
+  await expect(table.getByTestId(testIds.shared.ranking.compareShared)).toHaveText([
+    /Rank option A$/,
+    /Rank option B$/
+  ]);
+  await expect(block.getByTestId('opinion-question-input')).toHaveCount(0);
+}
+
+/**
+ * On the opinions tab of an entity that has not answered the RANKING question: the notice that it has not answered, then the voter's own ranking as a list.
+ */
+async function expectVoterRankingWithoutEntityAnswer(page: Page): Promise<void> {
+  const block = rankingOpinionBlock(page);
+  await expect(block).toContainText(TEXT_RE.entityHasntAnswered);
+  await expect(block.getByTestId(testIds.shared.ranking.display).getByRole('listitem')).toHaveText([
+    /Rank option A$/,
+    /Rank option B$/
+  ]);
+  await expect(block.getByTestId(testIds.shared.ranking.compare)).toHaveCount(0);
 }
 
 /**
@@ -855,6 +936,8 @@ test.describe('voter journey', () => {
         'Rank option A',
         'Rank option B'
       ]);
+      // Clearing the ranking deletes the stored answer, and ranking again stores it.
+      await expectClearedRankingDeletedAndRestored(page);
       await previousButton.click();
       await expect
         .soft(questionHeading)
@@ -1200,6 +1283,8 @@ test.describe('voter journey', () => {
         voterValue: 10,
         entityValue: 10
       });
+      // The ranking question: CA-AA-Special ranked as the voter, so both ranks are shared by the two sides.
+      await expectRankingComparison(page);
 
       // Close drawer for the next step.
       await page.keyboard.press('Escape');
@@ -1252,6 +1337,8 @@ test.describe('voter journey', () => {
         numSelected: 0,
         infoText: TEXT_RE.neitherAnswered
       });
+      // The ranking question, which Party AA has not answered: the voter's ranking under the notice.
+      await expectVoterRankingWithoutEntityAnswer(page);
 
       // Close drawer for the next step.
       const dialog = page.getByRole('dialog');
