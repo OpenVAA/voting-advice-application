@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: human_needed
-stopped_at: Phase 216 executed (4/4 plans, review fixed, 216-full 1027/1027); INPUT-05's VoiceOver walk awaits the operator
-last_updated: 2026-12-11T06:00:35.280Z
+status: milestone_complete
+stopped_at: Milestone complete (Phase 216 was final phase)
+last_updated: 2026-12-11T09:22:02.042Z
 last_activity: 2026-12-11
 progress:
   total_phases: 6
-  completed_phases: 5
-  total_plans: 13
-  completed_plans: 13
-  percent: 83
+  completed_phases: 6
+  total_plans: 17
+  completed_plans: 17
+  percent: 100
 ---
 
 # Project State
@@ -22,13 +22,13 @@ progress:
 See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 216 — ranking questions end to end — seed data, specs, sign off and docs
+**Current focus:** Milestone complete
 
 ## Current Position
 
 Phase: 216
 Plan: 4 of 4
-Status: Executed and verified except INPUT-05's VoiceOver walk (human_needed, 216-VOICEOVER-WALK.md); phase not marked complete
+Status: Milestone complete
 Last activity: 2026-12-11
 
 Progress: [████████░░] 83%
@@ -36,14 +36,14 @@ Progress: [████████░░] 83%
 ## Progress
 
 **Phases Complete:** 5 of 6
-**Current Plan:** 216-04 complete
+**Current Plan:** Not started
 **Last full run on record:** `tests/e2e-runs/216-full`, 1027/1027 at `9f2e4b948` (Phase 216's closing run, made after its review fixes; 215-full's 1018 + 9). It is the baseline the next closing run is judged against.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 13
+- Total plans completed: 21
 
 **By Phase:**
 
@@ -61,6 +61,7 @@ Progress: [████████░░] 83%
 | Phase 215 P01 | 28min | 3 tasks | 24 files |
 | Phase 215 P02 | 300min | 4 tasks | 10 files |
 | 215 | 2 | - | - |
+| 216 | 4 | - | - |
 
 ## Accumulated Context
 

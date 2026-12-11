@@ -33,7 +33,7 @@ This file is the roadmap of the `preference-order` workstream (branch `feat/pref
 - [x] **Phase 213: Shared Ranking Input** - One accessible ranking input, built on the `OrderedSelection` class it shares with the ordered multiple-choice input, answers a ranking question wherever a question is answered (INPUT-01, INPUT-02, INPUT-03, INPUT-04) (completed 2026-12-10)
 - [x] **Phase 214: Ranking Answers in the Contestant App** - A candidate answers, changes and clears opinion and info ranking questions, with an open answer on opinion ones (CAND-01, CAND-02) (completed 2026-12-11)
 - [x] **Phase 215: Ranking Questions in the Voter App** - A voter answers ranking questions, the answers move their results, and entity pages show rankings and the side-by-side comparison (VOTER-01, VOTER-02, VOTER-03, VOTER-04) (completed 2026-12-11)
-- [ ] **Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs** - The demo and base E2E datasets carry ranking questions, E2E specs cover both apps, the input is signed off for axe and VoiceOver, and the docs and skills describe the type (DEV-01, DEV-02, DEV-03, INPUT-05)
+- [x] **Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs** - The demo and base E2E datasets carry ranking questions, E2E specs cover both apps, the input is signed off for axe and VoiceOver, and the docs and skills describe the type (DEV-01, DEV-02, DEV-03, INPUT-05) (completed 2026-12-11)
 
 ## Parallel waves
 
@@ -185,7 +185,7 @@ Every requirement of `REQUIREMENTS.md` is mapped to exactly one phase: 25 of 25.
 | 213 | 3/3 | Complete    | 2026-12-10 |
 | 214 | 2/2 | Complete    | 2026-12-11 |
 | 215 | 2/2 | Complete    | 2026-12-11 |
-| 216 | D | DEV-01, DEV-02, DEV-03, INPUT-05 | 4 |
+| 216 | 4/4 | Complete    | 2026-12-11 |
 | Total | | | 25 |
 
 Placement notes:
