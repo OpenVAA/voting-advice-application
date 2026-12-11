@@ -137,7 +137,11 @@ Plans:
   4. On an entity's opinions, a ranking question shows the entity's ranking and the voter's side by side as a captioned table: rank numbers on the left, the entity on the left and the voter on the right under the headings the Likert display uses, and a rank where both chose the same item as one cell spanning both sides whose text names both sides to a screen reader (VOTER-04).
 **Operator**: none.
 **Notes**: `RankingDisplay`, `RankingCompare` and `RankNumber` come from the spike route; once they have moved into `apps/frontend/src/lib/`, this phase removes `apps/frontend/src/routes/spike/preference-order/` from the tree.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 215-01-PLAN.md — `RankingDisplay` and `RankingCompare` in `lib`, two strings in 7 locales, the jsdom axe helper (VOTER-03, VOTER-04)
+- [ ] 215-02-PLAN.md — Entity opinions, info answers and preview show rankings, the matching test, `voter-journey` deletion and comparison checks, the phase's full run (VOTER-01..04)
 **UI hint**: yes
 
 ### Phase 216: Ranking Questions End to End — Seed Data, Specs, Sign-off and Docs
