@@ -1,11 +1,11 @@
 /**
  * axe accessibility smoke — the VOTER half of the two-file WCAG 2.1 AA gate.
  *
- * Asserts the 0-violation state across 8 voter-app routes (16 surfaces, both themes) AND a per-rule regression gate (aria-required-parent, list, button-name) so future reintroductions are caught.
+ * Asserts the 0-violation state across 10 voter-app routes (20 surfaces, both themes) AND a per-rule regression gate (aria-required-parent, list, button-name) so future reintroductions are caught.
  *
  * ## This file is one half of a family
  *
- * The candidate `(protected)` routes are scanned by the sibling `contestant-a11y.spec.ts` in this same directory — 7 more routes, 14 more surfaces, under its own `contestant-a11y-scan` project because those routes need a stored candidate session. **Neither file declares a gate.** The tag set, both gate assertions, the animation settle, the dark-theme guard, the route-entry types and the one shared scan body all live in `tests/tests/utils/axeScan.ts`, which both files import. So the two halves can differ in their ROUTE TABLES and in nothing else, and the strictness parity between the two halves is checkable by reading an import list rather than by comparing two tables. The candidate spec's own docblock carries the parity table: what is identical by construction, every divergence with its reason, and the known gaps.
+ * The candidate `(protected)` routes are scanned by the sibling `contestant-a11y.spec.ts` in this same directory — 21 more surfaces, 42 more scans, under its own `contestant-a11y-scan` project because those routes need a stored candidate session. **Neither file declares a gate.** The tag set, both gate assertions, the animation settle, the dark-theme guard, the route-entry types and the one shared scan body all live in `tests/tests/utils/axeScan.ts`, which both files import. So the two halves can differ in their ROUTE TABLES and in nothing else, and the strictness parity between the two halves is checkable by reading an import list rather than by comparing two tables. The candidate spec's own docblock carries the parity table: what is identical by construction, every divergence with its reason, and the known gaps.
  *
  * ## The route contract
  *
@@ -20,15 +20,17 @@
  *   - `answered` — `answeredVoterPage` fixture (full walk to /results landing).
  * The fixtures walk the real voter flow and let the voter context populate electionId/constituencyId via the live UI path, avoiding bypass-of-UI-flow data setup and tightening the trust boundary.
  *
- * Routes (8 distinct entries, all voter-app — note Paraglide's `url` locale strategy means there is NO locale route segment; the paths really are `/`, `/elections`, …):
+ * Routes (10 distinct entries, all voter-app — note Paraglide's `url` locale strategy means there is NO locale route segment; the paths really are `/`, `/elections`, …):
  *   1. home                             (/)              [raw]
  *   2. elections-selector               (/elections)     [raw]
  *   3. constituencies-selector-located  (/constituencies)[raw + settle: walks the elections Continue gate, because /constituencies 307-redirects a goto that carries no electionId]
  *   4. privacy                          (/privacy)       [raw: `e2e/base` configures no analytics, so the analytics section and the `DataConsent` control are not rendered in the scanned state and are not covered here. The consent prompt, the modal dialog that carries the same control, is scanned in both themes by `voter/voter-prefs-tracking.spec.ts` (`the accessibility of the consent prompt`), on the `perm-analytics-tracking` dataset that opens it]
  *   5. questions                        (/questions)     [located]
- *   6. results                          (/results)       [answered]
- *   7. voter-detail-drawer  (opened from Results)        [answered + settle]
- *   8. results-filter-drawer (filter dialog on Results)  [answered + settle: opens the dialog through the entityFilters fixture and expands EVERY filter row, because the filter bodies are lazily imported]
+ *   6. voter-question-ranking  (the ranking question)    [located + settle: skips to the base dataset's ranking question and ranks one choice]
+ *   7. results                          (/results)       [answered]
+ *   8. voter-detail-drawer  (opened from Results)        [answered + settle]
+ *   9. voter-detail-drawer-opinions (the drawer's opinions tab) [answered + settle: the first candidate's drawer, where the ranking question is the comparison table]
+ *  10. results-filter-drawer (filter dialog on Results)  [answered + settle: opens the dialog through the entityFilters fixture and expands EVERY filter row, because the filter bodies are lazily imported]
  *
  * Each scan: (navigate) → optional reach-the-target `settle` → REQUIRED `contentTestId` wait (the LAST gate; NEVER a network-idle settle) → `awaitAnimationsSettled` → COLLECT the raw-i18n-key verdict (`collectRawI18nKeyFindings`, F2) → run AxeBuilder.withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze() → report BOTH verdicts: the raw-key one softly, then the per-rule 0-violation gate + global 0-violation gate.
  *
@@ -47,6 +49,7 @@ import { voterJourneyTest, walkUntilQuestionsIntro } from '../../fixtures/voter/
 import { TIMEOUTS } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied, withNoTransition } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
+import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { AxeRoute, FixtureAxeRoute, RawAxeRoute } from '../../utils/axeScan';
@@ -66,6 +69,26 @@ async function advancePastCategoryIntro(page: Page): Promise<void> {
   await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: TIMEOUTS.slowPage });
   const href = await categoryStart.getAttribute('href');
   if (href) await page.goto(href);
+}
+
+/** The heading of the base dataset's ranking question, and the headings of the opinion questions before it, in the order the voter meets them. */
+const BASE_RANKING_HEADING = /Base opinion 9 — Ranking/i;
+const HEADINGS_BEFORE_BASE_RANKING = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => new RegExp(`Base opinion ${n} —`, 'i'));
+
+/**
+ * From the located /questions intro, walk client-side to the question whose heading matches `heading`, passing each question before it with Next, which skips an unanswered question. Each step waits for the heading of the question it leaves, so a Next press never lands on a page that has not yet replaced the one before it.
+ */
+async function skipToQuestion(page: Page, heading: RegExp): Promise<void> {
+  await page.getByTestId(testIds.voter.questions.startButton).click();
+  await advancePastCategoryIntro(page);
+  const questionHeading = page.getByTestId(testIds.voter.questions.heading);
+  for (const before of HEADINGS_BEFORE_BASE_RANKING) {
+    await expect(questionHeading).toHaveText(before, { timeout: TIMEOUTS.slowPage });
+    const url = page.url();
+    await page.getByTestId(testIds.voter.questions.nextButton).click();
+    await page.waitForURL((next) => next.href !== url, { timeout: TIMEOUTS.slowPage });
+  }
+  await expect(questionHeading).toHaveText(heading, { timeout: TIMEOUTS.slowPage });
 }
 
 // Run unauthenticated — all routes IN THIS FILE are voter-app (public).
@@ -116,6 +139,19 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
     contentTestId: testIds.voter.questions.startButton
   },
   {
+    // The ranking input on the base dataset's ranking question, with one choice ranked and the rest in the pool, so the ranked row's controls, the pool and the status line are scanned together. The anchor is the ranked list, which the input renders only once the question's own data has mounted.
+    // State: the walk passes the questions before it with Next, which skips them, and ranks the pool's first choice; one ranked choice is below the question's minimum, so nothing is stored.
+    name: 'voter-question-ranking',
+    fixture: 'located',
+    contentTestId: testIds.shared.ranking.list,
+    settle: async (page) => {
+      await skipToQuestion(page, BASE_RANKING_HEADING);
+      const input = page.getByTestId(testIds.voter.questions.input);
+      await rankingPoolButtons(input).first().click();
+      await expect(rankedLabels(input)).toHaveCount(1);
+    }
+  },
+  {
     // Strictly tighter than the previous `getByRole('tablist')` settle: the tablist is layout chrome that renders before any nomination data, while an entity card only exists once the matched entities have rendered.
     name: 'results',
     fixture: 'answered',
@@ -134,6 +170,21 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
         .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
       await page.getByTestId(testIds.voter.results.card).first().click();
       await page.getByRole('dialog').waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+    }
+  },
+  {
+    // The opinions tab of the first candidate's drawer, where the ranking question is the table comparing the candidate's ranking with the voter's. The anchor is that table, which the tab renders only once the entity's answers and the voter's have both loaded.
+    // State: the walk ranked the ranking question's first two choices, A then B, and every candidate of the base dataset who answers ranked them so too, whichever election the walk's results open on; so both ranks are shared and each shared cell names both sides. The drawer flies in as on `voter-detail-drawer`, and the scan waits for it in the same way.
+    name: 'voter-detail-drawer-opinions',
+    fixture: 'answered',
+    contentTestId: testIds.shared.ranking.compare,
+    settle: async (page) => {
+      const card = page.getByTestId(testIds.voter.results.card).first();
+      await card.waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      await card.click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      await dialog.getByRole('tab', { name: /opinions/i }).click();
     }
   },
   {
