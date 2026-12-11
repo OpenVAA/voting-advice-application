@@ -32,8 +32,24 @@ import type { Ctx } from '../../types';
 type QuestionType = Enums<'question_type'>;
 type CategoryKind = 'opinion' | 'info';
 
+/** The choice count and `custom_data` bounds of a ranking question. A ranking with no bounds is complete. */
+interface RankingPlan {
+  choices: number;
+  customData?: { max: number };
+}
+
+/** A plan entry: a ranking carries its ranking plan, every other type none. */
+type PlanEntry =
+  | { type: Exclude<QuestionType, 'preferenceOrder'>; kind: CategoryKind }
+  | { type: 'preferenceOrder'; kind: CategoryKind; ranking: RankingPlan };
+
+/** An opinion question of a type other than a ranking. */
+function opinion(type: Exclude<QuestionType, 'preferenceOrder'>): PlanEntry {
+  return { type, kind: 'opinion' };
+}
+
 /**
- * Per-index plan: the question type and the kind of category the question goes to. Length is exactly 29 (questions count).
+ * Per-index plan: the question type, the kind of category the question goes to and, for a ranking, its choice count and bounds. Length is exactly 29 (questions count).
  *
  *   Indices  0..17 → 18 × singleChoiceOrdinal
  *   Indices 18..22 →  5 × singleChoiceCategorical
@@ -44,28 +60,16 @@ type CategoryKind = 'opinion' | 'info';
  *   Index      27  →  1 × preferenceOrder, complete (4 choices)
  *   Index      28  →  1 × preferenceOrder, complete (4 choices), info
  */
-const TYPE_PLAN: ReadonlyArray<{ type: QuestionType; kind: CategoryKind }> = [
-  ...(Array(18).fill('singleChoiceOrdinal') as Array<QuestionType>),
-  'singleChoiceCategorical',
-  'singleChoiceCategorical',
-  'singleChoiceCategorical',
-  'singleChoiceCategorical',
-  'singleChoiceCategorical',
-  'boolean',
-  'number',
-  'multipleChoiceCategorical',
-  'preferenceOrder',
-  'preferenceOrder'
-]
-  .map((type) => ({ type: type as QuestionType, kind: 'opinion' as CategoryKind }))
-  .concat([{ type: 'preferenceOrder', kind: 'info' }]);
-
-/** The choice count and `custom_data` bounds of each ranking, by index. A ranking with no bounds is complete. */
-const RANKING_PLAN: Readonly<Record<number, { choices: number; customData?: { max: number } }>> = {
-  26: { choices: 5, customData: { max: 3 } },
-  27: { choices: 4 },
-  28: { choices: 4 }
-};
+const TYPE_PLAN: ReadonlyArray<PlanEntry> = [
+  ...Array.from({ length: 18 }, () => opinion('singleChoiceOrdinal')),
+  ...Array.from({ length: 5 }, () => opinion('singleChoiceCategorical')),
+  opinion('boolean'),
+  opinion('number'),
+  opinion('multipleChoiceCategorical'),
+  { type: 'preferenceOrder', kind: 'opinion', ranking: { choices: 5, customData: { max: 3 } } },
+  { type: 'preferenceOrder', kind: 'opinion', ranking: { choices: 4 } },
+  { type: 'preferenceOrder', kind: 'info', ranking: { choices: 4 } }
+];
 
 /**
  * Standard 5-point Likert choices. Mirrors QuestionsGenerator.LIKERT_5 exactly (including `normalizableValue` on every entry) so the latent emitter's ordinal dispatch (the `COORDINATE` inverse-normalize in `emitters/latent/project.ts`) works without special-casing.
@@ -140,7 +144,8 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
   const rows: Array<Record<string, unknown>> = [];
   let opinionIndex = 0;
   for (let i = 0; i < TYPE_PLAN.length; i++) {
-    const { type, kind } = TYPE_PLAN[i];
+    const plan = TYPE_PLAN[i];
+    const { type, kind } = plan;
     const category = kind === 'info' ? infoCats[0] : opinionCats[opinionIndex++ % opinionCats.length];
     const row: Record<string, unknown> = {
       external_id: `${externalIdPrefix}q_${String(i).padStart(3, '0')}`,
@@ -168,10 +173,9 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
       // multi-choice opinion question with 4 choices + the selection-count constraints so the demo exercises the helper text.
       row.choices = buildCategoricalChoices(faker, 4);
       row.custom_data = { filterable: true, minSelections: 2, maxSelections: 3 };
-    } else if (type === 'preferenceOrder') {
-      const plan = RANKING_PLAN[i];
-      row.choices = buildCategoricalChoices(faker, plan.choices);
-      if (plan.customData) row.custom_data = { ...plan.customData };
+    } else if (plan.type === 'preferenceOrder') {
+      row.choices = buildCategoricalChoices(faker, plan.ranking.choices);
+      if (plan.ranking.customData) row.custom_data = { ...plan.ranking.customData };
     }
     // boolean: no choices (QuestionsGenerator pattern — boolean is schema-free).
 
