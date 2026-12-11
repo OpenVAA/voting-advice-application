@@ -1,9 +1,10 @@
 ---
 phase: "216"
 slug: "ranking-questions-end-to-end-seed-data-specs-sign-off-and-do"
-status: draft
+status: validated
 nyquist_compliant: true
 wave_0_complete: true
+validated: "2026-12-11"
 created: "2026-12-11"
 ---
 
@@ -53,9 +54,9 @@ Existing infrastructure covers all phase requirements.
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| VoiceOver on macOS Safari: rank, reorder, remove, Start over, announcements, focus, comparison table, info list | INPUT-05 | Screen-reader output on macOS cannot be driven from this Linux host | `216-VOICEOVER-WALK.md` § macOS |
-| VoiceOver on iOS Safari, and touch (handle drag, tap adds, swipe on pool scrolls) | INPUT-05 | Needs a real iOS device | `216-VOICEOVER-WALK.md` § iOS |
-| Visual re-baseline, if the pinned image cannot be obtained here | DEV-01 | The container image may be unreachable through the proxy | `tests/scripts/visual-container.sh --update-snapshots-all` on a host with the image |
+| VoiceOver on macOS Safari: rank, reorder, remove, Start over, announcements, focus, comparison table, info list | INPUT-05 | Screen-reader output on macOS cannot be driven from this Linux host | `216-VOICEOVER-WALK.md` § macOS; deferred by operator ruling 2026-12-11 (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`) |
+| VoiceOver on iOS Safari, and touch (handle drag, tap adds, swipe on pool scrolls) | INPUT-05 | Needs a real iOS device | `216-VOICEOVER-WALK.md` § iOS and § Touch; deferred with the macOS walk (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`) |
+| Visual re-baseline, if the pinned image cannot be obtained here | DEV-01 | The container image may be unreachable through the proxy | Done in 216-01: all four baselines re-captured in the pinned container |
 
 ## Validation Sign-Off
 
@@ -65,4 +66,14 @@ Existing infrastructure covers all phase requirements.
 - [x] No watch-mode flags
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending execution
+**Approval:** approved 2026-12-11 (retroactive review at the v2.19 milestone audit; operator away, recommended options taken)
+
+## Validation Audit 2026-12-11
+
+Out of draft at the v2.19 milestone audit's tech-debt pass: the contract already read `nyquist_compliant: true` and `wave_0_complete: true`, every task has an automated command, and the tests it names exist and pass. dev-seed `tests/templates` passed 323 tests on 2026-12-11; the scans, journeys and the closing run `216-full` (1027/1027) are green. The visual baselines were re-captured in the pinned container in 216-01, so that manual row is closed. The remaining manual rows are the INPUT-05 VoiceOver and touch walk, deferred by operator ruling.
+
+| Metric | Count |
+|--------|-------|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
