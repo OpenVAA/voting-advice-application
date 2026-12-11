@@ -4,18 +4,18 @@ milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
 current_phase_name: Launch Runbook
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: Phase 207 complete, ready to execute Phase 210
-last_updated: "2026-12-10T19:58:42.727Z"
+stopped_at: Phase 210 plan 06 complete (sitting recorded, runbook approved); plan 07 next
+last_updated: "2026-12-11T09:08:02.353Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 207 complete, transitioned to Phase 210
-state_head: 20a5c18b293ab964bb69deec33b31b4e9e789350
+state_head: 4c6ec4f64778858efbb685ccddd2dc4c8b4055a5
 progress:
   total_phases: 16
   completed_phases: 15
   total_plans: 121
-  completed_plans: 119
+  completed_plans: 120
   percent: 94
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 ## Current Position
 
 Phase: 210 — Launch Runbook
-Plan: 6
+Plan: 7 of 7
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 207 complete, transitioned to Phase 210
 
@@ -413,7 +413,7 @@ Progress: [█████████░] 94%
 
 ## Session Continuity
 
-**Last session:** 2026-12-10T19:11:10.225Z
-**Stopped At:** Phase 207 complete, ready to execute Phase 210
+**Last session:** 2026-12-11T09:08:01.255Z
+**Stopped At:** Phase 210 plan 06 complete (sitting recorded, runbook approved); plan 07 next
 **Resume File:** None
 **Next:** phase 210, plan 210-06 (`/gsd-execute-phase 210 --ws contestant-production`). Phase 207 closed 2026-12-10: verified passed (`e89aed8c5`, 3 human items accepted and routed to 210-07 by decision 207-15-A), full run `207-final-full-5` 1018/1018, CI run 48626024304 13/13 on `ci-evidence/207-final-3`. 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`, measured before WR-06's stricter `journey_failed` accounting).
