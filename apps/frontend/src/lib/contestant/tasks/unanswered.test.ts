@@ -4,6 +4,8 @@ import {
   isEmptyValue,
   MultipleTextQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE,
   TextQuestion
 } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
@@ -199,6 +201,54 @@ describe('unansweredQuestionsOf', () => {
       { title: 'a stored image with an empty path', question: imageQuestion, entry: { value: { path: '' } } }
     ])('counts a question whose saved value is $title as unanswered', ({ question, entry }) => {
       expect(unansweredQuestionsOf([question], { [question.id]: entry })).toStrictEqual([question]);
+    });
+  });
+
+  describe('a ranking', () => {
+    const root = new DataRoot();
+    /** A ranking of two or three of its four choices. */
+    const bounded = new PreferenceOrderQuestion({
+      root,
+      data: {
+        id: 'bounded',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Bounded ranking',
+        categoryId: 'category',
+        choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })),
+        min: 2,
+        max: 3
+      }
+    });
+    /** A ranking with no bounds, which every one of its three choices must be in. */
+    const complete = new PreferenceOrderQuestion({
+      root,
+      data: {
+        id: 'complete',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Complete ranking',
+        categoryId: 'category',
+        choices: ['a', 'b', 'c'].map((id) => ({ id, label: id }))
+      }
+    });
+
+    it.each<{ title: string; question: PreferenceOrderQuestion; value: Array<string> }>([
+      { title: 'a ranking below its minimum', question: bounded, value: ['a'] },
+      { title: 'an empty ranking', question: bounded, value: [] },
+      {
+        title: 'a ranking holding a removed choice, which leaves it below its minimum',
+        question: bounded,
+        value: ['a', 'x']
+      },
+      { title: 'a partial ranking of a question that takes a complete one', question: complete, value: ['c', 'a'] }
+    ])('counts a question whose saved value is $title as unanswered', ({ question, value }) => {
+      expect(unansweredQuestionsOf([question], { [question.id]: { value } })).toStrictEqual([question]);
+    });
+
+    it.each<{ title: string; question: PreferenceOrderQuestion; value: Array<string> }>([
+      { title: 'a ranking within its bounds', question: bounded, value: ['a', 'b'] },
+      { title: 'a complete ranking of a question with no bounds', question: complete, value: ['c', 'a', 'b'] }
+    ])('counts a question whose saved value is $title as answered', ({ question, value }) => {
+      expect(unansweredQuestionsOf([question], { [question.id]: { value } })).toStrictEqual([]);
     });
   });
 

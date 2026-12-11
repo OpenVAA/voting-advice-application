@@ -3,7 +3,7 @@
 // CLAUDE.md Context Destructuring Rule: this harness never destructures a reactive context accessor. The provider's members are read through the live instance only.
 
 import { log as appLog } from '@openvaa/app-shared';
-import { ENTITY_TYPE, QUESTION_CATEGORY_TYPE } from '@openvaa/data';
+import { DataRoot, ENTITY_TYPE, PreferenceOrderQuestion, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
@@ -1263,6 +1263,59 @@ describe('contestantContext — the task state', () => {
     expect(built.provider.taskState.nextStep).toBeUndefined();
     expect(built.provider.taskState.previewOpen).toBe(false);
     expect(built.provider.taskState.allComplete).toBe(false);
+  });
+  it('counts a ranking opinion question and a ranking required info question unanswered while the saved ranking is one their bounds do not accept', async () => {
+    /** A ranking of two or three of four choices, whose own `isAnswered` the fake questions answer with. */
+    const ranking = new PreferenceOrderQuestion({
+      root: new DataRoot(),
+      data: {
+        id: 'ranking',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: 'category',
+        choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })),
+        min: 2,
+        max: 3
+      }
+    });
+    function rankingQuestion(id: string, categoryId: string, required: boolean): FakeQuestion {
+      return {
+        ...makeQuestion({ id, categoryId, required }),
+        isAnswered: (answer) => ranking.isAnswered(answer as Parameters<typeof ranking.isAnswered>[0])
+      };
+    }
+    const categories: Array<FakeCategory> = [
+      { id: 'opinion', type: QUESTION_CATEGORY_TYPE.Opinion, questions: [rankingQuestion('q-rank', 'opinion', false)] },
+      { id: 'info', type: QUESTION_CATEGORY_TYPE.Info, questions: [rankingQuestion('q-info-rank', 'info', true)] }
+    ].map(({ id, type, questions }) => ({
+      id,
+      type,
+      appliesTo: () => true,
+      getApplicableQuestions: () => questions
+    }));
+    function withRankings(value: Array<string>): FakeUserData {
+      const data = makeUserData({ type: 'candidate' });
+      return { ...data, entity: { ...data.entity, answers: { 'q-rank': { value }, 'q-info-rank': { value } } } };
+    }
+    let userData = $state.raw<FakeUserData | undefined>(withRankings(['a']));
+    Object.defineProperty(world, 'userData', { get: () => userData, configurable: true });
+    openEntity({ nominations: [NOMINATION] });
+    world.dataRoot = makeDataRoot(categories);
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect(ids(built.provider.unansweredOpinionQuestions)).toEqual(['q-rank']);
+    expect(ids(built.provider.unansweredRequiredInfoQuestions)).toEqual(['q-info-rank']);
+
+    userData = withRankings(['a', 'x']);
+    flushSync();
+    expect(ids(built.provider.unansweredOpinionQuestions)).toEqual(['q-rank']);
+    expect(ids(built.provider.unansweredRequiredInfoQuestions)).toEqual(['q-info-rank']);
+
+    userData = withRankings(['b', 'a']);
+    flushSync();
+    expect(built.provider.unansweredOpinionQuestions).toEqual([]);
+    expect(built.provider.unansweredRequiredInfoQuestions).toEqual([]);
   });
 });
 

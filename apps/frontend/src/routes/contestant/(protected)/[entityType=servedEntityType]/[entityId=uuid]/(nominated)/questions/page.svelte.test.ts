@@ -414,6 +414,53 @@ describe('the questions page', () => {
     });
   });
 
+  describe('the open answer of a ranking', () => {
+    const R1 = question('r-1', ENVIRONMENT);
+    const ranking = new PreferenceOrderQuestion({
+      data: {
+        id: 'r-1',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: ENVIRONMENT.id,
+        choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+        min: 2,
+        max: 3
+      },
+      root: new DataRoot()
+    });
+    const STORED = { value: ['p', 'q'] } as unknown as LocalizedAnswer;
+
+    it('holds an open answer written before a ranking, and stores it with the first valid ranking', () => {
+      render({ blocks: [[R1]], unansweredOpinionQuestions: [R1] });
+      fields.get('r-1')!.onChange('why');
+      flushSync();
+      inputs.get('r-1')!.onChange!({ value: ['p'], question: ranking });
+      flushSync();
+      expect(writes).toHaveLength(0);
+      expect(fields.get('r-1')!.value).toBe('why');
+      inputs.get('r-1')!.onChange!({ value: ['q', 'p'], question: ranking });
+      expect(context.userData.setAnswer).toHaveBeenCalledExactlyOnceWith('r-1', { value: ['q', 'p'], info: 'why' });
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+    });
+
+    it('stores the open answer of a stored ranking as it is reported: added, changed and emptied', () => {
+      render({
+        blocks: [[R1]],
+        unansweredOpinionQuestions: [R1],
+        answers: { 'r-1': STORED },
+        saved: { 'r-1': STORED }
+      });
+      fields.get('r-1')!.onChange('why');
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['p', 'q'], info: 'why' });
+      fields.get('r-1')!.onChange('because');
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['p', 'q'], info: 'because' });
+      fields.get('r-1')!.onChange('');
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['p', 'q'], info: '' });
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+    });
+  });
+
   it('does not store an emptied multiple-choice selection, and holds it as outside its limits', () => {
     render();
     inputs.get('b-2')!.onChange!({ value: [], question: B2 });

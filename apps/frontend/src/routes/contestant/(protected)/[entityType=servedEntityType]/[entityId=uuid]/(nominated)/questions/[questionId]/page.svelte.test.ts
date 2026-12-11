@@ -1007,6 +1007,39 @@ describe('question page — clearing a ranking', () => {
     expect(target.querySelector(SAVE_REASON)?.textContent?.trim()).toBe('contestantApp.questions.answerQuestionFirst');
   });
 
+  it('holds an open answer written before a ranking and drafts it with the first valid one, which Save stores', async () => {
+    const target = renderRanked({
+      answers: { [RANKED.id]: { value: undefined } },
+      savedAnswers: {},
+      unansweredOpinionQuestions: [RANKED]
+    });
+
+    writeOpenAnswer(target, 'Because');
+    expect(setAnswer).not.toHaveBeenCalled();
+    rank(['a', 'b'], true);
+
+    expect(setAnswer).toHaveBeenLastCalledWith(RANKED.id, { value: ['a', 'b'], info: 'Because' });
+    storeOnSave(RANKED);
+    await pressSave(target);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores the open answer of a stored, unchanged ranking as it is typed: added, changed and emptied', () => {
+    saveAnswers.mockReturnValue(new Promise(() => undefined));
+    const stored = { value: ['a', 'b'] };
+    const target = renderRanked({ answers: { [RANKED.id]: stored }, savedAnswers: { [RANKED.id]: stored } });
+    const comment = commentOf(target);
+
+    for (const text of ['Because', 'Because of this', '']) {
+      comment.value = text;
+      comment.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+      expect(setAnswer).toHaveBeenLastCalledWith(RANKED.id, { value: ['a', 'b'], info: text });
+    }
+    expect(saveAnswers).toHaveBeenCalledWith([RANKED.id]);
+    expect(target.querySelector('[data-testid="contestant-autosave-status"]')).not.toBeNull();
+  });
+
   it('keeps Save disabled for a ranking its bounds do not accept, says so beside it, and a press of it focuses the first enabled button of the answer', async () => {
     answerInput.markup = '<button disabled>Removed</button><button>Ranked first</button><button>Pool</button>';
     const target = renderRanked();

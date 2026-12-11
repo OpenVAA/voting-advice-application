@@ -3,7 +3,7 @@
  *
  * What this file holds:
  *
- * 1. **The rule.** Closed while a required info question or an opinion question is unanswered, open once both are filled; a saved `false` or `0` is an answer; an entity that is asked no opinion question is open on its required info alone.
+ * 1. **The rule.** Closed while a required info question or an opinion question is unanswered, open once both are filled; a saved `false` or `0` is an answer; a ranking its bounds do not accept is no answer; an entity that is asked no opinion question is open on its required info alone.
  * 2. **What is not counted.** A question addressed to the other entity type, a question of another election and a locked required question.
  * 3. **No nomination.** Closed, and nothing is read.
  * 4. **No answer.** Question data that is an error and a failed read each give `undefined`, logged once, and nothing is thrown.
@@ -175,6 +175,28 @@ describe('previewOpen — the rule', () => {
       true
     );
     expect(await answerFor(candidateWith({}), questionDataOf(questions))).toBe(false);
+  });
+
+  it('answers closed while a ranking opinion question holds a ranking its bounds do not accept, and open once it is valid', async () => {
+    const ranking = opinionQuestion('opinion-ranking', {
+      type: 'preferenceOrder',
+      choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })),
+      min: 2,
+      max: 3
+    } as Partial<QuestionRow>);
+    const questions = [...standardQuestions(), ranking];
+
+    for (const value of [['a'], [], ['a', 'x']])
+      expect(
+        await answerFor(candidateWith({ ...STANDARD_ANSWERS, 'opinion-ranking': { value } }), questionDataOf(questions))
+      ).toBe(false);
+    expect(
+      await answerFor(
+        candidateWith({ ...STANDARD_ANSWERS, 'opinion-ranking': { value: ['b', 'a'] } }),
+        questionDataOf(questions)
+      )
+    ).toBe(true);
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it('answers open for an entity that is asked nothing it must answer', async () => {
