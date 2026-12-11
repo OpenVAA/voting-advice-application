@@ -782,8 +782,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
       await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
       await expect(rankedLabels(input)).toHaveText(['Ranked info C', 'Ranked info A', 'Ranked info B']);
-      await createPageGeometry(page).expectWithinViewportWidth(input, 'the info ranking');
-      await createPageGeometry(page).expectNoHorizontalOverflow();
+      const geometry = createPageGeometry(page);
+      await geometry.expectWithinViewportWidth(input, 'the info ranking');
+      await geometry.expectNoHorizontalOverflow();
 
       // With the required field still empty, the save leads to the entity's home.
       await contestantProfilePage.submit();
