@@ -326,27 +326,31 @@ describe('the questions page', () => {
   describe('a ranking', () => {
     /** The ranking card the page shows, a stub like every other question. */
     const R1 = question('r-1', ENVIRONMENT);
-    /** The ranking question its input reports, taking two or three of its four choices. */
-    const ranking = new PreferenceOrderQuestion({
-      data: {
-        id: 'r-1',
-        type: QUESTION_TYPE.PreferenceOrder,
-        name: 'Ranking',
-        categoryId: ENVIRONMENT.id,
-        choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
-        min: 2,
-        max: 3
-      },
-      root: new DataRoot()
-    });
+    /** A ranking question as its input reports it, taking two or three of its four choices. */
+    function rankingQuestion(customData: Record<string, unknown>): PreferenceOrderQuestion {
+      return new PreferenceOrderQuestion({
+        data: {
+          id: 'r-1',
+          type: QUESTION_TYPE.PreferenceOrder,
+          name: 'Ranking',
+          categoryId: ENVIRONMENT.id,
+          choices: ['p', 'q', 'r', 's'].map((id) => ({ id, label: id })),
+          min: 2,
+          max: 3,
+          customData
+        },
+        root: new DataRoot()
+      });
+    }
+    const ranking = rankingQuestion({ allowOpen: true });
     const STORED = { value: ['p', 'q'], info: 'why' } as unknown as LocalizedAnswer;
 
     function renderRanking(state: Partial<Box> = {}): HTMLElement {
       return render({ blocks: [[R1]], unansweredOpinionQuestions: [R1], ...state });
     }
 
-    function rank(value: Array<string>): void {
-      inputs.get('r-1')!.onChange!({ value, question: ranking });
+    function rank(value: Array<string>, question: PreferenceOrderQuestion = ranking): void {
+      inputs.get('r-1')!.onChange!({ value, question });
       flushSync();
     }
 
@@ -400,6 +404,16 @@ describe('the questions page', () => {
       expect(context.userData.setAnswer).not.toHaveBeenCalled();
       expect(writes).toHaveLength(0);
       expect(guard.active()).toBe(false);
+    });
+
+    it('holds no open answer of an emptied ranking that takes none, and stores the next ranking without it', () => {
+      const closed = rankingQuestion({});
+      renderRanking({ blocks: [[{ ...R1, customData: {} }]], answers: { 'r-1': STORED }, saved: { 'r-1': STORED } });
+      rank([], closed);
+      expect(writes.map((w) => w.ids)).toEqual([['r-1']]);
+      expect(guard.active()).toBe(false);
+      rank(['q', 'r'], closed);
+      expect(context.userData.setAnswer).toHaveBeenLastCalledWith('r-1', { value: ['q', 'r'] });
     });
 
     it('stages the deletion when a ranking is emptied while its first write is still running', async () => {
