@@ -75,7 +75,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 ### Operations and launch (OPS)
 
 - [x] **OPS-03**: Client-side runtime errors in the Contestant and Voter Apps reach the server's log with the build id and route, with no personal data (`2026-11-28-client-runtime-error-reporting.md`)
-- [ ] **OPS-04**: An operator runbook covers opening the Contestant App, locking answers, re-opening, an incident (rollback, maintenance page) and the pre-launch checks on the production project (`2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md`)
+- [x] **OPS-04**: An operator runbook covers opening the Contestant App, locking answers, re-opening, an incident (rollback, maintenance page) and the pre-launch checks on the production project (`2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md`)
 
 ### Admin tools (ADMIN), late phases
 
@@ -138,7 +138,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | UX-03 | Phase 205 | Complete |
 | UX-04 | Phase 205 | Complete |
 | OPS-03 | Phase 204 | Complete |
-| OPS-04 | Phase 210 | Pending (2026-12-11: SC1, SC3 and SC4 evidenced in `phases/210-launch-runbook/evidence/210-session.md`; SC2's `$exception` count in PostHog of the rehearsal's client error not read, todo `2026-12-11-210-staging-posthog-exception-count-not-read.md`; decision 210-07-B) |
+| OPS-04 | Phase 210 | Complete (2026-12-11: SC1 to SC4 evidenced in phases/210-launch-runbook/evidence/210-session.md; SC2's PostHog half PH_EXCEPTION_EVENTS=1 read 2026-12-11; the corrected runbook re-approved 2026-12-11) |
 | ADMIN-04 | Phase 208 | Complete |
 | ADMIN-05 | Phase 209 | Complete |
 | ADMIN-06 | Phase 209 | Complete |

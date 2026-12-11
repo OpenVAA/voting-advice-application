@@ -319,3 +319,23 @@ The operator's words, in their own message in the main session on 2026-12-11, af
 findings above were shown:
 
 > approve
+
+### The re-approval of the corrected runbook, 2026-12-11
+
+```
+REAPPROVAL=approved
+REAPPROVAL_DATE=2026-12-11
+REAPPROVAL_HEAD=98ff102ae8bf8681dff989d5a3f468707646729b
+CMD_HASH_APPROVAL=68f99610d0782ac12d75def50a3e424b334d73661030e58827fd416b5c0a8191
+CMD_HASH_SHOWN=3d0936b3b6945f6638066b6883739fc64bf10364ef600b577355190953fc7420
+```
+
+What changed since the approval above: WR-04, the project id exported before the production checks and checks 4 and
+5 bound to it; WR-03, the rollback's running digest read with its status on its own line; WR-05, the budget bullet
+now saying the sign-in budget is not yet measured (prose); and the PostHog outcome sentence (prose,
+`PH_EXCEPTION_EVENTS=1`). `CMD_HASH_SHOWN` equals `CMD_HASH_FIX` of `evidence/210-08-command-changes.md`.
+
+The operator's words, in their own message in the main session on 2026-12-11, after the command diff, the budget
+bullet before and after and the PostHog outcome were shown (`evidence/210-10-reapproval.md`):
+
+> approve

@@ -245,6 +245,10 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
 - **To reverse:** read the count (todo `2026-12-11-210-staging-posthog-exception-count-not-read.md`) and set OPS-04
   Complete, or rule the PostHog half waived; run the budget halves (`210-session.sh --part staging-auth --from 5
   --budget both`) and close the pre-launch todo with the verdict.
+- **Reversed in part (2026-12-11, plan 210-10):** the PostHog half was read, `PH_EXCEPTION_EVENTS=1`
+  (`evidence/210-09-posthog-read.md`), and the operator re-approved the corrected runbook (`REAPPROVAL=approved`,
+  `evidence/210-10-reapproval.md`), so OPS-04 is ticked and its row reads Complete. The pre-launch todo half stands:
+  the budget halves were not run and that todo stays pending.
 
 ## 210-07-C: the confirm-page race is fixed in the test fixture; the product's pre-hydration press is a todo
 
