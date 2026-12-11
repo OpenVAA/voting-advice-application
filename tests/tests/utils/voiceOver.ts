@@ -10,26 +10,19 @@ import { voterJourneyTest } from '../fixtures/voter/voter-journey.fixture';
 import type { VoiceOverPlaywright } from '@guidepup/playwright';
 import type { Locator, TestInfo } from '@playwright/test';
 
+/** A running VoiceOver per test, with everything it spoke attached to the test's result. */
+export const voiceOverLoggedTest = voiceOverTest.extend<{ spokenLog: void }>({
+  spokenLog: [
+    async ({ voiceOver }, use, testInfo) => {
+      await use();
+      await attachSpokenLog(voiceOver, testInfo);
+    },
+    { auto: true }
+  ]
+});
+
 /** The voter-journey fixtures with a running VoiceOver per test. */
-export const voiceOverVoterTest = mergeTests(voiceOverTest, voterJourneyTest);
-
-/** How long an announcement may take to be spoken, the live region's own delay included. */
-const SPEECH_TIMEOUT = 10_000;
-
-/** The most key presses a walk to one control may take. */
-const MAX_TAB_STOPS = 40;
-
-/**
- * Expect VoiceOver to have spoken text matching `pattern` since the phrase at index `since` of its log.
- */
-export async function expectSpoken(voiceOver: VoiceOverPlaywright, pattern: RegExp, since = 0): Promise<void> {
-  await expect
-    .poll(async () => (await voiceOver.spokenPhraseLog()).slice(since).join(' | '), {
-      message: `VoiceOver should have spoken ${pattern}`,
-      timeout: SPEECH_TIMEOUT
-    })
-    .toMatch(pattern);
-}
+export const voiceOverVoterTest = mergeTests(voiceOverLoggedTest, voterJourneyTest);
 
 /**
  * Run `action`, and expect VoiceOver to speak every one of `patterns` after it began.
@@ -43,6 +36,29 @@ export async function expectSpokenAfter(
   await action();
   for (const pattern of patterns) await expectSpoken(voiceOver, pattern, since);
 }
+
+/**
+ * Expect VoiceOver to have spoken text matching `pattern` since the phrase at index `since` of its log.
+ *
+ * Guidepup adds to the log only after a command, and then only the first phrase that command produced, so speech that comes later, such as a delayed live-region announcement, never reaches the log by itself. Each poll therefore first records the phrase VoiceOver is speaking or spoke last.
+ */
+export async function expectSpoken(voiceOver: VoiceOverPlaywright, pattern: RegExp, since = 0): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        await voiceOver.capture(() => undefined);
+        return (await voiceOver.spokenPhraseLog()).slice(since).join(' | ');
+      },
+      {
+        message: `VoiceOver should have spoken ${pattern}`,
+        timeout: SPEECH_TIMEOUT
+      }
+    )
+    .toMatch(pattern);
+}
+
+/** How long an announcement may take to be spoken, the live region's own delay included. */
+const SPEECH_TIMEOUT = 10_000;
 
 /**
  * Press `key` through VoiceOver until `target` has focus, as a keyboard user would.
@@ -66,6 +82,9 @@ export async function tabTo(
   ).toBeFocused();
 }
 
+/** The most key presses a walk to one control may take. */
+const MAX_TAB_STOPS = 40;
+
 /** The focused element as a short tag, id, name and text, for a failure message. */
 function describeActiveElement(): string {
   const element = document.activeElement;
@@ -75,9 +94,24 @@ function describeActiveElement(): string {
 }
 
 /**
+ * Repeat a VoiceOver "find next" command until the item it lands on reads `pattern`.
+ */
+export async function findUntil(
+  voiceOver: VoiceOverPlaywright,
+  command: 'findNextList' | 'findNextTable',
+  pattern: RegExp
+): Promise<void> {
+  for (let i = 0; i < 10; i++) {
+    await voiceOver.perform(voiceOver.keyboardCommands[command]);
+    if (pattern.test(await voiceOver.lastSpokenPhrase())) return;
+  }
+  expect(await voiceOver.lastSpokenPhrase(), `VoiceOver's ${command} never reached ${pattern}`).toMatch(pattern);
+}
+
+/**
  * Attach everything VoiceOver spoke in the test, so a failure can be read against the speech that led to it.
  */
-export async function attachSpokenLog(voiceOver: VoiceOverPlaywright, testInfo: TestInfo): Promise<void> {
+async function attachSpokenLog(voiceOver: VoiceOverPlaywright, testInfo: TestInfo): Promise<void> {
   const log = await voiceOver.spokenPhraseLog();
   await testInfo.attach('voiceover-spoken-log.txt', {
     body: log.map((phrase, index) => `${index}: ${phrase}`).join('\n'),

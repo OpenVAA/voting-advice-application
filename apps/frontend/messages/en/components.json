@@ -74,7 +74,7 @@
     "ranking": {
       "poolLabel": "Not yet ranked",
       "emptyHint": "Choose the options below in your order of preference.",
-      "rankOption": "Rank {option} as number {rank}",
+      "rankOption": "Rank {option} as number {rank}, {question}",
       "rowControl": "{action}, rank {position} of {count}, {question}",
       "sharedCell": "{both}:",
       "removeOption": "Remove {option} from the ranking",

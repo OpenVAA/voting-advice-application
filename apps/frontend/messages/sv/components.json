@@ -74,7 +74,7 @@
     "ranking": {
       "poolLabel": "Ännu inte rangordnade",
       "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
-      "rankOption": "Placera {option} som nummer {rank}",
+      "rankOption": "Placera {option} som nummer {rank}, {question}",
       "rowControl": "{action}, plats {position} av {count}, {question}",
       "sharedCell": "{both}:",
       "removeOption": "Ta bort {option} från rangordningen",

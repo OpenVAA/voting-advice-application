@@ -74,7 +74,7 @@
     "ranking": {
       "poolLabel": "Ei vielä järjestetty",
       "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
-      "rankOption": "Aseta {option} sijalle {rank}",
+      "rankOption": "Aseta {option} sijalle {rank}, {question}",
       "rowControl": "{action}, sija {position}/{count}, {question}",
       "sharedCell": "{both}:",
       "removeOption": "Poista {option} järjestyksestä",
