@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (60);
+  plan (62);
 
 SELECT
   create_test_data ();
@@ -608,6 +608,26 @@ SELECT
     ),
     '3'::jsonb,
     'RANK: the widened max is stored'
+  );
+
+SELECT
+  lives_ok (
+    $$UPDATE questions SET choices = '[{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"}]'::jsonb, custom_data = '{"max": 3}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007601' AND type = 'preferenceOrder'$$,
+    'RANK: adding a choice under a stored complete ranking is accepted when the same edit sets max to the former choice count'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_array_length(choices)
+      FROM
+        questions
+      WHERE
+        id = 'eeeeeeee-eeee-eeee-eeee-000000007601'
+    ),
+    4,
+    'RANK: the added choice is stored'
   );
 
 -- =====================================================================

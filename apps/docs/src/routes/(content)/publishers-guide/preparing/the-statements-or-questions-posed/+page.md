@@ -215,6 +215,8 @@ A ranking can be an opinion question, used in matching (see [Matching](/publishe
 
 Rankings tell more about priorities than agreement does, but they are also more work to answer. Keep the number of options small: four to six options are easy to rank on a phone.
 
+Settle a ranking question’s options before anyone answers it. Once a candidate or a party has saved a ranking, the question’s options and its `min` and `max` can only change in ways that keep every saved ranking valid. In particular, an option cannot be added to a question with neither `min` nor `max` once anyone has answered it: every saved ranking is complete, and with one more option it would no longer be. To add one anyway, set `max` to the current number of options in the same edit, which turns the question into a partial ranking whose saved answers stay valid, or have the saved answers removed first. Removing or renaming an option that someone has ranked is refused in the same way.
+
 ### Statement text in all languages
 
 You will naturally need to provide the statement text in all languages your VAA uses.

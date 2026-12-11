@@ -98,6 +98,13 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - Question edit protection prevents a change of type, choices or a ranking question's
      `custom_data` `min`/`max` that would invalidate existing answers
      (`validate_question_type_change`); only those two `custom_data` keys are compared.
+     Consequence for rankings: once any entity has stored an answer to a ranking question with
+     neither `min` nor `max`, adding a choice is refused (the stored complete ranking would no longer
+     rank every choice; "Ranking answer ranks fewer choices than the question requires"). The edit
+     passes when the same update sets `custom_data.max` to the former choice count, or after the
+     stored answers are removed. Pinned by `76-preference-order-questions.test.sql` ("adding a
+     choice under a stored complete ranking is refused"). Documented for publishers in
+     `publishers-guide/preparing/the-statements-or-questions-posed` (§ Ranking questions).
    - Ranking (`preferenceOrder`) answers are validated by `validate_answer_value`, which takes the
      question's `custom_data` as its fourth argument: a non-empty array of distinct choice id strings whose
      length lies in the effective bounds (every choice when neither `min` nor `max` is set, otherwise
