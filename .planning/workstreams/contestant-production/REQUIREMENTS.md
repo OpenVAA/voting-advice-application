@@ -138,7 +138,7 @@ Each requirement names the pending todo(s) it discharges in `.planning/todos/pen
 | UX-03 | Phase 205 | Complete |
 | UX-04 | Phase 205 | Complete |
 | OPS-03 | Phase 204 | Complete |
-| OPS-04 | Phase 210 | Pending |
+| OPS-04 | Phase 210 | Pending (2026-12-11: SC1, SC3 and SC4 evidenced in `phases/210-launch-runbook/evidence/210-session.md`; SC2's `$exception` count in PostHog of the rehearsal's client error not read, todo `2026-12-11-210-staging-posthog-exception-count-not-read.md`; decision 210-07-B) |
 | ADMIN-04 | Phase 208 | Complete |
 | ADMIN-05 | Phase 209 | Complete |
 | ADMIN-06 | Phase 209 | Complete |

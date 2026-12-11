@@ -228,3 +228,20 @@ entries here in the same form (`210-NN-A`, `210-NN-B`, …) and mention each in 
   operator runs or when; the approval covers the procedure, which is unchanged.
 - **To reverse:** revert the three bullets to their text at `4c6ec4f64` (the dated observation sentences can stay),
   or show the corrected page to the operator for a renewed approval.
+
+## 210-07-B: OPS-04 stays Pending until the rehearsal's client error is counted in PostHog; the pre-launch todo stays pending
+
+- **Decided:** success criterion 2 asks for the rehearsal's client error in the hosted log and, where staging forwards
+  analytics to PostHog (it does), as an `$exception` event there. The sitting read CloudWatch (`CW_CLIENT_ERRORS=1`)
+  but not PostHog (`PH_EXCEPTION_EVENTS=not-read reason=no-key`). SC1, SC3 and SC4 hold. OPS-04's traceability row
+  therefore reads Pending with a note naming that one item, and the item stays unticked. The pre-launch todo
+  `2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md` stays pending as well: checks 1 to 4 have
+  dated results, but neither half of the sign-in budget was run (no `SMOKE_CONTESTANT_EMAIL`, no codes file), so the
+  authentication page records the budget as unmeasured and to be treated as shared, not as per-client or shared.
+- **Alternatives:** mark OPS-04 Complete by the plan's own rule (the rehearsal's lines exist); waive the PostHog half
+  of SC2 as the operator's ruling; close the todo with the budget recorded as not run.
+- **Why:** a requirement marked Complete with half of a criterion unread is the failure T-210-24 guards against, and
+  a budget not run is not a dated result. Both are reversed by one read each.
+- **To reverse:** read the count (todo `2026-12-11-210-staging-posthog-exception-count-not-read.md`) and set OPS-04
+  Complete, or rule the PostHog half waived; run the budget halves (`210-session.sh --part staging-auth --from 5
+  --budget both`) and close the pre-launch todo with the verdict.

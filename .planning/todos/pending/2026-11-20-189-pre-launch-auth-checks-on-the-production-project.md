@@ -12,6 +12,7 @@ files:
 tags: [contestant, supabase, infra, improvement]
 keywords: [pre-launch, identity-callback, rate-limit, hosted-supabase, auth, sign-in, password-sign-in]
 resolves_phase: 210
+updated: "2026-12-11, phase 210 (evidence/210-session.md): checks 1 to 4 have dated results; open: both halves of the shared sign-in budget (not run), the rate_limit_verify sizing for the launch's bank sign-in peak, and the Sb-Forwarded-For check"
 ---
 
 ## Problem
@@ -113,3 +114,26 @@ Nothing above is closed by this section; it corrects the key the check names and
   (`apps/frontend/src/lib/supabase/server.ts`) uses the publishable key today. Read 2026-12-09 from the page's markdown
   copy. The authentication page's sentence about `GOTRUE_RATE_LIMIT_HEADER` (§ Known residuals) does not yet reflect
   this. Phase 210 checks it before deciding on per-client keying of the token and verify budgets.
+
+## Phase 210 sitting (2026-12-11)
+
+Recorded in `.planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.md`.
+
+- **Check 1:** done on the production project, 2026-12-11: `CHECK1_STATUS=401`, `CHECK1_RESULT=refused`.
+- **Check 2:** not observable on the local stack (its edge runtime carries the secret: `CHECK2_STATUS=401`,
+  2026-12-08); established by `serverCredential.test.ts` and the function's step 0 (`CHECK2_UNIT=pass`, operator
+  decision 210-04-A).
+- **Check 3:** superseded by the start-up rule (`CHECK3=superseded-by-start-up-rule`, `CHECK3_UNIT=pass`,
+  2026-12-08; operator decision 210-Q2).
+- **Check 4:** done on staging, 2026-12-11: `CHECK4_BANK_SIGN_IN=completed`, with a real bank identity.
+- **The budget:** not run, 2026-12-11: `BUDGET_EMAIL=not-run reason=no-smoke-contestant-email`,
+  `BUDGET_CODE=not-run reason=no-codes-file`. Neither half was settled by phase 207 either.
+
+What remains before this todo closes:
+
+1. Both halves of the budget check, on staging (`210-session.sh --part staging-auth --from 5 --budget both`, with
+   `SMOKE_CONTESTANT_EMAIL` in the shell and the codes file), then the authentication page's residual updated with
+   the verdict.
+2. The `rate_limit_verify` sizing against the launch's expected bank sign-in peak (routed here by phase 207).
+3. The `Sb-Forwarded-For` header of the platform's rate-limit page, checked before deciding on per-client keying,
+   and the residual's `GOTRUE_RATE_LIMIT_HEADER` sentence brought up to date with it.
