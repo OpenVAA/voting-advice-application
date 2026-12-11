@@ -38,7 +38,7 @@ Progress: [██████████] 100%
 
 ## Progress
 
-**Phases Complete:** 16 of 16 ( on 2026-12-08; 207 on 2026-12-10; 210 on 2026-12-11)
+**Phases Complete:** 16 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08; 207 on 2026-12-10; 210 on 2026-12-11)
 **Current Plan:** 10
 **Last full run on record:** `tests/e2e-runs/210-full-5`, 1018/1018 at `c9e7db150` (Phase 210 closing run, 210-07; 6 workers, `caffeinate -dimsu`, the `.env.example` environment plus the local stack's URL and keys): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Against `207-final-full-5` (1018): 138 projects, 0 count deltas. Four red attempts kept and diagnosed (`210-full` no key, `210-full-2` environment, `210-full-3` a Wi-Fi link flap, `210-full-4` the confirm page pressed before hydration, fixed in the fixture by `c9e7db150`). Record in `phases/210-launch-runbook/evidence/210-07-full-run.md`. It is the baseline for the next phase's deltas.
 
