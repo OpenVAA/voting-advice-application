@@ -28,6 +28,7 @@ decisions:
 metrics:
   completed: 2026-12-11
   tasks: 2
+requirements-completed: [DEV-03]
 ---
 
 # Phase 216 Plan 03: Ranking questions in the docs and the skills — Summary
