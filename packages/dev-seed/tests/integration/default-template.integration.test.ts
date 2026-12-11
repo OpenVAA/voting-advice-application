@@ -254,7 +254,7 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
 
     // 1a-ii. The link pass's OWN round-trips, newly visible at this boundary.
     //     `linkQuestionScopes` is a pure planner (`planLinks`, no I/O) plus two prototype helpers, so calls a monolithic version would make INSIDE itself are counted here by name. They are budgeted rather than allow-listed, because every one of them is a function of the template alone. The constituency join tables cost the link pass nothing: `bulk_import` writes them in Pass 1.
-    //       - one `updateJsonbRefs` per JSONB plan entry (one per scoped question_category — the default template scopes all four);
+    //       - one `updateJsonbRefs` per JSONB plan entry (one per scoped question_category — the default template scopes every one);
     //       - one `resolveExternalId` per external_id actually looked up: one per category→election reference.
     //     An N+1 introduced into the link pass now fails HERE, at the pass that owns it, instead of hiding inside a single `linkQuestionScopes` tick.
     expect(ops.updateJsonbRefs).toBe(rows.question_categories.length);
@@ -285,8 +285,8 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     expect(rows.constituencies.length).toBe(5);
     expect(rows.organizations.length).toBe(8);
     expect(rows.candidates.length).toBe(327);
-    expect(rows.questions.length).toBe(26);
-    expect(rows.question_categories.length).toBe(4);
+    expect(rows.questions.length).toBe(29);
+    expect(rows.question_categories.length).toBe(5);
     // alliances + alliance noms
     expect(rows.alliances.length).toBe(2);
     // 327 candidate noms + 40 org noms + 10 alliance noms (2 alliances × 5 constituencies)
@@ -305,8 +305,8 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     expect(await countByPrefix(readClient, 'constituencies', prefix)).toBe(5);
     expect(await countByPrefix(readClient, 'organizations', prefix)).toBe(8);
     expect(await countByPrefix(readClient, 'candidates', prefix)).toBe(327);
-    expect(await countByPrefix(readClient, 'questions', prefix)).toBe(26);
-    expect(await countByPrefix(readClient, 'question_categories', prefix)).toBe(4);
+    expect(await countByPrefix(readClient, 'questions', prefix)).toBe(29);
+    expect(await countByPrefix(readClient, 'question_categories', prefix)).toBe(5);
     // 2 alliance entities + 327 cand noms + 40 org noms + 10 alliance noms
     expect(await countByPrefix(readClient, 'alliances', prefix)).toBe(2);
     expect(await countByPrefix(readClient, 'nominations', prefix)).toBe(327 + 40 + 10);

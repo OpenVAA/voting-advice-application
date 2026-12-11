@@ -36,7 +36,7 @@ Options:
 
 Built-in templates:
   default              Finnish-flavored election, 5 constituencies / 8 organizations /
-                       327 candidates / 26 questions, 4-locale (en/fi/sv/da).
+                       327 candidates / 29 questions, 4-locale (en/fi/sv/da).
   e2e/base             Canonical Playwright base dataset, single-locale.
   perm-*               Settings/topology-permutation fixtures
                        (see packages/dev-seed/src/templates/index.ts).
