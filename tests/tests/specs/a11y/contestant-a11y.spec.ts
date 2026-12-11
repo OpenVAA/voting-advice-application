@@ -1,7 +1,7 @@
 /**
  * axe accessibility smoke — the CANDIDATE half of the two-file scan family.
  *
- * Scans nineteen surfaces in both themes (38 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the eight candidate `(protected)` surfaces a user who has accepted the terms of use reaches, the logout modal in its unsaved-changes state over the profile and over a question page that hold an unsaved draft, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
+ * Scans twenty-one surfaces in both themes (42 scans), over the SHARED scan core in `tests/tests/utils/axeScan.ts`: the ten candidate `(protected)` surfaces a user who has accepted the terms of use reaches, two of them the ranking question's page and the preview's opinions tab, the logout modal in its unsaved-changes state over the profile and over a question page that hold an unsaved draft, the password-reset page as that user is shown it, the terms-of-use view a user who has not accepted is shown in their place, the profile selection screen and the open menu of a user who edits several entities, that menu over the home of the organization the user edits with the reason its closed preview shows, the view a user with nothing to edit is shown, the set-password view a user whose account has no password is shown, as it opens and with its confirmation in error, and the confirm page a mailed link opens, as the base candidate's signed-in browser is shown it for another address's link. The voter half is `a11y-smoke.spec.ts` in this same directory; neither file declares a gate of its own, so the two halves differ only in their route tables.
  *
  * Runs AUTHENTICATED: the `contestant-a11y-scan` project supplies the stored candidate session (`STORAGE_STATE`, written by `auth-setup`) as its `storageState`, which is what makes `(protected)` reachable at all. That is the one structural difference from the voter half, and it is why this is a separate FILE rather than more entries in the voter table: a Playwright project selects by directory and filename, so a family that needs its own `storageState` and its own dependency edges needs its own file to match on.
  *
@@ -49,7 +49,7 @@
  *
  * 1. **These scans carry a stored candidate session; the voter scans run with an
  *    empty storage state.** Not a choice: every scanned surface sits behind `(protected)/+layout.server.ts`'s `redirect(307, ContestantAppLogin)`. This is also the only reason the two halves need separate projects at all.
- * 2. **The dark-theme guard runs on ALL NINETEEN dark twins here, the confirm page's in its
+ * 2. **The dark-theme guard runs on ALL TWENTY-ONE dark twins here, the confirm page's in its
  *    form without the layout's chrome; on the voter side it runs only on the fixture-driven ones.** A deliberate strictness INCREASE, not a mismatch. The voter raw twins emulate dark before their own `goto`, so there is no walked-in-light document to strand; here the context is born dark and every twin is checked anyway. Cost: one probe-node read per scan.
  * 3. **`cand-preview` anchors on the entity-details article, not on
  *    `contestant-preview-container` — the testid the visual baselines use.**
@@ -61,7 +61,7 @@
  *
  * ## Known gaps — recorded as unknowns, never as zeros
  *
- * The zero above covers eight surfaces and the password-reset page in the state the base candidate's user puts them in, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
+ * The zero above covers ten surfaces and the password-reset page in the state the base candidate's user puts them in, the logout modal's unsaved-changes state over that user's profile and one question page, the terms-of-use view as a user who has not accepted meets it, the profile selection screen and the open menu as a user who edits three entities meets them, the "nothing to edit" view as a user with no grant meets it, the set-password view as a user with no password meets it, and the confirm page with its signed-in notice as the base candidate's browser meets it.
  * These are NOT covered, and none of them is claimed to be 0.
  *
  * ### Reachable-but-not-scanned STATES of routes that are otherwise scanned
@@ -87,7 +87,7 @@
  *    an ubuntu runner. Colour values are computed rather than rendered so contrast should transfer; layout-dependent rules were not re-observed there.
  * 2. **One contention profile.** The measurement was taken inside the real
  *    suite, which covers the recorded run but not every future scheduling shape — scan-timing pressure is exactly what produced phantom `color-contrast` failures on the voter side (see `awaitAnimationsSettled`).
- * 3. **One identity per surface, on one dataset.** The user of CA-AA-1 for the eight surfaces, the unsaved-changes logout modal over two of them and the password-reset page, a user with no terms-of-use acceptance for the terms-of-use view, a user who edits two candidates and an organization for the selection screen and its menu, a user with no grant for the "nothing to edit" view, and a user with no password and a project-scope grant for the set-password view, all on `e2e/base`. Every state in the table above is unmeasured.
+ * 3. **One identity per surface, on one dataset.** The user of CA-AA-1 for the ten surfaces, the unsaved-changes logout modal over two of them and the password-reset page, a user with no terms-of-use acceptance for the terms-of-use view, a user who edits two candidates and an organization for the selection screen and its menu, a user with no grant for the "nothing to edit" view, and a user with no password and a project-scope grant for the set-password view, all on `e2e/base`. Every state in the table above is unmeasured.
  * 4. **One viewport.** 1280×720 (`devices['Desktop Chrome']`), matching the voter
  *    family. Mobile candidate layouts are not scanned — nor are mobile voter ones.
  */
@@ -106,6 +106,7 @@ import { createContestantTermsOfUsePage } from '../../fixtures/contestant/contes
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
 import { createInvitationFlow } from '../../fixtures/shared/invitationFlow.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { TAB_LABELS } from '../../fixtures/voter/entityDetails.fixture';
 import { serverAnswersTimeout, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { declareScans } from '../../utils/contestantAxeScan';
 import { contestantHomeUrlRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
@@ -231,6 +232,30 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     }
   },
   {
+    // The ranking input on the base dataset's ranking question, reached by its label through the overview as on `cand-question`.
+    // Anchor on the ranked list, which the input renders only once the candidate's stored ranking has loaded into it.
+    // Marker: the save button, as on `cand-question`.
+    // State: CA-AA-1's stored partial ranking, A then B, with the other two choices in the pool, so the ranked rows' move and remove controls, the pool and the status line are scanned together. Nothing is changed or saved.
+    name: 'cand-question-ranking',
+    fixture: 'raw',
+    routeId: 'ContestantAppQuestions',
+    contentTestId: testIds.shared.ranking.list,
+    postLoginTestId: testIds.contestant.questions.saveButton,
+    reach: async (page) => {
+      await page
+        .getByTestId(testIds.contestant.questions.list)
+        .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      await createContestantQuestionsOverviewPage(page).goToQuestion(/\[qu-opin-base-9-ranking\]/);
+      await page.waitForURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+      await expect(page.getByTestId(testIds.shared.ranking.rankedLabel)).toHaveText(
+        ['Rank option A', 'Rank option B'],
+        {
+          timeout: TIMEOUTS.slowPage
+        }
+      );
+    }
+  },
+  {
     // State: the logout modal in its unsaved-changes state over the profile, after an info question was changed and left, so the page holds an unsaved draft; the base candidate has no task left, so the modal says only that the changes will be lost.
     // The dialog carries no test id, so the anchor is the header's Log out under it, and the reach's last steps wait for the dialog to be open and read what it says; the scan reads the document with the dialog in it.
     // Marker: the identity section, which the protected profile alone renders.
@@ -279,6 +304,23 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     routeId: 'ContestantAppPreview',
     contentTestId: testIds.voter.results.entityDetails,
     postLoginTestId: testIds.contestant.preview.container
+  },
+  {
+    // The preview's opinions tab, where the ranking question is the candidate's own ranking as an ordered list, with no voter side to compare it with.
+    // Anchor on that list, which the tab mounts only once it is selected and the candidate's answers have loaded; the reach selects the tab once the entity-details article has rendered, for the reason given at `cand-preview`.
+    // Marker: the container, as on `cand-preview`.
+    name: 'cand-preview-opinions',
+    fixture: 'raw',
+    routeId: 'ContestantAppPreview',
+    contentTestId: testIds.shared.ranking.display,
+    postLoginTestId: testIds.contestant.preview.container,
+    reach: async (page) => {
+      const container = page.getByTestId(testIds.contestant.preview.container);
+      await container
+        .getByTestId(testIds.voter.results.entityDetails)
+        .waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
+      await container.getByRole('tab', { name: TAB_LABELS.opinions }).click();
+    }
   },
   {
     // Anchor on the new-password field: the settings form's inputs mount with the user's own settings data, while the "Settings" heading is a static i18n title that renders before it. The page sits at the app's root and names no entity.
