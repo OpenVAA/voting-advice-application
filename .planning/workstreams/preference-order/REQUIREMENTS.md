@@ -40,6 +40,7 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 - [x] **INPUT-03**: Where the question allows a partial ranking, each ranked row has a remove button; where it requires a complete one, a "Start over" button clears the ranking
 - [x] **INPUT-04**: The ordered multiple-choice input and the ranking input share one `OrderedSelection` class; the existing ordered multiple-choice behaviour and its tests are unchanged
 - [ ] **INPUT-05**: The ranking input passes the axe WCAG 2.1 AA scan and works with VoiceOver on desktop and touch; all its strings are localized
+  - Open: the axe half (route-level scans of both apps' ranking input, the comparison table and the preview's ranking, in both themes) and the seven-locale half are met in Phase 216; the VoiceOver and touch walk awaits the operator (`phases/216-…/216-VOICEOVER-WALK.md`).
 
 ### Contestant App (CAND)
 
@@ -55,9 +56,9 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Data, tests and docs (DEV)
 
-- [ ] **DEV-01**: `@openvaa/dev-seed` generates ranking questions and answers in the default template and the E2E base dataset
-- [ ] **DEV-02**: E2E specs cover a candidate answering a ranking question and a voter answering one and seeing the comparison
-- [ ] **DEV-03**: The docs site, the `data` and `matching` skills and the matching README describe the type, its encoding, partial rankings, and that a top-k question with small k has a compressed distance range whose weight an operator may raise
+- [x] **DEV-01**: `@openvaa/dev-seed` generates ranking questions and answers in the default template and the E2E base dataset
+- [x] **DEV-02**: E2E specs cover a candidate answering a ranking question and a voter answering one and seeing the comparison
+- [x] **DEV-03**: The docs site, the `data` and `matching` skills and the matching README describe the type, its encoding, partial rankings, and that a top-k question with small k has a compressed distance range whose weight an operator may raise
 
 ## Future Requirements
 
@@ -91,13 +92,13 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | INPUT-02 | Phase 213 | Complete |
 | INPUT-03 | Phase 213 | Complete |
 | INPUT-04 | Phase 213 | Complete |
-| INPUT-05 | Phase 216 | Pending |
+| INPUT-05 | Phase 216 | Partial — axe and locales met (216); VoiceOver walk awaits the operator (216-VOICEOVER-WALK.md) |
 | CAND-01 | Phase 214 | Complete |
 | CAND-02 | Phase 214 | Complete |
 | VOTER-01 | Phase 215 | Complete |
 | VOTER-02 | Phase 215 | Complete |
 | VOTER-03 | Phase 215 | Complete |
 | VOTER-04 | Phase 215 | Complete |
-| DEV-01 | Phase 216 | Pending |
-| DEV-02 | Phase 216 | Pending |
-| DEV-03 | Phase 216 | Pending |
+| DEV-01 | Phase 216 | Complete |
+| DEV-02 | Phase 216 | Complete |
+| DEV-03 | Phase 216 | Complete |
