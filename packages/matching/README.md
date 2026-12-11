@@ -10,7 +10,7 @@ In order to use the algorithms provided, the target entities and questions must 
 ## Features
 
 - Supports any type of question
-  - Sample implementations provided for ordinal questions (including Likert questions of any scale), categorical questions and ranked preference questions ([`RankedPreferenceQuestion`](./src/question/rankedPreferenceQuestion.ts)), complete or partial
+  - Sample implementations provided for ordinal questions (including Likert questions of any scale), categorical questions and preference-order questions ([`PreferenceOrderQuestion`](./src/question/preferenceOrderQuestion.ts)), complete or partial
   - For custom question implementations, the only requirement is that answers to can be represented as positions in uni- or multidimensional space
 - Manhattan, directional and Euclidean distance metrics
 - Assign arbitrary weights to questions
@@ -69,7 +69,7 @@ In order to do this, you need to supply a [`MatchingSpaceProjector`](./src/algor
 The process of computing a match goes roughly as follows. (This is a simplified example that does not use subcategory matching, question weighting or projection into a lower-dimensional space.)
 
 1. [`MatchingAlgorithm.match()`](./src/algorithms/matchingAlgorithm.ts) is called and passed an array of [`MatchableQuestion`](/packages/core/src/matching/matchableQuestion.type.ts)[^1], a `reference` (usually the voter) and a `targets` array (usually the candidates or parties), which we’ll refer to as entities below. All of these must implement the [`HasAnswers`](/packages/core/src/matching/hasAnswers.type.ts) interface. [Options](./src/algorithms/matchingAlgorithm.type.ts) may also be provided.
-2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, or whose answer normalises to all-missing coordinates, are removed from matching. If no questions remain, an error will be thrown.
+2. The `reference` is queried for the questions they have answered by calling the [`answers`](/packages/core/src/matching/hasAnswers.type.ts) getter. The questions they have not answered, or whose answer normalises to all-missing coordinates, are removed from matching (the exported [`hasMatchableAnswer`](./src/algorithms/matchingAlgorithm.ts) predicate). If no questions remain, an error will be thrown.
 3. Before using the actual answers, we create the [`MatchingSpace`](./src/space/matchingSpace.ts) in which we position the entities. Usually this is simply a space with `N` dimensions of equal weight, where `N` is the number of questions.[^2]
 4. To place them in the space, we iterate over each entity and over each question.
    - The position is represented by an `N`-length array of numbers ([`Position`](./src/space/position.ts)) with possible subdimensions.
@@ -85,11 +85,11 @@ The process of computing a match goes roughly as follows. (This is a simplified 
 
 A ranking (preference order) answer lists choice ids best first and may rank only some of the choices. [`normalizePreferenceOrder`](/packages/core/src/matching/preferenceOrder.ts) from `@openvaa/core` encodes it as one coordinate per pair of choices, the pairs taken `i < j` in the question's choice order:
 
-| Pair `(c_i, c_j)`                                | Coordinate                     |
-| ------------------------------------------------ | ------------------------------ |
-| `c_i` ranked above `c_j`, or only `c_i` ranked   | `COORDINATE.Max` (+0.5)        |
-| `c_j` ranked above `c_i`, or only `c_j` ranked   | `COORDINATE.Min` (−0.5)        |
-| neither ranked                                   | `COORDINATE.Neutral` (0)       |
+| Pair `(c_i, c_j)`                              | Coordinate               |
+| ---------------------------------------------- | ------------------------ |
+| `c_i` ranked above `c_j`, or only `c_i` ranked | `COORDINATE.Max` (+0.5)  |
+| `c_j` ranked above `c_i`, or only `c_j` ranked | `COORDINATE.Min` (−0.5)  |
+| neither ranked                                 | `COORDINATE.Neutral` (0) |
 
 A question with `n` choices has `n(n−1)/2` subdimensions, or a single one for two choices. A missing or empty ranking gives all-missing coordinates, so an unanswered ranking is imputed like any other question. Unranked pairs are `Neutral`, not missing: a partial answer is a complete answer about the pairs it orders and a tie about the rest, so a partial reference ranking never fails as a partly missing vector and a partial target is never imputed into disagreement.
 
@@ -118,7 +118,7 @@ For `k = 1` the maximum is `2/n`, the same range as a categorical question with 
 
 [^1]: The questions have to implement a [`normalizeValue()`](/packages/core/src/matching/matchableQuestion.type.ts) method, because otherwise we don’t know how to compare the answer values, whose type is unspecified, to each other.
 
-[^2]: Some question types, such as ranked preference questions, create multiple subdimensions with a total weight of 1.
+[^2]: Some question types, such as preference-order questions, create multiple subdimensions with a total weight of 1.
 
 [^3]: [`normalizeValue()`](/packages/core/src/matching/matchableQuestion.ts) returns an array of numbers if the question is one that creates multiple subdimensions, such as a [`CategoricalQuestion`](./src/question/categoricalQuestion.ts)
 
