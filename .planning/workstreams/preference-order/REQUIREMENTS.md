@@ -43,8 +43,8 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 
 ### Contestant App (CAND)
 
-- [ ] **CAND-01**: A candidate can answer, change and clear a ranking question (opinion or info) in the Contestant App, and the answer is saved and shown again on return
-- [ ] **CAND-02**: A ranking opinion question takes an open answer like other opinion questions
+- [x] **CAND-01**: A candidate can answer, change and clear a ranking question (opinion or info) in the Contestant App, and the answer is saved and shown again on return
+- [x] **CAND-02**: A ranking opinion question takes an open answer like other opinion questions
 
 ### Voter App (VOTER)
 
@@ -92,8 +92,8 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | INPUT-03 | Phase 213 | Complete |
 | INPUT-04 | Phase 213 | Complete |
 | INPUT-05 | Phase 216 | Pending |
-| CAND-01 | Phase 214 | Pending |
-| CAND-02 | Phase 214 | Pending |
+| CAND-01 | Phase 214 | Complete |
+| CAND-02 | Phase 214 | Complete |
 | VOTER-01 | Phase 215 | Pending |
 | VOTER-02 | Phase 215 | Pending |
 | VOTER-03 | Phase 215 | Pending |
