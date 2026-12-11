@@ -1,12 +1,12 @@
 <!--
 @component An input that ranks choices in order of preference. The choices not yet ranked form a pool below the ranking; pressing one adds it to the end of the ranking, and each ranked row has a Move up and a Move down button.
 
-How many choices must be ranked follows the effective bounds of `min` and `max` (`getEffectiveRankingBounds` from `@openvaa/data`). The component uses them to choose its controls, the cap and the colour of the count sentence only: the caller decides whether a value is valid.
+How many choices must be ranked follows the effective bounds of `minSelections` and `maxSelections` (`getEffectiveSelectionBounds` from `@openvaa/data`). The component uses them to choose its controls, the cap and the colour of the count sentence only: the caller decides whether a value is valid.
 
 - Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
 - A sentence below the input states how many choices to rank. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
-- `locked` shows the ranked choices with their numbers, then the unranked ones, with no control. Each locked row states its rank in visually hidden text. `disabled` renders every control disabled.
+- `locked` shows the ranking as `RankingDisplay` does, with no control. `disabled` renders every control disabled.
 
 ### Properties
 See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed to the group; an `aria-describedby` is placed before the group's own descriptions.
@@ -33,14 +33,16 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 -->
 
 <script lang="ts">
-  import { getEffectiveRankingBounds } from '@openvaa/data';
+  import { getEffectiveSelectionBounds, isSelectionCountWithinBounds } from '@openvaa/data';
   import { tick } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
-  import { OrderedSelection } from '#lib/utils/orderedSelection.svelte.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
+  import { RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
+  import RankingDisplay from './RankingDisplay.svelte';
   import RankNumber from './RankNumber.svelte';
   import { createPointerSortable } from './sortable.svelte';
   import type { AnyChoice } from '@openvaa/data';
@@ -50,8 +52,8 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     id,
     label,
     options,
-    min,
-    max,
+    minSelections,
+    maxSelections,
     value = $bindable([]),
     onChange,
     disabled = false,
@@ -67,18 +69,18 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   const uid = $props.id();
   const baseId = $derived(id ?? uid);
 
-  const bounds = $derived(getEffectiveRankingBounds(options.length, min, max));
+  const bounds = $derived(getEffectiveSelectionBounds(options.length, minSelections, maxSelections));
   /** Whether every choice must be ranked, in which case a ranked choice cannot be returned to the pool. */
   const completeRequired = $derived(bounds.min === options.length);
 
-  const selection = new OrderedSelection<AnyChoice>({
+  const selection = new MultiSelection<AnyChoice>({
     items: () => options,
     value: () => value,
     onChange: (ids) => {
       value = ids;
       onChange?.(ids);
     },
-    options: () => ({ ordered: true, removable: !completeRequired, max: bounds.max })
+    rules: () => ({ ordered: true, removable: !completeRequired, max: bounds.max })
   });
 
   /** How many ranks are still to be given, below 0 when a stored value ranks more choices than the effective max. */
@@ -87,9 +89,8 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   const rankCount = $derived(Math.max(bounds.max, selection.selected.length));
   /** Whether exactly the effective max is ranked while choices remain, so the pool is replaced by the cap sentence. */
   const capReached = $derived(selection.full && !selection.complete && ranksLeft === 0);
-  const showPool = $derived(!locked && !selection.complete && !selection.full);
-  const showRemove = $derived(!completeRequired && !locked);
-  const showStartOver = $derived(completeRequired && !locked && selection.selected.length > 0);
+  const showPool = $derived(!selection.complete && !selection.full);
+  const showStartOver = $derived(completeRequired && selection.selected.length > 0);
 
   const announcer = createLiveAnnouncer();
 
@@ -100,15 +101,15 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     announcer.announce(from === 'pool' ? addedText(choice, rank) : movedText(choice, rank));
     focusRowAfterUpdate(rank - 1);
   });
-  const dragHandle = $derived(locked || disabled ? undefined : sortable.handle);
-  const dropZone = $derived(locked || disabled ? undefined : sortable.zone);
+  const dragHandle = $derived(disabled ? undefined : sortable.handle);
+  const dropZone = $derived(disabled ? undefined : sortable.zone);
 
   /** The input's root, inside which focus targets are found by their data attributes. */
   let root: HTMLElement | undefined = $state();
 
   const countId = $derived(`${baseId}-count`);
   const capId = $derived(`${baseId}-cap`);
-  const poolDescription = $derived(joinIds(describedBy, !locked && countId));
+  const poolDescription = $derived(joinIds(describedBy, countId));
   const groupDescription = $derived(
     joinIds(ariaDescribedBy ?? undefined, describedBy, !locked && countId, !locked && capReached && capId)
   );
@@ -127,16 +128,12 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   });
 
   const constraintUnmet = $derived(
-    warnUnmetConstraint && (selection.selected.length < bounds.min || selection.selected.length > bounds.max)
+    warnUnmetConstraint && !isSelectionCountWithinBounds(selection.selected.length, bounds)
   );
 
   ////////////////////////////////////////////////////////////////////
   // Names and announcements
   ////////////////////////////////////////////////////////////////////
-
-  function rankPosition(index: number): string {
-    return t('components.ranking.rankPosition', { position: index + 1, count: rankCount });
-  }
 
   /** How many ranks are left; over the effective max, the sentence stating how many choices to rank. */
   function leftText(): string {
@@ -234,9 +231,16 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   }
 
   function rowName(action: string, index: number): string {
-    return `${action}, ${rankPosition(index)}, ${label}`;
+    return t('components.ranking.rowControl', { action, position: index + 1, count: rankCount, question: label });
   }
 </script>
+
+{#snippet dropCue(position: string)}
+  <span
+    class={cn('bg-primary pointer-events-none absolute inset-x-0 h-4 rounded-full', position)}
+    aria-hidden="true"
+    data-testid="drop-cue"></span>
+{/snippet}
 
 <div
   bind:this={root}
@@ -244,47 +248,37 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   aria-label={restProps['aria-labelledby'] ? undefined : label}
   aria-describedby={groupDescription}
   {...concatClass(restProps, 'max-w-md')}>
-  <div class="relative min-h-48" data-testid="ranking-list" {@attach dropZone}>
-    {#if selection.selected.length}
-      <!-- Rendered by position, not keyed: a keyed row moved in the document drops the focus of its pressed button -->
-      <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
-      <ol role="list" class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0">
-        {#each selection.selected as choice, index}
-          <li class="col-span-2 grid grid-cols-subgrid items-center">
-            <RankNumber n={index + 1} max={rankCount} />
-            <div
-              class="gap-sm bg-base-200 px-sm py-xs relative flex min-h-32 grow items-center rounded-md"
-              class:opacity-40={sortable.draggingId === choice.id}
-              data-ranked-item
-              data-drag-source
-              data-item-id={choice.id}
-              data-index={index}>
-              {#if sortable.gap === index}
-                <span
-                  class="bg-primary pointer-events-none absolute inset-x-0 -top-6 h-4 rounded-full"
-                  aria-hidden="true"
-                  data-testid="drop-cue"></span>
-              {/if}
-              {#if sortable.gap === selection.selected.length && index === selection.selected.length - 1}
-                <span
-                  class="bg-primary pointer-events-none absolute inset-x-0 -bottom-6 h-4 rounded-full"
-                  aria-hidden="true"
-                  data-testid="drop-cue"></span>
-              {/if}
-              {#if !locked}
+  {#if locked}
+    <RankingDisplay {options} ranked={selection.selected} />
+  {:else}
+    <div class="relative min-h-48" data-testid="ranking-list" {@attach dropZone}>
+      {#if selection.selected.length}
+        <!-- Rendered by position, not keyed: a keyed row moved in the document drops the focus of its pressed button -->
+        <!-- `role="list"` keeps the list's semantics in WebKit, which drops them from a list styled `list-none` -->
+        <ol role="list" class={RANK_LIST_CLASS}>
+          {#each selection.selected as choice, index}
+            <li class={RANK_ROW_CLASS}>
+              <RankNumber rank={index + 1} max={rankCount} />
+              <div
+                class={cn(RANK_CARD_CLASS, 'gap-sm relative flex min-h-32 grow items-center')}
+                class:opacity-40={sortable.draggingId === choice.id}
+                data-ranked-item
+                data-drag-source
+                data-item-id={choice.id}
+                data-index={index}>
+                {#if sortable.gap === index}
+                  {@render dropCue('-top-6')}
+                {/if}
+                {#if sortable.gap === selection.selected.length && index === selection.selected.length - 1}
+                  {@render dropCue('-bottom-6')}
+                {/if}
                 <span
                   class="text-secondary flex cursor-grab touch-none select-none"
                   aria-hidden="true"
                   data-testid="ranking-drag-handle"
                   data-item-id={choice.id}
                   {@attach dragHandle}><Icon name="dragHandle" /></span>
-              {/if}
-              {#if locked}
-                <!-- The rank number is hidden from assistive technology, and a locked row has no control to carry the rank in its name -->
-                <span class="sr-only" data-testid="ranked-rank">{rankPosition(index)},</span>
-              {/if}
-              <span class="grow" data-testid="ranked-label">{choice.label}</span>
-              {#if !locked}
+                <span class="grow wrap-anywhere" data-testid="ranked-label">{choice.label}</span>
                 <Button
                   variant="icon"
                   icon="moveUp"
@@ -301,95 +295,78 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   data-move="down"
                   data-index={index}
                   onclick={() => handleMove(choice, 'down')} />
-              {/if}
-              {#if showRemove}
-                <Button
-                  variant="icon"
-                  icon="close"
-                  text={rowName(t('components.ranking.removeOption', { option: choice.label }), index)}
-                  {disabled}
-                  data-remove
-                  data-index={index}
-                  onclick={() => handleRemove(choice, index)} />
-              {/if}
-            </div>
-          </li>
-        {/each}
-      </ol>
-    {:else if !locked}
-      <p class="p-sm text-secondary relative">
-        {t('components.ranking.emptyHint')}
-        {#if sortable.gap === 0}
-          <span
-            class="bg-primary pointer-events-none absolute inset-x-0 bottom-0 h-4 rounded-full"
-            aria-hidden="true"
-            data-testid="drop-cue"></span>
-        {/if}
+                {#if !completeRequired}
+                  <Button
+                    variant="icon"
+                    icon="close"
+                    text={rowName(t('components.ranking.removeOption', { option: choice.label }), index)}
+                    {disabled}
+                    data-remove
+                    data-index={index}
+                    onclick={() => handleRemove(choice, index)} />
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ol>
+      {:else}
+        <p class="p-sm text-secondary relative">
+          {t('components.ranking.emptyHint')}
+          {#if sortable.gap === 0}
+            {@render dropCue('bottom-0')}
+          {/if}
+        </p>
+      {/if}
+    </div>
+
+    {#if showStartOver}
+      <Button
+        class="mt-md"
+        text={t('components.ranking.startOver')}
+        {disabled}
+        data-testid="ranking-start-over"
+        onclick={handleStartOver} />
+    {/if}
+
+    {#if showPool}
+      <div class="mt-lg">
+        <p id="{baseId}-pool-label" class="small-label mb-sm text-secondary">{t('components.ranking.poolLabel')}</p>
+        <ul role="list" class={RANK_LIST_CLASS} aria-labelledby="{baseId}-pool-label" data-testid="ranking-pool">
+          {#each selection.pool as choice, index (choice.id)}
+            <li class={RANK_ROW_CLASS}>
+              <RankNumber max={rankCount} />
+              <button
+                type="button"
+                class={cn(
+                  RANK_CARD_CLASS,
+                  'gap-sm focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center text-start focus-visible:outline-2 focus-visible:outline-offset-2'
+                )}
+                aria-label={t('components.ranking.rankOption', {
+                  option: choice.label,
+                  rank: selection.selected.length + 1
+                })}
+                aria-describedby={poolDescription}
+                {disabled}
+                data-pool-item
+                data-drag-source
+                data-item-id={choice.id}
+                {@attach dragHandle}
+                onclick={() => handleAdd(choice, index)}>
+                <span class="text-secondary flex" aria-hidden="true"><Icon name="dragHandle" /></span>
+                <span class="wrap-anywhere">{choice.label}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
+
+    {#if capReached}
+      <p id={capId} class="small-label mt-md text-secondary" data-testid="ranking-cap">
+        {t('components.ranking.capReached', { count: bounds.max })}
       </p>
     {/if}
-  </div>
 
-  {#if locked && selection.pool.length}
-    <p class="small-label mt-md mb-sm text-secondary" data-testid="ranking-not-ranked">
-      {t('components.ranking.notRanked')}
-    </p>
-    <ul role="list" class="gap-xs m-0 flex list-none flex-col p-0" data-testid="ranking-unranked">
-      {#each selection.pool as choice (choice.id)}
-        <li>{choice.label}</li>
-      {/each}
-    </ul>
-  {/if}
-
-  {#if showStartOver}
-    <Button
-      class="mt-md"
-      text={t('components.ranking.startOver')}
-      {disabled}
-      data-testid="ranking-start-over"
-      onclick={handleStartOver} />
-  {/if}
-
-  {#if showPool}
-    <div class="mt-lg">
-      <p id="{baseId}-pool-label" class="small-label mb-sm text-secondary">{t('components.ranking.poolLabel')}</p>
-      <ul
-        role="list"
-        class="gap-x-sm m-0 grid list-none grid-cols-[max-content_1fr] gap-y-8 p-0"
-        aria-labelledby="{baseId}-pool-label"
-        data-testid="ranking-pool">
-        {#each selection.pool as choice, index (choice.id)}
-          <li class="col-span-2 grid grid-cols-subgrid items-center">
-            <RankNumber max={rankCount} />
-            <button
-              type="button"
-              class="gap-sm bg-base-200 px-sm py-xs focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2"
-              aria-label={t('components.ranking.rankOption', {
-                option: choice.label,
-                rank: selection.selected.length + 1
-              })}
-              aria-describedby={poolDescription}
-              {disabled}
-              data-pool-item
-              data-drag-source
-              data-item-id={choice.id}
-              {@attach dragHandle}
-              onclick={() => handleAdd(choice, index)}>
-              <span class="text-secondary flex" aria-hidden="true"><Icon name="dragHandle" /></span>
-              {choice.label}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  {/if}
-
-  {#if capReached && !locked}
-    <p id={capId} class="small-label mt-md text-secondary" data-testid="ranking-cap">
-      {t('components.ranking.capReached', { count: bounds.max })}
-    </p>
-  {/if}
-
-  {#if !locked}
     <p
       id={countId}
       class="small-label mt-md {constraintUnmet ? 'text-warning' : 'text-secondary'}"
