@@ -27,7 +27,7 @@ import {
 } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
-import { dragInRanking, rankedLabels, rankedRowHandles, rankingPoolButtons, rerank } from '../../utils/ranking';
+import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { CaptureNavigationBaseline } from '../../helpers';
@@ -359,6 +359,78 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
 }
 
 /**
+ * Replace the ranking of the ranking input inside `scope` by `labels`, by keyboard: press each ranked row's Remove button until none is ranked, then press the pool buttons with the given labels in order.
+ *
+ * Only a partial ranking offers Remove on its rows; a ranking that must be complete offers Start over instead, and the helper fails at once on one.
+ *
+ * @param scope - The element holding this question's ranking input.
+ * @param labels - The choice labels of the new ranking, best first.
+ */
+async function rerank(scope: Locator, labels: Array<string>): Promise<void> {
+  const ranked = rankedLabels(scope);
+  const removeButtons = scope
+    .getByTestId(testIds.shared.ranking.list)
+    .getByRole('button', { name: /^Remove .+ from the ranking/ });
+  const count = await ranked.count();
+  await expect(removeButtons, 'rerank needs a partial ranking, whose every ranked row offers Remove').toHaveCount(
+    count
+  );
+  for (let i = count; i > 0; i--) {
+    await removeButtons.first().press('Enter');
+    await expect(ranked).toHaveCount(i - 1);
+  }
+  const pool = rankingPoolButtons(scope);
+  for (const label of labels) {
+    await pool.filter({ hasText: label }).press('Enter');
+  }
+  await expect(ranked).toHaveText(labels);
+}
+
+/**
+ * Drag `source` with the mouse and release it just above or just below `target`, over the horizontal middle of the ranking list inside `scope`.
+ *
+ * The pointer first hovers `source`, which scrolls it into view where it receives the pointer, and the release point is measured after that. The pointer then moves in steps, so the press passes the input's drag threshold and the list sees the moves over its rows. A ranked row drags by its handle; a pool item drags by its button.
+ *
+ * @param scope - The element holding this question's ranking input.
+ * @param source - The drag handle of a ranked row, or a pool button.
+ * @param target - A ranked row's label to release beside.
+ * @param edge - `above` releases in the gap before the target's row, `below` in the gap after it.
+ */
+async function dragInRanking({
+  scope,
+  source,
+  target,
+  edge
+}: {
+  scope: Locator;
+  source: Locator;
+  target: Locator;
+  edge: 'above' | 'below';
+}): Promise<void> {
+  const page = scope.page();
+  await source.hover();
+  const from = await boxOf(source);
+  const list = await boxOf(scope.getByTestId(testIds.shared.ranking.list));
+  const to = await boxOf(target);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(list.x + list.width / 2, edge === 'above' ? to.y : to.y + to.height + 4, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** The bounding box of `locator`, failing when it is not rendered. */
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  expect(box, 'boxOf: the element is not rendered').not.toBeNull();
+  return box as { x: number; y: number; width: number; height: number };
+}
+
+/** The drag handles of the ranked rows of the ranking input inside `scope`, in rank order. */
+function rankedRowHandles(scope: Locator): Locator {
+  return scope.getByTestId(testIds.shared.ranking.list).getByTestId(testIds.shared.ranking.dragHandle);
+}
+
+/**
  * Answer the RANKING question and advance, through its buttons, by keyboard and by mouse drag, asserting on the way that the answer follows the ranking's bounds.
  *
  * `qu-opin-base-9-ranking` ranks 2 to 3 of its 4 choices. With one choice ranked the ranking is below its minimum, so the layout stores no answer: the delete button stays disabled and the action button reads Skip. A second choice makes it valid: the answer is stored, delete enables and the button reads Next. Move up then reorders the two, and the voter leaves with the ranking every candidate gave, ['a', 'b'] (the matching-neutral value in the e2e/base seed).
@@ -367,7 +439,7 @@ async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; tex
   await expectUrlChange(page, async (capture) => {
     const questionHeading = page.getByTestId(testIds.voter.questions.heading);
     await expect(questionHeading).toHaveText(text, { timeout: TIMEOUTS.element });
-    const input = page.getByTestId(testIds.voter.questions.input);
+    const input = page.getByTestId(testIds.voter.questions.answerInput);
     const pool = rankingPoolButtons(input);
     const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
     const deleteButton = page.getByTestId(testIds.shared.questionDelete);
@@ -434,7 +506,7 @@ async function storedAnswerCount(page: Page): Promise<number> {
  * On the RANKING question, with `['Rank option A', 'Rank option B']` stored: remove both ranked rows by keyboard and expect the answer deleted from the store, then rank A and B again and expect it stored again, so the walk continues with the ranking every candidate gave.
  */
 async function expectClearedRankingDeletedAndRestored(page: Page): Promise<void> {
-  const input = page.getByTestId(testIds.voter.questions.input);
+  const input = page.getByTestId(testIds.voter.questions.answerInput);
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   const deleteButton = page.getByTestId(testIds.shared.questionDelete);
   const stored = await storedAnswerCount(page);
@@ -465,7 +537,7 @@ function rankingOpinionBlock(page: Page): Locator {
 }
 
 /**
- * On the opinions tab of a candidate who ranked as the voter, `['a', 'b']`: the RANKING question is the table of both rankings, named by the question, with the rank, the entity and the voter as its column headings and both ranks shared by the two sides.
+ * On the opinions tab of a candidate who ranked as the voter, `['a', 'b']`: the RANKING question is the table of both rankings, named by the question, with the rank, the entity and the voter as its column headings and both ranks shared by the two sides, with no ranking input.
  */
 async function expectRankingComparison(page: Page): Promise<void> {
   const block = rankingOpinionBlock(page);
@@ -480,7 +552,7 @@ async function expectRankingComparison(page: Page): Promise<void> {
     /Rank option A$/,
     /Rank option B$/
   ]);
-  await expect(block.getByTestId('opinion-question-input')).toHaveCount(0);
+  await expect(block.getByTestId(testIds.shared.ranking.list)).toHaveCount(0);
 }
 
 /**
@@ -604,14 +676,14 @@ async function advanceToRankingQuestion(
   await expect(page.getByTestId(testIds.voter.questions.heading)).toHaveText(TEXT_RE.baseOpinion9Ranking, {
     timeout: TIMEOUTS.slowPage
   });
-  await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveText(stored);
+  await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveText(stored);
 }
 
 /**
  * On the RANKING question, replace the voter's ranking by `labels` and leave it with Next, which the stored ranking enables.
  */
 async function rerankBaseRankingAndAdvance(page: Page, labels: Array<string>): Promise<void> {
-  await rerank(page.getByTestId(testIds.voter.questions.input), labels);
+  await rerank(page.getByTestId(testIds.voter.questions.answerInput), labels);
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   await expect(nextButton).toHaveText(TEXT_RE.nextQuestionButton);
   await nextButton.click();
@@ -952,7 +1024,7 @@ test.describe('voter journey', () => {
       const deleteButton = page.getByTestId(testIds.shared.questionDelete);
       await deleteButton.click(); // Base-9 deleted → 8 answers, still ≥ 5
       // The deleted ranking is cleared from the input, its choices back in the pool.
-      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveCount(0);
+      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveCount(0);
       await expect(resultsLink).toBeEnabled({ timeout: TIMEOUTS.element });
       await previousButton.click();
       await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion8MultiChoiceExact, { timeout: TIMEOUTS.element });
@@ -997,7 +1069,7 @@ test.describe('voter journey', () => {
       await previousButton.click();
       await expect(questionHeading).toHaveText(TEXT_RE.baseOpinion9Ranking, { timeout: TIMEOUTS.element });
       // The stored ranking survives the walk away and back.
-      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.input))).toHaveText([
+      await expect(rankedLabels(page.getByTestId(testIds.voter.questions.answerInput))).toHaveText([
         'Rank option A',
         'Rank option B'
       ]);

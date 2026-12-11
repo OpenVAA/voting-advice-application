@@ -61,6 +61,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '../../fixtures/contestant/contestant-journey';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
+import { TAB_LABELS } from '../../fixtures/voter/entityDetails.fixture';
 import {
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,
@@ -324,6 +325,52 @@ function buildOversizedPng(): void {
   const TARGET_BYTES = 21 * 1024 * 1024;
   const buf = Buffer.concat([PNG_SIGNATURE, Buffer.alloc(TARGET_BYTES - PNG_SIGNATURE.length, 0)]);
   fs.writeFileSync(OVERSIZED_PNG_PATH, buf);
+}
+
+/** Longer than the animation of the header's progress bar (400 ms), so two equal reads this far apart see a settled value. */
+const PROGRESS_SETTLE_MS = 600;
+
+/**
+ * Read the progress bar of the header: how many of `total` opinion questions are `answered`. The bar's value is animated from 0 after every page load, so a single read can catch it between two counts; the value is read once two reads, further apart than the animation lasts, agree on a whole number.
+ */
+async function readProgress(page: Page): Promise<{ answered: number; total: number }> {
+  const bar = page.getByRole('progressbar');
+  await expect(bar).toBeVisible({ timeout: TIMEOUTS.page });
+  let previous: number | undefined;
+  await expect
+    .poll(
+      async () => {
+        const value = await bar.evaluate((element) => (element as HTMLProgressElement).value);
+        const settled = value === previous && Number.isInteger(value);
+        previous = value;
+        return settled;
+      },
+      { intervals: [PROGRESS_SETTLE_MS], timeout: TIMEOUTS.page }
+    )
+    .toBe(true);
+  return { answered: previous!, total: Number(await bar.getAttribute('max')) };
+}
+
+/**
+ * On the preview's tab `tab`, assert the ranking question matching `qName` shows the candidate's own ranking as an ordered list whose choice labels read `labels`, in that order, followed by the line naming the choices left unranked iff `unranked` (a partial ranking), and no table comparing it with a voter's.
+ */
+async function expectPreviewRanking(
+  page: Page,
+  qName: string | RegExp,
+  labels: Array<string | RegExp>,
+  { tab, unranked = false }: { tab: 'info' | 'opinions'; unranked?: boolean }
+): Promise<void> {
+  const preview = page.getByTestId(testIds.contestant.preview.container);
+  await preview.getByRole('tab', { name: TAB_LABELS[tab] }).click();
+  const block = preview
+    .getByTestId(tab === 'info' ? testIds.voter.results.infoItem : testIds.voter.entityDetail.opinionQuestion)
+    .filter({ hasText: qName })
+    .first();
+  await expect(block).toBeVisible();
+  const display = block.getByTestId(testIds.shared.ranking.display);
+  await expect(display.getByTestId(testIds.shared.ranking.displayLabel)).toHaveText(labels);
+  await expect(block.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(unranked ? 1 : 0);
+  await expect(block.getByTestId(testIds.shared.ranking.compare)).toHaveCount(0);
 }
 
 /**
@@ -1024,7 +1071,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const card = contestantQuestionsOverviewPage.getQuestionCard(label).first();
       await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
       // The counts are read from the progress bar rather than copied from the seed.
-      const { answered, total } = await contestantQuestionsOverviewPage.readProgress();
+      const { answered, total } = await readProgress(page);
 
       await card.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
       await expect(rankedLabels(card)).toHaveText(['Rank option A']);
@@ -1112,15 +1159,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-1\]/);
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-2\]/);
       // The info ranking saved in step 13.6, in its order, on the info tab.
-      await contestantPreviewPage.expectRanking(
-        /\[qu-info-ranking\]/,
-        ['Ranked info C', 'Ranked info A', 'Ranked info B'],
-        { tab: 'info' }
-      );
+      await expectPreviewRanking(page, /\[qu-info-ranking\]/, ['Ranked info C', 'Ranked info A', 'Ranked info B'], {
+        tab: 'info'
+      });
       // Opinion answer round-trip: Q1 was edited to choice index 1 in step 18.
       await contestantPreviewPage.expectOpinionAnswer(/\[qu-opin-base-1-likert5\]/, 1);
       // The opinion ranking stored in step 18.8, a partial one, the candidate's own and alone: the preview has no voter side.
-      await contestantPreviewPage.expectRanking(/\[qu-opin-base-9-ranking\]/, ['Rank option A', 'Rank option B'], {
+      await expectPreviewRanking(page, /\[qu-opin-base-9-ranking\]/, ['Rank option A', 'Rank option B'], {
         tab: 'opinions',
         unranked: true
       });
