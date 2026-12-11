@@ -252,6 +252,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { RadioGroup } from '#lib/components/input/index.ts';`
 
+- [RankingCompare](/developers-guide/frontend/components/generated/components/ranking/RankingCompare)
+
+  `import { RankingCompare } from '#lib/components/ranking/index.ts';`
+
+- [RankingDisplay](/developers-guide/frontend/components/generated/components/ranking/RankingDisplay)
+
+  `import { RankingDisplay } from '#lib/components/ranking/index.ts';`
+
 - [RankingInput](/developers-guide/frontend/components/generated/components/ranking/RankingInput)
 
   `import { RankingInput } from '#lib/components/ranking/index.ts';`
@@ -546,4 +554,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 133 components
+Total: 135 components

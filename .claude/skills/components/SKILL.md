@@ -102,6 +102,10 @@ The split is a dependency rule, not a filing convention: a base component that r
      ranking is allowed) or Start over (every choice must be ranked). It is reached through `Input`'s
      `ranking` kind, and so `QuestionInput`, and through `OpinionQuestionInput`, whose ranking branch
      sets the bound `valid` synchronously from the class's `isAnswered` before bubbling `onChange`.
+     A ranking is shown read-only by `RankingDisplay` (an ordered list and the unranked choices) and
+     compared by `RankingCompare` (the entity's and the voter's rankings as a captioned table), both
+     base components over `options` and `Array<Id>`, with their accessibility checked in jsdom through
+     `lib/testing/axe.ts`.
    - **A label that holds text of any length wraps.** DaisyUI's `label` class forbids a line break,
      and a label that cannot wrap makes its container, and so the page, wider than a phone viewport
      (WCAG 1.4.10); where the container is centred, the control at the label's start is pushed beyond
