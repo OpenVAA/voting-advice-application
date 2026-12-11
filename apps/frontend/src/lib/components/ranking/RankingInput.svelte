@@ -362,7 +362,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <RankNumber max={rankCount} />
             <button
               type="button"
-              class="gap-sm bg-base-200 px-sm py-xs focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+              class="gap-sm bg-base-200 px-sm py-xs focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center rounded-md text-start focus-visible:outline-2 focus-visible:outline-offset-2"
               aria-label={t('components.ranking.rankOption', {
                 option: choice.label,
                 rank: selection.selected.length + 1
