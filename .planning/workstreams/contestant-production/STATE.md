@@ -3,20 +3,19 @@ gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
-current_phase_name: Launch Runbook
 current_plan: 10
-status: verifying
-stopped_at: Completed 210-10-PLAN.md (the corrected runbook re-approved; OPS-04 Complete; phase 210 awaits re-verification)
-last_updated: "2026-12-11T15:47:03.753Z"
+status: completed
+stopped_at: Phase 210 complete — all phases complete
+last_updated: "2026-12-11T18:39:14.929Z"
 last_activity: 2026-12-11
-last_activity_desc: Phase 210 plan 10 complete (the operator re-approved the corrected runbook; OPS-04 Complete; 10 of 10 plans have a SUMMARY; the phase awaits re-verification)
-state_head: 8208e519fca15a733d7bcfd9ed818d53f142ecf7
+last_activity_desc: Phase 210 complete
+state_head: 28eebdb51c601881b33deb5087b1ca238ba26c23
 progress:
   total_phases: 16
-  completed_phases: 15
+  completed_phases: 16
   total_plans: 124
   completed_plans: 124
-  percent: 94
+  percent: 100
 ---
 
 # Project State
@@ -30,16 +29,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 
 ## Current Position
 
-Phase: 210 (Launch Runbook) — VERIFYING
+Phase: 210 (Launch Runbook) — COMPLETE (last phase of v2.18)
 Plan: 10 of 10
-Status: Phase complete — ready for verification
-Last activity: 2026-12-11 — Phase 210 plan 10 complete (the PostHog count on the runbook; the operator re-approved the corrected page at `98ff102ae`, `CMD_HASH_SHOWN` = `CMD_HASH_FIX`; OPS-04 ticked and Complete; no served path changed since `c9e7db150`, so `210-full-5` stands)
+Status: All phases complete
+Last activity: 2026-12-11 — Phase 210 complete
 
-Progress: [█████████░] 94%
+Progress: [██████████] 100%
 
 ## Progress
 
-**Phases Complete:** 14 of 16 (196–200 by 2026-11-30; 201–205 on 2026-12-02; 208 on 2026-12-03; 208.1 on 2026-12-04; 209 on 2026-12-05; 206 on 2026-12-08)
+**Phases Complete:** 16 of 16 ( on 2026-12-08; 207 on 2026-12-10; 210 on 2026-12-11)
 **Current Plan:** 10
 **Last full run on record:** `tests/e2e-runs/210-full-5`, 1018/1018 at `c9e7db150` (Phase 210 closing run, 210-07; 6 workers, `caffeinate -dimsu`, the `.env.example` environment plus the local stack's URL and keys): 0 failed, 0 flaky, 0 skipped, 0 did not run, wrapper exit 0, no void marker, restore ok. Against `207-final-full-5` (1018): 138 projects, 0 count deltas. Four red attempts kept and diagnosed (`210-full` no key, `210-full-2` environment, `210-full-3` a Wi-Fi link flap, `210-full-4` the confirm page pressed before hydration, fixed in the fixture by `c9e7db150`). Record in `phases/210-launch-runbook/evidence/210-07-full-run.md`. It is the baseline for the next phase's deltas.
 
@@ -427,6 +426,6 @@ Progress: [█████████░] 94%
 ## Session Continuity
 
 **Last session:** 2026-12-11T15:47:02.630Z
-**Stopped At:** Completed 210-10-PLAN.md (the corrected runbook re-approved; OPS-04 Complete; phase 210 awaits re-verification)
+**Stopped At:** Phase 210 complete — all phases complete
 **Resume File:** None
 **Next:** re-verify phase 210 (`/gsd-verify-work 210 --ws contestant-production`); the verifier's gaps are closed (SC1 commands corrected by 210-08 and re-approved in 210-10; SC2's PostHog half read, `PH_EXCEPTION_EVENTS=1`, 210-09). Still the orchestrator's: the phase-end CI evidence run (the `sql-lint` step `bash infra/scripts/check-contestant-access.sh`, plus this round's docs page). The pre-launch todo `2026-11-20-189-pre-launch-auth-checks-on-the-production-project.md` stays pending (budget halves not run). Phase 207 closed 2026-12-10: verified passed (`e89aed8c5`, 3 human items accepted and routed to 210-07 by decision 207-15-A), full run `207-final-full-5` 1018/1018, CI run 48626024304 13/13 on `ci-evidence/207-final-3`. 210-06 takes its capacity figure from `phases/207-portrait-caching-and-election-scale-load/evidence/207-12-session-2.md` (`figure_sessions_per_minute=75`, a lower bound, `BOUND=unnamed`, measured before WR-06's stricter `journey_failed` accounting).

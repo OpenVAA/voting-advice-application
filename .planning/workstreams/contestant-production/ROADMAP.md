@@ -53,7 +53,7 @@ This file is the roadmap of the `contestant-production` workstream (branch `plan
 - [x] **Phase 208: Admin Candidate Management** - An administrator lists, searches and opens contestants (candidates and parties) in the Admin App and fixes their account and entity data (ADMIN-04) (completed 2026-12-03)
 - [x] **Phase 208.1: Admin Act-As in the Contestant App** (INSERTED) - An administrator uses the Contestant App's editing screens for a chosen contestant under their own admin grant (ADMIN-07)
 - [x] **Phase 209: Admin Nomination Review and Party Confirmation** - An administrator confirms or rejects requested parent parties and views and corrects a candidate's nominations; contestants' name-change requests join the same queue (ADMIN-05, ADMIN-06, ADMIN-08) (completed 2026-12-05)
-- [ ] **Phase 210: Launch Runbook** - An operator runbook covers opening, locking, re-opening, incidents and the pre-launch checks on the production project (OPS-04)
+- [x] **Phase 210: Launch Runbook** - An operator runbook covers opening, locking, re-opening, incidents and the pre-launch checks on the production project (OPS-04) (completed 2026-12-11)
 
 ## Parallel waves
 
@@ -451,7 +451,7 @@ Plans:
   3. **Needs the operator** (same session): the pre-launch auth checks are run once against the production project, with dated results.
   4. **Needs the operator**: the operator approves the runbook as the launch procedure.
 **Operator**: one attended session at the end of the phase: the staging rehearsal, the production pre-launch checks, the approval.
-**Plans**: 10/10 plans executed; 10 plans in 7 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07; gap round from verification: wave 6: 08, 09; wave 7: 10). Plans 01 to 05 need no operator; no E2E run until 07's full run. The gap round changes no served path, so 07's full run stands.
+**Plans**: 10/10 plans complete; 10 plans in 7 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07; gap round from verification: wave 6: 08, 09; wave 7: 10). Plans 01 to 05 need no operator; no E2E run until 07's full run. The gap round changes no served path, so 07's full run stands.
 
 Plans:
 **Wave 1**
@@ -542,4 +542,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
 | 209. Admin Nomination Review and Party Confirmation | D | 16/16 | Complete (verified passed 4/4; review fixes; `209-full-2` 973/973) | 2026-12-05 |
-| 210. Launch Runbook | E | 10/10 | In Progress | - |
+| 210. Launch Runbook | E | 10/10 | Complete    | 2026-12-11 |
