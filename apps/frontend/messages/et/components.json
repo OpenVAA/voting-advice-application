@@ -75,7 +75,8 @@
       "poolLabel": "Veel järjestamata",
       "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
       "rankOption": "Pane {option} kohale {rank}",
-      "rankPosition": "koht {position}/{count}",
+      "rowControl": "{action}, koht {position}/{count}, {question}",
+      "sharedCell": "{both}:",
       "removeOption": "Eemalda {option} järjestusest",
       "startOver": "Alusta otsast",
       "added": "{option} lisatud kohale {rank}/{count}.",
@@ -134,7 +135,9 @@
         }
       ],
       "rankRange": "Järjesta {min}–{max} valikut.",
-      "notRanked": "Järjestamata"
+      "notRanked": "Järjestamata",
+      "notRankedList": "Järjestamata: {options}",
+      "rankHeader": "Koht"
     },
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",

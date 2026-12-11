@@ -75,7 +75,8 @@
       "poolLabel": "Pas encore classées",
       "emptyHint": "Choisissez les options ci-dessous par ordre de préférence.",
       "rankOption": "Classer {option} en position {rank}",
-      "rankPosition": "position {position} sur {count}",
+      "rowControl": "{action}, position {position} sur {count}, {question}",
+      "sharedCell": "{both} :",
       "removeOption": "Retirer {option} du classement",
       "startOver": "Recommencer",
       "added": "Ajout de {option} en position {rank} sur {count}.",
@@ -134,7 +135,9 @@
         }
       ],
       "rankRange": "Classez de {min} à {max} options.",
-      "notRanked": "Non classées"
+      "notRanked": "Non classées",
+      "notRankedList": "Non classées : {options}",
+      "rankHeader": "Position"
     },
     "select": {
       "noMatchingOptions": "Aucune option correspondante trouvée",

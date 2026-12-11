@@ -75,7 +75,8 @@
       "poolLabel": "Ei vielä järjestetty",
       "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
       "rankOption": "Aseta {option} sijalle {rank}",
-      "rankPosition": "sija {position}/{count}",
+      "rowControl": "{action}, sija {position}/{count}, {question}",
+      "sharedCell": "{both}:",
       "removeOption": "Poista {option} järjestyksestä",
       "startOver": "Aloita alusta",
       "added": "{option} lisätty sijalle {rank}/{count}.",
@@ -134,7 +135,9 @@
         }
       ],
       "rankRange": "Järjestä {min}–{max} vaihtoehtoa.",
-      "notRanked": "Ei järjestetty"
+      "notRanked": "Ei järjestetty",
+      "notRankedList": "Ei järjestetty: {options}",
+      "rankHeader": "Sija"
     },
     "select": {
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",

@@ -75,7 +75,8 @@
       "poolLabel": "Nach net klasséiert",
       "emptyHint": "Wielt d'Optiounen hei drënner an der Reiefolleg vun Ärer Preferenz.",
       "rankOption": "{option} op d'Plaz {rank} setzen",
-      "rankPosition": "Plaz {position} vun {count}",
+      "rowControl": "{action}, Plaz {position} vun {count}, {question}",
+      "sharedCell": "{both}:",
       "removeOption": "{option} aus der Reiefolleg ewechhuelen",
       "startOver": "Nei ufänken",
       "added": "{option} op d'Plaz {rank} vun {count} gesat.",
@@ -134,7 +135,9 @@
         }
       ],
       "rankRange": "Klasséiert {min} bis {max} Optiounen.",
-      "notRanked": "Net klasséiert"
+      "notRanked": "Net klasséiert",
+      "notRankedList": "Net klasséiert: {options}",
+      "rankHeader": "Plaz"
     },
     "select": {
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",

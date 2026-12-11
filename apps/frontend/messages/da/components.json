@@ -75,7 +75,8 @@
       "poolLabel": "Endnu ikke rangeret",
       "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
       "rankOption": "Placér {option} som nummer {rank}",
-      "rankPosition": "plads {position} af {count}",
+      "rowControl": "{action}, plads {position} af {count}, {question}",
+      "sharedCell": "{both}:",
       "removeOption": "Fjern {option} fra rangordenen",
       "startOver": "Start forfra",
       "added": "{option} placeret på plads {rank} af {count}.",
@@ -134,7 +135,9 @@
         }
       ],
       "rankRange": "Rangér {min}–{max} muligheder.",
-      "notRanked": "Ikke rangeret"
+      "notRanked": "Ikke rangeret",
+      "notRankedList": "Ikke rangeret: {options}",
+      "rankHeader": "Plads"
     },
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",

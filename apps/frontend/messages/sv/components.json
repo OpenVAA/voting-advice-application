@@ -75,7 +75,8 @@
       "poolLabel": "Ännu inte rangordnade",
       "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
       "rankOption": "Placera {option} som nummer {rank}",
-      "rankPosition": "plats {position} av {count}",
+      "rowControl": "{action}, plats {position} av {count}, {question}",
+      "sharedCell": "{both}:",
       "removeOption": "Ta bort {option} från rangordningen",
       "startOver": "Börja om",
       "added": "{option} placerad på plats {rank} av {count}.",
@@ -134,7 +135,9 @@
         }
       ],
       "rankRange": "Rangordna {min}–{max} alternativ.",
-      "notRanked": "Inte rangordnade"
+      "notRanked": "Inte rangordnade",
+      "notRankedList": "Inte rangordnade: {options}",
+      "rankHeader": "Plats"
     },
     "select": {
       "noMatchingOptions": "Inga alternativ matchade din sökning",

@@ -1656,6 +1656,7 @@ __metadata:
     "@types/node": "catalog:"
     "@types/qs": "npm:^6.15.0"
     "@typescript-eslint/parser": "catalog:"
+    axe-core: "npm:~4.13.0"
     clsx: "npm:^2.1.1"
     daisyui: "catalog:"
     eslint: "catalog:"
