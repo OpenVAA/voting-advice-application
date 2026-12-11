@@ -451,7 +451,7 @@ Plans:
   3. **Needs the operator** (same session): the pre-launch auth checks are run once against the production project, with dated results.
   4. **Needs the operator**: the operator approves the runbook as the launch procedure.
 **Operator**: one attended session at the end of the phase: the staging rehearsal, the production pre-launch checks, the approval.
-**Plans**: 7/10 plans executed; 10 plans in 7 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07; gap round from verification: wave 6: 08, 09; wave 7: 10). Plans 01 to 05 need no operator; no E2E run until 07's full run. The gap round changes no served path, so 07's full run stands.
+**Plans**: 8/10 plans executed; 10 plans in 7 waves (wave 1: 01, 02; wave 2: 03, 04; wave 3: 05; wave 4: 06, which starts once 207-09's session-1 evidence exists; wave 5: 07; gap round from verification: wave 6: 08, 09; wave 7: 10). Plans 01 to 05 need no operator; no E2E run until 07's full run. The gap round changes no served path, so 07's full run stands.
 
 Plans:
 **Wave 1**
@@ -472,7 +472,7 @@ Plans:
 - [x] 210-07-PLAN.md — Close: the session evidence, dated docs observations, the budget residual, the todo, OPS-04, and the phase's one full-suite run against `206-full` + 0 (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 210-08-PLAN.md — Gap closure, SC1: the project id exported before the production checks and bound in checks 4 and 5 (WR-04), the rollback's digest status read directly (WR-03), the budget as not yet measured (WR-05), the changed commands on record for re-approval (wave 6)
+- [x] 210-08-PLAN.md — Gap closure, SC1: the project id exported before the production checks and bound in checks 4 and 5 (WR-04), the rollback's digest status read directly (WR-03), the budget as not yet measured (WR-05), the changed commands on record for re-approval (wave 6)
 - [ ] 210-09-PLAN.md — Gap closure, SC2: the sitting's `exception-count` part, the PostHog count of the rehearsal's client error read with the operator's key or waived by the operator's ruling, the todo (wave 6, not autonomous)
 
 **Wave 7** *(blocked on Wave 6 completion)*
@@ -542,4 +542,4 @@ Placement notes: FIX-04 sits with I18N-12 because both are the candidate's mail.
 | 208. Admin Candidate Management | C | 11/11 | Complete (verified passed; review fixes; `208-full-2` 911/911) | 2026-12-03 |
 | 208.1. Admin Act-As in the Contestant App (INSERTED) | C | 9/9 | Complete (verified passed 4/4; `208.1-full` 926/926) | 2026-12-04 |
 | 209. Admin Nomination Review and Party Confirmation | D | 16/16 | Complete (verified passed 4/4; review fixes; `209-full-2` 973/973) | 2026-12-05 |
-| 210. Launch Runbook | E | 7/10 | In Progress | - |
+| 210. Launch Runbook | E | 8/10 | In Progress | - |
