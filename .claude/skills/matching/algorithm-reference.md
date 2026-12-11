@@ -190,6 +190,8 @@ These are standalone matching question implementations for testing and direct us
 - Constructor: `{ id, values: { id }[] }`
 - Throws on a non-array, a non-string item, an unknown id or a repeated id
 - Returns all `MISSING_VALUE` for a missing value or `[]`
+- Unranked pairs are `COORDINATE.Neutral`, so a partial ranking is a complete vector: Manhattan gives the normalised Kendall tau distance for complete rankings and Fagin's `K^(1/2)` / pairs for partial ones
+- Compressed range: both sides ranking only a top `k` of `n` reach at most 0.400 / 0.700 / 0.900 (`n = 5`, `k` = 1 / 2 / 3) and 0.200 / 0.378 / 0.533 (`n = 10`); `k = 1` gives `2/n`, as a categorical question. Remedy: `questionWeights` (about `n/2` for `k = 1`); the frontend sets none
 
 ### MatchableQuestionGroup (source: `question/matchableQuestionGroup.ts`)
 

@@ -65,7 +65,7 @@ A non-exhaustive list of the application features.
   - Ordinal questions, e.g. Likert with full configurability (number of options, their labels and distances)
   - Categorical questions
   - Boolean
-  - Preference order (to be added in [`0.2 Akita`](/about/roadmap))
+  - Preference order (ranking), complete or partial, e.g. ‘rank your top 3’
   - Number
 - Info question types
   - Text
@@ -76,6 +76,7 @@ A non-exhaustive list of the application features.
   - Date
   - Website link
   - Multiple-item text
+  - Preference order (ranking)
   - Image (partial support)
 - Candidate portrait or Party logo
 - Question categories

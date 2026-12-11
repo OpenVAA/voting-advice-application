@@ -223,3 +223,17 @@ Its `ordered` is always `true` and `allowDuplicates` always `false`, and its dat
 `multipleTextAnswer` formatter. Listings changed: `object-model.md` (22 concrete types, the tree, the
 matchable list), `extension-patterns.md` step 5 (the guard rule) and `packages/data/README.md` (the
 question class diagram, and the removed "not fully implemented" item).
+
+**Updated 2026-12-11** (Phase 216, docs): what a consumer of `PreferenceOrderQuestion` relies on, checked
+against `preferenceOrderQuestion.ts`. Bounds: `getEffectiveRankingBounds(n, min, max)` gives `{ n, n }`
+when neither bound is set, otherwise `{ min ?? 1, max ?? n }` clamped to `n`; `effectiveMin` and
+`effectiveMax` are its two halves and `requiresCompleteRanking` is `effectiveMin === n` (so a `min` of
+`n` asks for a complete ranking as well). The input offers Start over instead of per-row Remove exactly
+when `requiresCompleteRanking`. Validity: `isAnswered` ensures the answer and accepts it iff its length
+lies in `[effectiveMin, effectiveMax]`; the matching encoding itself does not read the bounds. `ensureValue`: removed choice ids are
+dropped and the order of the rest kept, a duplicate or non-string item makes the whole value missing,
+and `[]` is missing (unanswered). `DataRoot.formatAnswer` formats a ranking as its labels in rank order
+through the `multipleTextAnswer` formatter. The base E2E dataset holds one partial opinion ranking
+(`test-e2e-base-qu-opin-base-9-ranking`, 4 choices, 2–3) and one complete info ranking
+(`test-e2e-base-qu-info-ranking`, 3 choices); the demo template holds a partial and a complete opinion
+ranking and a complete info ranking.

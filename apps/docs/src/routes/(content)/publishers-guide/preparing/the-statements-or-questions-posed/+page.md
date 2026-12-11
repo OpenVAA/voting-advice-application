@@ -180,7 +180,7 @@ One of the main differences between the interval scales and Likert scales is tha
 
 </ResearchQuote>
 
-There are currently two main answer types available for matching: ordinal responses (e.g. Likert) and categorical responses. Yes/no questions and numeric questions with a minimum and a maximum can also be used in matching.
+There are currently three main answer types available for matching: ordinal responses (e.g. Likert), categorical responses and rankings. Yes/no questions and numeric questions with a minimum and a maximum can also be used in matching.
 
 The most common type in VAAs is a 4–7-point Likert answer, ranging from ‘Fully disagree’ to ‘Fully agree’.
 
@@ -197,6 +197,23 @@ Another option is a categorical response in which you can offer any options to t
 The difference with an ordinal response is that these cannot be ordered. In the example above, this means that ‘Red’ is no closer to ‘Green’ than it is to ‘Blue’. In Likert responses, on the other hand, ‘Partly disagree’ is closer to ‘Fully disagree’ than to ‘Fully agree’.
 
 The upshot is that categorical questions do not yield as much information for the matching calculation as ordinal ones do.
+
+#### Ranking questions
+
+A ranking (or preference order) question asks the voter and the candidates to put its options in their order of preference, e.g.
+
+> Which of these should the next government prioritise? Rank them from the most to the least important.
+>
+> - Healthcare
+> - Education
+> - Climate
+> - Defence
+
+The options are ranked from a pool, one by one, and each ranked option can be moved up or down. By default every option must be ranked: the ranking is complete. You can also set the fewest and the most options to rank, its `min` and `max`, to ask for a partial ranking such as ‘rank your top 3’. The options left out count as ranked below every ranked option, tied among themselves. In a partial ranking each ranked option can also be removed from the ranking; in a complete one, a ‘Start over’ button clears it instead.
+
+A ranking can be an opinion question, used in matching (see [Matching](/publishers-guide/preparing/matching#ranking-questions)), or an info question shown on the candidate’s or party’s page. On the page of a candidate or a party, an opinion ranking shows their ranking and the voter’s side by side, rank by rank, and a rank where both put the same option is shown once across both columns.
+
+Rankings tell more about priorities than agreement does, but they are also more work to answer. Keep the number of options small: four to six options are easy to rank on a phone.
 
 ### Statement text in all languages
 
