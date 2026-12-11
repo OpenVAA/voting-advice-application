@@ -439,6 +439,12 @@ const BASE_PROJECTS: Array<Project> = [
   ...(process.env.PLAYWRIGHT_VOICEOVER
     ? [
         {
+          name: 'voiceover-warmup',
+          testDir: './tests/setup/voiceover',
+          testMatch: /voiceover-warmup\.setup\.ts$/,
+          dependencies: ['data-setup-base', 'auth-setup']
+        },
+        {
           name: 'voiceover',
           testDir: './tests/specs/voiceover',
           testMatch: /\.voiceover\.spec\.ts$/,
@@ -446,7 +452,7 @@ const BASE_PROJECTS: Array<Project> = [
           workers: 1,
           timeout: 5 * 60 * 1000,
           use: { ...devices['Desktop Safari'], headless: false, video: 'retain-on-failure' as const },
-          dependencies: ['data-setup-base', 'auth-setup']
+          dependencies: ['voiceover-warmup']
         }
       ]
     : []),
