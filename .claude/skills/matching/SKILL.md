@@ -79,6 +79,29 @@ walkthrough.
   questions. But isolated categorical distance still caps at `2/n` even with compensation, because
   post-computation normalization uses max possible distance.
 
+**Ranking (preference order) questions:**
+
+- `normalizePreferenceOrder` (`@openvaa/core`) gives one coordinate per choice pair (`i < j` in the
+  question's choice order): `Max` if `c_i` ranks above `c_j` or only `c_i` is ranked, `Min` for the
+  reverse, `Neutral` when neither is ranked. `n(n-1)/2` subdimensions, one for two choices. Missing or
+  `[]` gives all `MISSING_VALUE`.
+- Unranked pairs are `Neutral`, never `MISSING_VALUE`: a partial voter ranking would otherwise throw
+  as a partly missing reference vector, and a partial candidate ranking would be imputed into full
+  disagreement on pairs it never claimed to order (`RelativeMaximum`).
+- Manhattan: complete rankings give the normalised Kendall tau distance; partial ones Fagin's
+  `K^(1/2)` divided by the pair count. Directional equals Manhattan for complete rankings and charges ½
+  for a pair both sides left unranked. The question weighs 1 however many pairs it has.
+- Compressed range: when both sides rank only a top `k` of `n`, the largest distance is below 1
+  (`n = 5`: 0.400 / 0.700 / 0.900 for `k` = 1 / 2 / 3; `n = 10`: 0.200 / 0.378 / 0.533). For `k = 1`
+  it is `2/n`, exactly like a categorical question. Not renormalised per question; the remedy is
+  `questionWeights` on `MatchingAlgorithm.match`, about `n/2` for `k = 1`. The frontend passes no
+  per-question weights.
+- The reference filter drops a voter answer that normalises to all-missing (an empty ranking, stale
+  ids) before distance measurement. A party with no ranking gets one from its candidates by a
+  bucket-average Borda count (`apps/frontend/src/lib/utils/matching/borda.ts`) when
+  `organizationMatching` is `impute`; the result stops before the first tie and ranks at most
+  the question's `effectiveMaxSelections` choices.
+
 **Directional distance:**
 
 - Formula: `0.5 * Extent - (2 * (a - Neutral) * (b - Neutral)) / Extent` (Mendez 2017, p. 51).
@@ -127,7 +150,7 @@ walkthrough.
 - Missing value imputation: `packages/matching/src/missingValue/impute.ts`
 - OrdinalQuestion: `packages/matching/src/question/ordinalQuestion.ts`
 - CategoricalQuestion: `packages/matching/src/question/categoricalQuestion.ts`
-- RankedPreferenceQuestion: `packages/matching/src/question/rankedPreferenceQuestion.ts`
+- PreferenceOrderQuestion: `packages/matching/src/question/preferenceOrderQuestion.ts`
 - Tests: `packages/matching/tests/` (6 test files + utils.ts)
 
 ## Cross-Package Interfaces
@@ -145,7 +168,7 @@ id). The data skill documents how entities implement this interface.
 `MISSING_VALUE` sentinel and `isMissingValue()` guard from `@openvaa/core`. Source:
 `packages/core/src/matching/missingValue.ts`.
 
-Matching's own question classes (`OrdinalQuestion`, `CategoricalQuestion`, `RankedPreferenceQuestion` in
+Matching's own question classes (`OrdinalQuestion`, `CategoricalQuestion`, `PreferenceOrderQuestion` in
 `src/question/`) are
 standalone implementations for testing and direct use. Production questions come from @openvaa/data
 through DataRoot.

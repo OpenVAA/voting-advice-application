@@ -213,13 +213,35 @@ methods to five and names those callers. Nothing else in the package changed.
 matchable `MultipleChoiceQuestion` whose answer is an `Array<Id>` in rank order, best first, encoded
 for matching by `normalizePreferenceOrder` from `@openvaa/core` (one dimension per choice pair, one for
 two choices). Its `_ensureValue` drops stale ids, makes a duplicate or malformed item missing, and
-treats an empty result as missing; optional `min`/`max` reach only `isAnswered`, through the exported
-`getEffectiveRankingBounds` behind `effectiveMin`, `effectiveMax` and `requiresCompleteRanking`;
-both it and the constructor reject invalid bounds through the exported `assertValidRankingBounds`.
+treats an empty result as missing; the optional count bounds `minSelections`/`maxSelections`, which
+it shares with every `MultipleChoiceQuestion`, reach only `isAnswered`; its constructor rejects invalid
+bounds, a bound above the choice count included.
 Its `ordered` is always `true` and `allowDuplicates` always `false`, and its data type has neither field.
 `isChoiceQuestion()` includes it and the new `isPreferenceOrderQuestion()` matches it, while
-`isMultipleChoiceQuestion()` still matches only the categorical multiple-choice question.
+`isMultipleChoiceCategoricalQuestion()` still matches only the categorical multiple-choice question.
 `DataRoot.formatAnswer` gains a ranking branch that formats the labels in rank order through the
 `multipleTextAnswer` formatter. Listings changed: `object-model.md` (22 concrete types, the tree, the
 matchable list), `extension-patterns.md` step 5 (the guard rule) and `packages/data/README.md` (the
 question class diagram, and the removed "not fully implemented" item).
+
+**Updated 2026-12-11** (Phase 216, docs): what a consumer of `PreferenceOrderQuestion` relies on, checked
+against `preferenceOrderQuestion.ts` and `multipleChoiceQuestion.ts`. Bounds: the count bounds live on
+`MultipleChoiceQuestion` as `minSelections`/`maxSelections` (as set in the data) and
+`effectiveMinSelections`/`effectiveMaxSelections`, both halves of the exported
+`getEffectiveSelectionBounds(n, minSelections, maxSelections, defaults)`: `defaults` when neither bound
+is set, otherwise `{ minSelections ?? 1, maxSelections ?? n }` clamped to `n`. Each subclass supplies
+`defaults` through the protected `defaultSelectionBounds` hook: `{ n, n }` for a ranking (every choice
+ranked), `{ 1, n }` for `MultipleChoiceCategoricalQuestion`, whose `minSelections` getter also floors a
+set 0 to 1. The constructor asserts the set bounds through the protected `selectionBoundsRules` hook and
+throws a `DataProvisionError` for a bound that is not a whole number, a minSelections below the rule's
+lowest (1 for a ranking, 0 for a categorical question), a maxSelections below 1, or minSelections above
+maxSelections; a ranking bound above `n` also throws, a categorical one is clamped to `n`. The input offers Start over instead of per-row Remove exactly
+when `effectiveMinSelections === n`. Validity: `MultipleChoiceQuestion.isAnswered` ensures the answer and
+accepts it iff `isSelectionCountWithinBounds(length, bounds)` (exported); the matching encoding itself
+does not read the bounds. `ensureValue`: removed choice ids are
+dropped and the order of the rest kept, a duplicate or non-string item makes the whole value missing,
+and `[]` is missing (unanswered). `DataRoot.formatAnswer` formats a ranking as its labels in rank order
+through the `multipleTextAnswer` formatter. The base E2E dataset holds one partial opinion ranking
+(`test-e2e-base-qu-opin-base-9-ranking`, 4 choices, 2–3) and one complete info ranking
+(`test-e2e-base-qu-info-ranking`, 3 choices); the demo template holds a partial and a complete opinion
+ranking and a complete info ranking.

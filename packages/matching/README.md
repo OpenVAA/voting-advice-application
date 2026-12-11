@@ -10,7 +10,7 @@ In order to use the algorithms provided, the target entities and questions must 
 ## Features
 
 - Supports any type of question
-  - Sample implementations provided for ordinal questions (including Likert questions of any scale) and categorical questions
+  - Sample implementations provided for ordinal questions (including Likert questions of any scale), categorical questions and ranked preference questions ([`RankedPreferenceQuestion`](./src/question/rankedPreferenceQuestion.ts)), complete or partial
   - For custom question implementations, the only requirement is that answers to can be represented as positions in uni- or multidimensional space
 - Manhattan, directional and Euclidean distance metrics
 - Assign arbitrary weights to questions
@@ -80,6 +80,36 @@ The process of computing a match goes roughly as follows. (This is a simplified 
    - Recall that some coordinates of the `targets`’ positions may be `undefined`. To calculate distances between these and the `reference`’s respective coordinates, we need to impute a value in place of the missing one.[^5]
 7. Finally, we use the distances to create a [`Match`](./src/match/match.ts) object for each of the `targets`, which includes a reference to the `target` entity and the distance. The [`Match`es](./src/match/match.ts) also contain getters for presenting the distance as, e.g., a percentage score.[^6]
 8. The [`Match`es](./src/match/match.ts) are returned and may be passed on to UI components. They are ordered by ascending match distance.
+
+## Ranking questions
+
+A ranking (preference order) answer lists choice ids best first and may rank only some of the choices. [`normalizePreferenceOrder`](/packages/core/src/matching/preferenceOrder.ts) from `@openvaa/core` encodes it as one coordinate per pair of choices, the pairs taken `i < j` in the question's choice order:
+
+| Pair `(c_i, c_j)`                                | Coordinate                     |
+| ------------------------------------------------ | ------------------------------ |
+| `c_i` ranked above `c_j`, or only `c_i` ranked   | `COORDINATE.Max` (+0.5)        |
+| `c_j` ranked above `c_i`, or only `c_j` ranked   | `COORDINATE.Min` (−0.5)        |
+| neither ranked                                   | `COORDINATE.Neutral` (0)       |
+
+A question with `n` choices has `n(n−1)/2` subdimensions, or a single one for two choices. A missing or empty ranking gives all-missing coordinates, so an unanswered ranking is imputed like any other question. Unranked pairs are `Neutral`, not missing: a partial answer is a complete answer about the pairs it orders and a tie about the rest, so a partial reference ranking never fails as a partly missing vector and a partial target is never imputed into disagreement.
+
+Under the Manhattan metric the question's distance is then:
+
+- for two complete rankings, the normalised Kendall tau distance: the share of discordant pairs;
+- for partial rankings, Fagin's Kendall distance with penalty ½ (`K^(1/2)`), divided by the number of pairs: a pair one side orders and the other leaves tied costs ½.
+
+Under the directional metric, complete rankings give the same distance, and a pair both sides left unranked costs ½. The question weighs as one question whatever its number of pairs.
+
+### Compressed range of top-k rankings
+
+When both sides rank only their top `k` of `n` choices, the largest distance they can reach is below 1:
+
+| `n` | `k = 1` | `k = 2` | `k = 3` | `k = n − 1` |
+| --- | ------- | ------- | ------- | ----------- |
+| 5   | 0.400   | 0.700   | 0.900   | 1.000       |
+| 10  | 0.200   | 0.378   | 0.533   | 1.000       |
+
+For `k = 1` the maximum is `2/n`, the same range as a categorical question with `n` choices. The distance is deliberately not renormalised per question, which would break the reading of distance as a share of the maximum disagreement. The remedy is a larger weight for the question through the `questionWeights` option of [`MatchingAlgorithm.match`](./src/algorithms/matchingAlgorithm.ts), about `n/2` for `k = 1`, as for categorical questions. The OpenVAA frontend sets no per-question weights.
 
 ## Future developments
 
