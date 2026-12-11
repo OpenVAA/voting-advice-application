@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { isBooleanQuestion, isObjectType, isQuestion, OBJECT_TYPE } from '../internal';
+import {
+  isBooleanQuestion,
+  isChoiceQuestion,
+  isMultipleChoiceCategoricalQuestion,
+  isObjectType,
+  isPreferenceOrderQuestion,
+  isQuestion,
+  OBJECT_TYPE
+} from '../internal';
 import { getTestDataRoot } from '../testUtils';
 
 const dataRoot = getTestDataRoot();
@@ -113,5 +121,25 @@ describe('isBooleanQuestion', () => {
   test('Should return false for an object missing objectType', () => {
     expect(isBooleanQuestion({})).toBe(false);
     expect(isBooleanQuestion({ id: 'question-1' })).toBe(false);
+  });
+});
+
+describe('Ranking question guards', () => {
+  const ranking = dataRoot.questions.find((q) => q.objectType === OBJECT_TYPE.PreferenceOrderQuestion);
+  const multipleChoice = dataRoot.questions.find((q) => q.objectType === OBJECT_TYPE.MultipleChoiceCategoricalQuestion);
+  if (!ranking || !multipleChoice) throw new Error('Test setup error: missing ranking or multiple choice question');
+
+  test('A ranking question is a choice question and a preference-order question', () => {
+    expect(isChoiceQuestion(ranking)).toBe(true);
+    expect(isPreferenceOrderQuestion(ranking)).toBe(true);
+  });
+
+  test('A ranking question is not a multiple-choice categorical question', () => {
+    expect(isMultipleChoiceCategoricalQuestion(ranking)).toBe(false);
+  });
+
+  test('isPreferenceOrderQuestion is false for a multiple-choice categorical question and for null', () => {
+    expect(isPreferenceOrderQuestion(multipleChoice)).toBe(false);
+    expect(isPreferenceOrderQuestion(null)).toBe(false);
   });
 });
