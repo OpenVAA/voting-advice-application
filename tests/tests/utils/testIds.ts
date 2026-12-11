@@ -667,6 +667,7 @@ export const testIds = {
     ranking: {
       list: 'ranking-list',
       rankedLabel: 'ranked-label',
+      dragHandle: 'ranking-drag-handle',
       pool: 'ranking-pool',
       count: 'ranking-count',
       status: 'ranking-status',

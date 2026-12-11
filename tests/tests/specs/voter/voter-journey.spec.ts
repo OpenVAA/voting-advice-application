@@ -27,7 +27,7 @@ import {
 } from '../../fixtures/voter/voter-journey.fixture';
 import { expectClientNavigation, TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
-import { rankedLabels, rankingPoolButtons, rerank } from '../../utils/ranking';
+import { dragInRanking, rankedLabels, rankedRowHandles, rankingPoolButtons, rerank } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
 import type { CaptureNavigationBaseline } from '../../helpers';
@@ -359,7 +359,7 @@ async function expectExactOneMultiChoiceQuestionAndAdvance({
 }
 
 /**
- * Answer the RANKING question and advance, through its buttons and by keyboard, asserting on the way that the answer follows the ranking's bounds.
+ * Answer the RANKING question and advance, through its buttons, by keyboard and by mouse drag, asserting on the way that the answer follows the ranking's bounds.
  *
  * `qu-opin-base-9-ranking` ranks 2 to 3 of its 4 choices. With one choice ranked the ranking is below its minimum, so the layout stores no answer: the delete button stays disabled and the action button reads Skip. A second choice makes it valid: the answer is stored, delete enables and the button reads Next. Move up then reorders the two, and the voter leaves with the ranking every candidate gave, ['a', 'b'] (the matching-neutral value in the e2e/base seed).
  */
@@ -391,9 +391,31 @@ async function expectRankingQuestionAndAdvance({ page, text }: { page: Page; tex
     await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
     await expect(deleteButton).toBeEnabled();
 
+    await expectRankingReorderedByMouseDrag(input);
+
     await capture();
     await nextButton.click();
   });
+}
+
+/**
+ * On the RANKING question, with `['Rank option A', 'Rank option B']` ranked: drag the pool's Rank option C with the mouse into the gap above the first row, then drag that row by its handle below the last row, and remove it again by keyboard, so the walk continues with the same ranking.
+ */
+async function expectRankingReorderedByMouseDrag(input: Locator): Promise<void> {
+  const labels = rankedLabels(input);
+  await dragInRanking({
+    scope: input,
+    source: rankingPoolButtons(input).filter({ hasText: 'Rank option C' }),
+    target: labels.first(),
+    edge: 'above'
+  });
+  await expect(labels).toHaveText(['Rank option C', 'Rank option A', 'Rank option B']);
+
+  await dragInRanking({ scope: input, source: rankedRowHandles(input).first(), target: labels.last(), edge: 'below' });
+  await expect(labels).toHaveText(['Rank option A', 'Rank option B', 'Rank option C']);
+
+  await input.getByRole('button', { name: /^Remove Rank option C from the ranking/ }).press('Enter');
+  await expect(labels).toHaveText(['Rank option A', 'Rank option B']);
 }
 
 /**

@@ -78,3 +78,47 @@ export async function rerank(scope: Locator, labels: Array<string>): Promise<voi
   }
   await expect(ranked).toHaveText(labels);
 }
+
+/**
+ * Drag `source` with the mouse and release it just above or just below `target`, over the horizontal middle of the ranking list inside `scope`.
+ *
+ * The pointer first hovers `source`, which scrolls it into view where it receives the pointer, and the release point is measured after that. The pointer then moves in steps, so the press passes the input's drag threshold and the list sees the moves over its rows. A ranked row drags by its handle; a pool item drags by its button.
+ *
+ * @param scope - The element holding this question's ranking input.
+ * @param source - The drag handle of a ranked row, or a pool button.
+ * @param target - A ranked row's label to release beside.
+ * @param edge - `above` releases in the gap before the target's row, `below` in the gap after it.
+ */
+export async function dragInRanking({
+  scope,
+  source,
+  target,
+  edge
+}: {
+  scope: Locator;
+  source: Locator;
+  target: Locator;
+  edge: 'above' | 'below';
+}): Promise<void> {
+  const page = scope.page();
+  await source.hover();
+  const from = await boxOf(source);
+  const list = await boxOf(scope.getByTestId(testIds.shared.ranking.list));
+  const to = await boxOf(target);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(list.x + list.width / 2, edge === 'above' ? to.y : to.y + to.height + 4, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** The bounding box of `locator`, failing when it is not rendered. */
+export async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await locator.boundingBox();
+  expect(box, 'boxOf: the element is not rendered').not.toBeNull();
+  return box as { x: number; y: number; width: number; height: number };
+}
+
+/** The drag handles of the ranked rows of the ranking input inside `scope`, in rank order. */
+export function rankedRowHandles(scope: Locator): Locator {
+  return scope.getByTestId(testIds.shared.ranking.list).getByTestId(testIds.shared.ranking.dragHandle);
+}
