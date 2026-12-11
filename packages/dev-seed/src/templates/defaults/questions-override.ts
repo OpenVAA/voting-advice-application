@@ -12,7 +12,7 @@
  *
  * Total: 29
  *
- * Every 5th question (indices 0, 5, 10, 15, 20, 25) additionally carry a `customData.terms` definition whose trigger is a word from the question's own name, so the in-text term popup (Term.svelte) renders in the demo data.
+ * Every 5th question (indices 0, 5, 10, 15, 20, 25) additionally carries a `customData.terms` definition whose trigger is a word from the question's own name, so the in-text term popup (Term.svelte) renders in the demo data.
  *
  * The latent emitter (emitters/latent/project.ts) supports number (via the defaultRandomValidEmit fallback) and multipleChoiceCategorical (mapMultiCategorical), so candidate answers for both types are emitted.
  *
