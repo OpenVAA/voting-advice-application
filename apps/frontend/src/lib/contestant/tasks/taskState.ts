@@ -148,6 +148,8 @@ export type NominationsViewTarget = ContinueTarget & {
 export type QuestionSaveFacts = {
   /** Whether the question had no saved answer before the save. The save takes the question out of the unanswered ones, so the state read after it cannot tell. */
   wasUnanswered: boolean;
+  /** Whether the save deletes the question's stored answer, which leaves it unanswered. */
+  deletesAnswer?: boolean;
 };
 
 /**
@@ -327,12 +329,14 @@ export function questionsResumeRoute(state: TaskState): TaskRoute | undefined {
 /**
  * Where a question page's save button leads.
  *
- * While a question is unanswered it leads to the first unanswered one. When none is left it depends on the question that was saved: if that question had no answer before, the save finished the questions and the button leads to the first incomplete task or, with none, to the entity's home; if it had one, the save was an edit and the button leads back to the questions list.
+ * A save that deletes the question's stored answer leads back to the questions list, since the question is unanswered again. Otherwise, while a question is unanswered it leads to the first unanswered one. When none is left it depends on the question that was saved: if that question had no answer before, the save finished the questions and the button leads to the first incomplete task or, with none, to the entity's home; if it had one, the save was an edit and the button leads back to the questions list.
  * @param state - The entity's task state.
  * @param facts - What the page read before the save.
  * @returns The target and whether it continues.
  */
 export function questionSaveTarget(state: TaskState, facts: QuestionSaveFacts): ContinueTarget {
+  if (facts.deletesAnswer) return { route: { route: 'ContestantAppQuestions' }, continues: false };
+
   // While a question is unanswered the user keeps answering: the button leads to the first unanswered question, whatever else is incomplete and whether or not the question just saved had an answer before.
   const resume = questionsResumeRoute(state);
   if (resume) return { route: resume, continues: true };

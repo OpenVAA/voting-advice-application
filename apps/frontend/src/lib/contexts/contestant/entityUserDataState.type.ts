@@ -122,13 +122,18 @@ export type EntityUserDataState = {
   ////////////////////////////////////////////////////////////
 
   /**
-   * Set an answer to a specific question.
+   * Draft an answer to a specific question, or `null` to draft the deletion of its stored answer.
    * @throws An error if no entity is loaded.
    */
-  setAnswer: (questionId: Id, answer: LocalizedAnswer) => void;
+  setAnswer: (questionId: Id, answer: LocalizedAnswer | null) => void;
+  /**
+   * Draft the deletion of the stored answer, or drop the draft when no answer is stored.
+   * @throws An error if an answer is stored and no entity is loaded.
+   */
+  deleteAnswer: (questionId: Id) => void;
   /**
    * Delete an unsaved answer to a specific question.
-   * NB. This does not intend to delete the answer in the backend. Use `setAnswer(questionId, { value: null })` for that.
+   * NB. This does not delete the answer in the backend. Use `setAnswer(questionId, null)` for that.
    */
   resetAnswer: (questionId: Id) => void;
   /**
