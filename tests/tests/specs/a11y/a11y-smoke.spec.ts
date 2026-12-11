@@ -76,9 +76,9 @@ const BASE_RANKING_HEADING = /Base opinion 9 — Ranking/i;
 const HEADINGS_BEFORE_BASE_RANKING = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => new RegExp(`Base opinion ${n} —`, 'i'));
 
 /**
- * From the located /questions intro, walk client-side to the question whose heading matches `heading`, passing each question before it with Next, which skips an unanswered question. Each step waits for the heading of the question it leaves, so a Next press never lands on a page that has not yet replaced the one before it.
+ * From the located /questions intro, walk client-side to the base dataset's ranking question, passing each opinion question before it with Next, which skips an unanswered question. Each step waits for the heading of the question it leaves, so a Next press never lands on a page that has not yet replaced the one before it.
  */
-async function skipToQuestion(page: Page, heading: RegExp): Promise<void> {
+async function skipToBaseRanking(page: Page): Promise<void> {
   await page.getByTestId(testIds.voter.questions.startButton).click();
   await advancePastCategoryIntro(page);
   const questionHeading = page.getByTestId(testIds.voter.questions.heading);
@@ -88,7 +88,7 @@ async function skipToQuestion(page: Page, heading: RegExp): Promise<void> {
     await page.getByTestId(testIds.voter.questions.nextButton).click();
     await page.waitForURL((next) => next.href !== url, { timeout: TIMEOUTS.slowPage });
   }
-  await expect(questionHeading).toHaveText(heading, { timeout: TIMEOUTS.slowPage });
+  await expect(questionHeading).toHaveText(BASE_RANKING_HEADING, { timeout: TIMEOUTS.slowPage });
 }
 
 // Run unauthenticated — all routes IN THIS FILE are voter-app (public).
@@ -145,8 +145,8 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
     fixture: 'located',
     contentTestId: testIds.shared.ranking.list,
     settle: async (page) => {
-      await skipToQuestion(page, BASE_RANKING_HEADING);
-      const input = page.getByTestId(testIds.voter.questions.input);
+      await skipToBaseRanking(page);
+      const input = page.getByTestId(testIds.voter.questions.answerInput);
       await rankingPoolButtons(input).first().click();
       await expect(rankedLabels(input)).toHaveCount(1);
     }
