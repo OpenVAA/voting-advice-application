@@ -9,7 +9,7 @@ import {
 import { DISTANCE_METRIC, Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { describe, expect, it, vi } from 'vitest';
 import { matchState } from './matchState.svelte';
-import type { Id } from '@openvaa/core';
+import type { HasAnswers, Id } from '@openvaa/core';
 import type { Answer, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
 import type { AnswerState } from './answerState.type';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
@@ -155,7 +155,7 @@ describe('matchState with ranking questions', () => {
       calcSubmatches: () => [],
       parentMatchingMethod: () => 'impute'
     });
-    const matches = state.value.e1![entityType] as unknown as Array<Match<{ id: Id }>>;
+    const matches = state.value.e1![entityType] as unknown as Array<Match<HasAnswers & { id: Id }>>;
     expect(
       matches.every((match) => match instanceof Match),
       `every ${entityType} is matched`
