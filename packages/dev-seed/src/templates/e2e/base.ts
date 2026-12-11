@@ -17,7 +17,7 @@
  *     - Constituency groups: test-e2e-base-cg-reg, test-e2e-base-cg-mun
  *     - Constituencies:      test-e2e-base-co-reg-n, test-e2e-base-co-reg-s, test-e2e-base-co-mun-ne, test-e2e-base-co-mun-nw, test-e2e-base-co-mun-se, test-e2e-base-co-mun-sw
  *     - Question categories: test-e2e-base-qg-info, test-e2e-base-qg-opin-base, test-e2e-base-qg-opin-opt-a, test-e2e-base-qg-opin-opt-b, test-e2e-base-qg-opin-el-reg, test-e2e-base-qg-opin-co-mun-se-sw, test-e2e-base-qg-opin-filt-a, test-e2e-base-qg-opin-filt-b
- *     - Questions:           test-e2e-base-qu-info-{type}, test-e2e-base-qu-opin-base-{i}-{type}, test-e2e-base-qu-opin-opt-a-1, test-e2e-base-qu-opin-opt-b-1, test-e2e-base-qu-opin-el-reg-1, test-e2e-base-qu-opin-co-mun-se-sw-1, test-e2e-base-qu-open-filt-mun-ne, test-e2e-base-qu-open-filt-mun-se
+ *     - Questions:           test-e2e-base-qu-info-{type}, test-e2e-base-qu-info-ranking, test-e2e-base-qu-opin-base-{i}-{type}, test-e2e-base-qu-opin-opt-a-1, test-e2e-base-qu-opin-opt-b-1, test-e2e-base-qu-opin-el-reg-1, test-e2e-base-qu-opin-co-mun-se-sw-1, test-e2e-base-qu-open-filt-mun-ne, test-e2e-base-qu-open-filt-mun-se
  *     - Alliances:           test-e2e-base-al-a, test-e2e-base-al-b
  *     - Organisations:       test-e2e-base-or-aa, test-e2e-base-or-ab, test-e2e-base-or-ba, test-e2e-base-or-bb, test-e2e-base-or-c, and the unconfirmed test-e2e-base-or-sel, test-e2e-base-or-invitation, test-e2e-base-or-registration, test-e2e-base-or-admin-contestants and test-e2e-base-or-admin-review
  *     - Candidates:          test-e2e-base-ca-{org}-{name} or test-e2e-base-ca-{org}-{n}-gen; the two unconfirmed selection rows are test-e2e-base-ca-sel-{a|b}, the unconfirmed invitation row is test-e2e-base-ca-invitation, the four unconfirmed rows reserved for the registration, recovery and scan tests are test-e2e-base-ca-registration, test-e2e-base-ca-recovery and test-e2e-base-ca-scan-{open|used}, and the unconfirmed row reserved for the Admin App's account-flow tests is test-e2e-base-ca-admin-flows, and the five unconfirmed rows reserved for the Admin App's contestant-management tests are test-e2e-base-ca-admin-contestants-{a|b|c|fix|idp}, and the six reserved for the Admin App's nomination-review tests are test-e2e-base-ca-admin-review-{a|b|c|d|e|name}
@@ -108,6 +108,13 @@ const OPIN_RANKING_EN: Array<{ id: string; label: { en: string } }> = [
   { id: 'b', label: { en: 'Rank option B' } },
   { id: 'c', label: { en: 'Rank option C' } },
   { id: 'd', label: { en: 'Rank option D' } }
+];
+
+// Ranking (preferenceOrder) info choices. The question sets no bounds, so an answer ranks all three.
+const INFO_RANKING_EN: Array<{ id: string; label: { en: string } }> = [
+  { id: 'a', label: { en: 'Ranked info A' } },
+  { id: 'b', label: { en: 'Ranked info B' } },
+  { id: 'c', label: { en: 'Ranked info C' } }
 ];
 
 const INFO_MULTIPLE_CHOICE_EN: Array<{ id: string; label: { en: string } }> = [
@@ -244,7 +251,9 @@ const DEFAULT_INFO_ANSWERS: Record<string, { value: unknown }> = {
   'test-e2e-base-qu-info-boolean': { value: true },
   'test-e2e-base-qu-info-date': { value: '1980-06-15' },
   // Two campaign-keyword strings; the voter-journey asserts both render on the entity-detail info tab (round-trip read proof).
-  'test-e2e-base-qu-info-multipleText': { value: ['Campaign keyword alpha', 'Campaign keyword beta'] }
+  'test-e2e-base-qu-info-multipleText': { value: ['Campaign keyword alpha', 'Campaign keyword beta'] },
+  // The rank order differs from the choice order, so an assertion of the order cannot pass on the choice order.
+  'test-e2e-base-qu-info-ranking': { value: ['c', 'a', 'b'] }
 };
 
 function withInfoAnswers(extra: Record<string, { value: unknown }>): Record<string, { value: unknown }> {
@@ -620,8 +629,8 @@ export const baseTemplate: Template = {
 
   // ------------------------------------------------------------------- questions
 
-  // 27 questions = 12 info + 15 opinion.
-  //   info    (12): 9 general (multipleChoiceCategorical, singleChoiceCategorical, text, text-longText, text-link, number, boolean, date, multipleText) + 3 constituency-filtered (filt-mun-only, filt-co-reg-n, filt-co-reg-s).
+  // 28 questions = 13 info + 15 opinion.
+  //   info    (13): 9 general (multipleChoiceCategorical, singleChoiceCategorical, text, text-longText, text-link, number, boolean, date, multipleText) + 3 constituency-filtered (filt-mun-only, filt-co-reg-n, filt-co-reg-s) + 1 complete ranking (ranking).
   //   opinion (15): 9 in QG-Opin-Base + Opt-A-1 + Opt-B-1 + EL-Reg-1 + CO-Mun-SE-SW-1 + Filt-Mun-NE + Filt-Mun-SE.
   // The enumeration above is derived from the `fixed` array below and is the authoritative count — do not trust any figure stated elsewhere.
   questions: {
@@ -751,6 +760,17 @@ export const baseTemplate: Template = {
         allow_open: false,
         required: false,
         sort_order: 11
+      },
+      // A complete ranking: it sets no bounds. Sorted after the filtered texts so the info items before it keep their positions.
+      {
+        external_id: 'test-e2e-base-qu-info-ranking',
+        type: 'preferenceOrder',
+        name: { en: '[qu-info-ranking] Info: rank these in your order of preference.' },
+        choices: INFO_RANKING_EN,
+        category: { external_id: 'test-e2e-base-qg-info' },
+        allow_open: false,
+        required: false,
+        sort_order: 12
       },
 
       // QG-Opin-Base — 9 opinion questions covering the ordinal / categorical / boolean / number-scale / multi-choice (range AND exact-one) / ranking variants

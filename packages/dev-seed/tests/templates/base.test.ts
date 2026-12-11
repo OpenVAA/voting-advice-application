@@ -9,6 +9,7 @@
  * contract: pure I/O. No Supabase imports, no `createClient`, no `.rpc `.
  */
 
+import { getEffectiveRankingBounds } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { validateTemplate } from '../../src/template/schema';
 import { baseTemplate } from '../../src/templates/e2e/base';
@@ -699,5 +700,77 @@ describe('baseTemplate — relational triangle closure', () => {
         true
       );
     }
+  });
+});
+
+describe('baseTemplate — ranking questions', () => {
+  type QuestionRow = {
+    external_id?: string;
+    type?: string;
+    category?: { external_id?: string };
+    choices?: Array<{ id: string }>;
+    custom_data?: { min?: unknown; max?: unknown };
+    required?: boolean;
+    sort_order?: number;
+  };
+  const questions = fixedOf('questions') as Array<QuestionRow>;
+  const rankingQuestions = questions.filter((q) => q.type === 'preferenceOrder');
+  const infoRanking = questions.find((q) => q.external_id === 'test-e2e-base-qu-info-ranking');
+
+  it('holds a complete info ranking of three choices after the filtered info texts', () => {
+    expect(infoRanking).toBeDefined();
+    expect(infoRanking?.type).toBe('preferenceOrder');
+    expect(infoRanking?.category?.external_id).toBe('test-e2e-base-qg-info');
+    const category = fixedOf('question_categories').find((c) => c.external_id === infoRanking?.category?.external_id);
+    expect(category?.category_type).toBe('info');
+    expect(infoRanking?.choices?.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+    expect(infoRanking?.custom_data?.min).toBeUndefined();
+    expect(infoRanking?.custom_data?.max).toBeUndefined();
+    expect(infoRanking?.required).toBe(false);
+    expect(infoRanking?.sort_order).toBe(12);
+  });
+
+  it('gives every candidate with the default info answers the ranking C, A, B', () => {
+    const candidates = fixedOf('candidates') as Array<{
+      external_id?: string;
+      answersByExternalId?: Record<string, { value: unknown }>;
+    }>;
+    const withInfo = candidates.filter((c) => c.answersByExternalId?.['test-e2e-base-qu-info-text']);
+    expect(withInfo.length).toBeGreaterThan(0);
+    for (const c of withInfo) {
+      expect(c.answersByExternalId?.['test-e2e-base-qu-info-ranking'], c.external_id).toEqual({
+        value: ['c', 'a', 'b']
+      });
+    }
+  });
+
+  it('seeds only valid rankings: distinct choice ids within the effective bounds', () => {
+    const candidates = fixedOf('candidates') as Array<{
+      external_id?: string;
+      answersByExternalId?: Record<string, { value: unknown }>;
+    }>;
+    let checked = 0;
+    for (const q of rankingQuestions) {
+      const choiceIds = (q.choices ?? []).map((c) => c.id);
+      const min = typeof q.custom_data?.min === 'number' ? q.custom_data.min : undefined;
+      const max = typeof q.custom_data?.max === 'number' ? q.custom_data.max : undefined;
+      const bounds = getEffectiveRankingBounds(choiceIds.length, min, max);
+      for (const c of candidates) {
+        const answer = c.answersByExternalId?.[q.external_id!];
+        if (!answer) continue;
+        const label = `${c.external_id} -> ${q.external_id}`;
+        expect(Array.isArray(answer.value), label).toBe(true);
+        const ranking = answer.value as Array<string>;
+        expect(new Set(ranking).size, label).toBe(ranking.length);
+        for (const id of ranking) expect(choiceIds, label).toContain(id);
+        expect(ranking.length, label).toBeGreaterThanOrEqual(bounds.min);
+        expect(ranking.length, label).toBeLessThanOrEqual(bounds.max);
+        checked++;
+      }
+    }
+    expect(rankingQuestions.map((q) => q.external_id)).toEqual(
+      expect.arrayContaining(['test-e2e-base-qu-opin-base-9-ranking', 'test-e2e-base-qu-info-ranking'])
+    );
+    expect(checked).toBeGreaterThan(0);
   });
 });
