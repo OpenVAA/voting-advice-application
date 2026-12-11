@@ -103,16 +103,17 @@ Progress: [████████░░] 83%
 ### Pending Todos
 
 - [2026-11-28] [frontend] Implement preference-order (ranked) question type — `.planning/todos/pending/2026-11-28-preference-order-question-type.md` — the milestone's source todo (GitHub issue #98); closed at milestone end.
+- [2026-12-11] [testing] Automate the ranking question's VoiceOver and touch walk — `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md` — INPUT-05's deferred half (operator ruling 2026-12-11).
 
 ### Blockers/Concerns
 
-- Phase 216 needs the operator once, at its end: the VoiceOver walk on macOS and iOS (INPUT-05).
+None.
 
 ## Deferred Items
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
-| *(none)* | | | | |
+| Accessibility (INPUT-05) | VoiceOver (macOS, iOS) and touch walk of `phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VOICEOVER-WALK.md`, to be automated — `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md` | Deferred by operator ruling; INPUT-05 partial | 2026-12-11 | v2.19 |
 
 ## Session Continuity
 
