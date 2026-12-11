@@ -59,25 +59,6 @@ const TYPE_ROTATION = [
   'text'
 ] as const satisfies ReadonlyArray<Enums<'question_type'>>;
 
-/** The question types that take the categorical choice set. */
-const CATEGORICAL_TYPES: ReadonlyArray<Enums<'question_type'>> = [
-  'singleChoiceCategorical',
-  'multipleChoiceCategorical',
-  'preferenceOrder'
-];
-
-/**
- * The choices a synthetic question of the given type is generated with.
- *
- * @param type - The question type.
- * @returns The Likert-5 set for `singleChoiceOrdinal`, the three categorical choices for the categorical and ranking types, and `undefined` for a type that takes no choices.
- */
-export function choicesForType(type: Enums<'question_type'>): Array<{ id: string; label: { en: string } }> | undefined {
-  if (type === 'singleChoiceOrdinal') return LIKERT_5;
-  if (CATEGORICAL_TYPES.includes(type)) return CATEGORICAL_3;
-  return undefined;
-}
-
 export class QuestionsGenerator {
   constructor(private ctx: Ctx) {}
 
@@ -119,8 +100,16 @@ export class QuestionsGenerator {
         // category_id injected by bulk_import from the `category` ref below.
       };
 
-      const choices = choicesForType(type);
-      if (choices) row.choices = choices;
+      // Choices required for ordinal/categorical types. Narrow via a typed tuple so TS recognizes the categorical branch for all types in TYPE_ROTATION plus any future additions (e.g. multipleChoiceCategorical when a template enables it).
+      const CATEGORICAL_TYPES: ReadonlyArray<Enums<'question_type'>> = [
+        'singleChoiceCategorical',
+        'multipleChoiceCategorical'
+      ];
+      if (type === 'singleChoiceOrdinal') {
+        row.choices = LIKERT_5;
+      } else if (CATEGORICAL_TYPES.includes(type)) {
+        row.choices = CATEGORICAL_3;
+      }
 
       if (categoryExtIds.length > 0) {
         const catExtId = categoryExtIds[i % categoryExtIds.length];
