@@ -265,10 +265,10 @@ exit 0'
 # in its environment are kept in psql-env; the server refuses a write in a
 # read-only transaction as a real one would.
 st_stub psql '
-sql= file=
+sql= file= ro_set=
 while [ $# -gt 0 ]; do
   case $1 in
-    -c) sql=$2; shift 2 ;;
+    -c) case $2 in "set default_transaction_read_only = on") ro_set=on ;; *) sql=$2 ;; esac; shift 2 ;;
     -f) file=$2; shift 2 ;;
     -v) shift 2 ;;
     *) shift ;;
@@ -278,6 +278,8 @@ printf "opts=%s cas=%s\n" "${PGOPTIONS:-}" "${CONTESTANT_ACCESS_SET+set}" >> "$S
 [ "${PGPASSWORD:-}" = "$(cat "$ST_STATE/fx-pg")" ] || { echo "no PGPASSWORD" >&2; exit 2; }
 printf "%s@%s:%s/%s sslmode=%s\n" "${PGUSER:-}" "${PGHOST:-}" "${PGPORT:-}" "${PGDATABASE:-}" "${PGSSLMODE:-}" >> "$ST_STATE/pg-conn"
 ro=$(printf "%s" "${PGOPTIONS:-}" | grep -o "default_transaction_read_only=[a-z]*" | tail -n 1 | cut -d= -f2)
+[ "${STUB_POOLER_DROPS_OPTIONS:-}" = yes ] && ro=
+[ -n "$ro_set" ] && ro=$ro_set
 if [ -n "$file" ]; then
   case $file in
     */contestant-access.sql) ;;
@@ -335,7 +337,7 @@ st_stub node '
 case "$*" in
   *"infra/scripts/probe-hosted.mjs --root "*)
     [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] && [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ] || { echo "COULD NOT RUN management: no token"; exit 2; }
-    psql -X -w -A -t -q -c "select 1" > /dev/null 2>&1 || { echo "COULD NOT RUN catalog: psql"; exit 2; }
+    "${PROBE_PSQL:-psql}" -X -w -A -t -q -c "select 1" > /dev/null 2>&1 || { echo "COULD NOT RUN catalog: psql"; exit 2; }
     echo "PASS management.preflight"
     echo "PASS auth.other-settings"
     if [ "${STUB_PROBE_FAIL:-}" = yes ]; then
@@ -1141,8 +1143,8 @@ case_production_no_write() {
   st_check "psql was called at least six times" test "$(seen_n psql-env)" -ge 6
   st_check "every psql call saw default_transaction_read_only=on last in PGOPTIONS" \
     test "$(grep -vc "^opts=-c default_transaction_read_only=on cas=$" "$ST_STATE/psql-env")" = 0
-  st_check "the probe's own psql call ran read-only too" \
-    test "$(grep -c "^psql -X -w -A -t -q -c select 1$" "$ST_CALLS")" -ge 2
+  st_check "the probe's own psql call opened its session read-only too" \
+    test "$(grep -c "^psql -q -c set default_transaction_read_only = on -X -w -A -t -q -c select 1$" "$ST_CALLS")" -ge 2
   st_check "the settings command ran once, as a read" \
     test "$(cat "$ST_STATE/settings-calls")" = "read -c default_transaction_read_only=on"
   st_assert_not_called "^terraform "
@@ -1203,6 +1205,20 @@ case_production_asks_for_what_the_shell_lacks() {
   st_check "no production ref or project id in the output or the record" \
     sh -c '! grep -qF -e "$1" -e "$2" "$3" "$4"' _ "$PROD_REF" "$PROD_PROJECT" "$ST_OUT" "$REC"
   unset PGPASSFILE STUB_PUB
+}
+
+case_production_read_only_through_a_pooler_that_drops_options() {
+  st_scenario production-is-read-only-through-a-pooler-that-drops-startup-options
+  fresh_state
+  prod_env
+  export STUB_POOLER_DROPS_OPTIONS=yes
+  downstream_root
+  rec_new prod-pooler
+  run prod-pooler --part production --downstream-root "$DOWN" --record "$REC"
+  st_assert_status 0
+  rec_has "PG_READ_ONLY=on"
+  rec_has "PRODUCTION_WRITES=none"
+  unset STUB_POOLER_DROPS_OPTIONS
 }
 
 case_production_refuses_staging_ref() {
@@ -1327,7 +1343,7 @@ CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_staging_auth_per_client_by_the_auth_log case_staging_auth_budget_none_from_5
   case_staging_auth_refuses_a_secrets_file case_production_refuses_a_secrets_file
   case_production_no_write case_production_findings_are_recorded_not_gated case_production_asks_for_what_the_shell_lacks
-  case_production_refuses_staging_ref
+  case_production_read_only_through_a_pooler_that_drops_options case_production_refuses_staging_ref
   case_production_refuses_another_ref case_production_refuses_port_6543 case_production_refuses_other_unsafe_starts
   case_production_resume_runs_the_safety_checks"
 

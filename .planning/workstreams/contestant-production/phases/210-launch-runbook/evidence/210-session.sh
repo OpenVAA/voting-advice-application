@@ -14,8 +14,9 @@
 #
 # The production part makes the pre-launch checks on the production project,
 # attended, and writes nothing to it, by construction: every psql call runs with
-# PGOPTIONS='-c default_transaction_read_only=on', so the database refuses any
-# write; CONTESTANT_ACCESS_SET is unset for every call of the settings command,
+# PGOPTIONS='-c default_transaction_read_only=on' and opens its session with
+# the same setting, which a session pooler cannot drop, so the database refuses
+# any write; the probe's psql is given the same through PROBE_PSQL; CONTESTANT_ACCESS_SET is unset for every call of the settings command,
 # which then only reads; no Terraform runs; aws is asked only for
 # sts get-caller-identity, logs start-query and logs get-query-results; and the
 # one POST is check 1's, which the function refuses before it reads anything.
@@ -1522,10 +1523,13 @@ exit_trap_staging_auth() { return 0; }
 
 # Every psql call of the production part: a read-only transaction, no settings
 # value, and the project id as the only input. PGOPTIONS is given whole here,
-# so nothing the shell set can reopen a writable transaction.
+# so nothing the shell set can reopen a writable transaction. A session pooler
+# does not pass startup options on, so the session's first command sets the
+# same default; -q keeps its command tag out of the output.
+RO_SET='set default_transaction_read_only = on'
 ro_psql() {
   env -u CONTESTANT_ACCESS_SET PGOPTIONS='-c default_transaction_read_only=on' \
-    PUBLIC_PROJECT_ID="$PROD_PROJECT_ID" psql "$@"
+    PUBLIC_PROJECT_ID="$PROD_PROJECT_ID" psql -q -c "$RO_SET" "$@"
 }
 sha8() {
   if command -v shasum > /dev/null 2>&1; then
@@ -1671,7 +1675,9 @@ production_step7() {
     emit "PROBE_EXIT=not-run reason=no-probe-in-the-checkout"
     return 0
   fi
-  (cd "$PROBE_CHECKOUT" && node infra/scripts/probe-hosted.mjs --root "$DOWNSTREAM_ROOT") \
+  printf '#!/bin/sh\nexec psql -q -c %s "$@"\n' "'$RO_SET'" > "$SCRATCH/ro-psql"
+  chmod 700 "$SCRATCH/ro-psql"
+  (cd "$PROBE_CHECKOUT" && PROBE_PSQL="$SCRATCH/ro-psql" node infra/scripts/probe-hosted.mjs --root "$DOWNSTREAM_ROOT") \
     > "$SCRATCH/probe.out" 2> /dev/null
   rc=$?
   emit "PROBE_EXIT=$rc"
