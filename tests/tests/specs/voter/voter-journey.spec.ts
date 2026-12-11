@@ -1656,13 +1656,13 @@ test.describe('number-scale boundary matching', () => {
 });
 
 test.describe('ranking matching', () => {
-  test('re-ranking the ranking question moves every candidate who ranked it by the same distance, and restoring it restores the scores', async ({
+  test('re-ranking the ranking question lowers the scores of the candidates who ranked it otherwise, keeps their order, and restoring it restores the scores', async ({
     page,
     resultsPage
   }) => {
     test.setTimeout(JOURNEY_TEST_MAX); // reason: reuses the full located walk, re-answers twice through the menu — same ceiling as the journey test.
 
-    // Every candidate template ranks Base-9 ['a', 'b'], as the walk does, so a new voter ranking adds the same distance to every candidate who answered it: both polar scores drop and their order holds. ['d', 'c'] disagrees with ['a', 'b'] on 5 of the 6 choice pairs.
+    // Every candidate template ranks Base-9 ['a', 'b'], as the walk does, so a new voter ranking adds the same distance to every candidate who answered it: both polar scores drop and their order holds. ['d', 'c'] orders four of the six choice pairs (a–c, a–d, b–c, b–d) opposite to ['a', 'b'], and each of the other two (a–b, c–d) on one side only, at half the distance.
     let before = { max: 0, min: 0 };
 
     await test.step('max walk on the Regional election: POLAR_MAX scores above POLAR_MIN', async () => {
