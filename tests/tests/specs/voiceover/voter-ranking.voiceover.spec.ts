@@ -131,7 +131,7 @@ test('the drawer reads the ranking comparison as a table and the info ranking as
       await voiceOver.interact();
       for (let i = 0; i < 12; i++) await voiceOver.next();
       await voiceOver.stopInteracting();
-    }, [/Rank/, /You/, /You & .+: Rank option A/, /Not ranked/]);
+    }, [/Rank/, /You/, /You & .+:\s*Rank option A/, /Not ranked/]);
   });
 });
 

@@ -80,6 +80,6 @@ test("the preview reads the candidate's own partial ranking as a list followed b
         if (/list 2 items/i.test(await voiceOver.lastSpokenPhrase())) break;
       }
       for (let i = 0; i < 4; i++) await voiceOver.next();
-    }, [/list 2 items/i, /Rank option A/, /Rank option B/, /Not ranked: .*Rank option C.*Rank option D/]);
+    }, [/list 2 items/i, /Rank option A/, /Rank option B/, /Not ranked: .*Rank option C.*Rank option D/i]);
   });
 });

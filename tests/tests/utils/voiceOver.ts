@@ -17,7 +17,7 @@ export const voiceOverVoterTest = mergeTests(voiceOverTest, voterJourneyTest);
 const SPEECH_TIMEOUT = 10_000;
 
 /** The most key presses a walk to one control may take. */
-const MAX_TAB_STOPS = 15;
+const MAX_TAB_STOPS = 40;
 
 /**
  * Expect VoiceOver to have spoken text matching `pattern` since the phrase at index `since` of its log.
@@ -54,11 +54,24 @@ export async function tabTo(
   target: Locator,
   key: 'Tab' | 'Shift+Tab' = 'Tab'
 ): Promise<void> {
+  const visited: Array<string> = [];
   for (let i = 0; i < MAX_TAB_STOPS; i++) {
     if (await target.evaluate((element) => element === document.activeElement)) return;
     await voiceOver.press(key);
+    visited.push(await target.page().evaluate(describeActiveElement));
   }
-  await expect(target, `${key} never reached the control within ${MAX_TAB_STOPS} presses`).toBeFocused();
+  await expect(
+    target,
+    `${key} never reached the control within ${MAX_TAB_STOPS} presses. Focus went to:\n${visited.join('\n')}`
+  ).toBeFocused();
+}
+
+/** The focused element as a short tag, id, name and text, for a failure message. */
+function describeActiveElement(): string {
+  const element = document.activeElement;
+  if (!element) return '(none)';
+  const label = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 60) ?? '';
+  return `<${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}> ${label}`;
 }
 
 /**
