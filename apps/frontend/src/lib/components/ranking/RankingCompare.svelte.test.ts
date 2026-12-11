@@ -1,0 +1,166 @@
+/**
+ * `RankingCompare` showing an entity's ranking beside the voter's as a captioned table: a row per rank, the entity's choice left and the voter's right, a rank both sides gave the same choice as one cell spanning both sides, and a last row with each side's unranked choices. A message is its key followed by its parameters as JSON.
+ */
+
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { choices, msg } from './__tests__/rankingTestHarness.svelte';
+import type { Id } from '@openvaa/core';
+import type { RankingCompareProps } from './RankingCompare.type';
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t: msg })
+}));
+
+const { default: RankingCompare } = await import('./RankingCompare.svelte');
+
+const OPTIONS = choices(4);
+const SEPARATOR = msg('common.multipleAnswerSeparator');
+const YOU = msg('questions.answers.yourAnswer');
+const ENTITY = 'TP';
+const CAPTION = 'Question';
+
+let cleanups: Array<() => void> = [];
+
+afterEach(() => {
+  cleanups.forEach((cleanup) => cleanup());
+  cleanups = [];
+});
+
+/** Mount the table with choices A–D and return its target. */
+function render(
+  entityAnswer: Array<Id>,
+  voterAnswer: Array<Id>,
+  props: Partial<RankingCompareProps> = {}
+): HTMLElement {
+  const target = document.createElement('div');
+  document.body.appendChild(target);
+  const component = mount(RankingCompare, {
+    target,
+    props: { options: OPTIONS, entityAnswer, voterAnswer, entityLabel: ENTITY, caption: CAPTION, ...props }
+  });
+  flushSync();
+  cleanups.push(() => {
+    unmount(component);
+    target.remove();
+  });
+  return target;
+}
+
+function table(target: HTMLElement): HTMLTableElement {
+  return target.querySelector<HTMLTableElement>('[data-testid="ranking-compare"]')!;
+}
+
+function rankRows(target: HTMLElement): Array<HTMLTableRowElement> {
+  return [...target.querySelectorAll<HTMLTableRowElement>('[data-testid="ranking-compare-row"]')];
+}
+
+/** Each rank row's data cells as their visible text, a shared cell as one entry. */
+function cellTexts(target: HTMLElement): Array<Array<string>> {
+  return rankRows(target).map((row) =>
+    [...row.querySelectorAll('td')].map(
+      (td) =>
+        td
+          .querySelector('[data-testid="ranking-compare-item"] [data-testid="ranking-compare-label"]')
+          ?.textContent?.trim() ?? ''
+    )
+  );
+}
+
+function unrankedRow(target: HTMLElement): HTMLTableRowElement | null {
+  return target.querySelector<HTMLTableRowElement>('[data-testid="ranking-compare-unranked"]');
+}
+
+function notRankedList(labels: Array<string>): string {
+  return msg('components.ranking.notRankedList', { options: labels.join(SEPARATOR) });
+}
+
+describe('RankingCompare', () => {
+  it('captions the table and heads its columns with the rank, the entity and the voter', () => {
+    const target = render(['a', 'b'], ['a', 'b']);
+    const t = table(target);
+    expect(t.tagName).toBe('TABLE');
+    expect(t.caption?.textContent?.trim()).toBe(CAPTION);
+    expect(t.caption?.classList.contains('sr-only')).toBe(true);
+    const headers = [...t.querySelectorAll('thead th')];
+    expect(headers.map((th) => th.textContent?.trim())).toEqual([msg('components.ranking.rankHeader'), ENTITY, YOU]);
+    expect(headers[0].classList.contains('sr-only')).toBe(true);
+    expect(headers.slice(1).map((th) => th.getAttribute('scope'))).toEqual(['col', 'col']);
+    for (const th of headers.slice(1)) expect(th.className).toContain('text-secondary text-xs font-normal uppercase');
+  });
+
+  it('shows a rank both sides gave the same choice as one cell spanning both sides and named by both', () => {
+    const target = render(['a', 'b'], ['a', 'b']);
+    const rows = rankRows(target);
+    expect(rows).toHaveLength(2);
+    const shared = [...target.querySelectorAll<HTMLTableCellElement>('[data-testid="ranking-compare-shared"]')];
+    expect(shared).toHaveLength(2);
+    shared.forEach((cell, index) => {
+      expect(cell.tagName).toBe('TD');
+      expect(cell.colSpan).toBe(2);
+      const ids = cell.getAttribute('headers')!.split(' ');
+      expect(ids).toHaveLength(3);
+      for (const id of ids) expect(table(target).querySelector(`[id="${id}"]`)).not.toBeNull();
+      expect(ids[0]).toBe(rows[index].querySelector('th[scope="row"]')!.id);
+      expect(cell.querySelector('.sr-only')?.textContent).toBe(`${YOU} & ${ENTITY}: `);
+      expect(cell.textContent?.trim()).toBe(`${YOU} & ${ENTITY}: ${['A', 'B'][index]}`);
+    });
+    rows.forEach((row, index) => {
+      const th = row.querySelector('th[scope="row"]')!;
+      expect(th.querySelector('.sr-only')?.textContent).toBe(String(index + 1));
+      expect(th.querySelector('[aria-hidden="true"] > span')?.textContent).toBe(String(index + 1));
+    });
+  });
+
+  it('lists each side its unranked choices in a last row', () => {
+    const target = render(['a', 'b'], ['a', 'b']);
+    const row = unrankedRow(target)!;
+    expect(row.querySelector('th[scope="row"] .sr-only')?.textContent).toBe(msg('components.ranking.notRanked'));
+    expect([...row.querySelectorAll('td')].map((td) => td.textContent?.trim())).toEqual([
+      notRankedList(['C', 'D']),
+      notRankedList(['C', 'D'])
+    ]);
+  });
+
+  it('shows different choices at a rank in two cells and leaves a side empty past its last rank', () => {
+    const target = render(['a', 'c'], ['a', 'b', 'd']);
+    expect(cellTexts(target)).toEqual([['A'], ['C', 'B'], ['', 'D']]);
+    expect([...unrankedRow(target)!.querySelectorAll('td')].map((td) => td.textContent?.trim())).toEqual([
+      notRankedList(['B', 'D']),
+      notRankedList(['C'])
+    ]);
+  });
+
+  it('skips ids that are not among the options on either side', () => {
+    const target = render(['x', 'a'], ['a', 'y', 'b']);
+    expect(cellTexts(target)).toEqual([['A'], ['', 'B']]);
+    expect(target.querySelectorAll('[data-testid="ranking-compare-item"]')).toHaveLength(2);
+  });
+
+  it('has no unranked row when both sides rank every choice', () => {
+    const target = render(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd']);
+    expect(rankRows(target)).toHaveLength(4);
+    expect(unrankedRow(target)).toBeNull();
+  });
+
+  it('gives two tables in one document no id in common', () => {
+    const first = render(['a', 'b'], ['a', 'b']);
+    const second = render(['a', 'b'], ['a', 'b']);
+    const ids = (target: HTMLElement) => [...target.querySelectorAll('[id]')].map((element) => element.id);
+    expect(ids(first).length).toBeGreaterThan(0);
+    expect(ids(first).filter((id) => ids(second).includes(id))).toEqual([]);
+  });
+
+  it('passes other attributes to the table', () => {
+    const target = render(['a'], ['a'], { class: 'custom-class' });
+    expect(table(target).classList.contains('custom-class')).toBe(true);
+  });
+
+  it('has no WCAG 2.1 A or AA violation', async () => {
+    await expectNoAxeViolations(render(['a', 'b'], ['a', 'b']));
+    await expectNoAxeViolations(render(['a', 'c'], ['a', 'b', 'd']));
+    await expectNoAxeViolations(render(['x', 'a'], ['a', 'y', 'b']));
+    await expectNoAxeViolations(render(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd']));
+  });
+});
