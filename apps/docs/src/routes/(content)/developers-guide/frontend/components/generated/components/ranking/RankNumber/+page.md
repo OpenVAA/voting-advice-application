@@ -1,6 +1,6 @@
 # RankNumber
 
-A rank number, right-aligned in a cell as wide as the largest rank `max`, so every number column has one width however many digits a rank has. Without `n` it is an empty cell of that width.
+A rank number, aligned to the end of a cell as wide as the largest rank `max`, so every number column has one width however many digits a rank has. Without `n` it is an empty cell of that width.
 
 The number is hidden from assistive technology: the rank is part of the name of the row's controls.
 
