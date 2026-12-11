@@ -435,6 +435,28 @@ const BASE_PROJECTS: Array<Project> = [
       ]
     : []),
 
+  // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER): the ranking question walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. VoiceOver is a single instance that takes over the keyboard and the screen, so the project runs one test at a time and the Mac must be left alone while it runs: `yarn test:e2e:voiceover` through the wrapper. It only reads the base dataset and saves nothing.
+  ...(process.env.PLAYWRIGHT_VOICEOVER
+    ? [
+        {
+          name: 'voiceover-warmup',
+          testDir: './tests/setup/voiceover',
+          testMatch: /voiceover-warmup\.setup\.ts$/,
+          dependencies: ['data-setup-base', 'auth-setup']
+        },
+        {
+          name: 'voiceover',
+          testDir: './tests/specs/voiceover',
+          testMatch: /\.voiceover\.spec\.ts$/,
+          fullyParallel: false,
+          workers: 1,
+          timeout: 5 * 60 * 1000,
+          use: { ...devices['Desktop Safari'], headless: false, video: 'retain-on-failure' as const },
+          dependencies: ['voiceover-warmup']
+        }
+      ]
+    : []),
+
   // Performance budgets: page load timing assertions (default-on; disable with PLAYWRIGHT_NO_PERF).
   //
   // Tracing is OFF for this project only. Trace recording runs in the browser while the measured window is open, so its cost lands inside `timeToMatches`. Measured on the same results reload, idle dev server, 3 runs each (2026-10-03): Playwright 1.63 traced 584–611 ms, untraced 241–244 ms; Playwright 1.58 traced 213–243 ms. The budget is calibrated on a window that carries no such overhead. A failing run still prints the spec's own `Results performance:` diagnostics (time to matches, fetch count, ttfb).
