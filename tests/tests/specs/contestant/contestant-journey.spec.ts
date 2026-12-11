@@ -19,7 +19,7 @@
  *   11.   Candidate home lists the same tasks after signing in again.
  *   12.   The nominations view shows the invitation's nomination, unconfirmed, and its Return leads home; the profile renders static info + filtered questions partition + required badge on the required text question.
  *   13.   Portrait upload error paths (invalid file + oversize file) + valid upload + fill all info questions EXCEPT the required one and the first one + submit + assert the home's list as before: the required field is empty, so the profile is incomplete and the preview closed.
- *   13.6. The info ranking, a complete one, by keyboard: Save blocked by it while two of three are ranked, Move up, Start over (focus on the pool), ranked C, A, B, saved, and shown in that order after a reload.
+ *   13.6. The info ranking, a complete one, by keyboard: Save blocked by it while two of three are ranked, Move up, Start over (focus on the pool), ranked C, A, B, the pool and the ranking fitting the narrowest phone width with choice C's long word, saved, and shown in that order after a reload.
  *   14.   Revisit profile; fill the required field; submit → questions
  *         overview.
  *   15.   Questions overview shows intro message; clickStart → first
@@ -88,6 +88,7 @@ import {
 import { SIGN_IN_LINK_EMAIL_SUBJECT } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
+import { NARROW_PHONE } from '../../utils/phoneViewports';
 import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
@@ -266,6 +267,11 @@ async function removeStoredAnswer(client: SupabaseAdminClient, questionExternalI
   delete answers[question.id as string];
   await client.update('candidates', candidate.id as string, { answers });
 }
+
+/**
+ * The label of choice C of the base dataset's info ranking, whose last word is too long for a phone-width row.
+ */
+const INFO_RANKING_LABEL_C = 'Ranked info C Rechtsschutzversicherungsgesellschaften';
 
 /**
  * Tmp-dir path for the runtime-generated oversized PNG. Built once per file in `test.beforeAll` to avoid committing a 21MB binary.
@@ -813,11 +819,11 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B']);
       await contestantProfilePage.expectSaveBlockedBy(label);
       await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B', 'Ranked info C']);
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B', INFO_RANKING_LABEL_C]);
       await expect(page.getByTestId(testIds.contestant.profile.saveReason)).toBeHidden({ timeout: TIMEOUTS.page });
 
-      await input.getByRole('button', { name: /^Move Ranked info C up/ }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info C', 'Ranked info B']);
+      await input.getByRole('button', { name: new RegExp(`^Move ${INFO_RANKING_LABEL_C} up`) }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', INFO_RANKING_LABEL_C, 'Ranked info B']);
 
       // Start over empties the ranking and puts focus on the pool's first row.
       await input.getByTestId(testIds.shared.ranking.startOver).press('Enter');
@@ -825,13 +831,23 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(pool).toHaveCount(3);
       await expect(pool.first()).toBeFocused();
 
+      // At the narrowest phone width the long last word of choice C wraps inside its row, in the pool and in the ranking.
+      const projectViewport = page.viewportSize();
+      expect(projectViewport, 'the viewport to restore after the phone-width check').not.toBeNull();
+      await page.setViewportSize(NARROW_PHONE);
+      const geometry = createPageGeometry(page);
+      await geometry.expectWithinViewportWidth(input, 'the info ranking pool');
+      await geometry.expectNoHorizontalOverflow();
+      await geometry.expectNothingClipped();
+
       await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
       await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
       await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
-      await expect(rankedLabels(input)).toHaveText(['Ranked info C', 'Ranked info A', 'Ranked info B']);
-      const geometry = createPageGeometry(page);
+      await expect(rankedLabels(input)).toHaveText([INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B']);
       await geometry.expectWithinViewportWidth(input, 'the info ranking');
       await geometry.expectNoHorizontalOverflow();
+      await geometry.expectNothingClipped();
+      await page.setViewportSize(projectViewport!);
 
       // With the required field still empty, the save leads to the entity's home.
       await contestantProfilePage.submit();
@@ -840,7 +856,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
       await contestantProfilePage.reload();
       await expect(rankedLabels(contestantProfilePage.getQuestion(label).first())).toHaveText(
-        ['Ranked info C', 'Ranked info A', 'Ranked info B'],
+        [INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B'],
         { timeout: TIMEOUTS.slowPage }
       );
       await contestantProfilePage.submit();
@@ -951,7 +967,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(helper).toBeVisible();
       await expect(helper).toHaveText(/2.*3/);
 
-      // save gating across the 2..3 window. QuestionChoices.svelte never disables unchecked boxes (its `handleToggle`); over/under-selection surfaces on the caller's Save button via `isMultiChoiceCountValid` in multiChoiceValidity.ts (valid iff the count is within [effectiveMin=2, effectiveMax=3]).
+      // save gating across the 2..3 window. QuestionChoices.svelte never disables unchecked boxes (its `handleToggle`); over/under-selection surfaces on the caller's Save button through the question's `isAnswered` (valid iff the count is within [effectiveMinSelections=2, effectiveMaxSelections=3]).
       const boxes = contestantQuestionPage.choicesFor(qid);
       // 1 selected → below min → Save DISABLED.
       await boxes.nth(0).click();
@@ -965,7 +981,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await boxes.nth(2).click();
       await expect(boxes.nth(2)).toBeChecked();
       await contestantQuestionPage.expectContinueEnabled();
-      // 4 selected → over max → the 4th box still CHECKS (unchecked boxes are never disabled), but Save DISABLES (over-max is invalid: `isMultiChoiceCountValid` requires count <= effectiveMax).
+      // 4 selected → over max → the 4th box still CHECKS (unchecked boxes are never disabled), but Save DISABLES (over-max is invalid: the question's `isAnswered` requires count <= effectiveMaxSelections).
       await boxes.nth(3).click();
       await expect(boxes.nth(3)).toBeChecked();
       await contestantQuestionPage.expectContinueDisabled();
@@ -1080,9 +1096,12 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
       await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
 
+      // The overview shows a loading view until its data arrives, so the card is awaited before its ranked rows are counted.
       await page.reload();
+      await contestantQuestionsOverviewPage.expectPageVisible();
       await contestantQuestionsOverviewPage.expandAllCategories();
-      await expect(rankedLabels(card)).toHaveCount(0, { timeout: TIMEOUTS.slowPage });
+      await expect(card).toBeVisible();
+      await expect(rankedLabels(card)).toHaveCount(0);
       await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
 
       const pool = rankingPoolButtons(card);
@@ -1159,9 +1178,12 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-1\]/);
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-2\]/);
       // The info ranking saved in step 13.6, in its order, on the info tab.
-      await expectPreviewRanking(page, /\[qu-info-ranking\]/, ['Ranked info C', 'Ranked info A', 'Ranked info B'], {
-        tab: 'info'
-      });
+      await expectPreviewRanking(
+        page,
+        /\[qu-info-ranking\]/,
+        [INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B'],
+        { tab: 'info' }
+      );
       // Opinion answer round-trip: Q1 was edited to choice index 1 in step 18.
       await contestantPreviewPage.expectOpinionAnswer(/\[qu-opin-base-1-likert5\]/, 1);
       // The opinion ranking stored in step 18.8, a partial one, the candidate's own and alone: the preview has no voter side.
