@@ -3,7 +3,8 @@ phase: 216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do
 verified: 2026-12-11T11:30:00Z
 status: human_needed
 score: 4/5 roadmap success criteria verified; SC4 (INPUT-05's VoiceOver walk) needs the operator
-overrides_applied: 0
+overrides_applied: 1
+operator_ruling: "2026-12-11 — operator closed Phase 216 with the VoiceOver walk (SC4, INPUT-05) deferred to a follow-up that automates it; INPUT-05 stays unchecked until then"
 human_verification:
   - test: "The VoiceOver walk on macOS Safari and iOS Safari, and the touch checks, of 216-VOICEOVER-WALK.md"
     expected: "Every step reads as scripted; each finding is fixed and pinned by a component test, an E2E assertion or a scan, and its step re-walked"

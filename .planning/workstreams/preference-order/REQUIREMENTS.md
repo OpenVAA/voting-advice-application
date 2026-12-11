@@ -92,7 +92,7 @@ Source todo: `.planning/todos/pending/2026-11-28-preference-order-question-type.
 | INPUT-02 | Phase 213 | Complete |
 | INPUT-03 | Phase 213 | Complete |
 | INPUT-04 | Phase 213 | Complete |
-| INPUT-05 | Phase 216 | Partial — axe and locales met (216); VoiceOver walk awaits the operator (216-VOICEOVER-WALK.md) |
+| INPUT-05 | Phase 216 | Partial — axe and locales met (216); VoiceOver walk deferred by operator ruling 2026-12-11 to a follow-up that automates it (216-VOICEOVER-WALK.md) |
 | CAND-01 | Phase 214 | Complete |
 | CAND-02 | Phase 214 | Complete |
 | VOTER-01 | Phase 215 | Complete |
