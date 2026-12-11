@@ -4,3 +4,5 @@ export { default as RankNumber } from './RankNumber.svelte';
 export * from './RankNumber.type';
 export { default as RankingDisplay } from './RankingDisplay.svelte';
 export * from './RankingDisplay.type';
+export { default as RankingCompare } from './RankingCompare.svelte';
+export * from './RankingCompare.type';
