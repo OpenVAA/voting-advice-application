@@ -7,12 +7,12 @@
  *   - 1  boolean
  *   - 1  number (custom_data min/max, matchable)
  *   - 1  multipleChoiceCategorical (4 choices, minSelections 2 / maxSelections 3)
- *   - 2  preferenceOrder opinion questions: a partial ranking (5 choices, custom_data max 3) and a complete one (4 choices, no bounds)
+ *   - 2  preferenceOrder opinion questions: a partial ranking (5 choices, custom_data maxSelections 3) and a complete one (4 choices, no bounds)
  *   - 1  preferenceOrder info question: a complete ranking (4 choices, no bounds)
  *
  * Total: 29
  *
- * Every 5th question (indices 0, 5, 10, 15, 20, 25) additionally carry a `customData.terms` definition whose trigger is a word from the question's own name, so the in-text term popup (Term.svelte) renders in the demo data.
+ * Every 5th question (indices 0, 5, 10, 15, 20, 25) additionally carries a `customData.terms` definition whose trigger is a word from the question's own name, so the in-text term popup (Term.svelte) renders in the demo data.
  *
  * The latent emitter (emitters/latent/project.ts) supports number (via the defaultRandomValidEmit fallback) and multipleChoiceCategorical (mapMultiCategorical), so candidate answers for both types are emitted.
  *
@@ -22,7 +22,7 @@
  *
  * The latent emitter (installed by `pipeline.ts`) exercises the latent model for ordinal + categorical types. Boolean falls back to `defaultRandomValidEmit` — same behavior as the default generator.
  *
- * `TYPE_PLAN` contains ordinal / categorical / boolean / number / multipleChoiceCategorical / preferenceOrder enum values; no `text/date/image/multipleText` path is possible. Ranking answers come from the `defaultRandomValidEmit` fallback, within the bounds `rankingBoundsOf` reads from `custom_data`.
+ * `QUESTION_PLAN` contains only ordinal / categorical / boolean / number / multipleChoiceCategorical / preferenceOrder questions; no `text/date/image/multipleText` path is possible. Ranking answers come from the `defaultRandomValidEmit` fallback, within the bounds `rankingBoundsOf` reads from `custom_data`.
  */
 
 import type { Faker } from '@faker-js/faker';
@@ -30,26 +30,25 @@ import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../../types';
 
 type QuestionType = Enums<'question_type'>;
-type CategoryKind = 'opinion' | 'info';
 
 /** The choice count and `custom_data` bounds of a ranking question. A ranking with no bounds is complete. */
 interface RankingPlan {
-  choices: number;
-  customData?: { max: number };
+  choiceCount: number;
+  customData?: { maxSelections: number };
 }
 
 /** A plan entry: a ranking carries its ranking plan, every other type none. */
 type PlanEntry =
-  | { type: Exclude<QuestionType, 'preferenceOrder'>; kind: CategoryKind }
-  | { type: 'preferenceOrder'; kind: CategoryKind; ranking: RankingPlan };
+  | { type: Exclude<QuestionType, 'preferenceOrder'>; categoryType: Exclude<Enums<'category_type'>, 'default'> }
+  | { type: 'preferenceOrder'; categoryType: Exclude<Enums<'category_type'>, 'default'>; ranking: RankingPlan };
 
 /** An opinion question of a type other than a ranking. */
 function opinion(type: Exclude<QuestionType, 'preferenceOrder'>): PlanEntry {
-  return { type, kind: 'opinion' };
+  return { type, categoryType: 'opinion' };
 }
 
 /**
- * Per-index plan: the question type, the kind of category the question goes to and, for a ranking, its choice count and bounds. Length is exactly 29 (questions count).
+ * Per-index plan: the question type, the category type the question goes to and, for a ranking, its choice count and bounds. Length is exactly 29 (questions count).
  *
  *   Indices  0..17 → 18 × singleChoiceOrdinal
  *   Indices 18..22 →  5 × singleChoiceCategorical
@@ -60,15 +59,15 @@ function opinion(type: Exclude<QuestionType, 'preferenceOrder'>): PlanEntry {
  *   Index      27  →  1 × preferenceOrder, complete (4 choices)
  *   Index      28  →  1 × preferenceOrder, complete (4 choices), info
  */
-const TYPE_PLAN: ReadonlyArray<PlanEntry> = [
+const QUESTION_PLAN: ReadonlyArray<PlanEntry> = [
   ...Array.from({ length: 18 }, () => opinion('singleChoiceOrdinal')),
   ...Array.from({ length: 5 }, () => opinion('singleChoiceCategorical')),
   opinion('boolean'),
   opinion('number'),
   opinion('multipleChoiceCategorical'),
-  { type: 'preferenceOrder', kind: 'opinion', ranking: { choices: 5, customData: { max: 3 } } },
-  { type: 'preferenceOrder', kind: 'opinion', ranking: { choices: 4 } },
-  { type: 'preferenceOrder', kind: 'info', ranking: { choices: 4 } }
+  { type: 'preferenceOrder', categoryType: 'opinion', ranking: { choiceCount: 5, customData: { maxSelections: 3 } } },
+  { type: 'preferenceOrder', categoryType: 'opinion', ranking: { choiceCount: 4 } },
+  { type: 'preferenceOrder', categoryType: 'info', ranking: { choiceCount: 4 } }
 ];
 
 /**
@@ -134,7 +133,7 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
         'Templates using this override must populate `question_categories.fixed[]` (or `count`).'
     );
   }
-  if (infoCats.length === 0 && TYPE_PLAN.some((p) => p.kind === 'info')) {
+  if (infoCats.length === 0 && QUESTION_PLAN.some((p) => p.categoryType === 'info')) {
     throw new Error(
       'questionsOverride: expected an info question category in ctx.refs.question_categories for the info question. ' +
         "Templates using this override must declare one with `category_type: 'info'`."
@@ -143,17 +142,17 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
 
   const rows: Array<Record<string, unknown>> = [];
   let opinionIndex = 0;
-  for (let i = 0; i < TYPE_PLAN.length; i++) {
-    const plan = TYPE_PLAN[i];
-    const { type, kind } = plan;
-    const category = kind === 'info' ? infoCats[0] : opinionCats[opinionIndex++ % opinionCats.length];
+  for (let i = 0; i < QUESTION_PLAN.length; i++) {
+    const plan = QUESTION_PLAN[i];
+    const { type, categoryType } = plan;
+    const category = categoryType === 'info' ? infoCats[0] : opinionCats[opinionIndex++ % opinionCats.length];
     const row: Record<string, unknown> = {
       external_id: `${externalIdPrefix}q_${String(i).padStart(3, '0')}`,
       project_id: projectId,
       type,
       name: { en: capitalize(faker.lorem.sentence({ min: 6, max: 12 }).replace(/\.$/, '?')) },
-      allow_open: kind === 'opinion',
-      required: kind === 'opinion',
+      allow_open: categoryType === 'opinion',
+      required: categoryType === 'opinion',
       sort_order: i,
       category: { external_id: category.external_id }
     };
@@ -174,7 +173,7 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
       row.choices = buildCategoricalChoices(faker, 4);
       row.custom_data = { filterable: true, minSelections: 2, maxSelections: 3 };
     } else if (plan.type === 'preferenceOrder') {
-      row.choices = buildCategoricalChoices(faker, plan.ranking.choices);
+      row.choices = buildCategoricalChoices(faker, plan.ranking.choiceCount);
       if (plan.ranking.customData) row.custom_data = { ...plan.ranking.customData };
     }
     // boolean: no choices (QuestionsGenerator pattern — boolean is schema-free).
