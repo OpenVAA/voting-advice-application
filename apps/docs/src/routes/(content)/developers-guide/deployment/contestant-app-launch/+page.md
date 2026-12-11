@@ -164,7 +164,7 @@ On the production project, on 2026-12-11, the seven checks were made in read-onl
 **When:** in the same period, on staging or on a local stack, because on the production project they would write accounts, need a real person's bank identity or change its configuration.
 
 - **A bank sign-in completes.** On staging, a bank sign-in reaches the Contestant App. On production it would need a real person's bank identity and would create an account. On staging, on 2026-12-11, a sign-in with a real person's bank identity completed and landed in the Contestant App: staging's identity provider accepts real identities, not only the provider's test identities.
-- **The shared per-address sign-in budget.** Measured on staging, because it writes test accounts and drives the auth service into its rate limit. The result is recorded under [Known residuals](/developers-guide/backend/authentication#known-residuals) of the authentication page.
+- **The shared per-address sign-in budget.** Not yet measured: on staging, on 2026-12-11, neither half of the check was run. It is made on staging, not on production, because it writes test accounts and drives the auth service into its rate limit. Until it is measured, the budget is treated as shared, and `rate_limit_token_refresh` is sized for a shared budget. The check and its two remedies are under [Known residuals](/developers-guide/backend/authentication#known-residuals) of the authentication page.
 - **The identity callback's secret unset on the function's side.** With the function's secret unset, a POST that carries the header is answered `500 {"result":"configuration"}`, and the function's log names `IDENTITY_CALLBACK_SERVER_SECRET`. [`serverCredential.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/identity-callback/serverCredential.test.ts) pins that a missing secret raises the configuration error naming the variable, which the function answers as `configuration`. It was not observed on the local stack: on 2026-12-08 its edge runtime carried the secret and answered a wrong header `401 {"result":"refused"}`.
 - **The secret unset on the frontend's side** cannot be reached: while an identity provider is configured, the frontend server refuses to start without `IDENTITY_CALLBACK_SERVER_SECRET` ([`requiredEnv.test.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/startup/requiredEnv.test.ts)), so a task without it never starts and the circuit breaker rolls the release back, as [Incident: rolling back](#incident-rolling-back) describes.
 
@@ -263,9 +263,12 @@ T=infra/envs/nuorten-2027/aws
 CLUSTER=$(terraform -chdir="$T" output -raw cluster_name)    # openvaa-nuorten-2027
 SERVICE=$(terraform -chdir="$T" output -raw service_name)    # openvaa-nuorten-2027-frontend
 
-# Record the digest that runs now, for the restore
-R=$(infra/scripts/running-image-digest.sh --cluster "$CLUSTER" --service "$SERVICE" \
-  | sed -n 's/^running_image_digest=//p')
+# Record the digest that runs now, for the restore. The status is read on the
+# next line, never through a pipe; any status but 0 stops the rollback here
+infra/scripts/running-image-digest.sh --cluster "$CLUSTER" \
+  --service "$SERVICE" > ~/running-image.txt
+echo "status=$?"
+R=$(sed -n 's/^running_image_digest=//p' ~/running-image.txt)
 
 # The earlier image's digest, by its tag, the full commit id
 P=$(aws ecr describe-images --repository-name <repository> \
@@ -278,7 +281,7 @@ aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
 curl -sS https://nuortenvaalikone.openvaa.org/api/health
 ```
 
-`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected: `R` and `P` are both `sha256:` digests and differ. The plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`; any other plan is not applied. After the apply the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, make the same plan, apply, wait and health read with `R`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
+`<repository>` is the last part of `registry_url` in the root's `terraform.tfvars`. Expected: the digest read prints `status=0`, and `~/running-image.txt` holds the `running_task_definition=` and `running_image_digest=` lines. Any other status stops the rollback, because the restore would have no recorded digest. `~/running-image.txt` is kept as the written record of `R` until the restore is made. `R` and `P` are both `sha256:` digests and differ. The plan's changes are exactly the replacement of `module.frontend.aws_ecs_task_definition.app` and the update of `module.frontend.aws_ecs_service.app`; any other plan is not applied. After the apply the service is stable and `/api/health` answers `{"status":"ok","build":"<last good commit>"}`. To restore the recorded release, make the same plan, apply, wait and health read with `R`. The Terraform state names `P` until the next deploy, whose push to `deploy/nuorten-2027` builds and applies a fresh digest, so nothing is left drifting. The hand-plan form is the one of [§ How a hand plan names the image](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#how-a-hand-plan-names-the-image) of the infrastructure README, and the rule against an apply beside a run is in its [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery).
 
 On staging, on 2026-12-11, the second layer was rehearsed with the newest image in the registry other than the running one. The plan made exactly the two expected changes, and 182 seconds after the apply began the service was stable and `/api/health` served the earlier build; a request loop through the public name counted 189 requests over the change, none answered other than 2xx. The restore with the recorded digest served the running build again, with 131 requests and none other than 2xx, and a plan with that digest afterwards showed no changes. On an Apple silicon workstation the hand plans need a native arm64 `terraform`: there, an Intel build did not start the AWS provider within terraform's 60-second plugin start limit.
 
@@ -324,3 +327,4 @@ The figure was measured against an assumed peak of **50 sign-ins a minute**: 5,0
 
 - A static page served by the CDN while the frontend is down. Until one exists, visitors then see the CDN's own error answer.
 - An automatic rollback when a deploy's smoke run fails. A release that starts but fails its checks is rolled back by hand, as [Incident: rolling back](#incident-rolling-back) describes.
+- A measured answer to whether the auth service counts the Contestant App's sign-ins per client or once for the whole deployment. Until the check under [Checks made off production](#checks-made-off-production) is made, the budget is treated as shared.
