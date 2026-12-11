@@ -4,15 +4,15 @@ milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: Not started
 status: executing
-stopped_at: Completed 214-01-PLAN.md
-last_updated: "2026-12-11T00:16:58.938Z"
+stopped_at: Completed 214-02-PLAN.md
+last_updated: "2026-12-11T02:25:32.475Z"
 last_activity: 2026-12-11
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 11
-  completed_plans: 10
-  percent: 50
+  completed_plans: 11
+  percent: 67
 ---
 
 # Project State
@@ -27,17 +27,17 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 ## Current Position
 
 Phase: 214
-Plan: 1 of 2
+Plan: 2 of 2
 Status: Ready to execute
 Last activity: 2026-12-11
 
-Progress: [█████████░] 91%
+Progress: [██████████] 100%
 
 ## Progress
 
 **Phases Complete:** 0 of 6
 **Current Plan:** Not started
-**Last full run on record:** `tests/e2e-runs/213-full-r2`, 1018/1018 at `703288f33` (Phase 213's review-fix closing run). It is the baseline for Phases 214 and 215.
+**Last full run on record:** `tests/e2e-runs/214-full`, 1018/1018 at `5025cf974` (Phase 214's closing run, made after its review fixes). It is the baseline Phase 215's closing run is judged against.
 
 ## Performance Metrics
 
@@ -111,6 +111,6 @@ Progress: [█████████░] 91%
 
 ## Session Continuity
 
-Last session: 2026-12-11T00:16:58.914Z
-Stopped at: Completed 214-01-PLAN.md
+Last session: 2026-12-11T02:25:32.455Z
+Stopped at: Completed 214-02-PLAN.md
 Resume file: None
