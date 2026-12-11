@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
-current_plan: 1
+current_plan: None (milestone complete)
 status: milestone_complete
-stopped_at: Milestone complete (Phase 216 was final phase)
-last_updated: 2026-12-11T09:22:02.042Z
-last_activity: 2026-12-11
+stopped_at: Milestone v2.19 completed and archived
+last_updated: "2026-12-11T11:12:25.356Z"
+last_activity: 2026-12-11 — Milestone v2.19 completed and archived
 progress:
   total_phases: 6
   completed_phases: 6
@@ -19,23 +19,21 @@ progress:
 
 ## Project Reference
 
-See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-09) and `ROADMAP.md` in the same directory. `.planning/PROJECT.md` has no v2.19 section yet.
+See: `.planning/PROJECT.md` (updated 2026-12-11 after v2.19). The milestone is archived: `.planning/milestones/v2.19-ROADMAP.md`, `v2.19-REQUIREMENTS.md`, `v2.19-MILESTONE-AUDIT.md` and `v2.19-phases/`; the `MILESTONES.md` entry is at the top of `.planning/MILESTONES.md`. This workstream's `REQUIREMENTS.md` is removed for the next milestone.
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Milestone complete
+**Current focus:** v2.19 shipped; planning the next milestone of this workstream (none started)
 
 ## Current Position
 
-Phase: 216
-Plan: 4 of 4
-Status: Milestone complete
-Last activity: 2026-12-11
-
-Progress: [██████████] 100%
+Phase: Milestone v2.19 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-11 — Milestone v2.19 completed and archived
 
 ## Progress
 
-**Phases Complete:** 6 of 6
+**Phases Complete:** 6 of 6 (archived to `.planning/milestones/v2.19-phases/`)
 **Current Plan:** None (milestone complete)
 **Last full run on record:** `tests/e2e-runs/v2.19-debt-full`, 1027/1027 at `36e24477b` (the milestone audit's tech-debt pass; `216-full`'s 1027 + 0). It is the baseline the next closing run is judged against.
 
@@ -102,7 +100,8 @@ Progress: [██████████] 100%
 
 ### Pending Todos
 
-- [2026-11-28] [frontend] Implement preference-order (ranked) question type — `.planning/todos/pending/2026-11-28-preference-order-question-type.md` — the milestone's source todo (GitHub issue #98); closed at milestone end.
+- The milestone's source todo (`2026-11-28-preference-order-question-type.md`, GitHub issue #98) was closed at milestone completion and moved to `.planning/todos/completed/`.
+
 - [2026-12-11] [testing] Automate the ranking question's VoiceOver and touch walk — `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md` — INPUT-05's deferred half (operator ruling 2026-12-11).
 
 ### Blockers/Concerns
@@ -111,12 +110,22 @@ None.
 
 ## Deferred Items
 
+Items acknowledged and deferred at milestone close on 2026-12-11 (pre-close artifact audit: 1 open item, acknowledged):
+
+| Category | Item | Status |
+|----------|------|--------|
+| verification_gap | Phase 216: 216-VERIFICATION.md (SC4, the INPUT-05 walk below) | human_needed, closed by operator ruling 2026-12-11 |
+
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
-| Accessibility (INPUT-05) | VoiceOver (macOS, iOS) and touch walk of `phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VOICEOVER-WALK.md`, to be automated — `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md` | Deferred by operator ruling; INPUT-05 partial | 2026-12-11 | v2.19 |
+| Accessibility (INPUT-05) | VoiceOver (macOS, iOS) and touch walk of `.planning/milestones/v2.19-phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VOICEOVER-WALK.md`, to be automated — `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md` | Deferred by operator ruling; INPUT-05 partial | 2026-12-11 | v2.19 |
 
 ## Session Continuity
 
 Last session: 2026-12-11T05:59:03.925Z
 Stopped at: Completed 216-04-PLAN.md; 216-REVIEW-FIX.md and 216-VERIFICATION.md written
 Resume file: None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

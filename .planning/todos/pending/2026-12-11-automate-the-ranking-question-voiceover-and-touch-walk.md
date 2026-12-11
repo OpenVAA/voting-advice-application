@@ -8,9 +8,9 @@ keywords: [preference-order, ranking-input, voiceover, input-05, touch, drag, ar
 source: "v2.19 milestone audit; operator ruling 2026-12-11 (Phase 216, INPUT-05 SC4)"
 requirements: [INPUT-05]
 files:
-  - .planning/workstreams/preference-order/phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VOICEOVER-WALK.md
-  - .planning/workstreams/preference-order/phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VERIFICATION.md
-  - .planning/workstreams/preference-order/v2.19-MILESTONE-AUDIT.md
+  - .planning/milestones/v2.19-phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VOICEOVER-WALK.md
+  - .planning/milestones/v2.19-phases/216-ranking-questions-end-to-end-seed-data-specs-sign-off-and-do/216-VERIFICATION.md
+  - .planning/milestones/v2.19-MILESTONE-AUDIT.md
   - apps/frontend/src/lib/components/ranking
   - tests/tests/specs
 ---
@@ -26,7 +26,7 @@ and usable with a screen reader and by touch. The axe half (route-level scans in
 steps T1–T6) and never walked.
 
 **Operator ruling 2026-12-11:** Phase 216 is closed with the walk deferred to a follow-up that automates it.
-INPUT-05 stays unchecked in the workstream's REQUIREMENTS.md and is marked partial; the milestone audit records it as
+INPUT-05 stays unchecked in the archived requirements (`.planning/milestones/v2.19-REQUIREMENTS.md`) and is marked partial; the milestone audit records it as
 accepted, operator-deferred debt (`216-VERIFICATION.md` `operator_ruling`, `overrides_applied: 1`).
 
 ## Solution
@@ -45,4 +45,4 @@ expects, and keep a short manual residue only for what cannot be observed.
   Rotation can be approximated by a viewport change mid-ranking.
 - Each new assertion is seen red under a local mutation of the behaviour it pins, as the Phase 216 axe scans were.
 - Whatever remains manual is listed with its reason. When every step is automated or ruled N/A, INPUT-05 may be
-  checked in REQUIREMENTS.md by the operator.
+  checked in `.planning/milestones/v2.19-REQUIREMENTS.md` by the operator.

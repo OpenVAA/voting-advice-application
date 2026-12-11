@@ -8,6 +8,14 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Last Shipped (workstream `preference-order`): v2.19 Preference-Order Question Type
+
+**Status:** ✅ SHIPPED 2026-12-11. 6 phases (211-216), 17 plans. **24/25 requirements satisfied; INPUT-05 partial by operator ruling (2026-12-11).** Milestone-close gate: full E2E `tests/e2e-runs/v2.19-debt-full` **1027/1027** at `36e24477b`; audit `tech_debt` with every item resolved but the deferred walk; Nyquist validation compliant for all six phases. Archives: `.planning/milestones/v2.19-ROADMAP.md`, `v2.19-REQUIREMENTS.md`, `v2.19-MILESTONE-AUDIT.md`, `v2.19-phases/`.
+
+**Delivered:** A question can ask for a ranking of its choices (`QUESTION_TYPE.PreferenceOrder`, GitHub issue #98). Candidates answer it in the Contestant App, voters answer it in the question flow, it counts in matching when it is an opinion question (pairwise subdimensions: normalised Kendall tau for complete rankings, penalty-½ for partial ones, no change to the matching package's distance, space or weights), parties without their own ranking are matched on a Borda count of their candidates', and voters see a candidate's ranking and its comparison with their own on the entity's page. One accessible `RankingInput`, on an `OrderedSelection` class shared with the ordered multiple-choice input, serves both apps; the database validates ranking questions and answers; the demo template and the base E2E dataset carry ranking questions.
+
+**Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
+
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
 **Goal:** The Contestant App is ready for its first real deployment — Nuorten vaalikone 2027 (`OpenVAA/deploy-nuortenvaalikone`, `https://nuortenvaalikone.openvaa.org`) — where candidates of the 2027 parliamentary election register themselves with bank ID, define their own nomination, and fill in their profile and answers in Finnish, Swedish or English.
@@ -380,8 +388,35 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 - ✓ Forkable `example` environment (INFRA-19) — the three `example` roots are validated and planned with mock providers on every pull request and no workflow can apply them — v2.17 (Phase 187)
 - ✓ Secrets only in the pipeline and in state (SUPA-08) — the `staging` environment holds the Supabase access token, database password and alert address, `staging-destroy` holds none; no plan is uploaded as an artifact; the state bucket is encrypted, versioned and blocks public access — v2.17 (Phase 187)
 - ✓ Supabase publishable and secret keys (FUT-02) — the frontend, the three Edge Functions, the storage cleanup trigger (migration 00006), the bootstrap, the Terraform outputs, the task environment, CI and the operator tooling run on the publishable and secret keys; staging's legacy `anon` and `service_role` keys are disabled by Terraform (`legacy_api_keys_enabled = false`) and a legacy key is refused with 401; the frontend refuses a privileged key as its publishable key; full E2E 750/750, CI 13/13, staging serving the closing code — v2.17 (Phase 189.1.2)
+- ✓ Preference-order question in `@openvaa/data` (DATA-01) — `PreferenceOrderQuestion` with choices and optional `min`/`max`; with neither set only a complete ranking is valid — v2.19 (Phase 211)
+- ✓ Ranking answer validity (DATA-02) — unique choice ids within the bounds, removed choices dropped in order, `[]` unanswered — v2.19 (Phase 211)
+- ✓ Ranking answers format as ordered choice labels (DATA-03) — v2.19 (Phase 211)
+- ✓ Pairwise ranking encoding in `@openvaa/core` (MATCH-01) — one subdimension per choice pair, shared by `data` and `matching` — v2.19 (Phase 211)
+- ✓ Kendall tau / penalty-½ distance (MATCH-02) — unit tests reproduce the research's worked distances and exhaustive properties — v2.19 (Phase 211)
+- ✓ A ranking question is one question and one `SubMatch` (MATCH-03) — no change to distance, space or weighting code — v2.19 (Phase 211)
+- ✓ All-missing voter answers drop out of matching (MATCH-04) — also fixes the multiple-choice crash — v2.19 (Phase 211)
+- ✓ Party ranking imputed by Borda count (MATCH-05) — the partial ranking the scores support, ending before the first tie — v2.19 (Phase 211)
+- ✓ `preferenceOrder` question type in the database (DB-01) — choices and bounds validated, pgTAP per refusal — v2.19 (Phase 212)
+- ✓ Ranking answers validated in the database (DB-02) — duplicates, unknown ids and out-of-bounds counts refused, migration 00026 — v2.19 (Phase 212)
+- ✓ `app-shared`, generated types and bulk import know the type (DB-03) — v2.19 (Phase 212)
+- ✓ Shared ranking input (INPUT-01) — tap/Enter to rank, Move up/Move down, mouse, pen and touch drag, never drag-only — v2.19 (Phase 213)
+- ✓ Ranking announcements and focus (INPUT-02) — every action announced, focus never on the page body — v2.19 (Phase 213)
+- ✓ Remove or Start over (INPUT-03) — remove per row on partial rankings, Start over on complete ones — v2.19 (Phase 213)
+- ✓ One `OrderedSelection` class (INPUT-04) — the ordered multiple-choice input runs on it with its tests unchanged — v2.19 (Phase 213)
+- ✓ Candidates answer, change and clear rankings (CAND-01) — opinion and info, saved and shown again on return — v2.19 (Phase 214)
+- ✓ Open answers on ranking opinion questions (CAND-02) — v2.19 (Phase 214)
+- ✓ Voters answer, change, skip and clear rankings (VOTER-01) — clearing deletes the answer — v2.19 (Phase 215)
+- ✓ Voters' rankings move their results (VOTER-02) — v2.19 (Phase 215)
+- ✓ Ranking info answers on entity pages (VOTER-03) — an ordered list followed by the unranked choices — v2.19 (Phase 215)
+- ✓ Ranking comparison table (VOTER-04) — entity left, voter right, captioned, shared ranks named to screen readers — v2.19 (Phase 215)
+- ✓ Ranking questions in the demo and base E2E datasets (DEV-01) — v2.19 (Phase 216)
+- ✓ E2E specs for both apps' ranking flows (DEV-02) — v2.19 (Phase 216)
+- ✓ Docs, skills and matching README describe ranking questions (DEV-03) — including the compressed distance range of a small top-k — v2.19 (Phase 216)
 
 ### Active
+
+**Carried from v2.19 (workstream `preference-order`, shipped 2026-12-11):**
+- [ ] INPUT-05 remainder — the ranking input's VoiceOver (macOS, iOS) and touch walk, to be automated (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`); the axe and seven-locale halves are met
 
 **Active milestone: v2.16 Contestant App — Registration Modes & Multi-Entity Editing** (started 2026-10-04; see Current Milestone section above). Requirements with REQ-IDs are defined in `.planning/REQUIREMENTS.md`; phases continue from 169 → start at 170. The todo "Generalize candidate app to support parties as first-class registrants" is now in scope.
 
@@ -416,6 +451,7 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 - [ ] Settings & configuration paradigm reorganization
 - [ ] Generalize candidate app to support parties (organizations) as first-class registrants
 - [ ] AdminWriter rename (naming cleanup, carried from v2.4)
+- [ ] Ranking questions, from v2.19's Future Requirements: per-subdimension weights in `MatchingSpace` (weight the top of a ranking more), long-press drag from the pool on touch and auto-scroll while dragging, an "agree on X of Y pairs" summary in the comparison, a voter filter on a ranking question
 
 ### Out of Scope
 
@@ -441,6 +477,7 @@ The project is a mature monorepo used for real election deployments. As of v2.6:
 - **Publishing:** 4 packages (@openvaa/core, data, matching, filters) ready for npm with ESM output; trusted publishing (OIDC) deferred until after initial manual publish
 - **Deno validated:** Runtime works (SvelteKit, auth, E2E), evaluation deferred — research in archived `.planning/milestones/sb-v3.0-ROADMAP.md` and v2.2 records
 - **Known issues:** Local imgproxy Docker container crashes intermittently (502 on image upload — fix with `supabase stop && supabase start`, not a code issue); 165 pre-existing intra-package circular deps in `@openvaa/data` / `matching` / `filters` (the `internal.ts` barrel pattern) — explicitly out of v2.6 scope, deferred to a dedicated structural refactor milestone
+- **Question types (v2.19):** a preference-order (ranking) question type is supported end to end — data model, matching by pairwise subdimensions, database validation, one shared accessible ranking input, both apps and the comparison display. The full E2E suite is 1027 tests (`v2.19-debt-full`).
 
 ## Constraints
 
@@ -611,6 +648,11 @@ Each major initiative is a separate milestone, executed in order:
 | v2.17: Staging's legacy API keys disabled through Terraform | The Supabase module's `legacy_api_keys_enabled` is set only in the staging root's tfvars and applied in a sitting behind a one-change plan gate, with a rehearsed `--rollback`; the deployment never depends on the legacy keys again | ✓ Good (Phase 189.1.2) |
 | v2.17: Unattended operator sittings from a secrets file | Sitting scripts take `--secrets-file` (mode 600, outside the tree), answer yes to write confirmations and stop at any mismatched gate; the operator authorized Claude to run them and to approve the staging review on 2026-11-29 | — Pending (Phase 189.1.2) |
 | v2.17: Terraform 1.17.2 | Every root and module requires `~> 1.17`; state written by 1.17 is not readable by 1.16 | ✓ Good (Phase 189.1.2) |
+| v2.19: Rankings match by pairwise subdimensions | One subdimension per choice pair through a `@openvaa/core` helper gives the normalised Kendall tau (complete) and penalty-½ (partial) distances with no change to the matching package's distance, space, weights or `SubMatch` (`research/MATCHING.md`) | ✓ Good (v2.19, Phase 211) |
+| v2.19: Ranking type is both opinion and info, partial by `min`/`max` | Operator, 2026-12-09: complete when neither bound is set; "Start over" only where a complete ranking is required | ✓ Good (v2.19) |
+| v2.19: Party ranking is the partial order its Borda scores support | Operator ruling on review WR-01, 2026-12-10: the imputed ranking ends before the first tie and never breaks ties by choice order | ✓ Good (v2.19, Phase 211) |
+| v2.19: Move buttons as the accessible baseline, pointer drag as enhancement | Spikes 041-044: per-row Move up/Move down beat grab mode; pointer-events drag works on mouse and touch where native HTML5 drag and drop does not; one `OrderedSelection` shared with the ordered multiple-choice input | ✓ Good (v2.19, Phase 213) |
+| v2.19: INPUT-05's VoiceOver/touch walk deferred to automation | Operator ruling 2026-12-11: Phase 216 closed with the axe and locale halves met; the walk becomes a follow-up that automates it, INPUT-05 left partial | — Pending (todo `2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`) |
 
 ## Evolution
 
@@ -655,3 +697,5 @@ _Last updated: 2026-12-11 after Phase 214 (Ranking answers in the Contestant App
 _Last updated: 2026-12-11 after Phase 215 (Ranking questions in the Voter App; workstream `preference-order`, milestone v2.19) — VOTER-01..04 complete: `RankingDisplay` and `RankingCompare` in `lib/components/ranking/`, ranking branches in `EntityOpinions`, `InfoAnswer` and `EntityInfo`, a jsdom axe helper, a `matchState` test through the real matching algorithm, two voter-journey checks. 2 plans, verified 4/4, code review 1 warning / 1 info fixed, full E2E 1018/1018. Only additions._
 
 _Last updated: 2026-12-11 after Phase 216 (Ranking questions end to end; workstream `preference-order`, milestone v2.19) — DEV-01..03 complete: base E2E info ranking, demo-template rankings, voter score proof, contestant profile and preview rankings, docs site, matching README and skills; INPUT-05 partial (axe scans +8, 7-locale inventory complete; the VoiceOver walk deferred by operator ruling to a follow-up that automates it). 4 plans, code review 1 warning / 5 info fixed, full E2E 1027/1027. Only additions._
+
+_Last updated: 2026-12-11 after the v2.19 milestone (Preference-Order Question Type; workstream `preference-order`) — milestone completed and archived: a Last Shipped section added, DATA-01..03, MATCH-01..05, DB-01..03, INPUT-01..04, CAND-01..02, VOTER-01..04 and DEV-01..03 moved to Validated, INPUT-05's deferred walk carried in Active, the Future Requirements and five v2.19 Key Decisions added, a Context line on question types. Other workstreams' sections untouched._
