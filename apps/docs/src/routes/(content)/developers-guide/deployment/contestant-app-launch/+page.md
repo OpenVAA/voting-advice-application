@@ -301,7 +301,7 @@ On staging, on 2026-12-11, the second layer was rehearsed with the newest image 
 
   Expected: one line `ph_exception_events=<n>`.
 
-  On staging, on 2026-12-11, one client error record posted to `/api/client-error` with same-origin headers was answered 204 and found once in the log group with the Operations query, grouped under the Voter App, on the first poll. Its `$exception` count in PostHog was not read then, because no personal API key was at hand.
+  On staging, on 2026-12-11, one client error record posted to `/api/client-error` with same-origin headers was answered 204 and found once in the log group with the Operations query, grouped under the Voter App, on the first poll. On the same day, the command above, run for that record's build over the hour from the post, printed `ph_exception_events=1` on staging's PostHog project.
 
 - **A known peak**, such as the opening day, is handled by raising the service's floor beforehand, as [Operations § Election-day scaling](/developers-guide/deployment/operations#election-day-scaling) describes.
 
