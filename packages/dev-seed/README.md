@@ -91,8 +91,10 @@ A realistic Finnish-flavored parliamentary election:
   Rural Alliance, People's Movement, Red Front, Coastal Party, Values Coalition)
 - 327 candidates non-uniformly distributed across organizations (weights
   `[61, 56, 49, 43, 38, 33, 26, 21]` — sorted descending, realistic feel)
-- 26 questions (18 ordinal Likert + 5 single-choice categorical + 1 boolean +
-  1 number + 1 multiple-choice categorical) across 4 opinion categories
+- 29 questions: 28 opinion questions (18 ordinal Likert + 5 single-choice
+  categorical + 1 boolean + 1 number + 1 multiple-choice categorical + 2
+  rankings, one partial and one complete) across 4 opinion categories, and 1
+  info question (a complete ranking) in 1 info category
 - All 4 locales populated (`generateTranslationsForAllLocales: true` —
   en / fi / sv / da)
 - Seed `42` (deterministic — same run produces byte-identical rows, except
