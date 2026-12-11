@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.19
 milestone_name: Preference-Order Question Type
 current_plan: 1
-status: ready_to_execute
-stopped_at: Phase 216 planned (4 plans, 3 waves, checker pass) — ready to execute
+status: human_needed
+stopped_at: Phase 216 executed (4/4 plans, review fixed, 216-full 1027/1027); INPUT-05's VoiceOver walk awaits the operator
 last_updated: 2026-12-11T06:00:35.280Z
 last_activity: 2026-12-11
 progress:
@@ -27,8 +27,8 @@ See: `.planning/workstreams/preference-order/REQUIREMENTS.md` (defined 2026-12-0
 ## Current Position
 
 Phase: 216
-Plan: 0 of 4
-Status: Planned (4 plans in 3 waves; checker pass) — ready to execute
+Plan: 4 of 4
+Status: Executed and verified except INPUT-05's VoiceOver walk (human_needed, 216-VOICEOVER-WALK.md); phase not marked complete
 Last activity: 2026-12-11
 
 Progress: [████████░░] 83%
@@ -36,8 +36,8 @@ Progress: [████████░░] 83%
 ## Progress
 
 **Phases Complete:** 5 of 6
-**Current Plan:** Not started
-**Last full run on record:** `tests/e2e-runs/215-full`, 1018/1018 at `f798cb43a` (Phase 215's closing run, made after its review fixes). It is the baseline the next phase's closing run is judged against.
+**Current Plan:** 216-04 complete
+**Last full run on record:** `tests/e2e-runs/216-full`, 1027/1027 at `9f2e4b948` (Phase 216's closing run, made after its review fixes; 215-full's 1018 + 9). It is the baseline the next closing run is judged against.
 
 ## Performance Metrics
 
@@ -96,6 +96,7 @@ Progress: [████████░░] 83%
 - [Phase 213]: 213-03: Input's ranking kind renders RankingInput directly (not a part under ./parts), held as focusablePart for focus()
 - [Phase 213]: 213-03: OpinionQuestionInput labels the ranking by question.shortName and drives it from a per-question currentRanking, never from answer; valid from isAnswered({ value }) assigned before onChange
 - [Phase 213]: 213-03: the exhaustive top-k matching unit test carries an explicit 30 s timeout (6.8 s under the parallel yarn test:unit)
+- [Phase 216]: 216-04: tests/e2e-runs/216-full (1027/1027 at 9f2e4b948) is the last full run on record; INPUT-05 stays open for the operator's VoiceOver walk
 - [Phase 213]: 213-03: tests/e2e-runs/213-full (1018/1018 at f8431f4b7) is the last full run on record, the baseline for Phases 214 and 215
 
 ### Pending Todos
@@ -115,5 +116,5 @@ Progress: [████████░░] 83%
 ## Session Continuity
 
 Last session: 2026-12-11T05:59:03.925Z
-Stopped at: Completed 215-02-PLAN.md
+Stopped at: Completed 216-04-PLAN.md; 216-REVIEW-FIX.md and 216-VERIFICATION.md written
 Resume file: None
