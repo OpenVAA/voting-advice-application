@@ -12,6 +12,10 @@
 # sign-in with the identity provider's test environment, and the halves of the
 # shared sign-in budget that 207-09 left open.
 #
+# The exception-count part reads, in staging's PostHog, the $exception count of
+# the client error the rehearsal's step 3 posted, from the probe and the time
+# the record holds; it reads only.
+#
 # The production part makes the pre-launch checks on the production project,
 # attended, and writes nothing to it, by construction: every psql call runs with
 # PGOPTIONS='-c default_transaction_read_only=on' and opens its session with
@@ -28,6 +32,9 @@
 #     [--rollback-to TAG] [--posthog-project ID] [--client-error-wait SECONDS]
 #     [--secrets-file F]
 #   bash <path to this file> --part rehearsal --secrets-check --secrets-file F
+#   bash <path to this file> --part exception-count --record FILE
+#     [--posthog-project ID] [--secrets-file F]
+#   bash <path to this file> --part exception-count --secrets-check --secrets-file F
 #   bash <path to this file> --part staging-auth --record FILE
 #     --budget email|code|both|none [--budget-codes FILE] [--from STEP]
 #   bash <path to this file> --part production --record FILE
@@ -36,12 +43,15 @@
 #
 # Flags:
 #   --part NAME              Required. The part to run: rehearsal (steps 0 to
-#                            3), staging-auth (4 and 5) or production (6 to
-#                            11). Any other name exits 2 before anything is
-#                            called. staging-auth and production are attended
-#                            only: with --secrets-file or --secrets-check they
-#                            exit 2, decided from the arguments before the
-#                            secrets file is opened and before any call.
+#                            3), exception-count (12), staging-auth (4 and 5)
+#                            or production (6 to 11). Any other name exits 2
+#                            before anything is called. rehearsal and
+#                            exception-count take --secrets-file and
+#                            --secrets-check. staging-auth and production are
+#                            attended only: with --secrets-file or
+#                            --secrets-check they exit 2, decided from the
+#                            arguments before the secrets file is opened and
+#                            before any call.
 #   --record FILE            Required (but with --secrets-check). key=value lines,
 #                            appended to and never truncated, so every part
 #                            writes the same file; each run opens with a
@@ -54,7 +64,8 @@
 #                            (the commit id the image was built from). Without
 #                            it, the newest image in the registry whose digest
 #                            differs from the running one.
-#   --posthog-project ID     The staging PostHog project. Default 347462.
+#   --posthog-project ID     The staging PostHog project, read in steps 3 and
+#                            12. Default 347462.
 #   --client-error-wait S    How long step 3 polls PostHog. Default 600 seconds.
 #   --secrets-file F         Unattended mode (below).
 #   --secrets-check          With --secrets-file: load and derive, print
@@ -82,11 +93,12 @@
 # names are taken from it: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, PGHOST,
 # PGPORT, PGUSER, PGDATABASE, PGPASSWORD, PGSSLMODE, PGSSLROOTCERT,
 # POSTHOG_PERSONAL_API_KEY. The file is parsed, never sourced, and no value is
-# printed. What it lacks is derived where that is safe: PGPASSWORD from
-# SUPABASE_DB_PASSWORD; the session pooler's host from the Management API (user
-# postgres.<ref>, port 5432, verify-full against the committed root);
-# POSTHOG_PERSONAL_API_KEY from the keychain item openvaa-staging-posthog-read
-# (30 s bound). A name still missing stops the script before step 0 with
+# printed. What it lacks is derived where that is safe: for the rehearsal only,
+# the database connection (PGPASSWORD from SUPABASE_DB_PASSWORD; the session
+# pooler's host from the Management API, user postgres.<ref>, port 5432,
+# verify-full against the committed root); for the rehearsal and
+# exception-count, POSTHOG_PERSONAL_API_KEY from the keychain item
+# openvaa-staging-posthog-read (30 s bound). A name still missing stops the script before step 0 with
 # SECRETS_MISSING=<names> (exit 2). AWS SSO and gh stay the workstation's own.
 # Unattended, the terminal is never opened: every WRITES confirmation is
 # answered y and recorded (stepN_confirmed=y unattended=yes), and any other
@@ -160,6 +172,25 @@
 #     apply that failed, or a plan that differs, it applies nothing, prints the
 #     restore command and records RESTORE_PENDING=yes for the operator.
 #   A trap that leaves anything for the operator exits 3.
+#
+# The exception-count part (unattended from the secrets file, or attended):
+#  12  The rehearsal's client error in PostHog. Reads only. From the record:
+#      the last PROBE line, which must be probe-210-<12 lowercase letters>
+#      (else GATE_FAIL reason=record-lacks-the-rehearsal-probe), the last
+#      step3_date before it, in the form YYYY-MM-DDTHH:MM:SSZ
+#      (record-lacks-the-step-3-date), and the first CLIENT_ERROR_POST after it,
+#      which must begin 204 (the-rehearsal-posted-no-client-error). The key from
+#      the environment (the secrets file puts it there) or the keychain item
+#      (no-posthog-key). The window is fixed by the record, so a repeated run
+#      asks the same question: [step3_date - 60 s, step3_date + 3600 s)
+#      (PH_PROBE, PH_SINCE, PH_UNTIL). One call of posthog-read.sh --mode
+#      exception-count, no poll (posthog_read_exit). A count is recorded as
+#      PH_EXCEPTION_EVENTS=<n> and not gated, 0 included: a 0 is checked in
+#      PostHog's SQL editor before it is read as no event. Any other answer
+#      records PH_EXCEPTION_EVENTS=not-read reason=<the answer's line> and stops
+#      (posthog-read-failed). No database, Management API, AWS, Terraform or
+#      GitHub call. Needs the PostHog key only.
+#   The part writes nothing, so its exit trap does nothing.
 #
 # The staging-auth part (attended only; staging only):
 #   4  The bank sign-in on staging. Reads only (it signs in an
@@ -292,6 +323,8 @@ usage() {
   echo "usage: bash $0 --part rehearsal --record FILE [--from STEP] [--rollback-to TAG]" >&2
   echo "         [--posthog-project ID] [--client-error-wait SECONDS] [--secrets-file F]" >&2
   echo "       bash $0 --part rehearsal --secrets-check --secrets-file F" >&2
+  echo "       bash $0 --part exception-count --record FILE [--posthog-project ID] [--secrets-file F]" >&2
+  echo "       bash $0 --part exception-count --secrets-check --secrets-file F" >&2
   echo "       bash $0 --part staging-auth --record FILE --budget email|code|both|none" >&2
   echo "         [--budget-codes FILE] [--from STEP]" >&2
   echo "       bash $0 --part production --record FILE --downstream-root PATH" >&2
@@ -339,6 +372,7 @@ done
 part_steps() {
   case $1 in
     rehearsal) echo "0 1 2 3" ;;
+    exception-count) echo "12" ;;
     staging-auth) echo "4 5" ;;
     production) echo "6 7 8 9 10 11" ;;
     *) return 1 ;;
@@ -514,6 +548,20 @@ posthog_key_from_keychain() {
 
 # What the file lacks and can be derived safely; names only are recorded.
 derive_secrets() {
+  if [ "$PART" = rehearsal ]; then
+    derive_database
+  fi
+  case $PART in
+    rehearsal | exception-count)
+      if ! is_set POSTHOG_PERSONAL_API_KEY; then
+        posthog_key_from_keychain && derived POSTHOG_PERSONAL_API_KEY
+      fi ;;
+  esac
+}
+
+# The staging database connection: the password from SUPABASE_DB_PASSWORD, the
+# session pooler from the Management API, and the PG* defaults.
+derive_database() {
   local host
   if ! is_set PGPASSWORD && is_set SUPABASE_DB_PASSWORD; then
     export PGPASSWORD="$SUPABASE_DB_PASSWORD"
@@ -545,17 +593,16 @@ derive_secrets() {
     fi
     export PGCONNECT_TIMEOUT=${PGCONNECT_TIMEOUT:-10}
   fi
-  if [ "$PART" = rehearsal ] && ! is_set POSTHOG_PERSONAL_API_KEY; then
-    posthog_key_from_keychain && derived POSTHOG_PERSONAL_API_KEY
-  fi
 }
 
-# The names the part's steps from --from on read. POSTHOG_PERSONAL_API_KEY is
-# optional: without it step 3 records PH_EXCEPTION_EVENTS=not-read.
+# The names the part's steps from --from on read. For the rehearsal
+# POSTHOG_PERSONAL_API_KEY is optional: without it step 3 records
+# PH_EXCEPTION_EVENTS=not-read. The exception-count part reads nothing else.
 required_secrets() {
   local n=
   case $PART in
     rehearsal) n="PGHOST PGUSER PGPASSWORD" ;;
+    exception-count) n="POSTHOG_PERSONAL_API_KEY" ;;
   esac
   echo $n
 }
@@ -698,6 +745,10 @@ need_env() {
   done
 }
 iso() { date -u -r "$1" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
+# The inverse of iso: seconds since the epoch of a YYYY-MM-DDTHH:MM:SSZ time.
+epoch_of() {
+  TZ=UTC date -j -f %Y-%m-%dT%H:%M:%SZ "$1" +%s 2> /dev/null || TZ=UTC date -d "$1" +%s 2> /dev/null
+}
 health_build() {
   curl -sS -m 20 -o "$SCRATCH/health.json" "$STAGING/api/health" 2> /dev/null || return 1
   jq -r '.build // empty' "$SCRATCH/health.json" 2> /dev/null
@@ -1801,11 +1852,64 @@ production_step11() {
 # The production part writes nothing: nothing to put back.
 exit_trap_production() { return 0; }
 
+# ---- exception-count step 12: the rehearsal's client error in PostHog (reads only) --
+
+# The rehearsal's last probe, the step 3 date before it and the first client
+# error answer after it, one per line, each empty when the record lacks it.
+rehearsal_probe_lines() {
+  awk '
+    /^step3_date=/ { d = substr($0, 12) }
+    /^PROBE=/ { p = substr($0, 7); pd = d; c = ""; seen = 1 }
+    /^CLIENT_ERROR_POST=/ { if (seen && c == "") c = substr($0, 19) }
+    END { print p; print pd; print c }' "$RECORD"
+}
+
+exception_count_step12() {
+  local probe date post t since upto rc line n
+  rehearsal_probe_lines > "$SCRATCH/probe.lines"
+  { read -r probe; read -r date; read -r post; } < "$SCRATCH/probe.lines"
+  printf '%s' "$probe" | grep -Eq '^probe-210-[a-z]{12}$' || gate 12 record-lacks-the-rehearsal-probe
+  printf '%s' "$date" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' \
+    || gate 12 record-lacks-the-step-3-date
+  t=$(epoch_of "$date")
+  case $t in '' | *[!0-9]*) gate 12 record-lacks-the-step-3-date ;; esac
+  case $post in 204*) ;; *) gate 12 the-rehearsal-posted-no-client-error ;; esac
+  is_set POSTHOG_PERSONAL_API_KEY || posthog_key_from_keychain || gate 12 no-posthog-key
+  since=$(iso "$((t - 60))")
+  upto=$(iso "$((t + 3600))")
+  emit "PH_PROBE=$probe"
+  emit "PH_SINCE=$since"
+  emit "PH_UNTIL=$upto"
+  "$SCRIPTS/posthog-read.sh" --project "$PH_PROJECT" --mode exception-count --probe "$probe" \
+    --since "$since" --until "$upto" > "$SCRATCH/ph.out" 2> /dev/null
+  rc=$?
+  emit "posthog_read_exit=$rc"
+  line=$(grep -m1 -E '^(ph_exception_events|ph_query_status|ph_result)=' "$SCRATCH/ph.out")
+  n=
+  case $line in ph_exception_events=*) n=${line#ph_exception_events=} ;; esac
+  case $n in
+    '' | *[!0-9]*)
+      emit "PH_EXCEPTION_EVENTS=not-read reason=$(printf '%s' "${line:-no-output}" | tr -cd 'A-Za-z0-9_=-' | cut -c1-60)"
+      gate 12 posthog-read-failed ;;
+  esac
+  emit "PH_EXCEPTION_EVENTS=$n"
+  if [ "$n" = 0 ]; then
+    echo "A count of 0 is checked in PostHog's SQL editor before it is read as no event:"
+    echo "  SELECT count() FROM events WHERE event = '\$exception' AND properties.clientBuild = '$probe'"
+  fi
+}
+
+# The exception-count part writes nothing: nothing to put back.
+exit_trap_exception_count() { return 0; }
+
 # ---- the run --------------------------------------------------------------------
 
 case $PART in
   rehearsal)
     [ "$FROM" = 0 ] || rehearsal_recall
+    ;;
+  exception-count)
+    # Step 12 reads all it needs from the record itself.
     ;;
   staging-auth)
     staging_auth_prepare

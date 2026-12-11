@@ -432,6 +432,20 @@ rec_prepared() {
     echo "step0_done=yes"
   } > "$REC"
 }
+# A record of a rehearsal that ran to its end and posted the client error.
+rec_rehearsed() {
+  rec_prepared "$1"
+  {
+    echo "step3_date=2026-12-09T00:10:00Z"
+    echo "PROBE=probe-210-abcdefghijkl"
+    echo "CLIENT_ERROR_POST=204 header=origin"
+    echo "CW_CLIENT_ERRORS=1"
+    echo "PH_EXCEPTION_EVENTS=not-read reason=no-key"
+    echo "part=rehearsal done=2026-12-09T00:11:00Z"
+  } >> "$REC"
+}
+# The record's last value of KEY.
+rec_last() { sed -n "s/^$1=//p" "$REC" | tail -n 1; }
 count_calls() { grep -cE -- "$1" "$ST_CALLS"; }
 CODES=$ST_SCRATCH/secrets/budget-codes.txt
 # The four fixture codes, one per line, mode 600, outside the working tree.
@@ -1331,6 +1345,131 @@ case_production_resume_runs_the_safety_checks() {
   no_production_id
 }
 
+case_exception_count_reads_the_rehearsal_probe_unattended() {
+  st_scenario exception-count-reads-the-rehearsal-probe-unattended
+  fresh_state
+  unattended_env
+  secrets_file
+  export STUB_PH_AT=1
+  rec_rehearsed ph-read
+  run ph-read --part exception-count --record "$REC" --secrets-file "$SF"
+  st_assert_status 0
+  st_check "the record was appended to, not truncated" \
+    test "$(head -n 1 "$REC")" = "part=rehearsal started=2026-12-09T00:00:00Z"
+  rec_has "PH_EXCEPTION_EVENTS=not-read reason=no-key"
+  rec_has_re "^part=exception-count started=20[0-9-]+T[0-9:]+Z$"
+  rec_has "UNATTENDED=yes secrets_from_file=3 secrets_derived=none"
+  rec_has_re "^step12_date=20[0-9-]+T[0-9:]+Z$"
+  rec_has "PH_PROBE=probe-210-abcdefghijkl"
+  rec_has "PH_SINCE=2026-12-09T00:09:00Z"
+  rec_has "PH_UNTIL=2026-12-09T01:10:00Z"
+  rec_has "posthog_read_exit=0"
+  rec_has "PH_EXCEPTION_EVENTS=1"
+  st_check "the record's last PH_EXCEPTION_EVENTS is 1" test "$(rec_last PH_EXCEPTION_EVENTS)" = 1
+  rec_has "step12_done=yes"
+  rec_has_re "^part=exception-count done=20[0-9-]+T[0-9:]+Z$"
+  rec_not "^GATE_FAIL"
+  st_assert_called "^posthog-read.sh --project 347462 --mode exception-count --probe probe-210-abcdefghijkl --since 2026-12-09T00:09:00Z --until 2026-12-09T01:10:00Z$"
+  st_check "one PostHog read" test "$(count_calls '^posthog-read.sh ')" = 1
+  st_assert_not_called "^(psql|aws|terraform|gh|security|curl) "
+  st_assert_not_out "SQL editor"
+  st_assert_no_secret $SECRETS
+  rec_no_secret
+  st_assert_scratch_gone
+}
+
+case_exception_count_zero_is_recorded_not_gated() {
+  st_scenario exception-count-zero-is-recorded-not-gated
+  fresh_state
+  attended_env
+  export STUB_PH_AT=99
+  st_tty
+  rec_rehearsed ph-zero
+  run ph-zero --part exception-count --record "$REC"
+  st_assert_status 0
+  rec_has "UNATTENDED=no"
+  rec_has "posthog_read_exit=0"
+  rec_has "PH_EXCEPTION_EVENTS=0"
+  st_check "the record's last PH_EXCEPTION_EVENTS is 0" test "$(rec_last PH_EXCEPTION_EVENTS)" = 0
+  rec_has_re "^part=exception-count done="
+  rec_not "^GATE_FAIL"
+  rec_not "SQL editor"
+  st_assert_out "A count of 0 is checked in PostHog's SQL editor"
+  st_assert_out "properties.clientBuild = 'probe-210-abcdefghijkl'"
+  st_check "one PostHog read, no poll" test "$(count_calls '^posthog-read.sh ')" = 1
+  st_assert_not_called "^(psql|aws|terraform|gh|security|curl) "
+  st_assert_no_secret $SECRETS
+  rec_no_secret
+  st_assert_scratch_gone
+}
+
+case_exception_count_stops_without_the_rehearsal_probe() {
+  st_scenario exception-count-stops-without-the-rehearsal-probe
+  fresh_state
+  unattended_env
+  secrets_file
+  rec_prepared ph-noprobe
+  run ph-noprobe --part exception-count --record "$REC" --secrets-file "$SF"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=12 reason=record-lacks-the-rehearsal-probe"
+  rec_not "^PH_PROBE="
+  rec_rehearsed ph-nodate
+  sed '/^step3_date=/d' "$REC" > "$REC.tmp" && cat "$REC.tmp" > "$REC" && rm -f "$REC.tmp"
+  run ph-nodate --part exception-count --record "$REC" --secrets-file "$SF"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=12 reason=record-lacks-the-step-3-date"
+  rec_rehearsed ph-nopost
+  sed 's/^CLIENT_ERROR_POST=204 header=origin$/CLIENT_ERROR_POST=403 header=sec-fetch-site/' "$REC" > "$REC.tmp" \
+    && cat "$REC.tmp" > "$REC" && rm -f "$REC.tmp"
+  run ph-nopost --part exception-count --record "$REC" --secrets-file "$SF"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=12 reason=the-rehearsal-posted-no-client-error"
+  st_assert_not_called "^posthog-read.sh "
+  st_assert_not_called "^(psql|aws|terraform|gh|security|curl) "
+  st_assert_no_secret $SECRETS
+  rec_no_secret
+}
+
+case_exception_count_stops_without_a_key() {
+  st_scenario exception-count-stops-without-a-key
+  fresh_state
+  unattended_env
+  secrets_file POSTHOG_PERSONAL_API_KEY
+  rec_rehearsed ph-nokey
+  local before
+  before=$(cksum < "$REC")
+  run ph-nokey-check --part exception-count --secrets-check --secrets-file "$SF"
+  st_assert_status 2
+  st_assert_out "SECRETS_FROM_FILE=2"
+  st_assert_out "SECRETS_DERIVED=none"
+  st_assert_out "SECRETS_MISSING=POSTHOG_PERSONAL_API_KEY"
+  st_assert_called "^security find-generic-password -s openvaa-staging-posthog-read -w"
+  run ph-nokey --part exception-count --record "$REC" --secrets-file "$SF"
+  st_assert_status 2
+  st_assert_out "SECRETS_MISSING=POSTHOG_PERSONAL_API_KEY"
+  st_check "the record is unchanged" test "$(cksum < "$REC")" = "$before"
+  attended_env
+  unset POSTHOG_PERSONAL_API_KEY
+  st_tty
+  run ph-nokey-attended --part exception-count --record "$REC"
+  st_assert_status 3
+  rec_has "GATE_FAIL step=12 reason=no-posthog-key"
+  rec_not "^PH_PROBE="
+  st_assert_not_called "^posthog-read.sh "
+  st_assert_not_called "^(psql|aws|terraform|gh|curl) "
+  # A key PostHog refuses stops the part after its one read.
+  export POSTHOG_PERSONAL_API_KEY=fixture-refused-key-value
+  run ph-refused --part exception-count --record "$REC"
+  st_assert_status 3
+  rec_has "posthog_read_exit=1"
+  rec_has "PH_EXCEPTION_EVENTS=not-read reason=ph_query_status=401"
+  rec_has "GATE_FAIL step=12 reason=posthog-read-failed"
+  st_assert_not_out "fixture-refused-key-value"
+  rec_not "fixture-refused-key-value"
+  st_assert_no_secret $SECRETS
+  rec_no_secret
+}
+
 CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_rollback_plan_with_a_third_change case_trap_switches_maintenance_off case_trap_restores_the_digest
   case_trap_pending_when_the_restore_plan_differs case_trap_pending_after_a_failed_apply
@@ -1345,7 +1484,9 @@ CASES="case_rehearsal_unattended_end_to_end case_closed_project_expectation
   case_production_no_write case_production_findings_are_recorded_not_gated case_production_asks_for_what_the_shell_lacks
   case_production_read_only_through_a_pooler_that_drops_options case_production_refuses_staging_ref
   case_production_refuses_another_ref case_production_refuses_port_6543 case_production_refuses_other_unsafe_starts
-  case_production_resume_runs_the_safety_checks"
+  case_production_resume_runs_the_safety_checks
+  case_exception_count_reads_the_rehearsal_probe_unattended case_exception_count_zero_is_recorded_not_gated
+  case_exception_count_stops_without_the_rehearsal_probe case_exception_count_stops_without_a_key"
 
 for c in $CASES; do
   "$c"
