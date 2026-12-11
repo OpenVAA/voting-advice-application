@@ -230,7 +230,7 @@ See `SelectMultiplePart.type.ts`.
         {#if canMove}
           <Button
             variant="icon"
-            icon="collapse"
+            icon="moveUp"
             text="{t('components.input.moveOptionUp', { option: option.label })}, {positionOf(index)}, {label}"
             disabled={index === 0}
             data-testid="input-option-move-up"
@@ -238,7 +238,7 @@ See `SelectMultiplePart.type.ts`.
             onclick={() => handleMove(option, index, 'up')} />
           <Button
             variant="icon"
-            icon="expand"
+            icon="moveDown"
             text="{t('components.input.moveOptionDown', { option: option.label })}, {positionOf(index)}, {label}"
             disabled={index === selectedOptions.length - 1}
             data-testid="input-option-move-down"

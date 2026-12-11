@@ -71,6 +71,74 @@
     "preventNavigation": {
       "unsavedChanges": "Dir hutt ongespäichert Ännerungen. Sidd Dir sécher, datt Dir dës Säit wëllt verloossen?"
     },
+    "ranking": {
+      "poolLabel": "Nach net klasséiert",
+      "emptyHint": "Wielt d'Optiounen hei drënner an der Reiefolleg vun Ärer Preferenz.",
+      "rankOption": "{option} op d'Plaz {rank} setzen",
+      "rowControl": "{action}, Plaz {position} vun {count}, {question}",
+      "sharedCell": "{both}:",
+      "removeOption": "{option} aus der Reiefolleg ewechhuelen",
+      "startOver": "Nei ufänken",
+      "added": "{option} op d'Plaz {rank} vun {count} gesat.",
+      "moved": "{option} op d'Plaz {rank} vun {count} geréckelt.",
+      "removed": "{option} aus der Reiefolleg ewechgeholl.",
+      "cleared": "Reiefolleg eidel gemaach.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Nach 1 Plaz fräi.",
+            "count=*": "Nach {count} Plazen fräi."
+          }
+        }
+      ],
+      "complete": "D'Reiefolleg ass komplett.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Dir hutt de Maximum vun 1 Optioun klasséiert. Huelt se ewech, fir eng aner ze wielen.",
+            "count=*": "Dir hutt de Maximum vun {count} Optiounen klasséiert. Huelt eng ewech, fir eng aner ze wielen."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Klasséiert 1 Optioun.",
+            "count=*": "Klasséiert all {count} Optiounen."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Wielt Är wichtegst Optioun.",
+            "count=*": "Klasséiert Är {count} wichtegst Optiounen."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Klasséiert mindestens 1 Optioun.",
+            "count=*": "Klasséiert mindestens {count} Optiounen."
+          }
+        }
+      ],
+      "rankRange": "Klasséiert {min} bis {max} Optiounen.",
+      "notRanked": "Net klasséiert",
+      "notRankedList": "Net klasséiert: {options}",
+      "rankHeader": "Plaz"
+    },
     "select": {
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"

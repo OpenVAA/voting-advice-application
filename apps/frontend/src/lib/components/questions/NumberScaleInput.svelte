@@ -132,7 +132,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
       <!-- Markers positioned proportionally above the track -->
       {#if bothEqual && voterPct != null}
         <div class={MARKER_CLASS} style="left: {voterPct}%" data-testid="number-scale-voter-marker">
-          {t('questions.answers.yourAnswer')} & {otherLabel}
+          {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
         </div>
       {:else}
         {#if voterPct != null}

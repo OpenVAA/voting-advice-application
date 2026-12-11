@@ -5,6 +5,7 @@
       "bothHaventAnswered": "Weder Dir nach {entity} hutt dës Fro beäntwert",
       "entityHasntAnswered": "{entity} huet dës Fro net beäntwert",
       "youHaventAnswered": "Dir hutt dës Fro net beäntwert",
+      "yourAndOtherAnswer": "Dir & {other}",
       "yourAnswer": "Dir"
     },
     "arguments": {

@@ -71,6 +71,74 @@
     "preventNavigation": {
       "unsavedChanges": "Sul on salvestamata muudatusi. Kas oled kindel, et soovid sellelt lehelt lahkuda?"
     },
+    "ranking": {
+      "poolLabel": "Veel järjestamata",
+      "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
+      "rankOption": "Pane {option} kohale {rank}",
+      "rowControl": "{action}, koht {position}/{count}, {question}",
+      "sharedCell": "{both}:",
+      "removeOption": "Eemalda {option} järjestusest",
+      "startOver": "Alusta otsast",
+      "added": "{option} lisatud kohale {rank}/{count}.",
+      "moved": "{option} viidud kohale {rank}/{count}.",
+      "removed": "{option} eemaldatud järjestusest.",
+      "cleared": "Järjestus tühjendatud.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Jäänud on 1 koht.",
+            "count=*": "Jäänud on {count} kohta."
+          }
+        }
+      ],
+      "complete": "Järjestus on valmis.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Oled järjestanud suurima lubatud arvu ehk 1 valiku. Eemalda see, et valida mõni teine.",
+            "count=*": "Oled järjestanud suurima lubatud arvu ehk {count} valikut. Eemalda üks, et valida mõni teine."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjesta 1 valik.",
+            "count=*": "Järjesta kõik {count} valikut."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vali oma kõige olulisem valik.",
+            "count=*": "Järjesta oma {count} kõige olulisemat valikut."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjesta vähemalt 1 valik.",
+            "count=*": "Järjesta vähemalt {count} valikut."
+          }
+        }
+      ],
+      "rankRange": "Järjesta {min}–{max} valikut.",
+      "notRanked": "Järjestamata",
+      "notRankedList": "Järjestamata: {options}",
+      "rankHeader": "Koht"
+    },
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
       "placeholder": "Vali allpool olev valik"
