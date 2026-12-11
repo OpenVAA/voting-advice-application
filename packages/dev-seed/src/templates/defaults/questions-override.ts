@@ -1,5 +1,5 @@
 /**
- * Default-template questions override — enforces the type mix: majority Likert (ordinal), some categorical, exactly 1 boolean, plus one number-scale and one multipleChoiceCategorical opinion question so the demo exercises those question inputs. NO text/date/image/multipleText.
+ * Default-template questions override — enforces the type mix: majority Likert (ordinal), some categorical, exactly 1 boolean, plus one number-scale, one multipleChoiceCategorical and two ranking opinion questions and one ranking info question so the demo exercises those question inputs. NO text/date/image/multipleText.
  *
  * Split:
  *   - 18 singleChoiceOrdinal (5-point Likert)
@@ -7,20 +7,22 @@
  *   - 1  boolean
  *   - 1  number (custom_data min/max, matchable)
  *   - 1  multipleChoiceCategorical (4 choices, minSelections 2 / maxSelections 3)
+ *   - 2  preferenceOrder opinion questions: a partial ranking (5 choices, custom_data max 3) and a complete one (4 choices, no bounds)
+ *   - 1  preferenceOrder info question: a complete ranking (4 choices, no bounds)
  *
- * Total: 26
+ * Total: 29
  *
- * 1/5 of the questions (indices 0, 5, 10, 15, 20, 25) additionally carry a `customData.terms` definition whose trigger is a word from the question's own name, so the in-text term popup (Term.svelte) renders in the demo data.
+ * Every 5th question (indices 0, 5, 10, 15, 20, 25) additionally carry a `customData.terms` definition whose trigger is a word from the question's own name, so the in-text term popup (Term.svelte) renders in the demo data.
  *
  * The latent emitter (emitters/latent/project.ts) supports number (via the defaultRandomValidEmit fallback) and multipleChoiceCategorical (mapMultiCategorical), so candidate answers for both types are emitted.
  *
  * ⚠ They are NOT emitted validly "for free". A fallback that draws every number answer from a hardcoded 0-100, irrespective of the range the question declares below, gives the { min: 0, max: 10 } number question 294 out-of-range answers out of 327 — measured — which normalizeCoordinate (@openvaa/core) throws on. The fallback reads custom_data.min/max, and tests/emitters/answers.test.ts holds it there.
  *
- * Questions are distributed across the 4 categories from `ctx.refs.question_categories` in round-robin so every category receives questions.
+ * Opinion questions are distributed round-robin across the opinion categories of `ctx.refs.question_categories`, so every opinion category receives questions; the info question goes to the first info category.
  *
  * The latent emitter (installed by `pipeline.ts`) exercises the latent model for ordinal + categorical types. Boolean falls back to `defaultRandomValidEmit` — same behavior as the default generator.
  *
- * `TYPE_PLAN` contains ordinal / categorical / boolean / number / multipleChoiceCategorical enum values; no `text/date/image/multipleText` path is possible.
+ * `TYPE_PLAN` contains ordinal / categorical / boolean / number / multipleChoiceCategorical / preferenceOrder enum values; no `text/date/image/multipleText` path is possible. Ranking answers come from the `defaultRandomValidEmit` fallback, within the bounds `rankingBoundsOf` reads from `custom_data`.
  */
 
 import type { Faker } from '@faker-js/faker';
@@ -28,17 +30,21 @@ import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { Ctx } from '../../types';
 
 type QuestionType = Enums<'question_type'>;
+type CategoryKind = 'opinion' | 'info';
 
 /**
- * Per-index type plan. Length is exactly 26 (questions count).
+ * Per-index plan: the question type and the kind of category the question goes to. Length is exactly 29 (questions count).
  *
  *   Indices  0..17 → 18 × singleChoiceOrdinal
  *   Indices 18..22 →  5 × singleChoiceCategorical
  *   Index      23  →  1 × boolean
  *   Index      24  →  1 × number
  *   Index      25  →  1 × multipleChoiceCategorical
+ *   Index      26  →  1 × preferenceOrder, partial (5 choices, at most 3 ranked)
+ *   Index      27  →  1 × preferenceOrder, complete (4 choices)
+ *   Index      28  →  1 × preferenceOrder, complete (4 choices), info
  */
-const TYPE_PLAN: ReadonlyArray<QuestionType> = [
+const TYPE_PLAN: ReadonlyArray<{ type: QuestionType; kind: CategoryKind }> = [
   ...(Array(18).fill('singleChoiceOrdinal') as Array<QuestionType>),
   'singleChoiceCategorical',
   'singleChoiceCategorical',
@@ -47,8 +53,19 @@ const TYPE_PLAN: ReadonlyArray<QuestionType> = [
   'singleChoiceCategorical',
   'boolean',
   'number',
-  'multipleChoiceCategorical'
-];
+  'multipleChoiceCategorical',
+  'preferenceOrder',
+  'preferenceOrder'
+]
+  .map((type) => ({ type: type as QuestionType, kind: 'opinion' as CategoryKind }))
+  .concat([{ type: 'preferenceOrder', kind: 'info' }]);
+
+/** The choice count and `custom_data` bounds of each ranking, by index. A ranking with no bounds is complete. */
+const RANKING_PLAN: Readonly<Record<number, { choices: number; customData?: { max: number } }>> = {
+  26: { choices: 5, customData: { max: 3 } },
+  27: { choices: 4 },
+  28: { choices: 4 }
+};
 
 /**
  * Standard 5-point Likert choices. Mirrors QuestionsGenerator.LIKERT_5 exactly (including `normalizableValue` on every entry) so the latent emitter's ordinal dispatch (the `COORDINATE` inverse-normalize in `emitters/latent/project.ts`) works without special-casing.
@@ -94,7 +111,7 @@ function pickTermTrigger(name: string): string | undefined {
 }
 
 /**
- * Every TERM_EVERY-th question gets a `customData.terms` definition (1/5 of the 26 questions → indices 0, 5, 10, 15, 20, 25) so the in-text term popup (`Term.svelte` toggletip) is exercised by the default demo dataset.
+ * Every TERM_EVERY-th question gets a `customData.terms` definition (indices 0, 5, 10, 15, 20, 25 of the 29 questions) so the in-text term popup (`Term.svelte` toggletip) is exercised by the default demo dataset.
  */
 const TERM_EVERY = 5;
 
@@ -103,25 +120,35 @@ const TERM_EVERY = 5;
  */
 export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<string, unknown>> {
   const { faker, projectId, externalIdPrefix } = ctx;
-  const cats = ctx.refs.question_categories;
-  if (cats.length === 0) {
+  // The pipeline fills the refs with the full emitted rows; the public type narrows them to the external id.
+  const cats = ctx.refs.question_categories as Array<{ external_id: string; category_type?: string | null }>;
+  const opinionCats = cats.filter((c) => (c.category_type ?? 'opinion') === 'opinion');
+  const infoCats = cats.filter((c) => c.category_type === 'info');
+  if (opinionCats.length === 0) {
     throw new Error(
-      'questionsOverride: expected at least 1 question category in ctx.refs.question_categories. ' +
+      'questionsOverride: expected at least 1 opinion question category in ctx.refs.question_categories. ' +
         'Templates using this override must populate `question_categories.fixed[]` (or `count`).'
+    );
+  }
+  if (infoCats.length === 0 && TYPE_PLAN.some((p) => p.kind === 'info')) {
+    throw new Error(
+      'questionsOverride: expected an info question category in ctx.refs.question_categories for the info question. ' +
+        "Templates using this override must declare one with `category_type: 'info'`."
     );
   }
 
   const rows: Array<Record<string, unknown>> = [];
+  let opinionIndex = 0;
   for (let i = 0; i < TYPE_PLAN.length; i++) {
-    const type = TYPE_PLAN[i];
-    const category = cats[i % cats.length];
+    const { type, kind } = TYPE_PLAN[i];
+    const category = kind === 'info' ? infoCats[0] : opinionCats[opinionIndex++ % opinionCats.length];
     const row: Record<string, unknown> = {
       external_id: `${externalIdPrefix}q_${String(i).padStart(3, '0')}`,
       project_id: projectId,
       type,
       name: { en: capitalize(faker.lorem.sentence({ min: 6, max: 12 }).replace(/\.$/, '?')) },
-      allow_open: true,
-      required: true,
+      allow_open: kind === 'opinion',
+      required: kind === 'opinion',
       sort_order: i,
       category: { external_id: category.external_id }
     };
@@ -141,6 +168,10 @@ export function questionsOverride(_fragment: unknown, ctx: Ctx): Array<Record<st
       // multi-choice opinion question with 4 choices + the selection-count constraints so the demo exercises the helper text.
       row.choices = buildCategoricalChoices(faker, 4);
       row.custom_data = { filterable: true, minSelections: 2, maxSelections: 3 };
+    } else if (type === 'preferenceOrder') {
+      const plan = RANKING_PLAN[i];
+      row.choices = buildCategoricalChoices(faker, plan.choices);
+      if (plan.customData) row.custom_data = { ...plan.customData };
     }
     // boolean: no choices (QuestionsGenerator pattern — boolean is schema-free).
 
