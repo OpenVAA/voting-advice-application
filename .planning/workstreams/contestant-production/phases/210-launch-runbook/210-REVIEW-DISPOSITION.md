@@ -67,6 +67,30 @@ findings:
     severity: info
     disposition: open
     title: "Staging's identity provider accepts real bank identities; the runbook records this without a follow-up"
+  - id: WR-07
+    severity: warning
+    disposition: open
+    title: "The rollback's \"any status but 0 stops the rollback here\" is not enforced, and the block runs on into an unreviewed apply"
+  - id: WR-08
+    severity: warning
+    disposition: open
+    title: "The launch's only registration mode spends the deployment-wide verify budget, which the runbook never names"
+  - id: WR-09
+    severity: warning
+    disposition: open
+    title: "\"Neither half was measured\" contradicts the email-sign-in result the linked residual records"
+  - id: IN-11
+    severity: info
+    disposition: open
+    title: "`~/running-image.txt` is a fixed path that any re-run overwrites, including a re-run for the restore"
+  - id: IN-12
+    severity: info
+    disposition: open
+    title: "Check 4's failure prose is narrower than its causes; check 5 and the empty answer have none; the psql version is unstated"
+  - id: IN-13
+    severity: info
+    disposition: open
+    title: "The PostHog read needs a key with the query permission; the runbook does not say so, and the sitting lost two attempts to it"
 ---
 
 # Phase 210 review dispositions
@@ -89,7 +113,13 @@ findings:
 | IN-08 | info | open | 210-REVIEW.md |
 | IN-09 | info | open | 210-REVIEW.md |
 | IN-10 | info | open | 210-REVIEW.md |
+| WR-07 | warning | open | 210-REVIEW.md (re-review) |
+| WR-08 | warning | open | 210-REVIEW.md (re-review) |
+| WR-09 | warning | open | 210-REVIEW.md (re-review) |
+| IN-11 | info | open | 210-REVIEW.md (re-review) |
+| IN-12 | info | open | 210-REVIEW.md (re-review) |
+| IN-13 | info | open | 210-REVIEW.md (re-review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 
-Of the 16 findings of `210-REVIEW.md` (0 critical, 6 warnings, 10 info), 3 are `fixed` and 13 are `open` until triaged.
+Of the 16 findings of the first review (0 critical, 6 warnings, 10 info), 3 are `fixed` (WR-03, WR-04, WR-05) and 13 are `open` until triaged. The re-review after the gap round (2026-12-11, `210-REVIEW.md` rewritten: 0 critical, 6 warnings, 13 info open) adds WR-07, WR-08, WR-09, IN-11, IN-12 and IN-13, all `open`; it flags IN-06 (now contradicted by the 210-09 read) and IN-09 for re-triage.

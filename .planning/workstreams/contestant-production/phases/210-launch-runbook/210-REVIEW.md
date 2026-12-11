@@ -1,114 +1,58 @@
 ---
 phase: 210-launch-runbook
-reviewed: 2026-12-11T11:48:59Z
+reviewed: 2026-12-11T15:52:46Z
 depth: standard
-files_reviewed: 23
+files_reviewed: 1
 files_reviewed_list:
-  - .claude/skills/database/rls-policy-map.md
-  - .github/workflows/main.yaml
-  - .prettierignore
-  - apps/docs/src/lib/navigation.config.ts
-  - apps/docs/src/routes/(content)/developers-guide/backend/authentication/+page.md
-  - apps/docs/src/routes/(content)/developers-guide/deployment/+page.md
   - apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md
-  - apps/docs/src/routes/(content)/developers-guide/deployment/operations/+page.md
-  - apps/docs/src/routes/(content)/publishers-guide/after-publishing-the-vaa/user-support/+page.md
-  - apps/docs/src/routes/(content)/publishers-guide/app-settings/+page.md
-  - apps/frontend/src/lib/contestant/components/termsOfUse/TermsOfUseForm.svelte
-  - apps/frontend/src/lib/contestant/components/termsOfUse/TrackingOptOut.svelte
-  - apps/frontend/src/routes/contestant/login/+page.svelte
-  - infra/README.md
-  - infra/scripts/check-contestant-access.sh
-  - infra/scripts/contestant-access.sql
-  - infra/scripts/posthog-read.sh
-  - infra/scripts/posthog-read.test.ts
-  - scripts/tests/ciStackPortsGate.test.ts
-  - scripts/tests/deploymentChecksWiring.test.ts
-  - tests/tests/fixtures/contestant/authConfirmPage.fixture.ts
-  - tests/tests/utils/mailedLink.test.ts
-  - .planning/workstreams/contestant-production/phases/210-launch-runbook/evidence/210-session.sh
 findings:
   critical: 0
   warning: 6
-  info: 10
-  total: 16
+  info: 13
+  total: 19
   necessity: 0
 status: issues_found
 ---
 
-# Phase 210: Code Review Report
+# Phase 210: Code Review Report (re-review after gap closure)
 
-**Reviewed:** 2026-12-11T11:48:59Z
+**Reviewed:** 2026-12-11T15:52:46Z
 **Depth:** standard
-**Files Reviewed:** 23 (22 source files, plus the operator tooling `evidence/210-session.sh`, production part in focus)
+**Files Reviewed:** 1 (the launch runbook, diffed against `7fca36652`; the carried findings keep the files of the first review)
 **Status:** issues_found
 
 ## Summary
 
-The review covered every non-planning file that a `(210` commit touches. That is 33 commits in `c6e1ddf6c..HEAD`; the interleaved phase 207 commits were left out. The working tree holds uncommitted edits to `navigation.config.ts`, and those were ignored: only the committed 210 hunk was read.
+This round re-reviewed the four commits that changed the launch runbook since `7fca36652`: `7aed9a4b3`, `e6eb53c61` and `98ff102ae`. Every hunk of `git diff 7fca36652 HEAD` was read against the code and records it relies on: `infra/scripts/running-image-digest.sh`, the authentication page's Known residuals, Hosted Supabase settings § Sizing the sign-in limit, `infra/modules/supabase/variables.tf`, `infra/modules/frontend-service/variables.tf`, `evidence/210-08-command-changes.md`, `evidence/210-09-posthog-read.md` and the pending pre-launch auth todo.
 
-The areas were:
+**Checks 4 and 5 are correct as shell and as psql.**
 
-- the settings command `contestant-access.sql` and its isolated-instance check;
-- the CI wiring and the two gate tests;
-- `posthog-read.sh exception-count`;
-- the launch runbook and the six pages that link to it;
-- the two terms-of-use label changes and the Bank ID button variant;
-- the confirm-page hydration wait;
-- the production part of the sitting script.
+- The quoted here-document (`<<'SQL'`) keeps `$1` away from the shell.
+- `\set ON_ERROR_STOP on` comes first. A server error in a non-interactive stdin script therefore exits 3.
+- `\getenv` on an unset variable leaves the psql variable unset. psql then passes `:project_id` through literally as the bound value, and the server answers `invalid input syntax for type uuid: ":project_id"`, exit 3. An empty export gives the same error with `""`. The 210-08 local run records both cases, and they match the prose of check 4.
+- `$1::uuid` is not taken as a psql variable, because `::` is lexed as a cast.
+- `\bind :project_id \g` on one line is the documented form.
+- `-At` prints the bare value.
 
-Each command in the runbook was checked against the script it names. These all match the code:
+**The new prose is mostly accurate.**
 
-- the `probe-hosted.mjs --root` flag;
-- the `x-identity-callback-secret` header and the `refused` and `configuration` results;
-- `access_caller_max=`;
-- the `running-image-digest.sh` flags and its output line;
-- the `cluster_name`, `service_name` and `log_group_name` outputs and the `image_digest` variable;
-- the `customization` column;
-- the frontend's reading of `access.contestantApp`, which shows the maintenance page.
+- The PostHog sentence is supported by attempt 3 of 210-09 (`PH_EXCEPTION_EVENTS=1`, `posthog_read_exit=0`).
+- The new anchor `#checks-made-off-production` resolves.
 
-Every cross-page anchor exists.
+**The rollback block does not do what its comment says.** It has no `set -e` and no conditional. `echo "status=$?"` only prints the status. A non-zero status stops nothing, and a block pasted whole goes on to plan and apply a saved plan, which Terraform applies without asking (WR-07). The pipe is gone, and status 0 now guarantees the form of `R`, because the script checks the digest. So WR-03 as written is resolved, and the remaining gap is new.
 
-**`contestant-access.sql`** is sound SQL:
+**The budget rewrite now errs the other way.** It declares the whole question unmeasured, but the email-sign-in half was settled on staging on 2026-12-09 (WR-09). The page also never names the verify budget that the launch's only registration mode spends (WR-08).
 
-- Every value travels as a bound parameter. psql's `:var` interpolation in `\bind` keeps each value as one argument, and an empty value as an empty argument.
-- The vocabulary is a closed allow-list.
-- The write runs under `FOR UPDATE`.
-- The read-back compares every level of the path against the old row.
-- A refusal raises inside the transaction, so nothing is committed.
+Two carried findings are worth re-triaging:
 
-Nothing in it can be injected. Its one behavioural gap is WR-01.
+- **IN-06:** its premise ("has never run against PostHog") no longer holds after 210-09. It is carried unchanged because it was not in this round's fixed set, and it is a candidate for `fixed`.
+- **IN-09:** the new here-documents are the natural place for its fix (`SET default_transaction_read_only = on;` as their first SQL line), and they do not carry it.
 
-**The production part of `210-session.sh`** cannot write through the scripts it runs:
+## Resolved in this round
 
-- Every psql call goes through `ro_psql`, or through the `PROBE_PSQL` wrapper for the probe.
-- Each session's first command is `set default_transaction_read_only = on`, and the global `PGOPTIONS` covers direct connections.
-- `CONTESTANT_ACCESS_SET` is removed with `env -u`, so `contestant-access.sql` takes its read form (`BEGIN READ ONLY`). Even a set form would hit a read-only `BEGIN`.
-- `check-deployment-settings.sql`, `check-seed.sql` and the inline `carry.sql` hold no write and no `READ WRITE`.
-
-The record confirms the gate worked: the 08:22 run stopped at `PG_READ_ONLY=off` after a bare `select 1`. No secret value reaches the record, the terminal or an argument list:
-
-- The access token reaches curl as a header on standard input.
-- The password, the token and the publishable key go to child processes through the environment only.
-- `ask_secret` turns echo off.
-- `emit` redacts the ref and the project id.
-- A grep of `210-session-record.txt` for token, key, JWT, password and pooler-user shapes found nothing.
-
-The script's weak points:
-
-- The production connection is not TLS-verified (WR-02).
-- The read-only setting is a session default, not a boundary (IN-02).
-
-**The two UI changes meet WCAG 2.1 AA.**
-
-- `self-stretch` only widens the `<label>`. The input stays inside it, so the accessible name and the keyboard behaviour are unchanged. `app.css` already removes daisyUI's 60 % label mute and its `nowrap`.
-- The Bank ID button is now a ghost button with primary-coloured text on the drawer's `base-300`. That measures 6.7:1 in the light theme and 4.65:1 in the dark theme, both above 4.5:1. The disabled state is exempt.
-
-**The confirm-page fixture change is correct.** `waitForNavigationFocusReset` polls through `page.evaluate`, and the unit test's fake page answers that call.
-
-An operational observation, outside the code: the production record shows `LAUNCH_CONTESTANT_APP=true source=stored`. The runbook's first pre-launch step, closing the app, had not yet been made on production.
-
-The `.agents/code-review-checklist.md` items that fail are in WR-06 (tests on comment wording and an exact count) and IN-08 (a phase number in a comment).
+- **WR-03** (fixed in `e6eb53c61`): the rollback no longer reads `running-image-digest.sh` through a pipe. The output goes to `~/running-image.txt`, the status is printed on the next line, and status 0 implies a well-formed `R`, because the script checks the digest's form. What remains, that nothing stops on a bad status, is the new WR-07.
+- **WR-04** (fixed in `7aed9a4b3`): `PUBLIC_PROJECT_ID` is exported at the head of § Checks on the production project. Checks 4 and 5 bind it with `\getenv` and `\bind` instead of splicing it into the SQL.
+- **WR-05** (fixed in `e6eb53c61`): the budget bullet no longer claims a result, and a matching entry was added to § What this procedure does not cover. The rewrite overcorrects; see WR-09.
 
 ## Warnings
 
@@ -158,60 +102,6 @@ fi
 
 Add the same requirement to the runbook's connection paragraph (`contestant-app-launch/+page.md:11`).
 
-### WR-03: The rollback reads `running-image-digest.sh` through a pipe, against the script's own caller contract
-
-**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:249-250`
-**Issue:** The rollback step reads the script through a pipe:
-
-```bash
-R=$(infra/scripts/running-image-digest.sh --cluster "$CLUSTER" --service "$SERVICE" \
-  | sed -n 's/^running_image_digest=//p')
-```
-
-The script's header (`infra/scripts/running-image-digest.sh:25`) says: "For a caller: read the status directly, never through a pipe." On a failure the script prints `failed=`, and its status 1 is lost behind `sed`'s 0. `R` is then empty, or a partial value, with no error. `R` is the only record of the release to restore, and it lives in a shell variable of an incident shell. The text after the block ("`R` and `P` are both `sha256:` digests") is the only guard, and it sits after the apply's prerequisites.
-
-**Fix:** Capture the output and the status first, and stop on a non-zero status:
-
-```bash
-infra/scripts/running-image-digest.sh --cluster "$CLUSTER" --service "$SERVICE" > running.txt
-echo "status=$?"   # must be 0
-R=$(sed -n 's/^running_image_digest=//p' running.txt)
-case $R in sha256:*) ;; *) echo "no running digest: stop"; esac
-```
-
-Keep `running.txt` as the written record of `R`.
-
-### WR-04: Checks 4 and 5 read `$PUBLIC_PROJECT_ID`, which nothing on the page has exported at that point
-
-**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:112`, `:120`
-**Issue:** Every command before these checks passes the id inline (`PUBLIC_PROJECT_ID=<project id> psql ...`), which sets it for that one command only. The only `export PUBLIC_PROJECT_ID` is later, in § Opening the Contestant App (`:158`). An operator who follows the page in order therefore runs `... where id = ''`:
-
-- Check 4 errors with `invalid input syntax for type uuid`.
-- Check 5 errors the same way. The operator reads that failure as the check, while the expected answer is `t`.
-
-The two commands also splice the value into the SQL text in the shell. The page's own command avoids exactly that, by binding parameters and forbidding `-v`.
-
-**Fix:** Add `export PUBLIC_PROJECT_ID=<project id>` at the head of § Checks on the production project, and bind the value as the sitting's `carry.sql` does:
-
-```bash
-psql -X -At <<'SQL'
-\getenv project_id PUBLIC_PROJECT_ID
-SELECT default_locale FROM public.projects WHERE id = $1::uuid \bind :project_id \g
-SQL
-```
-
-### WR-05: The runbook presents the shared sign-in budget check as measured; the authentication page says it was not run
-
-**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:149`; `apps/docs/src/routes/(content)/developers-guide/backend/authentication/+page.md:188`
-**Issue:** The two pages disagree:
-
-- The runbook's bullet says "**The shared per-address sign-in budget.** Measured on staging ... The result is recorded under Known residuals".
-- Commit `1d0c1ecec` added to that residual: "On staging, on 2026-12-11, neither half of that check was run ... the item stays a pre-launch risk".
-
-The same commit added a dated observation to the bank sign-in bullet next to it, but left the budget bullet claiming a result. The open risk, which can refuse every claimant's code sign-in until the window ends, is therefore invisible to someone reading the launch procedure.
-
-**Fix:** Rewrite the bullet: "Not yet measured (2026-12-11): until it is, treat the budget as shared and size `rate_limit_token_refresh` accordingly; see Known residuals." List it under § What this procedure does not cover until it is measured.
-
 ### WR-06: New tests assert on comment wording and on an exact count that grows with the codebase
 
 **File:** `infra/scripts/posthog-read.test.ts:121-128`; `scripts/tests/ciStackPortsGate.test.ts:92`
@@ -224,6 +114,96 @@ The same commit added a dated observation to the bank sign-in bullet next to it,
 
 - Drop the help-wording test. The mode list is already proven by the behavioural refusal test (`:112-119`) and the self-test case `exception-count-prints-count`.
 - For the ports, derive the expected length from `ISOLATED_INSTANCE_SCRIPTS`, for example `bases.length * 10`, or assert only `arrayContaining` on the bases.
+
+### WR-07: The rollback's "any status but 0 stops the rollback here" is not enforced, and the block runs on into an unreviewed apply
+
+**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:266-281`, `:284`
+**Issue:** The comment at `:266-267` and the prose at `:284` ("Any other status stops the rollback") describe a stop that only exists if the operator reads the printed status before running the next line:
+
+- `echo "status=$?"` prints the status and nothing tests it.
+- The block has no `set -e`. That would be wrong here anyway, because in an interactive shell it closes the terminal on the first failure.
+- The page offers the procedure as one fenced block. Pasted whole (bracketed paste in zsh or bash runs every line on Enter), a `status=1` scrolls past, `R` is empty, and the shell goes on.
+
+What then runs unchecked:
+
+- `P=$(aws ecr ...)`.
+- `terraform plan ... -out=tfplan`.
+- `terraform apply -input=false tfplan`. Terraform applies a saved plan without asking for confirmation.
+
+So in the same paste:
+
+- The rollback to `P` is applied to production with no restore digest in hand. The restore plan with an empty `R` then fails `image_digest`'s validation (`infra/modules/frontend-service/variables.tf:45-48`), and `~/running-image.txt` holds a `failed=` line instead of the record the prose promises.
+- `:284` says "The plan's changes are exactly the replacement of ... and the update of ...; any other plan is not applied", but line 279 applies the plan right after line 278 makes it, with no review point between them.
+- Line 260's "none of these may be queued, waiting, pending or in progress" is likewise only printed, not checked.
+
+**Fix:** Split the procedure into blocks with an explicit stop between them, and make the digest read test its own status:
+
+```bash
+# 1. Read both digests; nothing is changed
+f=~/running-image-$(date -u +%Y%m%dT%H%M%SZ).txt
+if infra/scripts/running-image-digest.sh --cluster "$CLUSTER" \
+     --service "$SERVICE" > "$f"; then
+  R=$(sed -n 's/^running_image_digest=//p' "$f"); echo "R=$R (record: $f)"
+else
+  echo "status=$? -- STOP: no recorded digest"; cat "$f"
+fi
+P=$(aws ecr describe-images ... --output text); echo "P=$P"
+```
+
+```bash
+# 2. Plan only; read the plan before going on
+terraform -chdir="$T" plan -input=false -var "image_digest=$P" -out=tfplan
+```
+
+```bash
+# 3. Apply only after block 1 printed both digests and block 2 showed exactly the two changes
+terraform -chdir="$T" apply -input=false tfplan
+aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+curl -sS https://nuortenvaalikone.openvaa.org/api/health
+```
+
+Reword the comment to say that the operator stops, not the block, unless the block itself tests the status.
+
+### WR-08: The launch's only registration mode spends the deployment-wide verify budget, which the runbook never names
+
+**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:164-169`, `:177`, `:308-322`, `:324-330`
+**Issue:** § Opening the Contestant App launches with `candidateRegistrationModes=identity_provider` (`:177`), so every launch-day registration is a bank sign-in. Two linked pages say that this spends a budget the runbook never mentions:
+
+- The authentication page's Known residuals: "The bank sign-in and the mailed links also verify through the frontend server, and spend the verification limit (`rate_limit_verify` ...) from its address."
+- Hosted Supabase settings § Sizing the sign-in limit says the same.
+
+The module default is 30 per 5 minutes (`infra/modules/supabase/variables.tf:50`), about 6 a minute deployment-wide after the burst. The pending pre-launch auth todo lists "the rate_limit_verify sizing for the launch's bank sign-in peak" as open.
+
+Against that, the runbook:
+
+- sizes the opening day only by `rate_limit_token_refresh`: § Capacity states "Staging served at least 75 sign-in sessions a minute" from password sign-ins, against an assumed peak of 50 a minute;
+- lists only the token budget under § Checks made off production;
+- lists only the token budget in the entry this round added to § What this procedure does not cover.
+
+An operator following the page opens bank registration with a verify budget an order of magnitude below the stated peak. It is also the one budget whose sizing and measurement the page does not show as open.
+
+**Fix:** Add a bullet under § Checks made off production and an entry under § What this procedure does not cover. For example: "The bank sign-in's verify budget. Bank sign-ins and mailed links spend `rate_limit_verify` (30 per 5 minutes by default) from the frontend server's address, one budget for the deployment. Not yet sized for the launch's bank sign-in peak. Set it in the Supabase root's `auth_rate_limits` before opening." State in § Capacity that its figure covers password sign-ins, not the bank sign-in that the launch uses.
+
+### WR-09: "Neither half was measured" contradicts the email-sign-in result the linked residual records
+
+**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:167`, `:330`
+**Issue:** This round's text says:
+
+- the budget is "Not yet measured";
+- the page lacks "A measured answer to whether the auth service counts the Contestant App's sign-ins per client or once for the whole deployment".
+
+The paragraph it links to (authentication page, Known residuals) says the opposite for the email sign-in: "That was measured on the staging project: every candidate's sign-in counted against the address of the one frontend task, and the refusals were the auth service's `Request rate limit reached`."
+
+Two other records agree with that paragraph:
+
+- Hosted Supabase settings § Sizing the sign-in limit states it as fact ("One budget per server address therefore serves every user of the deployment").
+- The pre-launch auth todo records "The email-sign-in half is settled for staging: one budget per frontend task address ... The code-sign-in half (from the edge runtime's address) is not measured."
+
+What is open is the code sign-in half and the explicit two-client check, not the whole question. The runbook copies the auth paragraph's own closing sentence ("neither half of that check was run"), which conflicts with that paragraph's earlier sentence. The runbook therefore inherits the contradiction instead of resolving it.
+
+Separately, "`rate_limit_token_refresh` is sized for a shared budget" gives no rule and no link, although Hosted Supabase settings carries one.
+
+**Fix:** State the known half and the open half. For example: "Measured on staging on 2026-12-09 for the email sign-in: one budget per frontend task address. Not measured for the code sign-in, which reaches the auth service from the edge runtime's address. Until it is, size `rate_limit_token_refresh` by the rule of [Hosted Supabase settings § The settings](/developers-guide/deployment/hosted-settings#the-settings), which already assumes one shared budget." Narrow the § What this procedure does not cover entry to the code sign-in. Fix the authentication paragraph's closing sentence to match.
 
 ## Info
 
@@ -314,8 +294,34 @@ Two weaker points remain:
 
 **Fix:** Either restrict staging to the provider's test environment, or add a line on removing real-identity accounts from staging after a check.
 
+### IN-11: `~/running-image.txt` is a fixed path that any re-run overwrites, including a re-run for the restore
+
+**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:268-271`, `:284`
+**Issue:** The prose says the file "is kept as the written record of `R` until the restore is made". The block's own digest read truncates it on every run, though. The restore is described as "the same plan, apply, wait and health read with `R`". An operator who re-pastes the block for that, or who re-runs it after a partial apply, reads the digest that now runs (`P`) into both the file and `R`. The record of the original release is gone, and the "restore" plans `P` again, which shows no changes. A later incident or rehearsal also overwrites the record.
+
+**Fix:** Write to a timestamped name, refused if it exists (`set -o noclobber`, or the `f=~/running-image-<UTC>.txt` of WR-07's fix), and have the restore read `R` from that named file instead of re-running the digest read.
+
+### IN-12: Check 4's failure prose is narrower than its causes; check 5 and the empty answer have none; the psql version is unstated
+
+**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:117-141`
+**Issue:**
+
+- "Exit 3 with `invalid input syntax for type uuid` means the id is not exported" also covers an exported value that is not a uuid, such as one with stray whitespace.
+- Check 5, which fails the same way, has no such sentence.
+- A valid uuid of another project, or a project without a settings row, makes both checks print nothing and exit 0. The page does not say what an empty answer means.
+- `\getenv` needs psql 15 and `\bind` psql 16. The page does not state a client version. An older psql exits 3 with `invalid command \getenv` or `invalid command \bind`, which `ON_ERROR_STOP` makes fail safe, but the prose does not anticipate it. `contestant-access.sql` has the same requirement.
+
+**Fix:** Say "exit 3 means the id is not exported, or is not a uuid, or psql is older than 16", repeat it for check 5, and say that no output means no row for that id. State "psql 16 or later" once in § The settings command.
+
+### IN-13: The PostHog read needs a key with the query permission; the runbook does not say so, and the sitting lost two attempts to it
+
+**File:** `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md:297-302`; `infra/scripts/posthog-read.sh:54`
+**Issue:** `evidence/210-09-posthog-read.md` records attempts 1 and 2 failing with `ph_query_status=403` because "the key lacked the query permission". Only attempt 3, after the key was fixed, read the count. The runbook's command shows `POSTHOG_PERSONAL_API_KEY=...` with no word on the scope. The script's header asks only for "a read-only personal API key scoped to the project", which does not say that the query endpoint's read scope must be granted. During an incident an operator meets the same 403 with no hint.
+
+**Fix:** Name the required scope in the runbook's bullet and in the script's header, for example "a personal API key with the query read scope (`query:read`) on the project". Let the script's 403 message point to it.
+
 ---
 
-_Reviewed: 2026-12-11T11:48:59Z_
+_Reviewed: 2026-12-11T15:52:46Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
