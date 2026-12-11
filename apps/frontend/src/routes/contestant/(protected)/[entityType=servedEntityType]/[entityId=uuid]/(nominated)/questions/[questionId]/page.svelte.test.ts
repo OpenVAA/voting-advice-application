@@ -954,10 +954,16 @@ describe('question page — clearing a ranking', () => {
       };
       return { type: 'success' };
     });
+    const guardedAtNavigation: Array<boolean> = [];
+    goto.mockImplementation(async () => {
+      guardedAtNavigation.push(hasActiveNavigationGuard());
+    });
     await pressSave(target);
 
     expect(save).toHaveBeenCalledTimes(1);
     expect(goto).toHaveBeenCalledExactlyOnceWith(LIST_ROUTE);
+    // The deletion took the open answer with it, so the navigation that follows asks nothing.
+    expect(guardedAtNavigation).toEqual([false]);
   });
 
   it('keeps showing the open answer of the deleted ranking, and Cancel restores the stored one', () => {

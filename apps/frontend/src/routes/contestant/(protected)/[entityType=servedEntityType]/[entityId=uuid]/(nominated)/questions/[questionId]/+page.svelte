@@ -6,7 +6,7 @@ Display a question for answering, or for display while answers are locked.
 
 The open answer of a question that allows one can be written before an answer is chosen. Until one is, the page holds it, and it goes into the draft together with the answer once one is chosen: the draft never holds an open answer with no answer, which the next save of any question would store. Leaving the page while it holds one asks first, as an unsaved draft does. Save stays disabled until an answer is chosen, and while a multiple-choice selection is outside its limits or a ranking is one its bounds do not accept. It stays in the Tab order meanwhile: the sentence above it says why and is its description, and a press of it moves focus to the answer: its chosen option, its first, or, for an answer with no such input, its first enabled button.
 
-Emptying a ranking whose answer is stored drafts the deletion of that answer. Save is then enabled and reads "Save and Return": it deletes the stored answer, after which the question counts as unanswered, and leads to the questions list. The open answer of the deleted ranking is held by the page, as one written before an answer, and stored with the next ranking. Emptying a ranking with no stored answer drops its draft.
+Emptying a ranking whose answer is stored drafts the deletion of that answer. Save is then enabled and reads "Save and Return": it deletes the stored answer, after which the question counts as unanswered, and leads to the questions list. Until then the open answer of the emptied ranking is held by the page, as one written before an answer, and stored with the next ranking; Save of the deletion removes it with the answer. Emptying a ranking with no stored answer drops its draft.
 
 The open answer of a question whose answer is stored, while its choice is not changed, is stored as it is typed, once typing pauses and when the field is left, with a status line under the field. A choice changed after that is an ordinary unsaved change: leaving asks first and Cancel drops it, while an open answer already stored stays stored. Text still pending when the page moves to another question is saved for the question it was typed for. Any other open answer goes into the draft and is stored by Save.
 
@@ -394,6 +394,8 @@ The Save button stores the answer and leads on: to the first opinion question th
     }
     status = 'success';
     if (deleted) {
+      // The stored row the deletion removed held the open answer too.
+      heldOpenAnswer = undefined;
       goto(getRoute.current('ContestantAppQuestions'));
       return;
     }
