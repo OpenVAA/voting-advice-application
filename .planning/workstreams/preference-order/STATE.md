@@ -37,7 +37,7 @@ Progress: [██████████] 100%
 
 **Phases Complete:** 6 of 6
 **Current Plan:** None (milestone complete)
-**Last full run on record:** `tests/e2e-runs/216-full`, 1027/1027 at `9f2e4b948` (Phase 216's closing run, made after its review fixes; 215-full's 1018 + 9). It is the baseline the next closing run is judged against.
+**Last full run on record:** `tests/e2e-runs/v2.19-debt-full`, 1027/1027 at `36e24477b` (the milestone audit's tech-debt pass; `216-full`'s 1027 + 0). It is the baseline the next closing run is judged against.
 
 ## Performance Metrics
 
