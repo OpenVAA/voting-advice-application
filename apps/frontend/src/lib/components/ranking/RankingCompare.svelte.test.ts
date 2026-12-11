@@ -147,7 +147,9 @@ describe('RankingCompare', () => {
   it('gives two tables in one document no id in common', () => {
     const first = render(['a', 'b'], ['a', 'b']);
     const second = render(['a', 'b'], ['a', 'b']);
-    const ids = (target: HTMLElement) => [...target.querySelectorAll('[id]')].map((element) => element.id);
+    function ids(target: HTMLElement): Array<string> {
+      return [...target.querySelectorAll('[id]')].map((element) => element.id);
+    }
     expect(ids(first).length).toBeGreaterThan(0);
     expect(ids(first).filter((id) => ids(second).includes(id))).toEqual([]);
   });
