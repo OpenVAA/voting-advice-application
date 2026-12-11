@@ -26,13 +26,9 @@ jobs:
       - name: "Install"
         working-directory: ${{ runner.temp }}/spike
         run: npm install --no-audit --no-fund && npx playwright install webkit
-      - name: "Set up VoiceOver"
-        uses: guidepup/setup-action@0.21.0
-        with:
-          record: true
-      - name: "Install screen reader assets for the project"
+      - name: "Set up VoiceOver and install its project assets"
         working-directory: ${{ runner.temp }}/spike
-        run: npx @guidepup/setup install
+        run: npx guidepup setup --ci && npx guidepup install
       - name: "Run"
         working-directory: ${{ runner.temp }}/spike
         run: npx playwright test
@@ -42,5 +38,4 @@ jobs:
           name: voiceover-spike-${{ matrix.os }}
           path: |
             ${{ runner.temp }}/spike/test-results
-            recordings
           if-no-files-found: ignore
