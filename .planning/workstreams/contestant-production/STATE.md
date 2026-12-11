@@ -3,13 +3,14 @@ gsd_state_version: "1.0"
 milestone: v2.18
 milestone_name: Contestant App — Production Readiness for Nuorten vaalikone 2027
 current_phase: 210
+current_phase_name: Launch Runbook
 current_plan: 10
 status: completed
 stopped_at: Phase 210 complete — all phases complete
-last_updated: "2026-12-11T18:39:14.929Z"
+last_updated: "2026-12-11T19:56:54.552Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 210 complete
-state_head: 28eebdb51c601881b33deb5087b1ca238ba26c23
+state_head: aa2141cccbad707fdf9d8fed3c20b379ab27917b
 progress:
   total_phases: 16
   completed_phases: 16
@@ -32,7 +33,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `contestant-pr
 Phase: 210 (Launch Runbook) — COMPLETE (last phase of v2.18)
 Plan: 10 of 10
 Status: All phases complete
-Last activity: 2026-12-11 — Phase 210 complete
+Last activity: 2026-12-11 - Completed quick task 261211-txy: Fix phase-210 advisories WR-07 and WR-09 in the launch runbook
 
 Progress: [██████████] 100%
 
@@ -422,6 +423,11 @@ Progress: [██████████] 100%
   - 205: UX-04 "reorder by pointer" is planned as Move up / Move down buttons, not drag-and-drop; autosave writes one answer at a time (rate recorded for 207); the date-format half of the autosave todo stays open.
   - 202-04 holds the E2E lock about 15 minutes with a temporary fi overlay that changes every dev server's build on the box.
   - Shared files across 201–205 (each plan names its handling): `tests/playwright.config.ts`, `07-rpc-security.test.sql` census, `migrations.manifest.json`, `packages/supabase-types` (regenerate after merge), the data writer, the protected contestant layout load, message catalogues.
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261211-txy | Fix phase-210 advisories WR-07 (enforce rollback status gate) and WR-09 (budget measurement prose) in the launch runbook | 2026-12-11 | aa2141ccc | [261211-txy-fix-phase-210-advisories-wr-07-enforce-r](./quick/261211-txy-fix-phase-210-advisories-wr-07-enforce-r/) |
 
 ## Session Continuity
 
