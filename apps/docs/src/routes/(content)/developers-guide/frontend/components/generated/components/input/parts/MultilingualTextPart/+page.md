@@ -32,7 +32,7 @@ From the README in [apps/frontend/src/lib/components/input/parts](https://github
 
 The four components here are the extracted complex markup branches of `Input.svelte`, one per branch:
 `MultilingualTextPart` (per-locale text fields and textareas), `SelectMultiplePart` (the options
-dropdown plus the selected-chips region), `ImagePart` (the file input with its preview) and
+combobox plus the selected-chips region), `ImagePart` (the file input with its preview) and
 `MultipleTextPart` (the row list, absorbed from the former standalone `MultipleTextInput` component).
 `Input`'s two single-element branches — the single-language textarea and the row of simple inputs —
 stay inline: extracting them would add indirection without removing size.
