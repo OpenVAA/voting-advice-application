@@ -134,7 +134,9 @@
         }
       ],
       "rankRange": "Järjesta {min}–{max} valikut.",
-      "notRanked": "Järjestamata"
+      "notRanked": "Järjestamata",
+      "notRankedList": "Järjestamata: {options}",
+      "rankHeader": "Koht"
     },
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",

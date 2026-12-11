@@ -134,7 +134,9 @@
         }
       ],
       "rankRange": "Rangordna {min}–{max} alternativ.",
-      "notRanked": "Inte rangordnade"
+      "notRanked": "Inte rangordnade",
+      "notRankedList": "Inte rangordnade: {options}",
+      "rankHeader": "Plats"
     },
     "select": {
       "noMatchingOptions": "Inga alternativ matchade din sökning",

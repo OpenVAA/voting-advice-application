@@ -134,7 +134,9 @@
         }
       ],
       "rankRange": "Classez de {min} à {max} options.",
-      "notRanked": "Non classées"
+      "notRanked": "Non classées",
+      "notRankedList": "Non classées : {options}",
+      "rankHeader": "Position"
     },
     "select": {
       "noMatchingOptions": "Aucune option correspondante trouvée",

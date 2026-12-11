@@ -134,7 +134,9 @@
         }
       ],
       "rankRange": "Klasséiert {min} bis {max} Optiounen.",
-      "notRanked": "Net klasséiert"
+      "notRanked": "Net klasséiert",
+      "notRankedList": "Net klasséiert: {options}",
+      "rankHeader": "Plaz"
     },
     "select": {
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",

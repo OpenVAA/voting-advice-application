@@ -134,7 +134,9 @@
         }
       ],
       "rankRange": "Järjestä {min}–{max} vaihtoehtoa.",
-      "notRanked": "Ei järjestetty"
+      "notRanked": "Ei järjestetty",
+      "notRankedList": "Ei järjestetty: {options}",
+      "rankHeader": "Sija"
     },
     "select": {
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",

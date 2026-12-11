@@ -134,7 +134,9 @@
         }
       ],
       "rankRange": "Rangér {min}–{max} muligheder.",
-      "notRanked": "Ikke rangeret"
+      "notRanked": "Ikke rangeret",
+      "notRankedList": "Ikke rangeret: {options}",
+      "rankHeader": "Plads"
     },
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",
