@@ -106,8 +106,8 @@ export const StoredSettingsSchema = z.strictObject({
    */
   headerStyle: z
     .unknown()
-    .optional()
-    .transform(() => undefined),
+    .transform(() => undefined)
+    .optional(),
   entities: z
     .strictObject({
       hideIfMissingAnswers: z
